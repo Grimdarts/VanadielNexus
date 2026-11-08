@@ -93,12 +93,40 @@ class FormDialog(QDialog):
         return w
 
     def fill(self, values: dict) -> None:
-        for key, val in (values or {}).items():
+        """Prefill from a picked suggestion. A new pick replaces what the last pick filled in, but never
+        anything the player typed (an auto-filled value they then edit counts as theirs)."""
+        values = values or {}
+        previous = getattr(self, "_auto_filled", {})
+        for key, was in previous.items():
+            if key not in values and self._text(self.inputs.get(key)) == was:
+                self._set_text(self.inputs.get(key), "")
+        filled = {}
+        for key, val in values.items():
             w = self.inputs.get(key)
-            if isinstance(w, QLineEdit) and not w.text():
-                w.setText(str(val))
-            elif isinstance(w, QPlainTextEdit) and not w.toPlainText():
-                w.setPlainText(str(val))
+            if not isinstance(w, (QLineEdit, QPlainTextEdit)):
+                continue
+            current = self._text(w)
+            if current and current != previous.get(key):
+                continue  # the player's own text
+            text = format_materials(val) if w.property("materials") and isinstance(val, list) else str(val)
+            self._set_text(w, text)
+            filled[key] = text
+        self._auto_filled = filled
+
+    @staticmethod
+    def _text(w) -> str:
+        if isinstance(w, QLineEdit):
+            return w.text()
+        if isinstance(w, QPlainTextEdit):
+            return w.toPlainText()
+        return ""
+
+    @staticmethod
+    def _set_text(w, text: str) -> None:
+        if isinstance(w, QLineEdit):
+            w.setText(text)
+        elif isinstance(w, QPlainTextEdit):
+            w.setPlainText(text)
 
     def _read(self, f: Field):
         w = self.inputs[f.key]
