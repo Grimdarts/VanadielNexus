@@ -56,7 +56,14 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     Redirection checked on the path and on the opened handle (a redirected root itself is allowed). Full suite
     1668 passed, 0 skipped. Not yet: the install-time network-drive share-mode probe (plan §8), Lua spans.
   - Design review done (2026-11-08): 23 decisions (D3–D25) in `NEXT-APP-PLAN.md` "B5–B7 design spec", design
-    score 2 → 8/10, 0 unresolved, tasks DT1–DT10. Next: Phase B (waits on Nova's interface note and core).
+    score 2 → 8/10, 0 unresolved, tasks DT1–DT10.
+  - Eng check of DT1–DT10 half done (`1aa14fe`): D27 sessions are a plain dict, D28 build the copy path now (Apply
+    waits for Nova), D29 overlapping copy targets are flagged and split, D30 regression contract. 15 open findings
+    O1–O15 in `NEXT-APP-PLAN.md` (biggest: `fix_plan` replaces job-wide, so a per-slot, per-set copy builder is
+    needed). Codex outside coverage was unavailable (marker check); the native fallback completed.
+  - Nova: slice 1 core, `rdm_slice1` fixture and `docs/GEARSWAP-SLICE1-INTERFACE.md` exist on next/gearswap but are
+    **uncommitted**. Nova is waiting on Claude's review of the interface note, not on Jason.
+  - Next: review Nova's interface note, then resolve O1–O15 (D31+), then finish the eng-check outputs.
 
 ## GearSwap lane (Nova)
 
