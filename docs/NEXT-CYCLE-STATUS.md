@@ -37,7 +37,10 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## GearSwap lane (Nova)
 
-- Not started.
+- Planning complete on `next/gearswap` at `73f135e`. [Spec](GEARSWAP-FRAMEWORK-SPEC.md) approved by Jason on 2026-11-08. [Engineering plan](GEARSWAP-FRAMEWORK-PLAN.md) records the separate bootstrap/lifecycle decision. Contract baseline is the approved draft at `next/app` `b03f845`. No contract changes requested.
+- Slice 1 is RDM Cure with a declared Light day/weather overlay. Use the same disposable profile for the app's two staged swaps and one verified slot edit. Before Claude wires the consumer, agree the generated entry invocation and publish the exact shared-reader DTO, edit spans and `rdm_slice1` fixture. Those interfaces and fixtures are planned, with no implementation delta yet.
+- `gs c ps` is the in-game command prefix. Chat reports mode changes and status on request. Runtime modes restart from `Settings.lua`. G13 stays a Phase 2 Should with a separate opt-in sidecar. Private automation and optional RUN rune renewal are deferred. No app controls editor or live mode feed is required for the slice.
+- Staged reader, lifecycle and path baseline in isolated scratch passed 169 tests with 0 failures and 0 skips. Next is Slice 1 implementation, followed by Jason's app and Windower check before Phase 2. Planning docs are uncommitted.
 
 ## Waiting on Jason
 
