@@ -24,8 +24,9 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## Steps
 
-1. [ ] Nova's answers on fresh vs. build, Mote vs. own core (relayed to Claude)
-2. [ ] `/office-hours` for the whole cycle (Jason + Claude, using Nova's input)
+1. [x] Nova's answers on fresh vs. build, Mote vs. own core (relayed to Claude)
+2. [x] `/office-hours` for the whole cycle: approved 2026-11-08 →
+   `docs/designs/next-cycle-framework-and-compare.md` (scope RUN/SCH/RDM/BLU; slice 1 = one RDM set end to end)
 3. [ ] `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` drafted and approved by Jason
 4. [ ] Plans: `docs/NEXT-APP-PLAN.md` (Claude), `docs/GEARSWAP-FRAMEWORK-PLAN.md` (Nova)
 5. [ ] Build on each lane, then `/review`
@@ -33,12 +34,12 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## App lane (Claude)
 
-- Idle: waiting for Nova's input and office-hours.
+- Next: draft `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`; fix A26 in parallel.
 
 ## GearSwap lane (Nova)
 
-- Not started.
+- Not started. Read the approved design doc; review the contract draft when Claude posts it.
 
 ## Waiting on Jason
 
-- Relay Nova's reply to Claude.
+- Nothing right now.
