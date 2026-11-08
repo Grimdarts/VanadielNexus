@@ -34,7 +34,7 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## App lane (Claude)
 
-- Next: draft `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`; fix A26 in parallel.
+- A26 fixed (1575 tests pass). Contract draft 1 written: `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`, waiting for Nova's review.
 
 ## GearSwap lane (Nova)
 
@@ -42,4 +42,4 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## Waiting on Jason
 
-- Nothing right now.
+- Relay the contract-review prompt to Nova, then her reply to Claude.
