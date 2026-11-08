@@ -37,6 +37,15 @@ update cycle, after 2.2.0 ships.
   marker. Use `&&` or reword. Jason also wants simpler names; "Attention & copy fixes" is unclear.
 - **Sets: Attention tab layout.** The "Needs attention · 1" heading and the message sit far apart with
   large empty gaps; lay it out as a compact list.
+- **Sets: Owned replacements don't show any stats (Jason, 2026-11-08).** Click a gear slot and the Owned
+  replacements list shows each piece's name and bag; its hover tooltip adds only the augments
+  (`SetsPage._fill_replacements` in `vanadiel_nexus/ui/pages/sets.py`). You can't see what a replacement
+  does, or compare it with the piece already in the slot, which is the main thing you need when choosing.
+  Wanted: the stats of the piece in the set now and of the piece you'd swap in, shown together (two small
+  pop-ups or panels: "In the set now" and "Swapping in"). This ties to requested change 12 (the gear hover
+  pop-up and the Item details window both need work) and to the Equipment analysis swap-and-compare below.
+  Item descriptions from `res/item_descriptions.lua` plus observed augments are already available, so
+  showing the two pieces' stat text side by side doesn't have to wait for the full stat engine.
 - **Sets: Equipment analysis tab redesign (Jason's vision; ties to the next phase).** Today it shows
   "Partial declaration · supported subset only · saved inventory evidence · no supported contributions
   available; inspect diagnostics" and an empty table. That means nothing to a player and gives no idea
