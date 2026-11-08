@@ -75,8 +75,18 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
   - DT11 part 1 `331bb0a`: `set_manager.swap_copy_plan` (per-slot, per-set copy targets: replace a set-here
     line, add an override line for inherited/not-set slots, base toggle with heirs, empty slots). Full suite 1674
     passed, 0 skipped.
-  - Next: rest of DT11 (D41 bag disambiguation, D29 overlap split on (set, slot) keys, D40 full-set patch), then
-    DT12.
+  - DT11 finished (full suite 1690 passed, 0 skipped):
+    - part 2 `0fb0f5c` (D41/D48): `swap_copy_plan(..., owned=)` adds `bag=` when that alone leaves the staged copy
+      as the only equippable owned match, else the change warns "GearSwap may equip another copy (N owned match)";
+      planned pieces check nothing; `owned=None` (server unknown) adds no bag and notes why.
+    - part 3 `7758a4a` (D29): `SwapCopyPlan.conflicts` on canonical (set, slot) keys; clashing changes leave the
+      joint text ("Can't copy together: both change <place> (copy each on its own)"); `single(target)` gives one
+      change's text (also the per-change "Copy" of D40).
+    - part 4 `a4e0b30` (D40): `SwapCopyPlan.full_set` (`FullSet`): the set's only statement with every change
+      patched in, comments/layout kept; plain table or set_combine of tables and `sets.` references; off with a
+      reason for code-built sets, unverified places, clashes, or no change in the set; base-set changes listed as
+      not included.
+  - Next: DT12 (evaluator: planned slots D35, opt-in slot-scoped legality D36, Unity label D43).
 
 ## GearSwap lane (Nova)
 

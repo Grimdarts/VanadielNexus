@@ -1681,7 +1681,7 @@ O15). Effort assumes features ~30x, tests ~50x. Build order (test first, one com
 DT6 → DT5 → DT2 → DT1 → DT4 → DT3 → DT7 → DT8 → DT9 → DT10. The "Apply to <file>" branch and framework-only labels
 still wait for B1–B4/B8 (D28).
 
-- [ ] **DT11 (P1, human: ~1.5d / CC: ~1h)** — copy builder — `set_manager.swap_copy_plan`: one target per staged swap keyed (set, slot); override line (D24 default) or base line with descendants; not-set/empty slots; `bag=` when it makes the owned match unique, else "may equip another copy (N)"; D29 overlap split on the new keys; full-set patch of a literal set's own text
+- [x] **DT11 (P1, human: ~1.5d / CC: ~1h)** — copy builder — `set_manager.swap_copy_plan`: one target per staged swap keyed (set, slot); override line (D24 default) or base line with descendants; not-set/empty slots; `bag=` when it makes the owned match unique, else "may equip another copy (N)"; D29 overlap split on the new keys; full-set patch of a literal set's own text
   - Surfaced by: O1/D31, O2/D32, O7/D41, R3/D29, D40
   - Files: `vanadiel_nexus/core/set_manager.py`, `tests/core/test_set_manager.py`
   - Verify: pytest: Ring 1 swap via shared table changes only Ring 1 of the selected set; inherited → add line; three empty/not-set cases; bag cases; full set keeps an inline comment, code-built set refused; existing `fix_plan` tests unchanged (D30)
