@@ -491,7 +491,7 @@ class SetsPage(Page):
                 self._centre_layout.removeWidget(widget)
                 layout.addWidget(widget)
             self.equipment_tabs = QTabWidget()
-            self.equipment_tabs.addTab(attention_page, 'Attention & copy fixes')
+            self.equipment_tabs.addTab(attention_page, 'Needs attention')
             self.equipment_tabs.addTab(self._analyzer, 'Equipment analysis')
             self._centre_layout.insertWidget(index, self.equipment_tabs)
         return self._analyzer

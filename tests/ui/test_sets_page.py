@@ -757,6 +757,20 @@ def test_focus_refresh_restores_choice_only_after_rebuilding_the_copy(qtbot, set
     assert not page.copy_btn.isEnabled() and page._copy_target is None
 
 
+def test_tab_and_button_labels_have_no_stray_shortcut_marker(qtbot, setup):
+    # Qt turns a lone "&" into an underlined shortcut: "Attention & copy fixes" showed as "Attention _copy fixes".
+    import re
+    from PySide6.QtWidgets import QAbstractButton
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    page = make_page(qtbot, ctx)
+    page.analyzer  # builds the equipment tabs
+    labels = [page.equipment_tabs.tabText(i) for i in range(page.equipment_tabs.count())]
+    labels += [b.text() for b in page.findChildren(QAbstractButton)]
+    assert labels and not [text for text in labels if re.search(r'&(?!&)', text.replace('&&', ''))]
+    assert 'Needs attention' in labels
+
+
 def test_returning_to_sets_keeps_the_owned_replacement_selected(qtbot, setup):
     # A10: showing the page again re-reads the file; the picked replacement must survive that read.
     ctx, fake = setup

@@ -58,7 +58,7 @@ class EquipmentAnalyzer(QWidget):
         self.table.setAccessibleName('Known equipment contributions and same-scenario comparison')
         self.table.setWordWrap(True)
         layout.addWidget(self.table)
-        self.trace_toggle = widgets.button('Contribution trail & unknown effects', on_click=self._toggle_trace)
+        self.trace_toggle = widgets.button('How stats were counted', on_click=self._toggle_trace)
         layout.addWidget(self.trace_toggle)
         self.trace = QPlainTextEdit()
         self.trace.setReadOnly(True)
