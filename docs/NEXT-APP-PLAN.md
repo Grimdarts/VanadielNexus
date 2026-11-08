@@ -395,7 +395,8 @@ damage simulation; layout feedback items unless Jason pulls them in; retiring `M
 | B8 writer | `core/framework_writer.py` | A3, A4, A6, B1–B4 |
 
 Sequential implementation in this one worktree (single agent, and B steps share the Sets page and analyzer).
-A-steps are independent and can go in any order; B waits for Nova.
+A-steps are independent and can go in any order. B6–B7's copy path (DT1–DT10) starts now on sandbox reads (R1,
+D28); B1–B4, B8 and the Apply branch wait for Nova.
 
 ## Implementation Tasks
 
@@ -450,6 +451,122 @@ Actual answer: "4 modules (Recommended)" (Jason, 2026-11-08)
 Accepted scope: section 2 module table (safe-save code private to `framework_writer.py`).
 
 Approval readiness: PASS (D1, D2, D3; answers 2026-11-08).
+
+### Eng check of the design tasks (`/plan-eng-review`, 2026-11-08)
+
+Target: the B5–B7 design spec (D3–D25) and tasks DT1–DT10 in this file. Questions are numbered from D27 so they
+don't clash with D3–D25.
+
+Scope record: feature answers: none (no cuts proposed); structure: B "Smaller arrangement" (Jason, D27,
+2026-11-08); accepted scope: DT1–DT10 as written, except per-set sessions are a plain dict on the Sets page keyed
+(character, job, set path) with one "unsaved swaps anywhere?" helper, no SessionStore class (2 new classes:
+footer, review dialog); pending remedies: R1–R5.
+
+#### R1: Start the B6 copy path before Nova lands
+Finding: 1, INFORMATIONAL, confidence 8, §11 "B-steps share the Sets page… B waits for Nova", Claude.
+Plan baseline: all of Phase B (B5–B7 included) waits for Nova's core and fixture.
+Runtime evidence: today's Sets page already reads any Lua through the sandbox and builds copy plans
+(`sets.py:1295` `set_manager.slot_fix_plan` / `fix_plan`); `SwapSession` and `stat_lines` are built (A4, A5).
+Comparison grid: R1 order | current: wait for Nova | A: build DT1–DT10 now on sandbox reads (Copy changes only);
+the "Apply to <file>" branch of DT3 and the framework-only origin labels of DT4 wait for B1–B4/B8 | B: keep waiting. Other rows (R2–R5) pending.
+Question D28: Build the swap UI now, before Nova's framework lands? (see AskUserQuestion text)
+Header: Build order
+Options:
+A) Build copy path now (recommended)
+B) Wait for Nova
+State: approved
+Actual answer: A "Build copy path now" (Jason, D28, 2026-11-08)
+Accepted scope: build DT1–DT10 now on sandbox reads with "Copy changes"; the "Apply to <file>" branch of DT3 and the
+framework-only origin labels of DT4 wait for B1–B4/B8. §11 updated to match.
+
+#### R2: Per-swap amounts when one item fills two slots (withdrawn: factual correction)
+Finding: 2, withdrawn. The first read stopped at `equipment_effects.py:80`; `Effect` also has `slot: str = ''`
+(line 82), and `evaluate` sets it per slot (`replace(effect, slot=slot['slot'])`).
+Correction recorded: D21's per-swap amounts group `Contribution.trace` by `Effect.slot`; no engine change, no question.
+State: withdrawn (no behavior change)
+
+#### R3: Two staged swaps whose copy text changes the same place
+Finding: 5, CRITICAL, confidence 7, `set_manager.py:610-655` (`FixPlan` per single replacement; targets keyed by slot
+line or `('table', table_id)`), Claude.
+Plan baseline: D3 "Copy changes" for all staged swaps of the set; no rule for overlapping targets.
+Runtime evidence: `sets.py:1300` picks one target per replacement; a shared item table referenced by Ring 1 and
+Ring 2 gives two swaps the same `('table', id)` target, so concatenated snippets would replace it twice.
+Comparison grid: R3 overlap | current: unspecified | A: review detects swaps sharing a target, lists them as "Can't
+copy together: both change <place>", copies the rest, and offers each conflicting swap on its own | B: no detection,
+concatenate | C: refuse "Copy changes" whenever any targets overlap. R1 approved (unchanged); R4–R5 pending.
+Question D29: What happens when two staged swaps would edit the same line? (see AskUserQuestion text)
+Header: Overlap
+Options:
+A) Flag and split (recommended)
+B) Just concatenate
+C) Refuse all
+State: approved
+Actual answer: A "Flag and split" (Jason, D29, 2026-11-08)
+Accepted scope: DT3's review groups each swap's `FixPlan` target by key; swaps sharing a target are listed as "Can't
+copy together: both change <place>" and offered one at a time, the rest copy together. Test: two swaps on one shared
+`('table', id)` target are split; non-overlapping swaps copy as one text.
+
+#### R4: Regression contract for the Sets page and analyzer
+Finding: 6, CRITICAL (IRON RULE), confidence 9, `tests/ui/test_sets_page.py:408`
+`assert page.copy_btn.text() == 'Copy slot line'`, Claude.
+Plan baseline: §7 "every existing Sets/analyzer test passes unchanged for non-framework Lua".
+Runtime evidence: D5 renames the tab, D7 removes the analyzer status text, D15 makes "Copy slot line" secondary,
+D12 stops a candidate click from changing anything but the preview.
+Comparison grid: R4 contract | current: all existing tests unchanged | A: preserve Lua reading, the five slot
+states' data, Owned replacements matching, copy text bytes (`FixPlan.text()` and per-target snippets) and the "Copy
+slot line"/"Copy table" labels; intentional changes: tab label, analyzer empty/status text, copy button role,
+candidate click = preview; tests asserting those four are updated in the same commit, each named in its message |
+B: freeze everything, add new tests only (would contradict D5/D7/D15). R1, R3 approved (unchanged).
+Question D30: Which existing behavior must stay exactly the same? (see AskUserQuestion text)
+Header: Regression
+Options:
+A) Preserve core, update 4 (recommended)
+B) Freeze all existing tests
+State: approved
+Actual answer: A "Preserve core, update 4" (Jason, D30, 2026-11-08)
+Accepted scope: must stay identical: Lua reading, slot state data, Owned replacements matching, copy text bytes
+(`FixPlan.text()` and per-target snippets), "Copy slot line"/"Copy table" labels. Allowed to change: tab label (D5),
+analyzer empty/status text (D7), copy button role (D15), candidate click = preview (D12). Tests asserting those four
+are updated in the same commit and named in its message.
+
+#### Outside challenge: open findings (paused here 2026-11-08 for a new window; none decided yet)
+Codex ran (`gpt-6-astra`) but its output failed the marker check, so outside coverage is **unavailable**. The native
+Claude fallback (Plan agent) completed. Claude checked the leads below against the code; each needs its own decision
+(next window, from D31). R1, R3 and R4 stay approved, but O1 may change how R3 is built.
+
+- **O1 [Critical]** `set_manager.py:655-699` `fix_plan` replaces an item **everywhere in the job** (every set and slot
+  holding it, traced to inherited roots and shared tables). It doesn't mean "this slot in this set". `slot_fix_plan`
+  (631-652) runs only for unknown names (`sets.py:1293`). So "Copy changes" (D3), "Override in this set" (D24) and the
+  tally (D21) don't match what gets pasted. Needs a per-slot, per-set copy builder before DT3; R3's overlap check
+  should be rebuilt on it (a Ring 1 swap can already emit a Ring 2 target).
+- **O2 [High]** `sets.py:1287-1288` returns for empty or unset slots, so there's no copy path into "Left empty" or "Not
+  set" slots. Either the builder adds an "add slot line" snippet, or D3 lists those swaps as excluded.
+- **O3 [High]** The D27 session key `(character, job, set path)` omits the sub job and the Windower folder.
+  `sets.py:697` reads by `character, job, sub`. Also covers sets that vanish on a re-read.
+- **O4 [High]** `equipment_analyzer.py:186` hard-codes `mode='owned'`, so planned (unowned) swaps from D9/D13 have no
+  mixed owned+planned evaluation contract.
+- **O5 [High]** `equipment_effects.py:328-330`: any legality diagnostic (e.g. dual-wield context, which the analyzer
+  never passes) returns **zero** contributions, so the whole tally can vanish.
+- **O6 [High]** D23/DT6: `SwapSession.rebase` refuses an unstaged slot and clears history (`swap_session.py:178-188`).
+  The copy path needs a new `rebaseline(new_baseline)` that keeps undo (D22) and runs on every re-read. "Satisfied"
+  needs its own definition, because the snippet doesn't write rank or path (`set_manager.py:360-379`).
+- **O7 [High]** The tally evaluates a pinned copy (rank, path, bag) that the copied Lua can't single out, so GearSwap
+  may equip another copy. Either the review flags "may equip another copy", or the tally evaluates from the snippet's
+  own requirements.
+- **O8 [Medium]** Loadout-wide effects have no slot: the Inyanga set Refresh (`equipment_effects.py:364`). A verified
+  Unity line *is* counted (`:248`), which contradicts D6's "conditions not counted". D21 needs a "whole set" source row.
+- **O9 [Medium]** DT4 tests "Removes gear", but the sandbox `Piece` has only `empty: bool` (`gearswap_reader.py:36`).
+  Limit it to four labels until B1–B4.
+- **O10 [Medium]** The rename drops the analyzer's "Compare existing set" and Unity scenario controls and its bounded
+  ranges (`equipment_analyzer.py:33-50`). R4 doesn't list them.
+- **O11 [Medium]** The analyzer filters inventory to declared item IDs (`equipment_analyzer.py:176-178`), which would
+  hide swapped-in owned pieces. DT2 must include staged item IDs.
+- **O12 [Medium]** The D11 close prompt vs the updater (`main_window.py:276-277` launches the swap script, then
+  `close()`) and `build.ps1` `Stop-Process -Force`, which drops staged swaps on every app-code commit.
+- **O13 [Medium]** DT8: guide rows aren't mapped to Lua set paths (`guides.py:69-70`), so a set picker is the normal
+  case. The character/job mismatch rule needs specifying.
+- **O14 [Low]** Server unknown should block pinned staging and Apply only, not "Copy changes".
+- **O15 [Low]** DT1/DT3 effort is too low once the copy builder (O1) is added. Re-estimate.
 
 ## Design Review Implementation Tasks
 
