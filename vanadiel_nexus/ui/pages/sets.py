@@ -562,7 +562,8 @@ class SetsPage(Page):
             if self._fill_contexts():
                 self.request()
         elif self.read is not None:
-            self.request()  # files may have changed; a cache hit costs a few stats
+            # Files may have changed; a cache hit costs a few stats. Keep the picked replacement (A10).
+            self.request(preserve_replacement=True)
 
     def eventFilter(self, obj, event):
         if obj is self.workspace and event.type() == QEvent.Resize:
@@ -703,6 +704,10 @@ class SetsPage(Page):
             if row and view:
                 choice = (key, self.current_path, self.current_slot, view.set_read.pieces.get(self.current_slot),
                           row, dict(self.read.files), self.read.path)
+        elif preserve_replacement and not force and self._focus_choice and self._focus_choice[0] == key:
+            # An earlier refresh already cleared the copy panel and saved the choice; a second refresh
+            # queued behind it (page shown + window activated) must not drop it.
+            choice = self._focus_choice
         self._focus_choice = choice
         self._reset_copy()
         self.replacements.setEnabled(False)

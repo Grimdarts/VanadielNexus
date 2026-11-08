@@ -757,6 +757,39 @@ def test_focus_refresh_restores_choice_only_after_rebuilding_the_copy(qtbot, set
     assert not page.copy_btn.isEnabled() and page._copy_target is None
 
 
+def test_returning_to_sets_keeps_the_owned_replacement_selected(qtbot, setup):
+    # A10: showing the page again re-reads the file; the picked replacement must survive that read.
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    ctx.inventory_snapshot['Alice'].append(row(23101, 'Hashishin Kavuk +3'))
+    page = make_page(qtbot, ctx)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.hide()
+    page.show()
+    page.on_shown()
+    wait(qtbot, page)
+    entry = page.replacement_list.currentItem()
+    assert entry is not None and entry.data(0, Qt.UserRole)['name'] == 'Hashishin Kavuk +3'
+    assert page.copy_btn.isEnabled()
+
+
+def test_back_to_back_refreshes_keep_the_owned_replacement_selected(qtbot, setup):
+    # Page show and window activation can both ask for a re-read; the second must not drop the choice.
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    ctx.inventory_snapshot['Alice'].append(row(23101, 'Hashishin Kavuk +3'))
+    page = make_page(qtbot, ctx)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.request(preserve_replacement=True)
+    page.request(preserve_replacement=True)
+    wait(qtbot, page)
+    qtbot.waitUntil(lambda: page._pending is None and not page._busy, timeout=5000)
+    entry = page.replacement_list.currentItem()
+    assert entry is not None and entry.data(0, Qt.UserRole)['name'] == 'Hashishin Kavuk +3'
+
+
 def test_paired_slot_shortage_is_visible_before_bulk_copy(qtbot, setup):
     ctx, fake = setup
     s = SetRead('sets.Test', ['Test'], {slot: piece(slot, 'Chirich Ring +1') for slot in ('ring1', 'ring2')})
