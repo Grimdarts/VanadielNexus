@@ -552,3 +552,94 @@ def test_designated_bag_fix_requires_a_reachable_destination(game, bag):
     p = Piece('head', 'head', 'Hashishin Kavuk +2', bag='Wardrobe 1')
     with pytest.raises(ValueError, match='Move this copy'):
         sm.fix_snippet(p, row(23101, 'Hashishin Kavuk +3', bag), game.bag_names)
+
+
+# ---------------------------------------------------------------- swap copy builder (DT11, D31/D32)
+
+def swap_sets(tmp_path, text, sets):
+    source = tmp_path / 'job.lua'
+    source.write_text(text)
+    return read_sets(sets, [str(source)]), str(source)
+
+
+def inherited(slot, name='', base='sets.Test', **spec):
+    return Piece(slot, slot, name, inherited_from=base, origin_path=base, **spec)
+
+
+def test_swap_copy_replaces_only_this_sets_own_slot_line(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2', ring1='Sroda Ring')
+    child = SetRead('sets.Child', ['Child'], {'head': inherited('head', 'Hashishin Kavuk +2'),
+                                             'ring1': inherited('ring1', 'Sroda Ring')})
+    read, path = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2", ring1="Sroda Ring"}\n'
+                                     'sets.Child = set_combine(sets.Test, {})\n', [test, child])
+    plan = sm.swap_copy_plan(read, test, [sm.SwapChange('head', row(23101, 'Hashishin Kavuk +3'))], game)
+    [target] = plan.targets
+    assert (target.key, target.mode, target.path) == (('set', 'sets.Test', 'head'), 'replace', 'sets.Test')
+    assert target.snippet == 'head="Hashishin Kavuk +3",'
+    assert (target.location.file, target.location.line) == (path, 1)
+    assert target.affected_sets == ['sets.Test', 'sets.Child']
+    assert (target.old_name, target.new_name) == ('Hashishin Kavuk +2', 'Hashishin Kavuk +3')
+
+
+def test_swap_copy_overrides_an_inherited_slot_in_the_selected_set_by_default(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2')
+    child = SetRead('sets.Child', ['Child'], {'head': inherited('head', 'Hashishin Kavuk +2')})
+    grandchild = SetRead('sets.Child.Deep', ['Child', 'Deep'],
+                         {'head': inherited('head', 'Hashishin Kavuk +2', base='sets.Child')})
+    grandchild.pieces['head'].origin_path = 'sets.Test'
+    read, path = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2"}\n'
+                                     'sets.Child = set_combine(sets.Test, {legs="Assimilator\'s Shalwar +3"})\n'
+                                     'sets.Child.Deep = set_combine(sets.Child, {})\n', [test, child, grandchild])
+    swap = sm.SwapChange('head', row(23101, 'Hashishin Kavuk +3'))
+    [target] = sm.swap_copy_plan(read, child, [swap], game).targets
+    assert (target.key, target.mode) == (('set', 'sets.Child', 'head'), 'add')
+    assert target.snippet == 'head="Hashishin Kavuk +3",' and target.location.line == 2
+    assert target.affected_sets == ['sets.Child', 'sets.Child.Deep']
+    [base] = sm.swap_copy_plan(read, child, [sm.SwapChange('head', swap.new_row, target='base')], game).targets
+    assert (base.key, base.mode, base.path, base.location.line) == (('set', 'sets.Test', 'head'), 'replace',
+                                                                    'sets.Test', 1)
+    assert base.affected_sets == ['sets.Test', 'sets.Child', 'sets.Child.Deep']
+
+
+def test_swap_copy_through_a_shared_table_changes_ring1_of_this_set_only(game, tmp_path):
+    shared = {'name': 'Chirich Ring +1', 'table_id': 7, 'shared_count': 2}
+    test = make_set(ring1=dict(shared), ring2=dict(shared))
+    read, path = swap_sets(tmp_path, 'gear.ring = {name="Chirich Ring +1"}\n'
+                                     'sets.Test = {ring1=gear.ring, ring2=gear.ring}\n', [test])
+    plan = sm.swap_copy_plan(read, test, [sm.SwapChange('ring1', row(23110, 'Sroda Ring'))], game)
+    [target] = plan.targets
+    assert (target.key, target.mode, target.snippet) == (('set', 'sets.Test', 'ring1'), 'replace', 'ring1="Sroda Ring",')
+    assert target.location.verified and target.location.line == 2
+    assert 'ring2' not in plan.text() and 'gear.ring' not in plan.text()
+
+
+def test_swap_copy_into_not_set_and_empty_slots(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2', sub={'empty': True})
+    child = SetRead('sets.Child', ['Child'], {'head': inherited('head', 'Hashishin Kavuk +2'),
+                                             'sub': inherited('sub', empty=True)})
+    read, path = swap_sets(tmp_path, 'sets.Test = {\n  head="Hashishin Kavuk +2",\n  sub=empty,\n}\n'
+                                     'sets.Child = set_combine(sets.Test, {})\n', [test, child])
+    ring2 = sm.swap_copy_plan(read, test, [sm.SwapChange('ring2', row(23110, 'Sroda Ring'))], game).targets[0]
+    assert (ring2.mode, ring2.location.line, ring2.snippet, ring2.old_name) == ('add', 1, 'ring2="Sroda Ring",', '')
+    sub_here = sm.swap_copy_plan(read, test, [sm.SwapChange('sub', row(16000, 'Naegling'))], game).targets[0]
+    assert (sub_here.mode, sub_here.location.line, sub_here.snippet) == ('replace', 3, 'sub="Naegling",')
+    assert sub_here.old_name == 'empty'
+    sub_inherited = sm.swap_copy_plan(read, child, [sm.SwapChange('sub', row(16000, 'Naegling'))], game).targets[0]
+    assert (sub_inherited.key, sub_inherited.mode, sub_inherited.location.line) == (('set', 'sets.Child', 'sub'),
+                                                                                    'add', 5)
+
+
+def test_swap_copy_keeps_unverified_places_as_search_guidance(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2')
+    read, _ = swap_sets(tmp_path, 'sets.Test = build_idle()\n', [test])
+    plan = sm.swap_copy_plan(read, test, [sm.SwapChange('head', row(23101, 'Hashishin Kavuk +3'))], game)
+    assert not plan.targets[0].location.verified
+    assert 'Location ambiguous: search your files for sets.Test' in plan.text()
+    assert 'head="Hashishin Kavuk +3",' in plan.text()
+
+
+def test_swap_copy_refuses_a_piece_that_does_not_fit_the_slot(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2')
+    read, _ = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2"}\n', [test])
+    [target] = sm.swap_copy_plan(read, test, [sm.SwapChange('head', row(16000, 'Naegling'))], game).targets
+    assert target.blocked_reason and not target.snippet

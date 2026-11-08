@@ -456,37 +456,103 @@ def _literal_item_name(tokens, values, start, end, old_name):
     return False
 
 
+def _set_arguments(tokens, start, end):
+    """Token ranges a set expression is built from: the literal itself or each set_combine argument; None otherwise."""
+    if tokens[start][0] == '{':
+        return [(start, end)]
+    if tokens[start][0] != 'set_combine':
+        return None
+    arguments, stack, first = [], [], start + 2
+    for i in range(first, end - 1):
+        token = tokens[i][0]
+        if token == ',' and not stack:
+            arguments.append((first, i))
+            first = i + 1
+        elif token in ('{', '(', '['):
+            stack.append(token)
+        elif token in ('}', ')', ']') and stack:
+            stack.pop()
+    arguments.append((first, end - 1))
+    return arguments
+
+
+def _is_literal(tokens, a, b):
+    return a < b and tokens[a][0] == '{' and tokens[b-1][0] == '}'
+
+
 def _slot_field_positions(tokens, values, start, end, slot, old_name):
     # Only the set literal itself or literal arguments to set_combine are verified. Dynamic builders and
     # function bodies cannot prove where the runtime value came from, so they retain ambiguous guidance.
     if any(t == 'function' for t, _pos in tokens[start:end]):
         return []
-    literal = tokens[start][0] == '{'
-    combine = tokens[start][0] == 'set_combine'
-    if not literal and not combine:
+    arguments = _set_arguments(tokens, start, end)
+    if arguments is None:
         return []
-    arguments = [(start, end)]
-    if combine:
-        arguments, stack, first = [], [], start + 2
-        for i in range(first, end - 1):
-            token = tokens[i][0]
-            if token == ',' and not stack:
-                arguments.append((first, i))
-                first = i + 1
-            elif token in ('{', '(', '['):
-                stack.append(token)
-            elif token in ('}', ')', ']') and stack:
-                stack.pop()
-        arguments.append((first, end - 1))
     found = []
     for a, b in arguments:
-        if a >= b or tokens[a][0] != '{' or tokens[b-1][0] != '}':
+        if not _is_literal(tokens, a, b):
             found = []  # A later unresolved argument may override any earlier literal slot.
             continue
         for pos, key, value_start, value_end in _table_fields(tokens, values, a, b):
             if identity(key) == identity(slot):
                 found = [pos] if _literal_item_name(tokens, values, value_start, value_end, old_name) else []
     return found
+
+
+def _source_tokens(filename, _sources=None):
+    """(comment-blanked source, tokens, string values) for one file, read once per plan; None if unreadable."""
+    cached = _sources.get(filename) if _sources is not None else None
+    if cached is None:
+        try:
+            source = strip_comments(Path(filename).read_text(encoding='utf-8-sig', errors='replace'))
+        except OSError:
+            return None
+        tokens = [(m[0], m.start()) for m in _SOURCE_TOKEN.finditer(source)]
+        values = [_string_value(t) for t, _ in tokens]
+        cached = source, tokens, values
+        if _sources is not None:
+            _sources[filename] = cached
+    return cached
+
+
+def _set_assignments(source, tokens):
+    """Every `sets.<path> = …` statement as (sets token index, '=' index, normalised path)."""
+    assignments = []
+    for i, (token, pos) in enumerate(tokens):
+        if token != 'sets' or (i and tokens[i-1][0] in ('.', ':')):
+            continue
+        j = i + 1
+        while j < len(tokens):
+            if tokens[j][0] == '.' and j + 1 < len(tokens) and re.fullmatch(r'[A-Za-z_]\w*', tokens[j+1][0]):
+                j += 2
+            elif tokens[j][0] == '[' and j + 2 < len(tokens) and tokens[j+2][0] == ']':
+                j += 3
+            else:
+                break
+        if j < len(tokens) and tokens[j][0] == '=' and (j+1 == len(tokens) or tokens[j+1][0] != '='):
+            assignments.append((i, j, normalise_path(source[pos:tokens[j][1]], case_sensitive=True)))
+    return assignments
+
+
+def _rhs_end(tokens, first, end):
+    """Bound the right-hand side starting at `first`: an unrelated string later in the function is not evidence."""
+    if tokens[first][0] in ('{', '('):
+        opening = first
+    elif first + 1 < end and tokens[first + 1][0] == '(':
+        opening = first + 1  # e.g. set_combine(...)
+    else:
+        return first + 1
+    stack = []
+    for k in range(opening, end):
+        token = tokens[k][0]
+        if token in ('{', '('):
+            stack.append(token)
+        elif token in ('}', ')'):
+            if stack:
+                stack.pop()
+            if not stack:
+                return k + 1
+    return end
 
 
 def find_line(files, set_path: str, old_name: str, old_augments=(), *, slot: str = '', _sources=None) -> Location:
@@ -500,35 +566,14 @@ def find_line(files, set_path: str, old_name: str, old_augments=(), *, slot: str
     slot_reassigned = False
     set_assignments = 0
     for filename in dict.fromkeys(files):
-        cached = _sources.get(filename) if _sources is not None else None
+        cached = _source_tokens(filename, _sources)
         if cached is None:
-            try:
-                source = strip_comments(Path(filename).read_text(encoding='utf-8-sig', errors='replace'))
-            except OSError:
-                continue
-            tokens = [(m[0], m.start()) for m in _SOURCE_TOKEN.finditer(source)]
-            values = [_string_value(t) for t, _ in tokens]
-            cached = source, tokens, values
-            if _sources is not None:
-                _sources[filename] = cached
+            continue
         source, tokens, values = cached
         if not set_path and not any(identity(v) == identity(old_name) for v in values if v is not None):
             continue
         if set_path:
-            assignments = []
-            for i, (token, pos) in enumerate(tokens):
-                if token != 'sets' or (i and tokens[i-1][0] in ('.', ':')):
-                    continue
-                j = i + 1
-                while j < len(tokens):
-                    if tokens[j][0] == '.' and j + 1 < len(tokens) and re.fullmatch(r'[A-Za-z_]\w*', tokens[j+1][0]):
-                        j += 2
-                    elif tokens[j][0] == '[' and j + 2 < len(tokens) and tokens[j+2][0] == ']':
-                        j += 3
-                    else:
-                        break
-                if j < len(tokens) and tokens[j][0] == '=' and (j+1 == len(tokens) or tokens[j+1][0] != '='):
-                    assignments.append((i, j, normalise_path(source[pos:tokens[j][1]], case_sensitive=True)))
+            assignments = _set_assignments(source, tokens)
             # A field snippet cannot replace a standalone assignment, and its presence means an earlier
             # set-literal field may be overwritten. Across includes the execution order is not provable.
             prefix = normalise_path(set_path, case_sensitive=True) + '.'
@@ -540,27 +585,8 @@ def find_line(files, set_path: str, old_name: str, old_augments=(), *, slot: str
                 end = assignments[n+1][0] if n+1 < len(assignments) else len(tokens)
                 if path != normalise_path(set_path, case_sensitive=True) or j + 1 >= end:
                     continue
-                # Bound the RHS expression: an unrelated string later in the function is not evidence.
                 first = j + 1
-                if tokens[first][0] in ('{', '('):
-                    opening = first
-                elif first + 1 < end and tokens[first + 1][0] == '(':
-                    opening = first + 1  # e.g. set_combine(...)
-                else:
-                    opening = None
-                    end = first + 1
-                if opening is not None:
-                    stack = []
-                    for k in range(opening, end):
-                        token = tokens[k][0]
-                        if token in ('{', '('):
-                            stack.append(token)
-                        elif token in ('}', ')'):
-                            if stack:
-                                stack.pop()
-                            if not stack:
-                                end = k + 1
-                                break
+                end = _rhs_end(tokens, first, end)
                 if slot:
                     positions = _slot_field_positions(tokens, values, first, end, slot, old_name)
                 else:
@@ -628,6 +654,148 @@ class FixPlan:
         return '\n'.join(lines)
 
 
+def _slot_heirs(job_read: JobRead, root_path: str, slot: str) -> list[str]:
+    """The set itself, then every set whose `slot` is inherited from it (directly or through other sets)."""
+    sets = {s.path: s for s in job_read.sets}
+    heirs = [root_path]
+    for s in job_read.sets:
+        path, seen = s.path, set()
+        while path in sets and path not in seen and path != root_path:
+            seen.add(path)
+            p = sets[path].pieces.get(slot)
+            path = p.inherited_from if p else ''
+        if path == root_path and s.path != root_path:
+            heirs.append(s.path)
+    return heirs
+
+
+def _set_site(files, set_path: str, key: str, *, add: bool, _sources=None) -> Location:
+    """Where a per-set swap goes: the slot's own field (replace) or the set's literal table (add a line).
+
+    Verified only for exactly one assignment of the set, built from a literal or set_combine whose relevant
+    argument is a literal, with no later `sets.<path>.<slot> =` that could replace it.
+    """
+    target = normalise_path(set_path, case_sensitive=True)
+    prefix = target + '.'
+    found, count, reassigned = [], 0, False
+    for filename in dict.fromkeys(files):
+        cached = _source_tokens(filename, _sources)
+        if cached is None:
+            continue
+        source, tokens, values = cached
+        assignments = _set_assignments(source, tokens)
+        for n, (i, j, path) in enumerate(assignments):
+            if path.startswith(prefix) and identity(path[len(prefix):]) == identity(key):
+                reassigned = True
+            if path != target:
+                continue
+            count += 1
+            end = assignments[n+1][0] if n+1 < len(assignments) else len(tokens)
+            first = j + 1
+            if first >= end:
+                continue
+            end = _rhs_end(tokens, first, end)
+            arguments = _set_arguments(tokens, first, end)
+            if not arguments or any(t == 'function' for t, _pos in tokens[first:end]):
+                continue
+            position = None
+            if add:
+                a, b = arguments[-1]
+                position = a if _is_literal(tokens, a, b) else None
+            else:
+                for a, b in arguments:
+                    if not _is_literal(tokens, a, b):
+                        position = None  # a later dynamic argument may replace the literal field
+                        continue
+                    for pos, field_key, _vs, _ve in _table_fields(tokens, values, a, b):
+                        if identity(field_key) == identity(key):
+                            position = pos
+            if position is not None:
+                found.append((filename, source.count('\n', 0, tokens[position][1]) + 1))
+    return Location(found) if count == 1 and not reassigned else Location()
+
+
+@dataclass
+class SwapChange:
+    """One staged swap to copy: `target` is 'override' (this set, the D24 default) or 'base' (where it's inherited from)."""
+    slot: str
+    new_row: dict
+    target: str = 'override'
+
+
+@dataclass
+class SwapTarget:
+    key: tuple                 # ('set', set path, canonical slot)
+    path: str                  # the set whose text changes
+    slot: str
+    mode: str                  # 'replace' the slot's line, or 'add' a line inside the set's table
+    snippet: str
+    affected_sets: list[str]
+    location: Location
+    old_name: str              # '' when the slot was not set, 'empty' when it removes gear
+    new_name: str
+    blocked_reason: str = ''
+
+
+@dataclass
+class SwapCopyPlan:
+    set_path: str
+    targets: list[SwapTarget] = field(default_factory=list)
+
+    @property
+    def copyable_targets(self):
+        return [target for target in self.targets if target.snippet and not target.blocked_reason]
+
+    def text(self):
+        clean = lambda s: str(s).replace('\r', ' ').replace('\n', ' ')
+        count = len(self.copyable_targets)
+        lines = [f"-- Vana'diel Nexus: {count} change{'' if count == 1 else 's'} for {clean(self.set_path)}"]
+        for target in self.targets:
+            where = (f'{target.location.file}, line {target.location.line}' if target.location.verified else
+                     f'Location ambiguous: search your files for {target.path}')
+            action = "replace this slot's line" if target.mode == 'replace' else "add inside this set's table"
+            lines.append(f'-- {clean(target.path)} {target.slot}: {clean(target.old_name or "not set")} → '
+                         f'{clean(target.new_name)} ({clean(where)}; {action})')
+            lines.append('-- Skipped: ' + clean(target.blocked_reason) if target.blocked_reason else target.snippet)
+        return '\n'.join(lines)
+
+
+def swap_copy_plan(job_read: JobRead, selected: SetRead, swaps, game: GameData) -> SwapCopyPlan:
+    """Copy text for staged swaps: each changes only its own slot in one set (eng D31/D32), never shared tables."""
+    plan = SwapCopyPlan(selected.path)
+    sets = {s.path: s for s in job_read.sets}
+    job_id = game.job_ids.get(job_read.job)
+    sources = {}
+    for change in swaps:
+        slot = change.slot
+        piece = selected.pieces.get(slot)
+        inherited_piece = piece is not None and bool(piece.inherited_from or piece.origin_path)
+        site, mode, site_piece = selected, 'add', piece or Piece(slot, slot)
+        if change.target == 'base' and inherited_piece:
+            root = sets.get(piece.origin_path or piece.inherited_from)
+            if root is not None and slot in root.pieces:
+                site, mode, site_piece = root, 'replace', root.pieces[slot]
+        elif piece is not None and not inherited_piece:
+            mode = 'replace'
+        old_name = 'empty' if site_piece.empty else site_piece.name
+        new_name = change.new_row.get('name', '')
+        target = SwapTarget(('set', site.path, slot), site.path, slot, mode, '', _slot_heirs(job_read, site.path, slot),
+                            Location(), old_name, new_name)
+        item = game.items.get(change.new_row.get('item_id'))
+        if item is None or not item_res.fits(item, slot) or (job_id is not None and not item_res.wearable(item, job_id)):
+            target.blocked_reason = f"{new_name} can't be worn in {slot} on {job_read.job}"
+        else:
+            try:
+                target.snippet = fix_snippet(site_piece, change.new_row, game.bag_names)
+            except ValueError as error:
+                target.blocked_reason = str(error)
+        if not site.odd_path:
+            target.location = _set_site(job_read.files, site.path, site_piece.original_key, add=mode == 'add',
+                                        _sources=sources)
+        plan.targets.append(target)
+    return plan
+
+
 def slot_fix_plan(job_read: JobRead, selected: SetRead, piece: Piece, new_row: dict, game: GameData) -> FixPlan:
     """An explicitly selected correction for an unknown name; never guess matching items or registry edits."""
     plan = FixPlan(piece.name, new_row['name'])
@@ -635,16 +803,7 @@ def slot_fix_plan(job_read: JobRead, selected: SetRead, piece: Piece, new_row: d
     job_id = game.job_ids.get(job_read.job)
     if item is None or not item_res.fits(item, piece.slot) or (job_id is not None and not item_res.wearable(item, job_id)):
         return plan
-    sets = {s.path: s for s in job_read.sets}
-    affected = [selected.path]
-    for s in job_read.sets:
-        path, seen = s.path, set()
-        while path in sets and path not in seen and path != selected.path:
-            seen.add(path)
-            p = sets[path].pieces.get(piece.slot)
-            path = p.inherited_from if p else ''
-        if path == selected.path and s.path != selected.path:
-            affected.append(s.path)
+    affected = _slot_heirs(job_read, selected.path, piece.slot)
     location = (Location() if selected.odd_path else
                 find_line(job_read.files, selected.path, piece.name, slot=piece.original_key))
     plan.targets = [FixTarget(('set', selected.path, piece.slot), selected.path, piece.slot,
