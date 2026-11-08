@@ -217,3 +217,64 @@ def test_rebase_refuses_a_slot_with_no_staged_swap():
     s = session()
     with pytest.raises(SwapRefused):
         s.rebase('head', baseline(), T0, INV)
+
+
+# --- rebaseline on every re-read (DT6, D38/D39) ----------------------------------
+
+def reread_with(*records, bindings=()):
+    slots = {r['slot']: r for r in baseline().slots}
+    slots.update({r['slot']: r for r in records})
+    return Selection(tuple(slots.values()), tuple(bindings), ())
+
+
+def test_rebaseline_drops_the_pasted_swap_and_keeps_the_other_with_undo():
+    s = session()
+    s.stage('head', 101, 'Cap', pin(INV[1]))                 # STR+5 copy
+    s.stage('ring1', 600, 'Ring', pin(INV[5]))
+    s.stage('feet', 102, 'Boots')                            # planned
+    s.rebaseline(reread_with({'slot': 'head', 'state': 'selected', 'item_id': 101,
+                              'requirements': {'augments': ['STR+5']}}), T0 + 5, INV)
+    assert set(s.swaps) == {'ring1', 'feet'}
+    assert s.baseline.slots[0]['item_id'] == 101
+    assert s.swaps['ring1'].pin.snapshot_time == T0 + 5 and not s.swaps['ring1'].lost
+    s.undo()                                                 # undoes the feet swap, not the dropped head
+    assert set(s.swaps) == {'ring1'}
+    s.undo()
+    assert s.swaps == {}
+    assert not s.can_undo()                                  # the head entries went with the dropped swap
+
+
+def test_rebaseline_keeps_a_swap_when_the_lua_has_different_augments_or_bag():
+    s = session()
+    s.stage('head', 101, 'Cap', pin(INV[1]))
+    s.rebaseline(reread_with({'slot': 'head', 'state': 'selected', 'item_id': 101,
+                              'requirements': {'augments': ['STR+4']}}), T0 + 5, INV)
+    assert 'head' in s.swaps
+    s.record_copy('head', ['STR+5'], bag_id=WARD)            # this copy text named the bag
+    s.rebaseline(reread_with({'slot': 'head', 'state': 'selected', 'item_id': 101,
+                              'requirements': {'augments': ['STR+5']}}), T0 + 6, INV)
+    assert 'head' in s.swaps                                 # pasted Lua has no bag yet
+    s.rebaseline(reread_with({'slot': 'head', 'state': 'selected', 'item_id': 101,
+                              'requirements': {'augments': ['STR+5']}},
+                             bindings=[{'slot': 'head', 'bag_id': WARD}]), T0 + 7, INV)
+    assert 'head' not in s.swaps
+
+
+def test_rebaseline_clears_a_ranked_pin_and_a_planned_swap_on_what_lua_can_say():
+    ranked = row(700, rank=15, path='A')
+    s = session(INV + [ranked])
+    s.stage('head', 700, 'Ranked Cap', pin(ranked))
+    s.stage('ring1', 900, 'Planned Ring')
+    s.rebaseline(reread_with({'slot': 'head', 'state': 'selected', 'item_id': 700, 'requirements': {}},
+                             {'slot': 'ring1', 'state': 'selected', 'item_id': 900,
+                              'requirements': {'augments': ['Anything+1']}}), T0 + 5, INV + [ranked])
+    assert s.swaps == {}
+
+
+def test_rebaseline_without_swaps_or_with_an_unrelated_slot_does_not_raise():
+    s = session()
+    s.rebaseline(baseline(), T0 + 5, INV)
+    assert s.swaps == {} and s.snapshot_time == T0 + 5
+    s.stage('ring2', 600, 'Ring', pin(INV[5], T0 + 5))
+    s.rebaseline(reread_with({'slot': 'ring2', 'state': 'empty'}), T0 + 6, INV)
+    assert 'ring2' in s.swaps and s.can_undo()

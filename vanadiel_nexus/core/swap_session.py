@@ -65,6 +65,13 @@ class Swap:
     name: str
     pin: object = None      # CopyRef, or None for a planned (unowned) piece
     lost: bool = False
+    written: object = None  # (augments, bag_id) the copy text wrote (D39); None = augments of the pin, no bag
+
+    def wrote(self) -> tuple:
+        """What the copied Lua says for this swap: (sorted augment identities, bag_id or None)."""
+        augments, bag_id = self.written if self.written is not None else (
+            self.pin.augments if self.pin is not None else (), None)
+        return tuple(sorted(identity(a) for a in augments)), bag_id
 
     @property
     def planning_only(self) -> bool:
@@ -176,6 +183,38 @@ class SwapSession:
             pin = replace(swap.pin, snapshot_time=snapshot_time)
             lost = self._pins_using(pin) >= self._units(pin)   # a copy that came back is found again
             self.swaps[slot] = replace(swap, pin=pin, lost=lost)
+
+    def record_copy(self, slot: str, augments, bag_id=None) -> None:
+        """Remember what the copy text wrote for this swap (augments, and the bag when `bag=` was added)."""
+        slot = canonical_slot(slot)
+        if slot in self.swaps:
+            self.swaps[slot] = replace(self.swaps[slot], written=(tuple(split_augments(augments)), bag_id))
+
+    def _satisfied(self, swap: Swap, records: dict, bindings: dict) -> bool:
+        record = records.get(swap.slot)
+        if not record or record.get('state') != 'selected' or record.get('item_id') != swap.item_id:
+            return False
+        if swap.planning_only:
+            return True                     # a planned swap clears on the item alone (D39)
+        augments, bag_id = swap.wrote()     # rank and path can't be written in Lua, so never compared
+        lua_augments = tuple(sorted(identity(a) for a in (record.get('requirements') or {}).get('augments', ())))
+        return lua_augments == augments and bindings.get(swap.slot) == bag_id
+
+    def rebaseline(self, new_baseline: Selection, snapshot_time: float, inventory) -> list:
+        """Every re-read of this set (D38): new baseline, pins re-found, swaps now in the Lua dropped for good.
+
+        The remaining swaps keep their undo history; a dropped swap's history goes with it, so Undo never
+        re-stages it. Returns the dropped slots ("now in your Lua").
+        """
+        records = {r['slot']: r for r in new_baseline.slots}
+        bindings = {b['slot']: b['bag_id'] for b in new_baseline.bindings}
+        dropped = [slot for slot, swap in self.swaps.items() if self._satisfied(swap, records, bindings)]
+        for slot in dropped:
+            del self.swaps[slot]
+        self._history = [entry for entry in self._history if entry[0] not in dropped]
+        self.baseline = new_baseline
+        self.revalidate(self.character, self.server, snapshot_time, inventory)
+        return dropped
 
     def rebase(self, applied_slot: str, new_baseline: Selection, snapshot_time: float, inventory) -> None:
         """After a successful apply: the applied swap is now in the file (the re-read baseline)."""
