@@ -64,6 +64,15 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
   - Nova: slice 1 core, `rdm_slice1` fixture and `docs/GEARSWAP-SLICE1-INTERFACE.md` exist on next/gearswap but are
     **uncommitted**. Nova is waiting on Claude's review of the interface note, not on Jason.
   - Next: review Nova's interface note, then resolve O1–O15 (D31+), then finish the eng-check outputs.
+  - 2026-11-08 (later): Nova's slice 1 interface reviewed. Accepted for contract §§2, 5 and 7; per-slot `value_span`
+    and `slots_table` cover O1/O2. One Must before Apply: export layered sets (e.g. `lightCure` over `cure`) as plain
+    data; three confirmations (alternate slot spellings, insertion offset, per-use `bag` on a plain name). Nova's 42
+    slice 1 tests pass on Claude's side. Block sent to Jason to relay.
+  - Eng check of the design tasks finished: O1–O15 decided as D31–D48 (Jason, all recommended options), plus
+    Jason's D40 (two copy buttons: "Copy full set" and per-change "Copy"). Tasks are now DT1–DT12, build order
+    DT11 → DT12 → DT6 → DT5 → DT2 → DT1 → DT4 → DT3 → DT7 → DT8 → DT9 → DT10; none waits on Nova except the
+    Apply branch (D28). Test plan: `~/.gstack/projects/Grimdarts-VanadielNexus/Jason-next-app-eng-review-test-plan-20261108-153550.md`.
+  - Next: DT11 (per-slot copy builder), test first.
 
 ## GearSwap lane (Nova)
 
