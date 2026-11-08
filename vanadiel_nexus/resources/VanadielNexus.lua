@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Vana\'diel Nexus'
-_addon.version = '1.5.1'
+_addon.version = '1.6.0'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -332,6 +332,11 @@ local function build_and_send_state(include_bags)
     local ok_res, ws = pcall(windower.get_windower_settings)
     if ok_res and type(ws) == 'table' and tonumber(ws.ui_x_res) and tonumber(ws.ui_y_res) then
         payload = payload:sub(1, -3) .. string.format(',"ui_x_res":%d,"ui_y_res":%d}}', ws.ui_x_res, ws.ui_y_res)
+    end
+    -- Server ID tags the snapshot, so one character name on two worlds never shares evidence.
+    local server = info and info.server
+    if type(server) == 'number' and server >= 1 and server == math.floor(server) then
+        payload = payload:sub(1, -3) .. string.format(',"server":%d}}', server)
     end
     payload = payload:sub(1, -3) .. ',"snapshot_complete":' .. tostring(include_bags) .. '}}'
     update_sequence = update_sequence + 1

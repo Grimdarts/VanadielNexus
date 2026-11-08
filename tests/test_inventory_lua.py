@@ -238,3 +238,18 @@ def test_storage_slip_contents_are_listed_under_the_slip(addon):
         ('Boots', 'Legs, Feet & Waist'), ('Hat', 'Head & Neck')]
     assert state['materials']['Hat'] == 1
     assert state['snapshot_complete'] is True
+
+
+def test_state_carries_numeric_server_when_windower_reports_it(addon):
+    addon.execute("windower.ffxi.get_info = function() return {logged_in=true, server=28} end")
+    addon.execute("events['load']()")
+    _, state = decode_sent(addon)
+    assert state['server'] == 28 and type(state['server']) is int
+
+
+@pytest.mark.parametrize('value', ['nil', '0', '-1', '"28"', '2.5'])
+def test_state_omits_server_when_missing_or_invalid(addon, value):
+    addon.execute(f"windower.ffxi.get_info = function() return {{logged_in=true, server={value}}} end")
+    addon.execute("events['load']()")
+    _, state = decode_sent(addon)
+    assert 'server' not in state

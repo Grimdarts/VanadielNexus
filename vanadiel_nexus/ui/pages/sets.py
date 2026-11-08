@@ -846,7 +846,10 @@ class SetsPage(Page):
         character = self.character_combo.currentText()
         updated = (self.ctx.settings.get('inventory_updated') or {}).get(character)
         if updated:
-            parts.append('Inventory from ' + time.strftime('%d %b %H:%M', time.localtime(float(updated))))
+            text = 'Inventory from ' + time.strftime('%d %b %H:%M', time.localtime(float(updated)))
+            if self.ctx.snapshot_server(character) is None:
+                text += ' (server unknown)'  # saved by an addon older than 1.6.0; display only, no edits
+            parts.append(text)
         else:
             parts.append('No inventory yet')
         self.freshness.setText(' · '.join(parts))

@@ -9,6 +9,7 @@ from PySide6.QtGui import QDesktopServices
 
 from ..bridge.udp import GameBridge
 from ..core import paths, windower
+from ..core.inventory_servers import ServerSnapshots, server_id
 from ..core.database import Database
 from ..core.jsonfile import read_json, write_json
 from ..core.settings import Settings
@@ -35,6 +36,8 @@ class AppContext(QObject):
         self.zone_name = ""
         self._snapshot_path = os.path.join(self.data_dir, "inventory_snapshot.json")
         self.inventory_snapshot = read_json(self._snapshot_path) or {}
+        # Complete live scans per (character, server); edits require one of these (plan A3).
+        self.server_snapshots = ServerSnapshots(os.path.join(self.data_dir, "inventory_servers.json"))
         if not self.inventory_snapshot:
             self._seed_inventory_from_addon_files()
         self.bridge.state_received.connect(self._on_state)
@@ -85,10 +88,22 @@ class AppContext(QObject):
                     del self.inventory_snapshot[key]
             self.inventory_snapshot[name] = state["inventory"]
             write_json(self._snapshot_path, self.inventory_snapshot)
+            now = time.time()
+            server = server_id(state.get("server"))
+            servers = getattr(self, "server_snapshots", None)
+            if servers is not None:
+                if server is not None:
+                    servers.record(name, server, state["inventory"], now)
+                servers.set_display(name, server)
             updated = dict(self.settings.get("inventory_updated") or {})
-            updated[name] = time.time()
+            updated[name] = now
             self.settings.set("inventory_updated", updated)
             self.inventory_changed.emit()
+
+    def snapshot_server(self, character: str):
+        """Server ID of the displayed live snapshot for this character, or None ("server unknown")."""
+        servers = getattr(self, "server_snapshots", None)
+        return servers.display_server(character) if servers is not None else None
 
     def tracked_names(self) -> dict:
         """{lowercase item name: 'Wishlist' | 'Gear'} for everything you're tracking."""

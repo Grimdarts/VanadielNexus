@@ -255,3 +255,43 @@ def test_csv_reimport_is_latest_for_named_characters(ctx, tmp_path, monkeypatch)
     InventoryPage._import_csv(page)
     assert sum(row['count'] for row in ctx.all_inventory()) == 10
     assert ctx.inventory_snapshot['Imported: new.csv'][0]['count'] == 2
+
+
+def _server_ctx(ctx, tmp_path):
+    from vanadiel_nexus.core.inventory_servers import ServerSnapshots
+    ctx.server_snapshots = ServerSnapshots(str(tmp_path / 'servers.json'))
+    return ctx
+
+
+def test_tagged_scan_is_stored_per_character_and_server(ctx, bridge, tmp_path):
+    _server_ctx(ctx, tmp_path)
+    feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice', server=28,
+        snapshot_complete=True, inventory=[dict(name='Ore', count=2)])))
+    assert ctx.inventory_snapshot['Alice'] == [dict(name='Ore', count=2)]
+    assert ctx.server_snapshots.get('Alice', 28).items == [dict(name='Ore', count=2)]
+    assert ctx.snapshot_server('Alice') == 28
+
+
+def test_untagged_scan_marks_display_server_unknown(ctx, bridge, tmp_path):
+    _server_ctx(ctx, tmp_path)
+    feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice', server=28,
+        snapshot_complete=True, inventory=[dict(name='Ore', count=2)])))
+    feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice',
+        snapshot_complete=True, inventory=[dict(name='Sword', count=1)])))
+    assert ctx.inventory_snapshot['Alice'] == [dict(name='Sword', count=1)]
+    assert ctx.snapshot_server('Alice') is None
+    assert ctx.server_snapshots.get('Alice', 28).items == [dict(name='Ore', count=2)]
+
+
+def test_bad_server_value_is_treated_as_unknown(ctx, bridge, tmp_path):
+    _server_ctx(ctx, tmp_path)
+    feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice', server=0,
+        snapshot_complete=True, inventory=[])))
+    assert ctx.snapshot_server('Alice') is None
+    assert ctx.server_snapshots.servers_for('Alice') == []
+
+
+def test_partial_update_does_not_touch_server_snapshots(ctx, bridge, tmp_path):
+    _server_ctx(ctx, tmp_path)
+    feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice', server=28, snapshot_complete=False)))
+    assert ctx.server_snapshots.servers_for('Alice') == []

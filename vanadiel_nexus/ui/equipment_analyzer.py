@@ -289,7 +289,8 @@ class EquipmentAnalyzer(QWidget):
                 'copy_status': 'No inventory snapshot; generic information only' if record and not self.snapshot_available else status,
                 'requirement': f'{slot} · {piece.name}\nAugments: {piece.augments or "none specified"}\n'
                                f'Designated bag: {piece.bag or "none specified"}',
-                'snapshot': f'{self.read.character} · snapshot timestamp {updated}' if updated else
+                'snapshot': f'{self.read.character} · snapshot timestamp {updated}'
+                            + ('' if self.ctx.snapshot_server(self.read.character) else ' · server unknown') if updated else
                             f'{self.read.character} · snapshot time unavailable'}
 
     def show_item(self, slot, invoker, *, transient=False):

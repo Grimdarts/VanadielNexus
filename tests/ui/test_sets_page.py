@@ -864,3 +864,13 @@ def test_a_game_job_without_a_file_is_followed_once_not_on_every_update(qtbot, s
     ctx.bridge.state_received.emit(ctx.bridge.state)
     qtbot.waitUntil(lambda: not page._busy and page.read.job == 'RUN', timeout=5000)
     assert len(fills) == 2
+
+
+def test_freshness_marks_a_snapshot_without_server_as_server_unknown(qtbot, setup):
+    ctx, _fake = setup
+    ctx.settings.set('inventory_updated', {'Alice': 1000.0})
+    page = make_page(qtbot, ctx)
+    assert 'server unknown' in page.freshness.text()
+    ctx.server_snapshots.set_display('Alice', 28)
+    ctx.inventory_changed.emit()
+    assert 'server unknown' not in page.freshness.text()
