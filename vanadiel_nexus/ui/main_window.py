@@ -25,7 +25,7 @@ from .pages.guides import GuidesPage
 from .pages.g13 import G13Page
 from .pages.inventory import InventoryPage
 from .pages.layout import LayoutPage
-from .pages.sets import SetsPage
+from .pages.sets import SetsPage, staged_text
 from .pages.settings import SettingsPage
 from .pages.wishlist import WishlistPage
 from .layout_manager import LayoutManager
@@ -173,7 +173,15 @@ class MainWindow(QMainWindow):
             b.setText(b.property("icon_text") if compact else b.property("full_text"))
         super().resizeEvent(event)
 
+    def _sets_page(self):
+        return next((page for page in self.pages if page.key == 'sets'), None)
+
     def closeEvent(self, event):
+        # Staged swaps ask first (D11), except when an accepted update is closing the app (D45).
+        sets_page = self._sets_page()
+        if not getattr(self, '_closing_for_update', False) and sets_page is not None and not sets_page.confirm_discard():
+            event.ignore()
+            return
         service = getattr(self.ctx, '_equipment_service', None)
         if service is not None:
             service.close()
@@ -260,10 +268,13 @@ class MainWindow(QMainWindow):
         if not info:
             return
         notes = info["notes"].strip()[:600]
+        sets_page = self._sets_page()
+        swaps, sets = sets_page.staged_summary() if sets_page is not None else (0, 0)
+        staged = f"{staged_text(swaps, sets)} will be discarded.\n\n" if swaps else ''
         answer = QMessageBox.question(
             self, "Update available",
             f"Vana'diel Nexus v{info['version']} is available (you have v{self.ctx.version}).\n\n"
-            f"{notes + chr(10) * 2 if notes else ''}Update now? The app restarts. Your data is not touched.")
+            f"{notes + chr(10) * 2 if notes else ''}{staged}Update now? The app restarts. Your data is not touched.")
         if answer != QMessageBox.Yes:
             return
         self.show_status(f"Downloading v{info['version']}…")
@@ -274,4 +285,7 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(self, "Update failed", str(e))
             return
         updater.launch_swap(script)
+        if sets_page is not None:
+            sets_page.discard_sessions()
+        self._closing_for_update = True   # the update question already covered staged swaps (D45)
         self.close()

@@ -138,3 +138,46 @@ def test_addon_update_results_show_in_table(window):
     assert page._update_label(rows[0]) == "Update available"
     page._scan_done({name: {"status": "up_to_date", "changed": [], "source": {}}})
     assert not page.update_all_btn.isVisibleTo(page)
+
+
+def _sets_page_with_swaps(window, qtbot):
+    page = next(p for p in window.pages if p.key == 'sets')
+    page._read_key = ('W', 'Alice', 'BLU', '')
+    page.session_for('sets.Idle').stage('head', 23101, 'Hashishin Kavuk +3')
+    page.session_for('sets.TP').stage('head', 23101, 'Hashishin Kavuk +3')
+    page.session_for('sets.TP').stage('neck', 23106, 'Fotia Gorget')
+    return page
+
+
+def test_closing_with_staged_swaps_asks_first(window, qtbot, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    _sets_page_with_swaps(window, qtbot)
+    asked = []
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: asked.append(a[2]) or QMessageBox.No)
+    window.close()
+    assert asked == ["3 staged swaps on 2 sets aren't saved. Discard?"] and window.isVisible()
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.Yes)
+    window.close()
+    assert not window.isVisible()
+
+
+def test_update_question_names_staged_swaps_and_skips_the_close_prompt(window, qtbot, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    from vanadiel_nexus.core import updater
+    page = _sets_page_with_swaps(window, qtbot)
+    asked = []
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: asked.append(a[2]) or QMessageBox.Yes)
+    monkeypatch.setattr(updater, 'download_and_stage', lambda *a: 'swap.cmd')
+    monkeypatch.setattr(updater, 'launch_swap', lambda script: None)
+    window._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
+    assert len(asked) == 1 and '3 staged swaps on 2 sets will be discarded.' in asked[0]
+    assert not window.isVisible() and page.staged_summary() == (0, 0)
+
+
+def test_update_question_is_unchanged_without_staged_swaps(window, qtbot, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    asked = []
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: asked.append(a[2]) or QMessageBox.No)
+    window._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
+    assert asked == [f"Vana'diel Nexus v9.9.9 is available (you have v{window.ctx.version}).\n\n"
+                     'Update now? The app restarts. Your data is not touched.']

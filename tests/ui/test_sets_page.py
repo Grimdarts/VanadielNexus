@@ -874,3 +874,110 @@ def test_freshness_marks_a_snapshot_without_server_as_server_unknown(qtbot, setu
     ctx.server_snapshots.set_display('Alice', 28)
     ctx.inventory_changed.emit()
     assert 'server unknown' not in page.freshness.text()
+
+
+# ---------------------------------------------------------------- staged swap sessions (DT5, D11/D27/D33/D34/D45)
+
+IDLE, SAVAGE = 'sets.Idle.Standard', 'sets.SavageBlade.Attack'
+
+
+def stage(page, path, slot='head', item_id=23101, name='Hashishin Kavuk +3'):
+    page.session_for(path).stage(slot, item_id, name)   # a planned swap: no owned copy needed
+    page.sessions_changed()
+
+
+def test_staged_swaps_survive_switching_sets_and_mark_the_tree(qtbot, setup):
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    page._select_path(IDLE)
+    stage(page, IDLE)
+    page._select_path(SAVAGE)
+    page._select_path(IDLE)
+    assert page.staged_in(IDLE) == 1 and page.staged_in(SAVAGE) == 0
+    idle = page._items[IDLE]
+    assert idle.data(0, sets_module().STAGED_ROLE) == 1 and not idle.icon(0).isNull()
+    assert '1 staged swap' in idle.toolTip(0)
+    assert page._items[SAVAGE].data(0, sets_module().STAGED_ROLE) == 0 and page._items[SAVAGE].icon(0).isNull()
+    assert page.staged_summary() == (1, 1)
+
+
+def sets_module():
+    from vanadiel_nexus.ui.pages import sets
+    return sets
+
+
+def test_switching_sub_job_shows_separate_swaps(qtbot, setup):
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    page.sub_combo.setCurrentText('WAR')
+    page._manual_pick()
+    wait(qtbot, page)
+    qtbot.waitUntil(lambda: page.read.sub_job == 'WAR')
+    stage(page, IDLE)
+    page.sub_combo.setCurrentText('None')
+    page._manual_pick()
+    qtbot.waitUntil(lambda: not page._busy and page.read.sub_job == '', timeout=5000)
+    assert page.staged_in(IDLE) == 0
+    page.sub_combo.setCurrentText('WAR')
+    page._manual_pick()
+    qtbot.waitUntil(lambda: not page._busy and page.read.sub_job == 'WAR', timeout=5000)
+    assert page.staged_in(IDLE) == 1 and page.staged_summary() == (1, 1)
+
+
+def test_a_reread_without_the_set_keeps_its_swaps_marked_missing(qtbot, setup):
+    ctx, fake = setup
+    page = make_page(qtbot, ctx)
+    stage(page, SAVAGE, 'neck', 23106, 'Fotia Gorget')
+    stage(page, SAVAGE, 'body', 23107, 'Nyame Mail')
+    full = job_read()
+    fake.results['BLU'] = job_read(sets=[s for s in full.sets if s.path != SAVAGE])
+    page.request(force=True)
+    qtbot.waitUntil(lambda: not page._busy and SAVAGE not in page.view_by_path, timeout=5000)
+    assert page.staged_in(SAVAGE) == 2 and page.is_missing(SAVAGE) and not page.copy_allowed(SAVAGE)
+    missing = page._missing_items[SAVAGE]
+    assert missing.text(0) == "SavageBlade.Attack isn't in your Lua now · 2 staged"
+    page.tree.setCurrentItem(missing)
+    assert page.discard_btn.isVisible() and page.current_path == SAVAGE
+    fake.results['BLU'] = None
+    page.request(force=True)
+    qtbot.waitUntil(lambda: not page._busy and SAVAGE in page.view_by_path, timeout=5000)
+    assert page.staged_in(SAVAGE) == 2 and not page.is_missing(SAVAGE) and page.copy_allowed(SAVAGE)
+    assert SAVAGE not in page._missing_items
+    fake.results['BLU'] = job_read(sets=[s for s in full.sets if s.path != SAVAGE])
+    page.request(force=True)
+    qtbot.waitUntil(lambda: not page._busy and SAVAGE not in page.view_by_path, timeout=5000)
+    page.tree.setCurrentItem(page._missing_items[SAVAGE])
+    page.discard_btn.click()
+    assert page.staged_in(SAVAGE) == 0 and SAVAGE not in page._missing_items and page.staged_summary() == (0, 0)
+
+
+def test_changing_character_with_staged_swaps_asks_first(qtbot, setup, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    stage(page, IDLE)
+    stage(page, SAVAGE)
+    asked = []
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: asked.append(a[2]) or QMessageBox.No)
+    page.character_combo.setCurrentText('Bob')
+    page._character_picked(page.character_combo.currentIndex())
+    assert asked == ["2 staged swaps on 2 sets aren't saved. Discard?"]
+    assert page.character_combo.currentText() == 'Alice' and page.staged_summary() == (2, 2)
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.Yes)
+    page.character_combo.setCurrentText('Bob')
+    page._character_picked(page.character_combo.currentIndex())
+    assert page.character_combo.currentText() == 'Bob' and page.staged_summary() == (0, 0)
+    wait(qtbot, page)
+    asked.clear()
+    page.character_combo.setCurrentText('Alice')            # nothing staged: no question
+    page._character_picked(page.character_combo.currentIndex())
+    assert asked == []
+
+
+def test_game_follow_does_not_switch_character_while_swaps_are_staged(qtbot, setup):
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    stage(page, IDLE)
+    ctx.bridge.state = {'player_name': 'Bob', 'main_job': 'SMN', 'sub_job': ''}
+    ctx.bridge.state_received.emit(ctx.bridge.state)
+    assert page.character_combo.currentText() == 'Alice' and page.staged_summary() == (1, 1)

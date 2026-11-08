@@ -17,13 +17,15 @@ import os
 import time
 
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRunnable, Qt, QThreadPool, Signal
-from PySide6.QtGui import QColor, QFont, QKeySequence, QShortcut
+from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QPlainTextEdit, QScrollArea, QSplitter,
-    QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox,
+    QPlainTextEdit, QScrollArea, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ...core import gearswap_files, gearswap_reader, item_res, set_manager
+from ...core.equipment_analysis import Selection
+from ...core.swap_session import SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
 from .. import theme, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
@@ -36,6 +38,25 @@ PANEL_WIDTH = 330
 TREE_MIN = 200
 PATH_ROLE = Qt.UserRole
 ALIAS_ROLE = Qt.UserRole + 1
+STAGED_ROLE = Qt.UserRole + 2   # staged swap count on a set's tree row (D11)
+MISSING_ROLE = Qt.UserRole + 3  # a set with staged swaps that the latest read no longer has (D34)
+
+
+def _staged_dot() -> QIcon:
+    """The cyan dot on sets with staged swaps (D11)."""
+    pixmap = QPixmap(10, 10)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.Antialiasing)
+    painter.setPen(Qt.NoPen)
+    painter.setBrush(QColor(theme.ACCENT))
+    painter.drawEllipse(1, 1, 8, 8)
+    painter.end()
+    return QIcon(pixmap)
+
+
+def staged_text(swaps: int, sets: int) -> str:
+    return f"{swaps} staged swap{'' if swaps == 1 else 's'} on {sets} set{'' if sets == 1 else 's'}"
 
 
 def short_path(path: str) -> str:
@@ -191,7 +212,12 @@ class SetsPage(Page):
         self._previous_cells = {}
         self._snapshot_state = 'absent'
         self._items = {}
+        self._missing_items = {}
+        self._missing_group = None
         self.read_count = 0
+        # Staged swaps per set while the app runs: a plain dict keyed (Windower folder, character, job, sub job,
+        # set path), the read key plus the set path (D27/D33). Sessions on sets a re-read lacks are kept (D34).
+        self.sessions = {}
 
         # Toolbar
         self.toolbar = widgets.SearchToolbar('Search sets or items…')
@@ -285,6 +311,8 @@ class SetsPage(Page):
         self.path_label.setTextFormat(Qt.PlainText)
         self.path_label.setWordWrap(True)
         self.set_caption = widgets.label('', 'Caption', wrap=True)
+        self.discard_btn = widgets.button('Discard staged swaps', 'ghost', self._discard_current)
+        self.discard_btn.hide()
         self.strip = QFrame()
         sl = QHBoxLayout(self.strip)
         sl.setContentsMargins(10, 6, 6, 6)
@@ -307,6 +335,7 @@ class SetsPage(Page):
         self.more_label = widgets.label('', 'Caption')
         for widget in (self.reading, self.verdict, self.path_label, self.set_caption, self.strip, self.details):
             cl.addWidget(widget)
+        cl.addWidget(self.discard_btn, 0, Qt.AlignLeft)
         cl.addSpacing(4)
         cl.addWidget(self.grid)
         cl.addSpacing(8)
@@ -550,6 +579,96 @@ class SetsPage(Page):
         sub = self.sub_combo.currentText()
         return self.character_combo.currentText(), job, '' if sub == 'None' else sub
 
+    # --- staged swap sessions (D11, D27, D33, D34) ------------------------
+    def _session_key(self, path: str) -> tuple:
+        return (*(self._read_key or ('', '', '', '')), path)
+
+    def session_for(self, path: str, baseline: Selection = None) -> SwapSession:
+        """The selected read's session for one set, created on first use."""
+        key = self._session_key(path)
+        session = self.sessions.get(key)
+        if session is None:
+            session = SwapSession(baseline or Selection((), (), ()), key[1], None, 0.0, ())
+            self.sessions[key] = session
+        return session
+
+    def staged_in(self, path: str) -> int:
+        session = self.sessions.get(self._session_key(path))
+        return len(session.swaps) if session else 0
+
+    def staged_summary(self) -> tuple:
+        """(staged swaps, sets with swaps) across every character, job, sub job and set ("unsaved anywhere?")."""
+        counts = [len(session.swaps) for session in self.sessions.values() if session.swaps]
+        return sum(counts), len(counts)
+
+    def is_missing(self, path: str) -> bool:
+        return self.read is not None and self.staged_in(path) > 0 and path not in self.view_by_path
+
+    def copy_allowed(self, path: str) -> bool:
+        return self.staged_in(path) > 0 and not self.is_missing(path)
+
+    def sessions_changed(self) -> None:
+        """Redraw the tree marks and Discard after swaps were staged, undone or discarded."""
+        self._mark_tree()
+        self._show_discard()
+
+    def discard_sessions(self) -> None:
+        self.sessions.clear()
+        if self.read is not None:
+            self.sessions_changed()
+
+    def confirm_discard(self) -> bool:
+        """Ask before staged swaps would be lost (character change, closing the app). True to go ahead."""
+        swaps, sets = self.staged_summary()
+        if not swaps:
+            return True
+        answer = QMessageBox.question(self, 'Staged swaps', f"{staged_text(swaps, sets)} aren't saved. Discard?")
+        if answer != QMessageBox.Yes:
+            return False
+        self.discard_sessions()
+        return True
+
+    def _discard_current(self) -> None:
+        self.sessions.pop(self._session_key(self.current_path), None)
+        self._recompute(keep=True)
+
+    def _show_discard(self) -> None:
+        self.discard_btn.setVisible(self.is_missing(self.current_path))
+
+    def _mark_tree(self) -> None:
+        """Cyan dot on sets with staged swaps; a group for staged sets the latest read lacks (D34)."""
+        self.tree.blockSignals(True)
+        for path, item in self._items.items():
+            count = self.staged_in(path)
+            item.setData(0, STAGED_ROLE, count)
+            item.setIcon(0, _staged_dot() if count else QIcon())
+            item.setToolTip(0, path + (f"\n{count} staged swap{'' if count == 1 else 's'}" if count else ''))
+        group = self._missing_group
+        if group is not None and self.tree.indexOfTopLevelItem(group) >= 0:
+            self.tree.takeTopLevelItem(self.tree.indexOfTopLevelItem(group))
+        self._missing_group, self._missing_items = None, {}
+        missing = sorted(key[4] for key, session in self.sessions.items()
+                         if session.swaps and key[:4] == self._read_key and key[4] not in self.view_by_path)
+        if missing:
+            group = QTreeWidgetItem(['Not in your Lua now'])
+            group.setFlags(Qt.ItemIsEnabled)
+            group.setData(0, PATH_ROLE, '')
+            self.tree.addTopLevelItem(group)
+            for path in missing:
+                count = self.staged_in(path)
+                item = QTreeWidgetItem([f"{short_path(path)} isn't in your Lua now · {count} staged"])
+                item.setData(0, PATH_ROLE, path)
+                item.setData(0, MISSING_ROLE, True)
+                item.setData(0, STAGED_ROLE, count)
+                item.setIcon(0, _staged_dot())
+                item.setForeground(0, QColor(theme.WARNING))
+                item.setToolTip(0, f'{path} is no longer in your Lua. Its staged swaps return if the set comes back.')
+                group.addChild(item)
+                self._missing_items[path] = item
+            group.setExpanded(True)
+            self._missing_group = group
+        self.tree.blockSignals(False)
+
     # --- showing the page -------------------------------------------------
     def on_shown(self) -> None:
         self.analyzer.activate()
@@ -650,6 +769,12 @@ class SetsPage(Page):
 
     # --- picking ----------------------------------------------------------
     def _character_picked(self, _index) -> None:
+        previous = self._read_key[1] if self._read_key else ''
+        if previous and self.character_combo.currentText() != previous and not self.confirm_discard():
+            self.character_combo.blockSignals(True)
+            self.character_combo.setCurrentText(previous)
+            self.character_combo.blockSignals(False)
+            return
         self._clear_panel()
         self.ctx.settings.set('sets_character', self.character_combo.currentText())
         self.pinned = True
@@ -665,7 +790,9 @@ class SetsPage(Page):
     def _game_state(self, _state: dict) -> None:
         """Follow the game's character and job unless a job was picked by hand (design D12)."""
         name, job, sub = self._live()
-        if self._shown_once and not self.pinned and self._copy_target is None and name and job:
+        # Following the game never discards staged swaps: a different character waits for a manual pick (D11).
+        keeps_swaps = self.staged_summary()[0] and name != self.character_combo.currentText()
+        if self._shown_once and not self.pinned and self._copy_target is None and name and job and not keeps_swaps:
             # A game job with no file can't be selected, so the context never matches; follow each game
             # state once instead of re-searching every job file on every update from the game.
             if (name, job, sub) != self._context() and (name, job, sub) != self._followed:
@@ -888,6 +1015,7 @@ class SetsPage(Page):
         self.tree.blockSignals(True)
         self.tree.clear()
         self._items = {}
+        self._missing_group, self._missing_items = None, {}  # cleared with the tree
         groups = {}
         for view in self.views:
             groups.setdefault(view.purpose, []).append(view)
@@ -931,6 +1059,7 @@ class SetsPage(Page):
                     group.addChild(alias_item)
             group.setExpanded(True)
         self.tree.blockSignals(False)
+        self._mark_tree()
         self._filter_tree(self.toolbar.search.text())
 
     def _filter_tree(self, text: str) -> None:
@@ -985,15 +1114,23 @@ class SetsPage(Page):
         view = self.view_by_path.get(path)
         changed_set = path != self.current_path
         self.current_path = path
-        if self.read is not None and not self._busy and (self._windower(), *self._context()) == self._read_key:
+        self._show_discard()
+        if (view is not None and self.read is not None and not self._busy
+                and (self._windower(), *self._context()) == self._read_key):
             self.analyzer.set_selection(self.read, path)
         else:
             self.analyzer.invalidate()
         if view is None:
             self.grid.set_cells({})
-            self._set_verdict('', theme.TEXT)
             self.path_label.clear()
             self.set_caption.clear()
+            if self.is_missing(path):
+                self._set_verdict(f"{short_path(path)} isn't in your Lua now · {self.staged_in(path)} staged",
+                                  theme.WARNING)
+                self.set_caption.setText('Its staged swaps come back if a later read has the set again. '
+                                         "They can't be copied while it's missing.")
+            else:
+                self._set_verdict('', theme.TEXT)
             return
         set_read = view.set_read
         cells = {slot: cell_for(slot, status) for slot, status in view.statuses.items()}
