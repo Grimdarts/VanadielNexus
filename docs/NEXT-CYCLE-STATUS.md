@@ -34,8 +34,10 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## App lane (Claude)
 
-- A26 fixed (1575 tests pass). Contract approved (draft 2 applies Nova's review). Next: `/plan-eng-review` →
-  `docs/NEXT-APP-PLAN.md`.
+- A26 fixed (1575 tests pass). Contract approved (draft 2 applies Nova's review). App plan reviewed: `docs/NEXT-APP-PLAN.md`
+  (eng review + Codex outside voice; D1–D3 approved 2026-11-08). Next: `/plan-design-review` for the swap panel,
+  tally and Owned replacements; meanwhile Phase A work (small fixes, server-tagged inventory, swap session,
+  stat reader, writer foundation).
 
 ## GearSwap lane (Nova)
 
