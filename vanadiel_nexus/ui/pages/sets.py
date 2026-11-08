@@ -487,9 +487,12 @@ class SetsPage(Page):
             attention_page = QWidget()
             layout = QVBoxLayout(attention_page)
             layout.setContentsMargins(0, 8, 0, 0)
+            layout.setSpacing(4)
             for widget in (self.attention_title, *self.attention_rows, self.more_label):
                 self._centre_layout.removeWidget(widget)
                 layout.addWidget(widget)
+            # The tab is as tall as Equipment analysis; keep the list compact at the top.
+            layout.addStretch(1)
             self.equipment_tabs = QTabWidget()
             self.equipment_tabs.addTab(attention_page, 'Needs attention')
             self.equipment_tabs.addTab(self._analyzer, 'Equipment analysis')
@@ -1023,8 +1026,12 @@ class SetsPage(Page):
         self.set_caption.setText(' · '.join(caption))
 
         attention = [(slot, status) for slot, status in view.statuses.items() if status.kind in set_manager.ATTENTION]
-        self.attention_title.setText(f'Needs attention · {len(attention)}')
-        self.attention_title.setVisible(bool(attention))
+        if attention:
+            self.attention_title.setText(f'Needs attention · {len(attention)}')
+        else:
+            self.attention_title.setText('Nothing in this set needs attention.')
+        # Inside the tab the title says either way; before the tabs exist an empty set shows nothing.
+        self.attention_title.setVisible(bool(attention) or self.equipment_tabs is not None)
         for row, entry in zip(self.attention_rows, attention[:4] + [None] * 4):
             if entry is None:
                 row.hide()

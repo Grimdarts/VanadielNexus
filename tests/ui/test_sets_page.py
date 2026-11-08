@@ -771,6 +771,31 @@ def test_tab_and_button_labels_have_no_stray_shortcut_marker(qtbot, setup):
     assert 'Needs attention' in labels
 
 
+def test_needs_attention_tab_is_a_compact_list(qtbot, setup):
+    # The heading and its rows sat far apart with large empty gaps: they must stack tightly from the top.
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    page = make_page(qtbot, ctx)
+    page.analyzer
+    page.resize(1100, 1400)
+    page._select_path('sets.SavageBlade.Attack')
+    qtbot.waitUntil(lambda: page.attention_rows[0].isVisible(), timeout=2000)
+    title, first = page.attention_title, page.attention_rows[0]
+    # The tab is as tall as Equipment analysis; labels must keep their natural height, not share that space.
+    assert first.geometry().top() - title.geometry().top() <= title.sizeHint().height() + 12
+    assert first.geometry().height() <= first.sizeHint().height() + 4
+
+
+def test_needs_attention_tab_says_so_when_nothing_needs_attention(qtbot, setup):
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    page = make_page(qtbot, ctx)
+    page.analyzer
+    page._select_path('sets.Idle.Standard')  # its only piece is owned
+    assert page.attention_title.isVisibleTo(page.equipment_tabs)
+    assert page.attention_title.text() == 'Nothing in this set needs attention.'
+
+
 def test_returning_to_sets_keeps_the_owned_replacement_selected(qtbot, setup):
     # A10: showing the page again re-reads the file; the picked replacement must survive that read.
     ctx, fake = setup
