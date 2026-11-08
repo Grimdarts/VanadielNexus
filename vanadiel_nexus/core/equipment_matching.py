@@ -65,6 +65,14 @@ def requirements_match(requirements, row, *, legacy_substrings=False):
     rank_match, path_match = RANK_RE.search(observed), PATH_RE.search(observed)
     rank = row.get('rank', int(rank_match[1]) if rank_match else None)
     path = row.get('path', path_match[1] if path_match else '')
+    if requirements.get('exact'):
+        # A pinned physical copy (swap_session): identical augments, rank, path and bag, nothing more.
+        if 'bag_id' in requirements and row.get('bag_id') != requirements['bag_id']:
+            return False
+        if rank != requirements.get('rank') or identity(path) != identity(requirements.get('path') or ''):
+            return False
+        return (Counter(identity(a) for a in requirements.get('augments', [])) ==
+                Counter(identity(a) for a in split_augments(raw)))
     minimum = requirements.get('rank')
     if minimum is not None and (type(rank) is not int or rank < minimum):
         return False
