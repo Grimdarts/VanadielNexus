@@ -703,3 +703,34 @@ def test_swap_copy_with_server_unknown_still_copies_and_notes_no_bag(game, tmp_p
     assert (target.snippet, target.warning) == ('head="Hashishin Kavuk +3",', '')
     assert plan.notes == ["Server unknown: owned copies can't be checked, so no bag is added"]
     assert "-- Server unknown: owned copies can't be checked, so no bag is added" in plan.text()
+
+
+# ---------------------------------------------------------------- overlap split (DT11, D29)
+
+def test_swaps_sharing_a_place_are_split_and_the_rest_copy_together(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2', ring1='Chirich Ring +1')
+    read, _ = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2", ring1="Chirich Ring +1"}\n', [test])
+    swaps = [sm.SwapChange('ring1', row(23110, 'Sroda Ring')),
+             sm.SwapChange('head', row(23101, 'Hashishin Kavuk +3')),
+             sm.SwapChange('left_ring', row(23114, 'Chirich Ring +1'))]   # alias of ring1: same place
+    plan = sm.swap_copy_plan(read, test, swaps, game, owned=[])
+    ring_a, head, ring_b = plan.targets
+    assert ring_a.key == ring_b.key == ('set', 'sets.Test', 'ring1')
+    assert plan.conflicts == {('set', 'sets.Test', 'ring1'): [ring_a, ring_b]}
+    assert plan.copyable_targets == [head]
+    text = plan.text()
+    assert text.startswith("-- Vana'diel Nexus: 1 change for sets.Test")
+    assert text.count("-- Can't copy together: both change sets.Test ring1 (copy each on its own)") == 2
+    assert 'head="Hashishin Kavuk +3",' in text and 'Sroda Ring",' not in text
+    alone = plan.single(ring_a)
+    assert alone.copyable_targets == [ring_a] and alone.conflicts == {}
+    assert 'ring1="Sroda Ring",' in alone.text() and 'Chirich Ring +1",' not in alone.text()
+
+
+def test_swaps_on_different_places_have_no_conflicts(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2', ring1='Chirich Ring +1')
+    read, _ = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2", ring1="Chirich Ring +1"}\n', [test])
+    swaps = [sm.SwapChange('ring1', row(23110, 'Sroda Ring')), sm.SwapChange('head', row(23101, 'Hashishin Kavuk +3'))]
+    plan = sm.swap_copy_plan(read, test, swaps, game, owned=[])
+    assert plan.conflicts == {} and plan.copyable_targets == plan.targets
+    assert "Can't copy together" not in plan.text()

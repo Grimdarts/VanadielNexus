@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, replace
 
 from . import item_res
 from .gear_guides import PURPOSES
-from .equipment_matching import (identity, split_augments, augment_key, equip_match,
+from .equipment_matching import (identity, split_augments, augment_key, equip_match, canonical_slot,
                                  units as _units, maximum_matching as _kuhn)
 from .gearswap_reader import SLOT_ORDER, JobRead, Piece, SetRead, normalise_path, strip_comments
 from .item_res import bag_key
@@ -745,12 +745,28 @@ class SwapCopyPlan:
     notes: list[str] = field(default_factory=list)
 
     @property
+    def conflicts(self) -> dict:
+        """Places that more than one copyable change would edit (D29): {key: [targets]}, offered one at a time."""
+        groups = {}
+        for target in self.targets:
+            if target.snippet and not target.blocked_reason:
+                groups.setdefault(target.key, []).append(target)
+        return {key: group for key, group in groups.items() if len(group) > 1}
+
+    @property
     def copyable_targets(self):
-        return [target for target in self.targets if target.snippet and not target.blocked_reason]
+        clashing = self.conflicts
+        return [target for target in self.targets
+                if target.snippet and not target.blocked_reason and target.key not in clashing]
+
+    def single(self, target: SwapTarget) -> 'SwapCopyPlan':
+        """The copy text for one change on its own (a split conflict, or a row's own "Copy")."""
+        return SwapCopyPlan(self.set_path, [target], list(self.notes))
 
     def text(self):
         clean = lambda s: str(s).replace('\r', ' ').replace('\n', ' ')
         count = len(self.copyable_targets)
+        clashing = self.conflicts
         lines = [f"-- Vana'diel Nexus: {count} change{'' if count == 1 else 's'} for {clean(self.set_path)}"]
         lines += ['-- ' + clean(note) for note in self.notes]
         for target in self.targets:
@@ -759,9 +775,16 @@ class SwapCopyPlan:
             action = "replace this slot's line" if target.mode == 'replace' else "add inside this set's table"
             lines.append(f'-- {clean(target.path)} {target.slot}: {clean(target.old_name or "not set")} → '
                          f'{clean(target.new_name)} ({clean(where)}; {action})')
-            if target.warning and not target.blocked_reason:
-                lines.append('-- Warning: ' + clean(target.warning))
-            lines.append('-- Skipped: ' + clean(target.blocked_reason) if target.blocked_reason else target.snippet)
+            if target.blocked_reason:
+                lines.append('-- Skipped: ' + clean(target.blocked_reason))
+            elif target.key in clashing:
+                n = len(clashing[target.key])
+                lines.append(f"-- Can't copy together: {'both' if n == 2 else f'all {n}'} change "
+                             f"{clean(target.path)} {target.slot} (copy each on its own)")
+            else:
+                if target.warning:
+                    lines.append('-- Warning: ' + clean(target.warning))
+                lines.append(target.snippet)
         return '\n'.join(lines)
 
 
@@ -804,7 +827,7 @@ def swap_copy_plan(job_read: JobRead, selected: SetRead, swaps, game: GameData, 
     job_id = game.job_ids.get(job_read.job)
     sources = {}
     for change in swaps:
-        slot = change.slot
+        slot = canonical_slot(change.slot)   # 'left_ring' and 'ring1' are one place (D29 keys)
         piece = selected.pieces.get(slot)
         inherited_piece = piece is not None and bool(piece.inherited_from or piece.origin_path)
         site, mode, site_piece = selected, 'add', piece or Piece(slot, slot)
