@@ -49,7 +49,13 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     `allocate_requirements`, undo, revalidate, rebase).
   - A5 `0bff9b4`: `core/stat_lines.py` general reader (`docs/STAT-FAMILIES.md`), scope rules, span claims,
     verified zero in `comparable_rows`. Augment text still not read.
-  - Next: A6 writer foundation (`core/framework_writer.py`), then `/plan-design-review`.
+  - A6: `core/framework_writer.py` safe-write layer (task T1). Writer lock → share-read-only `CreateFileW`
+    handles on destination + dependencies → byte recheck + caller recheck → exclusive-create backup →
+    journal → in-place write via held handle → readback/verify → clear. Failure restores through the still-held
+    handle; if that fails the journal stays. `recover_pending()`/`resolve_recovery()` cover every branch.
+    Redirection checked on the path and on the opened handle (a redirected root itself is allowed). Full suite
+    1668 passed, 0 skipped. Not yet: the install-time network-drive share-mode probe (plan §8), Lua spans.
+  - Next: `/plan-design-review` for the swap panel, tally and Owned replacements. Then Phase B (waits on Nova).
 
 ## GearSwap lane (Nova)
 

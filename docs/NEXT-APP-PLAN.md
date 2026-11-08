@@ -275,7 +275,7 @@ A-steps are independent and can go in any order; B waits for Nova.
 
 Synthesized from this review's findings. Checkbox as you ship.
 
-- [ ] **T1 (P1, human: ~1d / CC: ~1h)** — writer — exclusive-handle commit with recheck after locking, journal and startup recovery
+- [x] **T1 (P1, human: ~1d / CC: ~1h)** — writer — exclusive-handle commit with recheck after locking, journal and startup recovery
   - Surfaced by: Outside voice #1 (D1)
   - Files: `vanadiel_nexus/core/framework_writer.py`, `tests/core/test_framework_writer.py`
   - Verify: pytest; outside-process write/rename test blocked; journal recovery test
