@@ -55,7 +55,8 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     handle; if that fails the journal stays. `recover_pending()`/`resolve_recovery()` cover every branch.
     Redirection checked on the path and on the opened handle (a redirected root itself is allowed). Full suite
     1668 passed, 0 skipped. Not yet: the install-time network-drive share-mode probe (plan §8), Lua spans.
-  - Next: `/plan-design-review` for the swap panel, tally and Owned replacements. Then Phase B (waits on Nova).
+  - Design review done (2026-11-08): 23 decisions (D3–D25) in `NEXT-APP-PLAN.md` "B5–B7 design spec", design
+    score 2 → 8/10, 0 unresolved, tasks DT1–DT10. Next: Phase B (waits on Nova's interface note and core).
 
 ## GearSwap lane (Nova)
 

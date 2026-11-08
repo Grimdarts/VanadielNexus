@@ -128,6 +128,132 @@ Planning mode for unowned) → "Swap in" → repeat → running tally of every s
 
 **B7. Guide entry point.** Open the same comparison from a Guide upgrades recommendation, prefilled.
 
+**B5–B7 design spec (`/plan-design-review`, 2026-11-08; each item approved by Jason individually).** Numbered
+D3–D25 as the questions were asked; these are not the eng ledger's D1–D3 below. Tokens are DESIGN.md's. Reuses:
+the slot grid cards, the slide-in slot panel (Esc closes), the Needs attention tab, status pills, `SwapSession`,
+`equipment_effects.evaluate` and `allocate_requirements`. Not in scope: saved drafts across app restarts
+(deferred in the design), mockups (the designer has no image key; check visually with
+`tools/screenshot_pages.py` after building), and a live mode feed from the game.
+
+- **D3 Apply lives in a set-level footer with a review step.** A bar fixed under the selected set's workspace
+  (outside scrolling content and outside any tab) shows "N staged · not saved", Undo, and the page's single cyan
+  button "Review changes…". The review lists every slot change, every affected set in every job and anything
+  excluded (planning-only or invalid swaps, with the reason), then ends in **"Apply to <file>"** for an eligible
+  Nexus file or **"Copy changes"** for any other Lua. One never silently replaces the other. Copying doesn't mark
+  swaps applied. After a write: "Applied 2 changes · 1 still staged", and the tally recalculates against the new
+  baseline.
+- **D4 Layout: one job per area.** Reading order: (1) the slot grid with staged slots marked, (2) the right slot
+  panel for the clicked slot, (3) the tally under the grid, (4) the footer.
+
+  ```
+  ┌ toolbar: search · character · job · sub · reload ───────────────────────────────┐
+  │ freshness line (character · server · inventory age)                             │
+  ├ set tree ┬ slot grid (4×4) ──────────────────┬ slot panel (slides in) ──────────┤
+  │          │                                   │ Head · candidates (owned/planning)│
+  │          │                                   │ In the set now | Swapping in      │
+  │          │                                   │ [Swap in]                         │
+  │          ├ tabs: Needs attention | Compare swaps ┤                               │
+  │          │ running tally of all staged swaps │                                   │
+  ├──────────┴───────────────────────────────────┴───────────────────────────────────┤
+  │ footer: 2 staged · not saved      Undo                     [Review changes…]   │
+  └─────────────────────────────────────────────────────────────────────────────────┘
+  ```
+  The slot panel holds the candidates, the A2 "In the set now" / "Swapping in" comparison and "Swap in" (A2 is
+  built once, here). The analysis tab under the grid becomes the running tally and comes to the front by itself
+  when a swap is staged.
+- **D5 The tally tab is named "Compare swaps"** (was "Equipment analysis"); the tabs read
+  "Needs attention | Compare swaps".
+- **D6 The tally has three sections.** (1) **Counted changes**: table Stat | Now | After | Change for equipment
+  contributions. "0" only for a verified zero, "?" for an unknown value; a total that includes an unknown is
+  marked partial, never shown as a verified difference. (2) **Only under conditions (not counted)**: each
+  conditional effect added, removed or changed, with its condition and source item. (3) **Couldn't read**:
+  the exact unread text, its item, and whether it's in the current or the swapped-in set. Sections with nothing
+  in them are left out.
+- **D7 Empty tally (nothing staged).** One line: "Click a slot, pick a piece and choose Swap in. What you gain
+  and lose shows here before anything is saved." Below it, the current set's own totals in the same three
+  sections (Now column only). Today's "Partial declaration · supported subset only…" text is removed.
+- **D8 Broken swaps carry their fix.** "Copy no longer found" shows on that slot card and on its tally entry
+  with "Choose another copy" and "Remove swap"; the app never substitutes a copy. A copy already used by another
+  slot stays in the candidate list, greyed, as "Used in Ring 1" (not hidden). An inventory without a server tag
+  disables "Review changes…" with "Refresh inventory in game" beside it.
+- **D9 No candidates for a slot.** "You don't own anything else for Ring 1." with "Plan with gear you don't own"
+  (switches the panel to Planning mode) and "Refresh inventory" when the snapshot is old.
+- **D10 Loading keeps the rows.** While descriptions are read, staged swaps and the last tally stay visible,
+  dimmed, under "Reading item descriptions…"; "Review changes…" is disabled until it finishes.
+- **D11 Staged swaps are kept per set while the app runs.** Each set (per character and job) keeps its own
+  `SwapSession`, so looking at another set and coming back loses nothing. The set tree shows a cyan dot on sets
+  with staged swaps. The footer and review cover the selected set. Changing character, or closing the app with
+  unsaved swaps, asks first: "3 staged swaps on 2 sets aren't saved. Discard?"
+- **D12 Selecting previews, "Swap in" stages.** Selecting a candidate fills "Swapping in", labelled "Preview";
+  the tally doesn't change. "Swap in" stages it. When the slot already has a staged swap, the panel shows
+  "Staged: <item>" on one line and the button reads "Replace staged swap". "In the set now" always shows the
+  set's baseline piece.
+- **D13 Slot cards: one visual channel per meaning** (applies to B5 "provenance badges and the five slot states").
+  The item name stays the largest text. Origin: a 12px `text-muted` line at the card's bottom in player words:
+  "Set here", "From <set>", "Left empty" (omitted), "Removes gear" (unequip), "Not set" (not specified), with a
+  tooltip explaining the difference between "Left empty" and "Not set". Ownership: gold, as today. Staged: 2px
+  `accent` border, the word "Staged", the new item name with the baseline name struck through in `text-muted`
+  below. Planning-only: dashed border and "Planned". Problem (D8): `warning` icon plus text. No row of pills.
+- **D14 Tally changes use signs, not good/bad colour.** The Change column shows "+5" / "−3" in `text` with
+  tabular figures; added or removed effect lines get a "+"/"−" marker. No colour claims better or worse (Enmity
+  −6 can be the goal). Gold keeps meaning owned, `danger` keeps meaning errors.
+- **D15 One bright button.** The slot panel's "Copy slot line" becomes a secondary button (quick one-slot copy);
+  "Review changes…" in the footer is the page's only primary button.
+- **D16 DESIGN.md gains three entries** in its Components section, in the same commit that builds B6:
+  "Action footer" (D3), "Staged / planned states" (D13) and "Stat changes" (D14).
+- **D17 "In the set now" and "Swapping in" sit side by side** (Jason's choice over stacked). The slot panel
+  widens to about 560px when the window is wide enough and slides over the grid when it isn't. Two aligned
+  columns, each with the item's description lines and its observed augments in `text-muted`.
+- **D18 Footer summary line.** The footer adds "2 staged · 6 stats changed · 1 unknown"; clicking it brings the
+  Compare swaps tab to the front and scrolls to it. The grid and tally scroll together above the fixed footer, so
+  at 900×600 the totals are always summarized even when the tally is below the fold.
+- **D19 Keyboard and minimum text.** Arrow keys move between slot cards; Enter opens the slot panel; Up/Down
+  move through candidates; Enter is "Swap in" ("Replace staged swap"); Ctrl+Z is Undo; Esc closes the panel and
+  keeps staged swaps. The focus ring stays distinct from the selected and staged borders. Scaled text never goes
+  below 12px, and descriptions, augments and problem explanations are never hover-only. Every new control has
+  an accessible name.
+- **D20 Idle footer.** With nothing staged the footer stays in place and shows "No swaps staged" in
+  `text-muted`, with no buttons.
+- **D21 Tally rows trace to their swaps.** The staged swaps appear as a row of chips above the tally
+  ("Body: Old Robe → New Robe"). Each counted row expands to per-swap amounts ("Body: Old Robe → New Robe +8").
+  Selecting a chip highlights the rows that swap changed. Works from the keyboard (D19).
+- **D22 Remove any one swap.** Each chip has a ✕ that removes just that swap (`SwapSession.unstage`) and
+  restores the baseline piece; the slot panel shows "Remove swap" when its slot is staged. Undo (Ctrl+Z) steps
+  back through every action, removals included (already how `unstage` records history).
+- **D23 Copy finish.** After "Copy changes": "Copied 2 changes. Paste them into <file> in <set path>." The swaps
+  stay staged. When the file is saved and the app re-reads it, each staged swap whose slot now matches the new
+  baseline clears by itself ("2 swaps now in your Lua"); the rest stay staged. Needs a small `SwapSession`
+  addition: on rebase from a re-read, drop swaps the new baseline already satisfies (same matcher).
+- **D24 Inherited slots default to "Override in this set".** The slot panel offers a toggle "Change it in
+  <base set> instead (also changes N sets)" that switches the edit target to the base definition; the D3 review
+  lists every set it touches. Shared definitions show "Shared · used by N set paths" with the list on expand.
+  Only targets the writer supports are offered (contract §5 writable spans).
+- **D25 Guide entry (B7) opens Sets in place.** "Compare in Sets" switches to the Sets page with that set and slot
+  selected and the piece shown as a Preview (D12), not staged. When the recommendation doesn't name a single
+  set, the player picks one first. The slot panel header shows "← Back to Guide upgrades".
+
+  Journey storyboard (restates D3–D12):
+
+  | Step | Player does | Player feels | Supported by |
+  |---|---|---|---|
+  | 1 | Opens a set | "What can I do here?" | D7 how-to line + set totals |
+  | 2 | Clicks a slot | Curious | D4 slot panel; D9 when nothing fits |
+  | 3 | Browses pieces | Safe to look | D12 preview; A2 side-by-side text |
+  | 4 | Swaps in 2+ pieces | In control | D6 three-section tally; D11 cyan dot |
+  | 5 | Checks another set and returns | Nothing lost | D11 per-set sessions |
+  | 6 | Something breaks | Knows the fix | D8 fix buttons |
+  | 7 | Reviews and applies or copies | Confident | D3 review: every change and affected set |
+  | 8 | Done | Finished, the rest still staged | D3 "Applied 2 changes · 1 still staged" |
+
+  State table (restates D3 and D6–D10 and the plan §8 refusals; adds nothing new):
+
+  | Feature | Loading | Empty | Error | Success | Partial |
+  |---|---|---|---|---|---|
+  | Slot panel candidates | — | D9 message + Planning link | copy in use: greyed "Used in Ring 1" (D8) | candidate staged; slot card marked | planned pieces: Planning mode |
+  | Compare swaps tally | D10 dimmed rows | D7 how-to + set totals | — | updates per swap | D6 "?" and Couldn't read section |
+  | Staged swap | — | — | D8 fix buttons on the swap | — | — |
+  | Footer / review | disabled while loading | "No swaps staged", no buttons (D20) | server unknown (D8); file in use, version mismatch: plain reason + copy text (§8) | "Applied 2 changes · 1 still staged" (D3) | planning-only/invalid swaps listed as excluded (D3) |
+
 **B8. Writer.** `plan_edit` checks eligibility in contract order (install record → `Profile.lua` → validation now →
 path/redirection on write and backup paths → server-tagged owned copy, pinned, effective descriptor, bag only when
 it disambiguates → impact), patches original bytes at AST spans, re-resolves the candidate, and returns an
@@ -325,6 +451,52 @@ Accepted scope: section 2 module table (safe-save code private to `framework_wri
 
 Approval readiness: PASS (D1, D2, D3; answers 2026-11-08).
 
+## Design Review Implementation Tasks
+
+From the 2026-11-08 design review (decisions D3–D25 in the B5–B7 design spec). Effort assumes features ~30x,
+tests ~50x.
+
+- [ ] **DT1 (P1, human: ~1d / CC: ~45min)** — slot panel — candidates, Preview vs "Swap in"/"Replace staged swap", side-by-side "In the set now | Swapping in", no-candidate message, inherited-slot target toggle, "Remove swap"
+  - Surfaced by: D4, D9, D12, D17, D22, D24 (and A2)
+  - Files: `vanadiel_nexus/ui/pages/sets.py`, `tests/ui/test_sets_page.py`
+  - Verify: pytest-qt: selecting a candidate leaves the tally unchanged; Swap in stages; greyed "Used in Ring 1"
+- [ ] **DT2 (P1, human: ~1d / CC: ~45min)** — Compare swaps tab — three-section tally, how-to + set totals when empty, dimmed loading, sign-only changes, swap chips with ✕, expandable per-swap rows
+  - Surfaced by: D5, D6, D7, D10, D14, D21, D22
+  - Files: `vanadiel_nexus/ui/equipment_analyzer.py`, `tests/ui/test_equipment_analyzer.py`
+  - Verify: pytest-qt with fictional gear: "?" for unknown, conditional rows never in totals, chip ✕ removes one swap
+- [ ] **DT3 (P1, human: ~1d / CC: ~45min)** — footer + review — fixed footer (idle line, count, summary, Undo, "Review changes…"), review listing changes/affected sets/exclusions, "Apply to <file>" vs "Copy changes", disabled reasons, success line, copy paste-guide
+  - Surfaced by: D3, D8, D15, D18, D20, D23
+  - Files: `vanadiel_nexus/ui/pages/sets.py` (new footer/review widgets), tests
+  - Verify: pytest-qt: one primary button on the page; server-unknown disables Review with "Refresh inventory in game"
+- [ ] **DT4 (P1, human: ~4h / CC: ~20min)** — slot cards — origin line in player words, staged/planned/problem channels
+  - Surfaced by: D13, D8
+  - Files: `vanadiel_nexus/ui/pages/sets.py` (grid cards), `tests/ui/test_sets_page.py`
+  - Verify: pytest-qt: each of the five origin labels; staged card shows "Staged" and the struck-through baseline
+- [ ] **DT5 (P1, human: ~4h / CC: ~20min)** — sessions — one `SwapSession` per (character, job, set), cyan tree dot, discard prompt on character change and app close
+  - Surfaced by: D11
+  - Files: `vanadiel_nexus/ui/pages/sets.py`, `vanadiel_nexus/ui/main_window.py`, tests
+  - Verify: pytest-qt: swaps survive switching sets; closing with staged swaps prompts
+- [ ] **DT6 (P2, human: ~2h / CC: ~10min)** — swap session — on rebase from a re-read, drop swaps the new baseline already satisfies
+  - Surfaced by: D23
+  - Files: `vanadiel_nexus/core/swap_session.py`, `tests/core/test_swap_session.py`
+  - Verify: pytest: pasted change clears its swap, others stay
+- [ ] **DT7 (P2, human: ~4h / CC: ~20min)** — keyboard + text — arrow/Enter/Up-Down/Ctrl+Z/Esc paths, focus distinct from selected/staged, 12px floor under text scaling
+  - Surfaced by: D19
+  - Files: `vanadiel_nexus/ui/pages/sets.py`, `vanadiel_nexus/ui/theme.py`, tests
+  - Verify: pytest-qt key-driven swap; label sizes at 90% scale are 12px
+- [ ] **DT8 (P2, human: ~2h / CC: ~15min)** — Guide entry — "Compare in Sets" opens set and slot with a Preview, set picker when ambiguous, "← Back to Guide upgrades"
+  - Surfaced by: D25
+  - Files: `vanadiel_nexus/ui/pages/guides.py`, `vanadiel_nexus/ui/pages/sets.py`, tests
+  - Verify: pytest-qt: nothing staged on arrival
+- [ ] **DT9 (P2, human: ~30min / CC: ~5min)** — DESIGN.md — add "Action footer", "Staged / planned states", "Stat changes"
+  - Surfaced by: D16
+  - Files: `DESIGN.md`
+  - Verify: read-back in the B6 commit
+- [ ] **DT10 (P1, human: ~1h / CC: ~10min)** — visual check — screenshots at 900×600 and default size, 100% and 130% text scale
+  - Surfaced by: Pass 6 (layout at 130% not yet verified)
+  - Files: `tools/screenshot_pages.py` output (not committed)
+  - Verify: footer visible, no clipped labels, panel slides over at narrow width
+
 ## Completion summary
 
 - Step 0: Scope Challenge — scope accepted as-is (install moved earlier, no feature cut; 4-module layout)
@@ -342,17 +514,53 @@ Approval readiness: PASS (D1, D2, D3; answers 2026-11-08).
 - Parallelization: 1 lane, sequential
 - Lake Score: 3/3
 
+## Design Review Completion Summary
+
+```
+  +====================================================================+
+  |         DESIGN PLAN REVIEW — COMPLETION SUMMARY (2026-11-08)       |
+  +====================================================================+
+  | System Audit         | DESIGN.md present; UI scope A2, B5, B6, B7  |
+  | Step 0               | 3/10 initial; all 7 areas                   |
+  | Pass 1  (Info Arch)  | 3/10 → 9/10 after fixes                     |
+  | Pass 2  (States)     | 2/10 → 9/10 after fixes                     |
+  | Pass 3  (Journey)    | 4/10 → 9/10 after fixes                     |
+  | Pass 4  (AI Slop)    | 6/10 → 9/10 after fixes                     |
+  | Pass 5  (Design Sys) | 5/10 → 9/10 after fixes                     |
+  | Pass 6  (Responsive) | 3/10 → 8/10 after fixes                     |
+  | Pass 7  (Decisions)  | 6 resolved, 0 deferred                      |
+  +--------------------------------------------------------------------+
+  | NOT in scope         | written (3 items, in the B5–B7 spec)        |
+  | What already exists  | written (B5–B7 spec header, section 1)      |
+  | TODOS.md updates     | 0 items proposed (no TODOS.md; tasks above) |
+  | Approved Mockups     | 0 generated (no image key), 0 approved      |
+  | Decisions made       | 23 added to plan (D3–D25)                   |
+  | Decisions deferred   | 0                                           |
+  | Overall design score | 2/10 → 8/10                                 |
+  +====================================================================+
+```
+
+Pass 6 stays at 8 until DT10 confirms the layout at 900×600 and 130% text scale. Litmus after fixes: brand
+clear YES, one anchor YES (slot grid), scannable by headings YES ("Compare swaps"), one job per section YES (D4),
+cards earn their place YES (slot cards only), motion YES (existing panel slide only), no decorative shadows YES.
+No hard rejections.
+
+### Unresolved Decisions
+
+None.
+
 ## GSTACK REVIEW REPORT
 
 | Review | Trigger | Why | Runs | Status | Findings |
 |--------|---------|-----|------|--------|----------|
 | CEO Review | `/plan-ceo-review` | Scope & strategy | 0 | — | — |
-| Outside Review | codex via `/plan-eng-review` | Independent 2nd opinion | 1 | completed | 6 findings, all accepted |
+| Outside Review | codex via `/plan-eng-review`; codex design voice via `/plan-design-review` | Independent 2nd opinion | 2 | eng: completed; design: unavailable (output had no readable severity tags) | eng: 6 findings, all accepted; design: 9 findings used as input only |
 | Eng Review | `/plan-eng-review` | Architecture & tests (required) | 1 | issues_open (all mapped to tasks) | 8 issues, 0 critical gaps |
-| Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | — |
+| Design Review | `/plan-design-review` | UI/UX gaps | 1 | clean | score: 2/10 → 8/10, 23 decisions |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
 
-- **OUTSIDE COVERAGE:** codex (openai, gpt-6-astra), plan-review phase, completed, 6 findings (5 High, 1 Medium), all verified and accepted under D1.
-- **VERDICT:** Eng review complete with all findings mapped to tasks; design review required before building the swap panel, tally and Owned replacements UI.
+- **OUTSIDE COVERAGE:** eng phase: codex (openai, gpt-6-astra), plan-review, completed, 6 findings (5 High, 1 Medium), all accepted under D1. Design phase: codex ran but its verdict was unverified (no readable severity tags), so it is recorded as missing outside coverage; a native Claude subagent completed an independent design review (9 findings).
+- **CROSS-MODEL:** design phase: the native subagent and the codex text agreed on Apply placement, tally certainty, slot-card state channels, preview vs staged, small-window layout and missing states; they differed on loss colour (subagent: plain text; codex: no good/bad colour), resolved by D14.
+- **VERDICT:** Design review CLEAR (8/10, 0 unresolved). Eng review findings are all mapped to tasks; eng review predates these UI decisions, so B6 design tasks DT1–DT10 were not eng-reviewed.
 
 NO UNRESOLVED DECISIONS
