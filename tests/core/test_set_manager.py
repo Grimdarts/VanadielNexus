@@ -734,3 +734,107 @@ def test_swaps_on_different_places_have_no_conflicts(game, tmp_path):
     plan = sm.swap_copy_plan(read, test, swaps, game, owned=[])
     assert plan.conflicts == {} and plan.copyable_targets == plan.targets
     assert "Can't copy together" not in plan.text()
+
+
+# ---------------------------------------------------------------- full-set patch (DT11, D40)
+
+HEAD3 = row(23101, 'Hashishin Kavuk +3')
+SRODA = row(23110, 'Sroda Ring')
+
+
+def test_full_set_patches_every_change_into_the_sets_own_text(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2', ring1='Chirich Ring +1')
+    text = ('-- my idle\n'
+            'sets.Test = { -- idle {not a table}\n'
+            '  head="Hashishin Kavuk +2", -- old hat\n'
+            '  ring1="Chirich Ring +1",\n'
+            '}\n'
+            'sets.Other = {head="Hashishin Kavuk +2"}\n')
+    read, path = swap_sets(tmp_path, text, [test])
+    plan = sm.swap_copy_plan(read, test, [sm.SwapChange('head', HEAD3), sm.SwapChange('ring2', SRODA)], game, owned=[])
+    full = plan.full_set
+    assert full.available and full.reason == '' and full.separate == []
+    assert (full.file, full.first_line, full.last_line) == (path, 2, 5)
+    assert full.text == (f"-- Vana'diel Nexus: sets.Test with 2 changes ({path}, lines 2-5; replace the whole set)\n"
+                         'sets.Test = { -- idle {not a table}\n'
+                         '  head="Hashishin Kavuk +3", -- old hat\n'
+                         '  ring1="Chirich Ring +1",\n'
+                         '  ring2="Sroda Ring",\n'
+                         '}')
+
+
+def test_full_set_on_one_line_and_a_missing_trailing_comma(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2')
+    read, path = swap_sets(tmp_path, 'sets.Test = { head="Hashishin Kavuk +2" }\n', [test])
+    plan = sm.swap_copy_plan(read, test, [sm.SwapChange('ring2', SRODA), sm.SwapChange('head', HEAD3)], game, owned=[])
+    assert plan.full_set.text.splitlines()[1] == 'sets.Test = { head="Hashishin Kavuk +3", ring2="Sroda Ring" }'
+    read, _ = swap_sets(tmp_path, 'sets.Test = {\n    head="Hashishin Kavuk +2"\n}\n', [test])
+    plan = sm.swap_copy_plan(read, test, [sm.SwapChange('ring2', SRODA)], game, owned=[])
+    assert plan.full_set.text.split('\n', 1)[1] == ('sets.Test = {\n    head="Hashishin Kavuk +2",\n'
+                                                    '    ring2="Sroda Ring",\n}')
+
+
+def test_full_set_keeps_crlf_files_and_multiple_adds_in_order(game, tmp_path):
+    test = make_set()
+    source = tmp_path / 'job.lua'
+    source.write_bytes(b'-- top\r\nsets.Test = {}\r\n')
+    read = read_sets([test], [str(source)])
+    swaps = [sm.SwapChange('ring2', SRODA), sm.SwapChange('head', HEAD3)]
+    full = sm.swap_copy_plan(read, test, swaps, game, owned=[]).full_set
+    assert full.text.split('\n', 1)[1] == 'sets.Test = {ring2="Sroda Ring", head="Hashishin Kavuk +3"}'
+    assert full.first_line == 2
+
+
+def test_full_set_of_a_set_combine_child_lists_base_changes_separately(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2')
+    child = SetRead('sets.Child', ['Child'], {'head': inherited('head', 'Hashishin Kavuk +2'),
+                                             'legs': Piece('legs', 'legs', "Assimilator's Shalwar +3")})
+    read, path = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2"}\n'
+                                     'sets.Child = set_combine(sets.Test, {\n'
+                                     '    legs="Assimilator\'s Shalwar +3",\n'
+                                     '})\n', [test, child])
+    swaps = [sm.SwapChange('head', HEAD3, target='base'), sm.SwapChange('ring2', SRODA)]
+    plan = sm.swap_copy_plan(read, child, swaps, game, owned=[])
+    full = plan.full_set
+    base = plan.targets[0]
+    assert full.separate == [base]
+    assert full.text == (f"-- Vana'diel Nexus: sets.Child with 1 change ({path}, lines 2-4; replace the whole set)\n"
+                         "-- Not included: sets.Test head (a base set; copy that change on its own)\n"
+                         'sets.Child = set_combine(sets.Test, {\n'
+                         '    legs="Assimilator\'s Shalwar +3",\n'
+                         '    ring2="Sroda Ring",\n'
+                         '})')
+
+
+def test_full_set_is_off_for_a_code_built_set(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2')
+    read, _ = swap_sets(tmp_path, 'sets.Test = build_idle()\n', [test])
+    full = sm.swap_copy_plan(read, test, [sm.SwapChange('head', HEAD3)], game, owned=[]).full_set
+    assert not full.available and full.text == ''
+    assert full.reason == "sets.Test isn't one plain table in your files, so it can't be copied whole"
+
+
+def test_full_set_is_off_when_a_place_is_not_verified(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2')
+    read, _ = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2"}\nsets.Test.head = "Sroda Ring"\n', [test])
+    full = sm.swap_copy_plan(read, test, [sm.SwapChange('head', HEAD3)], game, owned=[]).full_set
+    assert not full.available
+    assert full.reason == "The place for sets.Test head isn't verified, so the set can't be copied whole"
+
+
+def test_full_set_is_off_when_two_changes_share_a_place(game, tmp_path):
+    test = make_set(ring1='Chirich Ring +1')
+    read, _ = swap_sets(tmp_path, 'sets.Test = {ring1="Chirich Ring +1"}\n', [test])
+    swaps = [sm.SwapChange('ring1', SRODA), sm.SwapChange('left_ring', row(23114, 'Chirich Ring +1'))]
+    full = sm.swap_copy_plan(read, test, swaps, game, owned=[]).full_set
+    assert full.reason == "Two changes edit sets.Test ring1: copy them one at a time"
+
+
+def test_full_set_with_only_base_changes_is_off(game, tmp_path):
+    test = make_set(head='Hashishin Kavuk +2')
+    child = SetRead('sets.Child', ['Child'], {'head': inherited('head', 'Hashishin Kavuk +2')})
+    read, _ = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2"}\n'
+                                  'sets.Child = set_combine(sets.Test, {})\n', [test, child])
+    plan = sm.swap_copy_plan(read, child, [sm.SwapChange('head', HEAD3, target='base')], game, owned=[])
+    assert not plan.full_set.available
+    assert plan.full_set.reason == 'No change edits sets.Child itself'

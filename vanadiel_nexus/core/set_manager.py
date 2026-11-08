@@ -736,6 +736,23 @@ class SwapTarget:
     new_name: str
     blocked_reason: str = ''
     warning: str = ''          # GearSwap may pick an owned copy other than the staged one (D41)
+    field_key: str = ''        # the slot's key as the set's text spells it
+    value: str = ''            # the snippet's right-hand side, for the full-set patch
+
+
+@dataclass
+class FullSet:
+    """"Copy full set" (D40): the selected set's own statement with its changes patched in, or why it's off."""
+    text: str = ''
+    reason: str = ''
+    file: str = ''
+    first_line: int = 0
+    last_line: int = 0
+    separate: list = field(default_factory=list)   # base-set changes, never folded in
+
+    @property
+    def available(self):
+        return bool(self.text)
 
 
 @dataclass
@@ -743,6 +760,7 @@ class SwapCopyPlan:
     set_path: str
     targets: list[SwapTarget] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
+    full_set: FullSet = field(default_factory=FullSet)
 
     @property
     def conflicts(self) -> dict:
@@ -848,13 +866,151 @@ def swap_copy_plan(job_read: JobRead, selected: SetRead, swaps, game: GameData, 
             try:
                 written, target.warning = _pick_copy(site_piece, change.new_row, owned, game)
                 target.snippet = fix_snippet(written, change.new_row, game.bag_names)
+                target.value = _replacement(written, change.new_row, game.bag_names)
             except ValueError as error:
                 target.blocked_reason = str(error)
+        target.field_key = site_piece.original_key
         if not site.odd_path:
             target.location = _set_site(job_read.files, site.path, site_piece.original_key, add=mode == 'add',
                                         _sources=sources)
         plan.targets.append(target)
+    plan.full_set = _full_set(job_read, selected, plan, sources)
     return plan
+
+
+def _set_statement(files, set_path, _sources):
+    """(file, source, tokens, values, start, first, end) for the set's only `sets.<path> = …`; None otherwise."""
+    target = normalise_path(set_path, case_sensitive=True)
+    found = []
+    for filename in dict.fromkeys(files):
+        cached = _source_tokens(filename, _sources)
+        if cached is None:
+            continue
+        source, tokens, values = cached
+        assignments = _set_assignments(source, tokens)
+        for n, (i, j, path) in enumerate(assignments):
+            if path == target:
+                end = assignments[n+1][0] if n+1 < len(assignments) else len(tokens)
+                found.append((filename, source, tokens, values, i, j + 1, end))
+    if len(found) != 1:
+        return None
+    filename, source, tokens, values, i, first, end = found[0]
+    if first >= end:
+        return None
+    return filename, source, tokens, values, i, first, _rhs_end(tokens, first, end)
+
+
+def _plain_table(tokens, first, end):
+    """The literal arguments of a set built from one table, or set_combine of tables and `sets.` references."""
+    arguments = _set_arguments(tokens, first, end)
+    if not arguments or any(t == 'function' for t, _pos in tokens[first:end]):
+        return None
+    for a, b in arguments:
+        reference = (b - a) % 2 == 1 and tokens[a][0] == 'sets' and all(
+            tokens[k][0] == '.' if (k - a) % 2 else re.fullmatch(r'[A-Za-z_]\w*', tokens[k][0])
+            for k in range(a, b))
+        if not (_is_literal(tokens, a, b) or reference):
+            return None
+    literals = [(a, b) for a, b in arguments if _is_literal(tokens, a, b)]
+    return literals if literals and literals[-1] == arguments[-1] else None
+
+
+def _token_end(tokens, k):
+    return tokens[k][1] + len(tokens[k][0])
+
+
+def _add_edits(raw, tokens, a, b, fields):
+    """Text edits that add `fields` (in order) inside the literal table tokens[a:b], in the table's own style."""
+    close = tokens[b-1][1]
+    edits = []
+    has_fields = b - a > 2
+    last = b - 2
+    if has_fields and tokens[last][0] not in (',', ';'):
+        edits.append((_token_end(tokens, last), 0, ','))
+    line_start = raw.rfind('\n', 0, close) + 1
+    if raw[line_start:close].strip() == '':           # '}' on its own line: one new line per field
+        if has_fields:
+            first_pos = tokens[a+1][1]
+            first_line = raw.rfind('\n', 0, first_pos) + 1
+            indent = raw[first_line:first_pos] if raw[first_line:first_pos].strip() == '' else raw[line_start:close] + '    '
+        else:
+            indent = raw[line_start:close] + '    '
+        insert = ''.join(f'{indent}{text},\n' for text in fields)
+        edits.append((line_start, 1, insert))
+    else:
+        joined = ', '.join(fields)
+        spaced = raw[close-1:close].isspace()
+        if has_fields:
+            insert = joined + ' ' if spaced else ' ' + joined
+        else:
+            insert = joined + ' ' if spaced else joined
+        edits.append((close, 1, insert))
+    return edits
+
+
+def _full_set(job_read: JobRead, selected: SetRead, plan: SwapCopyPlan, sources) -> FullSet:
+    """Patch every staged change of the selected set into its own text, comments and layout kept (D40)."""
+    here = [t for t in plan.targets if t.path == selected.path]
+    full = FullSet(separate=[t for t in plan.targets if t.path != selected.path])
+    patchable = [t for t in here if t.snippet and not t.blocked_reason]
+    if not patchable:
+        full.reason = f'No change edits {selected.path} itself'
+        return full
+    statement = None if selected.odd_path else _set_statement(job_read.files, selected.path, sources)
+    literals = statement and _plain_table(statement[2], statement[5], statement[6])
+    if not literals:
+        full.reason = f"{selected.path} isn't one plain table in your files, so it can't be copied whole"
+        return full
+    clashing = plan.conflicts
+    for t in patchable:
+        if t.key in clashing:
+            full.reason = f'Two changes edit {t.path} {t.slot}: copy them one at a time'
+            return full
+        if not t.location.verified:
+            full.reason = f"The place for {t.path} {t.slot} isn't verified, so the set can't be copied whole"
+            return full
+    filename, source, tokens, values, start, first, end = statement
+    try:
+        raw = Path(filename).read_text(encoding='utf-8-sig', errors='replace')
+    except OSError:
+        raw = None
+    if raw is None or len(raw) != len(source):
+        full.reason = f'{Path(filename).name} changed while reading; refresh and try again'
+        return full
+    edits, adds = [], []
+    for t in patchable:
+        if t.mode == 'add':
+            adds.append(t.snippet[:-1])
+            continue
+        span = None
+        for a, b in literals:
+            for _pos, key, value_start, value_end in _table_fields(tokens, values, a, b):
+                if identity(key) == identity(t.field_key):
+                    span = (tokens[value_start][1], _token_end(tokens, value_end - 1))
+        if span is None:
+            full.reason = f"The place for {t.path} {t.slot} isn't verified, so the set can't be copied whole"
+            return full
+        edits.append((span[0], 0, span[1], t.value))
+    if adds:
+        a, b = literals[-1]
+        edits.extend((pos, order, pos, text) for pos, order, text in _add_edits(raw, tokens, a, b, adds))
+    begin, finish = tokens[start][1], _token_end(tokens, end - 1)
+    text = raw
+    # Apply from the end; at one position the comma (order 0) lands before the new fields (order 1).
+    for pos, _order, stop, insert in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):
+        text = text[:pos] + insert + text[stop:]
+    finish += len(text) - len(raw)
+    count = len(patchable)
+    full.file = filename
+    full.first_line = source.count('\n', 0, begin) + 1
+    full.last_line = source.count('\n', 0, _token_end(tokens, end - 1)) + 1
+    header = [f"-- Vana'diel Nexus: {selected.path} with {count} change{'' if count == 1 else 's'} "
+              f"({filename}, lines {full.first_line}-{full.last_line}; replace the whole set)"]
+    header += [f'-- Not included: {t.path} {t.slot} (a base set; copy that change on its own)' for t in full.separate]
+    header += [f'-- Skipped: {t.path} {t.slot}: {t.blocked_reason}' for t in here if t.blocked_reason]
+    clean = lambda s: str(s).replace('\r', ' ').replace('\n', ' ')
+    full.text = '\n'.join(clean(line) for line in header) + '\n' + text[begin:finish]
+    return full
 
 
 def slot_fix_plan(job_read: JobRead, selected: SetRead, piece: Piece, new_row: dict, game: GameData) -> FixPlan:
