@@ -643,3 +643,63 @@ def test_swap_copy_refuses_a_piece_that_does_not_fit_the_slot(game, tmp_path):
     read, _ = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2"}\n', [test])
     [target] = sm.swap_copy_plan(read, test, [sm.SwapChange('head', row(16000, 'Naegling'))], game).targets
     assert target.blocked_reason and not target.snippet
+
+
+# ---------------------------------------------------------------- copy picking (DT11, D41/D48)
+
+def head_swap(game, tmp_path, staged, owned):
+    test = make_set(head='Hashishin Kavuk +2')
+    read, _ = swap_sets(tmp_path, 'sets.Test = {head="Hashishin Kavuk +2"}\n', [test])
+    return sm.swap_copy_plan(read, test, [sm.SwapChange('head', staged)], game, owned=owned)
+
+
+def test_swap_copy_adds_bag_when_that_alone_singles_out_the_staged_copy(game, tmp_path):
+    staged = row(23101, 'Hashishin Kavuk +3', 'Wardrobe 3')
+    other = row(23101, 'Hashishin Kavuk +3', 'Wardrobe 2')
+    plan = head_swap(game, tmp_path, staged, [other, staged])
+    [target] = plan.targets
+    assert target.snippet == 'head={ name="Hashishin Kavuk +3", bag="Wardrobe 3" },'
+    assert target.warning == '' and plan.notes == []
+
+
+def test_swap_copy_warns_when_copies_in_one_bag_differ_only_by_rank(game, tmp_path):
+    staged = {**row(23101, 'Hashishin Kavuk +3', 'Wardrobe 3'), 'rank': 15}
+    other = {**row(23101, 'Hashishin Kavuk +3', 'Wardrobe 3'), 'rank': 10}
+    stored = row(23101, 'Hashishin Kavuk +3', 'Mog Safe 1')   # GearSwap can't equip from here
+    plan = head_swap(game, tmp_path, staged, [other, staged, stored])
+    [target] = plan.targets
+    assert target.snippet == 'head="Hashishin Kavuk +3",'
+    assert target.warning == 'GearSwap may equip another copy (2 owned match)'
+    assert '-- Warning: GearSwap may equip another copy (2 owned match)' in plan.text()
+
+
+def test_swap_copy_counts_a_stacked_row_as_several_copies(game, tmp_path):
+    staged = row(23110, 'Sroda Ring', 'Wardrobe 2')
+    test = make_set(ring1='Chirich Ring +1')
+    read, _ = swap_sets(tmp_path, 'sets.Test = {ring1="Chirich Ring +1"}\n', [test])
+    owned = [staged, row(23110, 'Sroda Ring', 'Wardrobe 3', count=2)]
+    [target] = sm.swap_copy_plan(read, test, [sm.SwapChange('ring1', staged)], game, owned=owned).targets
+    assert target.snippet == 'ring1={ name="Sroda Ring", bag="Wardrobe 2" },' and not target.warning
+
+
+def test_swap_copy_with_a_single_owned_copy_adds_no_bag_and_no_warning(game, tmp_path):
+    staged = row(23101, 'Hashishin Kavuk +3', 'Wardrobe 3')
+    plan = head_swap(game, tmp_path, staged, [staged, row(23100, 'Hashishin Kavuk +2', 'Wardrobe 3')])
+    [target] = plan.targets
+    assert (target.snippet, target.warning, plan.notes) == ('head="Hashishin Kavuk +3",', '', [])
+
+
+def test_swap_copy_of_a_planned_piece_checks_no_copies(game, tmp_path):
+    planned = {'item_id': 23101, 'name': 'Hashishin Kavuk +3', 'augments': ''}
+    plan = head_swap(game, tmp_path, planned, [row(23101, 'Hashishin Kavuk +3', 'Wardrobe 3')])
+    [target] = plan.targets
+    assert (target.snippet, target.warning) == ('head="Hashishin Kavuk +3",', '')
+
+
+def test_swap_copy_with_server_unknown_still_copies_and_notes_no_bag(game, tmp_path):
+    staged = row(23101, 'Hashishin Kavuk +3', 'Wardrobe 3')
+    plan = head_swap(game, tmp_path, staged, None)
+    [target] = plan.targets
+    assert (target.snippet, target.warning) == ('head="Hashishin Kavuk +3",', '')
+    assert plan.notes == ["Server unknown: owned copies can't be checked, so no bag is added"]
+    assert "-- Server unknown: owned copies can't be checked, so no bag is added" in plan.text()

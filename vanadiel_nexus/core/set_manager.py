@@ -735,12 +735,14 @@ class SwapTarget:
     old_name: str              # '' when the slot was not set, 'empty' when it removes gear
     new_name: str
     blocked_reason: str = ''
+    warning: str = ''          # GearSwap may pick an owned copy other than the staged one (D41)
 
 
 @dataclass
 class SwapCopyPlan:
     set_path: str
     targets: list[SwapTarget] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)
 
     @property
     def copyable_targets(self):
@@ -750,19 +752,54 @@ class SwapCopyPlan:
         clean = lambda s: str(s).replace('\r', ' ').replace('\n', ' ')
         count = len(self.copyable_targets)
         lines = [f"-- Vana'diel Nexus: {count} change{'' if count == 1 else 's'} for {clean(self.set_path)}"]
+        lines += ['-- ' + clean(note) for note in self.notes]
         for target in self.targets:
             where = (f'{target.location.file}, line {target.location.line}' if target.location.verified else
                      f'Location ambiguous: search your files for {target.path}')
             action = "replace this slot's line" if target.mode == 'replace' else "add inside this set's table"
             lines.append(f'-- {clean(target.path)} {target.slot}: {clean(target.old_name or "not set")} → '
                          f'{clean(target.new_name)} ({clean(where)}; {action})')
+            if target.warning and not target.blocked_reason:
+                lines.append('-- Warning: ' + clean(target.warning))
             lines.append('-- Skipped: ' + clean(target.blocked_reason) if target.blocked_reason else target.snippet)
         return '\n'.join(lines)
 
 
-def swap_copy_plan(job_read: JobRead, selected: SetRead, swaps, game: GameData) -> SwapCopyPlan:
-    """Copy text for staged swaps: each changes only its own slot in one set (eng D31/D32), never shared tables."""
+SERVER_UNKNOWN_NOTE = "Server unknown: owned copies can't be checked, so no bag is added"
+
+
+def _copy_matches(new_row, owned, game, bag=''):
+    """Owned copies (one per unit) in GearSwap-equippable bags that the copy text could select."""
+    rare = bool(getattr(game.items.get(new_row.get('item_id')), 'rare', False))
+    augments = split_augments(new_row.get('augments', ''))
+    return [r for r in _units(owned)
+            if r.get('item_id') == new_row.get('item_id') and reachable(r.get('bag', ''))
+            and (not bag or bag_key(r.get('bag', '')) == bag_key(bag))
+            and equip_match(augments, r.get('augments', ''), rare)]
+
+
+def _pick_copy(site_piece, new_row, owned, game):
+    """(piece to write from, warning): name the staged copy's bag when that alone singles it out (D41)."""
+    if owned is None or not any(r == new_row for r in owned) or not reachable(new_row.get('bag', '')):
+        return site_piece, ''   # server unknown (D48) or a planned piece: no owned copy to single out
+    written_bag = new_row['bag'] if site_piece.bag else ''
+    count = len(_copy_matches(new_row, owned, game, written_bag))
+    if count <= 1:
+        return site_piece, ''
+    if not written_bag and len(_copy_matches(new_row, owned, game, new_row['bag'])) == 1:
+        return replace(site_piece, bag=new_row['bag']), ''
+    return site_piece, f'GearSwap may equip another copy ({count} owned match)'
+
+
+def swap_copy_plan(job_read: JobRead, selected: SetRead, swaps, game: GameData, owned=None) -> SwapCopyPlan:
+    """Copy text for staged swaps: each changes only its own slot in one set (eng D31/D32), never shared tables.
+
+    `owned` is this character's rows from the known server's snapshot; None when the server is unknown (D48):
+    then no bag is added (D41 skipped) and the plan says so.
+    """
     plan = SwapCopyPlan(selected.path)
+    if owned is None and swaps:
+        plan.notes.append(SERVER_UNKNOWN_NOTE)
     sets = {s.path: s for s in job_read.sets}
     job_id = game.job_ids.get(job_read.job)
     sources = {}
@@ -786,7 +823,8 @@ def swap_copy_plan(job_read: JobRead, selected: SetRead, swaps, game: GameData) 
             target.blocked_reason = f"{new_name} can't be worn in {slot} on {job_read.job}"
         else:
             try:
-                target.snippet = fix_snippet(site_piece, change.new_row, game.bag_names)
+                written, target.warning = _pick_copy(site_piece, change.new_row, owned, game)
+                target.snippet = fix_snippet(written, change.new_row, game.bag_names)
             except ValueError as error:
                 target.blocked_reason = str(error)
         if not site.odd_path:
