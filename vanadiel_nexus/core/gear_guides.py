@@ -1,9 +1,20 @@
 """Guide equipment targets, kept separate from owned equipment and player edits."""
+import re
 from collections import Counter
 from copy import deepcopy
 from .paths import resource_path
 from .equipment_matching import identity, RANK_RE, PATH_RE, requirements_match
 from .guide_catalog import decode_json, index_records, records, require, text, validate_requirements
+
+
+# FFXI abbreviations that title-casing GearSwap names turned into words ("Dt Idle", "Enmity Ja").
+_ABBREVIATIONS = re.compile(r'\b(Dt|Pdt|Mdt|Bdt|Ja|Ws|Wsd|Tp|Fc|Sird|Mab|Hp|Mp)\b')
+
+
+def display_set_name(name: str) -> str:
+    """How a guide set's name is shown: "Dt Idle" reads "DT Idle". Display only: the stored target stays
+    unchanged, because saved guide choices and revisions are keyed on it."""
+    return _ABBREVIATIONS.sub(lambda match: match[1].upper(), name)
 
 
 # What each guide set is for, in picker order, with one plain line about when GearSwap would wear it.

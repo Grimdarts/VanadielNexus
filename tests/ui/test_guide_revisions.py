@@ -665,3 +665,16 @@ def test_malformed_amendment_is_a_catalog_error_and_snapshots_stay_inspectable(r
     assert rows(page)['ring1']['name'] == 'Fictional Ring'
     assert not page.track_button.isEnabled() and not page.edit_button.isEnabled()
     assert store.path.read_bytes() == original
+
+
+def test_target_picker_shows_abbreviations_in_capitals_but_keeps_the_stored_key(retired, monkeypatch):
+    # "Dt Idle" reads "DT Idle" in the picker; saved picks still key on the set, not the shown text.
+    open_page, _ctx, _catalog, _store = retired
+    raw = _retired_catalog()
+    raw['sets'][0]['target'] = 'Dt Idle'
+    items = {101: Item(101, 'Fictional Ring', slots=1 << 13, jobs=1 << 5)}
+    renamed = validate_catalog(raw, items=items, fixture=True)
+    page = open_page(loader=lambda **_kw: renamed)
+    page.purpose_combo.setCurrentIndex(page.purpose_combo.findData('Idle'))
+    index = page.target_combo.findData('aug')
+    assert page.target_combo.itemText(index) == 'DT Idle'

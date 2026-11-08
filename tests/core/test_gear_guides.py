@@ -49,3 +49,30 @@ def test_previous_tier_is_an_upgrade_not_completed_target():
     status,detail=equipment_status(target,[{'item_id':1,'name':'Hat +2','character':'Me','count':1}],'Me')
     assert status=='Upgrade tier'
     assert 'Hat +2' in detail
+
+
+def test_set_names_show_ffxi_abbreviations_in_capitals():
+    # Catalog targets were title-cased from GearSwap names: "Dt Idle" must read "DT Idle". The stored
+    # target stays as it is (saved guide choices key on it); only the displayed name changes.
+    from vanadiel_nexus.core.gear_guides import display_set_name
+    assert display_set_name('Dt Idle') == 'DT Idle'
+    assert display_set_name('Engaged Dt - low-support') == 'Engaged DT - low-support'
+    assert display_set_name('Enmity Ja') == 'Enmity JA'
+    assert display_set_name('Sird Completion') == 'SIRD Completion'
+    assert display_set_name('Self Phalanx Sird') == 'Self Phalanx SIRD'
+    assert display_set_name('Upheaval Wsd') == 'Upheaval WSD'
+    assert display_set_name('Quick Draw Tp') == 'Quick Draw TP'
+    assert display_set_name('Pet Ws') == 'Pet WS'
+    for unchanged in ('MC SIRD', 'DT Idle — staff', 'Absorb', 'Idle Fencer', 'Low Acc TP', 'GEO Drain/Aspir'):
+        assert display_set_name(unchanged) == unchanged
+
+
+def test_no_displayed_catalog_target_keeps_a_title_cased_abbreviation():
+    import re
+    from vanadiel_nexus.core.gear_guides import display_set_name
+    from vanadiel_nexus.core.paths import resource_path
+    with open(resource_path('gear_guides.json'), encoding='utf-8') as source:
+        targets = set(re.findall(r'"target": "([^"]*)"', source.read()))
+    leftovers = [t for t in map(display_set_name, targets)
+                 if re.search(r'\b(Dt|Pdt|Mdt|Bdt|Ja|Ws|Wsd|Tp|Fc|Sird|Mab|Hp|Mp)\b', t)]
+    assert targets and not leftovers

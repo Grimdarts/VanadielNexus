@@ -30,7 +30,7 @@ class RevisionReview(QDialog):
         self.setWindowTitle('Review guide revision')
         self.resize(720, 560)
         layout = QVBoxLayout(self)
-        label = widgets.label(f"{before['character_key']} · {before['set_snapshot']['target']}\n"
+        label = widgets.label(f"{before['character_key']} · {gear_guides.display_set_name(before['set_snapshot']['target'])}\n"
                               f"{before['revision_id']} → {after['revision_id']}", 'SectionTitle')
         label.setWordWrap(True)
         layout.addWidget(label)
@@ -134,7 +134,7 @@ class RevisionGuideMixin:
             if target['character_key'] == character:
                 jobs = '/'.join(target['set_snapshot']['jobs'])
                 outdated = ' · outdated' if self._retirement(target) else ''
-                choices.append((f"Saved: {jobs} · {target['set_snapshot']['target']} · {target['revision_id']}{outdated}",
+                choices.append((f"Saved: {jobs} · {gear_guides.display_set_name(target['set_snapshot']['target'])} · {target['revision_id']}{outdated}",
                                 target['id']))
         if self.view_target_id not in {key for _, key in choices}:
             self.view_target_id = None
@@ -239,7 +239,7 @@ class RevisionGuideMixin:
         evidence = revision['verification']
         origin = 'Nexus recommendation' if revision['origin'] == 'nexus_recommendation' else 'Source adaptation'
         self.provenance.setText(f"{origin} · {revision['currency']} · {evidence['status']} ({evidence['checked_on']}: {evidence['scope']})\n"
-                                f"Revision: {revision['id']} · {revision['equipment_version']} · {group['target']}")
+                                f"Revision: {revision['id']} · {revision['equipment_version']} · {gear_guides.display_set_name(group['target'])}")
         matched = target or self._matching_target()
         outdated = retired or self._retirement(matched)
         self.retired_banner.setText(self._retired_banner_text(matched, outdated) if outdated else '')

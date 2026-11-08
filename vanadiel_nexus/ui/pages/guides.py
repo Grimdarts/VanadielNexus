@@ -180,7 +180,7 @@ class GuidesPage(RevisionGuideMixin, Page):
     def _targets(self, *_):
         self._browse_revision()
         targets = self.tree.get(self.purpose_combo.currentData(), {})
-        self._fill(self.target_combo, [(entries[0]['group']['target'] if self.is_v2 else target, target)
+        self._fill(self.target_combo, [(gear_guides.display_set_name(entries[0]['group']['target'] if self.is_v2 else target), target)
                                        for target, entries in targets.items()], self._pick('target'))
         self.purpose_help.setText(gear_guides.PURPOSES.get(self.purpose_combo.currentData(), ''))
         self._versions()
