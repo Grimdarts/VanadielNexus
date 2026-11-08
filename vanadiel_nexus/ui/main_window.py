@@ -9,7 +9,7 @@
 """
 import os
 
-from PySide6.QtCore import QByteArray, QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
+from PySide6.QtCore import QByteArray, QEvent, QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout, QMainWindow, QMessageBox, QPushButton,
@@ -204,6 +204,13 @@ class MainWindow(QMainWindow):
         name, job, sub = state.get("player_name", ""), state.get("main_job", ""), state.get("sub_job", "")
         self.game_pill.setText(f"{name} · {job}/{sub}" if name else "Game connected")
         widgets.set_tone(self.game_pill, "success")
+        # The addon reports in when it (re)loads, e.g. after an update; the checks are a few small file reads.
+        self.refresh_setup_pill()
+
+    def changeEvent(self, event) -> None:
+        super().changeEvent(event)
+        if event.type() == QEvent.ActivationChange and self.isActiveWindow():
+            self.refresh_setup_pill()  # back from updating the addon or init.txt by hand
 
     def setup_summary(self) -> tuple:
         return setup_check.summary(setup_check.run_checks(self.ctx.windower_dir))
