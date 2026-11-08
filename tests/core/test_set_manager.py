@@ -358,6 +358,25 @@ def test_build_views_adds_upgrade_badges_without_changing_owned_status(game):
     assert view.statuses['head'].kind == 'owned' and len(view.upgrades['head']) == 1
 
 
+def test_upgrade_badge_skips_copies_another_slot_of_the_set_already_uses(game, monkeypatch):
+    # SMN midcast.RefreshSelf: the only +1 ring is already in Ring 1, so Ring 2 has no upgrade to offer.
+    from dataclasses import replace
+    items = dict(game.items)
+    items[20] = replace(items[23114], id=20, en='Chirich Ring')
+    expanded = sm.GameData(items, {**game.by_name, 'chirich ring': [20]}, game.job_ids, game.bag_names)
+    monkeypatch.setattr(sm.GameData, 'load', classmethod(lambda cls, _dir: expanded))
+    read = read_sets([make_set(ring1='Chirich Ring +1', ring2='Chirich Ring')])
+    one_plus = {'Alice': [row(23114, 'Chirich Ring +1'), row(20, 'Chirich Ring')]}
+    view = sm.build_views(read, one_plus, FIXTURE)[0]
+    assert view.statuses['ring1'].kind == 'owned' and view.statuses['ring2'].kind == 'owned'
+    assert view.upgrades['ring2'] == []
+    two_plus = {'Alice': [row(23114, 'Chirich Ring +1', count=2), row(20, 'Chirich Ring')]}
+    assert len(sm.build_views(read, two_plus, FIXTURE)[0].upgrades['ring2']) == 1
+    separate = {'Alice': [row(23114, 'Chirich Ring +1'), row(23114, 'Chirich Ring +1', 'Wardrobe 4'),
+                          row(20, 'Chirich Ring')]}
+    assert len(sm.build_views(read, separate, FIXTURE)[0].upgrades['ring2']) == 1
+
+
 def test_find_line_does_not_claim_unrelated_strings_after_assignment(tmp_path):
     source = tmp_path / 'sets.lua'
     source.write_text('sets.Test = gear.helm\nlocal unrelated="Herculean Helm"\n')

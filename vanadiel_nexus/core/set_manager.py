@@ -299,11 +299,20 @@ def build_views(job_read: JobRead, snapshot: dict, windower_dir: str, ws_names=N
             upgrade_cache[key] = tier_upgrades(piece, game, rows_char, game.job_ids.get(job_read.job), _families=families)
         return upgrade_cache[key]
 
-    return [SetView(s, classify(s.keys, ws_names, ja_names),
-                    allocate(s, rows_char, rows_all, game, job_read.job, state, job_read.character),
-                    {slot: upgrades(piece)
-                     for slot, piece in s.pieces.items() if not piece.empty})
-            for s in job_read.sets]
+    def free_upgrades(slot, piece, statuses):
+        # A copy another slot of this set already wears isn't an upgrade for this slot (one ring can't be in
+        # both ring slots). Rows are shared objects with the allocation, so count copies taken per row.
+        taken = Counter(id(status.row) for other, status in statuses.items()
+                        if other != slot and status.row is not None)
+        return [row for row in upgrades(piece) if len(list(_units([row]))) > taken[id(row)]]
+
+    views = []
+    for s in job_read.sets:
+        statuses = allocate(s, rows_char, rows_all, game, job_read.job, state, job_read.character)
+        views.append(SetView(s, classify(s.keys, ws_names, ja_names), statuses,
+                             {slot: free_upgrades(slot, piece, statuses)
+                              for slot, piece in s.pieces.items() if not piece.empty}))
+    return views
 
 
 def summary_counts(views) -> Counter:
