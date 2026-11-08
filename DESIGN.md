@@ -66,6 +66,8 @@ A Settings option scales all text 90% to 130%. Qt also follows Windows display s
 - **Secondary**: `surface-2` fill, `text` color, `border` outline. Most buttons.
 - **Ghost**: text only, `text-muted`, for toolbar icons and minor actions.
 - **Danger**: red text on secondary style; only a confirmation dialog uses a red fill.
+- **Keyboard focus**: secondary and ghost buttons get a cyan border. Filled buttons (primary, red confirm)
+  invert: `bg` fill with their colour as text and border, because a cyan ring can't be seen on a cyan button.
 
 **Inputs and dropdowns**: `surface-2` fill, `border` outline, `text` color, cyan focus ring. Dropdown lists use the same dark colors (the bug that made the old job picker unreadable cannot recur).
 

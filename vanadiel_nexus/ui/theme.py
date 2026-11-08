@@ -58,6 +58,11 @@ QPushButton[kind="ghost"] {{ background: transparent; border-color: transparent;
 QPushButton[kind="ghost"]:hover {{ background: {SURFACE_2}; color: {TEXT}; }}
 QPushButton[kind="danger"] {{ color: {DANGER}; }}
 QPushButton[kind="danger-fill"] {{ background: {DANGER}; color: {BG}; border-color: {DANGER}; font-weight: 600; }}
+/* Keyboard focus (A8): after the hover rules so it still shows under the mouse. Filled buttons invert, since a
+   cyan focus ring is invisible on a cyan button. */
+QPushButton:focus {{ border-color: {ACCENT}; }}
+QPushButton[kind="primary"]:focus {{ background: {BG}; color: {ACCENT}; border-color: {ACCENT}; }}
+QPushButton[kind="danger-fill"]:focus {{ background: {BG}; color: {DANGER}; border-color: {DANGER}; }}
 
 /* Status pills */
 QPushButton[pill="true"], QLabel[pill="true"] {{ border-radius: 11px; padding: 2px 10px; font-size: {px(12)};
