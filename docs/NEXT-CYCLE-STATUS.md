@@ -40,6 +40,16 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
   stat reader, writer foundation).
 - 2026-11-08: the 7 small 2.2.0 fixes landed on `next/app` (A10, upgrade badge, tab labels, A8 focus, Needs
   attention layout, Setup badge, DT/JA/SIRD casing). Full suite 1589 passed, 0 skipped. Waiting for Jason's test.
+- 2026-11-08: Phase A steps A3–A5 landed (full suite 1638 passed, 0 skipped):
+  - A3 `50daefc`: addon 1.6.0 sends a numeric `server`; `core/inventory_servers.py` keeps complete scans per
+    (character, server) in `inventory_servers.json`; old name-only snapshots show "server unknown";
+    `require_tagged()` is the edit gate. Addon copied to Windower (backup in `FFXI-Backups`). Waiting for
+    Jason's `//lua reload vanadielnexus` (also the contract's in-game check of the server field).
+  - A4 `6542569`: `core/swap_session.py` (pinned copies as exact requirements + bag binding through
+    `allocate_requirements`, undo, revalidate, rebase).
+  - A5 `0bff9b4`: `core/stat_lines.py` general reader (`docs/STAT-FAMILIES.md`), scope rules, span claims,
+    verified zero in `comparable_rows`. Augment text still not read.
+  - Next: A6 writer foundation (`core/framework_writer.py`), then `/plan-design-review`.
 
 ## GearSwap lane (Nova)
 
