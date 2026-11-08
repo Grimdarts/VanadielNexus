@@ -1,0 +1,341 @@
+import shutil
+from pathlib import Path
+
+import pytest
+
+
+FRAMEWORK = Path(__file__).resolve().parents[1]
+PAYLOAD = FRAMEWORK / 'PlayerSystem'
+FIXTURE = FRAMEWORK / 'tests' / 'fixtures' / 'rdm_slice1'
+
+
+# Restrict the entry environment to GearSwap's relevant globals. In particular,
+# native require is on gearswap and the user environment exposes dofile.
+HOST = b"""
+local root, sources, use_windows = ...
+local host={
+    time=0, swaps={}, messages={}, events={}, event_id=0,
+    player={name='Fictionalred',main_job_id=5,main_job_level=99,status=0},
+    info={server=123,day=0,weather=0},
+}
+local function add_item(items,name,slot)
+    items[#items+1]={en=name,slots={[slot]=true},jobs={[5]=true},level=99}
+end
+local items={}
+add_item(items,'Fableweave Coat',5)
+add_item(items,'Dayglass Sash',10)
+add_item(items,'Stillwind Hood',4)
+add_item(items,'Swiftspell Hood',4)
+add_item(items,'Mendercloth Hood',4)
+add_item(items,'Menderglass Chain',9)
+add_item(items,'Stillwind Sash',10)
+add_item(items,'Fableblade',0)
+add_item(items,'Menderglass Ring',13)
+add_item(items,'Stillwind Ring',14)
+local env={
+    lua_base_path=root..'/', dofile=dofile, empty={}, bit=require('bit'),
+    gearswap={require=require,res={items=items,bags={{en='Wardrobe 2',equippable=true}},
+        days={[0]={element=0},[6]={element=6}},weather={[0]={element=0},[16]={element=6},[18]={element=7}}}},
+    player={status='Idle'},world={},
+    equip=function(gear) host.swaps[#host.swaps+1]=gear end,
+}
+env.windower={
+    ffxi={
+        get_player=function() return host.player end,
+        get_info=function() return host.info end,
+    },
+    add_to_chat=function(_,text) host.messages[#host.messages+1]=text end,
+    raw_register_event=function(name,fn)
+        if host.fail_event==name then error('observer registration failed') end
+        host.event_id=host.event_id+1
+        host.events[name]={id=host.event_id,fn=setfenv(fn,env)}
+        return host.event_id
+    end,
+    unregister_event=function(id)
+        for name,event in pairs(host.events) do
+            if event.id==id then
+                host.events[name]=nil
+                if host.fail_dispose==name then error('observer removal failed') end
+                return
+            end
+        end
+        error('duplicate observer removal')
+    end,
+    send_command=function() error('unexpected gameplay command') end,
+}
+env._G=env
+if not use_windows then
+    env.services={
+        now=function() return host.time end,
+        read_profile=function(profile_id,name,limit)
+            assert(profile_id=='rdm_slice1' and limit==2097152)
+            if host.on_read then host.on_read(name) end
+            return sources[name]
+        end,
+    }
+end
+local entry=assert(loadstring([[
+local data_root = lua_base_path .. 'data'
+local bootstrap = dofile(data_root .. '/PlayerSystem/core/bootstrap.lua')
+return bootstrap.install(_G, data_root, {
+    profile_id = 'rdm_slice1', character = 'Fictionalred', server = 123, job = 'RDM',
+}, services)
+]]))
+host.session=setfenv(entry,env)()
+host.env=env
+return host
+"""
+
+
+@pytest.fixture
+def create_host(lua, sources, tmp_path):
+    data = tmp_path / 'data'
+    shutil.copytree(PAYLOAD, data / 'PlayerSystem')
+
+    def create(use_windows=False):
+        if use_windows:
+            profile = data / 'PlayerProfiles' / 'rdm_slice1'
+            for filename, source in sources.items():
+                target = profile / filename.decode()
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(source)
+        return lua.execute(HOST, tmp_path.as_posix().encode(), lua.table_from(sources), use_windows)
+
+    return create
+
+
+def spell(lua, action=b'Magic', spell_id=4):
+    return lua.table_from({b'action_type': action, b'id': spell_id, b'name': b'localized display'})
+
+
+def fire(host, event, *args):
+    host[b'events'][event][b'fn'](*args)
+
+
+def test_native_entry_and_casts_through_checked_windows_reads(lua, create_host):
+    host = create_host(use_windows=True)
+    env, swaps = host[b'env'], host[b'swaps']
+    cure = spell(lua)
+    env[b'get_sets']()
+    assert host[b'session'][b'state'] == b'ready'
+    assert len(swaps) == 0
+    env[b'get_sets']()
+    assert host[b'event_id'] == 2
+
+    env[b'precast'](cure)
+    assert dict(swaps[1].items()) == {b'head': b'Swiftspell Hood'}
+    env[b'midcast'](cure)
+    assert len(swaps) == 2
+    base = swaps[2]
+    assert base[b'head'] == b'Mendercloth Hood'
+    assert base[b'body'][b'name'] == b'Fableweave Coat'
+    assert base[b'waist'] == b'Stillwind Sash'
+    assert base[b'neck'] is None
+    assert lua.eval(b'rawequal')(base[b'sub'], env[b'empty'])
+
+    base[b'body'][b'name'] = b'Mutated transient descriptor'
+    env[b'aftercast'](cure)
+    assert swaps[3][b'head'] == b'Stillwind Hood'
+    assert swaps[3][b'body'][b'name'] == b'Fableweave Coat'
+
+    host[b'info'][b'day'] = 6
+    host[b'info'][b'weather'] = 16
+    env[b'precast'](cure)
+    env[b'midcast'](cure)
+    assert len(swaps) == 5
+    assert swaps[5][b'waist'][b'name'] == b'Dayglass Sash'
+    assert swaps[5][b'waist'][b'bag'] == b'Wardrobe 2'
+    assert swaps[5][b'waist'][b'priority'] == 4
+    assert swaps[5][b'body'][b'name'] == b'Fableweave Coat'
+    assert swaps[5][b'head'] == b'Mendercloth Hood'
+
+    host[b'player'][b'status'] = 1
+    env[b'status_change'](b'Engaged', b'Idle')
+    env[b'buff_change'](b'Protect', True)
+    fire(host, b'job change', 5, 99, 3, 49)
+    env[b'sub_job_change'](b'WHM', b'BLM')
+    assert len(swaps) == 5
+    env[b'self_command'](b'ps status')
+    assert b'midcast.Cure -> midcast.Cure.LightDayWeather' in host[b'messages'][1]
+    cure[b'interrupted'] = True
+    env[b'aftercast'](cure)
+    assert len(swaps) == 6
+    assert dict(swaps[6].items()) == {b'main': b'Fableblade'}
+
+    env[b'file_unload']()
+    env[b'file_unload']()
+    assert not list(host[b'events'])
+    env[b'midcast'](cure)
+    assert len(swaps) == 6
+
+
+@pytest.mark.parametrize(('day', 'weather', 'cached_real', 'effective', 'overlay'), [
+    (6, None, None, None, True),
+    (0, 16, None, None, True),
+    (0, 0, 0, 16, True),
+    (0, 16, 16, 18, False),
+    (None, None, 0, 16, False),
+    (0, 0, 16, 16, False),
+])
+def test_light_context_uses_declared_overlay(lua, create_host, day, weather, cached_real, effective, overlay):
+    host = create_host()
+    env = host[b'env']
+    host[b'info'][b'day'] = day
+    host[b'info'][b'weather'] = weather
+    env[b'world'][b'real_weather_id'] = cached_real
+    env[b'world'][b'weather_id'] = effective
+    env[b'get_sets']()
+    env[b'midcast'](spell(lua))
+    waist = host[b'swaps'][1][b'waist']
+    assert (waist[b'name'] if overlay else waist) == (b'Dayglass Sash' if overlay else b'Stillwind Sash')
+
+
+def test_only_cure_magic_uses_midcast_route(lua, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    host[b'info'][b'day'] = 6
+    env[b'midcast'](spell(lua, b'Ability', 4))
+    env[b'midcast'](spell(lua, b'Magic', 20))
+    env[b'precast'](spell(lua, b'Ranged Attack', 0))
+    env[b'midcast'](spell(lua, b'Ranged Attack', 0))
+    env[b'self_command'](b'other status')
+    assert len(host[b'swaps']) == len(host[b'messages']) == 0
+    env[b'self_command'](b'ps set unknown value')
+    assert b'Unsupported command' in host[b'messages'][1]
+
+
+def test_missing_fast_cast_and_overlay_use_declared_base(lua, sources, create_host):
+    sets = sources[b'Sets/RDM.lua']
+    sets = sets.replace(b"{'precast', 'FC'}", b"{'test', 'OtherFC'}")
+    sources[b'Sets/RDM.lua'] = sets.replace(b"'LightDayWeather'", b"'OtherWeather'")
+    host = create_host()
+    env = host[b'env']
+    host[b'info'][b'day'] = 6
+    env[b'get_sets']()
+    env[b'precast'](spell(lua))
+    assert len(host[b'swaps']) == 0
+    env[b'midcast'](spell(lua))
+    assert host[b'swaps'][1][b'waist'] == b'Stillwind Sash'
+
+
+def test_readiness_waits_retires_and_invalidates_stale_callbacks(lua, create_host):
+    host = create_host()
+    env, session = host[b'env'], host[b'session']
+    host[b'info'][b'server'] = None
+    env[b'get_sets']()
+    assert session[b'state'] == b'waiting'
+    stale = host[b'events'][b'prerender'][b'fn']
+    env[b'precast'](spell(lua))
+    assert len(host[b'swaps']) == 0
+    host[b'info'][b'server'] = 123
+    host[b'time'] = 0.49
+    stale()
+    assert session[b'state'] == b'waiting'
+    host[b'time'] = 0.5
+    stale()
+    assert session[b'state'] == b'ready'
+    assert host[b'events'][b'prerender'] is None
+    fire(host, b'logout')
+    stale()
+    assert session[b'candidate'] is None
+    assert not list(host[b'events'])
+    env[b'get_sets']()
+    assert session[b'state'] == b'ready'
+    fire(host, b'job change', 1, 5)
+    env[b'aftercast'](spell(lua))
+    assert session[b'state'] == b'stopped'
+    assert len(host[b'swaps']) == 0
+
+
+@pytest.mark.parametrize(('part', 'key', 'value', 'message'), [
+    (b'player', b'name', b'Anotherred', b'character mismatch'),
+    (b'info', b'server', 124, b'server mismatch'),
+    (b'player', b'main_job_id', 1, b'main job mismatch'),
+])
+def test_identity_mismatch_cleans_up_before_read(create_host, part, key, value, message):
+    host = create_host()
+    host[part][key] = value
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'failed'
+    assert message in host[b'messages'][1]
+    assert not list(host[b'events'])
+
+
+def test_missing_identity_times_out_once(create_host):
+    host = create_host()
+    host[b'info'][b'server'] = None
+    host[b'env'][b'get_sets']()
+    host[b'time'] = 9.9
+    fire(host, b'prerender')
+    assert host[b'session'][b'state'] == b'waiting'
+    host[b'time'] = 10
+    fire(host, b'prerender')
+    assert host[b'session'][b'state'] == b'failed'
+    assert len(host[b'messages']) == 2
+    assert b'identity unavailable after 10 seconds' in host[b'messages'][2]
+    assert not list(host[b'events'])
+
+
+def test_unload_during_prepare_prevents_publish(lua, create_host):
+    host = create_host()
+    host[b'on_read'] = host[b'env'][b'file_unload']
+    host[b'env'][b'get_sets']()
+    host[b'env'][b'midcast'](spell(lua))
+    assert host[b'session'][b'state'] == b'stopped'
+    assert host[b'session'][b'candidate'] is None
+    assert len(host[b'swaps']) == 0
+    assert not list(host[b'events'])
+
+
+def test_partial_observer_registration_is_released(create_host):
+    host = create_host()
+    host[b'fail_event'] = b'job change'
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'failed'
+    assert not list(host[b'events'])
+
+
+def test_cleanup_continues_after_disposer_error(create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    host[b'fail_dispose'] = b'job change'
+    env[b'file_unload']()
+    assert host[b'session'][b'candidate'] is None
+    assert not list(host[b'events'])
+    assert b'observer removal failed' in host[b'messages'][1]
+
+
+@pytest.mark.parametrize(('mode', 'message'), [
+    ('syntax', b'unsupported value'),
+    ('binding', b'binding mismatch'),
+    ('eligibility', b'cannot equip in head'),
+])
+def test_bad_profile_never_equips_or_publishes(lua, sources, create_host, mode, message):
+    if mode == 'syntax':
+        sources[b'Sets/RDM.lua'] = (FIXTURE / 'invalid_sets.lua').read_bytes()
+    elif mode == 'binding':
+        sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(b'123', b'124')
+    else:
+        sources[b'Sets/RDM.lua'] = sources[b'Sets/RDM.lua'].replace(b'Swiftspell Hood', b'Dayglass Sash')
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'precast'](spell(lua))
+    assert host[b'session'][b'state'] == b'failed'
+    assert message in host[b'messages'][1]
+    assert host[b'session'][b'candidate'] is None
+    assert not list(host[b'events'])
+    assert len(host[b'swaps']) == 0
+
+
+def test_ready_session_stops_on_lost_identity(lua, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    host[b'player'] = None
+    env[b'midcast'](spell(lua))
+    assert host[b'session'][b'state'] == b'failed'
+    assert len(host[b'swaps']) == 0
+    assert not list(host[b'events'])

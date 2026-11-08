@@ -37,10 +37,11 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## GearSwap lane (Nova)
 
-- Planning complete on `next/gearswap` at `73f135e`. [Spec](GEARSWAP-FRAMEWORK-SPEC.md) approved by Jason on 2026-11-08. [Engineering plan](GEARSWAP-FRAMEWORK-PLAN.md) records the separate bootstrap/lifecycle decision. Contract baseline is the approved draft at `next/app` `b03f845`. No contract changes requested.
-- Slice 1 is RDM Cure with a declared Light day/weather overlay. Use the same disposable profile for the app's two staged swaps and one verified slot edit. Before Claude wires the consumer, agree the generated entry invocation and publish the exact shared-reader DTO, edit spans and `rdm_slice1` fixture. Those interfaces and fixtures are planned, with no implementation delta yet.
-- `gs c ps` is the in-game command prefix. Chat reports mode changes and status on request. Runtime modes restart from `Settings.lua`. G13 stays a Phase 2 Should with a separate opt-in sidecar. Private automation and optional RUN rune renewal are deferred. No app controls editor or live mode feed is required for the slice.
-- Staged reader, lifecycle and path baseline in isolated scratch passed 169 tests with 0 failures and 0 skips. Next is Slice 1 implementation, followed by Jason's app and Windower check before Phase 2. Planning docs are uncommitted.
+- Planning docs committed on `next/gearswap` at `e2125c6`. Jason approved the [spec](GEARSWAP-FRAMEWORK-SPEC.md) on 2026-11-08. The [engineering plan](GEARSWAP-FRAMEWORK-PLAN.md) records the separate bootstrap and lifecycle decision. The contract baseline is `next/app` `b03f845`.
+- The public RDM Slice 1 runtime is in `gearswap/`. It applies `precast.FC`, `midcast.Cure`, and the sparse `midcast.Cure.LightDayWeather` overlay, then restores the current idle or engaged set after completion or interruption. `gs c ps status` shows the last selected paths. `gs c ps help` lists the commands available in Slice 1.
+- §7 public additions in `managed_data.lua` are `read_profile` (response v1), `profile` and `manifest` (strict validators), and `path_index` (typed paths and aliases to definition IDs). Response v1 exports `jobs.<JOB>.layers[]` with ordered definition IDs for each declared layered action. The [interface note for Claude](GEARSWAP-SLICE1-INTERFACE.md) records the shape, merge rules, `bootstrap.install`, §5 AST targets, and the fictional `rdm_slice1` layout.
+- Isolated Windows LuaJIT verification passed 46 Slice 1 tests and 169 staged GearSwap regressions with 0 failures and 0 skips. The runtime harness exercised a generated entry and the native Windows file reader against a temporary profile. The reader tests verify the layered Cure loadout, alias and missing-path resolution, and canonical Ring 1 replacement.
+- Claude accepted §§2, 5 and 7 subject to the layered action export for Apply, now implemented. Jason's disposable-profile Windower check and the two staged app swaps plus one verified edit are the joint acceptance gate before Phase 2. G13 remains a Phase 2 Should. Private automation and optional RUN rune renewal remain deferred.
 
 ## Waiting on Jason
 
