@@ -38,6 +38,8 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
   (eng review + Codex outside voice; D1–D3 approved 2026-11-08). Next: `/plan-design-review` for the swap panel,
   tally and Owned replacements; meanwhile Phase A work (small fixes, server-tagged inventory, swap session,
   stat reader, writer foundation).
+- 2026-11-08: the 7 small 2.2.0 fixes landed on `next/app` (A10, upgrade badge, tab labels, A8 focus, Needs
+  attention layout, Setup badge, DT/JA/SIRD casing). Full suite 1589 passed, 0 skipped. Waiting for Jason's test.
 
 ## GearSwap lane (Nova)
 
