@@ -1705,11 +1705,11 @@ still wait for B1–B4/B8 (D28).
   - Surfaced by: D13, D8; O9/R18
   - Files: `vanadiel_nexus/ui/pages/sets.py` (grid cards), `tests/ui/test_sets_page.py`
   - Verify: pytest-qt: each of the four sandbox labels; staged card shows "Staged" and the struck-through baseline
-- [ ] **DT5 (P1, human: ~1d / CC: ~45min)** — sessions — plain dict keyed (Windower folder, character, job, sub job, set path), cyan tree dot, missing-set state with Discard, discard prompt on character change and app close; update question names staged swaps and skips the second prompt
+- [x] **DT5 (P1, human: ~1d / CC: ~45min)** — sessions — plain dict keyed (Windower folder, character, job, sub job, set path), cyan tree dot, missing-set state with Discard, discard prompt on character change and app close; update question names staged swaps and skips the second prompt
   - Surfaced by: D11, D27; O3/D33, O3/D34, O12/D45
   - Files: `vanadiel_nexus/ui/pages/sets.py`, `vanadiel_nexus/ui/main_window.py`, tests
   - Verify: pytest-qt: swaps survive switching sets; switching sub job shows separate swaps; a re-read without the set keeps them and disables Copy; closing with staged swaps prompts; update text names the counts
-- [ ] **DT6 (P1, human: ~4h / CC: ~25min)** — swap session — `rebaseline(new_baseline, snapshot_time, inventory)` on every re-read: drops swaps satisfied by what the copy wrote (augments/bag; rank/path ignored; planned by item ID), keeps the rest with Undo; apply-only `rebase` unchanged
+- [x] **DT6 (P1, human: ~4h / CC: ~25min)** — swap session — `rebaseline(new_baseline, snapshot_time, inventory)` on every re-read: drops swaps satisfied by what the copy wrote (augments/bag; rank/path ignored; planned by item ID), keeps the rest with Undo; apply-only `rebase` unchanged
   - Surfaced by: D23; O6/D38, O6/D39
   - Files: `vanadiel_nexus/core/swap_session.py`, `tests/core/test_swap_session.py`
   - Verify: pytest: pasted change clears its swap, others stay with Undo; different augment doesn't clear; Undo never re-stages a dropped swap

@@ -91,7 +91,20 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     slots (`Evaluation.not_counted`), duplicate Rare still blocks; verified Unity Refresh labelled "uses your Unity
     rank N (set by you)". Defaults unchanged for guide previews. Full suite 1696 passed, 0 skipped. The analyzer
     passing planned slots and "includes N planned" are UI work in DT2.
-  - Next: DT6 (`SwapSession.rebaseline` on every re-read), then DT5, DT2, DT1, DT4, DT3, DT7–DT10.
+  - Nova's slice 1 committed as `1581eae` on next/gearswap; the Must (`jobs.<JOB>.layers`) and the three
+    confirmations are answered in `docs/GEARSWAP-SLICE1-INTERFACE.md`. Claude reran Nova's suite: 46 passed.
+    For framework files a per-use bag must go through a catalog `ref` (no inline `{name=…, bag=…}`); the Apply
+    branch must follow that. Merge into next/app waits for Jason (recommended: after the disposable-profile
+    check, or when Apply starts).
+  - DT6 `3157a5f` (D38/D39): `SwapSession.rebaseline(new_baseline, snapshot_time, inventory)` drops swaps whose
+    re-read slot has the item and exactly what the copy wrote (`record_copy` notes an added bag); rank/path never
+    compared; planned swaps clear on the item; dropped swaps leave Undo. Full suite 1700 passed, 0 skipped.
+  - DT5 `ba0d54d` (D11/D27/D33/D34/D45): `SetsPage.sessions` dict keyed (Windower, character, job, sub, set path);
+    cyan dot; "Not in your Lua now" group with Discard, copy off while missing; discard prompt on character
+    change and app close (game follow won't switch character while swaps are staged); update question names the
+    swaps and skips the close prompt. Full suite 1708 passed, 0 skipped. Staging and calling `rebaseline` on
+    re-read are wired in DT1 (sessions get their real baseline there).
+  - Next: DT2 (Compare swaps tab), then DT1, DT4, DT3, DT7–DT10.
 
 ## GearSwap lane (Nova)
 
