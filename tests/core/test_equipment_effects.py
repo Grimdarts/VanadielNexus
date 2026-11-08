@@ -287,3 +287,70 @@ def test_unknown_pet_line_leaves_master_totals_complete():
     result = e.evaluate([selected('head', 90002)], src, job='WHM')
     assert result.get('mnd').complete
     assert not result.get('accuracy', 'pet').complete
+
+
+# ---------------------------------------------------------------- swap tally inputs (DT12, D35/D36/D43)
+
+def owned_calc(source, slots, inventory, **kwargs):
+    return calc(source, slots, mode='owned', inventory=inventory, character='alice', snapshot_available=True, **kwargs)
+
+
+def test_planned_slots_count_base_stats_beside_owned_copies(source):
+    slots = [selected('ring1', 26184), selected('ring2', 26184), selected('head', 23761, augments=['STR+10'])]
+    observed = [{'item_id': 26184, 'character_key': 'alice', 'bag_id': 8, 'count': 1, 'augments': 'MND+3'}]
+    before = owned_calc(source, slots, observed)
+    assert before.get('accuracy') is None and before.planned == ()
+    result = owned_calc(source, slots, observed, planned=['ring2', 'head'])
+    assert result.planned == ('ring2', 'head')
+    assert result.get('refresh').known == 2           # the one owned copy serves ring1; ring2 is planned
+    assert result.get('accuracy').known == 40         # planned Nyame: base stats from its description
+    assert any(u.raw == 'MND+3' and u.item_id == 26184 for u in result.unresolved)   # owned copy's own augments
+    planned_augments = [u for u in result.unresolved if u.item_id == 23761 and 'Planned' in u.reason]
+    assert planned_augments and 'STR+10' in planned_augments[0].raw
+    assert not any(u.reason == 'Distinct observed copy unavailable' for u in result.unresolved)
+
+
+def test_slot_scoped_legality_skips_only_the_named_slots(source):
+    slots = [selected('main', 11651), selected('sub', 13566), selected('ring1', 26184)]
+    hands = {11651: 'one_handed', 13566: 'one_handed'}
+    blocked = calc(source, slots, hand_types=hands)
+    assert not blocked.contributions and blocked.diagnostics == ('main/sub: dual wield is unconfirmed',)
+    result = calc(source, slots, hand_types=hands, slot_scoped_legality=True)
+    assert result.diagnostics == ()
+    assert result.not_counted == (('main', 'main/sub: dual wield is unconfirmed'),
+                                  ('sub', 'main/sub: dual wield is unconfirmed'))
+    assert result.get('refresh').known == 1 and result.get('double_attack') is None and result.get('dt') is None
+    assert result.partial
+
+
+def test_slot_scoped_legality_skips_a_piece_the_job_cannot_wear(source):
+    items = dict(source.items)
+    items[26184] = replace(items[26184], jobs=0)
+    changed = replace(source, items=MappingProxyType(items))
+    result = calc(changed, [selected('ring1', 26184), selected('head', 23761)], slot_scoped_legality=True)
+    assert result.not_counted == (('ring1', 'ring1: item is ineligible for WHM'),)
+    assert result.get('refresh') is None and result.get('accuracy').known == 40
+
+
+def test_slot_scoped_legality_still_blocks_a_duplicate_rare(source):
+    result = calc(source, [selected('ring1', 13566), selected('ring2', 13566), selected('head', 23761)],
+                  slot_scoped_legality=True)
+    assert not result.contributions and result.diagnostics == ('slots: duplicate Rare item',)
+    assert result.not_counted == ()
+
+
+def test_verified_unity_refresh_counts_with_its_rank_label(source):
+    scenario = {'unity_member': True, 'unity_verified': True, 'unity_rank': 2}
+    refresh = calc(source, [selected('body', 28135)], scenario=scenario).get('refresh')
+    assert refresh.known == 1
+    assert [t.condition for t in refresh.trace] == ['uses your Unity rank 2 (set by you)']
+    unknown = calc(source, [selected('body', 28135)], scenario={'unity_member': True}).get('refresh')
+    assert not unknown.complete and unknown.trace[0].condition == 'Unity standing unknown'
+
+
+def test_cache_accepts_planned_slots_in_any_order(source):
+    cache = e.EvaluationCache()
+    slots = [selected('ring1', 26184), selected('head', 23761)]
+    first = cache.evaluate(slots, source, job='WHM', mode='owned', planned={'head', 'ring1'})
+    assert cache.evaluate(slots, source, job='WHM', mode='owned', planned=['ring1', 'head']) is first
+    assert first.planned == ('ring1', 'head')

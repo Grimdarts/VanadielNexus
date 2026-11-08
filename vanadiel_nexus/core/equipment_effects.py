@@ -119,6 +119,8 @@ class Evaluation:
     mode: str
     diagnostics: tuple[str, ...]
     conditional: tuple = ()     # (slot, item_id, stat_lines entry); never part of contributions
+    planned: tuple = ()         # slots counted from base stats, outside the owned allocation (D35)
+    not_counted: tuple = ()     # (slot, legality reason) skipped under slot-scoped legality (D36)
 
     def get(self, stat, recipient='master'):
         return next((c for c in self.contributions if c.stat == stat and c.recipient == recipient), None)
@@ -253,7 +255,7 @@ def interpret(item_id, description, fingerprint, *, scenario=None, augments=()):
             value = (2 if rank == 1 else 1) if known else None
             effects.append(Effect('refresh', 'master', 'MP per 3-second tick', value,
                                   'refresh.assiduity-hq.unity.v1', item_id, fingerprint, raw,
-                                  'verified Unity standing' if known else 'Unity standing unknown',
+                                  f'uses your Unity rank {rank} (set by you)' if known else 'Unity standing unknown',
                                   None if known or member is False else (1, 2)))
             if not known:
                 unresolved.append(Unresolved(raw, 'Valid Unity membership/standing not established', item_id,
@@ -315,33 +317,62 @@ def sum_effects(effects, unresolved):
                  for (recipient, stat, unit), trace in sorted(grouped.items()))
 
 
+def _diagnostic_slots(diagnostic):
+    """The slots a legality diagnostic names ('main/sub: …', 'ring1: …'); None when it names no slot."""
+    scope = diagnostic.split(':', 1)[0]
+    named = scope.split('/')
+    return set(named) if all(name in SLOTS for name in named) else None
+
+
 def evaluate(slots, source, *, job, context=None, hand_types=None, mode='planning', scenario=None,
-             inventory=(), character='', bindings=(), snapshot_available=False, equippable_bag_ids=()):
+             inventory=(), character='', bindings=(), snapshot_available=False, equippable_bag_ids=(),
+             planned=(), slot_scoped_legality=False):
+    """Totals for one loadout.
+
+    `planned` slots (D35) are counted from their item description without augments and stay out of the owned
+    allocation. With `slot_scoped_legality` (D36; swap tally and analyzer only) a diagnostic naming slots skips
+    just those slots, listed in `not_counted`; one naming no slot still blocks the whole result.
+    """
     if mode not in ('owned', 'planning'):
         raise ValueError('Equipment evaluation requires owned or planning mode')
     slots = normalize_slots(slots)
     states = {s['slot']: s['state'] for s in slots}
+    planned = set(planned)
+    planned_slots = tuple(s['slot'] for s in slots if s['slot'] in planned and s['state'] == 'selected')
     partial = len(states) != 16 or any(s == 'unknown' for s in states.values())
     if hand_types is None:
         hand_types = source.hand_types
     diagnostics = composition_diagnostics(slots, source.items, [job], hand_types=hand_types, context=context or {})
+    skipped = {}
+    if diagnostics and slot_scoped_legality and all(_diagnostic_slots(d) for d in diagnostics):
+        for diagnostic in diagnostics:
+            for name in _diagnostic_slots(diagnostic):
+                skipped.setdefault(name, diagnostic)
+        diagnostics = []
+        partial = True
     if diagnostics:
         unknown = (Unresolved('Selection', 'Selection legality is unresolved: ' + '; '.join(diagnostics)),)
-        return Evaluation((), unknown, tuple(states.items()), partial, mode, tuple(diagnostics))
+        return Evaluation((), unknown, tuple(states.items()), partial, mode, tuple(diagnostics),
+                          planned=planned_slots)
+    not_counted = tuple((s['slot'], skipped[s['slot']]) for s in slots if s['slot'] in skipped)
     effects, unresolved, selected_ids, conditional = [], [], [], []
     allocation, observed = {}, []
     if mode == 'owned' and snapshot_available:
         # Callers provide canonical character/bag IDs, as for strict guide matching.
-        allocation = allocate_requirements(slots, inventory, character, bindings,
+        owned_slots = [s for s in slots if s['slot'] not in planned and s['slot'] not in skipped]
+        allocation = allocate_requirements(owned_slots, inventory, character, bindings,
                                            equippable_bag_ids=equippable_bag_ids)
         observed = list(units([r for r in inventory if r.get('character_key') == character]))
     for slot in slots:
-        if slot['state'] != 'selected':
+        if slot['state'] != 'selected' or slot['slot'] in skipped:
             if slot['state'] == 'unknown':
                 unresolved.append(Unresolved(slot['slot'], 'Unknown selected equipment'))
             continue
         observed_augments = ()
-        if mode == 'owned':
+        if slot['slot'] in planned:
+            if slot['requirements']:
+                unresolved.append(Unresolved(str(slot['requirements']), 'Planned augments/rank/path do not establish effects', slot['item_id']))
+        elif mode == 'owned':
             match = allocation.get(slot['slot'])
             if not match or not match['owned']:
                 unresolved.append(Unresolved(slot['slot'], 'Distinct observed copy unavailable', slot['item_id']))
@@ -369,7 +400,7 @@ def evaluate(slots, source, *, job, context=None, hand_types=None, mode='plannin
             unresolved.append(Unresolved('Loadout membership', 'Omitted/unknown/unavailable pieces may affect set bonus',
                                          keys=(('master', 'refresh'),)))
     return Evaluation(sum_effects(effects, unresolved), tuple(unresolved), tuple(states.items()), partial, mode, (),
-                      tuple(conditional))
+                      tuple(conditional), planned_slots, not_counted)
 
 
 class EvaluationCache:
@@ -384,6 +415,8 @@ class EvaluationCache:
 
     def evaluate(self, slots, source, **kwargs):
         # All selection, observation and condition inputs contribute to the key.
+        if 'planned' in kwargs:
+            kwargs = {**kwargs, 'planned': sorted(kwargs['planned'])}
         raw = json.dumps([RULE_VERSION, source.fingerprint, slots, kwargs], sort_keys=True,
                          ensure_ascii=False, allow_nan=False).encode()
         key = hashlib.sha256(raw).digest()
