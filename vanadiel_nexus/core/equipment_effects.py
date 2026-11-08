@@ -13,11 +13,12 @@ from pathlib import Path
 import re
 from types import MappingProxyType
 
-from . import item_res
+from . import item_res, stat_lines
 from .equipment_matching import SLOTS, allocate_requirements, units
 from .guide_catalog import composition_diagnostics, normalize_slots
 
-RULE_VERSION = 'equipment-contributions-1'
+RULE_VERSION = 'equipment-contributions-2'
+GENERAL_RULE = 'general.reader.v1'
 MAX_SOURCE_BYTES = 16 * 1024 * 1024
 MAX_ROWS = 50000
 INYANGA = frozenset({25577, 25793, 25831, 25882, 25949, 26207})
@@ -61,6 +62,9 @@ RULES = MappingProxyType({r.id: r for r in (
          'min(4, max(0, distinct qualifying pieces - 1)); once per loadout'),
     Rule('refresh.assiduity-hq.unity.v1', ('ASSID-RANK-01',), 'item',
          'verified member rank 1 -> 2; other verified valid standing -> 1; unknown -> unresolved 1..2'),
+    Rule(GENERAL_RULE, ('D2',), 'item', 'integer addition; no rounding or effective cap',
+         'Description spans no hash-pinned rule claimed; published stat families only',
+         'docs/STAT-FAMILIES.md'),
 )})
 
 
@@ -92,6 +96,8 @@ class Unresolved:
 class Interpretation:
     effects: tuple[Effect, ...]
     unresolved: tuple[Unresolved, ...]
+    # stat_lines.StatLine / UnknownText under a condition (Latent, Set:, vs. ...): shown, never summed.
+    conditional: tuple = ()
 
 
 @dataclass(frozen=True)
@@ -112,6 +118,7 @@ class Evaluation:
     partial: bool
     mode: str
     diagnostics: tuple[str, ...]
+    conditional: tuple = ()     # (slot, item_id, stat_lines entry); never part of contributions
 
     def get(self, stat, recipient='master'):
         return next((c for c in self.contributions if c.stat == stat and c.recipient == recipient), None)
@@ -217,21 +224,29 @@ def interpret(item_id, description, fingerprint, *, scenario=None, augments=()):
     """Preserve unsupported text and observations; exact applicability fails closed."""
     scenario = scenario or {}
     effects, unresolved = [], []
-    if not description or hashlib.sha256(description.encode()).hexdigest() != DESCRIPTION_HASHES.get(item_id):
-        raw_augments = [augments] if isinstance(augments, str) else augments
-        return Interpretation((), (Unresolved(description or '(description unavailable)',
-                                               'Uninspected item/description version', item_id),) +
-                              tuple(Unresolved(str(a), 'Unsupported observed augment', item_id) for a in raw_augments if str(a).strip()))
+    raw_augments = [augments] if isinstance(augments, str) else augments
+    augment_notes = tuple(Unresolved(str(a), 'Unsupported observed augment', item_id)
+                          for a in raw_augments if str(a).strip())
+    if not description:
+        return Interpretation((), (Unresolved('(description unavailable)', 'Item description unavailable', item_id),)
+                              + augment_notes)
+    if hashlib.sha256(description.encode()).hexdigest() != DESCRIPTION_HASHES.get(item_id):
+        general, unknown, conditional = _general(item_id, description, fingerprint, frozenset())
+        return Interpretation(tuple(general), tuple(unknown) + augment_notes, conditional)
     recipient = 'master'
-    for raw in description.splitlines():
-        line = raw
+    claimed = set()   # (line, start, end) in raw-line positions; the general reader skips these
+    for line_no, raw in enumerate(description.splitlines()):
+        line, offset = raw, 0
         if line.startswith(('Pet:', 'Avatar:')):
             boundary, line = line.split(':', 1)
             recipient = boundary.casefold()
+            offset = len(boundary) + 1
         if raw.startswith('Set:') and item_id in INYANGA:
             recipient = 'master'  # loadout effect never inherits the preceding Avatar block
+            claimed.add((line_no, 0, len(raw)))
             continue
         if raw.startswith('Unity Ranking:') and item_id == 28135:
+            claimed.add((line_no, 0, len(raw)))
             rank, member = scenario.get('unity_rank'), scenario.get('unity_member')
             verified = scenario.get('unity_verified') is True
             known = verified and member is True and type(rank) is int and rank > 0
@@ -264,16 +279,30 @@ def interpret(item_id, description, fingerprint, *, scenario=None, augments=()):
                 spans.append(match.span())
                 actual_rule = 'recipient.accuracy.base.v1' if item_id in {23761, 24155} and stat == 'magic_accuracy' else rule
                 effects.append(Effect(stat, recipient, unit, int(match[1]), actual_rule, item_id, fingerprint, match[0]))
-        remaining = list(line)
-        for start, end in spans:
-            remaining[start:end] = ' ' * (end - start)
-        rest = ''.join(remaining).strip()
-        if rest:
-            unresolved.append(Unresolved(raw, 'Effect outside the accepted rule subset', item_id))
-    for augment in ([augments] if isinstance(augments, str) else augments):
+        claimed.update((line_no, start + offset, end + offset) for start, end in spans)
+    # Exclusive ownership: the hash-pinned rules above claimed their spans; the general reader gets the rest.
+    general, unknown, conditional = _general(item_id, description, fingerprint, frozenset(claimed))
+    effects.extend(general)
+    unresolved.extend(unknown)
+    for augment in raw_augments:
         if str(augment).strip():
             unresolved.append(Unresolved(str(augment), 'Observed augment has no supported magnitude rule', item_id))
-    return Interpretation(tuple(effects), tuple(unresolved))
+    return Interpretation(tuple(effects), tuple(unresolved), conditional)
+
+
+def _general(item_id, description, fingerprint, claimed):
+    read = stat_lines.read_description(description, claimed=claimed)
+    effects = [Effect(s.stat, s.recipient, s.unit, s.value, GENERAL_RULE, item_id, fingerprint, s.raw)
+               for s in read.effects]
+    # An unknown span can only touch its own recipient's stats ('*' = any recipient).
+    unknown = [Unresolved(u.raw, u.reason, item_id, ((u.recipient, '*'),)) for u in read.unknown]
+    return effects, unknown, read.conditional
+
+
+def affects(unresolved, recipient, stat):
+    '''True when this unresolved entry could change (recipient, stat).'''
+    keys = unresolved.keys
+    return not keys or (recipient, stat) in keys or (recipient, '*') in keys or ('*', '*') in keys
 
 
 def sum_effects(effects, unresolved):
@@ -282,7 +311,7 @@ def sum_effects(effects, unresolved):
         grouped.setdefault((effect.recipient, effect.stat, effect.unit), []).append(effect)
     return tuple(Contribution(recipient, stat, unit, sum(e.value for e in trace if e.value is not None),
                               all(e.value is not None for e in trace) and
-                              not any(not u.keys or (recipient, stat) in u.keys for u in unresolved), tuple(trace))
+                              not any(affects(u, recipient, stat) for u in unresolved), tuple(trace))
                  for (recipient, stat, unit), trace in sorted(grouped.items()))
 
 
@@ -299,7 +328,7 @@ def evaluate(slots, source, *, job, context=None, hand_types=None, mode='plannin
     if diagnostics:
         unknown = (Unresolved('Selection', 'Selection legality is unresolved: ' + '; '.join(diagnostics)),)
         return Evaluation((), unknown, tuple(states.items()), partial, mode, tuple(diagnostics))
-    effects, unresolved, selected_ids = [], [], []
+    effects, unresolved, selected_ids, conditional = [], [], [], []
     allocation, observed = {}, []
     if mode == 'owned' and snapshot_available:
         # Callers provide canonical character/bag IDs, as for strict guide matching.
@@ -328,6 +357,7 @@ def evaluate(slots, source, *, job, context=None, hand_types=None, mode='plannin
         from dataclasses import replace
         effects.extend(replace(effect, slot=slot['slot']) for effect in interpretation.effects)
         unresolved.extend(interpretation.unresolved)
+        conditional.extend((slot['slot'], slot['item_id'], c) for c in interpretation.conditional)
         if (slot['item_id'] in INYANGA and hashlib.sha256(source.descriptions.get(slot['item_id'], '').encode()).hexdigest()
                 == DESCRIPTION_HASHES[slot['item_id']]):
             selected_ids.append(slot['item_id'])
@@ -338,7 +368,8 @@ def evaluate(slots, source, *, job, context=None, hand_types=None, mode='plannin
         if partial or any(u.reason == 'Distinct observed copy unavailable' for u in unresolved):
             unresolved.append(Unresolved('Loadout membership', 'Omitted/unknown/unavailable pieces may affect set bonus',
                                          keys=(('master', 'refresh'),)))
-    return Evaluation(sum_effects(effects, unresolved), tuple(unresolved), tuple(states.items()), partial, mode, ())
+    return Evaluation(sum_effects(effects, unresolved), tuple(unresolved), tuple(states.items()), partial, mode, (),
+                      tuple(conditional))
 
 
 class EvaluationCache:

@@ -68,8 +68,14 @@ def test_stored_duplicate_copies_are_not_unique_and_quantity_is_not_reused():
     assert sum(r['owned'] for r in allocate_requirements(pair, one, 'Alice').values()) == 1
 
 
-def test_absent_comparison_stat_is_unavailable_never_zero():
+def test_absent_comparison_stat_is_zero_only_when_verified():
+    """D1 fix 4: a side missing a stat is a verified 0 only when nothing unresolved could touch it."""
     slots = [{'slot': 'ring1', 'state': 'selected', 'item_id': 26184, 'requirements': {}}]
     left, right = evaluate(slots, source(), job='WHM'), evaluate([], source(), job='WHM')
-    assert all(b is None and delta is None for _, a, b, delta in comparable_rows(left, right))
+    rows = comparable_rows(left, right)
+    assert rows and all(b is None and delta == a.known for _, a, b, delta in rows)
+    assert all(delta == -a.known for _, b, a, delta in comparable_rows(right, left))
     assert all(delta == 0 for _, a, b, delta in comparable_rows(left, left))
+    unknown = evaluate([{'slot': 'ring1', 'state': 'unknown', 'diagnostic': 'Fictional unknown piece'}], source(), job='WHM')
+    assert all(delta is None for *_, delta in comparable_rows(left, unknown))
+    assert all(delta is None for *_, delta in comparable_rows(unknown, left))

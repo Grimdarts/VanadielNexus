@@ -111,10 +111,28 @@ def allocated_copy(selection, inventory, character, slot, equippable=()):
     return list(units(inventory))[match['unit']], 'Saved observation; current readiness unconfirmed'
 
 
+def verified_zero(result, key):
+    """A stat absent from a result is a verified 0 only when nothing unresolved could touch it."""
+    from .equipment_effects import affects
+    recipient, stat, _unit = key
+    return not any(affects(u, recipient, stat) for u in result.unresolved)
+
+
 def comparable_rows(selected, baseline=None):
-    """Only compare identical semantic keys; an absent key is never zero."""
+    """Compare identical semantic keys. A side missing the key counts as 0 only when that side is a
+    verified zero (every line of its items was read); otherwise the delta is unknown (None)."""
     left = {(c.recipient, c.stat, c.unit): c for c in selected.contributions}
     right = {(c.recipient, c.stat, c.unit): c for c in baseline.contributions} if baseline else {}
-    return tuple((key, left.get(key), right.get(key),
-                  left[key].known - right[key].known if key in left and key in right else None)
-                 for key in sorted(left.keys() | right.keys()))
+    rows = []
+    for key in sorted(left.keys() | right.keys()):
+        a, b = left.get(key), right.get(key)
+        if a and b:
+            delta = a.known - b.known
+        elif a and baseline is not None and verified_zero(baseline, key):
+            delta = a.known
+        elif b and verified_zero(selected, key):
+            delta = -b.known
+        else:
+            delta = None
+        rows.append((key, a, b, delta))
+    return tuple(rows)

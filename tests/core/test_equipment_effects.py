@@ -89,7 +89,8 @@ def test_master_pet_and_avatar_do_not_merge(source):
     assert avatar.get('fast_cast').known == 10
     assert avatar.get('dt').known == -6
     assert avatar.get('dt', 'avatar') is None
-    assert not avatar.get('magic_accuracy').complete  # unrelated unsupported fields remain visible
+    # Every line of this fictional body is now read (D2), so its totals are complete.
+    assert avatar.get('magic_accuracy').complete and avatar.get('hp').known == 107
 
 
 @pytest.mark.parametrize('count,expected', [(0, 0), (1, 0), (2, 1), (3, 2), (4, 3), (5, 4), (6, 4)])
@@ -153,8 +154,11 @@ def test_uninspected_text_and_augments_cannot_supply_magnitudes(source):
     assert result.get('refresh').known == 1 and not result.get('refresh').complete
     unknown = e.interpret(99999, None, 'fixture', augments=['A+1'])
     assert len(unknown.unresolved) == 2 and not unknown.effects
+    # A changed description no longer matches its pin: the hash-pinned rule stays silent and the
+    # general reader (D2) reads the text as written.
     mutated = e.interpret(26184, STIKINI.replace('+1', '+9'), 'new-source')
-    assert not mutated.effects and mutated.unresolved
+    assert {x.rule_id for x in mutated.effects} == {e.GENERAL_RULE}
+    assert next(x.value for x in mutated.effects if x.stat == 'refresh') == 9
 
 
 def test_illegal_rare_duplicates_and_alias_collisions_do_not_certify(source):
@@ -242,7 +246,9 @@ def test_raw_categories_compatible_units_and_fast_cast_arithmetic():
 def test_pdt_pin_cannot_be_counted_as_generic_dt():
     text = 'DEF:114 Accuracy+15 Attack+15\nShield skill +112 "Counter"+4\nChance of successful block +6\nPhysical Damage taken-10%'
     result = e.interpret(27645, text, 'fictional')
-    assert [(v.stat, v.value) for v in result.effects] == [('pdt', -10)]
+    assert ('pdt', -10) in [(v.stat, v.value) for v in result.effects]
+    assert 'dt' not in {v.stat for v in result.effects}
+    assert {u.raw for u in result.unresolved} == {'"Counter"+4', 'Chance of successful block +6'}
 
 
 def test_preparation_rejects_overlong_rows_and_changes_during_parse(tmp_path, monkeypatch):
@@ -260,3 +266,24 @@ def test_preparation_rejects_overlong_rows_and_changes_during_parse(tmp_path, mo
     monkeypatch.setattr(e, 'source_signature', changed)
     with pytest.raises(ValueError, match='changed'):
         e.prepare_source(root)
+
+
+def _one(item_id, text):
+    items = {item_id: Item(item_id, 'Fictional piece', slots=0xffff, jobs=1 << 3)}
+    return e.SourceSnapshot('fictional', (), 'fictional-general-v1', MappingProxyType(items),
+                            MappingProxyType({item_id: text}))
+
+
+def test_general_reader_keeps_conditions_out_of_totals():
+    src = _one(90001, 'HP+30 Accuracy+5\nLatent effect: Accuracy+20')
+    result = e.evaluate([selected('head', 90001)], src, job='WHM')
+    assert result.get('accuracy').known == 5 and result.get('accuracy').complete
+    assert [(slot, c.stat, c.value) for slot, _id, c in result.conditional] == [('head', 'accuracy', 20)]
+    assert result.get('hp').trace[0].rule_id == e.GENERAL_RULE
+
+
+def test_unknown_pet_line_leaves_master_totals_complete():
+    src = _one(90002, 'MND+6\nPet: "Fictional Bonus"+3 Accuracy+4')
+    result = e.evaluate([selected('head', 90002)], src, job='WHM')
+    assert result.get('mnd').complete
+    assert not result.get('accuracy', 'pet').complete

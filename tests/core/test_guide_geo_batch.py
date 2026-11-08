@@ -92,8 +92,14 @@ def test_pet_effects_do_not_transfer_to_master_or_inherit_idris(batch):
         assert r['head']['item_id']==23440 and r['back']['item_id']==26268
         assert 'non-Idris' in context(c,key)['luopan']
         result=evaluate(list(r.values()),s,job='GEO')
-        assert not any(x.recipient=='master' and x.item_id in {21372,28451}
-                       for contribution in result.contributions for x in contribution.trace)
+        # Only the genuinely master-side lines (bell skill, belt DEF) reach the master; everything
+        # after Luopan:/Pet: stays with the pet.
+        master={(x.item_id,x.stat) for contribution in result.contributions for x in contribution.trace
+                if x.recipient=='master' and x.item_id in {21372,28451}}
+        assert master <= {(21372,'handbell_skill'),(28451,'defense')}
+        luopan={(x.item_id,x.stat) for contribution in result.contributions for x in contribution.trace
+                if x.recipient in ('luopan','pet')}
+        assert {(21372,'dt'),(28451,'evasion'),(28451,'regen'),(28451,'dt')} <= luopan
     assert slots(c,'luopan-durability')['body']['item_id']==23768
     assert slots(c,'luopan-recovery')['body']['item_id']==23463
 
