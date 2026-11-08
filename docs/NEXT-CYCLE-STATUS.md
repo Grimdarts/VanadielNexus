@@ -86,7 +86,12 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
       patched in, comments/layout kept; plain table or set_combine of tables and `sets.` references; off with a
       reason for code-built sets, unverified places, clashes, or no change in the set; base-set changes listed as
       not included.
-  - Next: DT12 (evaluator: planned slots D35, opt-in slot-scoped legality D36, Unity label D43).
+  - DT12 `a2a7571` (D35/D36/D43): `equipment_effects.evaluate(planned=..., slot_scoped_legality=...)`; planned slots
+    count base stats outside the owned allocation (`Evaluation.planned`); slot-scoped legality skips only named
+    slots (`Evaluation.not_counted`), duplicate Rare still blocks; verified Unity Refresh labelled "uses your Unity
+    rank N (set by you)". Defaults unchanged for guide previews. Full suite 1696 passed, 0 skipped. The analyzer
+    passing planned slots and "includes N planned" are UI work in DT2.
+  - Next: DT6 (`SwapSession.rebaseline` on every re-read), then DT5, DT2, DT1, DT4, DT3, DT7–DT10.
 
 ## GearSwap lane (Nova)
 

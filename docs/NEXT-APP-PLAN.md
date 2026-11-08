@@ -1685,7 +1685,7 @@ still wait for B1–B4/B8 (D28).
   - Surfaced by: O1/D31, O2/D32, O7/D41, R3/D29, D40
   - Files: `vanadiel_nexus/core/set_manager.py`, `tests/core/test_set_manager.py`
   - Verify: pytest: Ring 1 swap via shared table changes only Ring 1 of the selected set; inherited → add line; three empty/not-set cases; bag cases; full set keeps an inline comment, code-built set refused; existing `fix_plan` tests unchanged (D30)
-- [ ] **DT12 (P1, human: ~1d / CC: ~45min)** — evaluator — `evaluate` takes planned slots (owned keep real augments, planned base stats, planned augments unknown); opt-in slot-scoped legality (duplicate Rare still blocks; guides unchanged); Unity row label
+- [x] **DT12 (P1, human: ~1d / CC: ~45min)** — evaluator — `evaluate` takes planned slots (owned keep real augments, planned base stats, planned augments unknown); opt-in slot-scoped legality (duplicate Rare still blocks; guides unchanged); Unity row label
   - Surfaced by: O4/D35, O5/D36, O8/D43
   - Files: `vanadiel_nexus/core/equipment_effects.py`, `tests/core/test_equipment_effects.py`
   - Verify: pytest: mixed loadout; two one-handed weapons without context count every other slot; guide preview results unchanged
