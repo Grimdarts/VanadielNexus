@@ -72,7 +72,11 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     Jason's D40 (two copy buttons: "Copy full set" and per-change "Copy"). Tasks are now DT1–DT12, build order
     DT11 → DT12 → DT6 → DT5 → DT2 → DT1 → DT4 → DT3 → DT7 → DT8 → DT9 → DT10; none waits on Nova except the
     Apply branch (D28). Test plan: `~/.gstack/projects/Grimdarts-VanadielNexus/Jason-next-app-eng-review-test-plan-20261108-153550.md`.
-  - Next: DT11 (per-slot copy builder), test first.
+  - DT11 part 1 `331bb0a`: `set_manager.swap_copy_plan` (per-slot, per-set copy targets: replace a set-here
+    line, add an override line for inherited/not-set slots, base toggle with heirs, empty slots). Full suite 1674
+    passed, 0 skipped.
+  - Next: rest of DT11 (D41 bag disambiguation, D29 overlap split on (set, slot) keys, D40 full-set patch), then
+    DT12.
 
 ## GearSwap lane (Nova)
 
