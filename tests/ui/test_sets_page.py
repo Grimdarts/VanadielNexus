@@ -997,3 +997,80 @@ def test_game_follow_does_not_switch_character_while_swaps_are_staged(qtbot, set
     ctx.bridge.state = {'player_name': 'Bob', 'main_job': 'SMN', 'sub_job': ''}
     ctx.bridge.state_received.emit(ctx.bridge.state)
     assert page.character_combo.currentText() == 'Alice' and page.staged_summary() == (1, 1)
+
+
+# ---------------------------------------------------------------- slot panel staging (DT1: D8, D12, D22, D48)
+
+def swap_page(qtbot, setup, extra=(), server=28):
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    ctx.inventory_snapshot['Alice'] += [row(23101, 'Hashishin Kavuk +3'), *extra]
+    ctx.settings.set('inventory_updated', {'Alice': 1000.0})
+    if server is not None:
+        ctx.server_snapshots.set_display('Alice', server)
+    return ctx, make_page(qtbot, ctx)
+
+
+def test_selecting_a_candidate_only_previews_and_swap_in_stages_it(qtbot, setup, monkeypatch):
+    ctx, page = swap_page(qtbot, setup)
+    statuses = []
+    monkeypatch.setattr(page, 'status', statuses.append)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    assert page.swap_btn.isHidden() and page.compare_box.isHidden()
+    select_replacement(page, 'Hashishin Kavuk +3')
+    assert page.staged_in(IDLE) == 0 and page.analyzer.chips == {}         # D12: a preview changes nothing
+    assert page.swap_btn.text() == 'Swap in' and page.swap_btn.isEnabled()
+    assert page.now_text.text().startswith('Hashishin Kavuk +2')
+    assert page.swap_text.text().startswith('Hashishin Kavuk +3')
+    assert page.copy_btn.text() == 'Copy slot line' and page.copy_btn.isEnabled()   # D30: copy path untouched
+    page.swap_btn.click()
+    assert page.staged_in(IDLE) == 1
+    assert page.analyzer.chips['head'][0].text() == 'Head: Hashishin Kavuk +2 → Hashishin Kavuk +3'
+    assert page.equipment_tabs.tabText(page.equipment_tabs.currentIndex()) == 'Compare swaps'
+    assert page.swap_btn.text() == 'Replace staged swap' and page.staged_line.text() == 'Staged: Hashishin Kavuk +3'
+    assert not page.remove_swap_btn.isHidden()
+    pin = page.session_for(IDLE).swaps['head'].pin
+    assert pin is not None and pin.server == 28 and pin.bag == 'Wardrobe 3'  # a real copy, not a planned piece
+    assert statuses[-1] == 'Staged Hashishin Kavuk +3 in Head. Nothing is saved yet.'
+    assert not page._items[IDLE].icon(0).isNull()
+    page.remove_swap_btn.click()
+    assert page.staged_in(IDLE) == 0 and page.remove_swap_btn.isHidden() and page.swap_btn.text() == 'Swap in'
+    assert page.analyzer.chips == {} and page._items[IDLE].icon(0).isNull()
+
+
+def test_owned_staging_is_off_while_the_server_is_unknown(qtbot, setup):
+    ctx, page = swap_page(qtbot, setup, server=None)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    assert not page.swap_btn.isEnabled() and 'Refresh inventory in game' in page.swap_note.text()
+    assert page.copy_btn.isEnabled()                     # D48: copying still works
+    page._stage_selected()
+    assert page.staged_in(IDLE) == 0
+
+
+def test_a_copy_staged_in_one_ring_slot_is_greyed_as_used_in_the_other(qtbot, setup):
+    ctx, page = swap_page(qtbot, setup, extra=[row(23111, "Epaminondas's Ring")])
+    page._select_path(SAVAGE)
+    page._cell_clicked('ring1')
+    select_replacement(page, "Epaminondas's Ring")
+    page.swap_btn.click()
+    assert page.staged_in(SAVAGE) == 1
+    page._cell_clicked('ring2')
+    select_replacement(page, "Epaminondas's Ring")
+    assert not page.swap_btn.isEnabled() and page.swap_note.text() == 'Used in Ring 1.'
+    assert page.replacement_list.currentItem().text(1) == 'Used in Ring 1'      # still listed, not hidden
+    page._stage_selected()
+    assert page.staged_in(SAVAGE) == 1
+    page.analyzer.chips['ring1'][1].click()              # removing the swap frees the copy
+    assert page.swap_btn.isEnabled() and page.replacement_list.currentItem().text(1) == 'Wardrobe 3'
+
+
+def test_a_stored_copy_says_to_move_it_first(qtbot, setup):
+    ctx, page = swap_page(qtbot, setup, extra=[row(23111, "Epaminondas's Ring", 'Mog Safe 1')])
+    page._select_path(SAVAGE)
+    page._cell_clicked('ring1')
+    select_replacement(page, "Epaminondas's Ring")
+    assert not page.swap_btn.isEnabled()
+    assert page.swap_note.text() == 'Move it from Mog Safe 1 to a wardrobe first.'

@@ -24,8 +24,8 @@ from PySide6.QtWidgets import (
 )
 
 from ...core import gearswap_files, gearswap_reader, item_res, set_manager
-from ...core.equipment_analysis import Selection
-from ...core.swap_session import SwapSession
+from ...core.equipment_analysis import Selection, declared_selection, observations
+from ...core.swap_session import CopyRef, SwapRefused, SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
 from .. import theme, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
@@ -431,6 +431,37 @@ class SetsPage(Page):
         self.replacement_links_btn.setAccessibleName('Wiki links for selected replacement')
         self.replacement_links_btn.setMenu(QMenu(self.replacement_links_btn))
         rl.addWidget(self.replacement_links_btn, 0, Qt.AlignLeft)
+        # Swap-and-compare (D12, D17): what the set has now beside the piece being looked at, then "Swap in".
+        self.compare_box = QWidget()
+        self.compare_box.setAccessibleName('In the set now and the piece being swapped in')
+        self.now_title = widgets.label('In the set now', 'Caption')
+        self.now_text = widgets.label('', wrap=True)
+        self.swap_title = widgets.label('Swapping in · Preview', 'Caption')
+        self.swap_text = widgets.label('', wrap=True)
+        columns = QHBoxLayout(self.compare_box)
+        columns.setContentsMargins(0, 4, 0, 0)
+        columns.setSpacing(12)
+        for title, text in ((self.now_title, self.now_text), (self.swap_title, self.swap_text)):
+            text.setTextFormat(Qt.PlainText)
+            text.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+            text.setTextInteractionFlags(Qt.TextSelectableByMouse)
+            column = QVBoxLayout()
+            column.setSpacing(2)
+            column.addWidget(title)
+            column.addWidget(text, 1)
+            columns.addLayout(column, 1)
+        rl.addWidget(self.compare_box)
+        self.staged_line = widgets.label('', wrap=True)
+        self.staged_line.setTextFormat(Qt.PlainText)
+        self.staged_line.setAccessibleName('Staged swap for this slot')
+        rl.addWidget(self.staged_line)
+        self.swap_btn = widgets.button('Swap in', on_click=self._stage_selected)
+        self.remove_swap_btn = widgets.button('Remove swap', on_click=self._remove_current_swap)
+        rl.addLayout(widgets.hbox(self.swap_btn, self.remove_swap_btn, None))
+        self.swap_note = widgets.label('', 'Caption', wrap=True)
+        self.swap_note.setTextFormat(Qt.PlainText)
+        self.swap_note.setAccessibleName('Why this piece can or cannot be swapped in')
+        rl.addWidget(self.swap_note)
         self.copy_area = QWidget()
         ca = QVBoxLayout(self.copy_area)
         ca.setContentsMargins(0, 4, 0, 0)
@@ -618,6 +649,9 @@ class SetsPage(Page):
         """A chip's ✕ in Compare swaps removed one swap; the tally has already redrawn itself."""
         self._mark_tree()
         self._show_discard()
+        self._mark_used()
+        entry = self.replacement_list.currentItem()
+        self._update_swap_controls(entry.data(0, Qt.UserRole) if entry else None)
 
     def _show_tally(self, path: str) -> None:
         if self._analyzer is None:
@@ -954,6 +988,7 @@ class SetsPage(Page):
         self.view_by_path = {view.set_read.path: view for view in self.views}
         state = set_manager.snapshot_state(self.ctx.inventory_snapshot, self.read.character)
         self._snapshot_state = state
+        self._refresh_sessions()
         self.shared_note.setText(f'Uses {os.path.basename(self.read.path)}, shared with other jobs.')
         self.shared_note.setVisible(self.read.shared_file)
         self._fill_tree()
@@ -1331,6 +1366,7 @@ class SetsPage(Page):
         self.copy_warning.clear()
         self.copy_warning.hide()
         self._set_item_links(self.replacement_links_btn, None)
+        self._update_swap_controls(None)
 
     def _fill_replacements(self, view, slot):
         self.replacements.setVisible(self._snapshot_state != 'absent')
@@ -1396,7 +1432,8 @@ class SetsPage(Page):
                 group.addChild(entry)
         if not count:
             self.replacement_details.setText(f'No items recorded for {self.read.character}.' if self._snapshot_state == 'empty'
-                                             else 'No owned replacements for this slot and job.')
+                                             else f"You don't own anything else for {SLOT_LABELS[slot]}.")
+        self._mark_used()
 
     def _filter_replacements(self, text):
         self._reset_copy()
@@ -1436,6 +1473,7 @@ class SetsPage(Page):
         if not own:
             details.append(f'On {row["character"]}; this copy is not available here.')
         self.replacement_details.setText('\n'.join(details))
+        self._update_swap_controls(row)
         if not own or self._busy or not self.replacements.isEnabled():
             return
         view = self.view_by_path.get(self.current_path)
@@ -1508,6 +1546,163 @@ class SetsPage(Page):
         self.copy_warning.setText('\n'.join(warnings))
         self.copy_warning.setVisible(bool(warnings))
         self.copy_area.show()
+
+    # --- staging a swap from the slot panel (D8, D12, D22, D48) ---------------
+    def _slot_swap(self):
+        session = self.sessions.get(self._session_key(self.current_path))
+        return session.swaps.get(self.current_slot) if session and self.current_slot else None
+
+    def _inventory_now(self) -> tuple:
+        """(server, snapshot time, this character's inventory rows) as the swap session needs them."""
+        character = self.read.character
+        updated = (self.ctx.settings.get('inventory_updated') or {}).get(character) or 0.0
+        try:
+            rows, _available = observations(self.ctx.inventory_snapshot, character, self.analyzer.service.bags)
+        except ValueError:
+            rows = ()
+        return self.ctx.snapshot_server(character), updated, rows
+
+    def _observed(self, row):
+        """The candidate row in the shape the swap session pins (bag ID, normalized augments)."""
+        try:
+            rows, _available = observations({self.read.character: [row]}, self.read.character,
+                                            self.analyzer.service.bags)
+        except ValueError:
+            return None
+        return rows[0] if rows else None
+
+    def _used_in(self, row) -> str:
+        """The other slot of this set whose staged swap already holds this physical copy, or ''."""
+        session = self.sessions.get(self._session_key(self.current_path))
+        observed = self._observed(row) if session and session.swaps else None
+        if observed is None or observed.get('count', 1) != 1:
+            return ''
+        return next((s.slot for s in session.swaps.values() if s.slot != self.current_slot and s.pin is not None
+                     and not s.lost and s.pin.matches(observed)), '')
+
+    def _mark_used(self) -> None:
+        """D8: a copy another slot's swap holds stays in the list, greyed, as "Used in Ring 1"."""
+        if self.read is None:
+            return
+        for i in range(self.replacement_list.topLevelItemCount()):
+            group = self.replacement_list.topLevelItem(i)
+            for j in range(group.childCount()):
+                entry = group.child(j)
+                row = entry.data(0, Qt.UserRole) or {}
+                own = str(row.get('character', '')).casefold() == self.read.character.casefold()
+                used = self._used_in(row) if own else ''
+                caption = row.get('bag', '') if own else f"{row.get('character', '')} · {row.get('bag', '')}"
+                entry.setText(1, f'Used in {SLOT_LABELS[used]}' if used else caption)
+                entry.setForeground(0, QColor(theme.MUTED if used else theme.TEXT))
+
+    def _swap_blocker(self, row) -> str:
+        """Why this candidate can't be swapped in, in the player's words; '' when it can."""
+        if row['character'].casefold() != self.read.character.casefold():
+            return f"On {row['character']}; this copy isn't available here."
+        if not set_manager.reachable(row.get('bag', '')):
+            return f"Move it from {row.get('bag') or 'storage'} to a wardrobe first."
+        if self.ctx.snapshot_server(self.read.character) is None:
+            return 'Refresh inventory in game: the app needs to know which server these copies are on.'
+        used = self._used_in(row)
+        if used:
+            return f'Used in {SLOT_LABELS[used]}.'
+        return ''
+
+    def _describe(self, item_id, augments) -> str:
+        source = self._analyzer.service.source if self._analyzer is not None else None
+        lines = []
+        if item_id is not None and source is not None:
+            lines += (source.descriptions.get(item_id) or 'No description.').splitlines()
+        elif item_id is not None:
+            lines.append('Description shows once item data has loaded.')
+        lines += [f'Augment: {a}' for a in set_manager.split_augments(augments or '')]
+        return '\n'.join(lines)
+
+    def _update_swap_controls(self, row) -> None:
+        """Selecting a candidate only previews it (D12); the tally changes when "Swap in" is pressed."""
+        swap = self._slot_swap() if self.read is not None else None
+        self.staged_line.setText(f'Staged: {swap.name}' if swap else '')
+        self.staged_line.setVisible(bool(swap))
+        self.remove_swap_btn.setVisible(bool(swap))
+        self.swap_btn.setText('Replace staged swap' if swap else 'Swap in')
+        blocker = self._swap_blocker(row) if row else ''
+        ready = bool(row) and not blocker and not self._busy and self.replacements.isEnabled()
+        self.swap_btn.setVisible(bool(row))
+        self.swap_btn.setEnabled(ready)
+        self.swap_note.setText(blocker)
+        self.swap_note.setVisible(bool(blocker))
+        self.compare_box.setVisible(bool(row))
+        if row:
+            current = self._item_for_slot(self.current_slot)
+            view = self.view_by_path.get(self.current_path)
+            piece = view.set_read.pieces.get(self.current_slot) if view else None
+            now = (f"{current['name']}\n" + self._describe(current['item_id'], piece.augments if piece else '')
+                   if current else 'Nothing in this slot.')
+            self.now_text.setText(now)
+            self.swap_text.setText(f"{row['name']}\n" + self._describe(row.get('item_id'), row.get('augments', '')))
+
+    def _sync_session(self, session) -> None:
+        """Give a session the inventory snapshot it pins copies against, and its set as last read."""
+        server, updated, rows = self._inventory_now()
+        if not session.swaps or session.server is None:
+            session.server, session.snapshot_time, session.inventory = server, updated, list(rows)
+        else:
+            session.revalidate(self.read.character, server, updated, rows)
+        selection = self.analyzer.selections.get(self.current_path)
+        if selection is not None and not session.swaps:
+            session.baseline = selection
+
+    def _stage_selected(self) -> None:
+        entry = self.replacement_list.currentItem()
+        row = entry.data(0, Qt.UserRole) if entry else None
+        if (not row or self.read is None or self._busy or self._swap_blocker(row)
+                or (self._windower(), *self._context()) != self._read_key):
+            return
+        session = self.session_for(self.current_path)
+        self._sync_session(session)
+        observed = self._observed(row)
+        try:
+            if observed is None:
+                raise SwapRefused("That copy couldn't be read from the inventory snapshot. Refresh inventory in game.")
+            pin = CopyRef.from_row(observed, self.read.character, session.server, session.snapshot_time)
+            session.stage(self.current_slot, row['item_id'], row['name'], pin)
+        except SwapRefused as refused:
+            self.swap_note.setText(str(refused))
+            self.swap_note.show()
+            return
+        self.sessions_changed()
+        self.show_compare_swaps()
+        self._mark_used()
+        self._update_swap_controls(row)
+        self.status(f"Staged {row['name']} in {SLOT_LABELS[self.current_slot]}. Nothing is saved yet.")
+
+    def _remove_current_swap(self) -> None:
+        session = self.sessions.get(self._session_key(self.current_path))
+        if session is None or self.current_slot not in session.swaps:
+            return
+        session.unstage(self.current_slot)
+        self.sessions_changed()
+        self._mark_used()
+        entry = self.replacement_list.currentItem()
+        self._update_swap_controls(entry.data(0, Qt.UserRole) if entry else None)
+
+    def _refresh_sessions(self) -> None:
+        """After every re-read or inventory change: re-find pinned copies and drop swaps now in the Lua (D38)."""
+        mine = [(key[4], session) for key, session in self.sessions.items()
+                if key[:4] == self._read_key and session.swaps and key[4] in self.view_by_path]
+        if not mine or self._analyzer is None:
+            return
+        server, updated, rows = self._inventory_now()
+        service, dropped = self._analyzer.service, 0
+        for path, session in mine:
+            if service.source is not None:
+                selection = declared_selection(self.view_by_path[path].set_read, service.source, service.names,
+                                               self.read.job, service.bags)
+                dropped += len(session.rebaseline(selection, updated, rows))
+            if service.source is None or server != session.server:
+                session.revalidate(self.read.character, server, updated, rows)
+        if dropped:
+            self.status(f"{dropped} swap{'' if dropped == 1 else 's'} now in your Lua.")
 
     def _toggle_affected(self):
         self.affected_sets.setVisible(self.affected_sets.isHidden())
