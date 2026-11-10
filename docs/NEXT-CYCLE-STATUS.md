@@ -104,7 +104,23 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     change and app close (game follow won't switch character while swaps are staged); update question names the
     swaps and skips the close prompt. Full suite 1708 passed, 0 skipped. Staging and calling `rebaseline` on
     re-read are wired in DT1 (sessions get their real baseline there).
-  - Next: DT2 (Compare swaps tab), then DT1, DT4, DT3, DT7–DT10.
+  - DT2 `62fa6f1` (D5–D7, D10, D14, D21, D22, D35, D37, D42, D44, R20): the tab is "Compare swaps". Empty: how-to
+    line + the set's totals (Now only). Staged: Stat | Now | After | Change in three sections, chips with ✕,
+    per-swap lines and a "Whole set" line, chip highlighting, "Compare against" picker, "I can dual wield"
+    (auto for NIN/DNC), dimmed rows while descriptions load. "?" = unknown, "*" = partial (caption explains).
+    `evaluate` now accepts a pinned-copy requirement (`normalize_slots(pinned=True)`; catalogs still refuse it):
+    before this, any staged owned swap failed evaluation with "unsupported requirement field".
+    `EquipmentAnalyzer.set_selection(read, path, session)`, `summary()` for the D18 footer line, `loading` for D10.
+  - DT1 first part `777590e` (D8, D12, D17, D22, D48, D38 wiring): slot panel previews a selected replacement
+    ("In the set now | Swapping in · Preview"), "Swap in" / "Replace staged swap" pins the exact copy, "Remove swap",
+    greyed "Used in Ring 1", stored copies say to move them, owned staging off while the server is unknown.
+    `_refresh_sessions()` runs `rebaseline` on every recompute (needs item data; otherwise `revalidate`).
+    Full suite 1723 passed, 0 skipped. Not done in DT1: Planning mode (D9), inherited-slot target toggle (D24).
+  - Test build for Jason: `VN-app\VanadielNexus.exe` built from `777590e`, with a copy of his live data in
+    `VN-app\data` (git-ignored). Checklist: `docs/NEXT-CYCLE-TEST-CHECKLIST.md`. `tools/check_frozen.py`: ok
+    (its guide-catalog line reports "item resource unavailable" because the isolated check has no Windower `res`).
+  - Next: Jason's test of the checklist; then DT4 (slot cards show staged), DT3 (footer + review + copy), the rest
+    of DT1, DT7–DT10.
 
 ## GearSwap lane (Nova)
 
@@ -113,4 +129,6 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## Waiting on Jason
 
+- Test build checklist (`docs/NEXT-CYCLE-TEST-CHECKLIST.md`): server tag in game, the 2.2.0 small fixes, swap and compare.
+- Yes or no on merging `next/gearswap` (`1581eae`) into `next/app`.
 - `/spec` session with Nova on how the framework Lua files run and are built.
