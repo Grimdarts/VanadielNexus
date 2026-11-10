@@ -769,6 +769,7 @@ def test_tab_and_button_labels_have_no_stray_shortcut_marker(qtbot, setup):
     labels += [b.text() for b in page.findChildren(QAbstractButton)]
     assert labels and not [text for text in labels if re.search(r'&(?!&)', text.replace('&&', ''))]
     assert 'Needs attention' in labels
+    assert [page.equipment_tabs.tabText(i) for i in range(page.equipment_tabs.count())] ==         ['Needs attention', 'Compare swaps']    # D5 (was "Equipment analysis")
 
 
 def test_needs_attention_tab_is_a_compact_list(qtbot, setup):
@@ -781,7 +782,7 @@ def test_needs_attention_tab_is_a_compact_list(qtbot, setup):
     page._select_path('sets.SavageBlade.Attack')
     qtbot.waitUntil(lambda: page.attention_rows[0].isVisible(), timeout=2000)
     title, first = page.attention_title, page.attention_rows[0]
-    # The tab is as tall as Equipment analysis; labels must keep their natural height, not share that space.
+    # The tab is as tall as Compare swaps; labels must keep their natural height, not share that space.
     assert first.geometry().top() - title.geometry().top() <= title.sizeHint().height() + 12
     assert first.geometry().height() <= first.sizeHint().height() + 4
 
@@ -899,6 +900,21 @@ def test_staged_swaps_survive_switching_sets_and_mark_the_tree(qtbot, setup):
     assert '1 staged swap' in idle.toolTip(0)
     assert page._items[SAVAGE].data(0, sets_module().STAGED_ROLE) == 0 and page._items[SAVAGE].icon(0).isNull()
     assert page.staged_summary() == (1, 1)
+
+
+def test_compare_swaps_shows_staged_swaps_and_its_chip_removes_one(qtbot, setup):
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    page._select_path(IDLE)
+    stage(page, IDLE)
+    assert list(page.analyzer.chips) == ['head']         # shown even while item data is unavailable
+    page.show_compare_swaps()
+    assert page.equipment_tabs.tabText(page.equipment_tabs.currentIndex()) == 'Compare swaps'
+    page.analyzer.chips['head'][1].click()               # ✕
+    assert page.staged_in(IDLE) == 0 and page.analyzer.chips == {}
+    assert page._items[IDLE].icon(0).isNull()            # the tree's cyan dot goes with it
+    page._select_path(SAVAGE)
+    assert page.analyzer.chips == {}                     # another set has its own (empty) session
 
 
 def sets_module():

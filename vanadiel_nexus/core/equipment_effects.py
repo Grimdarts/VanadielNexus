@@ -335,7 +335,7 @@ def evaluate(slots, source, *, job, context=None, hand_types=None, mode='plannin
     """
     if mode not in ('owned', 'planning'):
         raise ValueError('Equipment evaluation requires owned or planning mode')
-    slots = normalize_slots(slots)
+    slots = normalize_slots(slots, pinned=True)
     states = {s['slot']: s['state'] for s in slots}
     planned = set(planned)
     planned_slots = tuple(s['slot'] for s in slots if s['slot'] in planned and s['state'] == 'selected')

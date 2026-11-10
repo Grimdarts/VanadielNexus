@@ -512,6 +512,7 @@ class SetsPage(Page):
         if self._analyzer is None:
             self._analyzer = EquipmentAnalyzer(self.ctx, self)
             self._analyzer.attach_grid(self.grid)
+            self._analyzer.swaps_changed.connect(self._tally_removed_swap)
             index = self._centre_layout.indexOf(self.attention_title)
             attention_page = QWidget()
             layout = QVBoxLayout(attention_page)
@@ -520,11 +521,11 @@ class SetsPage(Page):
             for widget in (self.attention_title, *self.attention_rows, self.more_label):
                 self._centre_layout.removeWidget(widget)
                 layout.addWidget(widget)
-            # The tab is as tall as Equipment analysis; keep the list compact at the top.
+            # The tab is as tall as Compare swaps; keep the list compact at the top.
             layout.addStretch(1)
             self.equipment_tabs = QTabWidget()
             self.equipment_tabs.addTab(attention_page, 'Needs attention')
-            self.equipment_tabs.addTab(self._analyzer, 'Equipment analysis')
+            self.equipment_tabs.addTab(self._analyzer, 'Compare swaps')
             self._centre_layout.insertWidget(index, self.equipment_tabs)
         return self._analyzer
 
@@ -608,9 +609,29 @@ class SetsPage(Page):
         return self.staged_in(path) > 0 and not self.is_missing(path)
 
     def sessions_changed(self) -> None:
-        """Redraw the tree marks and Discard after swaps were staged, undone or discarded."""
+        """Redraw the tree marks, Discard and the tally after swaps were staged, undone or discarded."""
         self._mark_tree()
         self._show_discard()
+        self._show_tally(self.current_path)
+
+    def _tally_removed_swap(self) -> None:
+        """A chip's ✕ in Compare swaps removed one swap; the tally has already redrawn itself."""
+        self._mark_tree()
+        self._show_discard()
+
+    def _show_tally(self, path: str) -> None:
+        if self._analyzer is None:
+            return
+        if (path in self.view_by_path and self.read is not None and not self._busy
+                and (self._windower(), *self._context()) == self._read_key):
+            self._analyzer.set_selection(self.read, path, self.sessions.get(self._session_key(path)))
+        else:
+            self._analyzer.invalidate()
+
+    def show_compare_swaps(self) -> None:
+        """Bring the Compare swaps tab to the front (D4: it comes forward when a swap is staged)."""
+        self.analyzer
+        self.equipment_tabs.setCurrentWidget(self._analyzer)
 
     def discard_sessions(self) -> None:
         self.sessions.clear()
@@ -1115,11 +1136,8 @@ class SetsPage(Page):
         changed_set = path != self.current_path
         self.current_path = path
         self._show_discard()
-        if (view is not None and self.read is not None and not self._busy
-                and (self._windower(), *self._context()) == self._read_key):
-            self.analyzer.set_selection(self.read, path)
-        else:
-            self.analyzer.invalidate()
+        self.analyzer
+        self._show_tally(path)
         if view is None:
             self.grid.set_cells({})
             self.path_label.clear()

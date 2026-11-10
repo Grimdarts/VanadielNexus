@@ -87,6 +87,7 @@ class SwapSession:
         self.inventory = list(inventory)
         self.swaps = {}
         self._history = []      # (slot, swap before the change or None)
+        self.dual_wield = False  # "I can dual wield" for this set's tally (D37)
 
     # --- copy accounting ----------------------------------------------------
     def _units(self, pin: CopyRef) -> int:
@@ -143,19 +144,22 @@ class SwapSession:
         return any(s.planning_only for s in self.swaps.values())
 
     # --- evaluation input -------------------------------------------------------
-    def effective_slots(self) -> Selection:
-        records = {r['slot']: r for r in self.baseline.slots}
+    def effective_slots(self, baseline: Selection = None) -> Selection:
+        """The baseline with the staged swaps laid over it. `baseline` overrides the session's own (the
+        tally passes the set as just read, so a session created before its first read still overlays right)."""
+        baseline = self.baseline if baseline is None else baseline
+        records = {r['slot']: r for r in baseline.slots}
         for slot, swap in self.swaps.items():
             if swap.lost:
                 records[slot] = {'slot': slot, 'state': 'unknown', 'diagnostic': LOST}
             else:
                 records[slot] = {'slot': slot, 'state': 'selected', 'item_id': swap.item_id,
                                  'requirements': swap.pin.requirements() if swap.pin else {}}
-        bindings = [b for b in self.baseline.bindings if b['slot'] not in self.swaps]
+        bindings = [b for b in baseline.bindings if b['slot'] not in self.swaps]
         bindings += [{'slot': s.slot, 'bag_id': s.pin.bag_id} for s in self.swaps.values()
                      if s.pin is not None and not s.lost and s.pin.bag_id is not None]
         ordered = [records[s] for s in SLOTS if s in records]
-        return Selection(tuple(ordered), tuple(bindings), self.baseline.diagnostics)
+        return Selection(tuple(ordered), tuple(bindings), baseline.diagnostics)
 
     # --- snapshot changes -------------------------------------------------------
     def _refreshed(self, swap: Swap) -> Swap:

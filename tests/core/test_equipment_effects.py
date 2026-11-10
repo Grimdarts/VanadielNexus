@@ -348,6 +348,21 @@ def test_verified_unity_refresh_counts_with_its_rank_label(source):
     assert not unknown.complete and unknown.trace[0].condition == 'Unity standing unknown'
 
 
+def test_a_pinned_copy_requirement_is_evaluated_but_never_valid_in_a_catalog(source):
+    from vanadiel_nexus.core.guide_catalog import CatalogError, normalize_slots
+    pinned = {'augments': ['MND+3'], 'exact': True, 'rank': None, 'path': '', 'bag_id': 8}
+    slots = [{'slot': 'ring1', 'state': 'selected', 'item_id': 26184, 'requirements': pinned}]
+    plain = {'item_id': 26184, 'character_key': 'alice', 'bag_id': 8, 'count': 1, 'augments': []}
+    augmented = {**plain, 'augments': ['MND+3']}
+    result = owned_calc(source, slots, [plain, augmented])
+    assert result.get('refresh').known == 1                                # allocated to the pinned copy
+    assert any(u.raw == 'MND+3' for u in result.unresolved)                # its own augment, as observed
+    missing = owned_calc(source, slots, [plain])
+    assert missing.get('refresh') is None                                  # never another copy in its place
+    with pytest.raises(CatalogError):
+        normalize_slots(slots)
+
+
 def test_cache_accepts_planned_slots_in_any_order(source):
     cache = e.EvaluationCache()
     slots = [selected('ring1', 26184), selected('head', 23761)]

@@ -1,21 +1,54 @@
-"""Equipment-only analysis of two existing declarations in one offline scenario."""
-from PySide6.QtCore import QEvent, Qt, QTimer
-from PySide6.QtWidgets import QComboBox, QPlainTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+"""Compare swaps: one set's equipment totals, and what its staged swaps change (design D5–D7, D10, D14,
+D21, D22, D37, D42–D44). Equipment contributions only, in one offline scenario."""
+from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtGui import QBrush, QColor
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QHeaderView, QPlainTextEdit, QPushButton, QTreeWidget, QTreeWidgetItem,
+                               QVBoxLayout, QWidget)
 
-from ..core.equipment_analysis import allocated_copy, comparable_rows, declared_selection, observations
-from ..core.equipment_effects import RULES
+from ..core.equipment_analysis import (allocated_copy, comparable_rows, declared_selection, observations,
+                                       verified_zero)
+from ..core.equipment_effects import INYANGA, RULES
 from ..core.equipment_matching import SLOTS, allocate_requirements, units
-from . import widgets
+from . import theme, widgets
+from .equip_grid import SLOT_LABELS
 from .equipment_details import ItemCard, equipment_service
+
+HOW_TO = ('Click a slot, pick a piece and choose Swap in. What you gain and lose shows here before anything '
+          'is saved.')
+READING = 'Reading item descriptions…'
+BEFORE_SWAPS = 'This set before swaps'
+COUNTED, CONDITIONAL, UNREAD = 'Counted changes', 'Only under conditions (not counted)', "Couldn't read"
+DUAL_WIELD_JOBS = ('NIN', 'DNC')
+# Bonuses no single slot owns (D42): rule id -> (name shown, item IDs whose membership changes it).
+WHOLE_SET = {'refresh.inyanga.loadout.v1': ('Inyanga set bonus', INYANGA)}
+MINUS = '−'
+KEY_ROLE, SLOTS_ROLE = Qt.UserRole + 1, Qt.UserRole + 2
+PARTIAL = '*'   # compact D6 marker; the caption under the table spells it out
+PARTIAL_TIP = "Some text on these items couldn't be read, so this may not be the whole amount."
+
+
+def signed(value: int) -> str:
+    """D14: a sign, never a colour, says which way a stat moved."""
+    return '0' if value == 0 else f'+{value}' if value > 0 else f'{MINUS}{-value}'
+
+
+def stat_label(key) -> str:
+    recipient, stat, _unit = key
+    name = stat.replace('_', ' ')
+    name = name.upper() if len(name) <= 3 else name[:1].upper() + name[1:]
+    return name if recipient == 'master' else f'{recipient.title()}: {name}'
 
 
 class EquipmentAnalyzer(QWidget):
+    swaps_changed = Signal()    # a chip's ✕ removed a staged swap
+
     def __init__(self, ctx, parent=None):
         super().__init__(parent)
         self.ctx = ctx
         self.service = equipment_service(ctx)
         self.read = None
         self.path = ''
+        self.session = None
         self.sets = {}
         self.selections = {}
         self.inventory = ()
@@ -23,57 +56,77 @@ class EquipmentAnalyzer(QWidget):
         self.card = ItemCard(parent or self, self.service)
         self._closed = False
         self._context_key = None
+        self._shown_key = None      # (character, job, sub job, set) the rows on screen belong to
+        self._after_selection = None
+        self._dual_local = {}       # "I can dual wield" when no session was given
+        self.loading = False
+        self.selected_chip = ''
+        self.chips = {}
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 8, 0, 0)
-        layout.addWidget(widgets.label('Known equipment contributions', 'SectionTitle'))
-        self.status = widgets.label('Select an existing set to analyze.', wrap=True)
+        self.status = widgets.label('Select a set to see its totals.', wrap=True)
         self.status.setTextFormat(Qt.PlainText)
-        self.status.setAccessibleName('Equipment analysis status')
+        self.status.setAccessibleName('Compare swaps status')
         layout.addWidget(self.status)
+        self.chip_row = QWidget()
+        self.chip_row.setAccessibleName('Staged swaps')
+        self.chip_flow = widgets.FlowLayout(self.chip_row)
+        self.chip_row.hide()
+        layout.addWidget(self.chip_row)
         self.baseline = QComboBox()
-        self.baseline.setAccessibleName('Compare existing read-only set')
+        self.baseline.setAccessibleName('Compare against')
         self.baseline.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.baseline.setMinimumContentsLength(12)
         self.unity = QComboBox()
-        self.unity.setAccessibleName('Offline Unity membership and standing assumption for both sets')
+        self.unity.setAccessibleName('Your Unity membership and standing')
         self.unity.addItems(['Unknown affiliation / standing', 'Verified member · first place',
                              'Verified member · another valid standing'])
         self.unity.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.unity.setMinimumContentsLength(12)
+        self.dual = QCheckBox('I can dual wield')
+        self.dual.setAccessibleName('I can dual wield')
+        self.dual.setToolTip('Counts a one-handed weapon in Sub. Sets with NIN or DNC as main or sub job '
+                             'are counted without this.')
         self.refresh = widgets.button('Refresh item data', on_click=lambda: self.service.request(force=True))
         self.details_button = widgets.button('Item details', on_click=self.show_selected_item)
-        layout.addLayout(widgets.hbox(self.details_button, self.refresh, None))
-        for caption, control in (('Compare existing set', self.baseline), ('Unity scenario · both selections', self.unity)):
+        layout.addLayout(widgets.hbox(self.details_button, self.refresh, self.dual, None))
+        for caption, control in (('Compare against', self.baseline), ('Unity standing', self.unity)):
             label = widgets.label(caption, 'Caption')
             label.setBuddy(control)
             layout.addWidget(label)
             layout.addWidget(control)
-        layout.addWidget(widgets.label('Manual offline assumptions · no live-state claim. '
-                                       'Inyanga membership is derived once per selection.', 'Caption', wrap=True))
         self.table = QTreeWidget()
         self.table.setColumnCount(4)
-        self.table.setHeaderLabels(['Recipient / contribution', 'Selected', 'Baseline', 'Known change'])
-        self.table.setRootIsDecorated(False)
+        self.table.setHeaderLabels(['Stat', 'Now', 'After', 'Change'])
         self.table.setMinimumHeight(170)
-        self.table.setAccessibleName('Known equipment contributions and same-scenario comparison')
+        # The stat name takes the spare width, so Now, After and Change sit together on the right.
+        header = self.table.header()
+        header.setStretchLastSection(False)
+        header.setSectionResizeMode(0, QHeaderView.Stretch)
+        for column in (1, 2, 3):
+            self.table.setColumnWidth(column, 96)
+        self.table.setAccessibleName('Stat totals and what the staged swaps change')
         self.table.setWordWrap(True)
         layout.addWidget(self.table)
         self.trace_toggle = widgets.button('How stats were counted', on_click=self._toggle_trace)
         layout.addWidget(self.trace_toggle)
         self.trace = QPlainTextEdit()
         self.trace.setReadOnly(True)
-        self.trace.setAccessibleName('Equipment contribution provenance and uncalculated effects')
+        self.trace.setAccessibleName('Where each counted stat came from')
         self.trace.setMinimumHeight(160)
         self.trace.hide()
         layout.addWidget(self.trace)
-        layout.addWidget(widgets.label('Declared slots only; omissions are not empty. '
-                                       'Partial support · no effective caps or upgrade verdict.', 'Caption', wrap=True))
+        layout.addWidget(widgets.label('Counts gear in the slots this set names. No caps, buffs or food. '
+                                       "* = partial: some text on these items couldn't be read.",
+                                       'Caption', wrap=True))
         self.baseline.currentIndexChanged.connect(self.recalculate)
         self.unity.currentIndexChanged.connect(self.recalculate)
+        self.dual.toggled.connect(self._dual_toggled)
         self.service.changed.connect(self._source_changed)
         self.selected_slot = ''
-        self.result = None
-        self.comparison = None
+        self.result = None          # this set with its staged swaps (the After column)
+        self.comparison = None      # the Now column: the set before swaps, or the set picked in Compare against
+        self.current = None         # this set before swaps
         self.hover_timer = QTimer(self, singleShot=True, interval=350)
         self.hover_timer.timeout.connect(self._hover)
         self.hover_cell = None
@@ -106,133 +159,427 @@ class EquipmentAnalyzer(QWidget):
         if not self._closed:
             self.service.request()
 
+    def _clear_rows(self):
+        self.loading = False
+        self._shown_key = None
+        self.table.clear()
+        self.table.setEnabled(True)
+        self.chip_row.setEnabled(True)
+        self.trace.clear()
+        self._fill_chips(())
+
     def invalidate(self, message='Selection changed; waiting for the current read'):
         self.hover_timer.stop()
         self.read = None
         self.path = ''
+        self.session = None
         self.inventory = ()
         self.snapshot_available = False
         self.selections = {}
-        self.result = self.comparison = None
-        self.table.clear()
-        self.trace.clear()
+        self.result = self.comparison = self.current = None
+        self._clear_rows()
         self.card.invalidate()
         self.status.setText(message)
         self.details_button.setEnabled(False)
 
-    def set_selection(self, read, path):
+    def set_selection(self, read, path, session=None):
         self.card.invalidate()
         old_key = self._context_key
         key = (read.character, read.job, read.sub_job)
         self._context_key = key
         old_baseline = self.baseline.currentData() if old_key == key else None
-        self.read, self.path = read, path
+        self.read, self.path, self.session = read, path, session
         self.sets = {s.path: s for s in read.sets}
         self.baseline.blockSignals(True)
         self.baseline.clear()
-        self.baseline.addItem('No comparison', None)
+        self.baseline.addItem(BEFORE_SWAPS, None)
         for other in read.sets:
-            self.baseline.addItem(other.path, other.path)
-        if old_baseline in self.sets:
+            if other.path != path:
+                self.baseline.addItem(other.path, other.path)
+        if old_baseline in self.sets and old_baseline != path:
             self.baseline.setCurrentIndex(self.baseline.findData(old_baseline))
         self.baseline.blockSignals(False)
+        self.dual.blockSignals(True)
+        self.dual.setVisible(not self.auto_dual_wield())
+        self.dual.setChecked(self._dual_state())
+        self.dual.blockSignals(False)
         self.recalculate()
 
     def _source_changed(self):
         self.card.invalidate()
         self.recalculate()
 
+    # --- scenario -----------------------------------------------------------
     def scenario(self):
         index = self.unity.currentIndex()
         return {} if index == 0 else {'unity_member': True, 'unity_verified': True,
                                      'unity_rank': 1 if index == 1 else 2}
 
+    def auto_dual_wield(self) -> bool:
+        """Dual Wield is certain when the main or sub job is NIN or DNC (D37)."""
+        return self.read is not None and bool({self.read.job, self.read.sub_job} & set(DUAL_WIELD_JOBS))
+
+    def _dual_key(self):
+        return (*(self._context_key or ()), self.path)
+
+    def _dual_state(self) -> bool:
+        if self.session is not None:
+            return bool(self.session.dual_wield)
+        return self._dual_local.get(self._dual_key(), False)
+
+    def _dual_toggled(self, on):
+        if self.session is not None:
+            self.session.dual_wield = bool(on)
+        else:
+            self._dual_local[self._dual_key()] = bool(on)
+        self.recalculate()
+
+    def context(self) -> dict:
+        return {'dual_wield': True} if self.auto_dual_wield() or self._dual_state() else {}
+
+    # --- staged swaps -------------------------------------------------------
+    def swaps(self) -> dict:
+        return dict(self.session.swaps) if self.session is not None else {}
+
+    def _staged_list(self) -> list:
+        staged = self.swaps()
+        return [staged[s] for s in SLOTS if s in staged]
+
+    def _item_name(self, item_id) -> str:
+        source = self.service.source
+        item = source.items.get(item_id) if source is not None else None
+        return item.en if item is not None else f'item {item_id}'
+
+    def _baseline_name(self, slot) -> str:
+        piece = self.sets[self.path].pieces.get(slot) if self.path in self.sets else None
+        return 'not set' if piece is None else 'no gear' if piece.empty else piece.name
+
+    def swap_text(self, swap) -> str:
+        """"Body: Old Robe → New Robe": the same words on the chip and in a row's per-swap lines (D21)."""
+        return (f'{SLOT_LABELS.get(swap.slot, swap.slot)}: {self._baseline_name(swap.slot)} → {swap.name}'
+                + (' (planned)' if swap.planning_only else ''))
+
+    def remove_swap(self, slot):
+        """A chip's ✕: remove just that swap and restore the set's own piece (D22). Undo brings it back."""
+        if self.session is None or slot not in self.session.swaps:
+            return
+        self.session.unstage(slot)
+        if self.selected_chip == slot:
+            self.selected_chip = ''
+        self.recalculate()
+        self.swaps_changed.emit()
+
+    def select_chip(self, slot):
+        """Highlight the rows this swap changed; picking the same chip again clears it."""
+        self.selected_chip = '' if slot == self.selected_chip else slot
+        for name, (chip, _remove) in self.chips.items():
+            chip.setChecked(name == self.selected_chip)
+        self._highlight()
+
+    def _fill_chips(self, swaps):
+        while self.chip_flow.count():
+            holder = self.chip_flow.takeAt(0).widget()
+            if holder is not None:
+                holder.setParent(None)
+                holder.deleteLater()
+        self.chips = {}
+        if self.selected_chip not in {s.slot for s in swaps}:
+            self.selected_chip = ''
+        for swap in swaps:
+            text = self.swap_text(swap) + (' · Copy no longer found' if swap.lost else '')
+            chip = QPushButton(text)
+            chip.setCheckable(True)
+            chip.setChecked(swap.slot == self.selected_chip)
+            chip.setAccessibleName('Staged swap ' + text)
+            chip.setToolTip('Select to highlight the stats this swap changes.')
+            colour = theme.WARNING if swap.lost else theme.TEXT
+            chip.setStyleSheet(f'QPushButton {{ border: 1px solid {theme.BORDER}; border-radius: 10px; '
+                               f'padding: 3px 10px; color: {colour}; }}'
+                               f'QPushButton:checked {{ border: 2px solid {theme.ACCENT}; }}'
+                               f'QPushButton:focus {{ border: 2px solid {theme.TEXT}; }}')
+            chip.clicked.connect(lambda _checked=False, slot=swap.slot: self.select_chip(slot))
+            remove = QPushButton('✕')
+            remove.setAccessibleName('Remove swap ' + text)
+            remove.setToolTip('Remove this swap')
+            remove.setFixedWidth(30)
+            remove.setStyleSheet(f'QPushButton {{ padding: 0; border: 1px solid {theme.BORDER}; border-radius: 10px; }}'
+                                 f'QPushButton:focus {{ border: 2px solid {theme.TEXT}; }}')
+            remove.clicked.connect(lambda _checked=False, slot=swap.slot: self.remove_swap(slot))
+            holder = QWidget()
+            holder.setLayout(widgets.hbox(chip, remove, spacing=2))
+            self.chip_flow.addWidget(holder)
+            self.chips[swap.slot] = (chip, remove)
+        self.chip_row.setVisible(bool(self.chips))
+
+    # --- calculation --------------------------------------------------------
     def recalculate(self, *_args):
-        self.result = self.comparison = None
+        self.details_button.setEnabled(False)
+        self.card.invalidate()
+        self.result = self.comparison = self.current = None
         self.selections = {}
         self.inventory = ()
         self.snapshot_available = False
-        self.table.clear()
-        self.trace.clear()
-        self.details_button.setEnabled(False)
-        self.card.invalidate()
         if self._closed or self.read is None or self.path not in self.sets:
+            self._clear_rows()
             return
         self.details_button.setEnabled(True)
         source = self.service.source
+        shown_key = (*self._context_key, self.path)
         if source is None:
-            self.status.setText('Preparing descriptions… contributions cleared' if self.service.preparation.loading else
-                                'Item data unavailable. ' + (self.service.error or 'Refresh item data to retry.'))
+            if self.service.preparation.loading:
+                # D10: the last tally and the staged swaps stay on screen, dimmed, while descriptions load.
+                if self._shown_key != shown_key:
+                    self._clear_rows()
+                self.loading = True
+                self.table.setEnabled(False)
+                self.chip_row.setEnabled(False)
+                self.status.setText(READING)
+            else:
+                self._clear_rows()
+                self._fill_chips(self._staged_list())   # staged swaps stay visible and removable
+                self.status.setText('Item data unavailable. ' + (self.service.error or 'Refresh item data to retry.'))
             return
+        self._clear_rows()
+        self._fill_chips(self._staged_list())
         try:
             self.inventory, self.snapshot_available = observations(self.ctx.inventory_snapshot, self.read.character,
                                                                    self.service.bags)
-            paths = {self.path, self.baseline.currentData()} - {None}
+            other = self.baseline.currentData()
+            paths = {self.path, other} - {None}
             self.selections = {p: declared_selection(self.sets[p], source, self.service.names,
                                                      self.read.job, self.service.bags) for p in paths}
-            # Only requested equipment can affect either alternative. Material
-            # stacks and unrelated equipment must not expand into physical units
-            # in the selected-loadout allocator on every recalculation.
-            wanted_ids = {s['item_id'] for selection in self.selections.values()
+            staged = self.swaps()
+            own = self.selections[self.path]
+            after = self.session.effective_slots(own) if staged else own
+            # Only requested equipment can affect either side. Material stacks and unrelated equipment
+            # must not expand into physical units on every recalculation. Staged pieces count (R20).
+            wanted_ids = {s['item_id'] for selection in (*self.selections.values(), after)
                           for s in selection.slots if s['state'] == 'selected'}
             self.inventory = tuple(row for row in self.inventory if row['item_id'] in wanted_ids)
-            self.details_button.setEnabled(True)
             if not self.snapshot_available:
-                self.status.setText('No inventory snapshot · Owned contributions unavailable. Generic item details remain available.')
+                self.status.setText('No inventory snapshot yet, so nothing can be counted. '
+                                    'Item details still work. Refresh inventory in game.')
                 return
             ready = tuple(b['id'] for b in self.service.bags if b.get('equippable') is True)
-            def evaluate(path):
-                selection = self.selections[path]
+
+            def evaluate(selection, planned=()):
                 return self.service.cache.evaluate(list(selection.slots), source, job=self.read.job, mode='owned',
                                                    scenario=self.scenario(), inventory=self.inventory,
                                                    character=self.read.character, bindings=selection.bindings,
-                                                   snapshot_available=True, equippable_bag_ids=ready)
-            self.result = evaluate(self.path)
-            baseline = self.baseline.currentData()
-            self.comparison = evaluate(baseline) if baseline else None
+                                                   snapshot_available=True, equippable_bag_ids=ready,
+                                                   context=self.context(), planned=tuple(planned),
+                                                   slot_scoped_legality=True)
+            self.current = evaluate(own)
+            planned = [s.slot for s in staged.values() if s.planning_only and not s.lost]
+            self.result = evaluate(after, planned) if staged else self.current
+            self.comparison = evaluate(self.selections[other]) if other else self.current if staged else None
+            self._after_selection = after
             self._publish()
+            self._shown_key = shown_key
         except (ValueError, KeyError, TypeError) as error:
-            self.result = self.comparison = None
-            self.status.setText('Analysis unavailable: ' + str(error))
+            self.result = self.comparison = self.current = None
+            self._clear_rows()
+            self._fill_chips(self._staged_list())
+            self.status.setText("Couldn't work out the totals: " + str(error))
+
+    # --- display --------------------------------------------------------------
+    def _cell(self, contribution, result, key) -> str:
+        """D6: a plain number only when verified; "?" for unknown; "*" (partial) when unread text could add to it."""
+        if contribution is None:
+            return '0' if verified_zero(result, key) else '?'
+        unknown = [e for e in contribution.trace if e.value is None]
+        if unknown and len(unknown) == len(contribution.trace):
+            return '?'
+        if unknown:
+            return f'{contribution.known} + ?'
+        return f'{contribution.known}' + ('' if contribution.complete else PARTIAL)
+
+    def _swap_lines(self, key, staged):
+        """Per-swap amounts for one counted stat, plus a "Whole set" line for bonuses no slot owns (D21, D42)."""
+        def traces(result):
+            c = next((c for c in result.contributions if (c.recipient, c.stat, c.unit) == key), None)
+            return c.trace if c else ()
+        before, after = traces(self.current), traces(self.result)
+        lines = []
+        for slot in SLOTS:
+            swap = staged.get(slot)
+            if swap is None:
+                continue
+            old = [e for e in before if e.slot == slot]
+            new = [e for e in after if e.slot == slot]
+            if not old and not new:
+                continue
+            if any(e.value is None for e in old + new):
+                lines.append((self.swap_text(swap), '?', (slot,)))
+                continue
+            amount = sum(e.value for e in new) - sum(e.value for e in old)
+            if amount:
+                lines.append((self.swap_text(swap), signed(amount), (slot,)))
+        for rule_id in sorted({e.rule_id for e in (*before, *after) if not e.slot}):
+            old = sum(e.value or 0 for e in before if not e.slot and e.rule_id == rule_id)
+            new = sum(e.value or 0 for e in after if not e.slot and e.rule_id == rule_id)
+            if old == new:
+                continue
+            name, members = WHOLE_SET.get(rule_id, ('Set bonus', None))
+            baseline_ids = {r['slot']: r.get('item_id') for r in self.selections[self.path].slots}
+            involved = tuple(slot for slot in SLOTS if slot in staged and (
+                members is None or (baseline_ids.get(slot) in members) != (staged[slot].item_id in members)))
+            names = ', '.join(SLOT_LABELS.get(s, s) for s in involved)
+            lines.append((f'Whole set · {name}: {signed(old)} → {signed(new)}' + (f' ({names})' if names else ''),
+                          signed(new - old), involved))
+        return lines
+
+    def _conditional_text(self, marker, key):
+        item_id, raw, condition = key
+        return f'{marker}{raw} · {condition or "conditional"} · {self._item_name(item_id)}'
+
+    def _conditional_lines(self, comparing):
+        def entries(result):
+            return {(item_id, entry.raw, entry.condition): slot for slot, item_id, entry in result.conditional}
+        after = entries(self.result)
+        if not comparing:
+            return [self._conditional_text('', k) for k in after]
+        now = entries(self.comparison)
+        return ([self._conditional_text('+ ', k) for k in after if k not in now]
+                + [self._conditional_text(MINUS + ' ', k) for k in now if k not in after])
+
+    def _unread_lines(self, comparing):
+        def entries(result):
+            found = {}
+            for u in result.unresolved:
+                found.setdefault((u.item_id, u.raw, u.reason), None)
+            for slot, reason in result.not_counted:
+                found.setdefault((None, SLOT_LABELS.get(slot, slot), 'not counted: ' + reason.split(': ', 1)[-1]), None)
+            return found
+        after = entries(self.result)
+        now = entries(self.comparison) if comparing else {}
+        lines = []
+        for key in list(after) + [k for k in now if k not in after]:
+            item_id, raw, reason = key
+            where = '' if not comparing else (' · in both' if key in after and key in now else
+                                              ' · swapping in' if key in after else ' · in the set now')
+            item = f' · {self._item_name(item_id)}' if item_id is not None else ''
+            lines.append(f'{raw} · {reason}{item}{where}')
+        return lines
+
+    def _section(self, title):
+        item = QTreeWidgetItem([title])
+        font = item.font(0)
+        font.setBold(True)
+        item.setFont(0, font)
+        item.setFlags(Qt.ItemIsEnabled)
+        self.table.addTopLevelItem(item)
+        item.setFirstColumnSpanned(True)
+        item.setExpanded(True)
+        return item
+
+    def section(self, title):
+        """The section's top-level row, or None when it has nothing to show (D6: empty sections are left out)."""
+        for i in range(self.table.topLevelItemCount()):
+            if self.table.topLevelItem(i).text(0) == title:
+                return self.table.topLevelItem(i)
+        return None
+
+    def rows(self, title):
+        section = self.section(title)
+        return [section.child(i) for i in range(section.childCount())] if section else []
+
+    def summary(self) -> tuple:
+        """(staged swaps, stats changed, unknown changes) for the footer line (D18)."""
+        changes = [row.text(3) for row in self.rows(COUNTED)]
+        return (len(self.swaps()), sum(1 for c in changes if c and c != '?' and c.rstrip(PARTIAL) != '0'),
+                sum(1 for c in changes if c == '?'))
 
     def _publish(self):
-        left, right = self.result, self.comparison
-        partial = left.partial or (right is not None and right.partial)
-        self.status.setText(('Partial declaration · ' if partial else 'Declared equipment · ')
-                            + 'supported subset only · saved inventory evidence'
-                            + (' · runtime read was incomplete' if self.read.partial else ''))
+        staged = self.swaps()
+        after, now = self.result, self.comparison
+        comparing = now is not None
+        same_set = self.baseline.currentData() is None
+        if after.diagnostics:
+            self.status.setText("Can't total this set: " + '; '.join(after.diagnostics))
+        elif staged:
+            planned = sum(1 for s in staged.values() if s.planning_only)
+            self.status.setText(f"{len(staged)} swap{'' if len(staged) == 1 else 's'} staged · not saved"
+                                + (f' · includes {planned} planned (base stats, augments unknown)' if planned else '')
+                                + (' · the Lua read was incomplete' if self.read.partial else ''))
+        else:
+            self.status.setText(HOW_TO + ('\nThe Lua read was incomplete.' if self.read.partial else ''))
+        counted = []
+        for key, a, b, delta in comparable_rows(after, now):
+            if comparing:
+                # Slots neither set names are the same on both sides of a before/after of one set.
+                sure = ((a is None or a.complete) and (b is None or b.complete) and not self.read.partial
+                        and (same_set or not (after.partial or now.partial)))
+                change = '?' if delta is None else signed(delta) + ('' if sure else PARTIAL)
+                row = QTreeWidgetItem([stat_label(key), self._cell(b, now, key), self._cell(a, after, key), change])
+            else:
+                row = QTreeWidgetItem([stat_label(key), self._cell(a, after, key), '', ''])
+            row.setData(0, KEY_ROLE, key)
+            row.setToolTip(0, key[2])
+            for column in (1, 2, 3):
+                row.setTextAlignment(column, Qt.AlignRight | Qt.AlignVCenter)
+                if row.text(column).endswith(PARTIAL):
+                    row.setToolTip(column, PARTIAL_TIP)
+            touched, spanned = set(), []
+            for text, amount, slots in (self._swap_lines(key, staged) if staged else ()):
+                # One spanned line, amount first, so a long item name is never cut to fit the Stat column.
+                child = QTreeWidgetItem([f'{amount}  {text}', '', '', amount])
+                child.setData(0, SLOTS_ROLE, list(slots))
+                child.setToolTip(0, text)
+                row.addChild(child)
+                spanned.append(child)
+                touched.update(slots)
+            row.setData(0, SLOTS_ROLE, sorted(touched))
+            counted.append((row, spanned))
+        if counted:
+            self._section(COUNTED).addChildren([row for row, _spanned in counted])
+            for _row, spanned in counted:
+                for child in spanned:
+                    child.setFirstColumnSpanned(True)
+        for title, lines in ((CONDITIONAL, self._conditional_lines(comparing)), (UNREAD, self._unread_lines(comparing))):
+            if lines:
+                section = self._section(title)
+                for text in lines:
+                    child = QTreeWidgetItem([text])
+                    child.setToolTip(0, text)
+                    section.addChild(child)
+                    child.setFirstColumnSpanned(True)
+        self._highlight()
+        self._publish_trace()
+
+    def _highlight(self):
+        """D21: the selected chip's rows stand out by weight and a faint tint, never by good/bad colour."""
+        tint, clear = QBrush(QColor(34, 211, 238, 30)), QBrush()
+        for row in self.rows(COUNTED):
+            for item in (row, *(row.child(i) for i in range(row.childCount()))):
+                on = bool(self.selected_chip) and self.selected_chip in (item.data(0, SLOTS_ROLE) or ())
+                font = item.font(0)
+                font.setBold(on)
+                for column in range(4):
+                    item.setFont(column, font)
+                    item.setBackground(column, tint if on else clear)
+
+    def highlighted(self) -> list:
+        return [row.text(0) for row in self.rows(COUNTED) if row.font(0).bold()]
+
+    def _publish_trace(self):
+        from ..core.equipment_hands import EVIDENCE_REVISION, hand_evidence
+        other = self.baseline.currentData()
+        sides = [('AFTER' if self.comparison is not None else 'THIS SET', self.result, self._after_selection, self.path)]
+        if self.comparison is not None:
+            sides.append(('NOW', self.comparison, self.selections[other or self.path], other or self.path))
+        ready = tuple(b['id'] for b in self.service.bags if b.get('equippable') is True)
         trace = []
-        for key, selected, baseline, delta in comparable_rows(left, right):
-            recipient, stat, unit = key
-            def value(c, result):
-                if c is None:
-                    return 'Unavailable'
-                complete = c.complete and not result.partial and not self.read.partial
-                pending = [e for e in c.trace if e.value is None]
-                ranges = ', '.join(f'{e.bounds[0]}–{e.bounds[1]}' if e.bounds else 'unknown' for e in pending)
-                if pending and all(e.value is None for e in c.trace):
-                    return f'Unresolved · {ranges}'
-                return f'{c.known} known' + (f' · {ranges} unresolved' if pending else '') + \
-                       (' · supported' if complete else ' · partial')
-            comparable = delta is not None and selected.complete and baseline.complete and not partial and not self.read.partial
-            change = ('No comparison' if right is None else 'Unavailable' if delta is None else
-                      f'{delta:+d}' + ('' if comparable else ' · partial'))
-            row = QTreeWidgetItem([f'{recipient.title()} · {stat.replace("_", " ")}\n{unit}',
-                                   value(selected, left), value(baseline, right), change])
-            for column in range(4):
-                row.setToolTip(column, row.text(column))
-            self.table.addTopLevelItem(row)
-        for label, result, path in (('SELECTED', left, self.path), ('BASELINE', right, self.baseline.currentData())):
-            if result is None:
-                continue
+        for label, result, selection, path in sides:
             trace += [f'{label}: {path}', 'Scenario: ' + str(self.scenario() or 'unknown Unity'),
+                      'Dual wield: ' + ('yes' if self.context() else 'unconfirmed'),
                       'Resource: ' + self.service.source.fingerprint,
                       'Saved snapshot character: ' + self.read.character,
                       'Snapshot timestamp: ' + str((self.ctx.settings.get('inventory_updated') or {}).get(self.read.character, 'unavailable'))]
             trace += [f'{slot}: {state}' for slot, state in result.slot_states]
             trace += [f'{slot}: omitted' for slot in SLOTS if slot not in dict(result.slot_states)]
-            selection = self.selections[path]
-            from ..core.equipment_hands import EVIDENCE_REVISION, hand_evidence
+            trace += [f'{slot}: planned (base stats only)' for slot in result.planned]
+            trace += [f'{slot}: not counted: {reason}' for slot, reason in result.not_counted]
             for slot in selection.slots:
                 if slot['slot'] in ('main', 'sub') and slot['state'] == 'selected':
                     item = self.service.source.items.get(slot['item_id'])
@@ -243,9 +590,9 @@ class EquipmentAnalyzer(QWidget):
                                      f'{evidence.url} / {evidence.locator}')
                     else:
                         trace.append(f'{slot["slot"]}: hand type evidence unavailable')
-            allocation = allocate_requirements(selection.slots, self.inventory, self.read.character,
-                                               selection.bindings, equippable_bag_ids=tuple(
-                                                   b['id'] for b in self.service.bags if b.get('equippable') is True))
+            owned = [s for s in selection.slots if s['slot'] not in result.planned]
+            allocation = allocate_requirements(owned, self.inventory, self.read.character,
+                                               selection.bindings, equippable_bag_ids=ready)
             copies = list(units(self.inventory))
             for slot, match in allocation.items():
                 if not match['owned']:
@@ -265,11 +612,8 @@ class EquipmentAnalyzer(QWidget):
                               f'{effect.value if effect.value is not None else effect.bounds} · {effect.condition} · '
                               f'{effect.rule_id} · evidence {", ".join(rule.evidence)} · {effect.raw}']
             trace += ['UNCALCULATED: ' + u.reason + ': ' + u.raw for u in result.unresolved]
-            trace += list(result.diagnostics) + list(self.selections[path].diagnostics) + ['']
-        if not left.contributions:
-            self.status.setText(self.status.text() + ' · no supported contributions available; inspect diagnostics')
+            trace += list(result.diagnostics) + list(selection.diagnostics) + ['']
         self.trace.setPlainText('\n'.join(trace))
-        self.table.resizeColumnToContents(0)
 
     def card_payload(self, slot):
         if not self.read or self.path not in self.sets:

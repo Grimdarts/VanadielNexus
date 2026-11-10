@@ -58,8 +58,8 @@ def test_same_scenario_partial_comparison_and_missing_stat_labels(setup):
     assert widget.result.get('refresh').known == 1
     widget.baseline.setCurrentIndex(widget.baseline.findData('sets.b'))
     assert widget.comparison.get('refresh').known == 2
-    changes = [widget.table.topLevelItem(i).text(3) for i in range(widget.table.topLevelItemCount())]
-    assert '-1 · partial' in changes
+    changes = [row.text(3) for row in widget.rows('Counted changes')]
+    assert '−1*' in changes    # D14 sign; D6: marked partial (*), never a verified difference
     widget.unity.setCurrentIndex(1)
     assert widget.scenario() == {'unity_member': True, 'unity_verified': True, 'unity_rank': 1}
     assert widget.result.get('refresh').known == 1 and widget.comparison.get('refresh').known == 2

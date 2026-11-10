@@ -68,8 +68,16 @@ def index_records(value, location):
     return result
 
 
-def validate_requirements(value, location):
+def validate_requirements(value, location, *, pinned=False):
     require(isinstance(value, dict), location, 'requirements object required')
+    if pinned and value.get('exact') is True:
+        # A staged swap's pinned physical copy (swap_session.CopyRef.requirements): never stored in a catalog.
+        require(not set(value) - {'rank', 'path', 'augments', 'exact', 'bag_id'}, location,
+                'unsupported requirement field')
+        require(value.get('rank') is None or type(value['rank']) is int, location, 'rank must be a whole number')
+        require(isinstance(value.get('path', ''), str), location, 'path must be text')
+        require(isinstance(value.get('augments', []), list), location, 'augment list required')
+        return
     require(not set(value) - {'rank', 'path', 'augments'}, location, 'unsupported requirement field')
     if 'rank' in value:
         integer(value['rank'], location + '.rank')
@@ -81,8 +89,9 @@ def validate_requirements(value, location):
             text(augment, location + '.augments')
 
 
-def normalize_slots(value, *, aliases=False):
-    """A missing slot remains absent; unknown and empty remain explicit records."""
+def normalize_slots(value, *, aliases=False, pinned=False):
+    """A missing slot remains absent; unknown and empty remain explicit records.
+    `pinned` also accepts a staged swap's exact-copy requirement (evaluation only, never catalog files)."""
     result, seen = [], set()
     for n, original in enumerate(records(value, 'slots')):
         row = deepcopy(original)
@@ -95,7 +104,7 @@ def normalize_slots(value, *, aliases=False):
         require(state in ('selected', 'empty', 'unknown'), slot, 'invalid slot state')
         if state == 'selected':
             integer(row.get('item_id'), slot + '.item_id', 1)
-            validate_requirements(row.get('requirements'), slot)
+            validate_requirements(row.get('requirements'), slot, pinned=pinned)
             require(row.get('quantity', 1) == 1 and type(row.get('quantity', 1)) is int,
                     slot, 'one copy per selected slot')
         else:
