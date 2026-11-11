@@ -19,7 +19,7 @@ import time
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRunnable, Qt, QThreadPool, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox,
     QPlainTextEdit, QScrollArea, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -31,6 +31,7 @@ from .. import theme, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
 from ..item_links import add_open_actions
 from ..equipment_analyzer import EquipmentAnalyzer
+from ..swap_review import SwapReview
 from .base import Page
 
 JOBS = [job for job in ALL_FFXI_JOBS if job != 'All']
@@ -97,7 +98,7 @@ def cell_for(slot: str, status) -> CellData:
     kind = status.kind
     caption = ''
     if kind == 'owned':
-        caption = f'from {short_path(piece.inherited_from)}' if piece and piece.inherited_from else status.bag
+        caption = status.bag
     elif kind == 'unreachable':
         caption = f'⚠ {status.detail}'
     elif kind == 'missing':
@@ -110,9 +111,53 @@ def cell_for(slot: str, status) -> CellData:
         if piece.bag:
             lines.append(f'Must be in {piece.bag}')
         tooltip = '\n'.join(lines)
-    cell = CellData(slot, name, kind, caption, tooltip, note=status.note)
+    cell = CellData(slot, name, kind, caption, tooltip, note=status.note, origin=origin_for(piece))
+    cell.tooltip = '\n'.join(filter(None, [tooltip, ORIGIN_HELP.get(cell.origin.split(' ')[0], '')]))
     cell.accessible_name = describe(cell)
     return cell
+
+
+# D13 origin line in player words (sandbox reads: R18's four labels; "Left empty" is framework-only).
+ORIGIN_HELP = {
+    'Set': 'Set here: this set names the piece itself.',
+    'From': 'From another set: this set gets the piece from the set it builds on.',
+    'Removes': 'Removes gear: the set unequips this slot on purpose.',
+    'Not': "Not set: the set doesn't name this slot, so whatever you're wearing there stays on.",
+    'Left': ("Left empty: this Nexus set leaves the slot alone on purpose, even where the set it builds on names a "
+             "piece. Not set would take that piece."),
+}
+
+
+def origin_for(piece) -> str:
+    if piece is None:
+        return 'Not set'
+    if piece.empty:
+        return 'Removes gear'
+    if piece.inherited_from:
+        return f'From {short_path(piece.inherited_from)}'
+    return 'Set here'
+
+
+def staged_cell(cell: CellData, swap) -> CellData:
+    """The slot card for a staged swap (D13, D8): new name, the baseline struck through, Staged/Planned."""
+    if cell.state == 'not_set':
+        baseline = 'Not specified'
+    elif cell.state == 'empty':
+        baseline = 'Unequip'
+    else:
+        baseline = cell.name
+    planned = swap.planning_only
+    state = 'missing' if planned or swap.lost else 'owned'
+    staged = CellData(cell.slot, swap.name, state, '' if planned else (swap.pin.bag if swap.pin else ''),
+                      badge=cell.badge, note=cell.note, origin=cell.origin,
+                      staged='planned' if planned else 'staged', baseline_name=baseline,
+                      problem='Copy no longer found' if swap.lost else '')
+    staged.tooltip = '\n'.join(filter(None, [
+        f"{'Planned' if planned else 'Staged'}: {swap.name}", f'In the set now: {baseline}',
+        'This copy is no longer in your inventory. Choose another copy or remove the swap.' if swap.lost else '',
+        'Nothing is saved yet.']))
+    staged.accessible_name = describe(staged)
+    return staged
 
 
 class _ReadSignals(QObject):
@@ -218,6 +263,8 @@ class SetsPage(Page):
         # Staged swaps per set while the app runs: a plain dict keyed (Windower folder, character, job, sub job,
         # set path), the read key plus the set path (D27/D33). Sessions on sets a re-read lacks are kept (D34).
         self.sessions = {}
+        self.swap_targets = {}   # (session key, slot) -> 'base' when D24's toggle sends the change to the base set
+        self._base_cells = ('', {})  # (set path, its slot cards before staged swaps are laid over)
 
         # Toolbar
         self.toolbar = widgets.SearchToolbar('Search sets or items…')
@@ -358,6 +405,35 @@ class SetsPage(Page):
         self.centre_scroll.setWidget(centre)
         centre.setStyleSheet(f'background: {theme.BG};')
 
+        # Footer fixed under the centre column, outside the scroll and the tabs (DT3: D3, D18, D20)
+        self.footer = QFrame()
+        self.footer.setObjectName('SetsFooter')
+        self.footer.setStyleSheet(f'#SetsFooter {{ background: {theme.BG}; border-top: 1px solid {theme.BORDER}; }}')
+        fl = QHBoxLayout(self.footer)
+        fl.setContentsMargins(8, 6, 8, 6)
+        fl.setSpacing(8)
+        self.footer_idle = widgets.label('No swaps staged')
+        self.footer_idle.setStyleSheet(f'color: {theme.MUTED};')
+        self.footer_count = QLabel()
+        self.footer_summary = _ClickLabel()
+        self.footer_summary.setToolTip('Show the Compare swaps tab')
+        self.footer_summary.clicked.connect(self.show_compare_swaps)
+        self.undo_btn = widgets.button('Undo', 'ghost', self._undo_swap, 'Undo the last staged change (Ctrl+Z)')
+        self.review_btn = widgets.button('Review changes…', 'primary', self.review_changes)
+        for widget in (self.footer_idle, self.footer_count, self.footer_summary):
+            fl.addWidget(widget)
+        fl.addStretch(1)
+        fl.addWidget(self.undo_btn)
+        fl.addWidget(self.review_btn)
+        for widget in (self.footer_count, self.footer_summary, self.undo_btn, self.review_btn):
+            widget.hide()   # D20: idle until something is staged
+        self.centre_col = QWidget()
+        ccl = QVBoxLayout(self.centre_col)
+        ccl.setContentsMargins(0, 0, 0, 0)
+        ccl.setSpacing(0)
+        ccl.addWidget(self.centre_scroll, 1)
+        ccl.addWidget(self.footer)
+
         # Detail panel: docked when there's room, else it slides over the centre (design D3)
         self.panel = QFrame()
         self.panel.setObjectName('SetsPanel')
@@ -398,7 +474,14 @@ class SetsPage(Page):
         self.replacements = QWidget()
         rl = QVBoxLayout(self.replacements)
         rl.setContentsMargins(0, 8, 0, 0)
-        rl.addWidget(widgets.label('Owned replacements', 'SectionTitle'))
+        self.planning = False   # D9 Planning mode: the list shows gear you don't own, staged as planned
+        title_row = QHBoxLayout()
+        self.replacements_title = widgets.label('Owned replacements', 'SectionTitle')
+        self.plan_btn = widgets.button("Plan with gear you don't own", 'ghost', self._toggle_planning,
+                                       "Stage a piece you don't own yet; it counts with its listed stats, no augments")
+        title_row.addWidget(self.replacements_title, 1)
+        title_row.addWidget(self.plan_btn)
+        rl.addLayout(title_row)
         self.replacement_filter = QLineEdit()
         self.replacement_filter.setPlaceholderText('Filter replacements…')
         self.replacement_filter.setAccessibleName('Filter owned replacements')
@@ -462,6 +545,11 @@ class SetsPage(Page):
         self.swap_note.setTextFormat(Qt.PlainText)
         self.swap_note.setAccessibleName('Why this piece can or cannot be swapped in')
         rl.addWidget(self.swap_note)
+        # D24: an inherited slot's swap goes into this set by default; this switches it to the base set.
+        self.base_target = QCheckBox()
+        self.base_target.toggled.connect(self._base_target_toggled)
+        self.base_target.hide()
+        rl.addWidget(self.base_target)
         self.copy_area = QWidget()
         ca = QVBoxLayout(self.copy_area)
         ca.setContentsMargins(0, 4, 0, 0)
@@ -481,7 +569,7 @@ class SetsPage(Page):
         self.snippet.setAccessibleName('Copy-paste Lua snippet')
         self.snippet.setFont(QFont('Consolas', 10))
         self.snippet.setFixedHeight(100)
-        self.copy_btn = widgets.button('Copy slot line', 'primary', self._copy_fix)
+        self.copy_btn = widgets.button('Copy slot line', '', self._copy_fix)   # D15: secondary; Review is primary
         self.copy_all_btn = widgets.button('', on_click=lambda: self._copy_fix(all_targets=True))
         self.copy_note = widgets.label('This set is in your own Lua, so the app won’t change it. '
                                        'Paste this in place of the current slot line.', 'Caption', wrap=True)
@@ -502,7 +590,7 @@ class SetsPage(Page):
         self.split = QSplitter(Qt.Horizontal)
         self.split.setChildrenCollapsible(False)
         self.split.addWidget(tree_col)
-        self.split.addWidget(self.centre_scroll)
+        self.split.addWidget(self.centre_col)
         self.split.setStretchFactor(1, 1)
         self.split.splitterMoved.connect(lambda *_a: self.ctx.settings.set('sets_tree_width', self.split.sizes()[0]))
         wl = QHBoxLayout(self.workspace)
@@ -544,7 +632,8 @@ class SetsPage(Page):
             self._analyzer = EquipmentAnalyzer(self.ctx, self)
             self._analyzer.attach_grid(self.grid)
             self._analyzer.swaps_changed.connect(self._tally_removed_swap)
-            index = self._centre_layout.indexOf(self.attention_title)
+            self._analyzer.published.connect(self._update_footer)
+            index =self._centre_layout.indexOf(self.attention_title)
             attention_page = QWidget()
             layout = QVBoxLayout(attention_page)
             layout.setContentsMargins(0, 8, 0, 0)
@@ -640,13 +729,102 @@ class SetsPage(Page):
         return self.staged_in(path) > 0 and not self.is_missing(path)
 
     def sessions_changed(self) -> None:
-        """Redraw the tree marks, Discard and the tally after swaps were staged, undone or discarded."""
+        """Redraw the tree marks, Discard, the slot cards and the tally after swaps were staged, undone or discarded."""
         self._mark_tree()
         self._show_discard()
+        self._draw_cells()
         self._show_tally(self.current_path)
+        self._update_footer()
+
+    # --- footer and review (DT3: D3, D15, D18, D20, D23, D40, D41, D48) -----------------------------------------
+    def _current_session(self):
+        return self.sessions.get(self._session_key(self.current_path)) if self.read is not None else None
+
+    def _update_footer(self) -> None:
+        session = self._current_session()
+        staged = len(session.swaps) if session else 0
+        self.footer_idle.setVisible(not staged)
+        self.footer_count.setVisible(bool(staged))
+        self.review_btn.setVisible(bool(staged))
+        self.undo_btn.setVisible(bool(session and session.can_undo()))
+        if not staged:
+            self.footer_summary.hide()
+            return
+        self.footer_count.setText(f'{staged} staged · not saved')
+        parts = []
+        if self._analyzer is not None and not self._analyzer.loading:
+            _swaps, changed, unknown = self._analyzer.summary()
+            parts.append(f"{changed} stat{'' if changed == 1 else 's'} changed")
+            if unknown:
+                parts.append(f'{unknown} unknown')
+        self.footer_summary.setText(' · '.join(parts))
+        self.footer_summary.setVisible(bool(parts))
+        missing = self.is_missing(self.current_path)
+        self.review_btn.setEnabled(not missing and not self._busy)
+        self.review_btn.setToolTip("This set isn't in your Lua now, so its swaps can't be copied." if missing else
+                                   'List every change, then copy it into your Lua.')
+
+    def _undo_swap(self) -> None:
+        session = self._current_session()
+        if session is None or not session.can_undo():
+            return
+        session.undo()
+        self.sessions_changed()
+        self._mark_used()
+        entry = self.replacement_list.currentItem()
+        self._update_swap_controls(entry.data(0, Qt.UserRole) if entry else None)
+
+    def swap_plan(self):
+        """(SwapCopyPlan, excluded [(swap, reason)]) for the current set's staged swaps, or (None, [])."""
+        session = self._current_session()
+        view = self.view_by_path.get(self.current_path)
+        if session is None or not session.swaps or view is None:
+            return None, []
+        game = set_manager.GameData.load(self._windower())
+        server, _updated, _rows = self._inventory_now()
+        raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+        changes, excluded = [], []
+        for swap in session.swaps.values():
+            if swap.lost:
+                excluded.append((swap, 'Copy no longer found. Choose another copy or remove the swap.'))
+                continue
+            if swap.pin is None:
+                new_row = {'item_id': swap.item_id, 'name': swap.name, 'augments': ''}
+            else:
+                new_row = next((r for r in raw if (o := self._observed(r)) is not None and swap.pin.matches(o)), None)
+                if new_row is None:
+                    excluded.append((swap, 'Copy no longer found. Choose another copy or remove the swap.'))
+                    continue
+            target = self.swap_targets.get((self._session_key(self.current_path), swap.slot), 'override')
+            changes.append(set_manager.SwapChange(swap.slot, new_row, target))
+        plan = set_manager.swap_copy_plan(self.read, view.set_read, changes, game, raw if server is not None else None)
+        return plan, excluded
+
+    def review_changes(self) -> None:
+        if (self.read is None or self._busy or self.is_missing(self.current_path)
+                or (self._windower(), *self._context()) != self._read_key):
+            return
+        plan, excluded = self.swap_plan()
+        if plan is None:
+            return
+        self.review = SwapReview(plan, excluded, self)
+        self.review.copied.connect(self.status)
+        self.review.open()
+
+    def _draw_cells(self) -> None:
+        """The current set's slot cards with its staged swaps laid over them (DT4, D13)."""
+        path, cells = self._base_cells
+        if path != self.current_path:
+            return
+        session = self.sessions.get(self._session_key(path)) if self.read is not None else None
+        swaps = session.swaps if session else {}
+        self.grid.set_cells({slot: staged_cell(cell, swaps[slot]) if slot in swaps else cell
+                             for slot, cell in cells.items()})
 
     def _tally_removed_swap(self) -> None:
         """A chip's ✕ in Compare swaps removed one swap; the tally has already redrawn itself."""
+        self._draw_cells()
+        self._update_footer()
         self._mark_tree()
         self._show_discard()
         self._mark_used()
@@ -1173,7 +1351,9 @@ class SetsPage(Page):
         self._show_discard()
         self.analyzer
         self._show_tally(path)
+        self._update_footer()
         if view is None:
+            self._base_cells = (path, {})
             self.grid.set_cells({})
             self.path_label.clear()
             self.set_caption.clear()
@@ -1187,6 +1367,12 @@ class SetsPage(Page):
             return
         set_read = view.set_read
         cells = {slot: cell_for(slot, status) for slot, status in view.statuses.items()}
+        for slot in EquipGrid.SLOT_ORDER:
+            if slot not in cells:
+                cells[slot] = CellData(slot, origin='Not set', tooltip=ORIGIN_HELP['Not'])
+        for slot in set_read.omitted:   # framework reads only (R18): an explicit omit
+            cells[slot].origin, cells[slot].tooltip = 'Left empty', ORIGIN_HELP['Left']
+            cells[slot].accessible_name = describe(cells[slot])
         for slot, rows in view.upgrades.items():
             if rows:
                 cells[slot].badge = '↑'
@@ -1197,7 +1383,8 @@ class SetsPage(Page):
                 old = previous.get(slot)
                 cell.changed = old is not None and old != (cell.name, cell.state, cell.caption)
         self._previous_cells[path] = {slot: (c.name, c.state, c.caption) for slot, c in cells.items()}
-        self.grid.set_cells(cells)
+        self._base_cells = (path, cells)
+        self._draw_cells()
 
         if self._snapshot_state == 'absent':
             self._set_verdict('No inventory snapshot', theme.FAINT)
@@ -1303,6 +1490,9 @@ class SetsPage(Page):
         view = self.view_by_path.get(self.current_path)
         if view is None:
             return
+        if (self.current_path, slot) != getattr(self, '_planning_place', None):
+            self.planning = False   # Planning mode belongs to one slot; another slot opens on owned gear
+        self._planning_place = (self.current_path, slot)
         status = view.statuses[slot]
         piece = status.piece
         self.panel_placeholder.hide()
@@ -1378,6 +1568,11 @@ class SetsPage(Page):
         self.replacement_details.clear()
         if self._snapshot_state == 'absent':
             return
+        self._show_planning_state()
+        if self.planning:
+            self.replacement_filter.show()
+            self._fill_planned(slot, '')
+            return
         game = set_manager.GameData.load(self._windower())
         job_id = game.job_ids.get(self.read.job)
         upgrades = view.upgrades.get(slot, [])
@@ -1435,7 +1630,62 @@ class SetsPage(Page):
                                              else f"You don't own anything else for {SLOT_LABELS[slot]}.")
         self._mark_used()
 
+    # --- Planning mode (D9, D13, D35) -------------------------------------------------------------------------
+    PLANNED_LIMIT = 60
+
+    def _show_planning_state(self) -> None:
+        self.replacements_title.setText('Plan with any gear' if self.planning else 'Owned replacements')
+        self.plan_btn.setText('Back to gear you own' if self.planning else "Plan with gear you don't own")
+        self.replacement_filter.setPlaceholderText(
+            f'Search all gear for {SLOT_LABELS.get(self.current_slot, "this slot")}…' if self.planning
+            else 'Filter replacements…')
+        self.replacement_list.setAccessibleName('Gear you could plan' if self.planning else 'Owned replacements')
+
+    def _toggle_planning(self) -> None:
+        self.planning = not self.planning
+        view = self.view_by_path.get(self.current_path)
+        if view is not None and self.current_slot and self.read is not None:
+            self._reset_copy()
+            self._fill_replacements(view, self.current_slot)
+            self._update_swap_controls(None)
+
+    def _fill_planned(self, slot: str, text: str) -> None:
+        """Every item that fits the slot and job whose name holds `text`, as planned rows (not owned)."""
+        self.replacement_list.clear()
+        needle = text.strip().casefold()
+        if len(needle) < 2:
+            self.replacement_details.setText('Type part of a name to search all gear for this slot.')
+            return
+        game = set_manager.GameData.load(self._windower())
+        job_id = game.job_ids.get(self.read.job)
+        found = sorted((item.en, item_id) for item_id, item in game.items.items()
+                       if needle in item.en.casefold() and item_res.fits(item, slot)
+                       and (job_id is None or item_res.wearable(item, job_id)))
+        self.replacement_details.setText(
+            '' if found else f'Nothing named like "{text.strip()}" fits {SLOT_LABELS[slot]} on {self.read.job}.')
+        if len(found) > self.PLANNED_LIMIT:
+            self.replacement_details.setText(f'Showing {self.PLANNED_LIMIT} of {len(found)}. Type more to narrow it.')
+        group = QTreeWidgetItem(["Planned (you don't own these)"])
+        group.setFlags(Qt.ItemIsEnabled)
+        if found:
+            self.replacement_list.addTopLevelItem(group)
+            group.setFirstColumnSpanned(True)
+            group.setExpanded(True)
+        for name, item_id in found[:self.PLANNED_LIMIT]:
+            row = {'item_id': item_id, 'name': name, 'augments': '', 'bag': '', 'count': 0,
+                   'character': self.read.character, 'planned': True}
+            entry = QTreeWidgetItem([name, 'Not owned'])
+            entry.setForeground(1, QColor(theme.MUTED))
+            entry.setData(0, Qt.UserRole, row)
+            entry.setToolTip(0, f'{name}\nPlanned: you don\'t own this. Counts its listed stats, no augments.')
+            group.addChild(entry)
+
     def _filter_replacements(self, text):
+        if self.planning:
+            self._reset_copy()
+            self._fill_planned(self.current_slot, text)
+            self._update_swap_controls(None)
+            return
         self._reset_copy()
         self.replacement_list.setCurrentItem(None)
         self.replacement_details.clear()
@@ -1467,7 +1717,9 @@ class SetsPage(Page):
         note = set_manager._requirements_note([row['item_id']], game)
         if note:
             details.append('Requirements unverified: ' + note)
-        if not set_manager.reachable(row.get('bag', '')):
+        if row.get('planned'):
+            details.append("Planned: you don't own this. It counts its listed stats, no augments.")
+        elif not set_manager.reachable(row.get('bag', '')):
             details.append(f'Move from {row.get("bag", "storage")} before use')
         own = row['character'].casefold() == self.read.character.casefold()
         if not own:
@@ -1589,6 +1841,8 @@ class SetsPage(Page):
             for j in range(group.childCount()):
                 entry = group.child(j)
                 row = entry.data(0, Qt.UserRole) or {}
+                if row.get('planned'):
+                    continue
                 own = str(row.get('character', '')).casefold() == self.read.character.casefold()
                 used = self._used_in(row) if own else ''
                 caption = row.get('bag', '') if own else f"{row.get('character', '')} · {row.get('bag', '')}"
@@ -1597,6 +1851,8 @@ class SetsPage(Page):
 
     def _swap_blocker(self, row) -> str:
         """Why this candidate can't be swapped in, in the player's words; '' when it can."""
+        if row.get('planned'):
+            return ''   # D48: planned staging works even while the server is unknown
         if row['character'].casefold() != self.read.character.casefold():
             return f"On {row['character']}; this copy isn't available here."
         if not set_manager.reachable(row.get('bag', '')):
@@ -1618,8 +1874,41 @@ class SetsPage(Page):
         lines += [f'Augment: {a}' for a in set_manager.split_augments(augments or '')]
         return '\n'.join(lines)
 
+    def _base_place(self):
+        """(base set path, sets the change would reach) when the current slot is inherited, else None (D24)."""
+        view = self.view_by_path.get(self.current_path) if self.read is not None else None
+        piece = view.set_read.pieces.get(self.current_slot) if view and self.current_slot else None
+        base = piece and (piece.origin_path or piece.inherited_from)
+        root = self.view_by_path.get(base) if base else None
+        if not base or root is None or self.current_slot not in root.set_read.pieces:
+            return None
+        return base, set_manager._slot_heirs(self.read, base, self.current_slot)
+
+    def _show_base_target(self) -> None:
+        place = self._base_place()
+        self.base_target.setVisible(place is not None)
+        if place is None:
+            return
+        base, reach = place
+        others = len(reach) - 1
+        self.base_target.blockSignals(True)
+        self.base_target.setText(f"Change it in {short_path(base)} instead (also changes {others} "
+                                 f"set{'' if others == 1 else 's'})")
+        self.base_target.setToolTip('\n'.join(short_path(p) for p in reach))
+        self.base_target.setChecked(
+            self.swap_targets.get((self._session_key(self.current_path), self.current_slot)) == 'base')
+        self.base_target.blockSignals(False)
+
+    def _base_target_toggled(self, checked: bool) -> None:
+        key = (self._session_key(self.current_path), self.current_slot)
+        if checked:
+            self.swap_targets[key] = 'base'
+        else:
+            self.swap_targets.pop(key, None)
+
     def _update_swap_controls(self, row) -> None:
         """Selecting a candidate only previews it (D12); the tally changes when "Swap in" is pressed."""
+        self._show_base_target()
         swap = self._slot_swap() if self.read is not None else None
         self.staged_line.setText(f'Staged: {swap.name}' if swap else '')
         self.staged_line.setVisible(bool(swap))
@@ -1660,6 +1949,13 @@ class SetsPage(Page):
             return
         session = self.session_for(self.current_path)
         self._sync_session(session)
+        if row.get('planned'):
+            session.stage(self.current_slot, row['item_id'], row['name'])   # no copy to pin (D9)
+            self.sessions_changed()
+            self.show_compare_swaps()
+            self._update_swap_controls(row)
+            self.status(f"Planned {row['name']} in {SLOT_LABELS[self.current_slot]}. Nothing is saved yet.")
+            return
         observed = self._observed(row)
         try:
             if observed is None:

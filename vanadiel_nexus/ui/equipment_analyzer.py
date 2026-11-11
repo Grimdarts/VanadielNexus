@@ -41,6 +41,7 @@ def stat_label(key) -> str:
 
 class EquipmentAnalyzer(QWidget):
     swaps_changed = Signal()    # a chip's ✕ removed a staged swap
+    published = Signal()        # the tally was redrawn (the Sets footer reads summary())
 
     def __init__(self, ctx, parent=None):
         super().__init__(parent)
@@ -546,6 +547,7 @@ class EquipmentAnalyzer(QWidget):
                     child.setFirstColumnSpanned(True)
         self._highlight()
         self._publish_trace()
+        self.published.emit()
 
     def _highlight(self):
         """D21: the selected chip's rows stand out by weight and a faint tint, never by good/bad colour."""

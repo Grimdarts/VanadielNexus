@@ -1689,7 +1689,7 @@ still wait for B1–B4/B8 (D28).
   - Surfaced by: O4/D35, O5/D36, O8/D43
   - Files: `vanadiel_nexus/core/equipment_effects.py`, `tests/core/test_equipment_effects.py`
   - Verify: pytest: mixed loadout; two one-handed weapons without context count every other slot; guide preview results unchanged
-- [ ] **DT1 (P1, human: ~1d / CC: ~50min; first part done `777590e`: preview, Swap in / Replace staged swap, side-by-side text, Remove swap, "Used in", server-unknown block; left: Planning mode (D9) and the inherited-slot target toggle (D24))** — slot panel — candidates, Preview vs "Swap in"/"Replace staged swap", side-by-side "In the set now | Swapping in", no-candidate message, inherited-slot target toggle, "Remove swap"; owned staging off while the server is unknown
+- [x] **DT1 (P1, human: ~1d / CC: ~50min; first part `777590e`, Planning mode (D9) and the D24 base-set toggle 2026-11-11)** — slot panel — candidates, Preview vs "Swap in"/"Replace staged swap", side-by-side "In the set now | Swapping in", no-candidate message, inherited-slot target toggle, "Remove swap"; owned staging off while the server is unknown
   - Surfaced by: D4, D9, D12, D17, D22, D24 (and A2); O14/D48
   - Files: `vanadiel_nexus/ui/pages/sets.py`, `tests/ui/test_sets_page.py`
   - Verify: pytest-qt: selecting a candidate leaves the tally unchanged; Swap in stages; greyed "Used in Ring 1"; server unknown allows planned staging only
@@ -1697,11 +1697,11 @@ still wait for B1–B4/B8 (D28).
   - Surfaced by: D5, D6, D7, D10, D14, D21, D22; O8/D42, O11/R20, O5/D37, O10/D44, D43
   - Files: `vanadiel_nexus/ui/equipment_analyzer.py`, `tests/ui/test_equipment_analyzer.py`
   - Verify: pytest-qt with fictional gear: "?" for unknown, conditional rows never in totals, chip ✕ removes one swap; staged owned piece counted; RDM/NIN weapons counted; whole-set row; Compare against default and other set
-- [ ] **DT3 (P1, human: ~2d / CC: ~1h30min)** — footer + review — fixed footer (idle line, count, summary, Undo, "Review changes…"), review listing changes/affected sets/exclusions, "Apply to <file>" vs "Copy full set" (primary when available) / per-change "Copy" / "Copy changes" fallback, base-set changes listed separately, "may equip another copy" and server-unknown bag notes, disabled reasons, success line naming the copy used, copy paste-guide
+- [x] **DT3 (P1, human: ~2d / CC: ~1h30min; done 2026-11-11, "Apply to <file>" waits for B1–B4)** — footer + review — fixed footer (idle line, count, summary, Undo, "Review changes…"), review listing changes/affected sets/exclusions, "Apply to <file>" vs "Copy full set" (primary when available) / per-change "Copy" / "Copy changes" fallback, base-set changes listed separately, "may equip another copy" and server-unknown bag notes, disabled reasons, success line naming the copy used, copy paste-guide
   - Surfaced by: D3, D8, D15, D18, D20, D23; D40, O7/D41, O14/D48
   - Files: `vanadiel_nexus/ui/pages/sets.py` (new footer/review widgets), tests
   - Verify: pytest-qt: one primary button on the page; full set copies one patched block; per-change Copy copies one snippet; server unknown disables Apply and owned staging (not Copy) with "Refresh inventory in game"
-- [ ] **DT4 (P1, human: ~4h / CC: ~20min)** — slot cards — origin line in player words, staged/planned/problem channels; sandbox reads show four labels ("Set here", "From <set>", "Removes gear", "Not set"); "Left empty" on framework reads only
+- [x] **DT4 (P1, human: ~4h / CC: ~20min; done 2026-11-11, "Left empty" waits for framework reads)** — slot cards — origin line in player words, staged/planned/problem channels; sandbox reads show four labels ("Set here", "From <set>", "Removes gear", "Not set"); "Left empty" on framework reads only
   - Surfaced by: D13, D8; O9/R18
   - Files: `vanadiel_nexus/ui/pages/sets.py` (grid cards), `tests/ui/test_sets_page.py`
   - Verify: pytest-qt: each of the four sandbox labels; staged card shows "Staged" and the struck-through baseline

@@ -48,11 +48,22 @@ class CellData:
     note: str = ''                 # requirements the app can't check: amber dot on the tile
     changed: bool = False          # differs from the previous read: 1 px accent outline for one cycle
     accessible_name: str = ''
+    origin: str = ''               # D13 origin line: "Set here", "From <set>", "Removes gear", "Not set"
+    staged: str = ''               # '' | 'staged' | 'planned' (D13: accent border / dashed border + word)
+    baseline_name: str = ''        # what the set has now, struck through under a staged name
+    problem: str = ''              # D8 problem text ("Copy no longer found"), warning icon + text
 
 
 def describe(cell: CellData) -> str:
     """'Head: Hashishin Kavuk +2, owned, Wardrobe 3, upgrade available'."""
     label = SLOT_LABELS.get(cell.slot, cell.slot)
+    if cell.staged:
+        parts = [f'{label}: {cell.name}', cell.staged, f'replacing {cell.baseline_name or "nothing"}']
+        if cell.problem:
+            parts.append(cell.problem)
+        elif cell.caption:
+            parts.append(cell.caption.lstrip('⚠✕ '))
+        return ', '.join(parts)
     if cell.state == 'not_set':
         return f'{label}: not specified'
     if cell.state == 'empty':
@@ -145,11 +156,20 @@ class Cell(QWidget):
         # Frame: the slot cell is the only framed element (design D14).
         border = QColor(theme.WARNING if data.state == 'unreachable' else theme.BORDER)
         pen = QPen(border, 1)
-        if data.state == 'not_set':
+        if data.staged:  # D13: staged = 2 px accent border; planning-only = the same, dashed
+            pen = QPen(QColor(theme.ACCENT), 2)
+            if data.staged == 'planned':
+                pen.setStyle(Qt.DashLine)
+        elif data.state == 'not_set':
             pen.setStyle(Qt.DashLine)
         painter.setPen(pen)
         painter.setBrush(QColor(theme.SURFACE))
         painter.drawRoundedRect(frame.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
+        if data.staged:  # a faint accent wash so a staged card never reads as the selected one
+            wash = QColor(theme.ACCENT)
+            wash.setAlphaF(0.08)
+            painter.setBrush(wash)
+            painter.drawRoundedRect(frame.adjusted(0.5, 0.5, -0.5, -0.5), radius, radius)
         if self.selected:
             painter.setPen(QPen(QColor(theme.ACCENT), 2))
             painter.setBrush(Qt.NoBrush)
@@ -194,6 +214,8 @@ class Cell(QWidget):
             painter.drawEllipse(spot)
             painter.setPen(QColor(theme.BG))
             painter.drawText(spot, Qt.AlignCenter, data.badge)
+        small = self._font(12)
+        small_metrics = QFontMetrics(small)
         if data.note:
             dot = 7 * s
             painter.setPen(Qt.NoPen)
@@ -201,17 +223,25 @@ class Cell(QWidget):
             painter.drawEllipse(QRectF(content.right() - dot, content.top() + 2 * s, dot, dot))
 
         name_colour, caption_colour = _COLOURS.get(data.state, (theme.TEXT, theme.MUTED))
+        if data.staged:
+            name_colour = theme.TEXT
         if self.dimmed:
             name_colour = caption_colour = theme.FAINT
-        if data.state == 'not_set':
+        if data.staged:
+            name, italic = data.name, False
+        elif data.state == 'not_set':
             name, italic = 'Not specified', False
         elif data.state == 'empty':
             name, italic = 'Unequip', True
         else:
             name, italic = data.name, False
-        name_font = self._font(13, QFont.Medium if data.state == 'owned' else QFont.Normal, italic)
+        name_font = self._font(13, QFont.Medium if data.state == 'owned' or data.staged else QFont.Normal, italic)
         name_metrics = QFontMetrics(name_font)
-        lines = elide_two_lines(name, name_metrics, int(content.width()))
+        width = int(content.width())
+        if data.staged:  # new name on one line, the baseline struck through under it (D13)
+            lines = [name_metrics.elidedText(name, Qt.ElideRight, width)]
+        else:
+            lines = elide_two_lines(name, name_metrics, width)
         painter.setFont(name_font)
         painter.setPen(QColor(name_colour))
         y = tile.bottom() + 8 * s
@@ -219,19 +249,49 @@ class Cell(QWidget):
             painter.drawText(QRectF(content.left(), y, content.width(), name_metrics.height()),
                              Qt.AlignLeft | Qt.AlignVCenter, line)
             y += name_metrics.height()
-        if data.caption and data.state not in ('empty', 'not_set'):
-            caption_font = self._font(12)
-            caption_metrics = QFontMetrics(caption_font)
-            painter.setFont(caption_font)
-            painter.setPen(QColor(caption_colour))
-            text = data.caption
-            if text.startswith('from '):  # keep the word, shorten the path: "from Black…Attack"
-                text = 'from ' + caption_metrics.elidedText(
-                    text[5:], Qt.ElideMiddle, int(content.width() - caption_metrics.horizontalAdvance('from ')))
+        if data.staged:  # "Staged" (or "Planned") in accent, then the baseline struck through in muted
+            word = 'Planned' if data.staged == 'planned' else 'Staged'
+            word_font = self._font(12, QFont.Bold)
+            word_metrics = QFontMetrics(word_font)
+            word_w = word_metrics.horizontalAdvance(word + ' ')
+            painter.setFont(word_font)
+            painter.setPen(QColor(theme.FAINT if self.dimmed else theme.ACCENT))
+            painter.drawText(QRectF(content.left(), y, word_w, small_metrics.height()),
+                             Qt.AlignLeft | Qt.AlignVCenter, word)
+            struck = QFont(small)
+            struck.setStrikeOut(True)
+            painter.setFont(struck)
+            painter.setPen(QColor(theme.FAINT if self.dimmed else theme.MUTED))
+            painter.drawText(QRectF(content.left() + word_w, y, content.width() - word_w, small_metrics.height()),
+                             Qt.AlignLeft | Qt.AlignVCenter,
+                             small_metrics.elidedText(data.baseline_name or 'Nothing', Qt.ElideRight,
+                                                      int(width - word_w)))
+
+        # Bottom two lines: the caption (bag or problem) above the origin line (D13).
+        bottom = content.bottom()
+        painter.setFont(small)
+        if data.origin:
+            painter.setPen(QColor(theme.FAINT if self.dimmed else theme.MUTED))
+            text = data.origin
+            if text.startswith('From '):  # keep the word, shorten the path: "From Black…Attack"
+                text = 'From ' + small_metrics.elidedText(
+                    text[5:], Qt.ElideMiddle, int(width - small_metrics.horizontalAdvance('From ')))
             else:
-                text = caption_metrics.elidedText(text, Qt.ElideMiddle, int(content.width()))
-            painter.drawText(QRectF(content.left(), content.bottom() - caption_metrics.height(), content.width(),
-                                    caption_metrics.height()), Qt.AlignLeft | Qt.AlignVCenter, text)
+                text = small_metrics.elidedText(text, Qt.ElideRight, width)
+            painter.drawText(QRectF(content.left(), bottom - small_metrics.height(), content.width(),
+                                    small_metrics.height()), Qt.AlignLeft | Qt.AlignVCenter, text)
+            bottom -= small_metrics.height()
+        caption = ''
+        if data.problem:
+            caption, caption_colour = f'⚠ {data.problem}', theme.WARNING
+        elif data.caption and (data.staged or data.state not in ('empty', 'not_set')):
+            caption = data.caption
+        if caption:
+            painter.setPen(QColor(theme.FAINT if self.dimmed else caption_colour))
+            painter.drawText(QRectF(content.left(), bottom - small_metrics.height(), content.width(),
+                                    small_metrics.height()), Qt.AlignLeft | Qt.AlignVCenter,
+                             small_metrics.elidedText(caption, Qt.ElideRight if data.problem else Qt.ElideMiddle,
+                                                      width))
         painter.end()
 
 

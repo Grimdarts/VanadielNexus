@@ -1,4 +1,5 @@
 """The Sets page with read_job replaced by canned results: no Lua runs here."""
+import dataclasses
 import os
 import shutil
 import threading
@@ -1074,3 +1075,251 @@ def test_a_stored_copy_says_to_move_it_first(qtbot, setup):
     select_replacement(page, "Epaminondas's Ring")
     assert not page.swap_btn.isEnabled()
     assert page.swap_note.text() == 'Move it from Mog Safe 1 to a wardrobe first.'
+
+
+
+# ---------------------------------------------------------------- slot cards (DT4, D13, D8, R18)
+
+def test_slot_cards_show_their_origin_in_player_words(qtbot, setup):
+    ctx, fake = setup
+    base = job_read()
+    child = SetRead('sets.Idle.Town', ['Idle', 'Town'], {
+        'head': piece('head', 'Hashishin Kavuk +2', inherited_from='sets.Idle.Standard',
+                      origin_path='sets.Idle.Standard')})
+    fake.results['BLU'] = job_read(sets=base.sets + [child])
+    page = make_page(qtbot, ctx)
+    page._select_path(SAVAGE)
+    grid = page.grid
+    assert grid.cell('head').origin == 'Set here'
+    assert grid.cell('feet').origin == 'Removes gear'
+    assert grid.cell('main').origin == 'Not set'
+    assert 'whatever you' in grid.cells['main'].toolTip()       # explains Not set vs Removes gear
+    assert grid.cell('head').caption == 'Wardrobe 3'            # the bag stays the caption
+    page._select_path('sets.Idle.Town')
+    assert grid.cell('head').origin == 'From Idle.Standard'
+    assert grid.cell('head').caption == 'Wardrobe 3'            # no more "from …" in the caption
+
+
+def test_a_staged_swap_shows_on_its_slot_card_and_goes_when_removed(qtbot, setup):
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    assert page.grid.cell('head').staged == ''                  # a preview changes nothing (D12)
+    page.swap_btn.click()
+    cell = page.grid.cell('head')
+    assert cell.staged == 'staged' and cell.name == 'Hashishin Kavuk +3'
+    assert cell.baseline_name == 'Hashishin Kavuk +2' and cell.caption == 'Wardrobe 3' and cell.state == 'owned'
+    assert cell.origin == 'Set here' and cell.problem == ''
+    page._select_path(SAVAGE)
+    assert page.grid.cell('head').staged == ''                  # another set, its own session
+    page._select_path(IDLE)
+    assert page.grid.cell('head').staged == 'staged'
+    page._cell_clicked('head')
+    page.remove_swap_btn.click()
+    assert page.grid.cell('head').staged == '' and page.grid.cell('head').name == 'Hashishin Kavuk +2'
+
+
+def test_planned_and_lost_swaps_have_their_own_card_marks(qtbot, setup):
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    page._select_path(SAVAGE)
+    stage(page, SAVAGE, slot='main', item_id=20000, name='Naegling')
+    cell = page.grid.cell('main')
+    assert cell.staged == 'planned' and cell.baseline_name == 'Not specified' and cell.caption == ''
+    stage(page, SAVAGE, slot='feet', item_id=20001, name='Nyame Sollerets')
+    assert page.grid.cell('feet').baseline_name == 'Unequip' and page.grid.cell('feet').origin == 'Removes gear'
+    session = page.session_for(SAVAGE)
+    session.swaps['main'] = dataclasses.replace(session.swaps['main'], lost=True)
+    page.sessions_changed()
+    assert page.grid.cell('main').problem == 'Copy no longer found'
+    assert 'Choose another copy' in page.grid.cells['main'].toolTip()
+    page.analyzer.chips['main'][1].click()                      # the tally's ✕ redraws the card too
+    assert page.grid.cell('main').staged == '' and page.grid.cell('main').origin == 'Not set'
+    page.discard_sessions()
+    assert page.grid.cell('feet').staged == ''
+
+
+
+# ---------------------------------------------------------------- footer and review (DT3, D3/D15/D18/D20/D23/D40/D48)
+
+def primary_buttons(page):
+    from PySide6.QtWidgets import QPushButton
+    return [b for b in page.findChildren(QPushButton) if b.property('kind') == 'primary' and b.isVisibleTo(page)]
+
+
+def test_footer_is_idle_until_a_swap_is_staged_and_holds_the_only_primary_button(qtbot, setup):
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    page._select_path(IDLE)
+    assert page.footer_idle.isVisibleTo(page) and page.footer_idle.text() == 'No swaps staged'
+    assert not page.review_btn.isVisibleTo(page) and not page.undo_btn.isVisibleTo(page)
+    assert page.copy_btn.property('kind') in (None, '')               # D15: slot copy is secondary now
+    stage(page, IDLE)
+    assert not page.footer_idle.isVisibleTo(page)
+    assert page.footer_count.text() == '1 staged · not saved'
+    assert page.review_btn.isVisibleTo(page) and page.review_btn.isEnabled()
+    assert primary_buttons(page) == [page.review_btn]                 # one bright button on the page
+    page._select_path(SAVAGE)                                         # another set: idle again
+    assert page.footer_idle.isVisibleTo(page) and not page.review_btn.isVisibleTo(page)
+
+
+def test_footer_undo_takes_back_the_last_staged_change(qtbot, setup):
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    assert page.undo_btn.isVisibleTo(page)
+    page.undo_btn.click()
+    assert page.staged_in(IDLE) == 0 and page.grid.cell('head').staged == ''
+    assert page.footer_idle.isVisibleTo(page) and page.swap_btn.text() == 'Swap in'
+
+
+def open_review(page, monkeypatch):
+    statuses = []
+    monkeypatch.setattr(page, 'status', statuses.append)
+    page.review_btn.click()
+    return page.review, statuses
+
+
+def test_review_lists_the_change_and_copy_full_set_copies_one_patched_block(qtbot, setup, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    review, statuses = open_review(page, monkeypatch)
+    assert [title.text() for _t, title, _c in review.rows] == ['Head: Hashishin Kavuk +2 → Hashishin Kavuk +3']
+    assert review.full_btn.isVisibleTo(review) and review.full_btn.property('kind') == 'primary'
+    assert review.changes_btn.property('kind') in (None, '') and review.apply_btn is None
+    assert 'select lines' in review.guide.text()
+    review.full_btn.click()
+    copied = QApplication.clipboard().text()
+    assert copied.count('sets.Idle.Standard =') == 1 and 'Hashishin Kavuk +3' in copied
+    assert statuses[-1].startswith('Copied the full set. Paste it over Idle.Standard in Alice_BLU.lua')
+    assert page.staged_in(IDLE) == 1                                  # D23: copying never clears a swap
+
+
+def test_review_copies_one_change_or_all_changes(qtbot, setup, monkeypatch):
+    from PySide6.QtWidgets import QApplication
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    review, statuses = open_review(page, monkeypatch)
+    target, _title, copy = review.rows[0]
+    copy.click()
+    assert target.snippet in QApplication.clipboard().text()
+    assert statuses[-1].startswith('Copied 1 change (Head: Hashishin Kavuk +2 → Hashishin Kavuk +3)')
+    review, statuses = open_review(page, monkeypatch)
+    review.changes_btn.click()
+    assert QApplication.clipboard().text() == review.plan.text()
+    assert statuses[-1] == 'Copied 1 change. Paste them into Alice_BLU.lua in Idle.Standard, then //gs reload.'
+
+
+def test_server_unknown_still_reviews_and_copies_planned_swaps_with_the_bag_note(qtbot, setup, monkeypatch):
+    ctx, page = swap_page(qtbot, setup, server=None)
+    page._select_path(IDLE)
+    stage(page, IDLE)                                                 # planned staging still works (D48)
+    assert page.review_btn.isEnabled()
+    review, _statuses = open_review(page, monkeypatch)
+    assert review.apply_btn is None and review.changes_btn.isEnabled()
+    assert set_manager_module().SERVER_UNKNOWN_NOTE in review.plan.notes
+
+
+def test_a_lost_copy_is_listed_as_not_included(qtbot, setup, monkeypatch):
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    stage(page, IDLE)
+    session = page.session_for(IDLE)
+    session.swaps['head'] = dataclasses.replace(session.swaps['head'], lost=True)
+    page.sessions_changed()
+    review, _statuses = open_review(page, monkeypatch)
+    assert review.rows == [] and not review.changes_btn.isEnabled()
+    assert review.excluded_rows == ['Head: Hashishin Kavuk +3. Copy no longer found. Choose another copy or remove '
+                                    'the swap.']
+
+
+def set_manager_module():
+    from vanadiel_nexus.core import set_manager
+    return set_manager
+
+
+
+# ---------------------------------------------------------------- Planning mode (DT1 rest, D9/D13/D48)
+
+def planned_names(page):
+    group = page.replacement_list.topLevelItem(0)
+    return [group.child(i).text(0) for i in range(group.childCount())] if group else []
+
+
+def test_planning_mode_searches_all_gear_and_stages_a_planned_swap(qtbot, setup, monkeypatch):
+    ctx, page = swap_page(qtbot, setup, server=None)                  # D48: planned staging needs no server
+    statuses = []
+    monkeypatch.setattr(page, 'status', statuses.append)
+    page._select_path(SAVAGE)
+    page._cell_clicked('ring1')
+    page.plan_btn.click()
+    assert page.planning and page.replacements_title.text() == 'Plan with any gear'
+    assert page.plan_btn.text() == 'Back to gear you own' and page.replacement_list.topLevelItemCount() == 0
+    assert 'Type part of a name' in page.replacement_details.text()
+    page.replacement_filter.setText('ring')
+    assert planned_names(page) == ['Chirich Ring +1', "Epaminondas's Ring", 'Sroda Ring']
+    select_replacement(page, 'Chirich Ring +1')
+    assert page.swap_btn.isEnabled() and not page.swap_note.isVisible()
+    assert "Planned: you don't own this" in page.replacement_details.text()
+    page.swap_btn.click()
+    swap = page.session_for(SAVAGE).swaps['ring1']
+    assert swap.planning_only and swap.name == 'Chirich Ring +1'
+    assert page.grid.cell('ring1').staged == 'planned'
+    assert statuses[-1] == 'Planned Chirich Ring +1 in Ring 1. Nothing is saved yet.'
+    page.replacement_filter.setText('zzz')
+    assert planned_names(page) == [] and 'Nothing named like "zzz"' in page.replacement_details.text()
+    page._cell_clicked('head')                                        # another slot opens on owned gear again
+    assert not page.planning and page.replacements_title.text() == 'Owned replacements'
+
+
+def test_planning_mode_toggles_back_to_owned_gear(qtbot, setup):
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    page.plan_btn.click()
+    page.replacement_filter.setText('hash')
+    assert planned_names(page) == ['Hashishin Kavuk +2', 'Hashishin Kavuk +3']
+    page.plan_btn.click()
+    assert not page.planning and page.replacement_list.topLevelItem(0).text(0) == 'Higher tier owned'
+
+
+
+def test_an_inherited_slot_can_send_its_change_to_the_base_set(qtbot, setup, monkeypatch):
+    """D24: inherited slots default to an override in this set; the toggle moves the change to the base set."""
+    ctx, fake = setup
+    base = job_read()
+    town = SetRead('sets.Idle.Town', ['Idle', 'Town'], {
+        'head': piece('head', 'Hashishin Kavuk +2', inherited_from=IDLE, origin_path=IDLE)})
+    fix_read(ctx, fake, sets=base.sets + [town])
+    ctx.inventory_snapshot['Alice'] += [row(23101, 'Hashishin Kavuk +3')]
+    ctx.settings.set('inventory_updated', {'Alice': 1000.0})
+    ctx.server_snapshots.set_display('Alice', 28)
+    page = make_page(qtbot, ctx)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    assert not page.base_target.isVisibleTo(page)                     # set here: nothing to switch
+    page._select_path('sets.Idle.Town')
+    page._cell_clicked('head')
+    assert page.base_target.isVisibleTo(page) and not page.base_target.isChecked()
+    assert page.base_target.text() == 'Change it in Idle.Standard instead (also changes 1 set)'
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    review, _statuses = open_review(page, monkeypatch)
+    assert [t.path for t, _l, _c in review.rows] == ['sets.Idle.Town']   # the default: an override here
+    review.reject()
+    page.base_target.setChecked(True)
+    review, _statuses = open_review(page, monkeypatch)
+    assert [t.path for t, _l, _c in review.rows] == [IDLE]
+    assert review.rows[0][0].affected_sets == [IDLE, 'sets.Idle.Town']
+    page._cell_clicked('head')                                        # the choice stays with the slot
+    assert page.base_target.isChecked()

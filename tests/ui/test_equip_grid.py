@@ -89,3 +89,27 @@ def test_keyboard_context_menu_uses_the_focused_cell(grid, qtbot):
     assert signal.args[0] == 'head'
     assert grid.selected() == 'head'
     assert grid._keyboard
+
+
+def test_staged_planned_problem_and_origin_cards_paint_and_read_in_words(grid):
+    """DT4/D13: Staged/Planned word, struck baseline, problem text and origin line all paint without error."""
+    cells = {
+        'head': CellData('head', 'Hashishin Kavuk +3', 'owned', 'Wardrobe 3', origin='Set here', staged='staged',
+                         baseline_name='Hashishin Kavuk +2', note='x', badge='↑'),
+        'body': CellData('body', 'Nyame Mail', 'missing', origin='From SavageBlade.Attack', staged='planned',
+                         baseline_name='Not specified'),
+        'ring1': CellData('ring1', 'Sroda Ring', 'missing', origin='Set here', staged='staged',
+                          baseline_name='Chirich Ring +1', problem='Copy no longer found'),
+        'feet': CellData('feet', state='empty', origin='Removes gear'),
+        'neck': CellData('neck', 'Fotia Gorget', 'owned', 'Wardrobe 2', origin='From ' + 'Very.Long.Set.Path' * 4),
+    }
+    grid.set_cells(cells)
+    for slot in cells:
+        grid.cells[slot].grab()
+    grid.set_dimmed(True)
+    grid.cells['head'].grab()
+    assert grid.cells['head'].accessibleName() == \
+        'Head: Hashishin Kavuk +3, staged, replacing Hashishin Kavuk +2, Wardrobe 3'
+    assert grid.cells['body'].accessibleName() == 'Body: Nyame Mail, planned, replacing Not specified'
+    assert grid.cells['ring1'].accessibleName() == \
+        'Ring 1: Sroda Ring, staged, replacing Chirich Ring +1, Copy no longer found'

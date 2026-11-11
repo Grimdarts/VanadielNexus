@@ -48,6 +48,8 @@ class SetRead:
     aliases: list[str] = field(default_factory=list)
     empty_in_file: bool = False   # table with no keys: "no pieces in the file (may be picked at runtime)"
     odd_path: bool = False        # a key in the path has a backslash, both quote types or control characters
+    omitted: list = field(default_factory=list)   # framework reads: slots this set leaves alone on purpose
+    definition_id: str = ''       # framework reads: the reader's stable definition ID
 
 
 @dataclass
@@ -66,6 +68,7 @@ class JobRead:
     partial: bool = False         # get_sets raised: these are the sets it made before that (eng review D3)
     includes: list[str] = field(default_factory=list)     # files the job included, in load order
     read_at: float = 0.0          # time.time() when the Lua actually ran (a cache hit keeps it)
+    framework: object = None      # framework_adapter.FrameworkInfo for a Nexus profile read; None = sandbox
 
 
 # ---------------------------------------------------------------- paths
