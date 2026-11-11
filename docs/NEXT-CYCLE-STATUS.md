@@ -177,9 +177,15 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     changes, aliases, backup) → commit → `record_copy` → forced re-read (the swap clears via D38). Unfinished
     journal entries are settled (Restore backup / Keep current file) before an Apply. The spec bundles
     `gearswap/examples`. Tests: 17 install, 5 routing, 14 edit, 2 Review/Apply UI.
-  - Known gaps (not blocking the live check): copy-and-paste text for framework profiles still uses the sandbox
-    snippet format (locations "ambiguous"); journal recovery runs at Apply time, not app start; adding a catalog
-    record + ref (two files) stays deferred per contract.
+  - Known gaps (not blocking the live check): copy-and-paste text for framework profiles is not written (Review
+    hides Copy there and offers Apply only); adding a catalog record + ref (two files) stays deferred per contract,
+    so an augmented piece needs a hand-written `Equipment.lua` record first.
+  - Rehearsal (2026-11-11, `0d19572`): the whole app path on scratch copies of Jason's `res` and inventory (real
+    Sets page: install → framework read → two staged swaps → Review → Apply → re-read). Found and fixed: ranked
+    copies (rank only in the augment text, e.g. "Rank 15") could never be staged, on any read; Review showed
+    paste locations for Nexus profiles; staged empty slots struck through "Not specified". Half-finished edits
+    are now settled at app start too (`ui/framework_recovery.py`). Full suite 1837 passed, 0 skipped.
+    Runbook for the session: `docs/SLICE1-LIVE-CHECK-RUNBOOK.md`.
   - Next: the joint Slice 1 live check (prep below), then DT7–DT10.
   - Live check prep: a dry run on Jason's Windower (read-only) shows `Someonesmall_RDM.lua` wins today, so the
     installer will not create an entry until Jason moves that file aside himself (and back afterwards). That file
