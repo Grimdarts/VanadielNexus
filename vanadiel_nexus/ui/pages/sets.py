@@ -1078,7 +1078,7 @@ class SetsPage(Page):
         self._generation += 1
         self._latest = self._generation
         args = {'windower_dir': self._windower(), 'character': character, 'job': job, 'sub_job': sub,
-                'force': force}
+                'force': force, 'install_dir': getattr(self.ctx, 'data_dir', None)}
         same = self.read is not None and key == self._read_key
         found = gearswap_files.find_job_file(self._windower(), character, job).path
         reading = f'Reading {os.path.basename(found or "")}…'

@@ -85,12 +85,12 @@ def to_job_read(response: dict, character: str, job: str, sub_job: str, profile_
     for name in hashes or {}:
         path = os.path.normpath(os.path.join(profile_dir, *name.split('/')))
         try:
-            files[path] = os.path.getmtime(path)
+            files[path] = os.stat(path).st_mtime_ns
         except OSError:
             files[path] = None
     if entry_path:
         try:
-            files.setdefault(os.path.normpath(entry_path), os.path.getmtime(entry_path))
+            files.setdefault(os.path.normpath(entry_path), os.stat(entry_path).st_mtime_ns)
         except OSError:
             pass
     by_path = dict((p, d) for d, p in paths.items())

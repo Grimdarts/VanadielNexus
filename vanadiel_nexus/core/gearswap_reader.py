@@ -4,6 +4,7 @@ read_job finds the file GearSwap would load, runs it in a sandboxed child proces
 and turns the result into SetReads: canonical paths, aliases, and where each piece came from. Results are
 cached until any file the read touched changes. See docs/SET-MANAGER-ENG-REVIEW.md sections 4.1-4.4.
 """
+import hashlib
 import multiprocessing
 import os
 import re
@@ -347,10 +348,58 @@ def clear_cache(windower_dir: str = None) -> None:
         _CACHE.pop(key, None)
 
 
+def framework_entry(windower_dir: str, install_dir: str, path: str, character: str, job: str):
+    """B3: the install record when `path` is a job entry Nexus created for this character and job and its bytes are
+    still exactly what Nexus wrote (contract §5 provenance); else None (the file reads through the sandbox)."""
+    if not install_dir or not path:
+        return None
+    from . import framework_install
+    record, entry = framework_install.find_record(install_dir, windower_dir, path)
+    if record is None or entry.get('kind') != 'entry' or job not in (record.get('jobs') or []):
+        return None
+    if str(record.get('character', '')).casefold() != (character or '').casefold():
+        return None
+    try:
+        with open(path, 'rb') as handle:
+            data = handle.read(64 * 1024 + 1)
+    except OSError:
+        return None
+    if hashlib.sha256(data).hexdigest() != entry.get('sha256'):
+        return None
+    return record
+
+
+def _read_framework(record: dict, search, character, job, sub_job) -> JobRead:
+    """A recorded entry's profile through the trusted reader (never the sandbox: the entry's own code is not run)."""
+    from . import framework_adapter, framework_read
+    profile_dir = os.path.join(record['data_root'], 'PlayerProfiles', record['profile_id'])
+    expected = {'profile_id': record['profile_id'], 'character': record['character'], 'server': record['server'],
+                'job': job}
+    result = framework_read.read(profile_dir, expected)
+    try:
+        read = framework_adapter.to_job_read(result.get('response') or {}, character, job, sub_job, profile_dir,
+                                             search.path, result.get('files'))
+    except framework_adapter.AdapterError as error:
+        files = {os.path.normpath(search.path): _mtime(search.path)}
+        for name in result.get('files') or {}:
+            path = os.path.normpath(os.path.join(profile_dir, *name.split('/')))
+            files[path] = _mtime(path)
+        return JobRead(character, job, sub_job, search.path, False, files,
+                       error=f"couldn't read the Nexus profile {record['profile_id']}: {error}",
+                       error_details='The framework reader checked this profile and refused it. Nothing in it can '
+                                     'be edited until it reads cleanly. Copy and paste still works.',
+                       read_at=time.time())
+    read.read_at = time.time()
+    return read
+
+
 def read_job(windower_dir: str, character: str, job: str, sub_job: str = '', force: bool = False,
-             timeout: float = TIMEOUT, appdata: str = None, _test: dict = None) -> JobRead:
+             timeout: float = TIMEOUT, appdata: str = None, install_dir: str = None, _test: dict = None) -> JobRead:
     """Every set in the file GearSwap would load for this character's job. Never raises for Lua problems:
-    they come back in JobRead.error. force=True (⟳ Reload files) skips the cache and re-reads res."""
+    they come back in JobRead.error. force=True (⟳ Reload files) skips the cache and re-reads res.
+
+    `install_dir` is the app data folder with the framework install record: a recorded Nexus entry (matching bytes)
+    reads through the trusted framework reader (B3); everything else reads through the sandbox as before."""
     job = (job or '').upper()
     sub_job = (sub_job or '').upper()
     search = gearswap_files.find_job_file(windower_dir, character, job, appdata)
@@ -361,7 +410,18 @@ def read_job(windower_dir: str, character: str, job: str, sub_job: str = '', for
         _CACHE.pop(key, None)
         item_res.clear(windower_dir)
     elif key in _CACHE and _valid(_CACHE[key], windower_dir, search):
-        return _CACHE[key][0]
+        cached = _CACHE[key][0]
+        # The entry's bytes or its record may have changed without an mtime change: re-check the routing.
+        if (cached.framework is not None) == (framework_entry(windower_dir, install_dir, search.path, character, job)
+                                              is not None):
+            return cached
+
+    record = framework_entry(windower_dir, install_dir, search.path, character, job)
+    if record is not None:
+        read = _read_framework(record, search, character, job, sub_job)
+        if not read.error:
+            _CACHE[key] = (read, _res_mtimes(windower_dir))
+        return read
 
     res = _res_mtimes(windower_dir)
     args = {'windower_dir': windower_dir, 'character': character, 'job': job,
