@@ -133,12 +133,12 @@ def _value_text(new_row: dict, owned: list, game, catalog: dict):
                         tuple(item.get('augments') or []))
         return Refusal(f'GearSwap could equip another owned copy of {name}, even through the {record_id} record.')
     if augments and not rare:
-        return Refusal(f'{name} has augments and no record in Equipment.lua names them. Adding a record is not '
-                       'supported yet; copy and paste instead.')
+        return Refusal(f'{name} has augments and no record in Equipment.lua names them. Add a record with its '
+                       "augments to the profile's Equipment.lua first; then Apply can use it.")
     if len(_copy_matches(dict(new_row, augments=''), owned, game)) == 1:
         return _lua_string(name), False, ()
     return Refusal(f'You own more than one copy of {name} that GearSwap could equip, and a plain name can\'t say '
-                   'which. Add a record for it in Equipment.lua (with its bag) first, or copy and paste.')
+                   'which. Add a record for it in Equipment.lua (with its bag) first; then Apply can use it.')
 
 
 def _insertion(raw: bytes, target: dict, key: str, value: str):
@@ -217,7 +217,7 @@ def _profile_copy(profile_dir: str, files: dict, file: str, candidate: bytes) ->
 
 def plan_slot_edit(job_read, set_path: str, slot: str, new_row: dict, *, target: str = 'override', owned,
                    game, install_dir: str, windower_dir: str, server, reader=None):
-    """EditPlan, or Refusal with the player-facing reason (then copy and paste is the way)."""
+    """EditPlan, or Refusal with the player-facing reason (the player then edits the profile by hand)."""
     info = getattr(job_read, 'framework', None)
     if info is None:
         return Refusal('This set is in your own Lua, so the app won\'t change it.')
@@ -313,7 +313,7 @@ def plan_slot_edit(job_read, set_path: str, slot: str, new_row: dict, *, target:
     allowed = {(job, d, slot) for d in _descendants(definitions, def_id)}
     if not changed or any(k not in allowed for k in changed):
         return Refusal('The edit would change more than this slot and the sets that inherit it, so the app won\'t '
-                       'apply it. Copy and paste instead.')
+                       'apply it.')
     landed = new.get((job, def_id, slot))
     if landed is None or landed[0] != 'set_here' or landed[1] != identity(new_row.get('name')):
         return Refusal('The edited file did not resolve to the new piece.')

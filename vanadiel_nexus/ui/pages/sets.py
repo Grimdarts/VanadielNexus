@@ -27,7 +27,7 @@ from ...core import framework_edit, framework_writer, gearswap_files, gearswap_r
 from ...core.equipment_analysis import Selection, declared_selection, observations
 from ...core.swap_session import CopyRef, SwapRefused, SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
-from .. import theme, widgets
+from .. import framework_recovery, theme, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
 from ..item_links import add_open_actions
 from ..equipment_analyzer import EquipmentAnalyzer
@@ -816,33 +816,11 @@ class SetsPage(Page):
 
     # --- Apply (B8): one slot of a Nexus framework profile -----------------
     def _journal_dir(self) -> str:
-        return os.path.join(self.ctx.data_dir, 'framework-journal')
+        return framework_recovery.journal_dir(self.ctx.data_dir)
 
     def _settle_journal(self) -> bool:
-        """Settle edits a crash left half done (contract §5). False while the player still has to choose."""
-        try:
-            choices = framework_writer.recover_pending(self._journal_dir())
-        except Exception as error:  # noqa: BLE001 - recovery must never take the page down
-            self.info('Edit recovery', f'An unfinished edit could not be checked: {error}')
-            return False
-        for choice in choices:
-            name = choice.destination.name if choice.destination else 'a file'
-            box = QMessageBox(self)
-            box.setWindowTitle('Unfinished edit')
-            box.setText(choice.problem or f'Nexus was writing {name} when it stopped. The file now holds neither the '
-                                          'old nor the new version.')
-            box.setInformativeText(f'Backup: {choice.backup}' if choice.backup else '')
-            buttons = {box.addButton(option, QMessageBox.AcceptRole): option for option in choice.options}
-            box.exec()
-            option = buttons.get(box.clickedButton())
-            if option is None:
-                return False
-            try:
-                framework_writer.resolve_recovery(choice, option)
-            except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
-                self.info('Unfinished edit', str(error))
-                return False
-        return True
+        """Settle edits a crash left half done (also done at app start). False while the player has to choose."""
+        return framework_recovery.settle(self, self.ctx.data_dir)
 
     def _apply_change(self, target) -> None:
         row = getattr(self, '_review_rows', {}).get(target.slot)
@@ -859,7 +837,7 @@ class SetsPage(Page):
             self.read, self.current_path, target.slot, new_row, target=choice, owned=raw if server is not None else None,
             game=game, install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
         if isinstance(plan, framework_edit.Refusal):
-            self.info("Can't apply this change", f'{plan.reason}\n\n"Copy" still works.')
+            self.info("Can't apply this change", plan.reason)
             return
         label = SLOT_LABELS.get(plan.slot, plan.slot)
         lines = [f'{short_path(plan.target_path)} · {label}: {plan.old_text or "not set"} → {plan.new_text}', '',

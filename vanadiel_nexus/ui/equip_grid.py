@@ -258,14 +258,16 @@ class Cell(QWidget):
             painter.setPen(QColor(theme.FAINT if self.dimmed else theme.ACCENT))
             painter.drawText(QRectF(content.left(), y, word_w, small_metrics.height()),
                              Qt.AlignLeft | Qt.AlignVCenter, word)
-            struck = QFont(small)
-            struck.setStrikeOut(True)
-            painter.setFont(struck)
-            painter.setPen(QColor(theme.FAINT if self.dimmed else theme.MUTED))
-            painter.drawText(QRectF(content.left() + word_w, y, content.width() - word_w, small_metrics.height()),
-                             Qt.AlignLeft | Qt.AlignVCenter,
-                             small_metrics.elidedText(data.baseline_name or 'Nothing', Qt.ElideRight,
-                                                      int(width - word_w)))
+            # An empty slot has nothing to strike through: "Staged" alone (the origin line already says Not set).
+            if data.baseline_name and data.baseline_name != 'Not specified':
+                struck = QFont(small)
+                struck.setStrikeOut(True)
+                painter.setFont(struck)
+                painter.setPen(QColor(theme.FAINT if self.dimmed else theme.MUTED))
+                painter.drawText(QRectF(content.left() + word_w, y, content.width() - word_w,
+                                        small_metrics.height()),
+                                 Qt.AlignLeft | Qt.AlignVCenter,
+                                 small_metrics.elidedText(data.baseline_name, Qt.ElideRight, int(width - word_w)))
 
         # Bottom two lines: the caption (bag or problem) above the origin line (D13).
         bottom = content.bottom()

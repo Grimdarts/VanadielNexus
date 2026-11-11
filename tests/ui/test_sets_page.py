@@ -1353,6 +1353,9 @@ def test_framework_review_applies_one_change_after_the_preview(qtbot, setup, mon
     review, _statuses = open_review(page, monkeypatch)
     [(target, button)] = review.apply_buttons
     assert target.slot == 'head'
+    assert [copy for _t, _title, copy in review.rows] == [None]          # copy text doesn't fit a Nexus profile
+    assert not review.changes_btn.isVisibleTo(review) and not review.full_btn.isVisibleTo(review)
+    assert review.guide.text().startswith('Apply writes one change at a time')
     button.click()
     assert infos[-1][0] == "Can't apply this change" and 'Not eligible.' in infos[-1][1]
     assert committed == [] and page.staged_in(IDLE) == 1

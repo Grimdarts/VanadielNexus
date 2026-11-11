@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..core import paths, setup_check, updater, windower
-from . import theme, widgets
+from . import framework_recovery, theme, widgets
 from .pages.addons import AddonsPage
 from .pages.gear import GearPage
 from .pages.hotkeys import HotkeysPage
@@ -154,6 +154,8 @@ class MainWindow(QMainWindow):
         self.show_page(ctx.settings.get("last_page") or "gear")
         self.refresh_setup_pill()
         QTimer.singleShot(300, ctx.bridge.request_scan)
+        # A Nexus profile edit a crash left half done is settled now, not only at the next Apply (contract §5)
+        QTimer.singleShot(500, lambda: framework_recovery.settle(self, ctx.data_dir))
         if paths.IS_FROZEN:
             QTimer.singleShot(3000, self.check_for_updates)
         done, total = self.setup_summary()

@@ -14,7 +14,8 @@ apply, `rebase()` makes the applied swap the baseline, keeps the others staged a
 from dataclasses import dataclass, replace
 
 from .equipment_analysis import Selection
-from .equipment_matching import SLOTS, canonical_slot, identity, requirements_match, split_augments
+from .equipment_matching import (SLOTS, canonical_slot, identity, observed_rank_path, requirements_match,
+                                 split_augments)
 
 LOST = 'Copy no longer found'
 
@@ -38,9 +39,10 @@ class CopyRef:
 
     @classmethod
     def from_row(cls, row, character, server, snapshot_time):
+        rank, path = observed_rank_path(row)   # the same reading requirements_match uses
         return cls(character, server, snapshot_time, row.get('item_id'), row.get('bag_id'),
                    str(row.get('bag') or ''), tuple(split_augments(row.get('augments') or ())),
-                   row.get('rank'), str(row.get('path') or ''))
+                   rank, str(path or ''))
 
     def requirements(self) -> dict:
         req = {'augments': list(self.augments), 'exact': True, 'rank': self.rank, 'path': self.path}

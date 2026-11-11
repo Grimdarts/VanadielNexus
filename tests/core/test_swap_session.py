@@ -278,3 +278,18 @@ def test_rebaseline_without_swaps_or_with_an_unrelated_slot_does_not_raise():
     s.stage('ring2', 600, 'Ring', pin(INV[5], T0 + 5))
     s.rebaseline(reread_with({'slot': 'ring2', 'state': 'empty'}), T0 + 6, INV)
     assert 'ring2' in s.swaps and s.can_undo()
+
+
+def test_rank_and_path_written_only_in_the_augment_text_still_pin_and_stage():
+    """Real snapshots carry 'Rank 15' inside the augment text, with no rank field (rehearsal, 2026-11-11)."""
+    ranked = row(25689, ['Rank 15', 'MP+80', 'Mag. Acc.+20'])
+    pathed = row(25690, ['Path: A', 'DEX+10'])
+    other_rank = row(25689, ['Rank 14', 'MP+80', 'Mag. Acc.+20'])
+    inv = INV + [ranked, pathed, other_rank]
+    copy = pin(ranked)
+    assert copy.rank == 15 and copy.augments == ('MP+80', 'Mag. Acc.+20')
+    assert pin(pathed).path == 'A'
+    assert copy.matches(ranked) and not copy.matches(other_rank)
+    s = session(inv)
+    assert s.stage('body', 25689, 'Amalric Doublet +1', copy).pin == copy
+    assert s.stage('legs', 25690, 'Pathed Legs', pin(pathed)).pin is not None

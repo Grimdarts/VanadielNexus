@@ -84,18 +84,20 @@ class SwapReview(QDialog):
                 apply.setToolTip('Preview this one change, then write it to your Nexus profile (a backup is kept)')
                 top.addWidget(apply, 0, Qt.AlignTop)
                 self.apply_buttons.append((target, apply))
-            if target.snippet and not target.blocked_reason:
+            if target.snippet and not target.blocked_reason and apply_change is None:
                 copy = widgets.button('Copy', 'ghost', lambda _=False, t=target: self._copy_one(t))
                 copy.setAccessibleName(f'Copy {change_title(target)}')
                 top.addWidget(copy, 0, Qt.AlignTop)
             rl.addLayout(top)
-            lines = [where(target)]
+            lines = [where(target) if apply_change is None else
+                     ('Apply replaces this slot in your Nexus profile' if target.mode == 'replace' else
+                      'Apply adds this slot to the set in your Nexus profile')]
             heirs = [_short(p) for p in target.affected_sets if p != target.path]
             if target.path != plan.set_path:
                 lines.append(f'Changes the base set {_short(target.path)}, not only this one')
             if heirs:
                 lines.append('Also changes: ' + ', '.join(heirs))
-            if id(target) in separate:
+            if id(target) in separate and apply_change is None:
                 lines.append('Not in "Copy full set": copy this change on its own')
             note = widgets.label('\n'.join(lines), 'Caption', wrap=True)
             note.setTextFormat(Qt.PlainText)
@@ -150,6 +152,10 @@ class SwapReview(QDialog):
         self.full_reason = widgets.label('' if full.available else f'Copy full set is off: {full.reason}',
                                          'Caption', wrap=True)
         self.full_reason.setVisible(bool(full.reason) and not full.available)
+        if apply_change is not None:   # copy text is written for your own Lua files, not a Nexus profile
+            self.changes_btn.setVisible(False)
+            self.full_btn.setVisible(False)
+            self.full_reason.setVisible(False)
         outer.addWidget(self.full_reason)
         close = widgets.button('Close', 'ghost', self.reject)
         for button in (self.changes_btn, self.full_btn, self.apply_btn, close):
@@ -158,6 +164,9 @@ class SwapReview(QDialog):
         outer.addLayout(buttons)
 
     def _guide(self) -> str:
+        if self.apply_change is not None:
+            return ('Apply writes one change at a time to your Nexus profile, after a preview, and keeps a backup. '
+                    'Then //gs reload in game. Applied swaps clear once the app reads them back.')
         full = self.plan.full_set
         if full.available:
             return (f'How to paste: "Copy full set" copies the whole set with your changes. Open '

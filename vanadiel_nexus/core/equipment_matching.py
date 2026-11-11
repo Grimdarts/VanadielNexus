@@ -54,6 +54,17 @@ def equip_match(goal, copy_augments, rare=False):
     return not (Counter(_aug_strip(part) for part in goal) - current)
 
 
+def observed_rank_path(row):
+    """(rank, path) of one observed copy: its own fields when present, else read from the augment text
+    ("Rank 15", "Path: A"), which is where the inventory snapshot keeps them."""
+    raw = row.get('augments', '')
+    observed = '\n'.join(raw) if isinstance(raw, (list, tuple)) else str(raw)
+    rank_match, path_match = RANK_RE.search(observed), PATH_RE.search(observed)
+    rank = row.get('rank', int(rank_match[1]) if rank_match else None)
+    path = row.get('path', path_match[1] if path_match else '')
+    return rank, path
+
+
 def requirements_match(requirements, row, *, legacy_substrings=False):
     """All strict requirements must be observed on this one copy. No Rare shortcut.
 
@@ -62,9 +73,7 @@ def requirements_match(requirements, row, *, legacy_substrings=False):
     """
     raw = row.get('augments', '')
     observed = '\n'.join(raw) if isinstance(raw, list) else str(raw)
-    rank_match, path_match = RANK_RE.search(observed), PATH_RE.search(observed)
-    rank = row.get('rank', int(rank_match[1]) if rank_match else None)
-    path = row.get('path', path_match[1] if path_match else '')
+    rank, path = observed_rank_path(row)   # CopyRef.from_row reads them the same way
     if requirements.get('exact'):
         # A pinned physical copy (swap_session): identical augments, rank, path and bag, nothing more.
         if 'bag_id' in requirements and row.get('bag_id') != requirements['bag_id']:
