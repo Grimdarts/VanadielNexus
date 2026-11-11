@@ -124,11 +124,15 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## GearSwap lane (Nova)
 
-- Contract reviewed. Next: `/spec` with Jason (how the Lua files run and are built: G13/controls, automation,
-  commands) → `/plan-eng-review` → `docs/GEARSWAP-FRAMEWORK-PLAN.md`, then the RDM slice.
+- Planning docs committed on `next/gearswap` at `e2125c6`. Jason approved the [spec](GEARSWAP-FRAMEWORK-SPEC.md) on 2026-11-08. The [engineering plan](GEARSWAP-FRAMEWORK-PLAN.md) records the separate bootstrap and lifecycle decision. The contract baseline is `next/app` `b03f845`.
+- The public RDM Slice 1 runtime is in `gearswap/`. It applies `precast.FC`, `midcast.Cure`, and the sparse `midcast.Cure.LightDayWeather` overlay, then restores the current idle or engaged set after completion or interruption. `gs c ps status` shows the last selected paths. `gs c ps help` lists the commands available in Slice 1.
+- §7 public additions in `managed_data.lua` are `read_profile` (response v1), `profile` and `manifest` (strict validators), and `path_index` (typed paths and aliases to definition IDs). Response v1 exports `jobs.<JOB>.layers[]` with ordered definition IDs for each declared layered action. The [interface note for Claude](GEARSWAP-SLICE1-INTERFACE.md) records the shape, merge rules, `bootstrap.install`, §5 AST targets, and the fictional `rdm_slice1` layout.
+- Isolated Windows LuaJIT verification passed 46 Slice 1 tests and 169 staged GearSwap regressions with 0 failures and 0 skips. The runtime harness exercised a generated entry and the native Windows file reader against a temporary profile. The reader tests verify the layered Cure loadout, alias and missing-path resolution, and canonical Ring 1 replacement.
+- Claude accepted §§2, 5 and 7 subject to the layered action export for Apply, now implemented. Jason's disposable-profile Windower check and the two staged app swaps plus one verified edit are the joint acceptance gate before Phase 2. G13 remains a Phase 2 Should. Private automation and optional RUN rune renewal remain deferred.
+
+- 2026-11-11: B0 done. Jason approved merging `next/gearswap` `1581eae` into `next/app`.
 
 ## Waiting on Jason
 
 - Test build checklist (`docs/NEXT-CYCLE-TEST-CHECKLIST.md`): server tag in game, the 2.2.0 small fixes, swap and compare.
-- Yes or no on merging `next/gearswap` (`1581eae`) into `next/app`.
-- `/spec` session with Nova on how the framework Lua files run and are built.
+- Joint Slice 1 live check (disposable profile, one step at a time) once the Apply path is wired.
