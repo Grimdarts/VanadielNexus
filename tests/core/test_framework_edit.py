@@ -68,7 +68,7 @@ def test_replace_local_ring_keeps_its_spelling_and_commits(setup, game, tmp_path
     assert b"left_ring = 'Quietglass Ring'," in result.candidate
     assert result.candidate.replace(b'Quietglass', b'Menderglass') == result.preimage   # nothing else moved
     assert [(c.path, c.slot, c.before, c.after) for c in result.changes] == [
-        ('sets.midcast.Cure', 'ring1', 'menderglass ring', 'quietglass ring')]
+        ('sets.midcast.Cure', 'ring1', 'Menderglass Ring', 'Quietglass Ring')]
     assert result.changes[0].aliases == ['sets.midcast.CureByTier[1]']
     commit = fe.commit(result, str(tmp_path / 'journal'), reader=reader)
     sets = profile / 'Sets' / 'RDM.lua'
@@ -104,7 +104,7 @@ def test_augmented_copy_uses_its_record_and_inserts_into_a_one_line_table(setup,
     result = plan(setup, game, 'sets.engaged', 'body', coat, [coat])
     assert isinstance(result, fe.EditPlan), result
     assert b"slots = {main = 'Fableblade', body = {ref = 'cureCoat'}} }" in result.candidate
-    assert result.written_bag_id is None
+    assert not result.names_bag
 
 
 def test_record_gets_a_per_use_bag_only_when_that_singles_out_the_copy(setup, game):
@@ -112,7 +112,7 @@ def test_record_gets_a_per_use_bag_only_when_that_singles_out_the_copy(setup, ga
     other = row(1, bag='Wardrobe', augments=COAT_AUGS)
     result = plan(setup, game, 'sets.engaged', 'body', coat, [coat, other])
     assert isinstance(result, fe.EditPlan), result
-    assert b"body = {ref = 'cureCoat', bag = 'Wardrobe 2'}" in result.candidate and result.written_bag_id == 10
+    assert b"body = {ref = 'cureCoat', bag = 'Wardrobe 2'}" in result.candidate and result.names_bag
 
 
 REASONS = {'augments_without_record': 'no record in Equipment.lua', 'two_plain_copies': 'more than one copy',

@@ -1323,3 +1323,53 @@ def test_an_inherited_slot_can_send_its_change_to_the_base_set(qtbot, setup, mon
     assert review.rows[0][0].affected_sets == [IDLE, 'sets.Idle.Town']
     page._cell_clicked('head')                                        # the choice stays with the slot
     assert page.base_target.isChecked()
+
+
+def test_sandbox_review_has_no_apply_buttons(qtbot, setup, monkeypatch):
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    review, _statuses = open_review(page, monkeypatch)
+    assert review.apply_buttons == []
+
+
+def test_framework_review_applies_one_change_after_the_preview(qtbot, setup, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    from vanadiel_nexus.core import framework_edit
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    monkeypatch.setattr(page.read, 'framework', object())          # as if B3 routed a Nexus entry
+    monkeypatch.setattr(page, '_settle_journal', lambda: True)
+    infos, requests, committed = [], [], []
+    monkeypatch.setattr(page, 'info', lambda title, text: infos.append((title, text)))
+    monkeypatch.setattr(page, 'request', lambda force=False: requests.append(force))
+
+    monkeypatch.setattr(framework_edit, 'plan_slot_edit', lambda *a, **k: framework_edit.Refusal('Not eligible.'))
+    review, _statuses = open_review(page, monkeypatch)
+    [(target, button)] = review.apply_buttons
+    assert target.slot == 'head'
+    button.click()
+    assert infos[-1][0] == "Can't apply this change" and 'Not eligible.' in infos[-1][1]
+    assert committed == [] and page.staged_in(IDLE) == 1
+
+    plan = framework_edit.EditPlan('p', 'r', 'Sets/BLU.lua', 'd', b'', b'', "'Hashishin Kavuk +2'",
+                                   "'Hashishin Kavuk +3'", 'replace', IDLE, 'head',
+                                   [framework_edit.Change(IDLE, 'head', 'Hashishin Kavuk +2', 'Hashishin Kavuk +3')],
+                                   [], {}, {})
+    monkeypatch.setattr(framework_edit, 'plan_slot_edit', lambda *a, **k: plan)
+    monkeypatch.setattr(framework_edit, 'commit', lambda p, journal, recheck=None: committed.append((p, journal)))
+    questions = []
+    monkeypatch.setattr(QMessageBox, 'question', lambda parent, title, text: questions.append((title, text))
+                        or QMessageBox.Yes)
+    review, statuses = open_review(page, monkeypatch)
+    review.apply_buttons[0][1].click()
+    assert questions[-1][0] == 'Apply to Sets/BLU.lua?' and 'Head: Hashishin Kavuk +2 → Hashishin Kavuk +3' in \
+        questions[-1][1]
+    assert committed and committed[0][1].endswith('framework-journal')
+    assert statuses[-1] == 'Applied Head to Sets/BLU.lua. //gs reload in game to use it.' and requests == [True]
+    assert page.sessions[page._session_key(IDLE)].swaps['head'].written is not None   # re-read clears it (D38)

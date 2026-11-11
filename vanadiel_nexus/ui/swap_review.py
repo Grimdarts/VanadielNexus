@@ -11,7 +11,8 @@
     └────────────────────────────────────────────────────────────────┘
     How to paste: …                     [Copy changes] [Copy full set]  [Close]
 
-"Apply to <file>" appears only for an eligible Nexus framework file (D3); sandbox reads always copy. Copying never
+"Apply…" on each change appears only for a Nexus framework profile (D3, B8: one slot per apply, with a preview);
+sandbox reads always copy. Copying never
 marks a swap applied: the swaps clear by themselves when a re-read finds them in the Lua (D23, DT6).
 """
 import os
@@ -44,14 +45,16 @@ class SwapReview(QDialog):
     """The review for one set's staged swaps. `copied(text)` reports the finish line for the page's status bar."""
     copied = Signal(str)
 
-    def __init__(self, plan, excluded=(), parent=None, apply_file: str = ''):
+    def __init__(self, plan, excluded=(), parent=None, apply_file: str = '', apply_change=None):
         super().__init__(parent)
         self.plan = plan
+        self.apply_change = apply_change   # Nexus framework profile (B8): callable(target) writes one change
         self.setWindowTitle(f'Review changes · {_short(plan.set_path)}')
         self.setMinimumWidth(560)
         clashing = plan.conflicts
         self.rows = []          # (target, title label, Copy button or None)
         self.excluded_rows = [] # label text per change not included
+        self.apply_buttons = [] # (target, "Apply…" button), framework profiles only
 
         outer = QVBoxLayout(self)
         outer.setContentsMargins(16, 16, 16, 12)
@@ -75,6 +78,12 @@ class SwapReview(QDialog):
             title.setWordWrap(True)
             top.addWidget(title, 1)
             copy = None
+            if apply_change is not None and not target.blocked_reason:
+                apply = widgets.button('Apply…', '', lambda _=False, t=target: self.apply_change(t))
+                apply.setAccessibleName(f'Apply {change_title(target)} to the file')
+                apply.setToolTip('Preview this one change, then write it to your Nexus profile (a backup is kept)')
+                top.addWidget(apply, 0, Qt.AlignTop)
+                self.apply_buttons.append((target, apply))
             if target.snippet and not target.blocked_reason:
                 copy = widgets.button('Copy', 'ghost', lambda _=False, t=target: self._copy_one(t))
                 copy.setAccessibleName(f'Copy {change_title(target)}')

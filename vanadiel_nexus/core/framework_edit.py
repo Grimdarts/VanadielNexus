@@ -63,7 +63,7 @@ class EditPlan:
     dependencies: list        # framework_writer.Dependency for every other profile file the preview used
     expected: dict            # identity passed to the reader
     resolved_after: dict      # (job, definition, slot) -> resolved tuple, for readback
-    written_bag_id: object = None   # bag the text names (for SwapSession.record_copy), None when none
+    names_bag: bool = False         # the text adds a per-use bag (SwapSession.record_copy gets the pin's bag ID)
     written_augments: tuple = ()
 
     @property
@@ -95,15 +95,19 @@ def _resolved(response: dict) -> dict:
     return out
 
 
-def _display(entry) -> str:
-    if entry is None:
+def _display(response: dict, key) -> str:
+    """The slot as the player reads it: the item's own spelling, "Unequip", "Left empty" or "Not set"."""
+    job, def_id, slot = key
+    record = ((((response.get('jobs') or {}).get(job) or {}).get('definitions') or {}).get(def_id) or {}).get(
+        'slots', {}).get(slot) or {}
+    state = record.get('state')
+    if state in (None, 'not_specified'):
         return 'Not set'
-    state, name = entry[0], entry[1]
-    return {'unequip': 'Unequip', 'omitted': 'Left empty'}.get(state, name)
+    return {'unequip': 'Unequip', 'omitted': 'Left empty'}.get(state, (record.get('item') or {}).get('name', ''))
 
 
 def _value_text(new_row: dict, owned: list, game, catalog: dict):
-    """(Lua value text, bag_id written or None, augments written) or Refusal for the pinned copy `new_row`."""
+    """(Lua value text, names a per-use bag, augments written) or Refusal for the pinned copy `new_row`."""
     name = str(new_row.get('name') or '')
     augments = split_augments(new_row.get('augments', ''))
     rare = bool(getattr(game.items.get(new_row.get('item_id')), 'rare', False))
@@ -121,18 +125,18 @@ def _value_text(new_row: dict, owned: list, game, catalog: dict):
             continue   # the record pins another bag than the staged copy's
         goal = dict(new_row, augments=item.get('augments') or [])
         if len(_copy_matches(goal, owned, game, record_bag)) == 1:
-            return f'{{ref = {_lua_string(record_id)}}}', None, tuple(item.get('augments') or [])
+            return f'{{ref = {_lua_string(record_id)}}}', False, tuple(item.get('augments') or [])
         if not record_bag and len(_copy_matches(goal, owned, game, new_row.get('bag', ''))) == 1:
             bag_name = game.bag_names.get(bag_key(new_row.get('bag', '')), '')
             if bag_name:
-                return (f'{{ref = {_lua_string(record_id)}, bag = {_lua_string(bag_name)}}}', new_row.get('bag_id'),
+                return (f'{{ref = {_lua_string(record_id)}, bag = {_lua_string(bag_name)}}}', True,
                         tuple(item.get('augments') or []))
         return Refusal(f'GearSwap could equip another owned copy of {name}, even through the {record_id} record.')
     if augments and not rare:
         return Refusal(f'{name} has augments and no record in Equipment.lua names them. Adding a record is not '
                        'supported yet; copy and paste instead.')
     if len(_copy_matches(dict(new_row, augments=''), owned, game)) == 1:
-        return _lua_string(name), None, ()
+        return _lua_string(name), False, ()
     return Refusal(f'You own more than one copy of {name} that GearSwap could equip, and a plain name can\'t say '
                    'which. Add a record for it in Equipment.lua (with its bag) first, or copy and paste.')
 
@@ -254,7 +258,7 @@ def plan_slot_edit(job_read, set_path: str, slot: str, new_row: dict, *, target:
     value = _value_text(new_row, owned, game, info.catalog)
     if isinstance(value, Refusal):
         return value
-    value_text, bag_id, augments_written = value
+    value_text, names_bag, augments_written = value
 
     reader = reader or _default_reader
     expected = {'profile_id': profile.get('profile_id'), 'character': profile.get('character'), 'server': server,
@@ -317,13 +321,13 @@ def plan_slot_edit(job_read, set_path: str, slot: str, new_row: dict, *, target:
     aliases = {}
     for alias in fresh.get('aliases') or []:
         aliases.setdefault(alias.get('definition_id'), []).append(render_path(alias.get('path') or []))
-    changes = [Change(paths.get(d, d), s, _display(old.get((j, d, s))), _display(new.get((j, d, s))),
+    changes = [Change(paths.get(d, d), s, _display(response, (j, d, s)), _display(after_response, (j, d, s)),
                       aliases.get(d, [])) for j, d, s in changed]
     dependencies = [framework_writer.Dependency(os.path.join(info.profile_dir, *name.split('/')), digest)
                     for name, digest in sorted(files.items()) if name != file]
     return EditPlan(info.profile_dir, record['data_root'], file, destination, preimage, candidate, old_text,
                     value_text, mode, paths.get(def_id, def_id), slot, changes, dependencies, expected, new,
-                    bag_id, tuple(augments_written))
+                    names_bag, tuple(augments_written))
 
 
 def _default_reader(profile_dir, expected):

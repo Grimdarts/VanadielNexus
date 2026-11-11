@@ -23,7 +23,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QScrollArea, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from ...core import gearswap_files, gearswap_reader, item_res, set_manager
+from ...core import framework_edit, framework_writer, gearswap_files, gearswap_reader, item_res, set_manager
 from ...core.equipment_analysis import Selection, declared_selection, observations
 from ...core.swap_session import CopyRef, SwapRefused, SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
@@ -784,6 +784,7 @@ class SetsPage(Page):
         server, _updated, _rows = self._inventory_now()
         raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
         changes, excluded = [], []
+        self._review_rows = {}   # canonical slot -> (swap, inventory row, target), for Apply (B8)
         for swap in session.swaps.values():
             if swap.lost:
                 excluded.append((swap, 'Copy no longer found. Choose another copy or remove the swap.'))
@@ -797,6 +798,7 @@ class SetsPage(Page):
                     continue
             target = self.swap_targets.get((self._session_key(self.current_path), swap.slot), 'override')
             changes.append(set_manager.SwapChange(swap.slot, new_row, target))
+            self._review_rows[swap.slot] = (swap, new_row, target)
         plan = set_manager.swap_copy_plan(self.read, view.set_read, changes, game, raw if server is not None else None)
         return plan, excluded
 
@@ -807,9 +809,83 @@ class SetsPage(Page):
         plan, excluded = self.swap_plan()
         if plan is None:
             return
-        self.review = SwapReview(plan, excluded, self)
+        framework = self.read.framework is not None
+        self.review = SwapReview(plan, excluded, self, apply_change=self._apply_change if framework else None)
         self.review.copied.connect(self.status)
         self.review.open()
+
+    # --- Apply (B8): one slot of a Nexus framework profile -----------------
+    def _journal_dir(self) -> str:
+        return os.path.join(self.ctx.data_dir, 'framework-journal')
+
+    def _settle_journal(self) -> bool:
+        """Settle edits a crash left half done (contract §5). False while the player still has to choose."""
+        try:
+            choices = framework_writer.recover_pending(self._journal_dir())
+        except Exception as error:  # noqa: BLE001 - recovery must never take the page down
+            self.info('Edit recovery', f'An unfinished edit could not be checked: {error}')
+            return False
+        for choice in choices:
+            name = choice.destination.name if choice.destination else 'a file'
+            box = QMessageBox(self)
+            box.setWindowTitle('Unfinished edit')
+            box.setText(choice.problem or f'Nexus was writing {name} when it stopped. The file now holds neither the '
+                                          'old nor the new version.')
+            box.setInformativeText(f'Backup: {choice.backup}' if choice.backup else '')
+            buttons = {box.addButton(option, QMessageBox.AcceptRole): option for option in choice.options}
+            box.exec()
+            option = buttons.get(box.clickedButton())
+            if option is None:
+                return False
+            try:
+                framework_writer.resolve_recovery(choice, option)
+            except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+                self.info('Unfinished edit', str(error))
+                return False
+        return True
+
+    def _apply_change(self, target) -> None:
+        row = getattr(self, '_review_rows', {}).get(target.slot)
+        session = self._current_session()
+        if row is None or session is None or self.read is None or self.read.framework is None or self._busy:
+            return
+        swap, new_row, choice = row
+        if not self._settle_journal():
+            return
+        server, _updated, _rows = self._inventory_now()
+        raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+        game = set_manager.GameData.load(self._windower())
+        plan = framework_edit.plan_slot_edit(
+            self.read, self.current_path, target.slot, new_row, target=choice, owned=raw if server is not None else None,
+            game=game, install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't apply this change", f'{plan.reason}\n\n"Copy" still works.')
+            return
+        label = SLOT_LABELS.get(plan.slot, plan.slot)
+        lines = [f'{short_path(plan.target_path)} · {label}: {plan.old_text or "not set"} → {plan.new_text}', '',
+                 'What changes:']
+        lines += [f'• {short_path(c.path)}{" (also " + ", ".join(short_path(a) for a in c.aliases) + ")" if c.aliases else ""}'
+                  f' · {SLOT_LABELS.get(c.slot, c.slot)}: {c.before} → {c.after}' for c in plan.changes]
+        lines += ['', f'A backup of {plan.file} is kept in the profile\'s .backups folder. Then //gs reload in game.']
+        answer = QMessageBox.question(self, f'Apply to {plan.file}?', '\n'.join(lines))
+        if answer != QMessageBox.Yes:
+            return
+
+        def recheck():
+            current = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+            if self.ctx.snapshot_server(self.read.character) != server or not any(r == new_row for r in current):
+                raise framework_writer.WriterRefused(f'{new_row.get("name")} is no longer in the inventory scan.')
+
+        try:
+            framework_edit.commit(plan, self._journal_dir(), recheck=recheck)
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't apply this change", str(error))
+            return
+        session.record_copy(swap.slot, plan.written_augments, swap.pin.bag_id if plan.names_bag and swap.pin else None)
+        if getattr(self, 'review', None) is not None:
+            self.review.accept()
+        self.status(f'Applied {label} to {plan.file}. //gs reload in game to use it.')
+        self.request(force=True)
 
     def _draw_cells(self) -> None:
         """The current set's slot cards with its staged swaps laid over them (DT4, D13)."""
