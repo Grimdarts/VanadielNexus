@@ -186,3 +186,29 @@ def test_insertion_layouts():
     target = {'table_span': {'start': 5, 'finish': odd.index(b'}', odd.index(b']]') + 2) + 2},
               'after': odd.index(b',') + 2, 'empty': False, 'trailing_separator': True}
     assert isinstance(fe._insertion(odd, target, 'head', "'H'"), fe.Refusal)
+
+
+def test_apply_into_the_starter_profiles_empty_cure_set(tmp_path, game):
+    """The live check's path: starter files (empty sets, a commented example line) + one owned piece added."""
+    windower = tmp_path / 'Windower4'
+    (windower / 'addons' / 'GearSwap' / 'data').mkdir(parents=True)
+    roaming = tmp_path / 'roaming'
+    roaming.mkdir()
+    app = tmp_path / 'app'
+    framework_install.install(str(windower), str(app), profile_id='rdm_live', character='Testchar', server=28,
+                              appdata=str(roaming), read_profile=reader)
+    profile = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerProfiles' / 'rdm_live'
+    hood = row(3)
+    for set_path, expect in (('sets.midcast.Cure', b"slots = {\n                head = 'Swiftspell Hood',\n"
+                                                    b"                -- body = { ref = 'cure_body' },\n"),
+                             ('sets.precast.FC', b"slots = { head = 'Swiftspell Hood' } }")):
+        result = fe.plan_slot_edit(job_read(profile), set_path, 'head', hood, owned=[hood], game=game,
+                                   install_dir=str(app), windower_dir=str(windower), server=28, reader=reader)
+        assert isinstance(result, fe.EditPlan), result
+        assert expect in result.candidate.replace(b'\r\n', b'\n')
+        assert [(c.path, c.before, c.after) for c in result.changes] == [(set_path, 'Not set', 'Swiftspell Hood')]
+        fe.commit(result, str(tmp_path / 'journal'), reader=reader)
+    sets = {s.path: s for s in job_read(profile).sets}
+    assert sets['sets.midcast.Cure'].pieces['head'].name == 'Swiftspell Hood'
+    assert sets['sets.precast.FC'].pieces['head'].name == 'Swiftspell Hood'
+    assert len(list((profile / '.backups').iterdir())) == 2

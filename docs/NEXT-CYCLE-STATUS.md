@@ -148,8 +148,46 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     (aliases attached, `definition_id`), set_here/inherited/unequip → Piece, omitted → `SetRead.omitted`
     (cards say "Left empty"), not_specified absent; provenance and edit targets per (definition, slot), layers,
     catalog, hashes. `AdapterError` for version, failed reads, missing job.
-  - Next: B2 minimal install (disposable profile + entry + install record), B3 entry detection/routing in
-    `read_job`, then B8 Apply through `framework_writer`, then the joint Slice 1 live check. DT7–DT10 after.
+  - Checklist section 4 (`a92f2e1`): slot cards, footer, Review, Planning mode, base-set choice, self-serve.
+  - B2 (`c780c38`): `core/framework_install.py`. Bundled payload checked against `TRUSTED_MANIFESTS` (sha256 of
+    `manifest.lua` per framework version, kept in app code) and every file against the manifest; entry planned with
+    GearSwap's own search: created only when no file wins today for that character and job (anything that wins
+    would shadow it or be replaced by it); `PlayerSystem/` copied (an identical one is kept, a different one
+    refused: update is Phase C); profile files created exclusively from `source_dir` (default `gearswap/examples`)
+    with a Nexus `Profile.lua`; profile read back through the trusted reader with the expected identity; entry
+    created exclusively and checked to win; install record `framework_installs.json` in app data (relative path,
+    sha256, kind entry/profile/payload). A failure removes only the files this run created (bytes unchanged).
+    `tools/framework_install.py` is the dry-run-first way to run it (no Setup UI until Phase C).
+  - B3 (`339e9da`): `read_job(..., install_dir=)`; the Sets page passes its data folder. A winning file that is a
+    recorded entry (bytes as written, same character, job in the record) reads through `framework_read` +
+    adapter; never the sandbox. A recorded entry whose profile fails the reader is an error with the reader's
+    diagnostic (nothing editable). Anything else reads through the sandbox as before. Adapter `files` now use
+    `st_mtime_ns` like the sandbox, so framework reads cache. Not built: read-only routing of an unrecorded entry
+    with a literal binding (plan B3's second case).
+  - B8 (`a40564f`, `fb783ab`): `core/framework_edit.py` `plan_slot_edit` (one slot per apply): eligibility in
+    contract order (framework read, server known, owned pinned copy in an equippable bag, install record for
+    `Sets/<JOB>.lua`, profile/character/server match, fits slot and job); value = `{ref = '<record>'}` when a
+    record has the copy's exact augments (+ per-use `bag` only when that singles it out), else a bare name only
+    when unaugmented and the only owned copy; anything else is a Refusal (copy and paste). Replace at
+    `value_span` (key spelling kept) or insert into `slots_table` in the table's layout (refuses long comments or
+    unclear trivia). Patched profile re-resolved in a temp folder: changes must be exactly the slot in the target
+    set and its heirs, in this job only. `commit` → `framework_writer.commit_bytes` (backup in
+    `PlayerProfiles/<id>/.backups`, journal in app data `framework-journal`), readback re-resolves the real profile
+    to the previewed result. UI: Review shows "Apply…" per change only for framework reads → preview prompt (what
+    changes, aliases, backup) → commit → `record_copy` → forced re-read (the swap clears via D38). Unfinished
+    journal entries are settled (Restore backup / Keep current file) before an Apply. The spec bundles
+    `gearswap/examples`. Tests: 17 install, 5 routing, 14 edit, 2 Review/Apply UI.
+  - Known gaps (not blocking the live check): copy-and-paste text for framework profiles still uses the sandbox
+    snippet format (locations "ambiguous"); journal recovery runs at Apply time, not app start; adding a catalog
+    record + ref (two files) stays deferred per contract.
+  - Next: the joint Slice 1 live check (prep below), then DT7–DT10.
+  - Live check prep: a dry run on Jason's Windower (read-only) shows `Someonesmall_RDM.lua` wins today, so the
+    installer will not create an entry until Jason moves that file aside himself (and back afterwards). That file
+    is Nova's generic template and its RDM sets are all empty, so there is no real gear to carry over: the profile
+    starts from the bundled starter files (empty sets) and Jason stages owned gear in the app; Apply adds each
+    piece to the empty slot table (tested on the starter profile, `test_apply_into_the_starter_profiles_empty_cure_set`).
+    For S1.2–S1.4 the Cure and FC sets need a piece or two applied first. The numeric server comes from his
+    `//vn scan` in the test build (checklist section 1); the test data has no server-tagged scan yet.
 
 ## GearSwap lane (Nova)
 
@@ -163,5 +201,7 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## Waiting on Jason
 
-- Test build checklist (`docs/NEXT-CYCLE-TEST-CHECKLIST.md`): server tag in game, the 2.2.0 small fixes, swap and compare.
-- Joint Slice 1 live check (disposable profile, one step at a time) once the Apply path is wired.
+- Test build checklist (`docs/NEXT-CYCLE-TEST-CHECKLIST.md`): server tag in game, the 2.2.0 small fixes, swap and
+  compare, and section 4 (slot cards, footer, Review, planning, base-set choice).
+- Joint Slice 1 live check: the app path is ready (B2/B3/B8). Needs Jason's OK to install into his Windower, his
+  own move of `Someonesmall_RDM.lua` aside for the session (moved back afterwards).
