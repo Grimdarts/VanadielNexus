@@ -121,6 +121,35 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     (its guide-catalog line reports "item resource unavailable" because the isolated check has no Windower `res`).
   - Next: Jason's test of the checklist; then DT4 (slot cards show staged), DT3 (footer + review + copy), the rest
     of DT1, DT7–DT10.
+  - DT4 (2026-11-11): slot cards carry a D13 origin line ("Set here", "From <set>", "Removes gear", "Not set";
+    tooltip explains Not set vs Removes gear); the bag stays the caption. Staged cards: 2 px accent border, faint
+    accent wash (so they never read as the selected card), new name, "Staged ~~old item~~"; planned: dashed
+    border and "Planned"; a lost copy shows "⚠ Copy no longer found". Cards redraw on stage, remove, Undo, chip ✕
+    and discard (`_base_cells` + `_draw_cells`).
+  - DT3 (2026-11-11): fixed footer under the centre column (idle "No swaps staged"; "N staged · not saved", the
+    D18 summary that opens Compare swaps, Undo, and the page's only primary button "Review changes…"). "Copy
+    slot line" is secondary now (D15). `ui/swap_review.py` lists each change (where, heirs, base-set note,
+    warning, blocked/clash reason, per-change "Copy"), a "Not included" group for lost copies, plan notes
+    (server unknown), a paste guide, "Copy full set" (primary when available) or "Copy changes". Status line
+    names what was copied; swaps stay staged until a re-read finds them (D23). "Apply to <file>" is a
+    constructor hook (`apply_file`) for the framework branch. D24 toggle not built yet: every change is an
+    override in the selected set.
+  - DT1 finished (2026-11-11): "Plan with gear you don't own" switches the slot panel to Planning mode (search all
+    gear that fits the slot and job, 60 shown, rows "Not owned"; Swap in stages a planned swap, also while the
+    server is unknown; another slot reopens on owned gear). D24: an inherited slot shows "Change it in <base>
+    instead (also changes N sets)"; the choice is kept per (session key, slot) in `SetsPage.swap_targets` and
+    sent to `swap_copy_plan` as `SwapChange.target`.
+  - B1 (2026-11-11): `core/framework_read.py`. The worker (gs_worker op `managed_read`) loads only the bundled
+    `gearswap/PlayerSystem/core/managed_data.lua` + `jobs/<JOB>.lua` and passes the profile's original bytes
+    (bounded 2 MB each) to `read_profile`; player files are never run. JSON-shaped response v1 (declared arrays,
+    absent vs empty augments kept), sha256 of every file read, `check_version` (v1 only, else copy-and-paste).
+    The spec bundles `gearswap/PlayerSystem/**.lua` and the hidden import.
+  - B4 (2026-11-11): `core/framework_adapter.py` → `JobRead(framework=FrameworkInfo)`: one SetRead per definition
+    (aliases attached, `definition_id`), set_here/inherited/unequip → Piece, omitted → `SetRead.omitted`
+    (cards say "Left empty"), not_specified absent; provenance and edit targets per (definition, slot), layers,
+    catalog, hashes. `AdapterError` for version, failed reads, missing job.
+  - Next: B2 minimal install (disposable profile + entry + install record), B3 entry detection/routing in
+    `read_job`, then B8 Apply through `framework_writer`, then the joint Slice 1 live check. DT7–DT10 after.
 
 ## GearSwap lane (Nova)
 

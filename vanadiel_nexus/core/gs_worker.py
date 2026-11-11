@@ -225,7 +225,11 @@ def main(conn, args: dict) -> None:
     if args.get('_test_hang'):
         time.sleep(60)
     try:
-        result = run(args)
+        if args.get('op') == 'managed_read':   # B1: the trusted framework reader, never player code
+            from .framework_read import run as managed_read
+            result = managed_read(args)
+        else:
+            result = run(args)
     except Exception as error:  # report, never hang the parent
         result = {'error': f'{type(error).__name__}: {error}', 'error_details': repr(error)}
     conn.send(result)

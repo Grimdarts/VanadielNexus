@@ -12,9 +12,11 @@ a = Analysis(
     binaries=[],
     datas=[(str(p), 'vanadiel_nexus/resources/' + str(p.parent.relative_to('vanadiel_nexus/resources')))
            for p in Path('vanadiel_nexus/resources').rglob('*')
-           if p.is_file() and p.name not in {'world_map_data.json', 'Mote_Nexus_Hook.lua'}],
+           if p.is_file() and p.name not in {'world_map_data.json', 'Mote_Nexus_Hook.lua'}]
+         # B1: the framework payload the worker's managed_read loads (never the player's files)
+         + [(str(p), str(p.parent)) for p in Path('gearswap/PlayerSystem').rglob('*.lua')],
     # The Sets page runs GearSwap Lua in a spawned child: lupa's LuaJIT runtime and the child's entry module
-    hiddenimports=['lupa.luajit21', 'vanadiel_nexus.core.gs_worker'],
+    hiddenimports=['lupa.luajit21', 'vanadiel_nexus.core.gs_worker', 'vanadiel_nexus.core.framework_read'],
     hookspath=[],
     hooksconfig={},
     runtime_hooks=[],
