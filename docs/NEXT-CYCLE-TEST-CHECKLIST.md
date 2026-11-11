@@ -1,4 +1,4 @@
-# Next-cycle test build: checklist (2026-11-09)
+# Next-cycle test build: checklist (2026-11-09, section 4 added 2026-11-11)
 
 Tests the `next/app` branch. Nothing here is released, pushed or merged.
 
@@ -70,12 +70,75 @@ Reading the table: `?` means the app couldn't work the value out. `*` means the 
 text on those items couldn't be read. Latent and other conditional effects are listed under "Only under conditions"
 and are never added to the totals.
 
+## 4. Slot cards, footer, Review and planning (new, added 2026-11-11)
+
+Needs a test build made on or after 2026-11-11. Use the same job as section 3.
+
+### Slot cards
+
+1. Pick a set that builds on another set (for example an Idle set built with `set_combine`).
+   - [ ] Each slot card has a small line under the item: "Set here", "From <other set>", "Removes gear" or
+         "Not set". The bag is still shown too.
+   - [ ] Hovering "Not set" or "Removes gear" explains the difference.
+2. Stage a swap in one slot (as in section 3).
+   - [ ] That card gets a thicker cyan border and a faint cyan tint, shows the new item, and below it
+         "Staged" with the old item crossed out.
+   - [ ] The staged card still looks different from the card you have clicked on (selected).
+3. Press ✕ on its chip in Compare swaps.
+   - [ ] The card goes back to normal straight away.
+
+### Footer
+
+4. With nothing staged, look under the middle column.
+   - [ ] It reads "No swaps staged".
+5. Stage two swaps.
+   - [ ] It reads "2 staged · not saved", a short summary, **Undo** and **Review changes…**.
+   - [ ] **Review changes…** is the only bright (cyan) button on the page. "Copy slot line" is plain now.
+6. Click the summary text.
+   - [ ] The Compare swaps tab comes to the front.
+7. Press **Undo** (or Ctrl+Z).
+   - [ ] The last swap goes away, the other stays.
+
+### Review changes
+
+8. Stage two swaps again and press **Review changes…**.
+   - [ ] A window titled "Review changes · <set>" lists each change: the slot, old → new, and where in your Lua
+         it goes.
+   - [ ] There is a short "How to paste" guide and the buttons **Copy full set** (or **Copy changes**) and **Close**.
+   - [ ] If **Copy full set** is greyed out, a line under it says why.
+9. Press **Copy full set** (or **Copy changes**). Paste into Notepad (not your real Lua).
+   - [ ] The pasted text is your set with the two new items in place. Nothing else in the set changed.
+   - [ ] The status line says what was copied. The swaps are still staged (copying never clears them).
+10. Press **Copy** next to one change only. Paste into Notepad.
+    - [ ] Only that one line or change is pasted.
+11. Optional, on a throwaway copy of your job file only: paste the full set into the copy, save, and press
+    **Reload** in the app.
+    - [ ] The swaps you pasted disappear from the chips, because the file now has them.
+
+### Planning with gear you don't own
+
+12. Click a slot, then press **Plan with gear you don't own** (top right of the replacements list).
+    - [ ] The list now shows gear you don't own that fits the slot and job, marked "Not owned". The button
+          reads "Back to gear you own".
+13. Type part of a name in the filter, pick a piece, press **Swap in**.
+    - [ ] The slot card has a dashed border and says "Planned".
+    - [ ] Compare swaps counts it with its listed stats.
+14. Click another slot.
+    - [ ] The list is back on gear you own.
+
+### Change it in the base set instead
+
+15. Click a slot whose card says "From <other set>". Select a replacement.
+    - [ ] A checkbox reads "Change it in <other set> instead (also changes N sets)". Hovering lists those sets.
+16. Tick it, stage the swap, open **Review changes…**.
+    - [ ] The change says it goes into the other set and names the sets it also changes.
+17. Untick it.
+    - [ ] Review now shows it as a change in the set you are looking at.
+
 ## Not built yet, so don't test
 
-- Saving or copying a set of staged swaps (the footer with "Review changes…"). Staged swaps can't be written to
-  your Lua yet. "Copy slot line" still works as it did in 2.2.0.
-- Staged marks on the slot cards. The grid still shows the set's own piece; the chips show what is staged.
-- Planning with gear you don't own.
+- "Apply to <file>" in Review (writes the file for you). It comes with the GearSwap framework check, which we do
+  together, one step at a time.
 - Anything from Nova's GearSwap framework. That lane is separate.
 
 ## What to send back
