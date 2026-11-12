@@ -190,6 +190,14 @@ class MainWindow(QMainWindow):
         self.ctx.settings.set("window_geometry", bytes(self.saveGeometry().toHex()).decode())
         super().closeEvent(event)
 
+    def compare_in_sets(self, character: str, job: str, slot: str, item_id, name: str) -> bool:
+        """Guides' "Compare in Sets": Sets takes the guide's character and job, then the app shows it (D47)."""
+        sets_page = self._sets_page()
+        if sets_page is None or not sets_page.compare_from_guide(character, job, slot, item_id, name):
+            return False
+        self.show_page('sets')
+        return True
+
     def show_page(self, key: str) -> None:
         for i, page in enumerate(self.pages):
             if page.key == key:

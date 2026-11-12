@@ -19,7 +19,8 @@ import time
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRunnable, Qt, QThreadPool, Signal
 from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMenu, QMessageBox,
+    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
+    QMenu, QMessageBox,
     QPlainTextEdit, QScrollArea, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -446,6 +447,11 @@ class SetsPage(Page):
         pl.setSpacing(6)
         self.back_btn = widgets.button('← Back', 'ghost', self._close_panel)
         self.back_btn.hide()
+        # Shown on the slot a guide's "Compare in Sets" opened (D25).
+        self.guide_back_btn = widgets.button('← Back to Guide upgrades', 'ghost', self._back_to_guides)
+        self.guide_back_btn.hide()
+        self._guide_entry = None   # a pending "Compare in Sets" until its read arrives
+        self._guide_place = None   # (set path, slot) it opened
         self.panel_slot = widgets.label('', 'SectionTitle')
         self.panel_name = widgets.label('', wrap=True)
         self.panel_name.setTextFormat(Qt.PlainText)
@@ -456,6 +462,7 @@ class SetsPage(Page):
         self.panel_note.setStyleSheet(f'color: {theme.WARNING}; font-size: {theme.text_px(12, self._scale())}px;')
         self.panel_placeholder = widgets.label('Click a slot to see what you own for it.', 'Caption', wrap=True)
         pl.addWidget(self.back_btn, 0, Qt.AlignLeft)
+        pl.addWidget(self.guide_back_btn, 0, Qt.AlignLeft)
         panel_content = QWidget()
         content_layout = QVBoxLayout(panel_content)
         content_layout.setContentsMargins(0, 0, 0, 0)
@@ -1189,13 +1196,18 @@ class SetsPage(Page):
         self._read_key = key
         self.read = read
         self._update_freshness()
+        entry = self._guide_entry
+        if entry and (read.character.casefold(), read.job) != (entry['character'].casefold(), entry['job']):
+            entry = None   # an older read; the guide's job is still coming
         if read.error == gearswap_reader.NO_FILE:
+            self._guide_entry = None
             self.message.show_message(f"No GearSwap file for {read.character}'s {read.job}",
                                       'GearSwap looks in these folders:',
                                       details='\n'.join(gearswap_files.search_dirs(self._windower(), read.character)))
             self.body.setCurrentWidget(self.message)
             return
         if read.error and not read.partial:
+            self._guide_entry = None
             name = os.path.basename(read.path)
             self.message.show_message(f"Couldn't read {name}: {read.error}", 'Other jobs still work.', 'Retry',
                                       lambda: self.request(force=True), read.error_details or read.error)
@@ -1203,11 +1215,15 @@ class SetsPage(Page):
             return
         self.body.setCurrentWidget(self.workspace)
         if not same_context:
+            self._guide_place = None
             self._previous_cells = {}
             self.current_path = ''
             self.current_slot = ''
         self._recompute(keep=same_context)
         self._update_open_file()
+        if entry:
+            self._finish_guide_entry()
+            return
         if choice and same_context:
             old_key, path, slot, old_piece, row, files, job_file = choice
             view = self.view_by_path.get(path)
@@ -1538,6 +1554,7 @@ class SetsPage(Page):
         self.item_links_btn.hide()
         self.item_links_btn.menu().clear()
         self.replacements.hide()
+        self.guide_back_btn.hide()
         self.current_slot = ''
         for widget in (self.panel_slot, self.panel_name, self.panel_info, self.panel_note):
             widget.clear()
@@ -1550,6 +1567,7 @@ class SetsPage(Page):
 
     def _show_slot(self, slot: str) -> None:
         self._reset_copy()
+        self.guide_back_btn.setVisible((self.current_path, slot) == self._guide_place)
         view = self.view_by_path.get(self.current_path)
         if view is None:
             return
@@ -2165,6 +2183,94 @@ class SetsPage(Page):
         self._panel_anim.setStartValue(self.panel.pos())
         self._panel_anim.setEndValue(end)
         self._panel_anim.start()
+
+    # --- Guide entry (D25, D47) ------------------------------------------------
+    def compare_from_guide(self, character: str, job: str, slot: str, item_id, name: str) -> bool:
+        """"Compare in Sets" from Guides: pin Sets to the guide's character and job, ask which set, then show the
+        piece in that slot as a Preview. False, with both pages unchanged, when there is no GearSwap file for that
+        character and job or the player keeps staged swaps of another character."""
+        windower_dir = self._windower()
+        if not character:   # a guide with no character uses the Sets page's
+            character = (self.character_combo.currentText() or self.ctx.settings.get('sets_character')
+                         or self._live()[0] or '')
+        found = bool(character and windower_dir and os.path.isdir(windower_dir)
+                     and gearswap_files.find_job_file(windower_dir, character, job).path)
+        if not found:
+            QMessageBox.information(self, 'Compare in Sets',
+                                    f'No GearSwap file for {character or "this character"} {job}.')
+            return False
+        previous = self._read_key[1] if self._read_key else ''
+        if previous and character.casefold() != previous.casefold() and not self.confirm_discard():
+            return False
+        if not self._shown_once:
+            self._shown_once = True
+            self._fill_contexts()   # fills the pickers; the guide's pick below replaces their default
+        if self.character_combo.findText(character) < 0:
+            self.character_combo.addItem(character)
+        self.character_combo.blockSignals(True)
+        self.character_combo.setCurrentText(character)
+        self.character_combo.blockSignals(False)
+        self.ctx.settings.set('sets_character', character)
+        self.pinned = True
+        self._fill_jobs(prefer=job)
+        self._update_follow()
+        self._guide_entry = {'character': character, 'job': job, 'slot': slot, 'item_id': item_id, 'name': name}
+        self.request()
+        return True
+
+    def _finish_guide_entry(self) -> None:
+        entry, self._guide_entry = self._guide_entry, None
+        if entry is None or self.read is None or entry['slot'] not in SLOT_LABELS:
+            return
+        paths = [view.set_read.path for view in self.views]
+        path = self._pick_guide_set(paths, entry) if paths else ''
+        if not path or path not in self.view_by_path:
+            return
+        self._select_path(path)
+        self._guide_place = (path, entry['slot'])
+        self.grid.select(entry['slot'])
+        self._cell_clicked(entry['slot'])
+        self._preview_guide_piece(entry)
+
+    def _pick_guide_set(self, paths: list, entry: dict) -> str:
+        """The set to try the guide's piece in; '' when cancelled."""
+        current = paths.index(self.current_path) if self.current_path in paths else 0
+        path, ok = QInputDialog.getItem(
+            self, 'Compare in Sets',
+            f"Which {entry['job']} set should {entry['name']} go in? It goes in {SLOT_LABELS[entry['slot']]}.",
+            paths, current, False)
+        return path if ok else ''
+
+    def _preview_guide_piece(self, entry: dict) -> None:
+        """Select the guide's piece as a Preview (D12): owned copies first, else Planning mode. Nothing is staged."""
+        def find():
+            for i in range(self.replacement_list.topLevelItemCount()):
+                group = self.replacement_list.topLevelItem(i)
+                for j in range(group.childCount()):
+                    item = group.child(j)
+                    row = item.data(0, Qt.UserRole)
+                    if row and row.get('item_id') == entry['item_id'] and not item.isHidden():
+                        return item
+            return None
+
+        if self.replacements.isHidden():
+            return   # no inventory snapshot: the slot panel already says so
+        item = find()
+        if item is None:
+            if not self.planning:
+                self._toggle_planning()
+            self.replacement_filter.setText(entry['name'])
+            item = find()
+        if item is None:
+            self.status(f"{entry['name']} doesn't fit {SLOT_LABELS[entry['slot']]} on {entry['job']} in the game data.")
+            return
+        self.replacement_list.setCurrentItem(item)
+        self.replacement_list.scrollToItem(item)
+
+    def _back_to_guides(self) -> None:
+        show = getattr(self.window(), 'show_page', None)
+        if show:
+            show('guides')
 
     def _focus_candidates(self, _slot: str) -> None:
         """Enter on a slot card: Up/Down then move through its candidates (D19)."""

@@ -1717,7 +1717,7 @@ still wait for B1–B4/B8 (D28).
   - Surfaced by: D19
   - Files: `vanadiel_nexus/ui/pages/sets.py`, `vanadiel_nexus/ui/theme.py`, tests
   - Verify: pytest-qt key-driven swap; label sizes at 90% scale are 12px
-- [ ] **DT8 (P2, human: ~3h / CC: ~20min)** — Guide entry — "Compare in Sets" pins Sets to the guide's character and job, set picker (slot preselected), opens with a Preview, "No GearSwap file for <character> <job>", D11 prompt on character change, "← Back to Guide upgrades"
+- [x] **DT8 (P2, human: ~3h / CC: ~20min; done 2026-11-11)** — Guide entry — "Compare in Sets" pins Sets to the guide's character and job, set picker (slot preselected), opens with a Preview, "No GearSwap file for <character> <job>", D11 prompt on character change, "← Back to Guide upgrades"
   - Surfaced by: D25; O13/D47
   - Files: `vanadiel_nexus/ui/pages/guides.py`, `vanadiel_nexus/ui/pages/sets.py`, tests
   - Verify: pytest-qt: nothing staged on arrival; guide on another job switches Sets; missing file shows the message

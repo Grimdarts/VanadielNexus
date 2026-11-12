@@ -5,6 +5,7 @@ Sets are picked in three short steps: Purpose (what GearSwap would use it for) �
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QButtonGroup, QComboBox, QMenu, QPushButton, QWidget
 from ...core import gear_guides
+from ...core.set_manager import SLOT_LABELS
 from ..forms import Field, FormDialog
 from .. import widgets, theme
 from ..item_links import add_open_actions, open_item
@@ -86,12 +87,15 @@ class GuidesPage(RevisionGuideMixin, Page):
         self.source_button = widgets.button('Open equipment set ↗', on_click=self._open_set)
         self.edit_button = widgets.button('Set augment target…', on_click=self._requirements)
         self.item_details_btn = widgets.button('Item details', on_click=lambda: self.item_details.show(self.table))
+        self.compare_button = widgets.button('Compare in Sets', on_click=self._compare_in_sets)
         self.job_source_button = widgets.button('Open job guide ↗', on_click=self._open_guide)
         self.job_source_button.setVisible(not self.is_v2)
-        for button in (self.track_button, self.source_button, self.edit_button, self.item_details_btn, self.job_source_button,
+        for button in (self.track_button, self.source_button, self.edit_button, self.item_details_btn, self.compare_button,
+                       self.job_source_button,
                        self.reload_workspace, self.recover_workspace):
             actions.addWidget(button)
         self.layout_.addLayout(actions)
+        self.table.selectionModel().selectionChanged.connect(lambda *_: self._update_compare())
         self.job_combo.currentTextChanged.connect(self._sets)
         self.purpose_combo.currentIndexChanged.connect(self._targets)
         self.target_combo.currentIndexChanged.connect(self._versions)
@@ -231,6 +235,7 @@ class GuidesPage(RevisionGuideMixin, Page):
     # -------------------------------------------------------------------------
     def refresh(self, *_):
         if self._refresh_revision():
+            self._update_compare()
             return
         row = self._merged_set()
         character = self.character_combo.currentText()
@@ -246,6 +251,38 @@ class GuidesPage(RevisionGuideMixin, Page):
             + (f"Guide title: \"{row['label']}\". Source: "
                + next(src['guide_url'] for src in row['sources'] if src['job'] == self.job_combo.currentText())
                if row else ''))
+        self._update_compare()
+
+    # --- Compare in Sets (D25, D47) -------------------------------------------
+    @staticmethod
+    def _row_slot(row) -> str:
+        """The Sets slot key for a guide row ('head', 'ring1'), or '' when it names no single slot."""
+        slot = row.get('canonical_slot') or row.get('slot') or ''
+        if slot in SLOT_LABELS:
+            return slot
+        by_label = {label.casefold(): key for key, label in SLOT_LABELS.items()}
+        return by_label.get(str(slot).casefold(), '')
+
+    def _comparable(self, row) -> bool:
+        return bool(row and row.get('item_id') and row.get('state', 'selected') == 'selected' and self._row_slot(row))
+
+    def _update_compare(self) -> None:
+        row = self.table.selected_row()
+        ok = self._comparable(row)
+        self.compare_button.setEnabled(ok)
+        self.compare_button.setToolTip(
+            'Try this piece in one of your GearSwap sets. Nothing is staged until you press Swap in.' if ok else
+            'Pick a piece with a slot in the list first.')
+
+    def _compare_in_sets(self) -> None:
+        row = self.table.selected_row()
+        compare = getattr(self.window(), 'compare_in_sets', None)
+        if not self._comparable(row) or compare is None:
+            return
+        character = self.character_combo.currentText()
+        if character == 'No inventory snapshot':
+            character = ''
+        compare(character, self.job_combo.currentText(), self._row_slot(row), row['item_id'], row['name'])
 
     def _context_menu(self, pos):
         row = self.table.selected_row()
@@ -255,6 +292,7 @@ class GuidesPage(RevisionGuideMixin, Page):
         menu.addAction('Item details (Alt+I)', lambda: self.item_details.show(self.table))
         if row.get('item_id'):
             add_open_actions(menu, self.ctx, row)
+        menu.addAction('Compare in Sets', self._compare_in_sets).setEnabled(self.compare_button.isEnabled())
         menu.addSeparator()
         action = menu.addAction(self.edit_button.text(), self._requirements)
         action.setEnabled(self.edit_button.isEnabled() and row.get('state', 'selected') == 'selected')

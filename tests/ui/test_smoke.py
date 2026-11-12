@@ -181,3 +181,14 @@ def test_update_question_is_unchanged_without_staged_swaps(window, qtbot, monkey
     window._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
     assert asked == [f"Vana'diel Nexus v9.9.9 is available (you have v{window.ctx.version}).\n\n"
                      'Update now? The app restarts. Your data is not touched.']
+
+
+def test_compare_in_sets_shows_sets_only_when_sets_accepts(window, monkeypatch):
+    sets_page = window._sets_page()
+    window.show_page('guides')
+    monkeypatch.setattr(sets_page, 'compare_from_guide', lambda *a: False)
+    assert not window.compare_in_sets('Alice', 'BLU', 'head', 1, 'Thing')
+    assert window.stack.currentWidget().key == 'guides'
+    monkeypatch.setattr(sets_page, 'compare_from_guide', lambda *a: True)
+    assert window.compare_in_sets('Alice', 'BLU', 'head', 1, 'Thing')
+    assert window.stack.currentWidget().key == 'sets'

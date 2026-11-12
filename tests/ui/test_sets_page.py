@@ -1435,3 +1435,72 @@ def test_scaled_text_never_goes_below_12px(qtbot, setup):
     styles = [page.panel_note.styleSheet(), page.panel_info.styleSheet(), *(r.styleSheet() for r in page.attention_rows)]
     found = [int(s) for style in styles for s in re.findall(r'font-size: (\d+)px', style)]
     assert found and min(found) >= 12
+
+
+def test_compare_in_sets_switches_job_asks_for_the_set_and_previews_the_piece(qtbot, setup, monkeypatch):
+    """D25/D47: the guide's job wins, the slot is preselected, the piece is a Preview, nothing is staged."""
+    ctx, page = swap_page(qtbot, setup)
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RUN'))
+    page._manual_pick()
+    wait(qtbot, page)
+    assert page._read_key[2] == 'RUN'
+    asked = []
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: asked.append((paths, entry)) or IDLE)
+    assert page.compare_from_guide('Alice', 'BLU', 'head', 23101, 'Hashishin Kavuk +3')
+    qtbot.waitUntil(lambda: page.current_path == IDLE and page.current_slot == 'head', timeout=5000)
+    assert page._read_key[1:3] == ('Alice', 'BLU') and page.pinned
+    paths, entry = asked[0]
+    assert IDLE in paths and SAVAGE in paths and entry['slot'] == 'head'
+    assert page.grid.selected() == 'head' and page.panel_slot.text() == 'Head'
+    current = page.replacement_list.currentItem()
+    assert current.data(0, Qt.UserRole)['name'] == 'Hashishin Kavuk +3' and not page.planning
+    assert page.staged_in(IDLE) == 0 and page.swap_btn.text() == 'Swap in'
+    assert page.guide_back_btn.isVisibleTo(page.panel)
+    page._cell_clicked('neck')                                 # another slot: no way "back" from there
+    assert not page.guide_back_btn.isVisibleTo(page.panel)
+
+
+def test_compare_in_sets_plans_a_piece_you_do_not_own(qtbot, setup, monkeypatch):
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    page = make_page(qtbot, ctx)
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: IDLE)
+    assert page.compare_from_guide('Alice', 'BLU', 'head', 23101, 'Hashishin Kavuk +3')
+    qtbot.waitUntil(lambda: page.current_path == IDLE and page.current_slot == 'head', timeout=5000)
+    current = page.replacement_list.currentItem()
+    assert page.planning and current.data(0, Qt.UserRole)['planned']
+    assert current.data(0, Qt.UserRole)['item_id'] == 23101 and page.staged_in(IDLE) == 0
+
+
+def test_compare_in_sets_without_a_file_says_so_and_changes_nothing(qtbot, setup, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    ctx, fake = setup
+    page = make_page(qtbot, ctx)
+    told, calls = [], len(fake.calls)
+    monkeypatch.setattr(QMessageBox, 'information', lambda *a, **k: told.append(a[2]))
+    assert not page.compare_from_guide('Alice', 'WHM', 'head', 23101, 'Hashishin Kavuk +3')
+    assert told == ['No GearSwap file for Alice WHM.']
+    assert page._read_key[1:3] == ('Alice', 'BLU') and len(fake.calls) == calls
+
+
+def test_compare_in_sets_for_another_character_asks_about_staged_swaps_first(qtbot, setup, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    stage(page, IDLE)
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: '')
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.No)
+    assert not page.compare_from_guide('Bob', 'SMN', 'head', 23101, 'Hashishin Kavuk +3')
+    assert page.character_combo.currentText() == 'Alice' and page.staged_in(IDLE) == 1
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.Yes)
+    assert page.compare_from_guide('Bob', 'SMN', 'head', 23101, 'Hashishin Kavuk +3')
+    qtbot.waitUntil(lambda: page._read_key[1:3] == ('Bob', 'SMN'), timeout=5000)
+    assert page.staged_summary() == (0, 0)
+
+
+def test_compare_in_sets_with_no_guide_character_uses_the_sets_character(qtbot, setup, monkeypatch):
+    ctx, page = swap_page(qtbot, setup)
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: SAVAGE)
+    assert page.compare_from_guide('', 'BLU', 'head', 23101, 'Hashishin Kavuk +3')
+    qtbot.waitUntil(lambda: page.current_path == SAVAGE and page.current_slot == 'head', timeout=5000)
+    assert page._read_key[1] == 'Alice'
