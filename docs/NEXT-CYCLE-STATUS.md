@@ -194,6 +194,29 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     piece to the empty slot table (tested on the starter profile, `test_apply_into_the_starter_profiles_empty_cure_set`).
     For S1.2–S1.4 the Cure and FC sets need a piece or two applied first. The numeric server comes from his
     `//vn scan` in the test build (checklist section 1); the test data has no server-tagged scan yet.
+  - Live check, 2026-11-11 evening (test build from `0d19572`, framework 1.0.0). Stopped at S1.1.
+    - Setup passed: the test build scan tagged server 31 (no "server unknown" on Sets); Jason moved his
+      `Someonesmall_RDM.lua` to `FFXI-Backups\slice1\`; the installer dry run said GearSwap loads nothing and the
+      entry can be created; `--apply` installed 13 files (entry, 5 profile, 7 framework), read back correctly.
+    - S1.1 **fail**: `//gs c ps status` printed nothing (it stays silent unless the session is ready). Windower
+      console: "GearSwap: Loaded your Someonesmall_RDM.lua file!", then "File failed to load:
+      .../PlayerSystem/core/bootstrap.lua:32: module 'ffi' not found". Windower 4's Lua has no LuaJIT ffi; the
+      framework's profile reader and clock (`windows_profile_files.lua`) were built on it. The offline harness
+      ran in lupa's LuaJIT, which has ffi, so all 46 tests passed. S1.2–S1.11 not run.
+    - Undo done the same evening: all 13 files matched the install record's hashes and were deleted (entry first),
+      empty `PlayerProfiles`/`PlayerSystem` folders removed, install record removed from `VN-app\data`. Copies of
+      everything plus the record: `FFXI-Backups\slice1\live-check-20261111-evidence\`. His own file was moved back
+      (byte-checked) by Claude on Jason's OK.
+  - Fix (framework 1.0.1, Jason assigned it to Claude that night; for Nova's review): `windows_profile_files.lua`
+    now reads with `io.open` (same five allowed names, profile ID pattern, 2 MB bound; a directory in a file's
+    place is refused) and the clock is `os.time()` (whole seconds; readiness checks about once a second, same
+    10 s limit). `bootstrap.lua` no longer requires ffi. Trade-off, accepted by Jason 2026-11-11 (Nova still
+    reviews the change): plain Lua cannot detect a junction or symbolic link, so a redirected profile folder is
+    read like any other (still parsed as data, never run). Tests: the runtime harness removes ffi before loading (the old code reproduces the live
+    error exactly), a static check that no payload file mentions ffi or calls require, and 3 plain-reader
+    tests. The rest of the framework uses only Lua 5.1 library calls GearSwap provides. Manifest and
+    `TRUSTED_MANIFESTS` moved to 1.0.1. The staged copy in `staging/gearswap/.../integrations/windows_profile_files.lua`
+    still uses ffi; it is not installed by anything.
 
 ## GearSwap lane (Nova)
 
@@ -209,5 +232,6 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 - Test build checklist (`docs/NEXT-CYCLE-TEST-CHECKLIST.md`): server tag in game, the 2.2.0 small fixes, swap and
   compare, and section 4 (slot cards, footer, Review, planning, base-set choice).
-- Joint Slice 1 live check: the app path is ready (B2/B3/B8). Needs Jason's OK to install into his Windower, his
-  own move of `Someonesmall_RDM.lua` aside for the session (moved back afterwards).
+- Joint Slice 1 live check, second try: the same setup as 2026-11-11 (move `Someonesmall_RDM.lua` aside, dry run, install 1.0.1) and S1.1 onward. The test build
+  bundles the framework and `TRUSTED_MANIFESTS`, so it must be rebuilt from the fix commit first (the post-commit
+  hook does this; `tools/check_frozen.py` confirms it starts).

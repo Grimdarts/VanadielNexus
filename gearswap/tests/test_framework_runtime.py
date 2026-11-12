@@ -1,4 +1,6 @@
+import re
 import shutil
+import time
 from pathlib import Path
 
 import pytest
@@ -11,7 +13,12 @@ FIXTURE = FRAMEWORK / 'tests' / 'fixtures' / 'rdm_slice1'
 
 # Restrict the entry environment to GearSwap's relevant globals. In particular,
 # native require is on gearswap and the user environment exposes dofile.
+# Windower 4's Lua has no ffi module (live check 2026-11-11), so the harness
+# removes it before anything loads: a payload that needs it fails here too.
 HOST = b"""
+package.loaded.ffi=nil
+package.preload.ffi=nil
+assert(not pcall(require,'ffi'),'harness must run without ffi, like Windower 4')
 local root, sources, use_windows = ...
 local host={
     time=0, swaps={}, messages={}, events={}, event_id=0,
@@ -339,3 +346,59 @@ def test_ready_session_stops_on_lost_identity(lua, create_host):
     assert host[b'session'][b'state'] == b'failed'
     assert len(host[b'swaps']) == 0
     assert not list(host[b'events'])
+
+
+def test_payload_needs_no_ffi_or_native_require():
+    # Windower 4 has no ffi, and its require only searches addon library folders.
+    for path in PAYLOAD.rglob('*.lua'):
+        code = '\n'.join(line.split('--', 1)[0] for line in path.read_text(encoding='utf-8').splitlines())
+        assert not re.search(r'\bffi\b', code), path
+        assert not re.search(r'\brequire\s*[(\'"]', code), path
+
+
+PLAIN_READER = b"""
+local module_path, root = ...
+package.loaded.ffi=nil
+package.preload.ffi=nil
+local files=dofile(module_path)
+return files.new(root), files.clock()
+"""
+
+
+@pytest.fixture
+def plain_reader(lua, tmp_path):
+    profiles = tmp_path / 'PlayerProfiles'
+    profile = profiles / 'rdm_live'
+    (profile / 'Sets').mkdir(parents=True)
+    (profile / 'Profile.lua').write_bytes(b'return {}\r\n')
+    (profile / 'Sets' / 'RDM.lua').write_bytes(b'x' * 64)
+    read, clock = lua.execute(PLAIN_READER, str(PAYLOAD / 'core' / 'windows_profile_files.lua').encode(),
+                              str(profiles).encode())
+    return read, clock, profile
+
+
+def test_plain_reader_returns_exact_bytes_and_nil_when_missing(plain_reader):
+    read, _, profile = plain_reader
+    assert read(b'rdm_live', b'Profile.lua', 2097152) == b'return {}\r\n'
+    assert read(b'rdm_live', b'Sets/RDM.lua', 64) == b'x' * 64
+    assert read(b'rdm_live', b'Equipment.lua', 2097152) is None
+    assert read(b'other_profile', b'Profile.lua', 2097152) is None
+
+
+def test_plain_reader_enforces_bound_names_and_file_type(lua, plain_reader):
+    read, _, profile = plain_reader
+    pcall = lua.eval(b'pcall')
+    ok, message = pcall(read, b'rdm_live', b'Sets/RDM.lua', 63)
+    assert not ok and b'exceeded bytes limit 63' in message
+    for args in [(b'../rdm_live', b'Profile.lua'), (b'rdm_live', b'Sets/BLM.lua'), (b'rdm_live', b'../x.lua')]:
+        ok, _ = pcall(read, *args, 2097152)
+        assert not ok
+    (profile / 'Equipment.lua').mkdir()
+    ok, message = pcall(read, b'rdm_live', b'Equipment.lua', 2097152)
+    assert not ok and b'cannot open rdm_live/Equipment.lua' in message
+
+
+def test_plain_clock_counts_whole_seconds(plain_reader):
+    _, clock, _ = plain_reader
+    first = clock()
+    assert first == int(first) and abs(first - time.time()) < 5

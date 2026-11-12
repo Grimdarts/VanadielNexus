@@ -29,8 +29,7 @@ function M.install(env,data_root,binding,services)
         return {name=player and player.name,job_id=player and player.main_job_id,server=info.server,
             status=player and player.status,info=info}
     end
-    local ffi=not services and env.gearswap.require('ffi')
-    local now=services and services.now or windows.clock(ffi)
+    local now=services and services.now or windows.clock()
     local host={now=now,notify=notify,identity=read_identity}
 
     function host.observe(event,callback)
@@ -40,7 +39,7 @@ function M.install(env,data_root,binding,services)
     end
 
     function host.prepare()
-        local read=services and services.read_profile or windows.new(ffi,data_root..'/PlayerProfiles')
+        local read=services and services.read_profile or windows.new(data_root..'/PlayerProfiles')
         local sources={}
         for _,name in ipairs({'Profile.lua','Equipment.lua','Settings.lua','Hotkeys.lua','Sets/RDM.lua'}) do
             sources[name]=read(binding.profile_id,name,2097152)
