@@ -376,6 +376,7 @@ class SetsPage(Page):
         self.details.hide()
         self.grid = EquipGrid(self._scale())
         self.grid.cell_clicked.connect(self._cell_clicked)
+        self.grid.cell_entered.connect(self._focus_candidates)
         self.grid.cell_context_requested.connect(self._grid_context_menu)
         self.attention_title = QLabel()
         self.attention_rows = []
@@ -452,7 +453,7 @@ class SetsPage(Page):
         self.panel_info.setTextFormat(Qt.PlainText)
         self.panel_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.panel_note = widgets.label('', wrap=True)
-        self.panel_note.setStyleSheet(f'color: {theme.WARNING}; font-size: {round(12 * self._scale())}px;')
+        self.panel_note.setStyleSheet(f'color: {theme.WARNING}; font-size: {theme.text_px(12, self._scale())}px;')
         self.panel_placeholder = widgets.label('Click a slot to see what you own for it.', 'Caption', wrap=True)
         pl.addWidget(self.back_btn, 0, Qt.AlignLeft)
         panel_content = QWidget()
@@ -502,6 +503,7 @@ class SetsPage(Page):
         self.replacement_list.setMinimumHeight(160)
         self.replacement_list.setMaximumHeight(260)
         self.replacement_list.currentItemChanged.connect(self._replacement_selected)
+        self.replacement_list.installEventFilter(self)   # Enter = Swap in (D19)
         rl.addWidget(self.replacement_list)
         self.replacement_details = widgets.label('', 'Caption', wrap=True)
         self.replacement_details.setTextFormat(Qt.PlainText)
@@ -610,7 +612,8 @@ class SetsPage(Page):
             QWidget.setTabOrder(a, b)
         for keys, action in ((QKeySequence.Find, lambda: self.toolbar.search.setFocus(Qt.ShortcutFocusReason)),
                              (QKeySequence(Qt.Key_F5), lambda: self.request(force=True)),
-                             (QKeySequence(Qt.Key_Escape), self._close_panel)):
+                             (QKeySequence(Qt.Key_Escape), self._close_panel),
+                             (QKeySequence.Undo, self._undo_swap)):   # text fields keep their own Ctrl+Z
             shortcut = QShortcut(keys, self)
             shortcut.setContext(Qt.WidgetWithChildrenShortcut)
             shortcut.activated.connect(action)
@@ -672,21 +675,21 @@ class SetsPage(Page):
                 f'background: rgba(34, 211, 238, 0.12); color: {theme.ACCENT}; }}')
         for label in (self.panel_info, self.panel_placeholder, self.replacement_details, self.source_help,
                       self.affected_sets, self.copy_location, self.copy_note):
-            label.setStyleSheet(f'color: {theme.TEXT}; font-size: {round(14 * scale)}px;')
-        self.panel_note.setStyleSheet(f'color: {theme.WARNING}; font-size: {round(14 * scale)}px;')
+            label.setStyleSheet(f'color: {theme.TEXT}; font-size: {theme.text_px(14, scale)}px;')
+        self.panel_note.setStyleSheet(f'color: {theme.WARNING}; font-size: {theme.text_px(14, scale)}px;')
         self.replacement_list.setColumnWidth(1, round(100 * scale))
         self.snippet.setStyleSheet(
             f'QPlainTextEdit {{ background: {theme.SURFACE_2}; border: 1px solid {theme.BORDER}; border-radius: 6px; '
-            f'font-family: Consolas; font-size: {round(14 * scale)}px; }}'
+            f'font-family: Consolas; font-size: {theme.text_px(14, scale)}px; }}'
             f'QPlainTextEdit:focus {{ border-color: {theme.ACCENT}; }}')
-        self.path_label.setStyleSheet(f'font-size: {round(14 * scale)}px;')
-        self.attention_title.setStyleSheet(f'font-size: {round(14 * scale)}px; font-weight: 600;')
+        self.path_label.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px;')
+        self.attention_title.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px; font-weight: 600;')
         for row in self.attention_rows:
-            row.setStyleSheet(f'color: {theme.TEXT}; font-size: {round(13 * scale)}px;')
+            row.setStyleSheet(f'color: {theme.TEXT}; font-size: {theme.text_px(13, scale)}px;')
 
     def _set_verdict(self, text: str, colour: str) -> None:
         self.verdict.setText(text)
-        self.verdict.setStyleSheet(f'font-size: {round(16 * self._scale())}px; font-weight: 600; color: {colour};')
+        self.verdict.setStyleSheet(f'font-size: {theme.text_px(16, self._scale())}px; font-weight: 600; color: {colour};')
 
     def _windower(self) -> str:
         return self.ctx.windower_dir or ''
@@ -975,6 +978,12 @@ class SetsPage(Page):
             self.request(preserve_replacement=True)
 
     def eventFilter(self, obj, event):
+        if (obj is self.replacement_list and event.type() == QEvent.KeyPress
+                and event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers()):
+            # Enter on a candidate is "Swap in" / "Replace staged swap" (D19); a blocked one says why.
+            if self.swap_btn.isVisible() and self.swap_btn.isEnabled():
+                self._stage_selected()
+            return True
         if obj is self.workspace and event.type() == QEvent.Resize:
             self._layout_mode()
         elif obj is self.window() and event.type() == QEvent.ActivationChange:
@@ -1670,7 +1679,7 @@ class SetsPage(Page):
                 item_font.setWeight(QFont.DemiBold)
                 entry.setFont(0, item_font)
                 location_font = QFont(self.replacement_list.font())
-                location_font.setPixelSize(round(12 * self._scale()))
+                location_font.setPixelSize(theme.text_px(12, self._scale()))
                 entry.setFont(1, location_font)
                 entry.setForeground(1, QColor(theme.MUTED))
                 entry.setData(0, Qt.UserRole, row)
@@ -2157,7 +2166,15 @@ class SetsPage(Page):
         self._panel_anim.setEndValue(end)
         self._panel_anim.start()
 
+    def _focus_candidates(self, _slot: str) -> None:
+        """Enter on a slot card: Up/Down then move through its candidates (D19)."""
+        if self.replacement_list.isVisibleTo(self.panel) and self.replacement_list.isEnabled():
+            self.replacement_list.setFocus(Qt.ShortcutFocusReason)
+
     def _close_panel(self) -> None:
+        """Esc: close the slot panel (or leave it, when docked) and go back to the grid. Staged swaps stay."""
         if self._wide is False and self.panel.isVisible():
             self.panel.hide()
+            self.grid.setFocus(Qt.ShortcutFocusReason)
+        elif self._wide and QApplication.focusWidget() and self.panel.isAncestorOf(QApplication.focusWidget()):
             self.grid.setFocus(Qt.ShortcutFocusReason)

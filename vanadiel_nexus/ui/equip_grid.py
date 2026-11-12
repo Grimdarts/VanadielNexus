@@ -139,7 +139,7 @@ class Cell(QWidget):
 
     def _font(self, px: float, weight=QFont.Normal, italic=False) -> QFont:
         font = QFont(theme.UI_FONT)
-        font.setPixelSize(max(1, round(px * self.scale)))
+        font.setPixelSize(theme.text_px(px, self.scale))
         font.setWeight(weight)
         font.setItalic(italic)
         return font
@@ -301,6 +301,7 @@ class EquipGrid(QWidget):
     SLOT_ORDER = ('main', 'sub', 'range', 'ammo', 'head', 'neck', 'ear1', 'ear2',
                   'body', 'hands', 'ring1', 'ring2', 'back', 'waist', 'legs', 'feet')
     cell_clicked = Signal(str)
+    cell_entered = Signal(str)   # opened with Enter/Space: focus moves on to the slot panel
     cell_context_requested = Signal(str, QPoint)
 
     def __init__(self, scale: float = 1.0):
@@ -412,5 +413,6 @@ class EquipGrid(QWidget):
         if key in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space):
             self.select(self.SLOT_ORDER[self._focus])
             self.cell_clicked.emit(self._selected)
+            self.cell_entered.emit(self._selected)
             return
         super().keyPressEvent(event)

@@ -1376,3 +1376,62 @@ def test_framework_review_applies_one_change_after_the_preview(qtbot, setup, mon
     assert committed and committed[0][1].endswith('framework-journal')
     assert statuses[-1] == 'Applied Head to Sets/BLU.lua. //gs reload in game to use it.' and requests == [True]
     assert page.sessions[page._session_key(IDLE)].swaps['head'].written is not None   # re-read clears it (D38)
+
+
+def test_a_swap_can_be_staged_undone_and_kept_from_the_keyboard(qtbot, setup):
+    """D19: arrows to a slot, Enter opens it, Up/Down pick, Enter swaps in, Ctrl+Z undoes, Esc keeps swaps."""
+    ctx, page = swap_page(qtbot, setup)
+    page.resize(900, 600)
+    qtbot.waitUntil(lambda: page._wide is False)
+    page._select_path(IDLE)
+    page.grid.setFocus()
+    qtbot.keyClick(page.grid, Qt.Key_Down)                 # Main -> Head
+    assert page.grid.focused_slot() == 'head'
+    qtbot.keyClick(page.grid, Qt.Key_Return)
+    assert page.panel.isVisible() and page.panel_slot.text() == 'Head'
+    assert page.replacement_list.hasFocus()
+    for _ in range(10):
+        entry = page.replacement_list.currentItem()
+        row = entry.data(0, Qt.UserRole) if entry else None
+        if row and row['name'] == 'Hashishin Kavuk +3':
+            break
+        qtbot.keyClick(page.replacement_list, Qt.Key_Down)
+    else:
+        raise AssertionError('Down never reached Hashishin Kavuk +3')
+    assert page.staged_in(IDLE) == 0                        # moving through candidates only previews (D12)
+    qtbot.keyClick(page.replacement_list, Qt.Key_Return)
+    assert page.staged_in(IDLE) == 1 and page.swap_btn.text() == 'Replace staged swap'
+    qtbot.keyClick(page.replacement_list, Qt.Key_Z, Qt.ControlModifier)
+    assert page.staged_in(IDLE) == 0
+    qtbot.keyClick(page.replacement_list, Qt.Key_Return)
+    assert page.staged_in(IDLE) == 1
+    qtbot.keyClick(page.replacement_list, Qt.Key_Escape)
+    assert not page.panel.isVisible() and page.grid.hasFocus()
+    assert page.staged_in(IDLE) == 1                        # Esc keeps staged swaps
+
+
+def test_ctrl_z_in_the_search_box_stays_with_the_text(qtbot, setup):
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    stage(page, IDLE)
+    page.toolbar.search.setFocus()
+    qtbot.keyClicks(page.toolbar.search, 'Kav')
+    qtbot.keyClick(page.toolbar.search, Qt.Key_Z, Qt.ControlModifier)
+    assert page.staged_in(IDLE) == 1
+
+
+def test_scaled_text_never_goes_below_12px(qtbot, setup):
+    import re
+    from vanadiel_nexus.ui import theme
+    from vanadiel_nexus.ui.equip_grid import Cell
+    sizes = [int(s) for s in re.findall(r'font-size: (\d+)px', theme.stylesheet(0.9))]
+    assert sizes and min(sizes) == 12
+    assert theme.text_px(12, 0.9) == 12 and theme.text_px(14, 1.3) == 18
+    cell = Cell('head', 0.9)
+    assert cell._font(12).pixelSize() == 12
+    ctx, fake = setup
+    ctx.settings.set('text_scale', 0.9)
+    page = make_page(qtbot, ctx)
+    styles = [page.panel_note.styleSheet(), page.panel_info.styleSheet(), *(r.styleSheet() for r in page.attention_rows)]
+    found = [int(s) for style in styles for s in re.findall(r'font-size: (\d+)px', style)]
+    assert found and min(found) >= 12

@@ -1713,7 +1713,7 @@ still wait for B1–B4/B8 (D28).
   - Surfaced by: D23; O6/D38, O6/D39
   - Files: `vanadiel_nexus/core/swap_session.py`, `tests/core/test_swap_session.py`
   - Verify: pytest: pasted change clears its swap, others stay with Undo; different augment doesn't clear; Undo never re-stages a dropped swap
-- [ ] **DT7 (P2, human: ~4h / CC: ~20min)** — keyboard + text — arrow/Enter/Up-Down/Ctrl+Z/Esc paths, focus distinct from selected/staged, 12px floor under text scaling
+- [x] **DT7 (P2, human: ~4h / CC: ~20min; done 2026-11-11)** — keyboard + text — arrow/Enter/Up-Down/Ctrl+Z/Esc paths, focus distinct from selected/staged, 12px floor under text scaling
   - Surfaced by: D19
   - Files: `vanadiel_nexus/ui/pages/sets.py`, `vanadiel_nexus/ui/theme.py`, tests
   - Verify: pytest-qt key-driven swap; label sizes at 90% scale are 12px

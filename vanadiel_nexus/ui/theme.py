@@ -19,21 +19,31 @@ WARNING = "#F59E0B"
 DANGER = "#F87171"
 
 UI_FONT = "Segoe UI Variable Text"
+# Scaled text never goes below 12px (D19), whatever the text scale setting.
+MIN_TEXT_PX = 12
 TITLE_FONTS = "Cinzel, Cambria, Georgia, serif"
+
+
+def text_px(v: float, scale: float = 1.0) -> int:
+    """A scaled font size in pixels, never under MIN_TEXT_PX."""
+    return max(MIN_TEXT_PX, round(v * scale))
 
 
 def stylesheet(scale: float = 1.0) -> str:
     def px(v):
         return f"{round(v * scale)}px"
 
+    def fpx(v):
+        return f"{text_px(v, scale)}px"
+
     return f"""
-* {{ font-family: "{UI_FONT}", "Segoe UI"; font-size: {px(14)}; color: {TEXT}; }}
+* {{ font-family: "{UI_FONT}", "Segoe UI"; font-size: {fpx(14)}; color: {TEXT}; }}
 QMainWindow, QDialog, #Content {{ background: {BG}; }}
 QToolTip {{ background: {SURFACE_2}; color: {TEXT}; border: 1px solid {BORDER}; padding: 4px 8px; }}
 
 /* Sidebar */
 #Sidebar {{ background: {SURFACE}; border-right: 1px solid {BORDER}; }}
-#Brand {{ font-family: {TITLE_FONTS}; font-size: {px(17)}; font-weight: 600; color: {GOLD}; padding: 6px 12px 16px 12px; }}
+#Brand {{ font-family: {TITLE_FONTS}; font-size: {fpx(17)}; font-weight: 600; color: {GOLD}; padding: 6px 12px 16px 12px; }}
 #NavButton {{ text-align: left; padding: {px(9)} {px(12)}; border: none; border-left: 3px solid transparent;
               border-radius: 6px; color: {MUTED}; background: transparent; }}
 #NavButton:hover {{ background: {SURFACE_2}; color: {TEXT}; }}
@@ -42,9 +52,9 @@ QToolTip {{ background: {SURFACE_2}; color: {TEXT}; border: 1px solid {BORDER}; 
 
 /* Top bar */
 #TopBar {{ background: {BG}; border-bottom: 1px solid {BORDER}; }}
-#PageTitle {{ font-family: {TITLE_FONTS}; font-size: {px(21)}; font-weight: 600; }}
-#SectionTitle {{ font-size: {px(16)}; font-weight: 600; }}
-#Caption, QLabel[muted="true"] {{ color: {MUTED}; font-size: {px(12)}; }}
+#PageTitle {{ font-family: {TITLE_FONTS}; font-size: {fpx(21)}; font-weight: 600; }}
+#SectionTitle {{ font-size: {fpx(16)}; font-weight: 600; }}
+#Caption, QLabel[muted="true"] {{ color: {MUTED}; font-size: {fpx(12)}; }}
 
 /* Buttons */
 QPushButton {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 6px; padding: {px(6)} {px(14)}; }}
@@ -65,7 +75,7 @@ QPushButton[kind="primary"]:focus {{ background: {BG}; color: {ACCENT}; border-c
 QPushButton[kind="danger-fill"]:focus {{ background: {BG}; color: {DANGER}; border-color: {DANGER}; }}
 
 /* Status pills */
-QPushButton[pill="true"], QLabel[pill="true"] {{ border-radius: 11px; padding: 2px 10px; font-size: {px(12)};
+QPushButton[pill="true"], QLabel[pill="true"] {{ border-radius: 11px; padding: 2px 10px; font-size: {fpx(12)};
     font-weight: 500; border: 1px solid {BORDER}; background: {SURFACE}; color: {MUTED}; }}
 QPushButton[pill="true"]:hover {{ color: {TEXT}; border-color: #3A4A70; }}
 QPushButton[pill="true"]:checked {{ color: {ACCENT}; border-color: rgba(34, 211, 238, 0.55);
@@ -94,7 +104,7 @@ QTableView, QTreeView {{ background: {SURFACE}; alternate-background-color: #151
     selection-color: {TEXT}; outline: none; }}
 QTableView::item, QTreeView::item {{ padding: 0 {px(10)}; border: none; }}
 QTableView::item:hover, QTreeView::item:hover {{ background: {SURFACE_2}; }}
-QHeaderView::section {{ background: {SURFACE}; color: {MUTED}; font-size: {px(12)}; font-weight: 600; border: none;
+QHeaderView::section {{ background: {SURFACE}; color: {MUTED}; font-size: {fpx(12)}; font-weight: 600; border: none;
     border-bottom: 1px solid {BORDER}; padding: {px(8)} {px(10)}; }}
 QTableCornerButton::section {{ background: {SURFACE}; border: none; }}
 
@@ -108,7 +118,7 @@ QTabBar::tab:hover:!selected {{ color: {TEXT}; }}
 
 /* Cards, panels, progress */
 #Card, #Panel {{ background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px; }}
-#CardValue {{ font-size: {px(22)}; font-weight: 600; }}
+#CardValue {{ font-size: {fpx(22)}; font-weight: 600; }}
 QProgressBar {{ background: {SURFACE_2}; border: none; border-radius: 3px; max-height: 6px; text-align: right; }}
 QProgressBar::chunk {{ background: {GOLD}; border-radius: 3px; }}
 
