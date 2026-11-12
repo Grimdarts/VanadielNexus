@@ -186,7 +186,7 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     paste locations for Nexus profiles; staged empty slots struck through "Not specified". Half-finished edits
     are now settled at app start too (`ui/framework_recovery.py`). Full suite 1837 passed, 0 skipped.
     Runbook for the session: `docs/SLICE1-LIVE-CHECK-RUNBOOK.md`.
-  - Next: the joint Slice 1 live check (prep below), then DT7–DT10.
+  - Next: the second Slice 1 live check on framework 1.0.1 (below). DT7–DT10 are done (late 2026-11-11).
   - Live check prep: a dry run on Jason's Windower (read-only) shows `Someonesmall_RDM.lua` wins today, so the
     installer will not create an entry until Jason moves that file aside himself (and back afterwards). That file
     is Nova's generic template and its RDM sets are all empty, so there is no real gear to carry over: the profile
@@ -217,6 +217,18 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     tests. The rest of the framework uses only Lua 5.1 library calls GearSwap provides. Manifest and
     `TRUSTED_MANIFESTS` moved to 1.0.1. The staged copy in `staging/gearswap/.../integrations/windows_profile_files.lua`
     still uses ffi; it is not installed by anything.
+  - DT7–DT10, built overnight 2026-11-11 on Jason's go-ahead (local commits, nothing pushed):
+    - DT7 `cc22866`: keyboard paths on Sets (Enter on a slot focuses its candidates, Enter = Swap in, Ctrl+Z undo,
+      Esc back to the grid with swaps kept) and `theme.text_px`, a 12px floor for scaled text.
+    - DT8 `69c7ce7`: "Compare in Sets" on Guide upgrades (D25/D47): pins Sets to the guide's character and job,
+      asks for the set, previews the piece (owned first, else Planning), "No GearSwap file for <character> <job>",
+      the D11 question for another character's staged swaps, "← Back to Guide upgrades".
+    - DT9 `7bd3a09`: DESIGN.md entries for the action footer, staged/planned states and stat changes.
+    - DT10 `acab8d6`: screenshots at 900×600 and 1280×800, 100% and 130%. Fixed: the slid-over panel covered the
+      footer; tree/panel widths now follow the text scale; "Review changes…" was cut at 130%; card font fallback.
+      Open (design choice for Jason): 900×600 at 130% still shortens tree names and the footer runs a few px over.
+    - Test checklist section 5 covers them. The test build was rebuilt by the post-commit hook after each commit
+      (last from `acab8d6`, relaunched). Full suite at `acab8d6`: 1854 passed, 0 failed, 0 skipped.
 
 ## GearSwap lane (Nova)
 

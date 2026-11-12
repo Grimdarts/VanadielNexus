@@ -1,4 +1,4 @@
-# Next-cycle test build: checklist (2026-11-09, section 4 added 2026-11-11)
+# Next-cycle test build: checklist (2026-11-09, sections 4 and 5 added 2026-11-11)
 
 Tests the `next/app` branch. Nothing here is released, pushed or merged.
 
@@ -135,10 +135,52 @@ Needs a test build made on or after 2026-11-11. Use the same job as section 3.
 17. Untick it.
     - [ ] Review now shows it as a change in the set you are looking at.
 
+## 5. Keyboard, Compare in Sets, bigger text (new, added late 2026-11-11)
+
+Needs a test build made after 23:00 on 2026-11-11 (DT7, DT8, DT10).
+
+### Keyboard (Sets)
+
+1. Click an empty spot in the slot grid, then use the arrow keys.
+   - [ ] A thin dotted ring moves between slot cards. It looks different from the clicked (selected) card.
+2. Press **Enter** on a slot.
+   - [ ] The slot panel opens and **Up/Down** move through its candidates (the tally doesn't change yet).
+3. Press **Enter** on a candidate you own.
+   - [ ] It is staged, the same as pressing **Swap in**.
+4. Press **Ctrl+Z**.
+   - [ ] The swap is undone.
+5. Stage it again, then press **Esc**.
+   - [ ] The panel closes (or, in a wide window, the ring goes back to the grid) and the swap stays staged.
+6. Type in the search box, then press **Ctrl+Z** there.
+   - [ ] Only the typing is undone; your staged swap stays.
+
+### Compare in Sets (from Guide upgrades)
+
+7. In **Guide upgrades**, pick a set for a job you have a GearSwap file for, and click one piece in the list.
+   - [ ] **Compare in Sets** is enabled (it stays greyed out for "Not specified" rows).
+8. Click **Compare in Sets**.
+   - [ ] Sets switches to that character and job and asks which set to try it in.
+   - [ ] After you pick one, that slot is open with the piece selected as a Preview. Nothing is staged.
+   - [ ] If you don't own it, the panel is in "Plan with any gear" with the piece selected.
+   - [ ] "← Back to Guide upgrades" at the top of the panel takes you back.
+9. Try it from a guide for a job with no GearSwap file.
+   - [ ] A message says "No GearSwap file for <character> <job>." and you stay on Guide upgrades.
+10. Stage a swap in Sets, then use Compare in Sets from a guide for another character.
+    - [ ] You are asked about the staged swaps first; **No** leaves both pages as they were.
+
+### Bigger text
+
+11. In Settings, set the text size to 130%, then open Sets in a normal-size window and click a slot.
+    - [ ] The slot panel doesn't cover the footer: **Undo** and **Review changes…** are still visible.
+    - [ ] "Review changes…" isn't cut off, and the panel's lines aren't cut at the right edge.
+    - Known: in a very small window (about 900×600) at 130% the set names in the tree get shortened.
+12. Set the text size to 90%.
+    - [ ] No text gets smaller than the small grey captions are at 100%.
+
 ## Not built yet, so don't test
 
 - "Apply to <file>" in Review (writes the file for you). It comes with the GearSwap framework check, which we do
-  together, one step at a time.
+  together, one step at a time (second try pending, see the status doc).
 - Anything from Nova's GearSwap framework. That lane is separate.
 
 ## What to send back
