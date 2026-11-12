@@ -77,6 +77,32 @@ A Settings option scales all text 90% to 130%. Qt also follows Windows display s
 
 **Windows title bar**: dark, matching `bg`, using Windows 11's dark title bar setting.
 
+**Action footer** (Sets): a bar fixed under the selected set's workspace, outside scrolling content and tabs.
+Idle, it shows "No swaps staged" in `text-muted` with no buttons. With swaps staged it shows the count
+("2 staged · not saved"), a summary that brings the Compare swaps tab to the front ("6 stats changed · 1
+unknown"), a ghost "Undo" (Ctrl+Z) and the page's one primary button, "Review changes…". The review lists every
+slot change, every other set it also changes, and what is left out with the reason. It ends in one bright button:
+"Apply to <file>" for a Nexus profile, else "Copy full set" when the whole set can be rewritten, else "Copy
+changes". Each change also has its own "Apply…" (Nexus profile) or ghost "Copy". Copying never marks a swap
+applied; a swap clears by itself when a re-read finds it in the Lua.
+
+**Staged / planned states** (slot cards): one visual channel per meaning. The item name stays the largest text.
+Where the slot comes from is a 12px `text-muted` line at the card's bottom in player words: "Set here", "From
+<set>", "Left empty" (Nexus profiles only), "Removes gear", "Not set". Owned stays gold. Staged: 2px `accent` border, the word
+"Staged", the new item name, and the set's own piece struck through in `text-muted` below it. Planned (not owned):
+dashed border and "Planned". A problem ("Copy no longer found") shows a `warning` icon with its words. Keyboard
+focus is a 1px dotted `accent` ring, never the same look as selected or staged. No rows of pills.
+
+**Stat changes** (Compare swaps): three sections, each left out when empty. "Counted changes" is a table Stat |
+Now | After | Change; "0" only for a verified zero, "?" for an unknown value, and a total that includes an unknown
+is marked partial. "Only under conditions (not counted)" lists each conditional effect with its condition and
+item. "Couldn't read" quotes the unread text and its item. Changes use signs, not good/bad colour: "+5" / "−3" in
+`text` with tabular figures, because a minus can be the goal (Enmity −6). The staged swaps sit above as chips
+("Body: Old Robe → New Robe ✕"); ✕ removes one swap. Each counted row expands to per-swap amounts, plus a "Whole
+set" line for bonuses no single slot owns (set bonuses), with the pieces that make it.
+
+Scaled text never goes below 12px, and descriptions, augments and problem explanations are never hover-only.
+
 ## Motion
 
 Minimal: 120ms color fades on hover and focus, 160ms slide for the detail panel. No bouncing, no glow animations.

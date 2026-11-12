@@ -1721,7 +1721,7 @@ still wait for B1–B4/B8 (D28).
   - Surfaced by: D25; O13/D47
   - Files: `vanadiel_nexus/ui/pages/guides.py`, `vanadiel_nexus/ui/pages/sets.py`, tests
   - Verify: pytest-qt: nothing staged on arrival; guide on another job switches Sets; missing file shows the message
-- [ ] **DT9 (P2, human: ~30min / CC: ~5min)** — DESIGN.md — add "Action footer", "Staged / planned states", "Stat changes" (with the "Whole set" row and the copy buttons)
+- [x] **DT9 (P2, human: ~30min / CC: ~5min; done 2026-11-11)** — DESIGN.md — add "Action footer", "Staged / planned states", "Stat changes" (with the "Whole set" row and the copy buttons)
   - Surfaced by: D16; D40, D42
   - Files: `DESIGN.md`
   - Verify: read-back in the B6 commit
