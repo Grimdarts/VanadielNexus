@@ -239,6 +239,15 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 - Claude accepted §§2, 5 and 7 subject to the layered action export for Apply, now implemented. Jason's disposable-profile Windower check and the two staged app swaps plus one verified edit are the joint acceptance gate before Phase 2. G13 remains a Phase 2 Should. Private automation and optional RUN rune renewal remain deferred.
 
 - 2026-11-11: B0 done. Jason approved merging `next/gearswap` `1581eae` into `next/app`.
+- 2026-11-12: Nova reviewed framework 1.0.1 (`16e6569`): accepted, 128 focused Windows tests passed; Slice 1 retry
+  approved. Carry into Phase 2 (before live refresh, after Slice 1 acceptance): in Nova's Windows scratch test the app
+  could open a file for writing while Lua's `io.open` reader held it open, and a sharing violation (32) surfaced in
+  Lua as generic Permission denied (13). Contract §4 assumes the old reader's sharing protections and distinct
+  Windows errors 32/33: reconcile §4 with what Windower can provide. Whole-second `os.time()` is fine for Slice 1;
+  verify a monotonic clock for Phase 2's bounded retry.
+- 2026-11-12 morning: retry setup done. Server 31 check already passed 2026-11-11 (not repeated). Claude moved
+  `Someonesmall_RDM.lua` to `FFXI-Backups\slice1\` (sha256 26c98782… matches), then installed framework 1.0.1 with
+  Jason's OK (13 files, hashes match the record). Next: Jason runs S1.1 (`//gs reload`, `//gs c ps status`) tonight.
 
 ## Waiting on Jason
 
