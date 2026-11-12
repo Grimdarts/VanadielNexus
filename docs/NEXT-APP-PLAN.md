@@ -1725,7 +1725,13 @@ still wait for B1–B4/B8 (D28).
   - Surfaced by: D16; D40, D42
   - Files: `DESIGN.md`
   - Verify: read-back in the B6 commit
-- [ ] **DT10 (P1, human: ~1h / CC: ~10min)** — visual check — screenshots at 900×600 and default size, 100% and 130% text scale
+- [x] **DT10 (P1, human: ~1h / CC: ~10min; done 2026-11-11, one open item)** — visual check — screenshots at 900×600 and default size, 100% and 130% text scale
+  - Result (Jason's BLU file, offscreen with the Windows fonts loaded): footer visible in all four; the panel slides over
+    at both sizes (1280×800 is narrow too with the sidebar open). Fixed: the slid-over panel covered the footer
+    (Undo, Review changes…); tree and panel widths now grow with the text scale (names and panel lines were cut at
+    130%); "Review changes…" was sized from the regular font and cut at 130%; slot cards had no font fallback.
+  - Open: 900×600 at 130% is still too tight. The tree shortens set names ("Idl…ard") and the footer runs a few px
+    past the edge. Needs a design choice (e.g. a narrower tree mode or shorter footer words), not a width tweak.
   - Surfaced by: Pass 6 (layout at 130% not yet verified)
   - Files: `tools/screenshot_pages.py` output (not committed)
   - Verify: footer visible, no clipped labels, panel slides over at narrow width

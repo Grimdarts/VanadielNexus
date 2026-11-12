@@ -17,11 +17,11 @@ import os
 import time
 
 from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRunnable, Qt, QThreadPool, Signal
-from PySide6.QtGui import QColor, QFont, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
+from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
     QMenu, QMessageBox,
-    QPlainTextEdit, QScrollArea, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
+    QPlainTextEdit, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ...core import framework_edit, framework_writer, gearswap_files, gearswap_reader, item_res, set_manager
@@ -314,6 +314,7 @@ class SetsPage(Page):
         # Tree column
         tree_col = QWidget()
         tree_col.setMinimumWidth(TREE_MIN)
+        self._tree_col = tree_col
         tl = QVBoxLayout(tree_col)
         tl.setContentsMargins(0, 0, 0, 0)
         tl.setSpacing(6)
@@ -422,6 +423,9 @@ class SetsPage(Page):
         self.footer_summary.clicked.connect(self.show_compare_swaps)
         self.undo_btn = widgets.button('Undo', 'ghost', self._undo_swap, 'Undo the last staged change (Ctrl+Z)')
         self.review_btn = widgets.button('Review changes…', 'primary', self.review_changes)
+        # The page's one primary button keeps its full width; the footer's words wrap instead (DT10).
+        self.review_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        self.undo_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         for widget in (self.footer_idle, self.footer_count, self.footer_summary):
             fl.addWidget(widget)
         fl.addStretch(1)
@@ -665,9 +669,24 @@ class SetsPage(Page):
         except (TypeError, ValueError):
             return 1.0
 
+    def _tree_min(self) -> int:
+        return round(TREE_MIN * max(1.0, self._scale()))
+
+    def _panel_width(self) -> int:
+        return round(PANEL_WIDTH * max(1.0, self._scale()))
+
     def _apply_label_styles(self) -> None:
         self._labels_styled = True
         scale = self._scale()
+        self._tree_col.setMinimumWidth(self._tree_min())
+        # Qt sizes a stylesheet-bold button from the regular font, which cut "Review changes…" at 130%.
+        bold = QFont(self.review_btn.font())
+        bold.setPixelSize(theme.text_px(14, scale))
+        bold.setWeight(QFont.DemiBold)
+        self.review_btn.setMinimumWidth(QFontMetrics(bold).horizontalAdvance(self.review_btn.text())
+                                        + 2 * round(14 * scale) + 12)
+        self.panel.setMinimumWidth(self._panel_width())
+        self.panel.setMaximumWidth(self._panel_width() + 80)
         # Keep focus visible even for ghost buttons and trees whose native outline
         # is suppressed by the app theme. Scope this pass to Sets.
         self.setStyleSheet(
@@ -2142,9 +2161,10 @@ class SetsPage(Page):
     # --- wide / narrow layout ---------------------------------------------
     def _layout_mode(self) -> None:
         saved = self.ctx.settings.get('sets_tree_width')
-        saved = int(saved) if isinstance(saved, (int, float)) and saved >= TREE_MIN else 0
-        tree_width = saved or TREE_MIN
-        wide = self.workspace.width() >= tree_width + self.grid.width() + PANEL_WIDTH + 48
+        tree_min, panel_width = self._tree_min(), self._panel_width()
+        saved = int(saved) if isinstance(saved, (int, float)) and saved >= tree_min else 0
+        tree_width = saved or tree_min
+        wide = self.workspace.width() >= tree_width + self.grid.width() + panel_width + 48
         if wide != self._wide:
             self._wide = wide
             if wide:
@@ -2160,16 +2180,22 @@ class SetsPage(Page):
         if not wide:
             self._place_overlay()
         # Until the splitter is dragged (sets_tree_width), the tree takes the room the grid doesn't need.
-        room = self.workspace.width() - self.grid.width() - 48 - (PANEL_WIDTH if wide else 0)
-        width = saved or max(TREE_MIN, min(320, room))
-        rest = max(100, self.workspace.width() - width - (PANEL_WIDTH if wide else 0))
+        room = self.workspace.width() - self.grid.width() - 48 - (panel_width if wide else 0)
+        width = saved or max(tree_min, min(round(320 * max(1.0, self._scale())), room))
+        rest = max(100, self.workspace.width() - width - (panel_width if wide else 0))
         self.split.blockSignals(True)
-        self.split.setSizes([width, rest] + ([PANEL_WIDTH] if wide else []))
+        self.split.setSizes([width, rest] + ([panel_width] if wide else []))
         self.split.blockSignals(False)
 
     def _place_overlay(self) -> None:
-        width = min(PANEL_WIDTH + 40, self.workspace.width())
-        self.panel.setGeometry(self.workspace.width() - width, 0, width, self.workspace.height())
+        """The narrow-window panel slides over the grid, not over the footer (D18: the footer stays usable)."""
+        width = min(self._panel_width() + 40, self.workspace.width())
+        height = self.workspace.height()
+        if self.footer.isVisibleTo(self.workspace):
+            top = self.footer.mapTo(self.workspace, QPoint(0, 0)).y()
+            if 0 < top < height:
+                height = top
+        self.panel.setGeometry(self.workspace.width() - width, 0, width, height)
 
     def _open_panel(self) -> None:
         self._place_overlay()

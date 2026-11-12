@@ -1504,3 +1504,29 @@ def test_compare_in_sets_with_no_guide_character_uses_the_sets_character(qtbot, 
     assert page.compare_from_guide('', 'BLU', 'head', 23101, 'Hashishin Kavuk +3')
     qtbot.waitUntil(lambda: page.current_path == SAVAGE and page.current_slot == 'head', timeout=5000)
     assert page._read_key[1] == 'Alice'
+
+
+def test_narrow_panel_slides_over_the_grid_but_not_the_footer(qtbot, setup):
+    """DT10: with the panel open in a narrow window, Undo and Review changes… stay reachable (D18)."""
+    from PySide6.QtCore import QPoint
+    ctx, page = swap_page(qtbot, setup)
+    page.resize(900, 600)
+    qtbot.waitUntil(lambda: page._wide is False)
+    page._select_path(IDLE)
+    stage(page, IDLE)
+    page._cell_clicked('head')
+    footer_top = page.footer.mapTo(page.workspace, QPoint(0, 0)).y()
+    assert page.panel.isVisible() and page.panel.geometry().bottom() < footer_top
+
+
+def test_tree_and_panel_widths_follow_the_text_scale(qtbot, setup):
+    ctx, fake = setup
+    ctx.settings.set('text_scale', 1.3)
+    page = make_page(qtbot, ctx)
+    assert page._tree_min() == 260 and page._panel_width() == 429
+    assert page._tree_col.minimumWidth() == 260 and page.panel.minimumWidth() == 429
+    bold_text = page.review_btn.minimumWidth()
+    ctx.settings.set('text_scale', 1.0)
+    page._apply_label_styles()
+    assert page._tree_col.minimumWidth() == 200 and page.panel.minimumWidth() == 330
+    assert page.review_btn.minimumWidth() < bold_text

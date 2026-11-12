@@ -138,7 +138,8 @@ class Cell(QWidget):
         event.accept()
 
     def _font(self, px: float, weight=QFont.Normal, italic=False) -> QFont:
-        font = QFont(theme.UI_FONT)
+        font = QFont()
+        font.setFamilies([theme.UI_FONT, 'Segoe UI'])   # same fallback as the stylesheet
         font.setPixelSize(theme.text_px(px, self.scale))
         font.setWeight(weight)
         font.setItalic(italic)
