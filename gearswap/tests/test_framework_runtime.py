@@ -402,3 +402,39 @@ def test_plain_clock_counts_whole_seconds(plain_reader):
     _, clock, _ = plain_reader
     first = clock()
     assert first == int(first) and abs(first - time.time()) < 5
+
+
+# Framework 1.0.2 (review 2026-11-15): Windower's item resources hold several item IDs under one name
+# (every relic, mythic and empyrean stage: Murgleis has 11), and a piece above the current level is
+# GearSwap's own business at equip time. Neither may stop the whole profile from loading.
+
+def add_resource(lua, host, name, slot, job):
+    items = host[b'env'][b'gearswap'][b'res'][b'items']
+    items[len(items) + 1] = lua.table_from({b'en': name, b'slots': lua.table_from({slot: True}),
+                                            b'jobs': lua.table_from({job: True}), b'level': 99})
+
+
+@pytest.mark.parametrize('other_job', [5, 1])
+def test_a_name_shared_by_several_item_ids_loads(lua, create_host, other_job):
+    host = create_host()
+    add_resource(lua, host, b'Swiftspell Hood', 4, other_job)    # a second ID with the same name
+    add_resource(lua, host, b'Swiftspell Hood', 4, 2)
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'ready', list(host[b'messages'].values())
+
+
+def test_a_shared_name_no_id_can_wear_still_fails(lua, sources, create_host):
+    sources[b'Sets/RDM.lua'] = sources[b'Sets/RDM.lua'].replace(b'Swiftspell Hood', b'Otherjob Hood')
+    host = create_host()
+    add_resource(lua, host, b'Otherjob Hood', 4, 1)
+    add_resource(lua, host, b'Otherjob Hood', 4, 2)
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'failed'
+    assert b'Otherjob Hood is not eligible for this job' in host[b'messages'][1]
+
+
+def test_gear_above_the_current_level_does_not_stop_the_profile(create_host):
+    host = create_host()
+    host[b'player'][b'main_job_level'] = 30     # level sync or a capped fight; every fixture piece is level 99
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'ready', list(host[b'messages'].values())

@@ -90,3 +90,28 @@ def test_read_runs_in_the_spawned_worker(profile):
                                                 'server': 123, 'job': 'RDM'}, timeout=30)
     assert result['response']['ok'], result['response']['diagnostics']
     assert result['response']['jobs']['RDM']['definitions']['lightCure']['path']
+
+
+@pytest.mark.parametrize('name', ['chain', 'path', 'layers', 'aliases', 'bases', 'augments', 'diagnostics'])
+def test_a_set_or_record_named_like_a_response_array_stays_a_map(profile, name):
+    # Review 2026-11-15: the JSON shaping chose arrays by key name alone, so a set called `chain` came back as [].
+    sets = profile / 'Sets' / 'RDM.lua'
+    text = sets.read_bytes()
+    marker = b'definitions = {'
+    assert marker in text
+    sets.write_bytes(text.replace(marker, marker + b"\n        " + name.encode() +
+                                  b" = { path = {'ws', 'probe'}, slots = {} },", 1))
+    equipment = profile / 'Equipment.lua'
+    text = equipment.read_bytes()
+    marker = b'items = {'
+    assert marker in text
+    equipment.write_bytes(text.replace(marker, marker + b"\n        " + name.encode() +
+                                       b" = { label = 'Probe', name = 'Probe Ring', augments = {'DEX+1'} },", 1))
+    response = framework_read.run({'profile_dir': str(profile)})['response']
+    assert response['ok'], response['diagnostics']
+    rdm = response['jobs']['RDM']
+    assert rdm['definitions'][name]['path'] == ['ws', 'probe'] and isinstance(rdm['definitions'][name]['slots'], dict)
+    assert isinstance(rdm['edit_targets'][name], dict)
+    record = response['catalog']['records'][name]
+    assert record['item']['augments'] == ['DEX+1']
+    assert isinstance(record['fields']['augments'], dict) and 'start' in record['fields']['augments']

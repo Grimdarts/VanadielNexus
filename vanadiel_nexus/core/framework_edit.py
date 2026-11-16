@@ -311,7 +311,9 @@ def plan_slot_edit(job_read, set_path: str, slot: str, new_row: dict, *, target:
     changed = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k))
     definitions = fresh.get('definitions') or {}
     allowed = {(job, d, slot) for d in _descendants(definitions, def_id)}
-    if not changed or any(k not in allowed for k in changed):
+    if not changed:
+        return Refusal('The set already resolves to this piece, so there is nothing to apply.')
+    if any(k not in allowed for k in changed):
         return Refusal('The edit would change more than this slot and the sets that inherit it, so the app won\'t '
                        'apply it.')
     landed = new.get((job, def_id, slot))

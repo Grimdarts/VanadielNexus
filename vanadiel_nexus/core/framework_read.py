@@ -20,6 +20,9 @@ SUPPORTED_RESPONSE_VERSIONS = (1,)
 READ_TIMEOUT = 15.0
 # Keys whose values are arrays in response v1 (Nova's interface note); everything else that is a table is a map.
 _ARRAYS = {'diagnostics', 'path', 'bases', 'aliases', 'chain', 'augments', 'layers', 'definition_ids'}
+# Maps whose keys are names the player or the reader chose (set IDs, record IDs, record field names). A key in
+# one of these is never an array marker: a set called `chain` or a record called `augments` is still a map.
+_KEYED_BY_NAME = {'definitions', 'edit_targets', 'records', 'fields'}
 
 
 def payload_dir() -> str:
@@ -42,7 +45,7 @@ def to_json(value, key=None, parent=None):
     """A Lua response value as JSON-shaped Python, using the declared collection shapes."""
     from lupa import luajit21 as lupa
     if lupa.lua_type(value) == 'table':
-        if key in _ARRAYS or (key == 'jobs' and parent == 'profile'):
+        if (key in _ARRAYS and parent not in _KEYED_BY_NAME) or (key == 'jobs' and parent == 'profile'):
             return [to_json(value[i], None, key) for i in range(1, len(value) + 1)]
         return {(k.decode('utf-8') if isinstance(k, bytes) else k): to_json(v, k.decode('utf-8') if isinstance(k, bytes)
                                                                                else k, key)

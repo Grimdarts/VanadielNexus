@@ -295,7 +295,12 @@ def _write_journal(journal_dir, entry):
 
 
 def _clear_journal(entry):
-    entry.unlink(missing_ok=True)
+    """Remove a settled entry. A file that can't be removed now (a scanner holding it) is left: the next
+    `recover_pending` finds the destination holding the old or the new bytes and clears it then."""
+    try:
+        entry.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 @dataclass
@@ -480,7 +485,11 @@ def resolve_recovery(choice, option):
     with _Lock(journal_dir):
         if _read_plain(choice.backup) != choice.backup_bytes:
             raise WriterRefused('The backup changed since recovery looked at it. Nothing was restored.')
-        root_final = _root_final(choice.root)
+        try:
+            root_final = _root_final(choice.root)
+        except OSError as error:
+            raise WriterRefused(f"The GearSwap folder couldn't be opened ({error.strerror or error}). "
+                                'Nothing was restored.') from error
         missing = choice.current is None
         if missing and choice.destination.exists():
             raise WriterRefused(f'{choice.destination.name} changed since recovery looked at it. '
@@ -490,8 +499,13 @@ def resolve_recovery(choice, option):
             if not missing and target.read() != choice.current:
                 raise WriterRefused(f'{choice.destination.name} changed since recovery looked at it. '
                                     'Nothing was restored.')
-            target.replace(choice.backup_bytes)
-            if target.read() != choice.backup_bytes:
+            try:
+                target.replace(choice.backup_bytes)
+                restored = target.read() == choice.backup_bytes
+            except OSError as error:
+                raise WriteFailed(f"{choice.destination.name} couldn't be restored ({error.strerror or error}). "
+                                  f'The backup is at {choice.backup}.', choice.backup, False) from error
+            if not restored:
                 raise WriteFailed(f"{choice.destination.name} didn't read back as restored.", choice.backup, False)
         finally:
             target.close()

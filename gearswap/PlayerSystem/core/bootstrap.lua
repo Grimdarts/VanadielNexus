@@ -48,8 +48,7 @@ function M.install(env,data_root,binding,services)
         local options=reader.copy(job.options)
         assert(env.empty~=nil,'GearSwap empty sentinel unavailable')
         options.empty=env.empty
-        local player=windower.ffxi.get_player()
-        options.validate_item=eligibility.validator(res.items,res.bags,env.bit.band,job.id,player and player.main_job_level or 0)
+        options.validate_item=eligibility.validator(res.items,res.bags,env.bit.band,job.id)
         local candidate=reader.prepare_job(sources,binding.job,options)
         candidate.lookup=reader.path_index(candidate.resolved)
         candidate.last_paths={}

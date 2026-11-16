@@ -230,6 +230,80 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
     - Test checklist section 5 covers them. The test build was rebuilt by the post-commit hook after each commit
       (last from `acab8d6`, relaunched). Full suite at `acab8d6`: 1854 passed, 0 failed, 0 skipped.
 
+## Write-path review, 2026-11-15 (Claude, on Jason's go-ahead)
+
+A read-through of everything that writes into a player's GearSwap folder (`framework_writer`, `framework_edit`,
+`framework_install`, `framework_read`, `framework_adapter`, the recovery UI, and the `PlayerSystem` payload).
+All fixes below were committed on `next/app` on 2026-11-16 ("Write-path review fixes; framework 1.0.2"; the
+post-commit hook rebuilt the test build). Nothing is pushed, and nothing in Jason's Windower folder was touched.
+Full suite, re-run 2026-11-16 before the commit: 1869 passed, 2 failed;
+the 2 are `tests/test_gearswap_real_files.py` (RDM), which reads Jason's real Windower folder where
+`Someonesmall_RDM.lua` is currently the Nexus entry from the live-check setup, not his own file.
+
+**Framework 1.0.2 (`gearswap/PlayerSystem`, for Nova's review, same arrangement as 1.0.1).** Two problems in
+`core/eligibility.lua` that only show in game, because the app's reader runs without `validate_item`:
+
+1. *Shared item names stopped the whole profile.* The validator returned "ambiguous item resource" for any name
+   held by more than one item ID, and one refused item fails `prepare`, so no set equips. Windower's real
+   `res/items.lua` has 148 such names among equippable items: every relic, mythic and empyrean stage
+   (Murgleis 11 IDs, Excalibur 10, Almace 9, Tizona 11, Tupsimati 11, Epeolatry 2, Aegis 7). **Fix:** a name is
+   accepted when any item with that name fits the slot and the job; it is refused only when none does (the
+   message is the first candidate's reason). Ownership is still not inferred here.
+2. *One piece above the current level stopped the whole profile.* The validator compared item level with
+   `main_job_level` at load, so a `//gs reload` or job change while level-synced or capped failed everything.
+   **Fix:** the level test is removed. GearSwap's own `check_wearable` (`equip_processing.lua`) already skips a
+   piece above the current level at equip time and equips the rest. `validator(items, bags, band, job_id)` no
+   longer takes a level; `bootstrap.lua` no longer reads `main_job_level`. The refusal text is now
+   "<item> is not eligible for this job".
+
+   Manifest and `TRUSTED_MANIFESTS` moved to 1.0.2. Tests in `gearswap/tests/test_framework_runtime.py`: a shared
+   name loads, a shared name no ID can wear still fails, level 30 with level-99 gear is ready. The staged copy
+   `staging/gearswap/core/eligibility.lua` (not installed by anything) still has the old rules and its own test
+   `test_ambiguous_resource_names_fail_deterministically`; left for Nova.
+
+**App fixes.**
+
+3. `framework_read.to_json` chose arrays by key name alone, so a set ID or Equipment record ID named `chain`,
+   `path`, `layers`, `aliases`, `bases`, `augments`, `diagnostics` or `definition_ids` came back as `[]` and the
+   Sets page would fail on it; a record's `fields.augments` span had the same fault. Keys under `definitions`,
+   `edit_targets`, `records` and `fields` are names now, never array markers.
+4. `framework_install.install` refuses when `framework_installs.json` exists but can't be read or is from another
+   record version (`records_problem`). Before, such a file read as "no installs" and the next install saved over
+   it, dropping the write provenance (and so Apply) of every earlier profile. Reading is unchanged: an unreadable
+   file still means nothing is editable. The player moves the file aside to install again.
+5. `framework_writer._clear_journal` no longer raises when the journal entry can't be removed (a scanner holding
+   it). The write had already succeeded; the unhandled error skipped `record_copy` and the re-read. The leftover
+   entry clears at the next `recover_pending` (the destination holds the new bytes).
+6. `resolve_recovery` (Restore backup) turns a GearSwap folder that can't be opened into `WriterRefused` and a
+   write error into `WriteFailed`, so the recovery prompt reports them instead of raising at app start.
+7. `plan_slot_edit`: a change that resolves to what the set already has says "The set already resolves to this
+   piece, so there is nothing to apply" instead of "would change more than this slot".
+
+**Found, not changed (open).**
+
+- Apply refuses on a definition that has no `slots` table at all (bases only): "The set has no slots table to add
+  the slot to". Needs an insertion target for a new `slots = { … }` field from the reader (Nova) before the app
+  can write one.
+- `.backups` grows by one file per Apply; nothing prunes it.
+- Review stays open when the game changes job under it. `_apply_change` then finds no session for the new job
+  and does nothing, but closing Review on a context change would be clearer.
+- `lifecycle.lua`: any error inside a callback, or one moment without a live identity, moves the session to
+  `failed` until `//gs reload`. Stock GearSwap would print the error and carry on with the next action. A design
+  question for Nova, not a bug in the code as written.
+- If a verify fails and the restore also fails with the destination holding the new bytes, the message promises a
+  restore prompt at next start, but `recover_pending` clears that entry silently (new hash). Needs a "failed"
+  mark in the journal entry; rare enough to leave for now.
+
+**Contract §4 (reading while Nexus writes): evidence for the uncommitted v1.1 edit.** The writer truncates and
+rewrites in place, so another reader can only ever see a prefix of the new bytes. A profile file must be
+`return { … }` followed by nothing but comments, so a prefix either fails to parse or contains the whole root
+table. Checked on a starter `Sets/RDM.lua` cut at every one of its 526 byte positions: 509 failed to read, 17 read
+identical to the full file, none read as different gear. So a torn read can fail and be retried, but it cannot
+equip the wrong thing; the read-twice rule in the draft is a second layer on top of that. Two points to carry:
+(a) this holds for one-file edits only; when a two-file edit arrives (new `Equipment.lua` record plus a `ref`),
+write `Equipment.lua` first so every state in between is a valid profile; (b) the property depends on the
+writer's truncate-then-write order and on "nothing but comments after the root table", so keep both.
+
 ## GearSwap lane (Nova)
 
 - Planning docs committed on `next/gearswap` at `e2125c6`. Jason approved the [spec](GEARSWAP-FRAMEWORK-SPEC.md) on 2026-11-08. The [engineering plan](GEARSWAP-FRAMEWORK-PLAN.md) records the separate bootstrap and lifecycle decision. The contract baseline is `next/app` `b03f845`.
@@ -253,6 +327,12 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 - Test build checklist (`docs/NEXT-CYCLE-TEST-CHECKLIST.md`): server tag in game, the 2.2.0 small fixes, swap and
   compare, and section 4 (slot cards, footer, Review, planning, base-set choice).
+- 2026-11-15 review fixes (section "Write-path review" above): committed 2026-11-16; the test build now bundles
+  framework 1.0.2. The contract §4/§5 edit in `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` is still uncommitted and
+  waits for Jason's approval. Framework 1.0.2 is in the repo and the test build only. Jason's Windower
+  still has 1.0.1 installed from the 2026-11-12 setup; 1.0.1 fails to load if a set names a relic, mythic or
+  empyrean weapon. Moving it to 1.0.2 means undoing the install and installing again from the rebuilt test build
+  (no update path until Phase C), each on Jason's OK.
 - Joint Slice 1 live check, second try: the same setup as 2026-11-11 (move `Someonesmall_RDM.lua` aside, dry run, install 1.0.1) and S1.1 onward. The test build
   bundles the framework and `TRUSTED_MANIFESTS`, so it must be rebuilt from the fix commit first (the post-commit
   hook does this; `tools/check_frozen.py` confirms it starts).

@@ -33,7 +33,7 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    '1.0.1': '3809742e5e641f425ec93546299ba7e149b847f1ca4afadecc5d6c143fe15184',
+    '1.0.2': '0e6db271eac9b60737cc0551eb3e4f1537fab6a067a95cde43c5efbedf71ea5a',
 }
 DATA_FILES = ('Equipment.lua', 'Settings.lua', 'Hotkeys.lua')
 _PROFILE_ID_RE = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
@@ -221,6 +221,27 @@ def load_records(app_data_dir: str) -> list[dict]:
     return [r for r in data['installs'] if isinstance(r, dict)]
 
 
+def records_problem(app_data_dir: str) -> str:
+    """'' when the record file is absent or readable by this version; else why an install must not replace it.
+
+    `load_records` treats an unreadable file as no records, which is right for reading (nothing is editable) but
+    would let the next install save over it and drop every earlier profile's write provenance."""
+    path = record_path(app_data_dir)
+    try:
+        with open(path, 'r', encoding='utf-8') as handle:
+            data = json.load(handle)
+    except FileNotFoundError:
+        return ''
+    except (OSError, ValueError) as error:
+        return f"The install record ({RECORD_FILE}) could not be read ({error}). Nexus won't replace it; move that file aside to install."
+    if not isinstance(data, dict) or not isinstance(data.get('installs'), list):
+        return f"The install record ({RECORD_FILE}) is not in a form Nexus knows. Nexus won't replace it; move that file aside to install."
+    if data.get('version') != RECORD_VERSION:
+        return (f"The install record ({RECORD_FILE}) was written by another version of Nexus. "
+                "Nexus won't replace it; move that file aside to install.")
+    return ''
+
+
 def _save_records(app_data_dir: str, records: list[dict]) -> None:
     os.makedirs(app_data_dir, exist_ok=True)
     target = record_path(app_data_dir)
@@ -348,6 +369,9 @@ def install(windower_dir: str, app_data_dir: str, *, profile_id: str, character:
     for job in jobs:
         if not os.path.isfile(os.path.join(payload, 'jobs', f'{job}.lua')):
             raise InstallError(f'The framework does not support {job} yet.')
+    problem = records_problem(app_data_dir)
+    if problem:
+        raise InstallError(problem)
     manifest = verify_payload(payload)
     source_dir = source_dir or examples_dir()
     root = data_root(windower_dir)

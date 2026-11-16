@@ -394,3 +394,44 @@ def test_unreadable_journal_entry_is_reported_not_deleted(env):
 
 def test_recovery_with_no_journal_dir(env):
     assert recover_pending(env.journal) == []
+
+
+# ---- review 2026-11-15 --------------------------------------------------------------------------
+
+def test_journal_that_cannot_be_removed_does_not_fail_a_finished_write(env, monkeypatch):
+    real = fw.Path.unlink
+
+    def locked(self, *args, **kwargs):
+        if self.suffix == '.json':
+            raise PermissionError(13, 'in use by a scanner')
+        return real(self, *args, **kwargs)
+    monkeypatch.setattr(fw.Path, 'unlink', locked)
+    result = commit(env)
+    assert env.dest.read_bytes() == NEW and result.backup.read_bytes() == OLD
+    assert len(journal_entries(env)) == 1
+    monkeypatch.undo()
+    assert recover_pending(env.journal) == [] and journal_entries(env) == []
+
+
+def test_recovery_restore_reports_a_folder_that_cannot_be_opened(env, monkeypatch):
+    leave_journal(env, b'half written')
+    choice = recover_pending(env.journal)[0]
+
+    def gone(_root):
+        raise OSError(None, 'The device is not ready', None, 21)
+    monkeypatch.setattr(fw, '_root_final', gone)
+    with pytest.raises(WriterRefused, match='Nothing was restored'):
+        resolve_recovery(choice, fw.RESTORE)
+    assert env.dest.read_bytes() == b'half written' and len(journal_entries(env)) == 1
+
+
+def test_recovery_restore_reports_a_write_error(env, monkeypatch):
+    leave_journal(env, b'half written')
+    choice = recover_pending(env.journal)[0]
+
+    def fail(self, data):
+        raise OSError('device gone')
+    monkeypatch.setattr(fw._HeldFile, 'replace', fail)
+    with pytest.raises(WriteFailed, match="couldn't be restored"):
+        resolve_recovery(choice, fw.RESTORE)
+    assert len(journal_entries(env)) == 1

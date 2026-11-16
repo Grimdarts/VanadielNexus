@@ -1,15 +1,25 @@
--- Resource eligibility only. Never infers ownership, augments, race, or rank.
+-- Resource eligibility only. Never infers ownership, augments, race, rank or level.
+-- Level is GearSwap's own per-piece check at equip time (check_wearable): a piece above the
+-- current level (level sync, a capped fight) is skipped there, and the rest of the set equips.
+-- Several item IDs can share one name (every relic, mythic and empyrean stage does), so a name
+-- is accepted when any item with that name fits the slot and the job.
 local M={}
 local bits={main=0,sub=1,range=2,ammo=3,head=4,body=5,hands=6,legs=7,feet=8,neck=9,waist=10,
     ear1=11,ear2=12,ring1=13,ring2=14,back=15}
-function M.validator(items,bags,band,job_id,level)
+function M.validator(items,bags,band,job_id)
     assert(type(items)=='table' and next(items),'item resources unavailable; cannot validate profile gear')
-    local by_name,by_bag={},{}
+    local by_name,shared,by_bag={},{},{}
     local function index(name,row)
         if not name then return end
         local key=name:lower()
-        if by_name[key]==nil then by_name[key]=row
-        elseif by_name[key]~=row then by_name[key]=false end
+        local first=by_name[key]
+        if first==nil then by_name[key]=row
+        elseif first~=row then
+            local rows=shared[key]
+            if not rows then rows={first}; shared[key]=rows end
+            for _,seen in ipairs(rows) do if seen==row then return end end
+            rows[#rows+1]=row
+        end
     end
     for _,row in pairs(items) do
         index(row.en or row.english,row)
@@ -23,22 +33,32 @@ function M.validator(items,bags,band,job_id,level)
         if type(value)=='table' then return value[index]==true end -- Windower resources Set
         return type(value)=='number' and band(value,2^index)~=0 -- raw res bitmask
     end
-    return function(item,slot)
-        local name=type(item)=='table' and item.name or item
-        local row=by_name[name:lower()]
-        if row==false then return false,'ambiguous item resource '..name end
-        if not row then return false,'unknown item resource '..name end
+    local function check(row,slot,name)
         if not row.slots or not row.jobs then return false,'item has no equipment eligibility '..name end
         local allowed=contains(row.slots,bits[slot])
         if slot=='ear1' or slot=='ear2' then allowed=contains(row.slots,11) or contains(row.slots,12) end
         if slot=='ring1' or slot=='ring2' then allowed=contains(row.slots,13) or contains(row.slots,14) end
         if not allowed then return false,name..' cannot equip in '..slot end
-        if not contains(row.jobs,job_id) or (row.level or 0)>level then return false,name..' is not eligible for this job/level' end
+        if not contains(row.jobs,job_id) then return false,name..' is not eligible for this job' end
+        return true
+    end
+    return function(item,slot)
+        local name=type(item)=='table' and item.name or item
+        local key=name:lower()
+        local row=by_name[key]
+        if not row then return false,'unknown item resource '..name end
+        local accepted,reason=check(row,slot,name)
+        if not accepted and shared[key] then
+            for i=2,#shared[key] do
+                if check(shared[key][i],slot,name) then accepted=true; break end
+            end
+        end
+        if not accepted then return false,reason end
         if type(item)=='table' and item.bag then
             if not next(by_bag) then return false,'bag resources unavailable' end
-            local key=item.bag:lower():gsub('%s+','')
-            if key=='wardrobe1' then key='wardrobe' end
-            if not by_bag[key] then return false,'unknown equipment bag '..item.bag end
+            local bag=item.bag:lower():gsub('%s+','')
+            if bag=='wardrobe1' then bag='wardrobe' end
+            if not by_bag[bag] then return false,'unknown equipment bag '..item.bag end
         end
         return true
     end

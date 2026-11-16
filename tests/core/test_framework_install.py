@@ -82,7 +82,7 @@ def test_install_creates_payload_profile_entry_and_record(windower, tmp_path, ap
 
     record = result.record
     assert record['profile_id'] == 'rdm_test' and record['server'] == 28 and record['jobs'] == ['RDM']
-    assert record['framework_version'] == '1.0.1' and not record['payload_reused']
+    assert record['framework_version'] == '1.0.2' and not record['payload_reused']
     kinds = {f['path']: f['kind'] for f in record['files']}
     assert kinds['Testchar_RDM.lua'] == 'entry'
     assert kinds['PlayerProfiles/rdm_test/Sets/RDM.lua'] == 'profile'
@@ -177,12 +177,27 @@ def test_bad_inputs_are_refused_before_anything_is_written(windower, tmp_path, a
     assert tree(windower / 'addons' / 'GearSwap' / 'data') == []
 
 
-def test_records_keep_other_installs_and_ignore_a_broken_file(windower, tmp_path, appdata):
+def test_records_keep_other_installs_and_read_a_broken_file_as_none(windower, tmp_path, appdata):
     app = tmp_path / 'app'
     app.mkdir()
     (app / fi.RECORD_FILE).write_text('not json')
-    assert fi.load_records(str(app)) == []
+    assert fi.load_records(str(app)) == []       # reading: nothing is editable (installing over it is refused, below)
+    (app / fi.RECORD_FILE).unlink()
     do_install(windower, tmp_path, appdata)
     do_install(windower, tmp_path, appdata, profile_id='rdm_two', character='Otherchar')
     assert [r['profile_id'] for r in fi.load_records(str(app))] == ['rdm_test', 'rdm_two']
     assert json.loads((app / fi.RECORD_FILE).read_text())['version'] == fi.RECORD_VERSION
+
+
+@pytest.mark.parametrize('content', [b'{ not json', b'{"version": 2, "installs": []}', b'[]'])
+def test_install_never_replaces_a_record_file_it_cannot_read(windower, tmp_path, appdata, content):
+    # Review 2026-11-15: an unreadable or newer record file read as "no installs" and the next install saved
+    # over it, dropping the write provenance of every earlier profile.
+    app = tmp_path / 'app'
+    app.mkdir()
+    (app / fi.RECORD_FILE).write_bytes(content)
+    before = tree(windower)
+    with pytest.raises(fi.InstallError, match="won't replace it"):
+        do_install(windower, tmp_path, appdata)
+    assert (app / fi.RECORD_FILE).read_bytes() == content
+    assert tree(windower) == before
