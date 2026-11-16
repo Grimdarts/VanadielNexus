@@ -447,24 +447,23 @@ you did, what you expected, and what happened instead, and include a screenshot 
 
 ## Known issues and what's next
 
-**Known issues in 2.2.0** (fixes planned for the next update):
+**Known issues:**
 
-- **Wishlist → Add item:** if you pick one suggestion and then change to a different item, the **Slot** keeps
-  the first item's slot. Check the slot before saving.
-- **Sets:** the selection in **Owned replacements** clears about a second after you switch to another page
-  and back. Select it again.
-- **Sets:** the keyboard focus outline is hard to see on the **Copy slot line** button.
-- **Sets:** the ↑ upgrade badge can suggest a higher-tier piece that another slot in the same set already
-  uses (for example your only Stikini Ring +1). The copy preview warns about this before you paste.
-- **Sets:** the tab names show a stray underline ("Attention _copy fixes"), and **Equipment analysis** is
-  mostly empty for now. It is being redesigned.
 - **Layout:** windows you drag in game aren't picked up automatically. Use **Capture current** or
   `//vn layout`. The boxes are close estimates of each window's size, and the real windows move when you
   save, not while you drag a box.
-- **Setup badge:** after updating the addon while the app is open, the top bar can keep saying
-  **Setup 2 of 3** until you click it.
 - **Guide upgrades:** some text is small and technical, including internal IDs. This page is being
   simplified.
+
+**Fixed since 2.2.0:**
+
+- **Wishlist → Add item:** picking a different suggestion now changes the **Slot** to the new item's slot.
+- **Sets:** the selection in **Owned replacements** stays picked when you switch to another page and back.
+- **Sets:** the ↑ upgrade badge no longer suggests a copy that another slot in the same set already uses.
+- **Sets:** the tabs read **Needs attention** and **Compare swaps**, with no stray underline.
+- **Keyboard focus:** every button shows a clear outline when focused, the cyan ones too.
+- **Setup badge:** it clears by itself after you update the addon, without a restart.
+- **Guides:** set names show abbreviations in capitals (DT, JA, SIRD).
 
 **Planned next:**
 

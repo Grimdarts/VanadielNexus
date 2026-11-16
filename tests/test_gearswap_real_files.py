@@ -12,7 +12,22 @@ import pytest
 
 WINDOWER = Path(r'C:\Users\Jason\Games\Windower4')
 CHARACTER = 'Someonesmall'
-JOBS = ('BLU', 'RUN', 'SMN', 'SCH', 'NIN', 'COR', 'BST', 'RDM')
+ALL_JOBS = ('BLU', 'RUN', 'SMN', 'SCH', 'NIN', 'COR', 'BST', 'RDM')
+ENTRY_MARK = b'/PlayerSystem/core/bootstrap.lua'
+
+
+def _is_nexus_entry(job: str) -> bool:
+    """True while this job's file is a Nexus framework entry (a live-check setup), not Jason's own GearSwap file.
+    His own file is moved aside then, so these tests have nothing of his to read for that job."""
+    path = WINDOWER / 'addons' / 'GearSwap' / 'data' / f'{CHARACTER}_{job}.lua'
+    try:
+        return ENTRY_MARK in path.read_bytes()[:2048]
+    except OSError:
+        return False
+
+
+NEXUS_ENTRIES = tuple(job for job in ALL_JOBS if _is_nexus_entry(job))
+JOBS = tuple(job for job in ALL_JOBS if job not in NEXUS_ENTRIES)
 
 pytestmark = pytest.mark.skipif(not (WINDOWER / 'addons' / 'GearSwap').is_dir(),
                                 reason="Jason's Windower folder is not on this PC")
@@ -31,6 +46,13 @@ def _hash_tree(root: Path) -> dict:
     # Nova-controls-live.json is rewritten every second by the game while a job is loaded, so it is left out.
     return {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(root.rglob('*'))
             if p.is_file() and p.name != 'Nova-controls-live.json'}
+
+
+def test_every_job_has_jasons_own_file():
+    """Shows as a skip, never a silent pass, while a job is left out of the tests below."""
+    if NEXUS_ENTRIES:
+        pytest.skip(f"{', '.join(NEXUS_ENTRIES)}: the file in Windower is the Nexus framework entry, so Jason's own "
+                    'file is not read by these tests until it is put back')
 
 
 def test_all_eight_jobs_load_with_no_error(reads):
@@ -75,7 +97,7 @@ def test_set_counts_and_every_assigned_set_is_listed(reads):
 
 
 def test_shared_mote_and_nova_files_are_included(reads):
-    for job in ('NIN', 'COR', 'BST', 'RDM'):
+    for job in (j for j in ('NIN', 'COR', 'BST', 'RDM') if j in reads):
         names = [os.path.basename(p) for p in reads[job].includes]
         assert 'nova-common.lua' in names and 'mote-include.lua' in names, (job, names)
         assert any(s.empty_in_file for s in reads[job].sets)

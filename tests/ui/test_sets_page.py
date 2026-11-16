@@ -1183,6 +1183,25 @@ def open_review(page, monkeypatch):
     return page.review, statuses
 
 
+def test_review_closes_when_the_game_changes_job_and_keeps_the_staged_swap(qtbot, setup, monkeypatch):
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    page._reset_copy()                                                # slot panel closed: the page follows the game
+    before = (page.read.job, page.staged_summary()[0])
+    review, statuses = open_review(page, monkeypatch)
+    assert review.isVisible() and before[1]
+    other = 'RUN' if before[0] != 'RUN' else 'BLU'
+    ctx.bridge.state = {'player_name': page.read.character, 'main_job': other, 'sub_job': 'WAR'}
+    ctx.bridge.state_received.emit(ctx.bridge.state)
+    qtbot.waitUntil(lambda: not page._busy and page.read.job == other, timeout=5000)
+    assert not review.isVisible()
+    assert statuses[-1] == 'Review closed because the job changed. Your staged swaps are kept.'
+    assert page.staged_summary()[0] == before[1]                      # the other job's swaps are still staged
+
+
 def test_review_lists_the_change_and_copy_full_set_copies_one_patched_block(qtbot, setup, monkeypatch):
     from PySide6.QtWidgets import QApplication
     ctx, page = swap_page(qtbot, setup)

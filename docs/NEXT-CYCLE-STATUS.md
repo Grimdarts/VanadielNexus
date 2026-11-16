@@ -285,8 +285,8 @@ the 2 are `tests/test_gearswap_real_files.py` (RDM), which reads Jason's real Wi
   the slot to". Needs an insertion target for a new `slots = { … }` field from the reader (Nova) before the app
   can write one.
 - `.backups` grows by one file per Apply; nothing prunes it.
-- Review stays open when the game changes job under it. `_apply_change` then finds no session for the new job
-  and does nothing, but closing Review on a context change would be clearer.
+- ~~Review stays open when the game changes job under it.~~ Fixed 2026-11-16: Sets closes Review when the page
+  moves to another character or job and says the staged swaps are kept.
 - `lifecycle.lua`: any error inside a callback, or one moment without a live identity, moves the session to
   `failed` until `//gs reload`. Stock GearSwap would print the error and carry on with the next action. A design
   question for Nova, not a bug in the code as written.
@@ -303,6 +303,12 @@ equip the wrong thing; the read-twice rule in the draft is a second layer on top
 (a) this holds for one-file edits only; when a two-file edit arrives (new `Equipment.lua` record plus a `ref`),
 write `Equipment.lua` first so every state in between is a valid profile; (b) the property depends on the
 writer's truncate-then-write order and on "nothing but comments after the root table", so keep both.
+
+**Follow-ups, 2026-11-16 (Claude, on Jason's go-ahead).** Review closes on a job change (above).
+`tests/test_gearswap_real_files.py` leaves out a job while its file in Jason's Windower is a Nexus framework
+entry and reports that as one skipped test, so the suite is green during a live-check setup (RDM now).
+`docs/USER-GUIDE.md` "Known issues" lists only what is still open, with a "Fixed since 2.2.0" list. Still to
+write before release: a Swap and compare section in the guide's Sets chapter, after Jason's checklist run.
 
 ## GearSwap lane (Nova)
 

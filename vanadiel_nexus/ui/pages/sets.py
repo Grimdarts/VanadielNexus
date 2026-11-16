@@ -843,6 +843,14 @@ class SetsPage(Page):
         self.review.copied.connect(self.status)
         self.review.open()
 
+    def _close_review(self) -> None:
+        """Close an open Review when the page moves to another character or job (the game changed job under
+        it). Its rows belong to the set that was showing; the staged swaps stay with that job."""
+        review = getattr(self, 'review', None)
+        if review is not None and review.isVisible():
+            review.reject()
+            self.status('Review closed because the job changed. Your staged swaps are kept.')
+
     # --- Apply (B8): one slot of a Nexus framework profile -----------------
     def _journal_dir(self) -> str:
         return framework_recovery.journal_dir(self.ctx.data_dir)
@@ -1148,6 +1156,8 @@ class SetsPage(Page):
             return
         self.analyzer.invalidate()
         key = (self._windower(), character, job, sub)
+        if key != self._read_key:
+            self._close_review()
         choice = None
         if preserve_replacement and not force and key == self._read_key and self._copy_target is not None:
             entry = self.replacement_list.currentItem()
