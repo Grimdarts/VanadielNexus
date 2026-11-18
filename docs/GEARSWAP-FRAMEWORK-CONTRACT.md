@@ -168,10 +168,33 @@ change starts from defaults (unchanged from v1.0).
 
 ### Reading files while Nexus writes (v1.1)
 
-The Lua reader keeps its existing share protections. Windows sharing violations (errors 32 and 33) are
-transient: the reader retries on later callbacks within one deadline of about two seconds per prepare
-attempt. Past the deadline, a startup load fails with a clear diagnostic; a refresh is rejected (§10) and
-the active candidate stays.
+On Windower 4, the Lua reader uses bounded binary reads of the declared profile inputs. Its handles can
+coexist with in-place writers, so bytes can change during a read. The app writer’s native handle,
+verification, and recovery requirements in §5 still apply.
+
+**Startup and reload.** Read all declared inputs twice, reopening each file for the second pass. Compare
+the two complete sets of buffers byte for byte before preparing the candidate. If any input differs,
+discard both passes and retry the full pair on a later callback within the same preparation deadline.
+Prepare the candidate directly from the second set of buffers after a match. Matching passes detect
+changes observed between reads. A partial write that pauses across both passes can still produce
+matching bytes.
+
+**Live refresh.** Compute the revision digest from the complete buffers used to prepare the candidate.
+Reject a mismatch as specified in §10.
+
+**I/O failures and retry.** Preserve the profile-relative file, failing operation, and Lua error code
+and message. An `EACCES` (`13`) from open or read can mean transient contention or persistent access denial.
+Treat it as eligible for bounded retry without assigning a native Windows cause. Keep missing required
+inputs, other I/O failures, and invalid profile data distinct. A failed read must never become an empty
+input.
+
+On an eligible failure, close the handles, discard the attempt’s buffers, and retry on a later callback.
+All retries share one deadline of about two seconds from the start of preparation, including retries for
+differing startup or reload reads. Use a verified monotonic elapsed-time source. On the verified Windows
+LuaCore build, `os.clock()` can supply that clock with checks for invalid or backward samples. If the
+deadline expires or the clock becomes unavailable, end the attempt and report the affected file and last
+failure. Startup or reload fails with that diagnostic. Live refresh rejects the request and retains the
+active candidate and session state.
 
 ## 5. Write access (app edits)
 
@@ -254,11 +277,13 @@ through held handles, protected by a journal. It does not use rename or atomic r
    BOM, line endings and all unrelated bytes. If no safe insertion or replacement point can be identified,
    use copy-and-paste.
 2. **Preview:** show what changes, every affected set and the slot-level difference. The player confirms.
-3. **Lock and hold:** take the app-wide writer lock (one Nexus writer at a time). Open the destination and
-   every dependency file with handles that deny write sharing. If a file is busy (the game's reader has it
-   open, or another program does), the writer today refuses at once with "<file> is in use by another
-   program". **New work in v1.1:** retry a busy file (errors 32/33) briefly within a bounded wait before
-   refusing, since the game's reader holds files only momentarily.
+3. **Lock and hold.** Take the app-wide writer lock so only one Nexus writer runs at a time. Open and hold
+   the destination and every dependency with native handles that permit shared reads and deny write and
+   delete sharing. Windower 4’s plain-Lua profile reader permits the app’s writer to open and modify the
+   destination while the Lua read handle is open. Startup and reload use the consistency check in §4, and
+   live refresh verifies the saved revision under §10. The writer currently refuses a native sharing or
+   lock violation (`32` or `33`) with “\<file\> is in use by another program.” **New work in v1.1:** retry those
+   native errors briefly within a bounded wait before returning that refusal.
 4. **Recheck:** through the held handles, recheck the binding, the inventory evidence and the bytes of the
    destination **and every dependency file** used for the preview.
 5. **Backup:** copy the verified preimage to `PlayerProfiles/<profile>/.backups/<file>.<UTC timestamp>.lua`.

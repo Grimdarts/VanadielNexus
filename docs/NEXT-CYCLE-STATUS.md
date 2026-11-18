@@ -334,8 +334,8 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - Test build checklist (`docs/NEXT-CYCLE-TEST-CHECKLIST.md`): server tag in game, the 2.2.0 small fixes, swap and
   compare, and section 4 (slot cards, footer, Review, planning, base-set choice).
 - 2026-11-15 review fixes (section "Write-path review" above): committed 2026-11-16; the test build now bundles
-  framework 1.0.2. The contract §4/§5 edit in `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` is still uncommitted and
-  waits for Jason's approval. Framework 1.0.2 is in the repo and the test build only. Jason's Windower
+  framework 1.0.2. The contract §4/§5 edit in `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` was approved by Jason
+  and committed 2026-11-17. Framework 1.0.2 is in the repo and the test build only. Jason's Windower
   still has 1.0.1 installed from the 2026-11-12 setup; 1.0.1 fails to load if a set names a relic, mythic or
   empyrean weapon. Moving it to 1.0.2 means undoing the install and installing again from the rebuilt test build
   (no update path until Phase C), each on Jason's OK.
