@@ -433,6 +433,49 @@ def test_a_shared_name_no_id_can_wear_still_fails(lua, sources, create_host):
     assert b'Otherjob Hood is not eligible for this job' in host[b'messages'][1]
 
 
+# Nova's 1.0.2 review (2026-11-18): the test above passes on the fixture's own row, so it never reaches the
+# loop over the other IDs. These rename the piece so only the added rows exist, and try both row orders so
+# whichever row the index sees first, a valid later one is still found.
+RDM, HEAD, BODY = 5, 4, 5
+
+
+def _rename_hood(sources, name):
+    sources[b'Sets/RDM.lua'] = sources[b'Sets/RDM.lua'].replace(b'Swiftspell Hood', name)
+
+
+@pytest.mark.parametrize('wrong', [(HEAD, 1), (BODY, RDM)], ids=['wrong-job', 'wrong-slot'])
+@pytest.mark.parametrize('valid_first', [False, True], ids=['valid-later', 'valid-first'])
+def test_a_shared_name_loads_when_any_one_id_fits(lua, sources, create_host, wrong, valid_first):
+    _rename_hood(sources, b'Stagehood')
+    host = create_host()
+    rows = [wrong, (HEAD, RDM)]
+    for slot, job in (reversed(rows) if valid_first else rows):
+        add_resource(lua, host, b'Stagehood', slot, job)
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'ready', list(host[b'messages'].values())
+
+
+def test_a_shared_name_with_every_id_in_the_wrong_slot_fails(lua, sources, create_host):
+    _rename_hood(sources, b'Stagehood')
+    host = create_host()
+    add_resource(lua, host, b'Stagehood', BODY, RDM)
+    add_resource(lua, host, b'Stagehood', 8, RDM)
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'failed'
+    assert b'Stagehood cannot equip in head' in host[b'messages'][1]
+
+
+@pytest.mark.parametrize('order', [0, 1])
+def test_slot_from_one_id_and_job_from_another_is_not_eligible(lua, sources, create_host, order):
+    _rename_hood(sources, b'Stagehood')
+    host = create_host()
+    rows = [(HEAD, 1), (BODY, RDM)]     # one fits the slot, the other fits the job, neither fits both
+    for slot, job in (rows if order == 0 else rows[::-1]):
+        add_resource(lua, host, b'Stagehood', slot, job)
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'failed'
+
+
 def test_gear_above_the_current_level_does_not_stop_the_profile(create_host):
     host = create_host()
     host[b'player'][b'main_job_level'] = 30     # level sync or a capped fight; every fixture piece is level 99

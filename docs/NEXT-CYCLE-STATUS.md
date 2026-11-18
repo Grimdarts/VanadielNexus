@@ -256,6 +256,12 @@ the 2 are `tests/test_gearswap_real_files.py` (RDM), which reads Jason's real Wi
    longer takes a level; `bootstrap.lua` no longer reads `main_job_level`. The refusal text is now
    "<item> is not eligible for this job".
 
+   *Correction (Nova's review, 2026-11-18):* GearSwap's check uses the job's stored level
+   (`player.jobs[...]`), not the synced `main_job_level`, so a piece above a synced level is not necessarily
+   skipped; GearSwap asks for it and the game refuses it, as with any stock GearSwap file. Dropping the load-time
+   check is still right. The comment at the top of `eligibility.lua` over-promises the same way; reword it in the
+   next framework version (any byte change moves the manifest hash and needs a reinstall, so not before Slice 1).
+
    Manifest and `TRUSTED_MANIFESTS` moved to 1.0.2. Tests in `gearswap/tests/test_framework_runtime.py`: a shared
    name loads, a shared name no ID can wear still fails, level 30 with level-99 gear is ready. The staged copy
    `staging/gearswap/core/eligibility.lua` (not installed by anything) still has the old rules and its own test
@@ -335,10 +341,13 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
   compare, and section 4 (slot cards, footer, Review, planning, base-set choice).
 - 2026-11-15 review fixes (section "Write-path review" above): committed 2026-11-16; the test build now bundles
   framework 1.0.2. The contract §4/§5 edit in `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` was approved by Jason
-  and committed 2026-11-17. Framework 1.0.2 is in the repo and the test build only. Jason's Windower
-  still has 1.0.1 installed from the 2026-11-12 setup; 1.0.1 fails to load if a set names a relic, mythic or
-  empyrean weapon. Moving it to 1.0.2 means undoing the install and installing again from the rebuilt test build
-  (no update path until Phase C), each on Jason's OK.
+  and committed 2026-11-17. Correction 2026-11-18: framework 1.0.2 **is** installed in Jason's Windower
+  (`GearSwap/data/PlayerSystem`, written 2026-11-16 17:51; every file hash-matches `gearswap/PlayerSystem` on
+  next/app). Nova reviewed 1.0.2 on 2026-11-18: **accept with notes**, no blocker for S1.1
+  (`VN-gearswap/docs/FRAMEWORK-1.0.2-REVIEW.md`). Claude added the shared-name fallback tests Nova asked for
+  (7 cases in `gearswap/tests/test_framework_runtime.py`, 36 passed). Carried to Phase 2: §4 two-pass reads and
+  retries (contract approved, not implemented), lifecycle error handling, a `slots = {}` insertion target for
+  bases-only sets (needs a §5/§7 contract extension).
 - Joint Slice 1 live check, second try: the same setup as 2026-11-11 (move `Someonesmall_RDM.lua` aside, dry run, install 1.0.1) and S1.1 onward. The test build
   bundles the framework and `TRUSTED_MANIFESTS`, so it must be rebuilt from the fix commit first (the post-commit
   hook does this; `tools/check_frozen.py` confirms it starts).
