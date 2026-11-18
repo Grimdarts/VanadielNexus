@@ -177,6 +177,29 @@ Needs a test build made after 23:00 on 2026-11-11 (DT7, DT8, DT10).
 12. Set the text size to 90%.
     - [ ] No text gets smaller than the small grey captions are at 100%.
 
+## 6. Re-check the fixes from 2026-11-17 (quick, before section 4 step 8)
+
+Use RUN `Idle.Standard`, as on 2026-11-17.
+
+1. Pick **Compare against: sets.Cures**, then click another set.
+   - [ ] Compare against is back to "This set before swaps" (I-22).
+2. Stage Feet: Turms Leggings +1 → the Herculean Boots with Accuracy+6 in its augments.
+   - [ ] Accuracy reads **−32** (not −38) and Attack **+11** (not +10). Open the Accuracy arrow: the boots'
+         augment is part of the amount (I-24).
+   - [ ] Fewer rows have a `*`: Futhark Torque's "Rank 20" no longer counts as unreadable, and "Regain" on Turms Cap
+         +1 is read (I-24).
+3. Stage a second swap, then click one chip.
+   - [ ] The rows it changed are clearly tinted cyan with cyan text, not only bold (I-25).
+4. Stage Ring 1: Stikini Ring +1 → Artificer's Ring.
+   - [ ] All magic skills reads 8 → 0, not "?" (I-29).
+5. Click another slot, then click the staged Ring 1 card again.
+   - [ ] Artificer's Ring is already selected in the list, and the side-by-side and copy area show (I-28).
+6. Look at the cards on `Idle.Town`.
+   - [ ] They read "From Standard" (not "From Idle…dard"); hovering says the piece comes from Idle.Standard (I-27).
+7. Close the test build with swaps staged.
+   - [ ] **No** is the highlighted button, and the message lists each set with its character and job (I-26).
+         Press No.
+
 ## Not built yet, so don't test
 
 - "Apply to <file>" in Review (writes the file for you). It comes with the GearSwap framework check, which we do

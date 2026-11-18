@@ -155,7 +155,7 @@ def test_closing_with_staged_swaps_asks_first(window, qtbot, monkeypatch):
     asked = []
     monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: asked.append(a[2]) or QMessageBox.No)
     window.close()
-    assert asked == ["3 staged swaps on 2 sets aren't saved. Discard?"] and window.isVisible()
+    assert len(asked) == 1 and asked[0].startswith("3 staged swaps on 2 sets aren't saved. Discard?")         and window.isVisible()
     monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.Yes)
     window.close()
     assert not window.isVisible()

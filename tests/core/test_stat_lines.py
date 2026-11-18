@@ -112,3 +112,14 @@ def test_claimed_spans_are_never_read_twice():
 def test_unknown_in_a_pet_block_only_touches_the_pet():
     read = read_description('HP+10\nPet: "Fancy Thing"+3')
     assert [(u.recipient, u.raw) for u in read.unknown] == [('pet', '"Fancy Thing"+3')]
+
+
+def test_crafting_text_touches_no_stat():
+    """I-29: Artificer's Ring's synthesis line is listed but never makes a combat stat unknown."""
+    read = read_description('Increases rate of synthesis success by 1%')
+    assert not read.effects and [u.recipient for u in read.unknown] == ['none']
+
+
+def test_regain_reads_as_tp_per_tick():
+    read = read_description('"Regain"+5')
+    assert [(s.stat, s.value, s.unit) for s in read.effects] == [('regain', 5, 'TP per 3-second tick')]

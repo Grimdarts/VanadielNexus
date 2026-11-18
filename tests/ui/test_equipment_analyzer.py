@@ -93,6 +93,18 @@ def test_character_switch_does_not_reuse_old_comparison_or_copies(setup):
     assert payload['observed'] is None and payload['observations'] == []
 
 
+def test_compare_against_resets_on_another_set_but_survives_a_reread(setup):
+    """I-22: a choice made on one set never carries to the next set; a re-read of the same set keeps it."""
+    ctx, service, widget, read = setup
+    widget.baseline.setCurrentIndex(widget.baseline.findData('sets.b'))
+    widget.set_selection(read, 'sets.a')
+    assert widget.baseline.currentData() == 'sets.b'
+    widget.set_selection(read, 'sets.b')
+    assert widget.baseline.currentData() is None
+    widget.set_selection(read, 'sets.a')
+    assert widget.baseline.currentData() is None
+
+
 def test_item_card_keyboard_content_duplicate_identity_and_escape(qtbot, setup):
     ctx, service, widget, read = setup
     widget.resize(900, 600)

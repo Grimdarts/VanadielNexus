@@ -113,7 +113,10 @@ def cell_for(slot: str, status) -> CellData:
             lines.append(f'Must be in {piece.bag}')
         tooltip = '\n'.join(lines)
     cell = CellData(slot, name, kind, caption, tooltip, note=status.note, origin=origin_for(piece))
-    cell.tooltip = '\n'.join(filter(None, [tooltip, ORIGIN_HELP.get(cell.origin.split(' ')[0], '')]))
+    help_text = ORIGIN_HELP.get(cell.origin.split(' ')[0], '')
+    if cell.origin.startswith('From '):   # the card may shorten the name (I-27); the tooltip gives it whole
+        help_text += f' This piece comes from {cell.origin[5:]}.'
+    cell.tooltip = '\n'.join(filter(None, [tooltip, help_text]))
     cell.accessible_name = describe(cell)
     return cell
 
@@ -751,6 +754,19 @@ class SetsPage(Page):
         counts = [len(session.swaps) for session in self.sessions.values() if session.swaps]
         return sum(counts), len(counts)
 
+    def staged_lines(self, limit: int = 8) -> list:
+        """I-26: where the staged swaps are, by character, job/sub job and set, so a discard question names them.
+        Swaps on a job or sub job not on screen are otherwise invisible (the tree marks only the current read)."""
+        lines = []
+        for (_windower, character, job, sub, path), session in self.sessions.items():
+            if session.swaps:
+                jobs = f'{job}/{sub}' if sub else job
+                lines.append(f'{character} {jobs} · {short_path(path)} ({len(session.swaps)})')
+        lines.sort()
+        if len(lines) > limit:
+            lines = lines[:limit] + [f'and {len(lines) - limit} more']
+        return lines
+
     def is_missing(self, path: str) -> bool:
         return self.read is not None and self.staged_in(path) > 0 and path not in self.view_by_path
 
@@ -946,7 +962,10 @@ class SetsPage(Page):
         swaps, sets = self.staged_summary()
         if not swaps:
             return True
-        answer = QMessageBox.question(self, 'Staged swaps', f"{staged_text(swaps, sets)} aren't saved. Discard?")
+        where = '\n'.join(self.staged_lines())
+        # No is the default: Enter or a stray click must never throw staged work away (I-26).
+        answer = QMessageBox.question(self, 'Staged swaps', f"{staged_text(swaps, sets)} aren't saved. Discard?\n\n{where}",
+                                      QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if answer != QMessageBox.Yes:
             return False
         self.discard_sessions()
@@ -1646,6 +1665,25 @@ class SetsPage(Page):
         self.panel_note.setVisible(bool(status.note))
         self._set_item_links(self.item_links_btn, self._item_for_slot(slot))
         self._fill_replacements(view, slot)
+        self._select_staged(slot)
+
+    def _select_staged(self, slot: str) -> None:
+        """I-28: opening a staged slot selects the staged copy, so its side-by-side and copy area show at once."""
+        session = self.sessions.get(self._session_key(self.current_path)) if self.read is not None else None
+        swap = session.swaps.get(slot) if session else None
+        if swap is None or swap.pin is None or swap.lost:
+            return
+        for i in range(self.replacement_list.topLevelItemCount()):
+            group = self.replacement_list.topLevelItem(i)
+            for j in range(group.childCount()):
+                entry = group.child(j)
+                row = entry.data(0, Qt.UserRole) or {}
+                if row.get('planned') or str(row.get('character', '')).casefold() != self.read.character.casefold():
+                    continue
+                observed = self._observed(row)
+                if observed is not None and swap.pin.matches(observed):
+                    self.replacement_list.setCurrentItem(entry)
+                    return
 
     def _set_item_links(self, button, row):
         button.menu().clear()

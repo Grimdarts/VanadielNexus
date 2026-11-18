@@ -130,7 +130,52 @@ def test_unity_standing_is_not_augmentation_rank(scenario, expected, bounds):
     result = e.interpret(28135, ASSIDUITY, 'fixture', scenario=scenario, augments=['Rank 15'])
     refresh = next(v for v in result.effects if v.stat == 'refresh')
     assert refresh.value == expected and refresh.bounds == bounds
-    assert any(u.raw == 'Rank 15' for u in result.unresolved)
+    assert not any(u.raw == 'Rank 15' for u in result.unresolved)   # rank is copy identity, not a stat
+
+
+def test_owned_augments_count_like_description_text():
+    """I-24: Herculean Boots from the 2026-11-17 test (augments Attack+1, WSD+4%, STR+10, Accuracy+6) count."""
+    effects, unknown, _ = e.read_augments(1, 'Attack+1, Weapon skill damage +4%, STR+10, Accuracy+6', 'f')
+    assert {(x.stat, x.value) for x in effects} == {('attack', 1), ('wsd', 4), ('str', 10), ('accuracy', 6)}
+    assert not unknown and all(x.rule_id == e.AUGMENT_RULE for x in effects)
+
+
+@pytest.mark.parametrize('augment,expected', [
+    ('Eva.+20 /Mag. Eva.+20', {('master', 'evasion', 20), ('master', 'magic_evasion', 20)}),
+    ('Mag. Evasion+10', {('master', 'magic_evasion', 10)}),
+    ('Phys. dmg. taken-10%', {('master', 'pdt', -10)}),
+    ('"Mag.Atk.Bns."+20', {('master', 'mab', 20)}),
+    ('Mag. Acc+20 /Mag. Dmg.+20', {('master', 'magic_accuracy', 20), ('master', 'magic_damage', 20)}),
+    ('"Dbl.Atk."+3', {('master', 'double_attack', 3)}),
+    ('"Triple Atk."+4', {('master', 'triple_attack', 4)}),
+    ('Crit.hit rate+4', {('master', 'critical_rate', 4)}),
+    ('"Fast Cast"+5', {('master', 'fast_cast', 5)}),
+    ('DEF+18', {('master', 'defense', 18)}),
+    ('Enha.mag. skill +10', {('master', 'enhancing_magic_skill', 10)}),
+    ('Spell interruption rate down-10%', {('master', 'spell_interruption', -10)}),
+    ('Pet: Acc.+20 Pet: R.Acc.+20 Pet: Atk.+20 Pet: R.Atk.+20',
+     {('pet', 'accuracy', 20), ('pet', 'ranged_accuracy', 20), ('pet', 'attack', 20), ('pet', 'ranged_attack', 20)}),
+    ('Pet: "Mag.Atk.Bns."+30', {('pet', 'mab', 30)}),
+])
+def test_augment_abbreviations_read_as_the_game_writes_them(augment, expected):
+    effects, unknown, _ = e.read_augments(1, [augment], 'f')
+    assert {(x.recipient, x.stat, x.value) for x in effects} == expected and not unknown
+
+
+def test_augment_identity_skipped_and_unknown_text_stays_unknown():
+    effects, unknown, _ = e.read_augments(1, ['Rank 20', 'Path: A', 'Enhances "Battuta" effect'], 'f')
+    assert not effects
+    assert [(u.raw, u.keys) for u in unknown] == [('Enhances "Battuta" effect', (('master', '*'),))]
+    # A "Pet:" augment never carries into the next augment.
+    effects, _, _ = e.read_augments(1, ['Pet: Attack+10', 'Attack+5'], 'f')
+    assert {(x.recipient, x.value) for x in effects} == {('pet', 10), ('master', 5)}
+
+
+def test_planned_augments_still_never_count(source):
+    """Contract section 8: a planned piece's augments stay unknown, owned copies count theirs."""
+    result = calc(source, [selected('head', 23761, augments=['STR+10'])])
+    assert not any(t.rule_id == e.AUGMENT_RULE for c in result.contributions for t in c.trace)
+    assert any('STR+10' in u.raw and 'Planned' in u.reason for u in result.unresolved)
 
 
 def test_damage_categories_do_not_match_suffixes_or_effective_caps(source):
@@ -174,7 +219,10 @@ def test_owned_character_requirements_and_augment_uncertainty(source):
     assert not calc(source, slots, mode='owned', inventory=obs, character='alice', snapshot_available=True).contributions
     obs[0]['character_key'] = 'alice'
     result = calc(source, slots, mode='owned', inventory=obs, character='alice', snapshot_available=True)
-    assert result.get('refresh').known == 1 and not result.get('refresh').complete
+    assert result.get('refresh').known == 1 and result.get('refresh').complete   # 'Rank 15' touches no stat
+    obs[0]['augments'] = 'Rank 15, Mystery+3'
+    result = calc(source, slots, mode='owned', inventory=obs, character='alice', snapshot_available=True)
+    assert not result.get('refresh').complete                                    # unread augment: partial
 
 
 def test_cache_eviction_source_rule_conditions_and_immutable_results(source, monkeypatch):
@@ -304,7 +352,8 @@ def test_planned_slots_count_base_stats_beside_owned_copies(source):
     assert result.planned == ('ring2', 'head')
     assert result.get('refresh').known == 2           # the one owned copy serves ring1; ring2 is planned
     assert result.get('accuracy').known == 40         # planned Nyame: base stats from its description
-    assert any(u.raw == 'MND+3' and u.item_id == 26184 for u in result.unresolved)   # owned copy's own augments
+    assert [(t.value, t.raw) for t in result.get('mnd').trace if t.rule_id == e.AUGMENT_RULE] == [(3, 'Augment: MND+3')]   # I-24: the owned copy's own augment counts
+    assert not any(u.raw == 'MND+3' for u in result.unresolved)
     planned_augments = [u for u in result.unresolved if u.item_id == 23761 and 'Planned' in u.reason]
     assert planned_augments and 'STR+10' in planned_augments[0].raw
     assert not any(u.reason == 'Distinct observed copy unavailable' for u in result.unresolved)
@@ -356,7 +405,7 @@ def test_a_pinned_copy_requirement_is_evaluated_but_never_valid_in_a_catalog(sou
     augmented = {**plain, 'augments': ['MND+3']}
     result = owned_calc(source, slots, [plain, augmented])
     assert result.get('refresh').known == 1                                # allocated to the pinned copy
-    assert any(u.raw == 'MND+3' for u in result.unresolved)                # its own augment, as observed
+    assert [(t.value, t.raw) for t in result.get('mnd').trace if t.rule_id == e.AUGMENT_RULE] == [(3, 'Augment: MND+3')]   # I-24: the owned copy's own augment counts
     missing = owned_calc(source, slots, [plain])
     assert missing.get('refresh') is None                                  # never another copy in its place
     with pytest.raises(CatalogError):

@@ -188,7 +188,9 @@ class EquipmentAnalyzer(QWidget):
         old_key = self._context_key
         key = (read.character, read.job, read.sub_job)
         self._context_key = key
-        old_baseline = self.baseline.currentData() if old_key == key else None
+        # A Compare against choice belongs to the set it was made on: another set starts from "before swaps",
+        # or its Now column silently shows the old comparison and Change moves with nothing staged.
+        old_baseline = self.baseline.currentData() if old_key == key and path == self.path else None
         self.read, self.path, self.session = read, path, session
         self.sets = {s.path: s for s in read.sets}
         self.baseline.blockSignals(True)
@@ -550,8 +552,9 @@ class EquipmentAnalyzer(QWidget):
         self.published.emit()
 
     def _highlight(self):
-        """D21: the selected chip's rows stand out by weight and a faint tint, never by good/bad colour."""
-        tint, clear = QBrush(QColor(34, 211, 238, 30)), QBrush()
+        """D21: the selected chip's rows stand out by weight, a cyan tint and cyan text (the accent, never a
+        good/bad colour). I-25: bold and a 12% tint alone were too subtle to spot on the dark table."""
+        tint, clear, accent = QBrush(QColor(34, 211, 238, 64)), QBrush(), QColor(theme.ACCENT)
         for row in self.rows(COUNTED):
             for item in (row, *(row.child(i) for i in range(row.childCount()))):
                 on = bool(self.selected_chip) and self.selected_chip in (item.data(0, SLOTS_ROLE) or ())
@@ -560,6 +563,7 @@ class EquipmentAnalyzer(QWidget):
                 for column in range(4):
                     item.setFont(column, font)
                     item.setBackground(column, tint if on else clear)
+                    item.setData(column, Qt.ForegroundRole, accent if on else None)
 
     def highlighted(self) -> list:
         return [row.text(0) for row in self.rows(COUNTED) if row.font(0).bold()]

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 import re
 
 PCT, PTS = 'percentage points', 'points'
-TICK_MP, TICK_HP = 'MP per 3-second tick', 'HP per 3-second tick'
+TICK_MP, TICK_HP, TICK_TP = 'MP per 3-second tick', 'HP per 3-second tick', 'TP per 3-second tick'
 
 _ATTRS = ('HP', 'MP', 'STR', 'DEX', 'VIT', 'AGI', 'INT', 'MND', 'CHR')
 _COMBAT_SKILLS = ('Hand-to-Hand', 'Dagger', 'Sword', 'Great Sword', 'Axe', 'Great Axe', 'Scythe', 'Polearm',
@@ -40,6 +40,7 @@ FAMILIES = (
     ('haste', PCT, 'Haste'), ('fast_cast', PCT, '"Fast Cast"'),
     ('cure_potency', PCT, '"Cure" potency'), ('cure_received', PCT, '"Cure" potency received'),
     ('enmity', PTS, 'Enmity'), ('refresh', TICK_MP, '"Refresh"'), ('regen', TICK_HP, '"Regen"'),
+    ('regain', TICK_TP, '"Regain"'),
     ('store_tp', PTS, '"Store TP"'), ('dual_wield', PTS, '"Dual Wield"'),
     ('double_attack', PCT, '"Double Attack"'), ('triple_attack', PCT, '"Triple Attack"'),
     ('critical_rate', PCT, 'Critical hit rate'), ('wsd', PCT, 'Weapon skill damage'),
@@ -69,6 +70,12 @@ _CONDITION = re.compile(
     r'|Salvage|Abyssea|Voidwatch|Ambuscade|Omen|Escha|Unity)\s*:\s*', re.I)
 _ANY_PREFIX = re.compile(r'^([A-Z][A-Za-z0-9 .\'"()-]{0,40}):(?!\s*\d)')
 _TRIGGER = re.compile(r'(?<!\w)(while|when|vs\.|during|against)(?!\w)', re.I)
+# I-29: crafting, fishing and point-gain text is not a combat stat. It is listed (recipient 'none'), so it touches
+# no stat's total and never turns an unrelated stat into "unknown".
+NOT_COMBAT = 'Not a combat stat (not counted)'
+_NOT_COMBAT = re.compile(
+    r'synthesis|\bcrafting\b|Woodworking|Smithing|Goldsmithing|Clothcraft|Leathercraft|Bonecraft|Alchemy|'
+    r'Cooking|Fishing|Chocobo|Experience point|Exp\. point|Capacity point|Cap\. Point', re.I)
 
 
 @dataclass(frozen=True)
@@ -125,7 +132,10 @@ def _read_segment(text, offset, line_no, claimed, recipient, condition, effects,
         rest[s:e] = ' ' * (e - s)
     leftover = ' '.join(''.join(rest[offset:]).split())
     if leftover:
-        item = UnknownText(leftover, line_no, recipient, condition)
+        if _NOT_COMBAT.search(leftover):
+            item = UnknownText(leftover, line_no, 'none', condition, NOT_COMBAT)
+        else:
+            item = UnknownText(leftover, line_no, recipient, condition)
         (conditional if condition else unknown).append(item)
 
 

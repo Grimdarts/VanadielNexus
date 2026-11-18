@@ -222,19 +222,69 @@ _PATTERNS = (
 )
 
 
+AUGMENT_RULE = 'augment.reader.v1'
+# Augment text as the game abbreviates it -> the label the description reader knows. Longest first.
+_AUGMENT_ALIASES = tuple((re.compile(pattern), label) for pattern, label in (
+    (r'"Dbl\.\s?Atk\."', '"Double Attack"'), (r'"Triple\s?Atk\."', '"Triple Attack"'),
+    (r'Crit\.\s?hit rate', 'Critical hit rate'),
+    (r'Phys\.\s?dmg\.\s?taken', 'Physical damage taken'), (r'Magic dmg\.\s?taken', 'Magic Damage taken'),
+    (r'Enha\.\s?mag\. skill', 'Enhancing magic skill'), (r'Enfb\.\s?mag\. skill', 'Enfeebling magic skill'),
+    (r'(?<![\w.])(?:Mag\.\s?Acc\.?|M\.Acc\.)', 'Magic Accuracy'),
+    (r'(?<![\w.])(?:Mag\.\s?Dmg\.|M\.Dmg\.)', 'Magic Damage'),
+    (r'(?<![\w.])Mag\.\s?Eva(?:\.|sion)', 'Magic Evasion'),
+    (r'(?<![\w.])(?:Rng\.\s?Acc\.|R\.Acc\.)', 'Ranged Accuracy'),
+    (r'(?<![\w.])(?:Rng\.\s?Atk\.|R\.Atk\.)', 'Ranged Attack'),
+    (r'(?<![\w.])Eva\.', 'Evasion'), (r'(?<![\w.])Acc\.', 'Accuracy'), (r'(?<![\w.])Atk\.', 'Attack'),
+    # After the short forms: the reader's own label keeps "Atk." ("Magic Atk. Bonus").
+    (r'"Mag\.\s?Atk\.\s?Bns\."', '"Magic Atk. Bonus"'),
+    (r'rate down-', 'rate down '),
+    (r'(?<![\w.])DEF\+(\d+)', r'DEF:\1'),
+    (r'\s/\s?', ' '),
+))
+# Augments write these rates without the % the description reader expects ('"Dbl.Atk."+3' is 3%).
+_AUGMENT_PERCENT = re.compile(r'(?:"Double Attack"|"Triple Attack"|Critical hit rate|"Fast Cast"|Haste)'
+                              r'\s*[+-]\s?\d+(?![\d%])')
+# Copy identity, not a stat: equipment matching compares these, so they never make a total partial.
+_AUGMENT_IDENTITY = re.compile(r'\s*(?:Rank\s*:?\s*\d+|Path\s*:\s*\w+|none)\s*', re.I)
+
+
+def read_augments(item_id, augments, fingerprint):
+    """I-24: an owned copy's observed augments, read like description lines: (effects, unresolved, conditional).
+
+    Each augment is read on its own, so a "Pet:" augment never carries into the next one. Text the reader doesn't
+    know stays unresolved for its recipient (never zero); Rank and Path are copy identity and are skipped."""
+    raw = [augments] if isinstance(augments, str) else list(augments or ())
+    if len(raw) == 1 and ', ' in str(raw[0]):
+        raw = str(raw[0]).split(', ')
+    effects, unresolved, conditional = [], [], []
+    for augment in (str(a).strip() for a in raw):
+        if not augment or _AUGMENT_IDENTITY.fullmatch(augment):
+            continue
+        text = augment
+        for pattern, label in _AUGMENT_ALIASES:
+            text = pattern.sub(label, text)
+        text = _AUGMENT_PERCENT.sub(lambda m: m[0] + '%', text)
+        read = stat_lines.read_description(text)
+        effects.extend(Effect(s.stat, s.recipient, s.unit, s.value, AUGMENT_RULE, item_id, fingerprint,
+                              'Augment: ' + augment) for s in read.effects)
+        unresolved.extend(Unresolved(augment, 'Augment text not recognised' if u.reason != stat_lines.NOT_COMBAT
+                                     else u.reason, item_id, ((u.recipient, '*'),)) for u in read.unknown)
+        conditional.extend(read.conditional)
+    return effects, unresolved, conditional
+
+
 def interpret(item_id, description, fingerprint, *, scenario=None, augments=()):
     """Preserve unsupported text and observations; exact applicability fails closed."""
     scenario = scenario or {}
     effects, unresolved = [], []
-    raw_augments = [augments] if isinstance(augments, str) else augments
-    augment_notes = tuple(Unresolved(str(a), 'Unsupported observed augment', item_id)
-                          for a in raw_augments if str(a).strip())
+    aug_effects, aug_unknown, aug_conditional = read_augments(item_id, augments, fingerprint)
     if not description:
-        return Interpretation((), (Unresolved('(description unavailable)', 'Item description unavailable', item_id),)
-                              + augment_notes)
+        return Interpretation(tuple(aug_effects), (Unresolved('(description unavailable)', 'Item description unavailable',
+                                                              item_id),) + tuple(aug_unknown), tuple(aug_conditional))
     if hashlib.sha256(description.encode()).hexdigest() != DESCRIPTION_HASHES.get(item_id):
         general, unknown, conditional = _general(item_id, description, fingerprint, frozenset())
-        return Interpretation(tuple(general), tuple(unknown) + augment_notes, conditional)
+        return Interpretation(tuple(general) + tuple(aug_effects), tuple(unknown) + tuple(aug_unknown),
+                              tuple(conditional) + tuple(aug_conditional))
     recipient = 'master'
     claimed = set()   # (line, start, end) in raw-line positions; the general reader skips these
     for line_no, raw in enumerate(description.splitlines()):
@@ -286,10 +336,9 @@ def interpret(item_id, description, fingerprint, *, scenario=None, augments=()):
     general, unknown, conditional = _general(item_id, description, fingerprint, frozenset(claimed))
     effects.extend(general)
     unresolved.extend(unknown)
-    for augment in raw_augments:
-        if str(augment).strip():
-            unresolved.append(Unresolved(str(augment), 'Observed augment has no supported magnitude rule', item_id))
-    return Interpretation(tuple(effects), tuple(unresolved), conditional)
+    effects.extend(aug_effects)
+    unresolved.extend(aug_unknown)
+    return Interpretation(tuple(effects), tuple(unresolved), tuple(conditional) + tuple(aug_conditional))
 
 
 def _general(item_id, description, fingerprint, claimed):

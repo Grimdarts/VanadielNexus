@@ -968,6 +968,18 @@ def test_a_reread_without_the_set_keeps_its_swaps_marked_missing(qtbot, setup):
     assert page.staged_in(SAVAGE) == 0 and SAVAGE not in page._missing_items and page.staged_summary() == (0, 0)
 
 
+def test_discard_question_defaults_to_no(qtbot, setup, monkeypatch):
+    """I-26: Enter on the discard question keeps the staged swaps."""
+    from PySide6.QtWidgets import QMessageBox
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    stage(page, IDLE)
+    calls = []
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: calls.append(a) or QMessageBox.No)
+    assert page.confirm_discard() is False
+    assert calls[0][4] == QMessageBox.No and page.staged_summary() == (1, 1)
+
+
 def test_changing_character_with_staged_swaps_asks_first(qtbot, setup, monkeypatch):
     from PySide6.QtWidgets import QMessageBox
     ctx, _fake = setup
@@ -978,7 +990,8 @@ def test_changing_character_with_staged_swaps_asks_first(qtbot, setup, monkeypat
     monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: asked.append(a[2]) or QMessageBox.No)
     page.character_combo.setCurrentText('Bob')
     page._character_picked(page.character_combo.currentIndex())
-    assert asked == ["2 staged swaps on 2 sets aren't saved. Discard?"]
+    assert len(asked) == 1 and asked[0].startswith("2 staged swaps on 2 sets aren't saved. Discard?\n\n")
+    assert asked[0].count(' (1)') == 2 and 'Alice' in asked[0]     # I-26: names each set and its character
     assert page.character_combo.currentText() == 'Alice' and page.staged_summary() == (2, 2)
     monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.Yes)
     page.character_combo.setCurrentText('Bob')
@@ -1038,6 +1051,23 @@ def test_selecting_a_candidate_only_previews_and_swap_in_stages_it(qtbot, setup,
     page.remove_swap_btn.click()
     assert page.staged_in(IDLE) == 0 and page.remove_swap_btn.isHidden() and page.swap_btn.text() == 'Swap in'
     assert page.analyzer.chips == {} and page._items[IDLE].icon(0).isNull()
+
+
+def test_opening_a_staged_slot_selects_the_staged_copy(qtbot, setup):
+    """I-28: back on a staged slot, the staged copy is selected, so its preview and copy area show at once."""
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    page._cell_clicked('body')
+    assert page.replacement_list.currentItem() is None or \
+        page.replacement_list.currentItem().data(0, Qt.UserRole)['name'] != 'Hashishin Kavuk +3'
+    page._cell_clicked('head')
+    current = page.replacement_list.currentItem()
+    assert current is not None and current.data(0, Qt.UserRole)['name'] == 'Hashishin Kavuk +3'
+    assert page.swap_text.text().startswith('Hashishin Kavuk +3') and page.copy_btn.isEnabled()
+    assert page.swap_btn.text() == 'Replace staged swap' and page.staged_in(IDLE) == 1
 
 
 def test_owned_staging_is_off_while_the_server_is_unknown(qtbot, setup):

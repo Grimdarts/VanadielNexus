@@ -276,9 +276,9 @@ class Cell(QWidget):
         if data.origin:
             painter.setPen(QColor(theme.FAINT if self.dimmed else theme.MUTED))
             text = data.origin
-            if text.startswith('From '):  # keep the word, shorten the path: "From Black…Attack"
-                text = 'From ' + small_metrics.elidedText(
-                    text[5:], Qt.ElideMiddle, int(width - small_metrics.horizontalAdvance('From ')))
+            if text.startswith('From '):  # keep the word, shorten the path only if it must
+                text = 'From ' + origin_name(text[5:], small_metrics,
+                                             int(width - small_metrics.horizontalAdvance('From ')))
             else:
                 text = small_metrics.elidedText(text, Qt.ElideRight, width)
             painter.drawText(QRectF(content.left(), bottom - small_metrics.height(), content.width(),
@@ -296,6 +296,15 @@ class Cell(QWidget):
                              small_metrics.elidedText(caption, Qt.ElideRight if data.problem else Qt.ElideMiddle,
                                                       width))
         painter.end()
+
+
+def origin_name(path: str, metrics, width: int) -> str:
+    """I-27: the parent set's name on a card's origin line. A middle cut ("Idle…dard") hid the part that names the
+    parent, so when the whole name doesn't fit, drop its leading group ("Idle.Standard" → "Standard"), which is
+    usually the group this set shares; only then shorten what is left (full name in the card's tooltip)."""
+    if metrics.horizontalAdvance(path) <= width or '.' not in path:
+        return metrics.elidedText(path, Qt.ElideMiddle, width)
+    return metrics.elidedText(path.split('.', 1)[1], Qt.ElideMiddle, width)
 
 
 class EquipGrid(QWidget):
