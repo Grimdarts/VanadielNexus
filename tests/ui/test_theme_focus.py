@@ -42,3 +42,13 @@ def test_focused_button_looks_different_from_unfocused(qtbot, themed, kind):
     focused.setFocus()
     qtbot.waitUntil(focused.hasFocus, timeout=2000)
     assert fill_colour(focused) != before
+
+
+def test_tooltips_wake_up_in_under_half_a_second(qtbot, themed):
+    """I-35: Qt's default wake-up delay (700 ms) felt like no tooltip; the app sets about 450 ms once at start."""
+    from PySide6.QtWidgets import QApplication, QStyle
+    from vanadiel_nexus.ui import theme
+    delay = QApplication.instance().style().styleHint(QStyle.SH_ToolTip_WakeUpDelay)
+    assert 400 <= delay <= 500 and delay == theme.TOOLTIP_DELAY_MS
+    theme.apply(QApplication.instance(), 1.3)   # changing the text size keeps it
+    assert QApplication.instance().style().styleHint(QStyle.SH_ToolTip_WakeUpDelay) == theme.TOOLTIP_DELAY_MS

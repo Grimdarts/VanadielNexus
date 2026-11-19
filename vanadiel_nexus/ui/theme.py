@@ -148,9 +148,25 @@ def palette() -> QPalette:
     return pal
 
 
+# I-35: Qt waits about 700 ms before showing a tooltip, which read as "no tooltip". Quicker, not instant.
+TOOLTIP_DELAY_MS = 450
+
+
+def _style():
+    """Fusion with the app's tooltip delay. Deferred import: theme stays importable without QtWidgets."""
+    from PySide6.QtWidgets import QProxyStyle, QStyle
+
+    class Style(QProxyStyle):
+        def styleHint(self, hint, option=None, widget=None, returnData=None):
+            if hint == QStyle.SH_ToolTip_WakeUpDelay:
+                return TOOLTIP_DELAY_MS
+            return super().styleHint(hint, option, widget, returnData)
+    return Style('Fusion')
+
+
 def apply(app, scale: float = 1.0) -> None:
     from . import keys   # deferred: keys imports QtWidgets, theme stays importable without it
-    app.setStyle("Fusion")
+    app.setStyle(_style())
     app.setPalette(palette())
     app.setFont(QFont(UI_FONT, 10))
     app.setStyleSheet(stylesheet(scale))
