@@ -51,6 +51,8 @@ class Rule:
     evidence_document: str = 'docs/GEAR-GUIDE-T1-STAT-RULES.md'
 
 
+AUGMENT_RULE = 'augment.reader.v1'
+
 RULES = MappingProxyType({r.id: r for r in (
     Rule('flat.base.v1', ('E-FLAT-01', 'FLAT-PAIR-01')),
     Rule('defense.described.v1', ('E-DT-01', 'E-DT-02', 'DT-CATEGORY-01')),
@@ -64,6 +66,9 @@ RULES = MappingProxyType({r.id: r for r in (
          'verified member rank 1 -> 2; other verified valid standing -> 1; unknown -> unresolved 1..2'),
     Rule(GENERAL_RULE, ('D2',), 'item', 'integer addition; no rounding or effective cap',
          'Description spans no hash-pinned rule claimed; published stat families only',
+         'docs/STAT-FAMILIES.md'),
+    Rule(AUGMENT_RULE, ('D2', 'I-24'), 'item', 'integer addition; no rounding or effective cap',
+         "The owned copy's observed augment text, read with the description patterns",
          'docs/STAT-FAMILIES.md'),
 )})
 
@@ -222,7 +227,6 @@ _PATTERNS = (
 )
 
 
-AUGMENT_RULE = 'augment.reader.v1'
 # Augment text as the game abbreviates it -> the label the description reader knows. Longest first.
 _AUGMENT_ALIASES = tuple((re.compile(pattern), label) for pattern, label in (
     (r'"Dbl\.\s?Atk\."', '"Double Attack"'), (r'"Triple\s?Atk\."', '"Triple Attack"'),

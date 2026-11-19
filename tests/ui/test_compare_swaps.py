@@ -51,18 +51,19 @@ class Context(QObject):
     windower_changed = Signal(str)
     inventory_changed = Signal()
 
-    def __init__(self, root, owned):
+    def __init__(self, root, owned, augments=None):
         super().__init__()
         self.windower_dir = str(root)
         self.settings = Settings()
-        self.inventory_snapshot = {'Alice': [{'item_id': i, 'bag': 'Wardrobe 2', 'count': 1} for i in owned]}
+        self.inventory_snapshot = {'Alice': [{'item_id': i, 'bag': 'Wardrobe 2', 'count': 1,
+                                              'augments': (augments or {}).get(i, '')} for i in owned]}
 
 
 class Swaps:
     """One fictional character, one set 'sets.a' (and optionally 'sets.b'), and a swap session on 'sets.a'."""
 
-    def __init__(self, qtbot, root, pieces, job='RDM', sub='', other=None, owned=None):
-        self.ctx = Context(root, GEAR if owned is None else owned)
+    def __init__(self, qtbot, root, pieces, job='RDM', sub='', other=None, owned=None, augments=None):
+        self.ctx = Context(root, GEAR if owned is None else owned, augments)
         self.service = equipment_service(self.ctx)
         items = {i: Item(i, name, slots=0xffff, jobs=0xffffff) for i, (name, _d) in GEAR.items()}
         self.service.source = SourceSnapshot(str(root), (), 'fictional', MappingProxyType(items),
@@ -228,3 +229,15 @@ def test_loading_keeps_the_last_tally_dimmed(swaps):
     s.service.source, s.service.names, s.service.bags = source, names, bags
     s.service.changed.emit()
     assert not s.widget.loading and s.widget.table.isEnabled() and s.counted()['STR'][2] == '+2'
+
+
+def test_an_owned_augment_counts_and_the_trace_still_builds(swaps):
+    """2026-11-18: an augmented owned piece made Compare swaps say "Couldn't work out the totals:
+    'augment.reader.v1'" because the How-stats-were-counted trace could not find the augment rule."""
+    s = swaps({'head': 90001, 'body': 90003}, augments={90005: 'STR+2, Accuracy+6'})
+    s.stage('head', 90005)
+    assert not s.widget.status.text().startswith("Couldn't work out")
+    counted = s.counted()
+    assert counted['STR'] == ['5', '9', '+4']           # 7 base + 2 from the augment
+    assert counted['Accuracy'] == ['0', '6', '+6']
+    assert 'augment.reader.v1' in s.widget.trace.toPlainText()

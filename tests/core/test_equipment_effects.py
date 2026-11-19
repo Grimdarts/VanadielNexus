@@ -418,3 +418,11 @@ def test_cache_accepts_planned_slots_in_any_order(source):
     first = cache.evaluate(slots, source, job='WHM', mode='owned', planned={'head', 'ring1'})
     assert cache.evaluate(slots, source, job='WHM', mode='owned', planned=['ring1', 'head']) is first
     assert first.planned == ('ring1', 'head')
+
+
+def test_every_rule_an_effect_can_carry_is_registered():
+    """2026-11-18 test run: augment effects carried a rule missing from RULES, so the trace lookup in
+    Compare swaps raised KeyError and the whole tab showed "Couldn't work out the totals"."""
+    effects, _, _ = e.read_augments(1, ['Accuracy+6', 'Attack+1'], 'f')
+    assert effects and all(t.rule_id in e.RULES for t in effects)
+    assert e.AUGMENT_RULE in e.RULES
