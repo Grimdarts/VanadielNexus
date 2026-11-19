@@ -69,6 +69,23 @@ class EquipmentAnalyzer(QWidget):
         self.status.setTextFormat(Qt.PlainText)
         self.status.setAccessibleName('Compare swaps status')
         layout.addWidget(self.status)
+        # I-31: when the totals fail, say so where the eye lands (warning strip, section-title size) in plain
+        # words; the raw reason is for a bug report, so it sits in the tooltip and behind Show details.
+        self.problem = widgets.label('', 'SectionTitle', wrap=True)
+        self.problem.setTextFormat(Qt.PlainText)
+        self.problem.setProperty('tone', 'warning')
+        self.problem.setStyleSheet('border-width: 1px; border-style: solid; border-radius: 6px; padding: 8px 12px;')
+        self.problem.setAccessibleName('Compare swaps problem')
+        self.problem.hide()
+        layout.addWidget(self.problem)
+        self.problem_details_btn = widgets.button('Show details', 'ghost', self._toggle_problem_details)
+        self.problem_details_btn.hide()
+        self.problem_details = widgets.label('', 'Caption', wrap=True)
+        self.problem_details.setTextFormat(Qt.PlainText)
+        self.problem_details.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.problem_details.hide()
+        layout.addLayout(widgets.hbox(self.problem_details_btn, None))
+        layout.addWidget(self.problem_details)
         self.chip_row = QWidget()
         self.chip_row.setAccessibleName('Staged swaps')
         self.chip_flow = widgets.FlowLayout(self.chip_row)
@@ -180,6 +197,7 @@ class EquipmentAnalyzer(QWidget):
         self.result = self.comparison = self.current = None
         self._clear_rows()
         self.card.invalidate()
+        self._show_problem()
         self.status.setText(message)
         self.details_button.setEnabled(False)
 
@@ -315,7 +333,31 @@ class EquipmentAnalyzer(QWidget):
         self.chip_row.setVisible(bool(self.chips))
 
     # --- calculation --------------------------------------------------------
+    def _show_problem(self, reason: str = '') -> None:
+        """I-31: the totals failed (reason given) or work again ('')."""
+        self.problem.setVisible(bool(reason))
+        self.status.setVisible(not reason)   # the strip replaces the status line while it shows
+        self.problem_details_btn.setVisible(bool(reason))
+        self.problem_details_btn.setText('Show details')
+        self.problem_details.hide()
+        if not reason:
+            self.problem.clear()
+            self.problem.setToolTip('')
+            self.problem_details.clear()
+            return
+        self.problem.setText("Couldn't work out the totals for this set. Your staged swaps are kept; "
+                             'try Refresh item data. If it keeps happening, Show details has the reason '
+                             'to include in a bug report.')
+        self.problem.setToolTip('Reason: ' + reason)
+        self.problem_details.setText('Reason (for a bug report): ' + reason)
+
+    def _toggle_problem_details(self) -> None:
+        show = self.problem_details.isHidden()
+        self.problem_details.setVisible(show)
+        self.problem_details_btn.setText('Hide details' if show else 'Show details')
+
     def recalculate(self, *_args):
+        self._show_problem()
         self.details_button.setEnabled(False)
         self.card.invalidate()
         self.result = self.comparison = self.current = None
@@ -383,7 +425,8 @@ class EquipmentAnalyzer(QWidget):
             self.result = self.comparison = self.current = None
             self._clear_rows()
             self._fill_chips(self._staged_list())
-            self.status.setText("Couldn't work out the totals: " + str(error))
+            self.status.setText('')
+            self._show_problem(str(error) or type(error).__name__)
 
     # --- display --------------------------------------------------------------
     def _cell(self, contribution, result, key) -> str:

@@ -241,3 +241,29 @@ def test_an_owned_augment_counts_and_the_trace_still_builds(swaps):
     assert counted['STR'] == ['5', '9', '+4']           # 7 base + 2 from the augment
     assert counted['Accuracy'] == ['0', '6', '+6']
     assert 'augment.reader.v1' in s.widget.trace.toPlainText()
+
+
+def test_a_totals_failure_stands_out_in_plain_words_with_the_reason_behind_details(swaps, monkeypatch):
+    """I-31: the failure is a warning strip in plain words, not the small status line; the raw reason is
+    only in the tooltip and behind Show details. It goes away once the totals work again."""
+    s = swaps({'head': 90001, 'body': 90003})
+    real = s.service.cache.evaluate
+
+    def broken(*args, **kwargs):
+        raise KeyError('augment.reader.v1')
+    monkeypatch.setattr(s.service.cache, 'evaluate', broken)
+    s.widget.recalculate()
+    problem = s.widget.problem
+    assert problem.isVisibleTo(s.widget) and problem.property('tone') == 'warning'
+    assert problem.text().startswith("Couldn't work out the totals")
+    assert 'augment.reader.v1' not in problem.text() and 'augment.reader.v1' not in s.widget.status.text()
+    assert 'augment.reader.v1' in problem.toolTip()
+    assert problem.objectName() == 'SectionTitle'      # 16px semibold, not the 14px status line
+    assert s.widget.problem_details.isHidden()
+    s.widget.problem_details_btn.click()
+    assert s.widget.problem_details.isVisibleTo(s.widget)
+    assert 'augment.reader.v1' in s.widget.problem_details.text()
+    monkeypatch.setattr(s.service.cache, 'evaluate', real)
+    s.widget.recalculate()
+    assert problem.isHidden() and s.widget.problem_details.isHidden() and s.widget.problem_details_btn.isHidden()
+    assert s.widget.status.text() == HOW_TO
