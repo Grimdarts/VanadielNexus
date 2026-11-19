@@ -10,19 +10,27 @@ from vanadiel_nexus.ui.equip_grid import STATES, CellData, EquipGrid, describe, 
 
 
 @pytest.mark.parametrize('scale', [0.9, 1.0, 1.3])
-def test_a_card_has_room_for_every_line_at_any_text_size(qtbot, scale):
-    """I-38: at 90% the name, bag and source lines overlapped because the card shrank but 12px text didn't."""
+def test_a_card_has_room_for_every_line_at_any_text_size(qtbot, monkeypatch, scale):
+    """I-38: at 90% the name, bag and source lines overlapped because the card shrank but 12px text didn't.
+    Offscreen fonts are short enough to fit a card sized by the scale alone, so the lines are made 20px tall here:
+    a card that ignored its line heights would be 115px at 90% and fail."""
+    from vanadiel_nexus.ui import equip_grid
     from vanadiel_nexus.ui.equip_grid import CELL_H
+
+    class TallMetrics(QFontMetrics):
+        def height(self):
+            return 20
+
+    monkeypatch.setattr(equip_grid, 'QFontMetrics', TallMetrics)
+    monkeypatch.setattr(equip_grid, '_NEEDED_HEIGHT', {})
     grid = EquipGrid(scale)
     qtbot.addWidget(grid)
     grid.set_cells({'head': CellData('head', 'Staunch Tathlum +1 Long Name', 'owned', caption='Wardrobe 2',
                                      origin='From Idle.Standard')})
     grid.show()
     cell = grid.cells['head']
-    name_h = QFontMetrics(cell._font(13)).height()
-    small_h = QFontMetrics(cell._font(12)).height()
     tile_and_padding = (6 + 16 + 32 + 8) * scale
-    assert cell.height() >= tile_and_padding + 2 * name_h + 2 * small_h
+    assert cell.height() >= tile_and_padding + 2 * 20 + 2 * 20
     assert cell.height() >= round(CELL_H * scale)
 
 

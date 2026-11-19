@@ -19,8 +19,10 @@ class _EnterPressesButtons(QObject):
     def eventFilter(self, obj, event):
         if (event.type() == QEvent.KeyPress and isinstance(obj, QAbstractButton)
                 and not isinstance(obj, (QCheckBox, QRadioButton)) and obj is QApplication.focusWidget()
-                and is_enter(event) and not event.isAutoRepeat()):
-            if obj.isEnabled() and obj.isVisible():
+                and is_enter(event)):
+            # One click per press. Repeats from a held key are swallowed too: let through, a plain button
+            # ignores them and they would reach a dialog, which presses its default button.
+            if not event.isAutoRepeat() and obj.isEnabled() and obj.isVisible():
                 obj.click()
             return True
         return False

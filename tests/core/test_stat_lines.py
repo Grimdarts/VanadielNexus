@@ -157,3 +157,11 @@ def test_joining_never_merges_separate_stat_lines_or_blocks():
 def test_joining_keeps_claimed_spans_on_their_own_lines():
     read = read_description('Some text and\nMND+5', claimed={(1, 0, 5)})
     assert not read.effects and [u.raw for u in read.unknown] == ['Some text and']
+
+
+def test_joining_never_makes_a_counted_stat_conditional():
+    """Review of I-32: a trigger word anywhere in the next line ("vs.", "when", ...) would turn the whole joined
+    line conditional, so the first line's stats would stop counting. Such lines stay apart."""
+    read = read_description('Accuracy+10 and\nAttack+5 vs. undead')
+    assert [(s.stat, s.value) for s in read.effects] == [('accuracy', 10)]
+    assert [s.stat for s in read.conditional if hasattr(s, 'stat')] == ['attack']

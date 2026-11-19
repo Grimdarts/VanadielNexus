@@ -1666,3 +1666,38 @@ def test_an_inventory_update_that_removes_the_piece_clears_the_preview(qtbot, se
     ctx.inventory_snapshot['Alice'] = [r for r in ctx.inventory_snapshot['Alice'] if r['item_id'] != 23101]
     ctx.inventory_changed.emit()
     assert page.replacement_list.currentItem() is None and not page.copy_btn.isEnabled()
+
+
+def test_a_planned_guide_piece_survives_the_re_read_after_picking_the_set(qtbot, setup, monkeypatch):
+    """Review of I-37/I-40: picking the set re-activates the window and re-reads the Lua. A piece you don't own
+    (planning mode) is listed by search, so the re-read must search for it again before re-selecting it."""
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    page = make_page(qtbot, ctx)
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: IDLE)
+    assert page.compare_from_guide('Alice', 'BLU', 'head', 23101, 'Hashishin Kavuk +3')
+    qtbot.waitUntil(lambda: page.current_path == IDLE and page.current_slot == 'head', timeout=5000)
+    assert page.planning
+    page.request(preserve_replacement=True)
+    wait(qtbot, page)
+    current = page.replacement_list.currentItem()
+    assert page.planning and current is not None and current.isSelected()
+    assert current.data(0, Qt.UserRole)['item_id'] == 23101 and current.data(0, Qt.UserRole)['planned']
+    assert page.swap_text.text().startswith('Hashishin Kavuk +3')
+
+
+def test_a_second_queued_re_read_keeps_the_pick_when_a_heading_is_current(qtbot, setup, monkeypatch):
+    """Review of I-37: headings can be the current row since I-36. A second re-read queued behind the first must
+    keep the saved pick instead of reading the heading as 'nothing picked'."""
+    ctx, page = swap_page(qtbot, setup)
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: IDLE)
+    assert page.compare_from_guide('Alice', 'BLU', 'head', 23101, 'Hashishin Kavuk +3')
+    qtbot.waitUntil(lambda: page.current_path == IDLE and page.current_slot == 'head', timeout=5000)
+    page.request(preserve_replacement=True)            # page shown: saves the pick
+    page.replacement_list.setCurrentItem(page.replacement_list.topLevelItem(0))   # a heading is current
+    page.request(preserve_replacement=True)            # window activated: queued behind the first
+    wait(qtbot, page)
+    current = page.replacement_list.currentItem()
+    assert current is not None and current.isSelected()
+    assert current.data(0, Qt.UserRole)['name'] == 'Hashishin Kavuk +3'
+    assert page.swap_text.text().startswith('Hashishin Kavuk +3')

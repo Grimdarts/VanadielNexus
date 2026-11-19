@@ -1182,7 +1182,7 @@ class SetsPage(Page):
         if key != self._read_key:
             self._close_review()
         choice = None
-        if preserve_replacement and not force and key == self._read_key and self.replacement_list.currentItem():
+        if preserve_replacement and not force and key == self._read_key and self._current_row():
             # Keep the picked candidate (A10), also when it has no copy fix: a slot the set doesn't write yet,
             # or a blocked fix (I-37, I-40: picking the set in a dialog re-activates the window and re-reads).
             entry = self.replacement_list.currentItem()
@@ -1283,6 +1283,10 @@ class SetsPage(Page):
             view = self.view_by_path.get(path)
             if (old_key == key and read.path == job_file and read.files == files and self.current_path == path
                     and self.current_slot == slot and view and view.set_read.pieces.get(slot) == old_piece):
+                if row.get('planned'):
+                    if not self.planning:
+                        return
+                    self.replacement_filter.setText(row['name'])   # Planning lists gear by search
                 for i in range(self.replacement_list.topLevelItemCount()):
                     group = self.replacement_list.topLevelItem(i)
                     for j in range(group.childCount()):
@@ -1321,6 +1325,11 @@ class SetsPage(Page):
         self._update_freshness()
         if row:
             self._reselect_candidate(place, row)
+
+    def _current_row(self):
+        """The candidate row under the list's current item; None for a group heading or no current item."""
+        item = self.replacement_list.currentItem()
+        return item.data(0, Qt.UserRole) if item is not None else None
 
     def _reselect_candidate(self, place, row) -> None:
         """I-40: an inventory update rebuilds the candidate list. Keep the picked piece (its Preview and side-by-side)

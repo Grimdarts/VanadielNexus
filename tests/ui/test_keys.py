@@ -77,3 +77,25 @@ def test_enter_in_a_text_box_is_left_alone(qtbot, host):
     qtbot.waitUntil(box.hasFocus, timeout=2000)
     qtbot.keyClick(box, Qt.Key_Enter, Qt.KeypadModifier)
     assert returned == [1]
+
+
+def test_holding_enter_on_a_button_never_reaches_a_dialog_default(qtbot, host):
+    """Review of I-36: held-down Enter repeats. They must not travel up to a dialog and press its default button."""
+    from PySide6.QtCore import QEvent
+    from PySide6.QtGui import QKeyEvent
+    dialog = QDialog()
+    qtbot.addWidget(dialog)
+    layout = QVBoxLayout(dialog)
+    focused, default = QPushButton('Keep'), QPushButton('Discard')
+    focused.setAutoDefault(False)
+    default.setDefault(True)
+    layout.addWidget(focused)
+    layout.addWidget(default)
+    hits = []
+    focused.clicked.connect(lambda: hits.append('keep'))
+    default.clicked.connect(lambda: hits.append('discard'))
+    dialog.show()
+    focused.setFocus()
+    qtbot.waitUntil(focused.hasFocus, timeout=2000)
+    QApplication.sendEvent(focused, QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier, '\r', True))
+    assert hits == []

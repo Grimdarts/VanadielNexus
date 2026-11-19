@@ -147,13 +147,14 @@ def _read_segment(text, offset, line_no, claimed, recipient, condition, effects,
 def _join_wrapped(lines, claimed) -> list:
     """I-32: join a wrapped line onto the line before it. The joined line keeps the first line's index and the
     second becomes empty, so spans claimed on the first line keep their positions; a line with claimed spans,
-    a prefix or a leading trigger word ("vs.", "when") is never moved."""
+    a prefix or a trigger word ("vs.", "when") anywhere in it is never moved: joining it would make the line
+    before it conditional too, so its stats would stop counting."""
     claimed_lines = {ln for ln, _s, _e in claimed}
     out = list(lines)
     last = None   # the line a continuation would join
     for i, line in enumerate(out):
         text = line.strip()
-        if (last is not None and text and i not in claimed_lines and not _TRIGGER.match(text)
+        if (last is not None and text and i not in claimed_lines and not _TRIGGER.search(text)
                 and not (_CONDITION.match(line) or _RECIPIENT.match(line) or _ANY_PREFIX.match(line))
                 and (_DANGLING.search(out[last]) or text[0].islower())):
             out[last] = out[last].rstrip() + ' ' + text
