@@ -1627,3 +1627,42 @@ def test_compare_in_sets_into_a_slot_the_set_does_not_write(qtbot, setup, monkey
     current = page.replacement_list.currentItem()
     assert current is not None and current.isSelected() and current.data(0, Qt.UserRole)['name'] == name
     assert page.swap_text.text().startswith(name)
+
+
+def test_an_inventory_update_keeps_the_guide_piece_selected(qtbot, setup, monkeypatch):
+    """I-40: inventory arriving just after Compare in Sets rebuilt the list and dropped the selection, leaving the
+    piece listed but not selected (no Preview, no side-by-side)."""
+    ctx, page = swap_page(qtbot, setup)
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: IDLE)
+    assert page.compare_from_guide('Alice', 'BLU', 'head', 23101, 'Hashishin Kavuk +3')
+    qtbot.waitUntil(lambda: page.current_path == IDLE and page.current_slot == 'head', timeout=5000)
+    assert page.swap_text.text().startswith('Hashishin Kavuk +3')
+    ctx.inventory_snapshot['Alice'] = [dict(r) for r in ctx.inventory_snapshot['Alice']]   # a fresh snapshot
+    ctx.inventory_changed.emit()
+    current = page.replacement_list.currentItem()
+    assert current is not None and current.isSelected()
+    assert current.data(0, Qt.UserRole)['name'] == 'Hashishin Kavuk +3'
+    assert page.swap_text.text().startswith('Hashishin Kavuk +3') and page.swap_btn.isEnabled()
+    assert page.guide_back_btn.isVisibleTo(page.panel) and page.staged_in(IDLE) == 0
+
+
+def test_an_inventory_update_keeps_a_planned_guide_piece_selected(qtbot, setup, monkeypatch):
+    ctx, fake = setup
+    fix_read(ctx, fake)
+    page = make_page(qtbot, ctx)
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: IDLE)
+    assert page.compare_from_guide('Alice', 'BLU', 'head', 23101, 'Hashishin Kavuk +3')
+    qtbot.waitUntil(lambda: page.current_path == IDLE and page.current_slot == 'head', timeout=5000)
+    ctx.inventory_changed.emit()
+    current = page.replacement_list.currentItem()
+    assert page.planning and current is not None and current.data(0, Qt.UserRole)['item_id'] == 23101
+
+
+def test_an_inventory_update_that_removes_the_piece_clears_the_preview(qtbot, setup):
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    ctx.inventory_snapshot['Alice'] = [r for r in ctx.inventory_snapshot['Alice'] if r['item_id'] != 23101]
+    ctx.inventory_changed.emit()
+    assert page.replacement_list.currentItem() is None and not page.copy_btn.isEnabled()

@@ -1314,8 +1314,36 @@ class SetsPage(Page):
         self._update_strip()
 
     def _inventory_changed(self) -> None:
+        entry = self.replacement_list.currentItem()
+        row = entry.data(0, Qt.UserRole) if entry is not None else None
+        place = (self.current_path, self.current_slot)
         self._recompute(keep=True)
         self._update_freshness()
+        if row:
+            self._reselect_candidate(place, row)
+
+    def _reselect_candidate(self, place, row) -> None:
+        """I-40: an inventory update rebuilds the candidate list. Keep the picked piece (its Preview and side-by-side)
+        when the same copy is still listed for the same set and slot; a copy that is gone stays unselected."""
+        if (self.current_path, self.current_slot) != place or self.replacement_list.currentItem() is not None:
+            return
+
+        def identity(r):
+            return (r.get('item_id'), (r.get('character') or '').casefold(), r.get('bag', ''),
+                    r.get('augments', ''), bool(r.get('planned')))
+        if row.get('planned'):
+            if not self.planning:
+                return
+            self.replacement_filter.setText(row['name'])   # Planning lists gear by search
+        for i in range(self.replacement_list.topLevelItemCount()):
+            group = self.replacement_list.topLevelItem(i)
+            for j in range(group.childCount()):
+                item = group.child(j)
+                data = item.data(0, Qt.UserRole)
+                if data and identity(data) == identity(row) and not item.isHidden():
+                    self.replacement_list.setCurrentItem(item)
+                    self.replacement_list.scrollToItem(item)
+                    return
 
     def _windower_changed(self, _path: str) -> None:
         self.analyzer.invalidate('Equipment source changed')
