@@ -27,6 +27,10 @@ section 6, decision D2. Tests: `tests/core/test_stat_lines.py` (fictional descri
   reader reads only what's left. Within it, the longest label wins (`Magic Damage taken` before `Damage taken`).
 - **No borrowed labels.** A label must start a token: `Breath damage taken` is never read as `Damage taken`,
   `"Double Attack" damage` is never `Double Attack`.
+- **Wrapped lines (I-32).** A line that ends mid-phrase (`and`, `or`, `of`, `to`, `the`, `with`, a comma...) or a
+  next line that starts in lower case is joined into one line, unless the next line starts a block, starts with a
+  trigger word, or holds a span another rule claimed. `"Double Attack"+N` and `"Triple Attack"+N` without a `%`
+  read as percent (the game's Japanese text shows the %).
 - **Recipients.** `Pet:`, `Avatar:`, `Wyvern:`, `Automaton:`, `Luopan:` start a block that carries to the next block.
 - **Conditions.** `Latent effect:`, `Set:`, `Aftermath:`, `Unity Ranking:`, days, weather and content names start a
   conditional block; `while`, `when`, `vs.`, `during`, `against` in a line make that line and the rest of its block

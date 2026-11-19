@@ -123,3 +123,37 @@ def test_crafting_text_touches_no_stat():
 def test_regain_reads_as_tp_per_tick():
     read = read_description('"Regain"+5')
     assert [(s.stat, s.value, s.unit) for s in read.effects] == [('regain', 5, 'TP per 3-second tick')]
+
+
+def test_multi_attack_without_a_percent_sign_reads_as_percent():
+    """I-32: Herculean Boots write '"Triple Attack"+2' without % (the game's own Japanese text says 2%)."""
+    read = read_description('Haste+4% "Triple Attack"+2\n"Double Attack"+3')
+    assert [(s.stat, s.value, s.unit) for s in read.effects] == [
+        ('haste', 4, 'percentage points'), ('triple_attack', 2, 'percentage points'),
+        ('double_attack', 3, 'percentage points')]
+    assert read.complete
+
+
+def test_a_line_that_ends_mid_phrase_joins_the_next_line():
+    """I-32: wrapped description text is one unread line, not two broken halves."""
+    read = read_description('DEF:10\nEnhances effect of "Protect" and\n"Shell" spells cast on wearer')
+    assert [u.raw for u in read.unknown] == ['Enhances effect of "Protect" and "Shell" spells cast on wearer']
+    read = read_description('"Vallation" and "Valiance" effect\nduration +15\nSTR+3')
+    assert [u.raw for u in read.unknown] == ['"Vallation" and "Valiance" effect duration +15']
+    assert [(s.stat, s.value) for s in read.effects] == [('str', 3)]
+    read = read_description('Occasionally absorbs magic\ndamage taken')
+    assert [u.raw for u in read.unknown] == ['Occasionally absorbs magic damage taken']
+
+
+def test_joining_never_merges_separate_stat_lines_or_blocks():
+    read = read_description('STR+5 DEX+3\nVIT+2\nPet: Accuracy+4')
+    assert [(s.stat, s.recipient) for s in read.effects] == [('str', 'master'), ('dex', 'master'),
+                                                              ('vit', 'master'), ('accuracy', 'pet')]
+    read = read_description('Enhances "Protect" and\nLatent effect: STR+5')
+    assert [u.raw for u in read.unknown] == ['Enhances "Protect" and']
+    assert [(s.stat, s.condition) for s in read.conditional] == [('str', 'Latent effect')]
+
+
+def test_joining_keeps_claimed_spans_on_their_own_lines():
+    read = read_description('Some text and\nMND+5', claimed={(1, 0, 5)})
+    assert not read.effects and [u.raw for u in read.unknown] == ['Some text and']

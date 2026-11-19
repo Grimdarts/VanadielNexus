@@ -73,6 +73,10 @@ _TRIGGER = re.compile(r'(?<!\w)(while|when|vs\.|during|against)(?!\w)', re.I)
 # I-29: crafting, fishing and point-gain text is not a combat stat. It is listed (recipient 'none'), so it touches
 # no stat's total and never turns an unrelated stat into "unknown".
 NOT_COMBAT = 'Not a combat stat (not counted)'
+# I-32: the game wraps long description text. A line that ends mid-phrase ("... and", "... of") or a next
+# line that starts in lower case ("duration +15") is one line, not two broken halves.
+_DANGLING = re.compile(r'(?:(?<!\w)(?:and|or|of|to|the|a|an|with|on|in|for|by|from)|,)\s*$')
+_MULTI_ATTACK = ('double_attack', 'triple_attack')
 _NOT_COMBAT = re.compile(
     r'synthesis|\bcrafting\b|Woodworking|Smithing|Goldsmithing|Clothcraft|Leathercraft|Bonecraft|Alchemy|'
     r'Cooking|Fishing|Chocobo|Experience point|Exp\. point|Capacity point|Cap\. Point', re.I)
@@ -120,7 +124,8 @@ def _read_segment(text, offset, line_no, claimed, recipient, condition, effects,
             span = m.span()
             if any(span[0] < e and span[1] > s for s, e in consumed):
                 continue
-            if (m[3] == '%') != (unit == PCT):
+            # I-32: some items write '"Triple Attack"+2' without the % (the Japanese text says 2%).
+            if (m[3] == '%') != (unit == PCT) and not (stat in _MULTI_ATTACK and not m[3]):
                 continue
             consumed.append(span)
             sign = -1 if m[1] == '-' or stat == 'spell_interruption' else 1
@@ -139,11 +144,32 @@ def _read_segment(text, offset, line_no, claimed, recipient, condition, effects,
         (conditional if condition else unknown).append(item)
 
 
+def _join_wrapped(lines, claimed) -> list:
+    """I-32: join a wrapped line onto the line before it. The joined line keeps the first line's index and the
+    second becomes empty, so spans claimed on the first line keep their positions; a line with claimed spans,
+    a prefix or a leading trigger word ("vs.", "when") is never moved."""
+    claimed_lines = {ln for ln, _s, _e in claimed}
+    out = list(lines)
+    last = None   # the line a continuation would join
+    for i, line in enumerate(out):
+        text = line.strip()
+        if (last is not None and text and i not in claimed_lines and not _TRIGGER.match(text)
+                and not (_CONDITION.match(line) or _RECIPIENT.match(line) or _ANY_PREFIX.match(line))
+                and (_DANGLING.search(out[last]) or text[0].islower())):
+            out[last] = out[last].rstrip() + ' ' + text
+            out[i] = ''
+            continue
+        last = i if text else None
+    return out
+
+
 def read_description(description: str, *, claimed=frozenset()) -> StatRead:
     """claimed: {(line index, start, end)} spans of raw lines already consumed by another rule."""
     effects, conditional, unknown = [], [], []
     recipient, condition, ambiguous = 'master', '', False
-    for line_no, line in enumerate((description or '').splitlines()):
+    for line_no, line in enumerate(_join_wrapped((description or '').splitlines(), claimed)):
+        if not line.strip():
+            continue
         cond = _CONDITION.match(line)
         rec = _RECIPIENT.match(line)
         other = None if (cond or rec) else _ANY_PREFIX.match(line)
