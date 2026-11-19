@@ -1605,3 +1605,25 @@ def test_enter_on_a_group_heading_folds_it_and_the_heading_shows_as_current(qtbo
     assert heading.isExpanded() is not expanded and page.staged_in(IDLE) == 0
     qtbot.keyClick(page.replacement_list, Qt.Key_Enter, Qt.KeypadModifier)
     assert heading.isExpanded() is expanded
+
+
+@pytest.mark.parametrize('slot, item_id, name', [('sub', 16001, 'Thibron'), ('main', 16000, 'Naegling')])
+def test_compare_in_sets_into_a_slot_the_set_does_not_write(qtbot, setup, monkeypatch, slot, item_id, name):
+    """I-37: a grip into a set with no sub= line looked like nothing happened. The slot opens, the piece is the
+    Preview, and the panel says plainly that the set doesn't set that slot yet."""
+    ctx, page = swap_page(qtbot, setup, extra=[row(item_id, name)])
+    monkeypatch.setattr(page, '_pick_guide_set', lambda paths, entry: IDLE)
+    assert page.compare_from_guide('Alice', 'BLU', slot, item_id, name)
+    qtbot.waitUntil(lambda: page.current_path == IDLE and page.current_slot == slot, timeout=5000)
+    current = page.replacement_list.currentItem()
+    assert current is not None and current.isSelected() and current.data(0, Qt.UserRole)['name'] == name
+    label = {'sub': 'Sub', 'main': 'Main'}[slot]
+    assert f"Idle.Standard doesn't set {label} yet. Swap in adds a {slot}= line." in page.panel_info.text()
+    assert page.swap_btn.isEnabled() and page.staged_in(IDLE) == 0
+    # Picking the set in a dialog re-activates the window, which re-reads the Lua. The Preview must survive
+    # that even though a slot with no line has no copy fix to keep.
+    page.request(preserve_replacement=True)
+    wait(qtbot, page)
+    current = page.replacement_list.currentItem()
+    assert current is not None and current.isSelected() and current.data(0, Qt.UserRole)['name'] == name
+    assert page.swap_text.text().startswith(name)

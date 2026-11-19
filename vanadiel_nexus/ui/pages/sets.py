@@ -1181,7 +1181,9 @@ class SetsPage(Page):
         if key != self._read_key:
             self._close_review()
         choice = None
-        if preserve_replacement and not force and key == self._read_key and self._copy_target is not None:
+        if preserve_replacement and not force and key == self._read_key and self.replacement_list.currentItem():
+            # Keep the picked candidate (A10), also when it has no copy fix: a slot the set doesn't write yet,
+            # or a blocked fix (I-37, I-40: picking the set in a dialog re-activates the window and re-reads).
             entry = self.replacement_list.currentItem()
             view = self.view_by_path.get(self.current_path)
             row = entry.data(0, Qt.UserRole) if entry is not None else None
@@ -1662,6 +1664,10 @@ class SetsPage(Page):
             info.append(f'Defined once and reused in {piece.shared_count} slots.')
         if piece:
             info.append(f'Written as {piece.original_key}= in your Lua.')
+        elif status.kind == 'not_set':
+            # I-37: say why a Preview here changes no line yet (e.g. a grip into a set with no sub=).
+            where = 'adds this slot to the profile' if self.read.framework is not None else f'adds a {slot}= line'
+            info.append(f"{short_path(self.current_path)} doesn't set {SLOT_LABELS[slot]} yet. Swap in {where}.")
         self.panel_info.setText('\n'.join(info))
         self.panel_info.setVisible(bool(info))
         self.panel_note.setText(f'Requirements unverified: {status.note}' if status.note else '')
