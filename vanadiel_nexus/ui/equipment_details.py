@@ -6,7 +6,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, Qt, QTimer, Signal
 from PySide6.QtGui import QCursor, QKeySequence, QShortcut
 from PySide6.QtWidgets import QComboBox, QDialog, QFrame, QScrollArea, QSizePolicy, QVBoxLayout, QWidget
 
-from ..core import equipment_effects as effects, item_res
+from ..core import equipment_effects as effects, item_res, item_text
 from ..core.equipment_analysis import name_index
 from ..core.equipment_matching import identity
 from ..core.guide_catalog import JOBS
@@ -232,7 +232,7 @@ class ItemCard(QDialog):
                       f'{e.value if e.value is not None else "unresolved"} {e.unit}' for e in interpreted.effects]
             if interpreted.unresolved:
                 lines += ['Partial support · other text is uncalculated']
-            lines += ['', 'FULL ORIGINAL DESCRIPTION', description,
+            lines += ['', 'FULL ORIGINAL DESCRIPTION', item_text.readable(description),
                       '', 'Resource fingerprint:', service.source.fingerprint[:32], service.source.fingerprint[32:]]
         else:
             lines += ['Preparing descriptions…' if service.preparation.loading else

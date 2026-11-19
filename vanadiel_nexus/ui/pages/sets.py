@@ -24,7 +24,8 @@ from PySide6.QtWidgets import (
     QPlainTextEdit, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from ...core import framework_edit, framework_writer, gearswap_files, gearswap_reader, item_res, set_manager
+from ...core import (framework_edit, framework_writer, gearswap_files, gearswap_reader, item_res, item_text,
+                     set_manager)
 from ...core.equipment_analysis import Selection, declared_selection, observations
 from ...core.swap_session import CopyRef, SwapRefused, SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
@@ -2025,7 +2026,7 @@ class SetsPage(Page):
         source = self._analyzer.service.source if self._analyzer is not None else None
         lines = []
         if item_id is not None and source is not None:
-            lines += (source.descriptions.get(item_id) or 'No description.').splitlines()
+            lines += (item_text.readable(source.descriptions.get(item_id)) or 'No description.').splitlines()
         elif item_id is not None:
             lines.append('Description shows once item data has loaded.')
         lines += [f'Augment: {a}' for a in set_manager.split_augments(augments or '')]

@@ -13,7 +13,7 @@ from pathlib import Path
 import re
 from types import MappingProxyType
 
-from . import item_res, stat_lines
+from . import item_res, item_text, stat_lines
 from .equipment_matching import SLOTS, allocate_requirements, units
 from .guide_catalog import composition_diagnostics, normalize_slots
 
@@ -264,7 +264,7 @@ def read_augments(item_id, augments, fingerprint):
     for augment in (str(a).strip() for a in raw):
         if not augment or _AUGMENT_IDENTITY.fullmatch(augment):
             continue
-        text = augment
+        text = augment = item_text.readable(augment)
         for pattern, label in _AUGMENT_ALIASES:
             text = pattern.sub(label, text)
         text = _AUGMENT_PERCENT.sub(lambda m: m[0] + '%', text)
@@ -286,7 +286,7 @@ def interpret(item_id, description, fingerprint, *, scenario=None, augments=()):
         return Interpretation(tuple(aug_effects), (Unresolved('(description unavailable)', 'Item description unavailable',
                                                               item_id),) + tuple(aug_unknown), tuple(aug_conditional))
     if hashlib.sha256(description.encode()).hexdigest() != DESCRIPTION_HASHES.get(item_id):
-        general, unknown, conditional = _general(item_id, description, fingerprint, frozenset())
+        general, unknown, conditional = _general(item_id, item_text.readable(description), fingerprint, frozenset())
         return Interpretation(tuple(general) + tuple(aug_effects), tuple(unknown) + tuple(aug_unknown),
                               tuple(conditional) + tuple(aug_conditional))
     recipient = 'master'
@@ -350,7 +350,8 @@ def _general(item_id, description, fingerprint, claimed):
     effects = [Effect(s.stat, s.recipient, s.unit, s.value, GENERAL_RULE, item_id, fingerprint, s.raw)
                for s in read.effects]
     # An unknown span can only touch its own recipient's stats ('*' = any recipient).
-    unknown = [Unresolved(u.raw, u.reason, item_id, ((u.recipient, '*'),)) for u in read.unknown]
+    # Hash-pinned items read their raw text (positions), so quote unread text with element words here (I-39).
+    unknown = [Unresolved(item_text.readable(u.raw), u.reason, item_id, ((u.recipient, '*'),)) for u in read.unknown]
     return effects, unknown, read.conditional
 
 
