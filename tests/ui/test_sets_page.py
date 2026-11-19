@@ -1579,3 +1579,29 @@ def test_tree_and_panel_widths_follow_the_text_scale(qtbot, setup):
     page._apply_label_styles()
     assert page._tree_col.minimumWidth() == 200 and page.panel.minimumWidth() == 330
     assert page.review_btn.minimumWidth() < bold_text
+
+
+def test_number_pad_enter_stages_like_the_main_enter_key(qtbot, setup):
+    """I-36: the number pad sends Key_Enter with the keypad modifier; it must stage like Return."""
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    qtbot.keyClick(page.replacement_list, Qt.Key_Enter, Qt.KeypadModifier)
+    assert page.staged_in(IDLE) == 1
+
+
+def test_enter_on_a_group_heading_folds_it_and_the_heading_shows_as_current(qtbot, setup):
+    """I-36: Up/Down onto a heading keeps a visible highlight; Enter (either key) expands/collapses it."""
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    heading = replacement_groups(page)[0]
+    page.replacement_list.setCurrentItem(heading)
+    assert heading.flags() & Qt.ItemIsSelectable and heading.isSelected()
+    assert page.swap_btn.isHidden() or not page.swap_btn.isEnabled()
+    expanded = heading.isExpanded()
+    qtbot.keyClick(page.replacement_list, Qt.Key_Return)
+    assert heading.isExpanded() is not expanded and page.staged_in(IDLE) == 0
+    qtbot.keyClick(page.replacement_list, Qt.Key_Enter, Qt.KeypadModifier)
+    assert heading.isExpanded() is expanded

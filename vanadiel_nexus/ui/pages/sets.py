@@ -28,7 +28,7 @@ from ...core import framework_edit, framework_writer, gearswap_files, gearswap_r
 from ...core.equipment_analysis import Selection, declared_selection, observations
 from ...core.swap_session import CopyRef, SwapRefused, SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
-from .. import framework_recovery, theme, widgets
+from .. import framework_recovery, keys, theme, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
 from ..item_links import add_open_actions
 from ..equipment_analyzer import EquipmentAnalyzer
@@ -1031,10 +1031,13 @@ class SetsPage(Page):
             self.request(preserve_replacement=True)
 
     def eventFilter(self, obj, event):
-        if (obj is self.replacement_list and event.type() == QEvent.KeyPress
-                and event.key() in (Qt.Key_Return, Qt.Key_Enter) and not event.modifiers()):
-            # Enter on a candidate is "Swap in" / "Replace staged swap" (D19); a blocked one says why.
-            if self.swap_btn.isVisible() and self.swap_btn.isEnabled():
+        if obj is self.replacement_list and event.type() == QEvent.KeyPress and keys.is_enter(event):
+            # Enter on a group heading folds it (I-36); on a candidate it is "Swap in" / "Replace staged
+            # swap" (D19); a blocked one says why. The number-pad Enter counts too.
+            entry = self.replacement_list.currentItem()
+            if entry is not None and entry.data(0, Qt.UserRole) is None and entry.childCount():
+                entry.setExpanded(not entry.isExpanded())
+            elif self.swap_btn.isVisible() and self.swap_btn.isEnabled():
                 self._stage_selected()
             return True
         if obj is self.workspace and event.type() == QEvent.Resize:
@@ -1745,7 +1748,7 @@ class SetsPage(Page):
                 continue
             other = name == 'On other characters'
             group = QTreeWidgetItem([f'{name} ({len(rows)})' if other else name])
-            group.setFlags(Qt.ItemIsEnabled)
+            group.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)   # selectable so the highlight shows (I-36)
             self.replacement_list.addTopLevelItem(group)
             group.setFirstColumnSpanned(True)
             group.setExpanded(not other)
@@ -1814,7 +1817,7 @@ class SetsPage(Page):
         if len(found) > self.PLANNED_LIMIT:
             self.replacement_details.setText(f'Showing {self.PLANNED_LIMIT} of {len(found)}. Type more to narrow it.')
         group = QTreeWidgetItem(["Planned (you don't own these)"])
-        group.setFlags(Qt.ItemIsEnabled)
+        group.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)
         if found:
             self.replacement_list.addTopLevelItem(group)
             group.setFirstColumnSpanned(True)

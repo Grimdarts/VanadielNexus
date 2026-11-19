@@ -149,10 +149,12 @@ def palette() -> QPalette:
 
 
 def apply(app, scale: float = 1.0) -> None:
+    from . import keys   # deferred: keys imports QtWidgets, theme stays importable without it
     app.setStyle("Fusion")
     app.setPalette(palette())
     app.setFont(QFont(UI_FONT, 10))
     app.setStyleSheet(stylesheet(scale))
+    keys.install(app)   # Enter and the number-pad Enter press the focused button (I-36)
 
 
 def dark_title_bar(widget) -> None:
