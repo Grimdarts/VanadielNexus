@@ -9,6 +9,20 @@ from PySide6.QtGui import QFont, QFontMetrics  # noqa: E402
 from vanadiel_nexus.ui.equip_grid import STATES, CellData, EquipGrid, describe, elide_two_lines  # noqa: E402
 
 
+@pytest.mark.parametrize('scale', [0.9, 1.0, 1.3])
+def test_a_card_has_room_for_every_line_at_any_text_size(qtbot, scale):
+    """I-38: at 90% the name, bag and source lines overlapped because the card shrank but 12px text didn't."""
+    from vanadiel_nexus.ui.equip_grid import CELL_H, Cell
+    cell = Cell('head', scale)
+    cell.set_data(CellData('head', 'Staunch Tathlum +1 Long Name', 'owned', caption='Wardrobe 2',
+                           origin='From Idle.Standard'))
+    name_h = QFontMetrics(cell._font(13)).height()
+    small_h = QFontMetrics(cell._font(12)).height()
+    tile_and_padding = (6 + 16 + 32 + 8) * scale
+    assert cell.height() >= tile_and_padding + 2 * name_h + 2 * small_h
+    assert cell.height() >= round(CELL_H * scale)
+
+
 @pytest.fixture
 def grid(qtbot):
     widget = EquipGrid()

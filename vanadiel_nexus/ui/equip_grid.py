@@ -10,6 +10,7 @@ click). Focus (1 px dotted ring) and selection (2 px ring) never share a look. E
 colour only reinforces it (docs/SET-MANAGER-DESIGN-REVIEW.md section 4).
 """
 from dataclasses import dataclass
+import math
 
 from PySide6.QtCore import QPoint, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QPainter, QPen, QPixmap
@@ -113,8 +114,17 @@ class Cell(QWidget):
         self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         self.set_data(CellData(slot))
 
+    def needed_height(self) -> int:
+        """I-38: room for the slot tile, two name lines, the caption and the origin line at the real font sizes.
+        At 90% the card shrinks with the scale but text never goes below 12px, so a card sized by the scale alone
+        made those lines overlap. Mirrors the vertical layout in paintEvent."""
+        s = self.scale
+        name_h = QFontMetrics(self._font(13)).height()
+        small_h = QFontMetrics(self._font(12)).height()
+        return math.ceil(2 * 3 * s + 2 * 8 * s + 32 * s + 8 * s + 2 * name_h + 2 * small_h)
+
     def sizeHint(self):
-        return QSize(round(CELL_W * self.scale), round(CELL_H * self.scale))
+        return QSize(round(CELL_W * self.scale), max(round(CELL_H * self.scale), self.needed_height()))
 
     def set_scale(self, scale: float) -> None:
         self.scale = scale
