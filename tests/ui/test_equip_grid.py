@@ -12,10 +12,13 @@ from vanadiel_nexus.ui.equip_grid import STATES, CellData, EquipGrid, describe, 
 @pytest.mark.parametrize('scale', [0.9, 1.0, 1.3])
 def test_a_card_has_room_for_every_line_at_any_text_size(qtbot, scale):
     """I-38: at 90% the name, bag and source lines overlapped because the card shrank but 12px text didn't."""
-    from vanadiel_nexus.ui.equip_grid import CELL_H, Cell
-    cell = Cell('head', scale)
-    cell.set_data(CellData('head', 'Staunch Tathlum +1 Long Name', 'owned', caption='Wardrobe 2',
-                           origin='From Idle.Standard'))
+    from vanadiel_nexus.ui.equip_grid import CELL_H
+    grid = EquipGrid(scale)
+    qtbot.addWidget(grid)
+    grid.set_cells({'head': CellData('head', 'Staunch Tathlum +1 Long Name', 'owned', caption='Wardrobe 2',
+                                     origin='From Idle.Standard')})
+    grid.show()
+    cell = grid.cells['head']
     name_h = QFontMetrics(cell._font(13)).height()
     small_h = QFontMetrics(cell._font(12)).height()
     tile_and_padding = (6 + 16 + 32 + 8) * scale

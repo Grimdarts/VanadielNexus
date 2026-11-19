@@ -23,6 +23,7 @@ SLOT_LABELS = {'main': 'Main', 'sub': 'Sub', 'range': 'Range', 'ammo': 'Ammo', '
                'ear1': 'Ear 1', 'ear2': 'Ear 2', 'body': 'Body', 'hands': 'Hands', 'ring1': 'Ring 1',
                'ring2': 'Ring 2', 'back': 'Back', 'waist': 'Waist', 'legs': 'Legs', 'feet': 'Feet'}
 CELL_W, CELL_H, GAP = 112, 128, 8
+_NEEDED_HEIGHT = {}   # text scale -> card height its lines need (I-38)
 
 # state -> (name colour, caption colour)
 _COLOURS = {
@@ -117,14 +118,17 @@ class Cell(QWidget):
     def needed_height(self) -> int:
         """I-38: room for the slot tile, two name lines, the caption and the origin line at the real font sizes.
         At 90% the card shrinks with the scale but text never goes below 12px, so a card sized by the scale alone
-        made those lines overlap. Mirrors the vertical layout in paintEvent."""
+        made those lines overlap. Mirrors the vertical layout in paintEvent. Measured once per text size, when the
+        grid is first shown: measuring loads fonts, and building the Sets page must stay fast (no I/O)."""
         s = self.scale
-        name_h = QFontMetrics(self._font(13)).height()
-        small_h = QFontMetrics(self._font(12)).height()
-        return math.ceil(2 * 3 * s + 2 * 8 * s + 32 * s + 8 * s + 2 * name_h + 2 * small_h)
+        if s not in _NEEDED_HEIGHT:
+            name_h = QFontMetrics(self._font(13)).height()
+            small_h = QFontMetrics(self._font(12)).height()
+            _NEEDED_HEIGHT[s] = math.ceil(2 * 3 * s + 2 * 8 * s + 32 * s + 8 * s + 2 * name_h + 2 * small_h)
+        return _NEEDED_HEIGHT[s]
 
     def sizeHint(self):
-        return QSize(round(CELL_W * self.scale), max(round(CELL_H * self.scale), self.needed_height()))
+        return QSize(round(CELL_W * self.scale), max(round(CELL_H * self.scale), _NEEDED_HEIGHT.get(self.scale, 0)))
 
     def set_scale(self, scale: float) -> None:
         self.scale = scale
@@ -343,8 +347,15 @@ class EquipGrid(QWidget):
             self.grid.addWidget(cell, index // 4, index % 4)
         self.set_scale(scale)
 
+    def showEvent(self, event):
+        if self.scale not in _NEEDED_HEIGHT:   # I-38: measure the card lines once fonts are needed anyway
+            self.set_scale(self.scale)
+        super().showEvent(event)
+
     def set_scale(self, scale: float) -> None:
         self.scale = scale
+        if self.isVisible() or scale in _NEEDED_HEIGHT:
+            self.cells['main'].needed_height()
         self.grid.setSpacing(max(2, round(GAP * scale - 6 * scale)))  # cells carry 3 px of ring room each side
         for cell in self.cells.values():
             cell.set_scale(scale)

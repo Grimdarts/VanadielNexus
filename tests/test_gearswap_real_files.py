@@ -2,6 +2,7 @@
 
 Skips unless C:\\Users\\Jason\\Games\\Windower4 exists. Nothing from that folder is copied into the repo.
 """
+import gc
 import hashlib
 import os
 import re
@@ -154,6 +155,9 @@ def test_sets_page_construction_is_fast(qtbot, tmp_path, monkeypatch):
     from vanadiel_nexus.ui.pages.sets import SetsPage
     ctx = AppContext(__version__)
     ctx.windower_dir = str(WINDOWER)
+    # Collect earlier tests' garbage first: late in the full suite a collection of the Lua runtimes left by
+    # ~1700 tests can land inside the timed call (0.085 s seen on 2026-11-19, 0.02-0.04 s when run alone).
+    gc.collect()
     started = time.perf_counter()
     page = SetsPage(ctx)
     elapsed = time.perf_counter() - started
