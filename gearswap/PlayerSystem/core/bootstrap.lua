@@ -121,6 +121,17 @@ function M.install(env,data_root,binding,services)
         if type(command)~='string' then return end
         local prefix,args=command:lower():match('^%s*(%S+)%s*(.-)%s*$')
         if prefix~='ps' then return end
+        -- A session that isn't ready still answers status, so a stopped profile never looks silent.
+        if args=='status' and session.state~='ready' then
+            if session.state=='failed' then
+                notify('Not running: '..tostring(session.reason)..'. Fix it, then //gs reload.')
+            elseif session.state=='waiting' or session.state=='preparing' then
+                notify('Starting: waiting for character, server and job (up to 10 seconds).')
+            else
+                notify('Not running: stopped after a job change, logout or unload. //gs reload to start.')
+            end
+            return
+        end
         session.use(function(candidate)
             if args=='status' then
                 local paths={}

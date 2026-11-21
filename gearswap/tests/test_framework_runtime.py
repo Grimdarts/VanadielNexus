@@ -258,7 +258,6 @@ def test_readiness_waits_retires_and_invalidates_stale_callbacks(lua, create_hos
 @pytest.mark.parametrize(('part', 'key', 'value', 'message'), [
     (b'player', b'name', b'Anotherred', b'character mismatch'),
     (b'info', b'server', 124, b'server mismatch'),
-    (b'player', b'main_job_id', 1, b'main job mismatch'),
 ])
 def test_identity_mismatch_cleans_up_before_read(create_host, part, key, value, message):
     host = create_host()
@@ -267,6 +266,61 @@ def test_identity_mismatch_cleans_up_before_read(create_host, part, key, value, 
     assert host[b'session'][b'state'] == b'failed'
     assert message in host[b'messages'][1]
     assert not list(host[b'events'])
+
+
+# Slice 1 live check 2026-11-21 (S1.6): on a job change GearSwap loads the RDM file while get_player() still
+# reports the previous job for a moment, so a job mismatch during startup means "not yet", not "wrong profile".
+def test_job_change_lag_waits_until_the_new_job_shows(create_host):
+    host = create_host()
+    reads = []
+    host[b'on_read'] = reads.append
+    host[b'player'][b'main_job_id'] = 22  # RUN, the job being left
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'waiting'
+    assert not reads
+    host[b'player'][b'main_job_id'] = 5
+    host[b'time'] = 0.5
+    fire(host, b'prerender')
+    assert host[b'session'][b'state'] == b'ready'
+    assert not any(b'mismatch' in m for m in host[b'messages'].values())
+
+
+def test_job_that_never_matches_fails_after_the_wait(create_host):
+    host = create_host()
+    reads = []
+    host[b'on_read'] = reads.append
+    host[b'player'][b'main_job_id'] = 1
+    host[b'env'][b'get_sets']()
+    host[b'time'] = 9.9
+    fire(host, b'prerender')
+    assert host[b'session'][b'state'] == b'waiting'
+    host[b'time'] = 10
+    fire(host, b'prerender')
+    assert host[b'session'][b'state'] == b'failed'
+    assert b'main job mismatch' in host[b'messages'][2]
+    assert not reads
+    assert not list(host[b'events'])
+
+
+@pytest.mark.parametrize(('setup', 'expected'), [
+    ('failed', b'Not running: server mismatch'),
+    ('stopped', b'Not running: stopped'),
+    ('waiting', b'Starting'),
+])
+def test_status_explains_a_session_that_is_not_ready(create_host, setup, expected):
+    host = create_host()
+    env = host[b'env']
+    if setup == 'failed':
+        host[b'info'][b'server'] = 124
+    elif setup == 'waiting':
+        host[b'info'][b'server'] = None
+    env[b'get_sets']()
+    if setup == 'stopped':
+        fire(host, b'job change', 1, 5)
+    before = len(host[b'messages'])
+    env[b'self_command'](b'ps status')
+    assert len(host[b'messages']) == before + 1
+    assert expected in host[b'messages'][before + 1]
 
 
 def test_missing_identity_times_out_once(create_host):

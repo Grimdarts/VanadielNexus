@@ -22,14 +22,20 @@ function M.new(host,binding,job_id)
 
     local function fail(err)
         release('failed')
-        pcall(host.notify,tostring(err)..'. Correct the configuration and reload.')
+        session.reason=tostring(err)
+        pcall(host.notify,session.reason..'. Correct the configuration and reload.')
     end
 
-    local function identity()
+    -- While starting, a different main job is pending, not wrong: on a job change GearSwap loads this file
+    -- while the game still reports the previous job for a moment (Slice 1 live check, 2026-11-21).
+    local function identity(starting)
         local current=host.identity()
         if current.name and current.name~=binding.character then return nil,'character mismatch' end
         if current.server and current.server~=binding.server then return nil,'server mismatch' end
-        if current.job_id and current.job_id~=job_id then return nil,'main job mismatch' end
+        if current.job_id and current.job_id~=job_id then
+            if starting then return nil,nil,'main job mismatch' end
+            return nil,'main job mismatch'
+        end
         if current.name and current.server and current.job_id then return current end
     end
 
@@ -65,19 +71,20 @@ function M.new(host,binding,job_id)
             return once
         end
 
-        local started,next_check,retire_readiness
+        local started,next_check,retire_readiness,pending
         local function tick()
             if session.state~='waiting' then return end
             local ok,err=pcall(function()
                 local now=host.now()
                 if now<next_check then return end
                 next_check=math.min(now+0.5,started+10)
-                if now-started>10 then error('identity unavailable after 10 seconds',0) end
-                local matched,reason=identity()
+                if now-started>10 then error(pending or 'identity unavailable after 10 seconds',0) end
+                local matched,reason
+                matched,reason,pending=identity(true)
                 if not active() then return end
                 if reason then error(reason,0) end
                 if not matched then
-                    if now-started>=10 then error('identity unavailable after 10 seconds',0) end
+                    if now-started>=10 then error(pending or 'identity unavailable after 10 seconds',0) end
                     return
                 end
                 session.state='preparing'
