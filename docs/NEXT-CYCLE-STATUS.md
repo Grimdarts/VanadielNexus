@@ -1,6 +1,10 @@
 # Next cycle (after 2.2.0): status
 
-## Current status — 2026-11-18
+## Current status — 2026-11-22
+
+Nova owns `next/gearswap`. Claude owns `next/app`. Framework 1.0.10 at `77d23d6` is the latest GearSwap source snapshot for Claude to merge locally. It includes the non-RDM profile reader fix, the Wave 1/2 audit and all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
+
+## Historical snapshot — 2026-11-18
 
 Jason directs the work across agents. The lane assignments below are current working contacts, not a required reconciliation or approval hierarchy.
 
@@ -56,6 +60,40 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 6. [ ] Integration (Claude): merge preview, full tests, Jason tests, then merge on his word
 
 ## Contract v1.2 reader handoff
+
+### Nova lane takeover (2026-11-22)
+
+- **Step 1, Framework 1.0.7: `aade70c`.** Claude can merge this local commit before live testing. The plain Windows reader now allows the exact 22 supported job filenames and `Controls.lua`. A real `windows.new` regression reads WHM bytes from disk. The staged FFI reader is an SMN-only prototype called by `staging/gearswap/PlayerSystem/integrations/prepare_host.lua` and is excluded from packaging.
+- The isolated offline GearSwap run passed 345 tests, with zero failures or skips. Including the machine-specific `tests/test_gearswap_real_files.py` yielded 350 passes and 3 failures: two old RDM/Mote expectations and a 50 ms Sets-page timing assertion. The legacy suite reads installed profiles. The default post-commit hook also rebuilt the checkout-local executable. Subsequent source commits bypass that hook.
+
+### Step 2, independent Wave 1/2 and Controls review
+
+Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, zero failures or skips.
+
+- Checked §4 precedence from the route through modes, overlays, Defense Lock, crisis, Doom, Weapon Lock and native disables. Fixed a precast ammo-guard miss when the ranged midcast mode selected protected ammo. Native 0x0F1 cancellation now warns once when the API is absent or injection fails, with the Ni-to-San case left manual.
+- Corrected Windower buff IDs for BLU Chain Affinity, Efflux, Burst Affinity and Diffusion, BRD Nightingale, Troubadour and Marcato, and BLM Manawell and Elemental Seal. COR now has a declared Crooked Cards overlay on the next Phantom Roll. Fold and Snake Eye have their own precast paths. [Windower buff resources](https://github.com/Windower/Resources/blob/master/resources_data/buffs.lua)
+- Reviewed §7 route family values: status, action, ws, weapon_set and utility; SMN Blood Pact paths use the final pet family. Checked §11 literal validation and typed dispatch for character names, @others and @all. Fixed an ability-list membership false positive, adjacent quoted-argument acceptance and the local half of @all running when Send is known to be unloaded.
+- **Controls live gap.** The previous fallback assumed binding ownership without inspection and unbound third-party replacements on cleanup. Acquisition now requires a current-value reader and verifies the value after each write. The generated stock Windower entry has no verified ownership reader, so it stays off. There is also no verified stock Send loaded-state query; the injected host tests both cases, and upstream Send supports @others. The supported installed build and the missing-addon diagnostic still need a live check or a host capability. [Upstream Windower Send](https://github.com/Windower/Lua/blob/dev/addons/send/send.lua)
+- No autonomous action starts were found in Wave 1/2 jobs. RUN rune and SCH stratagem actions are explicit player commands. The opt-in item-reaction scheduler is the sole automatic action source; refresh self-commands synchronize application only.
+- **Private profile fit.** BLU spell families and the Affinity/Efflux/Diffusion routes have public counterparts. Private Blue Magic trait-driven weapon selection, F-key/G13 layout and a separate undecided Magic Burst mode stay outside this public pass. COR has melee/ranged and QD/roll set routes, including named WS and safe-ammo protection. Its private eight-roll selector, explicit Apply/Double-Up/element buttons and personal starter weapons and ammo remain private. Wave 4 will use BST's Ready families and return gear and NIN's manual tank/burst/ninjutsu routes; jug selection, delayed summon chains and private contextual action controls stay in the staged profiles.
+
+### Step 3, Wave 3 frontline jobs
+
+- Framework 1.0.9 source snapshot: `94ea5fd`. Claude can merge this local commit from `next/gearswap`.
+- PLD, WAR, SAM, DRK, DRG and MNK have maintained destination registries and empty literal starter files. The 359-test isolated offline run passed with zero failures or skips. The DRG revision is pinned against its real module and starter bytes.
+- The support checks cover PLD Cure target/SIRD and shield routing, WAR Fencer with supported one-handed skills, SAM stance and hybrid WS weather gear, DRK Dark Magic and Caladbolg aftermath, DRG wyvern timing, and MNK buff overlays. PLD shield and WAR weapon-style overlays use declared profile sets. DRG Healing Breath is gear routing on a player's cast and the wyvern's native pet callback. The trigger gear thresholds (50% mage and 33% hybrid) still need live confirmation.
+- Pet midcast gear now survives the master's concurrent aftercast and returns on the native pet aftercast. No added module dispatches an action.
+
+### Step 4, Wave 4 specialists
+
+- Framework 1.0.10 source snapshot: `77d23d6`. Claude can merge this commit to bring in both waves and the earlier fixes. It brings the maintained roster to 22 jobs. THF, DNC, NIN, RNG, BST and PUP have declared destinations and empty starters. The full isolated offline GearSwap suite passed 372 tests, with zero failures or skips. BST has a pinned revision against the stock module and starter. A NIN startup regression uses the actual binary Windows reader through bootstrap. All seven CRLF fixtures are byte-exact against `582e76f`.
+- THF Tag mode uses player action results to keep Treasure Hunter gear through misses and drop it after a confirmed hit or effect on that target. It tracks targets separately and clears on defeat or zone change. Normal engaged sets should specify slots used by the Treasure Hunter overlay so the return can replace those pieces. The observer schedules a GearSwap status equip, with no game action command. THF callback ordering still needs a live check.
+- DNC and NIN route requested actions through the shared native cancel helper. Ni-to-San remains manual. RNG uses the shared rare-ammo guard for ranged attacks and ranged WS. COR and RNG's Flurry identification uses Windower's tier-specific buff IDs. [Windower resource data](https://github.com/Windower/Resources/blob/master/resources_data/spells.lua)
+- BST carries over Hybrid, Damage, Accuracy, Defensive and Pet Survival with separate /DNC and /NIN Wield memories. Separate Bestial Loyalty and Call Beast gear paths, Reward, Ready delay, and Physical, MultiHit, Magic, MagicAccuracy, PhysicalDebuff and Support pet paths are public. Favorite jugs, named Fatso selection and delayed summon actions remain private.
+- NIN carries over manual tank/casting choices, declared elemental and tier-specific Utsusemi routes and the Futae/Innin/Yonin overlays. Haste tiers are selectable modes. Contextual Utsusemi selection, the separate elemental selection/cast controls and staged personal gear stay private. PUP reads the active automaton's native head, frame and attachments, with declared overlays for supported attachments and maneuvers, and uses native pet WS, magic and Cure phases. [Windower GearSwap pet state](https://github.com/Windower/Lua/blob/dev/addons/GearSwap/refresh.lua)
+- No Wave 3 or Wave 4 module starts a game action. Publishing, packaging, in-game test and reload are outside this handoff. Claude owns app integration.
+
+#### Vesper's historical handoff
 
 - **Wave 1 + Framework `1.0.6` snapshot commit (`next/gearswap`):** `d67a56e` (`83baff7` docs hash note; offline suite: `257 passed`, 0 failures, 0 skips).
 - **Wave 2 (`GEO`, `BRD`, `COR`, `WHM`, `BLM`) commit (`next/gearswap`):** `9ca27fe` — 10 jobs live across Wave 1 + Wave 2 (`RDM`, `RUN`, `SCH`, `BLU`, `SMN`, `GEO`, `BRD`, `COR`, `WHM`, `BLM`), empty starter sets in `gearswap/examples/Sets/<JOB>.lua`, `test_v2_pinned_per_job_revisions` verified against real `jobs/WHM.lua`, offline suite: `262 passed`, 0 failures, 0 skips. All Wave 2 special behaviors (BRD Dummy vs Potency songs, COR Phantom Roll/Quick Draw/Flurry routing) are pure gear routing with zero autonomous action dispatch.

@@ -91,7 +91,8 @@ function M.new(env,binding,host,routing,publish,controls)
         identity=current
         if current.sub_id~=request.expected_sub_id then reject(session,'job changed'); return false end
         if host.now()>=expires then reject(session,'no safe moment'); return false end
-        if not prepared or (not aftercast and (session.in_action or not env.midaction or env.midaction())) then
+        if not prepared or session.in_pet_action or (not aftercast and
+            (session.in_action or not env.midaction or env.midaction())) then
             return false
         end
         local safe,why=routing.refresh_safe(prepared)
@@ -136,7 +137,7 @@ function M.new(env,binding,host,routing,publish,controls)
             elseif host.now()>=expires then reject(session,'no safe moment')
             elseif not prepared then
                 try_prepare(session)
-                if prepared and not session.in_action and env.midaction and not env.midaction() then
+                if prepared and not session.in_action and not session.in_pet_action and env.midaction and not env.midaction() then
                     env.windower.send_command('gs c ps apply-ready '..nonce..' '..request.request_no)
                 end
             end

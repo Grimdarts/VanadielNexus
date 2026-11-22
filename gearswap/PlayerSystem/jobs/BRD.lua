@@ -161,9 +161,9 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
             local fam=song_family(name,buff_families)
             if fam then paths[#paths+1]={'midcast','Song',fam} end
         end
-        if has_buff(buffs,409,'Nightingale') then paths[#paths+1]={'buff','Nightingale'} end
-        if has_buff(buffs,410,'Troubadour') then paths[#paths+1]={'buff','Troubadour'} end
-        if has_buff(buffs,455,'Marcato') then paths[#paths+1]={'buff','Marcato'} end
+        if has_buff(buffs,347,'Nightingale') then paths[#paths+1]={'buff','Nightingale'} end
+        if has_buff(buffs,348,'Troubadour') then paths[#paths+1]={'buff','Troubadour'} end
+        if has_buff(buffs,231,'Marcato') then paths[#paths+1]={'buff','Marcato'} end
         if has_buff(buffs,52,'Soul Voice') then paths[#paths+1]={'buff','Soul Voice'} end
         return paths,'Song'
     end

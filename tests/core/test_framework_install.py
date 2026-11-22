@@ -82,7 +82,7 @@ def test_install_creates_payload_profile_entry_and_record(windower, tmp_path, ap
 
     record = result.record
     assert record['profile_id'] == 'rdm_test' and record['server'] == 28 and record['jobs'] == ['RDM']
-    assert record['framework_version'] == '1.0.6' and not record['payload_reused']
+    assert record['framework_version'] == '1.0.10' and not record['payload_reused']
     kinds = {f['path']: f['kind'] for f in record['files']}
     assert kinds['Testchar_RDM.lua'] == 'entry'
     assert kinds['PlayerProfiles/rdm_test/Sets/RDM.lua'] == 'profile'
@@ -169,7 +169,7 @@ def test_entry_appearing_meanwhile_is_not_overwritten(windower, tmp_path, appdat
     ({'server': 0}, 'server is unknown'),
     ({'character': 'X1'}, 'character name'),
     ({'profile_id': '../up'}, 'profile name'),
-    ({'jobs': ('WAR',)}, 'does not support WAR'),
+    ({'jobs': ('XYZ',)}, 'does not support XYZ'),
 ])
 def test_bad_inputs_are_refused_before_anything_is_written(windower, tmp_path, appdata, kwargs, match):
     with pytest.raises(fi.InstallError, match=match):

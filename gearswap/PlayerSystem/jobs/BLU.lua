@@ -186,10 +186,10 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         local base={'midcast','BlueMagic','Physical',sub}
         if has_set and not has_set(base) then base={'midcast','BlueMagic','Physical'} end
         local paths={base}
-        if has_buff(buffs,417,'Chain Affinity') then
+        if has_buff(buffs,164,'Chain Affinity') then
             paths[#paths+1]={'midcast','BlueMagic','ChainAffinity'}
         end
-        if has_buff(buffs,458,'Efflux') then
+        if has_buff(buffs,457,'Efflux') then
             paths[#paths+1]={'midcast','BlueMagic','Efflux'}
         end
         return add_th(paths,context),'Casting'
@@ -205,7 +205,7 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
             base={'midcast','BlueMagic','Magical','Earth'}
         end
         local paths={base}
-        if has_buff(buffs,418,'Burst Affinity') then
+        if has_buff(buffs,165,'Burst Affinity') then
             paths[#paths+1]={'midcast','BlueMagic','BurstAffinity'}
         end
         return add_th(paths,context),'Casting'
@@ -214,7 +214,7 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     if blue_skill[name] then return {{'midcast','BlueMagic','Skill'}},'Casting' end
     if blue_buffs[name] then
         local paths={{'midcast','BlueMagic','Buffs'}}
-        if has_buff(buffs,457,'Diffusion') then
+        if has_buff(buffs,356,'Diffusion') then
             paths[#paths+1]={'midcast','BlueMagic','Diffusion'}
         end
         return paths,'Casting'

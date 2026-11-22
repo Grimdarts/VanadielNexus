@@ -46,6 +46,7 @@ M.options={
         {path={'precast','RA','Flurry2'},family='action',variant='Flurry2'},
         {path={'precast','JA','Phantom Roll'},family='action'},
         {path={'precast','JA','Phantom Roll','Luzaf'},family='action'},
+        {path={'precast','JA','Phantom Roll','CrookedCards'},family='action'},
         {path={'precast','JA',"Caster's Roll"},family='action'},
         {path={'precast','JA',"Courser's Roll"},family='action'},
         {path={'precast','JA',"Blitzer's Roll"},family='action'},
@@ -146,6 +147,9 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
             end
             if special_rolls[name] and (not has_set or has_set({'precast','JA',name})) then
                 paths[#paths+1]={'precast','JA',name}
+            end
+            if name~='Double-Up' and has_buff(buffs,601,'Crooked Cards') then
+                paths[#paths+1]={'precast','JA','Phantom Roll','CrookedCards'}
             end
             return paths
         end
