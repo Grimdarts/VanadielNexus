@@ -122,6 +122,33 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
 
 ## App lane (Claude)
 
+**2026-11-22 (latest first):**
+- `796ab48` Contract §11 G13 addon operations, which Jason approved: `{command = "addon", args = {"<op ID>"}}`.
+  - Controls.lua only, local only. Each ID is a literal `lua c <addon> …` from a framework-owned registry.
+  - Registry for this version, all display-only:
+    - checkparam.self, gearswap.validate
+    - hudtoggle, enemyhud and xivpetbar hide/show
+    - scoreboard.reset, parse pause/reset
+    - spellbook.current, rolltracker.luckyinfo, vanadielnexus.scan
+  - Doubtful commands wait on Jason's decision file `CLAUDE-20261122-01` (Drive Hub `03 Decisions/Open/`).
+  - Nova implements it as framework 1.0.11 (prompt `Games/PROMPT-NOVA-2026-11-22-wave34-map-and-addon-registry.md`).
+- `24b5e4e` Guide map: Nova's Wave 1–2 review (70a914f) plus the 12 Wave 3/4 jobs, following her preflight 82c0f3e.
+  - 22 jobs, 392 rows, all declared by 1.0.10.
+  - A row can be `{path, slots, auto_build, note}`. `slots` seeds an effect overlay, taken from the slots that
+    differ from the neutral guide. `auto_build: false` starts the row unticked.
+  - Nova reviews the Wave 3/4 rows and the weapon-slot question next.
+- `2694abe` Merge next/gearswap f3a0a73: framework 1.0.10, all 22 jobs. `TRUSTED_MANIFESTS` trusts 1.0.10 only.
+  The merge was done by the vn-live-checks session.
+- `03e5f56` Fill from Guides UI. `9d6dc31` Q5 settled. `7f062ec` destination fills and the guide map.
+- Full suite at `796ab48`'s tree: 2097 passed, 1 skipped, 0 failed.
+- Open:
+  - Jason's live checks (`docs/LIVE-CHECKS-2026-11-22-FILL-AND-MULTIBOX.md`; vn-live-checks walks him through).
+  - Vesper's G13 editor commits (after Jason reviews her design).
+  - Nova's map review and 1.0.11.
+- Untracked, not in this slice:
+  - `core/skillchains.py` and its test are Jason's future party skillchain tab, shipping with Maps later.
+  - `docs/TONIGHT-TEST-PLAN-2026-11-19.md` is unexplained so far.
+
 - A26 fixed (1575 tests pass). Contract approved (draft 2 applies Nova's review). App plan reviewed: `docs/NEXT-APP-PLAN.md`
   (eng review + Codex outside voice; D1–D3 approved 2026-11-08). Next: `/plan-design-review` for the swap panel,
   tally and Owned replacements; meanwhile Phase A work (small fixes, server-tagged inventory, swap session,
