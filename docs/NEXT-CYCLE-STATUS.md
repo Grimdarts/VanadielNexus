@@ -4,6 +4,40 @@
 
 Nova owns `next/gearswap`. Claude owns `next/app`. Framework 1.0.10 at `77d23d6` is the latest GearSwap source snapshot for Claude to merge locally. It includes the non-RDM profile reader fix, the Wave 1/2 audit and all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
 
+## Nova review of guide destinations (contract §5)
+
+### Waves 1 and 2
+
+Reviewed app map at `7f062ec` against the current T7 catalog and GearSwap 1.0.10 (`77d23d6`). The LuaJIT reader exported all 22 destination lists from a fictional empty profile. All 215 Wave 1/2 entries resolve to declared destinations and the correct guide job. The semantic pass also checked 31 unmapped catalog groups for these jobs. All ten `refresh-idle` and `dt-idle` rows fit `idle` and `idle.Defensive` respectively. GEO `luopan-durability` fits `idle.PetDT`. Paths below omit the `sets.` prefix.
+
+| Job | Guide ID | Current path | Proposed path | Reason |
+| --- | --- | --- | --- | --- |
+| SMN | `nexus:smn:flaming-crush` | — | `pet_midcast.Hybrid` | Add. The pet-midcast router explicitly sends Flaming Crush to Hybrid. |
+| COR | `nexus:cor:light-shot` | — | `precast.JA.Quick Draw.Accuracy` | Add. Light and Dark Shot explicitly select the shared Accuracy set in default Damage mode when it is present. The guide gear and requirements are identical for both. Use Light Shot as the sole seed for this shared destination. |
+| COR | `nexus:cor:dark-shot` | — | Shared Accuracy via Light Shot | Same destination and slot requirements as Light Shot. Keep one seed per destination. |
+| COR | `nexus:cor:roll-initial` | `precast.JA.Phantom Roll` | Same path, with Luzaf's Ring confined to `precast.JA.Phantom Roll.Luzaf` | Both initial roll and Double-Up use the base. The guide seed contains Luzaf's Ring in ring1, so an unchanged full seed equips it even with Luzaf Off. Until a compatible slot subset or guide source is available, keep this seed out of Auto-Build or leave the row unmapped for full-set seeding. Preview Compensator as a ranged-weapon change. |
+| COR | `nexus:cor:roll-double-up` | — | Shared Phantom Roll via Roll Initial | Identical slot requirements. Double-Up already uses the base and Luzaf routes and skips Crooked Cards. A second map row would compete for the same target. |
+| WHM | `nexus:whm:divine-caress` | — | `buff.Divine Caress`, seed hands and back only | Direct buff route for removal spells and Cursna. Ebers Mitts +3 and Mending Cape are the effect pieces. A full overlay would also replace the active Cursna/StatusRemoval set, including its weapon. Defer the full-set row until a compatible sparse seed is available. |
+| SCH | `nexus:sch:free-nuke` | `midcast.Elemental.Klimaform` | Same path, seed Klimaform-specific pieces only | Correct trigger for the guide's active Klimaform context. In 1.0.10 this layer applies last when Klimaform is active and overwrites burst hands, legs and ring choices and the Ebullience bonnet if seeded in full. Use the relevant feet as the Klimaform overlay, keep weather gear in the applicable set, and keep the full free-nuke row out of combined Auto-Build until routing or the seed supports that split. |
+| SCH | `nexus:sch:magic-burst`, `nexus:sch:ebullience-burst` | `midcast.Elemental.MagicBurst`, `midcast.Elemental.Ebullience` | Same paths, with sparse Ebullience gear for shared usage | Burst route fits. Ebullience is an overlay also applied to free casts, helix and Kaustra and the guide assumes a burst. Use the effect bonnet where the route is shared. Verify Burst + Klimaform with and without Ebullience after the layering fix. |
+| BLM | `nexus:blm:free-nuke-mp` | `midcast.Elemental.Spaekona` | Same path for free casts, with a separate burst-MP route or a coat-only burst overlay | Correct free-cast mode. 1.0.10 also reapplies the same path after MagicBurst, so the seeded free-cast head, hands, back and feet replace the burst choices. Keep the full row out of combined Auto-Build until the behavior is addressed. |
+| BLM | `nexus:blm:burst-mp` | — | Dedicated burst + Spaekona destination | Leave unmapped in 1.0.10. This guide is a full burst set with the conversion coat. The current Spaekona path is already used by the free cast. |
+| RDM | `nexus:rdm:saboteur-mnd` | `midcast.Enfeebling.Saboteur` | Same path, seed the effect hands only | The overlay runs for both MND and INT enfeebles. A full MND seed overwrites the INT cape and the underlying modes. Use Lethargy hands for the shared effect. |
+| RDM | `nexus:rdm:saboteur-int` | — | Shared sparse Saboteur overlay, or a future INT-specific path | Preserve INT cape in the base INT set. A full INT row would collide with the MND row or override unrelated modes. |
+| BLU | `nexus:blu:physical-chain-efflux` | `midcast.BlueMagic.ChainAffinity` | Dedicated combined route, or sparse per-buff seeds | Guide assumes both buffs. Chain Affinity alone currently triggers the whole set. Efflux has its own overlay and also triggers independently. |
+| GEO | `nexus:geo:geocolure` | — | `midcast.Geomancy`, alternative to `nexus:geo:geomancy-skill` | Direct fit for Geo creation, with protective legs and feet. This base is also an Indi fallback. Keep the generic seed as the single default unless the app adds a deliberate choice between guide groups for one destination. |
+| GEO | `nexus:geo:enfeebling-int` | — | Dedicated INT enfeebling only if declared | `midcast.Enfeebling.MagicAccuracy` is a casting-mode variant for both stat families. The INT-focused ring choice is specific to the INT checkpoint. |
+| COR | `nexus:cor:quick-draw-elemental-window` | — | Dedicated Quick Draw effect mode if added | The guide uses Chasseur feet for the next eligible hit. Weather is a separate route and the guide assumes no day/weather bonus. |
+| WHM | `nexus:whm:boost-skill`, `nexus:whm:status-yagrush75` | — | Dedicated Boost skill and weapon-conditional StatusRemoval routes if added | The current Enhancing route favors duration and StatusRemoval is generic. These groups require specific spell or weapon conditions. |
+
+Remaining reviewed omissions have either an existing seed that already represents the shared route, a historical/reference source, or a missing runtime distinction. Examples include BLM Comet and Occult Acumen, BRD Terpander versus Daurdabla on the one Dummy path, GEO defensive Fast Cast and JSE idle alternatives, and RDM Savage Blade, SMN idle/engaged tradeoffs and WHM engaged/WS alternatives tied to wield or subjob. Preserve the one-guide-per-destination rule for Auto-Build. Guide slots that apply on a buff, weapon, day or subjob deserve a readback of the composed set, since declaration tests alone cannot catch overwrite order.
+
+Offline verification with distinct pytest basetemps: GearSwap reader/runtime 126 passed, app guide destinations 4 passed, zero failures or skips. The fixture diff against f3a0a73 is empty.
+
+### Waves 3 and 4
+
+The reviewed VN-app map has 10 job keys. Its remaining 12 job tables are pending Claude's app-side update. The GearSwap 1.0.10 reader already exports their destinations, so the incoming map can be reviewed against this same source snapshot.
+
 ## Nova review of the G13 Controls proposal (contract §11)
 
 **Recommendation for Jason and Claude.** A curated, explicitly pressed local addon action fits optional Controls. Approve it with a single symbolic operation and framework-owned literal commands. A prefix allowlist plus `[;"%c]` filtering is insufficient. Organizer's command handler includes an evaluator under the same prefix as Tidy. Tidy also moves inventory and may send `/heal` according to its settings. Keep Organizer Tidy and GearSwap reload outside the initial allowlist. Reload restarts the runtime that owns the bindings. [Windower Organizer command handler](https://github.com/Windower/Lua/blob/dev/addons/organizer/organizer.lua)
