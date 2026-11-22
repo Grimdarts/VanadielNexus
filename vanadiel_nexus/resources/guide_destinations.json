@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "note": "T7 guide set ID -> declared GearSwap destination path, per job (contract v1.2 section 5). Owner: Claude; Nova reviews the path names. Unmapped guide sets and destinations are not offered.",
+ "note": "T7 guide set ID -> declared GearSwap destination path, per job (contract v1.2 section 5). Owner: Claude; Nova reviews the path names. Unmapped guide sets and destinations are not offered. A row is the path, or {path, slots, auto_build, note}: slots seeds only those slots (an effect overlay); auto_build false lists the row unticked in Auto-Build because a full seed would overwrite another active route.",
  "jobs": {
   "BLM": {
    "nexus:blm:dt-idle": [
@@ -23,11 +23,15 @@
     "Elemental",
     "MagicBurst"
    ],
-   "nexus:blm:free-nuke-mp": [
-    "midcast",
-    "Elemental",
-    "Spaekona"
-   ],
+   "nexus:blm:free-nuke-mp": {
+    "path": [
+     "midcast",
+     "Elemental",
+     "Spaekona"
+    ],
+    "auto_build": false,
+    "note": "1.0.10 reapplies Spaekona after Magic Burst, so a full seed replaces burst head, hands, back and feet."
+   },
    "nexus:blm:enfeebling": [
     "midcast",
     "Enfeebling"
@@ -129,11 +133,15 @@
     "BlueMagic",
     "Physical"
    ],
-   "nexus:blu:physical-chain-efflux": [
-    "midcast",
-    "BlueMagic",
-    "ChainAffinity"
-   ],
+   "nexus:blu:physical-chain-efflux": {
+    "path": [
+     "midcast",
+     "BlueMagic",
+     "ChainAffinity"
+    ],
+    "auto_build": false,
+    "note": "The guide assumes Chain Affinity and Efflux together; Chain Affinity alone triggers this set."
+   },
    "nexus:blu:spell-accuracy": [
     "midcast",
     "BlueMagic",
@@ -287,6 +295,59 @@
     "Savage Blade"
    ]
   },
+  "BST": {
+   "nexus:bst:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:bst:refresh-idle": [
+    "idle"
+   ],
+   "nexus:bst:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:bst:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:bst:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:bst:rampage": [
+    "precast",
+    "WS",
+    "Rampage"
+   ],
+   "nexus:bst:mistral-axe": [
+    "precast",
+    "WS",
+    "Mistral Axe"
+   ],
+   "nexus:bst:ready-precast": [
+    "precast",
+    "Ready"
+   ],
+   "nexus:bst:pet-durability": [
+    "idle",
+    "PetDT"
+   ],
+   "nexus:bst:ready-physical": [
+    "pet_midcast",
+    "Ready",
+    "Physical"
+   ],
+   "nexus:bst:ready-multihit": [
+    "pet_midcast",
+    "Ready",
+    "MultiHit"
+   ],
+   "nexus:bst:ready-magical": [
+    "pet_midcast",
+    "Ready",
+    "Magic"
+   ]
+  },
   "COR": {
    "nexus:cor:dt-idle": [
     "idle",
@@ -355,11 +416,32 @@
     "WS",
     "Aeolian Edge"
    ],
-   "nexus:cor:roll-initial": [
-    "precast",
-    "JA",
-    "Phantom Roll"
-   ],
+   "nexus:cor:roll-initial": {
+    "path": [
+     "precast",
+     "JA",
+     "Phantom Roll"
+    ],
+    "slots": [
+     "main",
+     "sub",
+     "range",
+     "ammo",
+     "head",
+     "neck",
+     "ear1",
+     "ear2",
+     "body",
+     "hands",
+     "ring2",
+     "back",
+     "waist",
+     "legs",
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Without Luzaf's Ring (it belongs in Phantom Roll.Luzaf). Swaps the ranged weapon to Compensator."
+   },
    "nexus:cor:quick-draw-damage": [
     "precast",
     "JA",
@@ -405,7 +487,210 @@
     "precast",
     "JA",
     "Wild Card"
+   ],
+   "nexus:cor:light-shot": [
+    "precast",
+    "JA",
+    "Quick Draw",
+    "Accuracy"
    ]
+  },
+  "DNC": {
+   "nexus:dnc:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:dnc:refresh-idle": [
+    "idle"
+   ],
+   "nexus:dnc:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:dnc:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:dnc:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:dnc:rudra-storm": [
+    "precast",
+    "WS",
+    "Rudra's Storm"
+   ],
+   "nexus:dnc:pyrrhic-kleos": [
+    "precast",
+    "WS",
+    "Pyrrhic Kleos"
+   ],
+   "nexus:dnc:climactic-rudra": {
+    "path": [
+     "precast",
+     "WS",
+     "Climactic Flourish"
+    ],
+    "slots": [
+     "ammo",
+     "body",
+     "back",
+     "legs"
+    ],
+    "note": "Climactic Flourish critical pieces only: the overlay applies to every weapon skill."
+   },
+   "nexus:dnc:curing-waltz": [
+    "precast",
+    "JA",
+    "Waltz"
+   ],
+   "nexus:dnc:steps": [
+    "precast",
+    "JA",
+    "Step"
+   ],
+   "nexus:dnc:samba": [
+    "precast",
+    "JA",
+    "Samba"
+   ],
+   "nexus:dnc:jig": [
+    "precast",
+    "JA",
+    "Jig"
+   ],
+   "nexus:dnc:climactic-flourish": [
+    "precast",
+    "JA",
+    "Climactic Flourish"
+   ]
+  },
+  "DRG": {
+   "nexus:drg:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:drg:refresh-idle": [
+    "idle"
+   ],
+   "nexus:drg:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:drg:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:drg:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:drg:stardiver": [
+    "precast",
+    "WS",
+    "Stardiver"
+   ],
+   "nexus:drg:impulse-drive": [
+    "precast",
+    "WS",
+    "Impulse Drive"
+   ],
+   "nexus:drg:jump": [
+    "precast",
+    "JA",
+    "Jump"
+   ],
+   "nexus:drg:spirit-jump": [
+    "precast",
+    "JA",
+    "Spirit Jump"
+   ],
+   "nexus:drg:soul-jump": [
+    "precast",
+    "JA",
+    "Soul Jump"
+   ],
+   "nexus:drg:call-wyvern": [
+    "precast",
+    "JA",
+    "Call Wyvern"
+   ],
+   "nexus:drg:spirit-link": [
+    "precast",
+    "JA",
+    "Spirit Link"
+   ],
+   "nexus:drg:restoring-breath": [
+    "pet_midcast",
+    "HealingBreath"
+   ]
+  },
+  "DRK": {
+   "nexus:drk:dt-idle-scythe": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:drk:refresh-idle-scythe": [
+    "idle"
+   ],
+   "nexus:drk:engaged-balanced-scythe": [
+    "engaged"
+   ],
+   "nexus:drk:engaged-dt-scythe": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:drk:engaged-accuracy-scythe": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:drk:cross-reaper": [
+    "precast",
+    "WS",
+    "Cross Reaper"
+   ],
+   "nexus:drk:torcleaver": [
+    "precast",
+    "WS",
+    "Torcleaver"
+   ],
+   "nexus:drk:resolution": [
+    "precast",
+    "WS",
+    "Resolution"
+   ],
+   "nexus:drk:precast-scythe": [
+    "precast",
+    "FC"
+   ],
+   "nexus:drk:drain-recovery-scythe": [
+    "midcast",
+    "Drain"
+   ],
+   "nexus:drk:aspir-scythe": [
+    "midcast",
+    "Aspir"
+   ],
+   "nexus:drk:dread-spikes-scythe": [
+    "midcast",
+    "Dread Spikes"
+   ],
+   "nexus:drk:endark-ii-scythe": [
+    "midcast",
+    "Endark"
+   ],
+   "nexus:drk:absorb-stats-scythe": [
+    "midcast",
+    "Absorb"
+   ],
+   "nexus:drk:drain-iii-dsnv-scythe": {
+    "path": [
+     "midcast",
+     "Dark Seal"
+    ],
+    "slots": [
+     "head"
+    ],
+    "note": "Dark Seal head only: the overlay applies beyond Drain III."
+   }
   },
   "GEO": {
    "nexus:geo:dt-idle": [
@@ -458,6 +743,338 @@
     "midcast",
     "Enfeebling"
    ]
+  },
+  "MNK": {
+   "nexus:mnk:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:mnk:refresh-idle": [
+    "idle"
+   ],
+   "nexus:mnk:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:mnk:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:mnk:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:mnk:subtle-blow": [
+    "engaged",
+    "SubtleBlow"
+   ],
+   "nexus:mnk:engaged-impetus": {
+    "path": [
+     "engaged",
+     "Impetus"
+    ],
+    "slots": [
+     "body"
+    ],
+    "note": "Impetus body only, over your engaged mode."
+   },
+   "nexus:mnk:engaged-footwork": {
+    "path": [
+     "engaged",
+     "Footwork"
+    ],
+    "slots": [
+     "feet"
+    ],
+    "note": "Footwork feet only, over your engaged mode."
+   },
+   "nexus:mnk:victory-smite-neutral": [
+    "precast",
+    "WS",
+    "Victory Smite"
+   ],
+   "nexus:mnk:howling-fist": [
+    "precast",
+    "WS",
+    "Howling Fist"
+   ],
+   "nexus:mnk:tornado-kick-neutral": [
+    "precast",
+    "WS",
+    "Tornado Kick"
+   ],
+   "nexus:mnk:shijin-spiral": [
+    "precast",
+    "WS",
+    "Shijin Spiral"
+   ],
+   "nexus:mnk:victory-smite-impetus": {
+    "path": [
+     "precast",
+     "WS",
+     "Impetus"
+    ],
+    "slots": [
+     "body"
+    ],
+    "note": "Impetus body only: the overlay applies to every weapon skill."
+   },
+   "nexus:mnk:tornado-kick-footwork": {
+    "path": [
+     "precast",
+     "WS",
+     "Footwork"
+    ],
+    "slots": [
+     "feet"
+    ],
+    "note": "Footwork feet only: the overlay applies to every kick."
+   },
+   "nexus:mnk:footwork-activation": [
+    "precast",
+    "JA",
+    "Footwork"
+   ],
+   "nexus:mnk:chakra": [
+    "precast",
+    "JA",
+    "Chakra"
+   ]
+  },
+  "NIN": {
+   "nexus:nin:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:nin:refresh-idle": [
+    "idle"
+   ],
+   "nexus:nin:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:nin:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:nin:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:nin:ten": [
+    "precast",
+    "WS",
+    "Blade: Ten"
+   ],
+   "nexus:nin:shun": [
+    "precast",
+    "WS",
+    "Blade: Shun"
+   ],
+   "nexus:nin:chi": [
+    "precast",
+    "WS",
+    "Blade: Chi"
+   ],
+   "nexus:nin:chi-accuracy": [
+    "precast",
+    "WS",
+    "Blade: Chi",
+    "Accuracy"
+   ],
+   "nexus:nin:to": [
+    "precast",
+    "WS",
+    "Blade: To"
+   ],
+   "nexus:nin:utsusemi-precast": [
+    "precast",
+    "FC",
+    "Utsusemi"
+   ],
+   "nexus:nin:utsusemi-midcast": [
+    "midcast",
+    "Utsusemi"
+   ],
+   "nexus:nin:ninjutsu-potency": [
+    "midcast",
+    "Ninjutsu",
+    "Elemental"
+   ],
+   "nexus:nin:ninjutsu-accuracy": [
+    "midcast",
+    "Ninjutsu",
+    "Elemental",
+    "Accuracy"
+   ],
+   "nexus:nin:ninjutsu-burst": [
+    "midcast",
+    "Ninjutsu",
+    "Elemental",
+    "MagicBurst"
+   ],
+   "nexus:nin:ninjutsu-futae": {
+    "path": [
+     "midcast",
+     "Ninjutsu",
+     "Futae"
+    ],
+    "slots": [
+     "hands"
+    ],
+    "note": "Futae hands only, over the elemental set."
+   },
+   "nexus:nin:enfeebling": [
+    "midcast",
+    "Ninjutsu",
+    "Enfeebling"
+   ],
+   "nexus:nin:enhancing": [
+    "midcast",
+    "Ninjutsu",
+    "Enhancing"
+   ]
+  },
+  "PLD": {
+   "nexus:pld:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:pld:combat-refresh-idle": [
+    "idle"
+   ],
+   "nexus:pld:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:pld:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:pld:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:pld:precast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:pld:enmity-ja": [
+    "precast",
+    "JA",
+    "Enmity"
+   ],
+   "nexus:pld:sentinel": [
+    "precast",
+    "JA",
+    "Sentinel"
+   ],
+   "nexus:pld:rampart": [
+    "precast",
+    "JA",
+    "Rampart"
+   ],
+   "nexus:pld:shield-bash": [
+    "precast",
+    "JA",
+    "Shield Bash"
+   ],
+   "nexus:pld:chivalry": [
+    "precast",
+    "JA",
+    "Chivalry"
+   ],
+   "nexus:pld:flash-enmity": [
+    "midcast",
+    "Flash"
+   ],
+   "nexus:pld:sird-completion": [
+    "midcast",
+    "SIRD"
+   ],
+   "nexus:pld:self-phalanx": [
+    "midcast",
+    "Phalanx"
+   ],
+   "nexus:pld:cure-self": [
+    "midcast",
+    "Cure",
+    "Self"
+   ],
+   "nexus:pld:cure-other": [
+    "midcast",
+    "Cure",
+    "Other"
+   ],
+   "nexus:pld:reprisal": [
+    "midcast",
+    "Reprisal"
+   ],
+   "nexus:pld:crusade": [
+    "midcast",
+    "Crusade"
+   ],
+   "nexus:pld:savage-blade": [
+    "precast",
+    "WS",
+    "Savage Blade"
+   ],
+   "nexus:pld:atonement": [
+    "precast",
+    "WS",
+    "Atonement"
+   ]
+  },
+  "PUP": {
+   "nexus:pup:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:pup:refresh-idle": [
+    "idle"
+   ],
+   "nexus:pup:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:pup:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:pup:hybrid-engaged": [
+    "engaged",
+    "Hybrid"
+   ],
+   "nexus:pup:pet-engaged-melee": [
+    "engaged",
+    "Pet"
+   ],
+   "nexus:pup:pet-durability": [
+    "idle",
+    "PetTank"
+   ],
+   "nexus:pup:pet-ws": [
+    "pet_midcast",
+    "WS"
+   ],
+   "nexus:pup:pet-magic": [
+    "pet_midcast",
+    "Magic"
+   ],
+   "nexus:pup:maneuver": [
+    "precast",
+    "JA",
+    "Maneuver"
+   ],
+   "nexus:pup:stringing-pummel": [
+    "precast",
+    "WS",
+    "Stringing Pummel"
+   ],
+   "nexus:pup:overdrive-sharpshot": {
+    "path": [
+     "engaged",
+     "Overdrive"
+    ],
+    "auto_build": false,
+    "note": "Built for a Sharpshot frame. Frame overlays can apply after Overdrive."
+   }
   },
   "RDM": {
    "nexus:rdm:dt-idle": [
@@ -536,11 +1153,17 @@
     "Enfeebling",
     "INT"
    ],
-   "nexus:rdm:saboteur-mnd": [
-    "midcast",
-    "Enfeebling",
-    "Saboteur"
-   ],
+   "nexus:rdm:saboteur-mnd": {
+    "path": [
+     "midcast",
+     "Enfeebling",
+     "Saboteur"
+    ],
+    "slots": [
+     "hands"
+    ],
+    "note": "Saboteur effect hands only: the overlay runs for MND and INT enfeebles alike."
+   },
    "nexus:rdm:enfeebling-duration": [
     "midcast",
     "Enfeebling",
@@ -620,6 +1243,89 @@
     "midcast",
     "Elemental",
     "MagicBurst"
+   ]
+  },
+  "RNG": {
+   "nexus:rng:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:rng:refresh-idle": [
+    "idle"
+   ],
+   "nexus:rng:melee-balanced": [
+    "engaged"
+   ],
+   "nexus:rng:melee-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:rng:melee-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:rng:preshot-standard-f0": [
+    "precast",
+    "RA"
+   ],
+   "nexus:rng:preshot-standard-f1": [
+    "precast",
+    "RA",
+    "Flurry1"
+   ],
+   "nexus:rng:preshot-standard-f2": [
+    "precast",
+    "RA",
+    "Flurry2"
+   ],
+   "nexus:rng:ranged-tp": [
+    "midcast",
+    "RA"
+   ],
+   "nexus:rng:ranged-accuracy": [
+    "midcast",
+    "RA",
+    "Accuracy"
+   ],
+   "nexus:rng:double-shot": [
+    "midcast",
+    "RA",
+    "Double Shot"
+   ],
+   "nexus:rng:barrage": [
+    "midcast",
+    "RA",
+    "Barrage"
+   ],
+   "nexus:rng:last-stand": [
+    "precast",
+    "WS",
+    "Last Stand"
+   ],
+   "nexus:rng:coronach": [
+    "precast",
+    "WS",
+    "Coronach"
+   ],
+   "nexus:rng:trueflight": [
+    "precast",
+    "WS",
+    "Trueflight"
+   ],
+   "nexus:rng:wildfire": [
+    "precast",
+    "WS",
+    "Wildfire"
+   ],
+   "nexus:rng:jishnu": [
+    "precast",
+    "WS",
+    "Jishnu's Radiance"
+   ],
+   "nexus:rng:savage-blade": [
+    "precast",
+    "WS",
+    "Savage Blade"
    ]
   },
   "RUN": {
@@ -711,6 +1417,84 @@
     "Vivacious Pulse"
    ]
   },
+  "SAM": {
+   "nexus:sam:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:sam:refresh-idle": [
+    "idle"
+   ],
+   "nexus:sam:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:sam:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:sam:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:sam:fudo": [
+    "precast",
+    "WS",
+    "Tachi: Fudo"
+   ],
+   "nexus:sam:fudo-accuracy": [
+    "precast",
+    "WS",
+    "Tachi: Fudo",
+    "Accuracy"
+   ],
+   "nexus:sam:shoha": [
+    "precast",
+    "WS",
+    "Tachi: Shoha"
+   ],
+   "nexus:sam:kasha": [
+    "precast",
+    "WS",
+    "Tachi: Kasha"
+   ],
+   "nexus:sam:gekko": [
+    "precast",
+    "WS",
+    "Tachi: Gekko"
+   ],
+   "nexus:sam:jinpu": [
+    "precast",
+    "WS",
+    "Tachi: Jinpu"
+   ],
+   "nexus:sam:fudo-sekkanoki": {
+    "path": [
+     "precast",
+     "WS",
+     "Sekkanoki"
+    ],
+    "slots": [
+     "hands"
+    ],
+    "note": "Sekkanoki hands only: the overlay applies to every weapon skill."
+   },
+   "nexus:sam:fudo-sengikori": {
+    "path": [
+     "precast",
+     "WS",
+     "Sengikori"
+    ],
+    "slots": [
+     "feet"
+    ],
+    "note": "Sengikori feet only: the overlay applies to every weapon skill."
+   },
+   "nexus:sam:meditate": [
+    "precast",
+    "JA",
+    "Meditate"
+   ]
+  },
   "SCH": {
    "nexus:sch:dt-idle": [
     "idle",
@@ -777,21 +1561,34 @@
     "midcast",
     "Aquaveil"
    ],
-   "nexus:sch:free-nuke": [
-    "midcast",
-    "Elemental",
-    "Klimaform"
-   ],
+   "nexus:sch:free-nuke": {
+    "path": [
+     "midcast",
+     "Elemental",
+     "Klimaform"
+    ],
+    "slots": [
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Klimaform feet only. Applies last and would override burst gear. Check the composed set first."
+   },
    "nexus:sch:magic-burst": [
     "midcast",
     "Elemental",
     "MagicBurst"
    ],
-   "nexus:sch:ebullience-burst": [
-    "midcast",
-    "Elemental",
-    "Ebullience"
-   ],
+   "nexus:sch:ebullience-burst": {
+    "path": [
+     "midcast",
+     "Elemental",
+     "Ebullience"
+    ],
+    "slots": [
+     "head"
+    ],
+    "note": "Ebullience bonnet only: the overlay also applies to free casts, helix and Kaustra."
+   },
    "nexus:sch:helix-free": [
     "midcast",
     "Helix"
@@ -869,6 +1666,10 @@
     "pet_midcast",
     "Ward"
    ],
+   "nexus:smn:flaming-crush": [
+    "pet_midcast",
+    "Hybrid"
+   ],
    "nexus:smn:bp-recast": [
     "precast",
     "BP"
@@ -902,6 +1703,136 @@
     "engaged",
     "Accuracy"
    ]
+  },
+  "THF": {
+   "nexus:thf:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:thf:refresh-idle": [
+    "idle"
+   ],
+   "nexus:thf:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:thf:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:thf:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:thf:evisceration": [
+    "precast",
+    "WS",
+    "Evisceration"
+   ],
+   "nexus:thf:rudra-neutral": [
+    "precast",
+    "WS",
+    "Rudra's Storm"
+   ],
+   "nexus:thf:aeolian-edge": [
+    "precast",
+    "WS",
+    "Aeolian Edge"
+   ],
+   "nexus:thf:rudra-sneak": {
+    "path": [
+     "precast",
+     "WS",
+     "Sneak Attack"
+    ],
+    "slots": [
+     "ammo",
+     "hands"
+    ],
+    "note": "Sneak Attack pieces only: the overlay applies to every weapon skill."
+   },
+   "nexus:thf:rudra-trick": {
+    "path": [
+     "precast",
+     "WS",
+     "Trick Attack"
+    ],
+    "slots": [
+     "ammo",
+     "body",
+     "hands"
+    ],
+    "note": "Trick Attack pieces only: the overlay applies to every weapon skill."
+   },
+   "nexus:thf:treasure-tag": [
+    "utility",
+    "TH"
+   ],
+   "nexus:thf:sneak-hit": {
+    "path": [
+     "engaged",
+     "Sneak Attack"
+    ],
+    "auto_build": false,
+    "note": "Full set for the Sneak Attack hit: it replaces your engaged mode for that hit."
+   },
+   "nexus:thf:trick-hit": {
+    "path": [
+     "engaged",
+     "Trick Attack"
+    ],
+    "auto_build": false,
+    "note": "Full set for the Trick Attack hit: it replaces your engaged mode for that hit."
+   }
+  },
+  "WAR": {
+   "nexus:war:dt-idle-greataxe": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:war:refresh-idle-greataxe": [
+    "idle"
+   ],
+   "nexus:war:engaged-balanced-greataxe": [
+    "engaged"
+   ],
+   "nexus:war:engaged-dt-greataxe": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:war:engaged-accuracy-greataxe": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:war:upheaval-wsd": [
+    "precast",
+    "WS",
+    "Upheaval"
+   ],
+   "nexus:war:savage-blade": [
+    "precast",
+    "WS",
+    "Savage Blade"
+   ],
+   "nexus:war:precast-greataxe": [
+    "precast",
+    "FC"
+   ],
+   "nexus:war:provoke-greataxe": [
+    "precast",
+    "JA",
+    "Provoke"
+   ],
+   "nexus:war:retaliation-sustained-greataxe": {
+    "path": [
+     "engaged",
+     "Retaliation"
+    ],
+    "slots": [
+     "hands",
+     "feet"
+    ],
+    "note": "Retaliation effect hands and feet only: the overlay serves both weapon styles."
+   }
   },
   "WHM": {
    "nexus:whm:dt-idle": [
@@ -967,7 +1898,18 @@
     "precast",
     "WS",
     "Black Halo"
-   ]
+   ],
+   "nexus:whm:divine-caress": {
+    "path": [
+     "buff",
+     "Divine Caress"
+    ],
+    "slots": [
+     "hands",
+     "back"
+    ],
+    "note": "Divine Caress effect pieces only, so the Cursna and status-removal set underneath keeps its gear."
+   }
   }
  }
 }

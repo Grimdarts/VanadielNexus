@@ -144,7 +144,8 @@ class FillFromGuideDialog(QDialog):
             return
         revision, fallbacks, self.proposals = self.proposals_for(destination)
         extra = f' · fallbacks: {", ".join(fallbacks)}' if fallbacks else ''
-        self.version.setText(f'Guide version: {revision.get("label", "")}{extra}')
+        note = f'\n{destination.note}' if getattr(destination, 'note', '') else ''
+        self.version.setText(f'Guide version: {revision.get("label", "")}{extra}{note}')
         self.replace_box.setVisible(destination.occupied)
         self.replace_note.setVisible(destination.occupied)
         self.replace_box.setChecked(False)

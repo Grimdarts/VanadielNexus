@@ -16,10 +16,15 @@ def test_every_mapped_guide_set_exists_for_its_job_and_no_destination_is_mapped_
     catalog = json.loads((ROOT / 'docs' / 'catalog' / 'gear-guide-t7-candidate.json').read_text(encoding='utf-8'))
     jobs_of = {s['id']: s['jobs'] for s in catalog['sets']}
     mapping = gd.load()
-    assert set(mapping) == {'BLM', 'BLU', 'BRD', 'COR', 'GEO', 'RDM', 'RUN', 'SCH', 'SMN', 'WHM'}
+    assert set(mapping) == {'BLM', 'BLU', 'BRD', 'COR', 'GEO', 'RDM', 'RUN', 'SCH', 'SMN', 'WHM',     # Waves 1-2
+                            'WAR', 'MNK', 'THF', 'PLD', 'DRK', 'BST', 'RNG', 'SAM', 'NIN', 'DRG', 'PUP', 'DNC'}
     for job, rows in mapping.items():
         assert all(job in jobs_of.get(gid, ()) for gid in rows), job
         assert len(set(rows.values())) == len(rows), job
+    for job, rows in gd.load_routes().items():       # loading validates every slot name
+        for gid, r in rows.items():
+            assert r.auto_build or r.note, (job, gid)  # an unticked row says why
+            assert r.slots is None or r.note, (job, gid)
 
 
 def test_every_mapped_path_is_a_destination_the_bundled_framework_declares(tmp_path):
@@ -31,7 +36,7 @@ def test_every_mapped_path_is_a_destination_the_bundled_framework_declares(tmp_p
     jobs = ','.join(f"'{j}'" for j in sorted(mapping))
     (tmp_path / 'p' / 'Profile.lua').write_text(
         "return {kind='profile',schema=1,profile_id='map_check',character='Testchar',server=28,"
-        f"created_by='nexus',framework_version='1.0.6',jobs={{{jobs}}}}}", encoding='utf-8')
+        f"created_by='nexus',framework_version='1.0.10',jobs={{{jobs}}}}}", encoding='utf-8')
     response = framework_read.run({'profile_dir': str(tmp_path / 'p')})['response']
     assert response['ok'], response['diagnostics']
     for job, rows in mapping.items():
@@ -98,3 +103,28 @@ def test_auto_build_ticks_free_destinations_with_owned_pieces_and_uses_fallbacks
     assert replace.path == ('midcast', 'Cure') and replace.replace
     assert sorted(replace.picks, key=lambda p: p[0]) == [('body', coat), ('ring1', quiet)]
     assert 'head' in replace.keep and 'body' not in replace.keep     # slots the guide leaves out keep their value
+
+
+def test_map_rows_accept_a_path_or_an_options_object():
+    assert gd.route(['idle']) == gd.Route(('idle',))
+    r = gd.route({'path': ['midcast', 'Cure'], 'slots': ['hands'], 'auto_build': False, 'note': 'why'})
+    assert (r.path, r.slots, r.auto_build, r.note) == (('midcast', 'Cure'), ('hands',), False, 'why')
+    with pytest.raises(ValueError):
+        gd.route({'path': ['idle'], 'slots': ['glove']})
+
+
+def test_sparse_route_seeds_only_its_slots_and_an_excluded_route_starts_unticked():
+    coat, ring, hood = inv(5, 'Plainweave Coat'), inv(6, 'Menderglass Ring'), inv(3, 'Swiftspell Hood')
+    mapping = {'RDM': {'g:cure': ('midcast', 'Cure'),
+                       'g:fc': {'path': ['precast', 'FC'], 'auto_build': False, 'note': 'Overlaps burst'}}}
+    info = SimpleNamespace(destinations=[{'path': ['midcast', 'Cure'], 'family': 'action'},
+                                         {'path': ['precast', 'FC'], 'family': 'action'}])
+    rows = gd.auto_build('RDM', info, CATALOG, [coat, ring, hood], 'Testchar', bags=BAGS, mapping=mapping)
+    assert [(r.ticked, r.note) for r in rows] == [(True, ''), (False, 'Overlaps burst')]
+    assert rows[1].owned_count == 1
+    mapping['RDM']['g:cure'] = {'path': ['midcast', 'Cure'], 'slots': ['ring1'], 'note': 'ring only'}
+    cure = gd.auto_build('RDM', info, CATALOG, [coat, ring, hood], 'Testchar', bags=BAGS, mapping=mapping)[0]
+    assert cure.destination.slots == ('ring1',) and cure.destination.note == 'ring only'
+    body = next(p for p in cure.proposals if p.slot == 'body')
+    assert body.status == 'not_in_guide' and body.choice == gs.UNSET
+    assert [(f.path, f.picks) for f in gd.fills([cure])] == [(('midcast', 'Cure'), [('ring1', ring)])]
