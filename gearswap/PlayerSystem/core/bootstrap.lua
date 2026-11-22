@@ -1,5 +1,6 @@
 -- Generated entries load this trusted file by absolute path and call install.
 local M={}
+local supported_jobs={RDM=true,RUN=true,SCH=true,BLU=true,SMN=true,GEO=true,BRD=true,COR=true,WHM=true,BLM=true}
 
 function M.install(env,data_root,binding,services)
     assert(type(data_root)=='string' and data_root:match('^[A-Za-z]:[/\\]'),
@@ -12,12 +13,17 @@ function M.install(env,data_root,binding,services)
     local reader=maintained('core/managed_data.lua')
     local problem=reader.check_binding(binding)
     assert(not problem,problem)
-    assert(binding.job=='RDM','unsupported PlayerSystem job')
+    assert(supported_jobs[binding.job],'unsupported PlayerSystem job')
     binding=reader.copy(binding)
-    local job=maintained('jobs/RDM.lua')
+    local job=maintained('jobs/'..binding.job..'.lua')
     local lifecycle=maintained('core/lifecycle.lua')
     local windows=maintained('core/windows_profile_files.lua')
     local eligibility=maintained('core/eligibility.lua')
+    local route_module=maintained('core/routing.lua')
+    local reaction_module=maintained('core/reactions.lua')
+    local refresh_module=maintained('core/apply_now.lua')
+    local state_module=maintained('core/live_state.lua')
+    local controls_module=maintained('modules/controls.lua')
     local windower=env.windower
     local res=env.gearswap.res
     local function notify(message)
@@ -27,10 +33,15 @@ function M.install(env,data_root,binding,services)
         local player=windower.ffxi.get_player()
         local info=windower.ffxi.get_info() or {}
         return {name=player and player.name,job_id=player and player.main_job_id,server=info.server,
-            status=player and player.status,info=info}
+            status=player and player.status,sub=player and player.sub_job,sub_id=player and player.sub_job_id,
+            info=info}
     end
     local now=services and services.now or windows.clock()
-    local host={now=now,notify=notify,identity=read_identity}
+    local host={now=now,notify=notify,identity=read_identity,
+        prepare_clock=services and (services.prepare_clock or services.now) or os.clock}
+    local read=services and services.read_profile or windows.new(data_root..'/PlayerProfiles')
+    local inputs={'Profile.lua','Equipment.lua','Settings.lua','Hotkeys.lua','Controls.lua',
+        'Sets/'..binding.job..'.lua'}
 
     function host.observe(event,callback)
         local id=windower.raw_register_event(event,callback)
@@ -38,12 +49,20 @@ function M.install(env,data_root,binding,services)
         return function() windower.unregister_event(id) end
     end
 
-    function host.prepare()
-        local read=services and services.read_profile or windows.new(data_root..'/PlayerProfiles')
+    local function read_inputs()
         local sources={}
-        for _,name in ipairs({'Profile.lua','Equipment.lua','Settings.lua','Hotkeys.lua','Sets/RDM.lua'}) do
-            sources[name]=read(binding.profile_id,name,2097152)
+        for _,name in ipairs(inputs) do
+            local bytes,problem=read(binding.profile_id,name,2097152)
+            if problem then
+                if problem.retryable then return nil,problem.message end
+                error(problem.message,0)
+            end
+            sources[name]=bytes
         end
+        return sources
+    end
+
+    local function prepare(sources,revision,refreshing)
         reader.profile_document(sources,binding)
         local options=reader.copy(job.options)
         assert(env.empty~=nil,'GearSwap empty sentinel unavailable')
@@ -52,31 +71,86 @@ function M.install(env,data_root,binding,services)
         local candidate=reader.prepare_job(sources,binding.job,options)
         candidate.lookup=reader.path_index(candidate.resolved)
         candidate.last_paths={}
+        candidate.revision=revision
+        if sources['Controls.lua'] then
+            local ok,controls=pcall(function()
+                return reader.controls(reader.parse(sources['Controls.lua'],'Controls.lua'))
+            end)
+            if ok then candidate.controls=controls
+            elseif refreshing then error(controls,0)
+            else notify('Optional controls ignored: '..tostring(controls)) end
+        end
         return candidate
     end
 
-    local session=lifecycle.new(host,binding,job.id)
-
-    local function apply(candidate,paths)
-        if session.candidate~=candidate then return end
-        local gear,applied={},{}
-        for _,path in ipairs(paths or {}) do
-            local id=candidate.lookup(path)
-            if id then
-                local definition=candidate.resolved.definitions[id]
-                for slot,item in pairs(definition.equipment) do
-                    gear[slot]=definition.provenance[slot].empty and env.empty or reader.copy(item)
-                end
-                applied[#applied+1]=path
+    function host.prepare()
+        local first,problem=read_inputs()
+        if not first then return nil,problem end
+        local sources
+        sources,problem=read_inputs()
+        if not sources then return nil,problem end
+        for _,name in ipairs(inputs) do
+            if first[name]~=sources[name] then
+                return nil,'profile read: '..name..' changed between startup reads'
             end
         end
-        candidate.last_paths=applied
-        if next(gear) then env.equip(gear) end
+        return prepare(sources,reader.revision(sources,binding.job))
     end
 
-    local function restore(candidate,identity,status)
-        apply(candidate,job.status_paths(status or identity.status))
+    function host.prepare_refresh(expected)
+        local sources,problem=read_inputs()
+        if not sources then return nil,problem end
+        local revision=reader.revision(sources,binding.job)
+        if revision~=expected then error('files differ from the save',0) end
+        return prepare(sources,revision,true)
     end
+
+    local routing=route_module.new(env,reader,job,notify)
+    local reactions=reaction_module.new(env,host.prepare_clock,notify)
+    local controls=controls_module.new(env,routing,services,notify)
+    local publish=services and services.publish_live
+        or state_module.new(data_root..'/PlayerProfiles/'..binding.profile_id,windower,notify)
+    local refresh=refresh_module.new(env,binding,host,routing,publish,controls)
+    local function finish_action(session)
+        session.in_action,session.action_paths,session.action_mode,session.action_spell=false,nil,nil,nil
+        session.action_deadline=nil
+    end
+    local function finish_pet_action(session)
+        session.in_pet_action,session.pet_paths,session.pet_mode,session.pet_spell=false,nil,nil,nil
+        session.pet_deadline=nil
+    end
+    local function track_action(session,paths,mode,spell)
+        session.in_action,session.action_paths,session.action_mode,session.action_spell=true,paths,mode,spell
+        session.action_deadline=host.now()+12
+    end
+    function host.ready(session,identity)
+        finish_action(session)
+        finish_pet_action(session)
+        routing.reset()
+        if job.reset then job.reset() end
+        controls.ready(session,identity)
+        refresh.ready(session,identity)
+    end
+    function host.stopped(session)
+        controls.stop()
+        refresh.stop(session)
+        reactions.reset()
+    end
+    function host.tick(session,identity)
+        if session.action_deadline and host.now()>=session.action_deadline
+            and env.midaction and not env.midaction() then
+            finish_action(session)
+            refresh.cancelled(session)
+        end
+        if session.pet_deadline and host.now()>=session.pet_deadline
+            and (not env.pet_midaction or not env.pet_midaction()) then
+            finish_pet_action(session)
+            refresh.cancelled(session)
+        end
+        refresh.tick(session,identity)
+        reactions.tick(session.in_action or session.in_pet_action)
+    end
+    local session=lifecycle.new(host,binding,job.id)
 
     local function context_elements(info)
         local world=env.world or {}
@@ -88,58 +162,191 @@ function M.install(env,data_root,binding,services)
         return day and day.element,weather and weather.element
     end
 
+    local function action_context(candidate,identity,spell)
+        local day,weather=context_elements(identity.info)
+        return day,weather,{
+            day=day,weather=weather,buffs=env.buffactive or {},
+            target=spell and spell.target,pet=env.pet,modes=routing.modes,
+            sub=identity.sub,sub_id=identity.sub_id,
+            player=windower.ffxi.get_player() or env.player,
+            has_set=function(path) return candidate.lookup(path)~=nil end,
+        }
+    end
+
+    local function restore(candidate,identity,status)
+        status=status or identity.status
+        local _,_,ctx=action_context(candidate,identity)
+        routing.apply(candidate,job.status_paths(status,ctx),{restore=true,status=status})
+    end
+
     env.get_sets=session.start
     env.file_unload=session.stop
     env.precast=function(spell)
-        session.use(function(candidate)
-            candidate.in_action=true
-            apply(candidate,job.action_paths('precast',spell))
+        session.use(function(candidate,identity)
+            reactions.precast(spell)
+            local day,weather,ctx=action_context(candidate,identity,spell)
+            local paths,mode=job.action_paths('precast',spell,day,weather,ctx)
+            track_action(session,paths,mode,spell)
+            local followup
+            if routing.is_ranged(spell) then
+                local mid_paths=job.action_paths('midcast',spell,day,weather,ctx)
+                followup=routing.apply(candidate,mid_paths,{status=identity.status,inspect=true})
+            end
+            local ok=routing.apply(candidate,paths,{status=identity.status,mode=mode,spell=spell,
+                precast=true,followup=followup})
+            if ok then routing.buff_cancel(candidate,'precast',spell)
+            else finish_action(session) end
         end)
     end
     env.midcast=function(spell)
         session.use(function(candidate,identity)
-            candidate.in_action=true
-            local day,weather=context_elements(identity.info)
-            apply(candidate,job.action_paths('midcast',spell,day,weather))
+            local day,weather,ctx=action_context(candidate,identity,spell)
+            local paths,mode=job.action_paths('midcast',spell,day,weather,ctx)
+            track_action(session,paths,mode,spell)
+            routing.buff_cancel(candidate,'midcast',spell)
+            routing.apply(candidate,paths,{status=identity.status,mode=mode,spell=spell})
         end)
     end
-    env.aftercast=function()
+    env.aftercast=function(spell)
         session.use(function(candidate,identity)
-            candidate.in_action=false
-            restore(candidate,identity)
+            finish_action(session)
+            reactions.aftercast(spell)
+            if job.pet_action and job.pet_action(spell) and not (spell and spell.interrupted) then
+                session.in_pet_action=true
+                session.pet_deadline=host.now()+8
+                return
+            end
+            refresh.activate(session,identity,true)
+            restore(session.candidate,identity)
+        end)
+    end
+    env.pet_midcast=function(spell)
+        session.use(function(candidate,identity)
+            local day,weather,ctx=action_context(candidate,identity,spell)
+            local paths,mode=job.action_paths('pet_midcast',spell,day,weather,ctx)
+            session.in_pet_action,session.pet_paths,session.pet_mode,session.pet_spell=true,paths,mode,spell
+            session.pet_deadline=host.now()+8
+            routing.apply(candidate,paths,{status=identity.status,mode=mode,spell=spell})
+        end)
+    end
+    env.pet_aftercast=function()
+        session.use(function(candidate,identity)
+            finish_pet_action(session)
+            if not session.in_action then
+                refresh.activate(session,identity,true)
+                restore(session.candidate,identity)
+            end
+        end)
+    end
+    env.pet_change=function()
+        session.use(function(candidate,identity)
+            finish_pet_action(session)
+            if not session.in_action then restore(candidate,identity) end
         end)
     end
     local function state_changed(status)
         session.use(function(candidate,identity)
-            if not candidate.in_action then restore(candidate,identity,status) end
+            if not session.in_action and not session.in_pet_action then restore(candidate,identity,status) end
         end)
     end
     env.status_change=state_changed
-    env.buff_change=function() state_changed() end
-    env.sub_job_change=function() state_changed() end
+    local crisis_buff={terror=true,petrification=true,sleep=true,stun=true}
+    local buff_names={[2]='sleep',[3]='poison',[4]='paralysis',[5]='blindness',[6]='silence',
+        [7]='petrification',[10]='stun',[15]='doom',[19]='sleep',[28]='terror'}
+    env.buff_change=function(buff,gain,details)
+        local name=(details and buff_names[details.id]) or (type(buff)=='string' and buff:lower()) or ''
+        session.use(function(candidate,identity)
+            reactions.buff_change(name,gain)
+            if gain and crisis_buff[name] and session.in_action and env.midaction and not env.midaction() then
+                finish_action(session)
+                refresh.cancelled(session)
+            end
+            if not session.in_action and not session.in_pet_action then restore(candidate,identity)
+            elseif name=='doom' or crisis_buff[name] then
+                if session.in_pet_action then
+                    routing.apply(candidate,session.pet_paths,{status=identity.status,mode=session.pet_mode,
+                        spell=session.pet_spell})
+                else
+                    routing.apply(candidate,session.action_paths,{status=identity.status,mode=session.action_mode,
+                        spell=session.action_spell})
+                end
+            end
+        end)
+    end
+    env.sub_job_change=function()
+        session.use(function(candidate,identity)
+            controls.refresh(session,identity)
+            refresh.tick(session,identity)
+            refresh.publish(session)
+            if not session.in_action and not session.in_pet_action then restore(candidate,identity) end
+        end)
+    end
     env.self_command=function(command)
         if type(command)~='string' then return end
-        local prefix,args=command:lower():match('^%s*(%S+)%s*(.-)%s*$')
-        if prefix~='ps' then return end
+        local prefix,args=command:match('^%s*(%S+)%s*(.-)%s*$')
+        if not prefix or prefix:lower()~='ps' then
+            reactions.manual_command()
+            return
+        end
+        local verb,arguments=args:match('^(%S+)%s*(.*)$')
+        verb=verb and verb:lower()
         -- A session that isn't ready still answers status, so a stopped profile never looks silent.
-        if args=='status' and session.state~='ready' then
+        if verb=='status' and session.state~='ready' then
             if session.state=='failed' then
                 notify('Not running: '..tostring(session.reason)..'. Fix it, then //gs reload.')
-            elseif session.state=='waiting' or session.state=='preparing' then
+            elseif session.state=='preparing' then
+                notify('Starting: waiting for a consistent profile read.')
+            elseif session.state=='waiting' then
                 notify('Starting: waiting for character, server and job (up to 10 seconds).')
             else
                 notify('Not running: stopped after a job change, logout or unload. //gs reload to start.')
             end
             return
         end
-        session.use(function(candidate)
-            if args=='status' then
+        session.use(function(candidate,identity)
+            if verb=='status' then
                 local paths={}
                 for i,path in ipairs(candidate.last_paths) do paths[i]=table.concat(path,'.') end
-                notify('Ready. Last applied paths were '..(#paths>0 and table.concat(paths,' -> ') or 'none')..'.')
-            elseif args=='help' then
-                notify('Use gs c ps status or gs c ps help.')
+                local extra=job.status_summary and job.status_summary()
+                notify('Ready. Last applied paths were '..(#paths>0 and table.concat(paths,' -> ') or 'none')
+                    ..(extra and (' | '..extra) or '')..'.')
+            elseif verb=='help' then
+                notify(job.options and job.options.help
+                    or 'Use gs c ps status, mode, cycle, weapon, lock, or toggle reactions.')
+            elseif verb=='apply' or verb=='apply-ready' then
+                local activated
+                if verb=='apply' then activated=refresh.request(session,identity,arguments)
+                else activated=refresh.ready_command(session,identity,arguments) end
+                if activated then restore(session.candidate,identity) end
+            elseif verb=='toggle' and arguments:lower()=='reactions' then
+                notify('Item reactions '..(reactions.toggle() and 'on.' or 'off.'))
+            elseif verb=='controls' or (verb=='toggle' and arguments:lower()=='controls') then
+                local mode=verb=='controls' and arguments:lower() or nil
+                if mode~='' and mode~=nil and mode~='on' and mode~='off' and mode~='toggle' then
+                    notify('Use gs c ps controls <on|off|toggle>.')
+                else
+                    controls.toggle(session,identity,mode~='toggle' and mode or nil)
+                    refresh.publish(session)
+                end
+            elseif verb=='page' then
+                if controls.set_page(arguments) then refresh.publish(session) end
+            elseif verb=='key' then
+                reactions.manual_command()
+                controls.press(session,identity,arguments)
+            elseif verb=='act' then
+                reactions.manual_command()
+                controls.receive_act(session,identity,arguments)
+            elseif verb=='mode' or verb=='cycle' or verb=='weapon' or verb=='lock'
+                or (verb=='toggle' and (arguments:lower()=='weapon' or arguments:lower()=='defense')) then
+                reactions.manual_command()
+                local _,_,ctx=action_context(candidate,identity)
+                local ok,reason=routing.command(candidate,verb=='toggle' and 'lock' or verb,
+                    arguments,identity.status,session.in_action or session.in_pet_action,session.action_spell,ctx)
+                if not ok then notify(reason) end
+            elseif job.command and job.command(verb,arguments,env,notify,identity) then
+                reactions.manual_command()
             else
+                reactions.manual_command()
                 notify('Unsupported command. Use gs c ps help.')
             end
         end)

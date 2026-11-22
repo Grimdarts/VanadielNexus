@@ -1,0 +1,238 @@
+-- Wave 1 BLU routes: spell families, Damage/Accuracy mode, Chain Affinity + Efflux & Burst Affinity overlays.
+local M={id=16}
+
+local physical_str={
+    ['Asuran Claws']=true,['Bilgestorm']=true,['Battle Dance']=true,['Bludgeon']=true,['Bloodrake']=true,
+    ['Death Scissors']=true,['Dimensional Death']=true,['Empty Thrash']=true,['Quadrastrike']=true,
+    ['Uppercut']=true,['Tourbillion']=true,['Sinker Drill']=true,['Thrashing Assault']=true,
+    ['Vertical Cleave']=true,['Whirl of Rage']=true,['Saurian Slide']=true,['Spinal Cleave']=true,
+    ['Paralyzing Triad']=true,['Power Attack']=true,['Ram Charge']=true,['Mandibular Bite']=true,
+    ['Queasyshroom']=true,['Screwdriver']=true,['Sickle Slash']=true,['Smite of Rage']=true,
+    ['Sweeping Gouge']=true,['Terror Touch']=true,['Feather Storm']=true,
+}
+local physical_dex={
+    ['Amorphic Spikes']=true,['Barbed Crescent']=true,['Claw Cyclone']=true,['Disseverment']=true,
+    ['Foot Kick']=true,['Frenetic Rip']=true,['Goblin Rush']=true,['Hysteric Barrage']=true,
+    ['Seedspray']=true,['Vanity Dive']=true,
+}
+local physical_vit={
+    ['Cannonball']=true,['Delta Thrust']=true,['Glutinous Dart']=true,['Grand Slam']=true,
+    ['Quad. Continuum']=true,['Sprout Smack']=true,['Body Slam']=true,
+}
+local physical_agi={
+    ['Benthic Typhoon']=true,['Helldive']=true,['Hydro Shot']=true,['Jet Stream']=true,
+    ['Pinecone Bomb']=true,['Wild Oats']=true,['Spiral Spin']=true,
+}
+local physical_acc={['Heavy Strike']=true}
+
+local magical_dark={
+    ['Blood Saber']=true,['Dark Orb']=true,['Death Ray']=true,['Eyes On Me']=true,
+    ['Evryone. Grudge']=true,['Palling Salvo']=true,['Tenebral Crush']=true,['Cruel Joke']=true,
+}
+local magical_light={
+    ['Blinding Fulgor']=true,['Diffusion Ray']=true,['Magic Hammer']=true,
+    ['Rail Cannon']=true,['Retinal Glare']=true,
+}
+local magical_earth={['Embalming Earth']=true,['Entomb']=true,['Sandspin']=true}
+local magical_nuke={
+    ['Acrid Stream']=true,['Anvil Lightning']=true,['Blazing Bound']=true,['Charged Whisker']=true,
+    ['Crashing Thunder']=true,['Droning Whirlwind']=true,['Firespit']=true,['Foul Waters']=true,
+    ['Gates of Hades']=true,['Ice Break']=true,['Leafstorm']=true,['Molting Plumage']=true,
+    ['Nectarous Deluge']=true,['Polar Roar']=true,['Regurgitation']=true,['Rending Deluge']=true,
+    ['Scouring Spate']=true,['Searing Tempest']=true,['Silent Storm']=true,['Spectral Floe']=true,
+    ['Subduction']=true,['Tem. Upheaval']=true,['Thermal Pulse']=true,['Thunderbolt']=true,
+    ['Uproot']=true,['Water Bomb']=true,
+}
+local blue_skill={
+    ['Diamondhide']=true,['Metallic Body']=true,['Magic Barrier']=true,
+    ['Occultation']=true,['Atra. Libations']=true,
+}
+local blue_buffs={
+    ['Barrier Tusk']=true,['Cocoon']=true,['Carcharian Verve']=true,['Erratic Flutter']=true,
+    ['Harden Shell']=true,['Orcish Counterstance']=true,['Plasma Charge']=true,['Pyric Bulwark']=true,
+    ['Memento Mori']=true,['Mighty Guard']=true,['Nat. Meditation']=true,['Reactor Cool']=true,
+    ['Saline Coat']=true,['Feather Barrier']=true,['Refueling']=true,['Warm-Up']=true,
+    ['Zephyr Mantle']=true,['Amplification']=true,['Battery Charge']=true,
+}
+local blue_healing={
+    ['Healing Breeze']=true,['Magic Fruit']=true,['Plenilune Embrace']=true,
+    ['Pollen']=true,['Restoral']=true,['Wild Carrot']=true,['White Wind']=true,['Regeneration']=true,
+}
+local blue_stun={
+    ['Frypan']=true,['Head Butt']=true,['Sudden Lunge']=true,['Tail Slap']=true,
+    ['Tail slap']=true,['Sub-zero Smash']=true,
+}
+local blue_enmity={
+    ['Actinic Burst']=true,['Exuviation']=true,['Fantod']=true,['Jettatura']=true,['Temporal Shift']=true,
+}
+local blue_macc={
+    ['1000 Needles']=true,['Absolute Terror']=true,['Auroral Drape']=true,['Awful Eye']=true,
+    ['Blastbomb']=true,['Blank Gaze']=true,['Blistering Roar']=true,['Blitzstrahl']=true,
+    ['Blood Drain']=true,['Chaotic Eye']=true,['Cimicine Discharge']=true,['Cold Wave']=true,
+    ['Digest']=true,['Corrosive Ooze']=true,['Demoralizing Roar']=true,['Dream Flower']=true,
+    ['Enervation']=true,['Feather Tickle']=true,['Filamented Hold']=true,['Frightful Roar']=true,
+    ['Geist Wall']=true,['Hecatomb Wave']=true,['Infrasonics']=true,['Light of Penance']=true,
+    ['Lowing']=true,['Mind Blast']=true,['Mortal Ray']=true,['MP Drainkiss']=true,
+    ['Osmosis']=true,['Reaving Wind']=true,['Sheep Song']=true,['Soporific']=true,
+    ['Sound Blast']=true,['Stinking Gas']=true,['Venom Shell']=true,['Voracious Trunk']=true,['Yawn']=true,
+}
+
+M.options={
+    settings_schema={type='map',fields={}},
+    defaults={},
+    commands={
+        ['ps.help']={},['ps.status']={},['ps.mode']={},['ps.cycle']={},
+        ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
+    },
+    mode_order={
+        Casting={'Damage','Accuracy'},
+        TH={'Off','On'},
+    },
+    mode_defaults={Casting='Damage',TH='Off'},
+    destinations={
+        {path={'idle'},family='status'},
+        {path={'idle','Defensive'},family='status',variant='Defensive'},
+        {path={'idle','Recovery'},family='status',variant='Recovery'},
+        {path={'engaged'},family='status'},
+        {path={'engaged','Defensive'},family='status',variant='Defensive'},
+        {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
+        {path={'precast','FC'},family='action'},
+        {path={'precast','FC','BlueMagic'},family='action'},
+        {path={'precast','WS'},family='ws'},
+        {path={'precast','WS','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Savage Blade'},family='ws'},
+        {path={'precast','WS','Savage Blade','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Chant du Cygne'},family='ws'},
+        {path={'precast','WS','Chant du Cygne','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Expiacion'},family='ws'},
+        {path={'precast','WS','Expiacion','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Sanguine Blade'},family='ws'},
+        {path={'precast','WS','Red Lotus Blade'},family='ws'},
+        {path={'precast','WS','Requiescat'},family='ws'},
+        {path={'midcast','BlueMagic','Physical'},family='action'},
+        {path={'midcast','BlueMagic','Physical','STR'},family='action'},
+        {path={'midcast','BlueMagic','Physical','DEX'},family='action'},
+        {path={'midcast','BlueMagic','Physical','VIT'},family='action'},
+        {path={'midcast','BlueMagic','Physical','AGI'},family='action'},
+        {path={'midcast','BlueMagic','Physical','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','BlueMagic','ChainAffinity'},family='action'},
+        {path={'midcast','BlueMagic','Efflux'},family='action'},
+        {path={'midcast','BlueMagic','Magical'},family='action'},
+        {path={'midcast','BlueMagic','Magical','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','BlueMagic','Magical','Dark'},family='action'},
+        {path={'midcast','BlueMagic','Magical','Light'},family='action'},
+        {path={'midcast','BlueMagic','Magical','Earth'},family='action'},
+        {path={'midcast','BlueMagic','BurstAffinity'},family='action'},
+        {path={'midcast','BlueMagic','Skill'},family='action'},
+        {path={'midcast','BlueMagic','Buffs'},family='action'},
+        {path={'midcast','BlueMagic','Diffusion'},family='action'},
+        {path={'midcast','BlueMagic','MagicAccuracy'},family='action'},
+        {path={'midcast','BlueMagic','Stun'},family='action'},
+        {path={'midcast','BlueMagic','Healing'},family='action'},
+        {path={'midcast','BlueMagic','Enmity'},family='action'},
+        {path={'midcast','Cure'},family='action'},
+        {path={'midcast','Enhancing'},family='action'},
+        {path={'midcast','Enfeebling'},family='action'},
+        {path={'utility','TH'},family='utility'},
+        {path={'utility','Doom'},family='utility'},
+    },
+}
+
+local function has_buff(buffs,id,name)
+    if not buffs then return false end
+    return buffs[id] or buffs[name] or buffs[name:lower()]
+end
+
+local function add_th(paths,context)
+    if context and context.modes and context.modes.TH=='On' then
+        paths[#paths+1]={'utility','TH'}
+    end
+    return paths
+end
+
+function M.action_paths(phase,spell,day_element,weather_element,context)
+    if not spell then return end
+    if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
+        if phase=='precast' then
+            local has_set=context and context.has_set
+            local name=spell.english
+            if name and (not has_set or has_set({'precast','WS',name})) then
+                return {{'precast','WS',name}},'WS'
+            end
+            return {{'precast','WS'}},'WS'
+        end
+        return
+    end
+    if spell.action_type~='Magic' then return end
+    local name=spell.english or ''
+    local skill=spell.skill
+    local buffs=context and context.buffs
+    local has_set=context and context.has_set
+
+    if phase=='precast' then
+        if skill=='Blue Magic' and (not has_set or has_set({'precast','FC','BlueMagic'})) then
+            return {{'precast','FC','BlueMagic'}}
+        end
+        return {{'precast','FC'}}
+    end
+
+    -- Midcast routing.
+    if physical_str[name] or physical_dex[name] or physical_vit[name] or physical_agi[name] or physical_acc[name] then
+        local sub='STR'
+        if physical_dex[name] then sub='DEX'
+        elseif physical_vit[name] then sub='VIT'
+        elseif physical_agi[name] then sub='AGI'
+        elseif physical_acc[name] then sub='Accuracy' end
+        local base={'midcast','BlueMagic','Physical',sub}
+        if has_set and not has_set(base) then base={'midcast','BlueMagic','Physical'} end
+        local paths={base}
+        if has_buff(buffs,417,'Chain Affinity') then
+            paths[#paths+1]={'midcast','BlueMagic','ChainAffinity'}
+        end
+        if has_buff(buffs,458,'Efflux') then
+            paths[#paths+1]={'midcast','BlueMagic','Efflux'}
+        end
+        return add_th(paths,context),'Casting'
+    end
+
+    if magical_dark[name] or magical_light[name] or magical_earth[name] or magical_nuke[name] then
+        local base={'midcast','BlueMagic','Magical'}
+        if magical_dark[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Dark'})) then
+            base={'midcast','BlueMagic','Magical','Dark'}
+        elseif magical_light[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Light'})) then
+            base={'midcast','BlueMagic','Magical','Light'}
+        elseif magical_earth[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Earth'})) then
+            base={'midcast','BlueMagic','Magical','Earth'}
+        end
+        local paths={base}
+        if has_buff(buffs,418,'Burst Affinity') then
+            paths[#paths+1]={'midcast','BlueMagic','BurstAffinity'}
+        end
+        return add_th(paths,context),'Casting'
+    end
+
+    if blue_skill[name] then return {{'midcast','BlueMagic','Skill'}},'Casting' end
+    if blue_buffs[name] then
+        local paths={{'midcast','BlueMagic','Buffs'}}
+        if has_buff(buffs,457,'Diffusion') then
+            paths[#paths+1]={'midcast','BlueMagic','Diffusion'}
+        end
+        return paths,'Casting'
+    end
+    if blue_healing[name] then return {{'midcast','BlueMagic','Healing'}},'Casting' end
+    if blue_stun[name] then return add_th({{'midcast','BlueMagic','Stun'}},context),'Casting' end
+    if blue_enmity[name] then return add_th({{'midcast','BlueMagic','Enmity'}},context),'Casting' end
+    if blue_macc[name] or skill=='Blue Magic' then
+        return add_th({{'midcast','BlueMagic','MagicAccuracy'}},context),'Casting'
+    end
+    if skill=='Healing Magic' then return {{'midcast','Cure'}},'Casting' end
+    if skill=='Enhancing Magic' then return {{'midcast','Enhancing'}},'Casting' end
+    if skill=='Enfeebling Magic' then return {{'midcast','Enfeebling'}},'Casting' end
+end
+
+function M.status_paths(status)
+    if status==0 or status=='Idle' then return {{'idle'}} end
+    if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+return M

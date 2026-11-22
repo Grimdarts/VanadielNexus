@@ -1,3 +1,4 @@
+import json
 import re
 import shutil
 import time
@@ -21,8 +22,9 @@ package.preload.ffi=nil
 assert(not pcall(require,'ffi'),'harness must run without ffi, like Windower 4')
 local root, sources, use_windows = ...
 local host={
-    time=0, swaps={}, messages={}, events={}, event_id=0,
-    player={name='Fictionalred',main_job_id=5,main_job_level=99,status=0},
+    time=0, swaps={}, messages={}, events={}, event_id=0, sent={}, injected={}, live={}, cancels=0,
+    sources=sources,
+    player={name='Fictionalred',main_job_id=5,main_job_level=99,status=0,sub_job='NIN',sub_job_id=13},
     info={server=123,day=0,weather=0},
 }
 local function add_item(items,name,slot)
@@ -43,13 +45,16 @@ local env={
     lua_base_path=root..'/', dofile=dofile, empty={}, bit=require('bit'),
     gearswap={require=require,res={items=items,bags={{en='Wardrobe 2',equippable=true}},
         days={[0]={element=0},[6]={element=6}},weather={[0]={element=0},[16]={element=6},[18]={element=7}}}},
-    player={status='Idle'},world={},
+    player={status='Idle',equipment={}},world={},buffactive={},
     equip=function(gear) host.swaps[#host.swaps+1]=gear end,
+    midaction=function() return host.busy==true end,
+    cancel_spell=function() host.cancels=host.cancels+1 end,
 }
 env.windower={
     ffxi={
         get_player=function() return host.player end,
         get_info=function() return host.info end,
+        get_items=function() return host.inventory end,
     },
     add_to_chat=function(_,text) host.messages[#host.messages+1]=text end,
     raw_register_event=function(name,fn)
@@ -68,15 +73,22 @@ env.windower={
         end
         error('duplicate observer removal')
     end,
-    send_command=function() error('unexpected gameplay command') end,
+    send_command=function(command) host.sent[#host.sent+1]=command end,
+    packets={inject_outgoing=function(id,data)
+        host.injected[#host.injected+1]={id=id,buff=data:byte(5)+256*data:byte(6),len=#data}
+    end},
 }
 env._G=env
 if not use_windows then
     env.services={
         now=function() return host.time end,
+        publish_live=function(state) host.live[#host.live+1]=state end,
         read_profile=function(profile_id,name,limit)
             assert(profile_id=='rdm_slice1' and limit==2097152)
             if host.on_read then host.on_read(name) end
+            if host.read_failure and host.read_failure.name==name then
+                return nil,host.read_failure
+            end
             return sources[name]
         end,
     }
@@ -102,6 +114,7 @@ def create_host(lua, sources, tmp_path):
     def create(use_windows=False):
         if use_windows:
             profile = data / 'PlayerProfiles' / 'rdm_slice1'
+            (profile / '.live').mkdir(parents=True, exist_ok=True)
             for filename, source in sources.items():
                 target = profile / filename.decode()
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -119,6 +132,281 @@ def fire(host, event, *args):
     host[b'events'][event][b'fn'](*args)
 
 
+def latest_live(host):
+    return host[b'live'][len(host[b'live'])]
+
+
+def request_apply(host, number, revision, sub=13):
+    nonce = latest_live(host)[b'session_nonce']
+    host[b'env'][b'self_command'](b'ps apply %s %d %d %s' % (nonce, number, sub, revision))
+
+
+def runtime_revision(lua, host):
+    reader = lua.execute((PAYLOAD / 'core' / 'managed_data.lua').read_bytes())
+    return reader[b'revision'](host[b'sources'], b'RDM')
+
+
+def extend_sets(host, definitions):
+    sources = host[b'sources']
+    sources[b'Sets/RDM.lua'] = sources[b'Sets/RDM.lua'].replace(
+        b'definitions = {', b'definitions = {' + definitions, 1)
+
+
+def test_route_variant_overlays_locks_and_native_disables(lua, create_host):
+    host = create_host()
+    extend_sets(host, b"""
+        defensive={path={'idle','Defensive'},slots={head='Stillwind Hood',waist='Stillwind Sash'}},
+        crisis={path={'engaged','Defensive'},slots={head='Swiftspell Hood',waist='Stillwind Sash'}},
+        doom={path={'utility','Doom'},slots={head='Mendercloth Hood',waist={ref='lightSash'}}},
+        accuracy={path={'midcast','Cure','MagicAccuracy'},slots={head='Swiftspell Hood'}},
+        weapon={path={'weapons','Sword'},slots={main='Fableblade'}},
+        """)
+    env, swaps = host[b'env'], host[b'swaps']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps mode casting magicaccuracy')
+    host[b'info'][b'day'] = 6
+    env[b'midcast'](spell(lua))
+    assert swaps[len(swaps)][b'head'] == b'Swiftspell Hood'
+    assert swaps[len(swaps)][b'waist'][b'name'] == b'Dayglass Sash'
+    assert swaps[len(swaps)][b'body'] is None
+    env[b'aftercast'](spell(lua))
+    env[b'self_command'](b'ps weapon Sword')
+    env[b'self_command'](b'ps lock weapon')
+    env[b'self_command'](b'ps lock defense')
+    host[b'info'][b'day'] = 6
+    env[b'midcast'](spell(lua))
+    gear = swaps[len(swaps)]
+    assert gear[b'head'] == b'Stillwind Hood' and gear[b'main'] is None
+    assert gear[b'waist'] == b'Stillwind Sash' and gear[b'body'] is None
+    env[b'gearswap'][b'slot_map'] = lua.table_from({b'waist': 10})
+    env[b'gearswap'][b'disable_table'] = lua.table_from({10: True})
+    host[b'busy'] = True
+    env[b'buffactive'][15] = True
+    env[b'buff_change'](b'doom', True)
+    gear = swaps[len(swaps)]
+    assert gear[b'head'] == b'Mendercloth Hood' and gear[b'waist'] is None
+    env[b'buffactive'][15] = None
+    env[b'buff_change'](b'doom', False)
+    host[b'player'][b'status'] = 1
+    env[b'buffactive'][28] = True
+    env[b'buff_change'](b'terror', True)
+    assert swaps[len(swaps)][b'head'] == b'Swiftspell Hood'
+    env[b'self_command'](b'ps weapon Sword')
+    assert swaps[len(swaps)][b'main'] == b'Fableblade'
+    env[b'midcast'](spell(lua))
+    assert swaps[len(swaps)][b'main'] is None
+
+
+def test_ammo_guard_and_action_scoped_buff_cancel(lua, create_host):
+    host = create_host()
+    extend_sets(host, b"rangeSet={path={'midcast','RA'},slots={ammo='Animikii Bullet'}},")
+    add_resource(lua, host, b'Animikii Bullet', 3, 5)
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'player'][b'equipment'][b'ammo'] = b'Animikii Bullet'
+    env[b'precast'](lua.table_from({b'action_type': b'Ranged Attack'}))
+    env[b'precast'](lua.table_from({b'type': b'WeaponSkill', b'skill': 26, b'english': b'Last Stand'}))
+    env[b'precast'](lua.table_from({b'type': b'WeaponSkill', b'skill': 3, b'english': b'Savage Blade'}))
+    assert host[b'cancels'] == 2
+    env[b'player'][b'equipment'][b'ammo'] = None
+    env[b'precast'](lua.table_from({b'action_type': b'Ranged Attack'}))
+    assert host[b'cancels'] == 3
+    env[b'buffactive'][71] = True
+    env[b'buffactive'][445] = True
+    env[b'precast'](lua.table_from({b'english': b'Spectral Jig'}))
+    env[b'precast'](lua.table_from({b'english': b'Utsusemi: Ichi'}))
+    injected = [(row[b'id'], row[b'buff'], row[b'len']) for row in host[b'injected'].values()]
+    assert injected == [(0x0F1, 71, 8)]
+    env[b'midcast'](lua.table_from({b'english': b'Utsusemi: Ichi'}))
+    env[b'midcast'](lua.table_from({b'english': b'Utsusemi: San'}))
+    injected = [(row[b'id'], row[b'buff'], row[b'len']) for row in host[b'injected'].values()]
+    assert injected == [(0x0F1, 71, 8), (0x0F1, 445, 8)]
+    assert not list(host[b'sent'])
+
+
+def test_buff_cancel_warns_once_without_packets_and_respects_disable(lua, sources, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'windower'][b'packets'] = None
+    env[b'buffactive'][71] = True
+    env[b'precast'](lua.table_from({b'english': b'Spectral Jig'}))
+    env[b'aftercast'](lua.table_from({b'english': b'Spectral Jig'}))
+    env[b'precast'](lua.table_from({b'english': b'Spectral Jig'}))
+    assert not list(host[b'injected'])
+    assert list(host[b'messages'].values()) == [
+        b'[PlayerSystem rdm_slice1/RDM] Buff cancellation requires Windower packet injection.'
+    ]
+
+    sources[b'Settings.lua'] = (
+        b"return { schema = 1, kind = 'settings', shared = { protections = { buff_cancel = false } }, jobs = {} }"
+    )
+    disabled_host = create_host()
+    disabled_env = disabled_host[b'env']
+    disabled_env[b'get_sets']()
+    disabled_env[b'buffactive'][71] = True
+    disabled_env[b'buffactive'][445] = True
+    disabled_env[b'precast'](lua.table_from({b'english': b'Spectral Jig'}))
+    disabled_env[b'midcast'](lua.table_from({b'english': b'Utsusemi: Ichi'}))
+    assert not list(disabled_host[b'injected'])
+    assert not list(disabled_host[b'messages'])
+
+
+def test_apply_now_ordering_digest_and_aftercast_activation(lua, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    original = latest_live(host)[b'active_revision']
+    env[b'precast'](spell(lua))
+    extend_sets(host, b"newSet={path={'utility','Doom'},slots={head='Swiftspell Hood'}},")
+    revision = runtime_revision(lua, host)
+    request_apply(host, 3, revision, sub=3)
+    assert latest_live(host)[b'request'] is None
+    request_apply(host, 1, original)
+    assert latest_live(host)[b'request'][b'reason'] == b'files differ from the save'
+    request_apply(host, 2, revision)
+    assert latest_live(host)[b'request'][b'state'] == b'pending'
+    request_apply(host, 1, original)
+    request_apply(host, 2, revision)
+    env[b'status_change'](b'Idle')
+    assert latest_live(host)[b'active_revision'] == original
+    swaps = len(host[b'swaps'])
+    env[b'aftercast'](spell(lua))
+    assert latest_live(host)[b'request'][b'state'] == b'active'
+    assert latest_live(host)[b'active_revision'] == revision
+    assert len(host[b'swaps']) == swaps + 1
+    nonce = latest_live(host)[b'session_nonce']
+    host[b'time'] = 2
+    fire(host, b'prerender')
+    assert latest_live(host)[b'heartbeat_at'] == 2
+    env[b'file_unload']()
+    env[b'get_sets']()
+    assert latest_live(host)[b'session_nonce'] != nonce
+    assert latest_live(host)[b'request'] is None
+
+
+def test_apply_retry_prepares_in_timer_but_activates_in_gearswap_callback(lua, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    original = latest_live(host)[b'active_revision']
+    extend_sets(host, b"newSet={path={'utility','Doom'},slots={head='Swiftspell Hood'}},")
+    revision = runtime_revision(lua, host)
+    host[b'read_failure'] = lua.table_from({
+        b'name': b'Equipment.lua', b'message': b'cannot open Equipment.lua: Lua error 13', b'retryable': True,
+    })
+    request_apply(host, 1, revision)
+    host[b'read_failure'] = None
+    host[b'time'] = 0.5
+    fire(host, b'prerender')
+    assert latest_live(host)[b'active_revision'] == original
+    assert len(host[b'swaps']) == 0
+    command = host[b'sent'][1]
+    assert command.startswith(b'gs c ps apply-ready ')
+    env[b'self_command'](command.removeprefix(b'gs c '))
+    assert latest_live(host)[b'active_revision'] == revision
+    assert len(host[b'swaps']) == 1
+
+
+def test_apply_rejects_missing_selected_set_without_disabling_session(lua, create_host):
+    host = create_host()
+    extend_sets(host, b"weapon={path={'weapons','Sword'},slots={main='Fableblade'}},")
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps weapon Sword')
+    env[b'self_command'](b'ps lock weapon')
+    original = latest_live(host)[b'active_revision']
+    raw = host[b'sources'][b'Sets/RDM.lua']
+    host[b'sources'][b'Sets/RDM.lua'] = raw.replace(b"'weapons','Sword'", b"'weapons','Other'")
+    request_apply(host, 1, runtime_revision(lua, host))
+    assert latest_live(host)[b'request'][b'reason'] == b'selected Weapon Set is missing'
+    assert latest_live(host)[b'active_revision'] == original
+    assert host[b'session'][b'state'] == b'ready'
+    env[b'self_command'](b'ps weapon Sword')
+    assert host[b'swaps'][len(host[b'swaps'])][b'main'] == b'Fableblade'
+
+
+def test_pending_apply_expires_without_aftercast_or_rejects_subjob_change(lua, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    original = latest_live(host)[b'active_revision']
+    extend_sets(host, b"newSet={path={'utility','Doom'},slots={head='Swiftspell Hood'}},")
+    revision = runtime_revision(lua, host)
+    env[b'precast'](spell(lua))
+    request_apply(host, 1, revision)
+    host[b'player'][b'sub_job_id'] = 3
+    host[b'player'][b'sub_job'] = b'WHM'
+    env[b'sub_job_change']()
+    assert latest_live(host)[b'request'][b'reason'] == b'job changed'
+    request_apply(host, 2, revision, sub=3)
+    host[b'time'] = 12
+    fire(host, b'prerender')
+    assert latest_live(host)[b'request'][b'reason'] == b'no safe moment'
+    assert latest_live(host)[b'active_revision'] == original
+
+
+def test_reactions_start_off_yield_to_manual_action_and_survive_refresh(lua, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    host[b'inventory'] = lua.table_from([lua.table_from({b'id': 4154, b'count': 2})])
+    env[b'buffactive'][15] = True
+    env[b'buff_change'](b'doom', True)
+    host[b'time'] = 1
+    fire(host, b'prerender')
+    assert not list(host[b'sent'])
+    env[b'self_command'](b'ps toggle reactions')
+    env[b'precast'](spell(lua))
+    host[b'time'] = 2
+    fire(host, b'prerender')
+    assert not list(host[b'sent'])
+    env[b'aftercast'](spell(lua))
+    request_apply(host, 1, runtime_revision(lua, host))
+    host[b'time'] = 3
+    fire(host, b'prerender')
+    assert list(host[b'sent'].values()) == [b'input /item "Holy Water" <me>']
+    env[b'file_unload']()
+    env[b'get_sets']()
+    env[b'buff_change'](b'doom', True)
+    host[b'time'] = 4
+    fire(host, b'prerender')
+    assert len(host[b'sent']) == 1
+
+
+def test_reaction_pauses_after_one_failed_retry(lua, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    host[b'inventory'] = lua.table_from([lua.table_from({b'id': 4155, b'count': 4})])
+    env[b'buffactive'][4] = True
+    env[b'self_command'](b'ps toggle reactions')
+    remedy = lua.table_from({b'action_type': b'Item', b'id': 4155, b'interrupted': True})
+    for timestamp in (1, 3):
+        host[b'time'] = timestamp
+        fire(host, b'prerender')
+        env[b'precast'](remedy)
+        env[b'aftercast'](remedy)
+    host[b'time'] = 6
+    fire(host, b'prerender')
+    assert list(host[b'sent'].values()) == [b'input /item "Remedy" <me>'] * 2
+    assert b'Remedy reaction paused' in host[b'messages'][len(host[b'messages'])]
+
+
+def test_native_live_file_preserves_replacement_nonce_on_teardown(create_host, tmp_path):
+    host = create_host(use_windows=True)
+    env = host[b'env']
+    env[b'get_sets']()
+    path = tmp_path / 'data' / 'PlayerProfiles' / 'rdm_slice1' / '.live' / 'state.json'
+    live = json.loads(path.read_bytes())
+    assert live['active_revision'].startswith('ps-rev-1:')
+    assert live['main'] == 'RDM' and live['sub'] == 'NIN'
+    live['session_nonce'] = 'replacement'
+    path.write_text(json.dumps(live), encoding='utf-8')
+    env[b'file_unload']()
+    assert json.loads(path.read_bytes())['session_nonce'] == 'replacement'
+
+
 def test_native_entry_and_casts_through_checked_windows_reads(lua, create_host):
     host = create_host(use_windows=True)
     env, swaps = host[b'env'], host[b'swaps']
@@ -127,7 +415,7 @@ def test_native_entry_and_casts_through_checked_windows_reads(lua, create_host):
     assert host[b'session'][b'state'] == b'ready'
     assert len(swaps) == 0
     env[b'get_sets']()
-    assert host[b'event_id'] == 2
+    assert host[b'event_id'] == 3
 
     env[b'precast'](cure)
     assert dict(swaps[1].items()) == {b'head': b'Swiftspell Hood'}
@@ -242,7 +530,7 @@ def test_readiness_waits_retires_and_invalidates_stale_callbacks(lua, create_hos
     host[b'time'] = 0.5
     stale()
     assert session[b'state'] == b'ready'
-    assert host[b'events'][b'prerender'] is None
+    assert host[b'events'][b'prerender'][b'fn'] != stale
     fire(host, b'logout')
     stale()
     assert session[b'candidate'] is None
@@ -302,6 +590,59 @@ def test_job_that_never_matches_fails_after_the_wait(create_host):
     assert b'main job mismatch' in host[b'messages'][1]
     assert not reads
     assert not list(host[b'events'])
+
+
+def test_startup_reopens_all_inputs_after_a_mismatched_pass(create_host):
+    host = create_host()
+    seen = []
+
+    def observe(name):
+        seen.append(name)
+        if seen.count(b'Equipment.lua') == 2 and name == b'Equipment.lua':
+            host[b'sources'][name] += b'\n'
+
+    host[b'on_read'] = observe
+    host[b'env'][b'get_sets']()
+    inputs = [b'Profile.lua', b'Equipment.lua', b'Settings.lua', b'Hotkeys.lua',
+              b'Controls.lua', b'Sets/RDM.lua']
+    assert seen == inputs * 2
+    assert host[b'session'][b'candidate'] is None
+    assert host[b'session'][b'state'] == b'preparing'
+    fire(host, b'prerender')
+    assert seen == inputs * 2
+    host[b'time'] = 0.1
+    fire(host, b'prerender')
+    assert seen == inputs * 4
+    assert host[b'session'][b'state'] == b'ready'
+    assert host[b'events'][b'prerender'] is not None
+    assert not list(host[b'messages'].values())
+
+
+@pytest.mark.parametrize(('next_time', 'failure'), [
+    (0.5, None),
+    (2, b'deadline expired'),
+    (-1, b'clock unavailable'),
+])
+def test_startup_access_denied_retries_with_one_deadline(lua, create_host, next_time, failure):
+    host = create_host()
+    diagnostic = b'profile read: cannot read Equipment.lua (access denied, Lua error 13)'
+    host[b'read_failure'] = lua.table_from({
+        b'name': b'Equipment.lua', b'message': diagnostic, b'retryable': True,
+    })
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'preparing'
+    assert host[b'session'][b'candidate'] is None
+    host[b'time'] = next_time
+    if failure is None:
+        host[b'read_failure'] = None
+    fire(host, b'prerender')
+    if failure is None:
+        assert host[b'session'][b'state'] == b'ready'
+    else:
+        assert host[b'session'][b'state'] == b'failed'
+        assert diagnostic in host[b'messages'][1]
+        assert failure in host[b'messages'][1]
+    assert (host[b'events'][b'prerender'] is None) is (failure is not None)
 
 
 @pytest.mark.parametrize(('setup', 'expected'), [
@@ -439,6 +780,8 @@ def test_plain_reader_returns_exact_bytes_and_nil_when_missing(plain_reader):
     assert read(b'rdm_live', b'Sets/RDM.lua', 64) == b'x' * 64
     assert read(b'rdm_live', b'Equipment.lua', 2097152) is None
     assert read(b'other_profile', b'Profile.lua', 2097152) is None
+    (profile / 'Controls.lua').write_bytes(b'')
+    assert read(b'rdm_live', b'Controls.lua', 1) == b''
 
 
 def test_plain_reader_enforces_bound_names_and_file_type(lua, plain_reader):
@@ -450,8 +793,11 @@ def test_plain_reader_enforces_bound_names_and_file_type(lua, plain_reader):
         ok, _ = pcall(read, *args, 2097152)
         assert not ok
     (profile / 'Equipment.lua').mkdir()
-    ok, message = pcall(read, b'rdm_live', b'Equipment.lua', 2097152)
-    assert not ok and b'cannot open rdm_live/Equipment.lua' in message
+    data, failure = read(b'rdm_live', b'Equipment.lua', 2097152)
+    assert data is None
+    assert b'cannot open Equipment.lua' in failure[b'message']
+    assert b'Lua error 13' in failure[b'message']
+    assert failure[b'retryable']
 
 
 def test_plain_clock_counts_whole_seconds(plain_reader):
@@ -537,3 +883,1321 @@ def test_gear_above_the_current_level_does_not_stop_the_profile(create_host):
     host[b'player'][b'main_job_level'] = 30     # level sync or a capped fight; every fixture piece is level 99
     host[b'env'][b'get_sets']()
     assert host[b'session'][b'state'] == b'ready', list(host[b'messages'].values())
+
+
+_WAVE1_JOB_IDS = {
+    'RDM': 5, 'SMN': 15, 'BLU': 16, 'SCH': 20, 'RUN': 22,
+    'GEO': 21, 'BRD': 10, 'COR': 17, 'WHM': 3, 'BLM': 4,
+}
+_WAVE1_SLOT_BITS = {
+    'main': 0, 'sub': 1, 'range': 2, 'ammo': 3, 'head': 4, 'body': 5, 'hands': 6, 'legs': 7,
+    'feet': 8, 'neck': 9, 'waist': 10, 'ear1': 11, 'ear2': 12, 'ring1': 13, 'ring2': 14, 'back': 15,
+}
+_WAVE1_HOST_SCRIPT = """
+local root, sources, job_name, job_id, sub_job, sub_job_id, items_res, character_name, extra_res, initial_controls = ...
+local bitlib = bit or require('bit')
+local reader_mod = dofile(root .. '/PlayerSystem/core/managed_data.lua')
+local env = {
+    empty = { name = 'empty' },
+    bit = bitlib,
+    dofile = function(path)
+        local fn, err = loadfile(path)
+        if not fn then error(err) end
+        return fn()
+    end,
+}
+local player = {
+    name = character_name, main_job = job_name, main_job_id = job_id, main_job_level = 99,
+    sub_job = sub_job, sub_job_id = sub_job_id, sub_job_level = 49, status = 'Idle', equipment = {},
+}
+local info = { server = 123, day = 0, weather = 0 }
+local world, buffactive, pet, ability_recasts = {}, {}, { isvalid = false }, {}
+local sent, messages, equipped, events, live_log = {}, {}, {}, {}, {}
+local controls_map = {}
+if type(initial_controls) == 'table' then
+    for k, v in pairs(initial_controls) do controls_map[k] = v end
+end
+local send_state = { loaded = true }
+local now_time = 0
+
+env.player, env.world, env.buffactive, env.pet = player, world, buffactive, pet
+env.midaction = function() return false end
+env.pet_midaction = function() return false end
+env.cancel_spell = function() end
+env.cast_delay = function() end
+env.equip = function(gear)
+    local copy = {}
+    for k, v in pairs(gear) do copy[k] = v end
+    equipped[#equipped + 1] = copy
+end
+env.gearswap = {
+    disable_table = {},
+    slot_map = {
+        main = 0, sub = 1, range = 2, ammo = 3, head = 4, body = 5, hands = 6, legs = 7,
+        feet = 8, neck = 9, waist = 10, lear = 11, rear = 12, lring = 13, rring = 14, back = 15,
+    },
+    res = {
+        items = items_res,
+        bags = {
+            [0] = { id = 0, en = 'Inventory', equippable = true },
+            [8] = { id = 8, en = 'Wardrobe', equippable = true },
+            [10] = { id = 10, en = 'Wardrobe 2', equippable = true },
+        },
+        days = { [0] = { element = 0 }, [1] = { element = 1 }, [6] = { element = 6 }, [7] = { element = 7 } },
+        weather = { [0] = { element = 0 }, [1] = { element = 1 }, [16] = { element = 6 }, [18] = { element = 7 } },
+        weapon_skills = (extra_res and extra_res.weapon_skills) or {
+            [1] = { id = 1, en = 'Fast Blade', skill = 3 },
+            [42] = { id = 42, en = 'Savage Blade', skill = 3 },
+            [224] = { id = 224, en = 'Resolution', skill = 3 },
+            [225] = { id = 225, en = 'Dimidiation', skill = 3 },
+            [209] = { id = 209, en = 'Wildfire', skill = 26 },
+        },
+        spells = extra_res and extra_res.spells or nil,
+        job_abilities = extra_res and extra_res.job_abilities or nil,
+    },
+}
+env.windower = {
+    add_to_chat = function(_, message) messages[#messages + 1] = message end,
+    send_command = function(command)
+        sent[#sent + 1] = command
+        local verb, key, rest = command:match('^(%S+)%s+(%S+)%s*(.*)$')
+        if verb == 'bind' then controls_map['bind:' .. key] = rest
+        elseif verb == 'unbind' then controls_map['bind:' .. key] = nil
+        elseif verb == 'alias' then controls_map['alias:' .. key] = rest
+        elseif verb == 'unalias' then controls_map['alias:' .. key] = nil
+        end
+    end,
+    raw_register_event = function(name, callback) events[name] = callback; return 1 end,
+    unregister_event = function() end,
+    packets = { inject_outgoing = function() end },
+    ffxi = {
+        get_player = function() return player end,
+        get_info = function() return info end,
+        get_items = function() return (extra_res and extra_res.items_bag) or { inventory = {} } end,
+        get_ability_recasts = function() return ability_recasts end,
+        get_spells = extra_res and extra_res.learned_spells and function() return extra_res.learned_spells end or nil,
+        get_abilities = extra_res and extra_res.learned_abilities and function() return extra_res.learned_abilities end or nil,
+    },
+}
+local services = {
+    now = function() return now_time end,
+    prepare_clock = function() return now_time end,
+    read_profile = function(_, name) return sources[name] end,
+    publish_live = function(state) live_log[#live_log + 1] = state end,
+    get_control = function(kind, key) return controls_map[kind .. ':' .. key] end,
+    send_loaded = function() return send_state.loaded end,
+}
+local boot = env.dofile(root .. '/PlayerSystem/core/bootstrap.lua')
+local session = boot.install(env, root, {
+    profile_id = 'wave1', character = character_name, server = 123, job = job_name,
+}, services)
+return {
+    env = env, player = player, info = info, world = world, buffactive = buffactive, pet = pet,
+    ability_recasts = ability_recasts, sent = sent, messages = messages, equipped = equipped,
+    events = events, session = session, sources = sources, controls_map = controls_map,
+    live = live_log, send_state = send_state,
+    revision = function() return reader_mod.revision(sources, job_name) end,
+    set_time = function(t) now_time = t end,
+}
+"""
+
+
+def _lua_quote(value):
+    return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
+
+
+def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
+                character='Fictional', settings_lua=None, controls_lua=None,
+                extra_res=None, initial_controls=None):
+    from pathlib import Path
+    gearswap_root = Path(__file__).resolve().parents[1]
+    examples_dir = gearswap_root / 'examples'
+
+    equip_entries = []
+    def_entries = []
+    items_res = {}
+    item_slots_by_name = {}
+
+    for index, (path, slot_map) in enumerate(path_slots.items(), start=1):
+        slot_lines = []
+        for slot, item_name in slot_map.items():
+            ref = f'ref_{index}_{slot}'
+            equip_entries.append(f"        {ref} = {{ name = {_lua_quote(item_name)}, label = {_lua_quote(item_name)} }},")
+            slot_lines.append(f"{slot} = {{ ref = {_lua_quote(ref)} }}")
+            item_slots_by_name.setdefault(item_name, set()).add(_WAVE1_SLOT_BITS[slot])
+        lua_path = ', '.join(_lua_quote(part) for part in path)
+        def_entries.append(f"        def_{index} = {{ path = {{{lua_path}}}, slots = {{ {', '.join(slot_lines)} }} }},")
+
+    all_jobs_table = lua.table_from({jid: True for jid in _WAVE1_JOB_IDS.values()})
+    for item_id, (item_name, slot_bits) in enumerate(item_slots_by_name.items(), start=10001):
+        name_bytes = item_name.encode()
+        items_res[item_id] = lua.table_from({
+            b'id': item_id, b'en': name_bytes, b'enl': name_bytes,
+            b'slots': lua.table_from({bit_idx: True for bit_idx in slot_bits}),
+            b'jobs': all_jobs_table,
+        })
+
+    profile_lua = (
+        "return {\n"
+        "    schema = 1, kind = 'profile', framework_version = '1.0.6',\n"
+        f"    profile_id = 'wave1', character = '{character}', server = 123,\n"
+        "    created_by = 'nexus', jobs = {'RDM', 'RUN', 'SCH', 'BLU', 'SMN', 'GEO', 'BRD', 'COR', 'WHM', 'BLM'},\n"
+        "}\n"
+    )
+    equipment_lua = "return {\n    schema = 1, kind = 'equipment',\n    items = {\n" + "\n".join(equip_entries) + "\n    },\n}\n"
+    sets_lua = f"return {{\n    schema = 1, kind = 'sets', job = '{job}',\n    definitions = {{\n" + "\n".join(def_entries) + "\n    },\n}\n"
+
+    sources_dict = {
+        b'Profile.lua': profile_lua.encode(),
+        b'Equipment.lua': equipment_lua.encode(),
+        b'Settings.lua': settings_lua.encode() if settings_lua is not None else (examples_dir / 'Settings.lua').read_bytes(),
+        b'Hotkeys.lua': (examples_dir / 'Hotkeys.lua').read_bytes(),
+        f'Sets/{job}.lua'.encode(): sets_lua.encode(),
+    }
+    if controls_lua is not None:
+        sources_dict[b'Controls.lua'] = controls_lua.encode()
+
+    sources = lua.table_from(sources_dict)
+    extra_table = lua.table_from(extra_res) if extra_res is not None else None
+    init_controls_table = lua.table_from(initial_controls) if initial_controls is not None else None
+
+    loader = lua.eval(f'function(...) {_WAVE1_HOST_SCRIPT} end')
+    host = loader(
+        str(gearswap_root).encode(),
+        sources,
+        job.encode(),
+        _WAVE1_JOB_IDS[job],
+        sub_job.encode(),
+        sub_job_id,
+        lua.table_from(items_res),
+        character.encode(),
+        extra_table,
+        init_controls_table,
+    )
+    host[b'env'][b'get_sets']()
+    assert host[b'session'][b'state'] == b'ready', list(host[b'messages'].values())
+    return host
+
+
+def _last_paths(host):
+    return [tuple(p.values()) for p in host[b'session'][b'candidate'][b'last_paths'].values()]
+
+
+def _latest_gear(host):
+    return {slot: piece[b'name'] for slot, piece in host[b'equipped'][len(host[b'equipped'])].items()}
+
+
+def _clear_lua_table(table):
+    for key in list(table):
+        del table[key]
+
+
+def _mk_spell(lua, english, action_type='Magic', **fields):
+    raw = {b'english': english.encode(), b'action_type': action_type.encode()}
+    for key, value in fields.items():
+        if key == 'target_type':
+            raw[b'target'] = lua.table_from({b'type': value.encode()})
+        elif isinstance(value, str):
+            raw[key.encode()] = value.encode()
+        else:
+            raw[key.encode()] = value
+    return lua.table_from(raw)
+
+
+def test_wave1_rdm_routing_modes_and_overlays(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('engaged',): {'head': 'RdmEngagedHead'},
+        ('engaged', 'DW'): {'head': 'RdmDwHead'},
+        ('engaged', 'Enspell'): {'body': 'RdmEnspellBody'},
+        ('precast', 'FC'): {'head': 'RdmFcHead'},
+        ('precast', 'WS', 'Savage Blade'): {'head': 'RdmSavageHead'},
+        ('midcast', 'SIRD'): {'waist': 'RdmSirdWaist'},
+        ('midcast', 'Cure'): {'head': 'RdmCureHead'},
+        ('midcast', 'Cure', 'LightDayWeather'): {'back': 'RdmLightBack'},
+        ('midcast', 'Enhancing'): {'head': 'RdmEnhHead'},
+        ('midcast', 'Enhancing', 'Others'): {'head': 'RdmEnhOthersHead'},
+        ('midcast', 'Enhancing', 'Skill'): {'head': 'RdmEnhSkillHead'},
+        ('midcast', 'Enhancing', 'Gain'): {'head': 'RdmGainHead'},
+        ('midcast', 'Refresh'): {'head': 'RdmRefHead'},
+        ('midcast', 'Refresh', 'Others'): {'head': 'RdmRefOthersHead'},
+        ('midcast', 'Phalanx'): {'head': 'RdmPhaHead'},
+        ('midcast', 'Phalanx', 'Others'): {'head': 'RdmPhaOthersHead'},
+        ('midcast', 'Enfeebling'): {'head': 'RdmEnfHead'},
+        ('midcast', 'Enfeebling', 'Skill'): {'head': 'RdmEnfSkillHead'},
+        ('midcast', 'Enfeebling', 'MND'): {'head': 'RdmEnfMndHead'},
+        ('midcast', 'Enfeebling', 'INT'): {'head': 'RdmEnfIntHead'},
+        ('midcast', 'Enfeebling', 'Accuracy'): {'head': 'RdmEnfAccHead'},
+        ('midcast', 'Enfeebling', 'Saboteur'): {'hands': 'RdmSabHands'},
+        ('midcast', 'Elemental'): {'head': 'RdmNukeHead'},
+        ('midcast', 'Elemental', 'MagicBurst'): {'ring1': 'RdmMbRing'},
+    }, sub_job='NIN', sub_job_id=13)
+    env = host[b'env']
+
+    env[b'buffactive'][b'enfire'] = True
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    assert _last_paths(host) == [(b'engaged', b'DW'), (b'engaged', b'Enspell')]
+    latest = _latest_gear(host)
+    assert latest[b'head'] == b'RdmDwHead' and latest[b'body'] == b'RdmEnspellBody'
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'player'][b'sub_job'] = b'WHM'
+    host[b'player'][b'sub_job_id'] = 3
+    env[b'status_change'](b'Engaged')
+    assert _last_paths(host) == [(b'engaged',)]
+
+    enhancing_cases = [
+        ('Haste II', {'skill': 'Enhancing Magic', 'target_type': 'SELF'}, [(b'midcast', b'Enhancing')]),
+        ('Haste II', {'skill': 'Enhancing Magic', 'target_type': 'PLAYER'}, [(b'midcast', b'Enhancing', b'Others')]),
+        ('Refresh III', {'skill': 'Enhancing Magic', 'target_type': 'SELF'}, [(b'midcast', b'Refresh')]),
+        ('Refresh III', {'skill': 'Enhancing Magic', 'target_type': 'PLAYER'}, [(b'midcast', b'Refresh', b'Others')]),
+        ('Phalanx II', {'skill': 'Enhancing Magic', 'target_type': 'PLAYER'}, [(b'midcast', b'Phalanx', b'Others')]),
+        ('Gain-MND', {'skill': 'Enhancing Magic', 'target_type': 'SELF'}, [(b'midcast', b'Enhancing', b'Gain')]),
+        ('Enfire II', {'skill': 'Enhancing Magic', 'target_type': 'SELF'}, [(b'midcast', b'Enhancing', b'Skill')]),
+    ]
+    for name, kwargs, expected_paths in enhancing_cases:
+        sp = _mk_spell(lua, name, **kwargs)
+        env[b'midcast'](sp)
+        assert _last_paths(host) == expected_paths
+        env[b'aftercast'](sp)
+
+    enfeeb_cases = [
+        ('Paralyze II', {}, [], [(b'midcast', b'Enfeebling', b'MND')]),
+        ('Blind II', {}, [], [(b'midcast', b'Enfeebling', b'INT')]),
+        ('Frazzle III', {}, [], [(b'midcast', b'Enfeebling', b'Skill')]),
+        ('Paralyze II', {b'Saboteur': True}, [], [(b'midcast', b'Enfeebling', b'MND'), (b'midcast', b'Enfeebling', b'Saboteur')]),
+        ('Paralyze II', {}, [b'ps mode enfeebling Skill'], [(b'midcast', b'Enfeebling', b'Skill')]),
+        ('Paralyze II', {}, [b'ps mode enfeebling Potency', b'ps mode casting MagicAccuracy'], [(b'midcast', b'Enfeebling', b'Accuracy')]),
+    ]
+    for name, buffs, cmds, expected_paths in enfeeb_cases:
+        _clear_lua_table(host[b'buffactive'])
+        for bkey, bval in buffs.items():
+            host[b'buffactive'][bkey] = bval
+        for cmd in cmds:
+            env[b'self_command'](cmd)
+        sp = _mk_spell(lua, name, skill='Enfeebling Magic')
+        env[b'midcast'](sp)
+        assert _last_paths(host) == expected_paths
+        env[b'aftercast'](sp)
+
+    _clear_lua_table(host[b'buffactive'])
+    thunder = _mk_spell(lua, 'Thunder V', skill='Elemental Magic')
+    env[b'midcast'](thunder)
+    assert _last_paths(host) == [(b'midcast', b'Elemental')]
+    env[b'aftercast'](thunder)
+
+    env[b'self_command'](b'ps mode burst On')
+    env[b'midcast'](thunder)
+    assert _last_paths(host) == [(b'midcast', b'Elemental'), (b'midcast', b'Elemental', b'MagicBurst')]
+    env[b'aftercast'](thunder)
+
+    host[b'info'][b'day'] = 6
+    env[b'self_command'](b'ps mode sird On')
+    cure = _mk_spell(lua, 'Cure IV', id=4, skill='Healing Magic')
+    env[b'midcast'](cure)
+    assert _last_paths(host) == [(b'midcast', b'Cure'), (b'midcast', b'Cure', b'LightDayWeather'), (b'midcast', b'SIRD')]
+    latest = _latest_gear(host)
+    assert latest[b'head'] == b'RdmCureHead' and latest[b'back'] == b'RdmLightBack' and latest[b'waist'] == b'RdmSirdWaist'
+    env[b'aftercast'](cure)
+
+    savage = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill', id=42)
+    env[b'precast'](savage)
+    assert _last_paths(host) == [(b'precast', b'WS', b'Savage Blade')]
+
+
+def test_wave1_run_modes_runes_enmity_sird_embolden_and_ws(lua):
+    host = _wave1_host(lua, 'RUN', {
+        ('idle',): {'head': 'RunIdleHead'},
+        ('idle', 'Defensive'): {'head': 'RunDefHead'},
+        ('engaged',): {'head': 'RunEngHead'},
+        ('engaged', 'Tank'): {'head': 'RunTankHead'},
+        ('engaged', 'Damage'): {'head': 'RunDmgHead'},
+        ('engaged', 'Accuracy'): {'head': 'RunAccHead'},
+        ('precast', 'FC'): {'head': 'RunFcHead'},
+        ('precast', 'WS'): {'head': 'RunWsHead'},
+        ('precast', 'WS', 'Dimidiation'): {'head': 'RunDimiHead'},
+        ('precast', 'WS', 'Resolution'): {'head': 'RunResHead'},
+        ('precast', 'WS', 'Resolution', 'Accuracy'): {'head': 'RunResAccHead'},
+        ('precast', 'JA', 'Enmity'): {'head': 'RunEnmJaHead'},
+        ('precast', 'JA', 'Vallation'): {'head': 'RunValHead'},
+        ('precast', 'JA', 'Lunge'): {'head': 'RunLungeHead'},
+        ('midcast', 'Enmity'): {'head': 'RunEnmSpHead'},
+        ('midcast', 'SIRD'): {'waist': 'RunSirdWaist'},
+        ('midcast', 'Phalanx'): {'head': 'RunPhaHead'},
+        ('buff', 'Embolden'): {'hands': 'RunEmbHands'},
+    })
+    env = host[b'env']
+
+    env[b'self_command'](b'ps rune apply')
+    assert not list(host[b'sent'])
+    assert b'No rune selected' in host[b'messages'][len(host[b'messages'])]
+
+    env[b'self_command'](b'ps rune select bogus')
+    assert not list(host[b'sent'])
+    assert b'Unknown rune' in host[b'messages'][len(host[b'messages'])]
+
+    env[b'self_command'](b'ps rune select ignis')
+    assert b'Selected rune: Ignis.' in host[b'messages'][len(host[b'messages'])]
+    env[b'self_command'](b'ps status')
+    assert b'Rune: Ignis' in host[b'messages'][len(host[b'messages'])]
+
+    env[b'self_command'](b'ps rune apply')
+    env[b'self_command'](b'ps rune use gelus')
+    assert list(host[b'sent'].values()) == [b'input /ja "Ignis" <me>', b'input /ja "Gelus" <me>']
+
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    assert _last_paths(host) == [(b'engaged', b'Tank')]
+    env[b'self_command'](b'ps mode engaged Damage')
+    assert _last_paths(host) == [(b'engaged', b'Damage')]
+    env[b'self_command'](b'ps mode engaged Accuracy')
+    assert _last_paths(host) == [(b'engaged', b'Accuracy')]
+    host[b'player'][b'status'] = b'Idle'
+
+    action_cases = [
+        (_mk_spell(lua, 'Provoke', action_type='Ability', prefix='/jobability'), 'precast', [(b'precast', b'JA', b'Enmity')]),
+        (_mk_spell(lua, 'Vallation', action_type='Ability', prefix='/jobability'), 'precast', [(b'precast', b'JA', b'Vallation')]),
+        (_mk_spell(lua, 'Swipe', action_type='Ability', prefix='/jobability'), 'precast', [(b'precast', b'JA', b'Lunge')]),
+        (_mk_spell(lua, 'Flash', skill='Divine Magic'), 'midcast', [(b'midcast', b'Enmity')]),
+    ]
+    for sp, phase, expected_paths in action_cases:
+        env[phase.encode()](sp)
+        assert _last_paths(host) == expected_paths
+        env[b'aftercast'](sp)
+
+    env[b'self_command'](b'ps mode casting SIRD')
+    host[b'buffactive'][b'Embolden'] = True
+    phalanx = _mk_spell(lua, 'Phalanx', skill='Enhancing Magic')
+    env[b'midcast'](phalanx)
+    assert _last_paths(host) == [(b'midcast', b'Phalanx'), (b'midcast', b'SIRD'), (b'buff', b'Embolden')]
+    latest = _latest_gear(host)
+    assert latest[b'head'] == b'RunPhaHead' and latest[b'waist'] == b'RunSirdWaist' and latest[b'hands'] == b'RunEmbHands'
+    env[b'aftercast'](phalanx)
+
+    dimi = _mk_spell(lua, 'Dimidiation', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill', id=225)
+    env[b'precast'](dimi)
+    assert _last_paths(host) == [(b'precast', b'WS', b'Dimidiation')]
+    env[b'aftercast'](dimi)
+
+    env[b'self_command'](b'ps mode ws Accuracy')
+    res = _mk_spell(lua, 'Resolution', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill', id=224)
+    env[b'precast'](res)
+    assert _last_paths(host) == [(b'precast', b'WS', b'Resolution', b'Accuracy')]
+
+
+def test_wave1_sch_arts_commands_regen_helix_and_overlays(lua):
+    host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead'},
+        ('idle', 'Sublimation'): {'body': 'SchSubBody'},
+        ('engaged',): {'head': 'SchEngHead'},
+        ('precast', 'FC'): {'head': 'SchFcHead'},
+        ('precast', 'FC', 'Grimoire'): {'legs': 'SchGrimLegs'},
+        ('precast', 'FC', 'CelerityAlacrity'): {'feet': 'SchCelFeet'},
+        ('midcast', 'Cure'): {'head': 'SchCureHead'},
+        ('midcast', 'Cure', 'LightDayWeather'): {'back': 'SchLightBack'},
+        ('midcast', 'Cure', 'Rapture'): {'hands': 'SchRaptHands'},
+        ('midcast', 'Enhancing'): {'head': 'SchEnhHead'},
+        ('midcast', 'Enhancing', 'Perpetuance'): {'neck': 'SchPerpNeck'},
+        ('midcast', 'Regen'): {'head': 'SchRegHead'},
+        ('midcast', 'Regen', 'Duration'): {'head': 'SchRegDurHead'},
+        ('midcast', 'Regen', 'Potency'): {'head': 'SchRegPotHead'},
+        ('midcast', 'Elemental'): {'head': 'SchNukeHead'},
+        ('midcast', 'Elemental', 'MagicBurst'): {'ring1': 'SchMbRing'},
+        ('midcast', 'Elemental', 'Ebullience'): {'ear1': 'SchEbulEar'},
+        ('midcast', 'Elemental', 'Klimaform'): {'waist': 'SchKlimWaist'},
+        ('midcast', 'Helix'): {'head': 'SchHelixHead'},
+        ('midcast', 'Helix', 'MagicBurst'): {'ring1': 'SchHelixMbRing'},
+    })
+    env = host[b'env']
+
+    scholar_cases = [
+        ({}, {}, 'ps scholar power', None, b'No Arts is active'),
+        ({}, {}, 'ps scholar addendum', None, b'No Arts is active'),
+        ({}, {}, 'ps scholar light', b'input /ja "Light Arts" <me>', None),
+        ({b'Light Arts': True}, {}, 'ps scholar light', b'input /ja "Addendum: White" <me>', None),
+        ({b'Addendum: White': True}, {}, 'ps scholar light', None, b'Addendum: White is already active.'),
+        ({b'Light Arts': True}, {}, 'ps scholar skillchain', None, b'requires Dark Arts'),
+        ({b'Dark Arts': True}, {}, 'ps scholar duration', None, b'requires Light Arts'),
+        ({b'Light Arts': True}, {}, 'ps scholar power', b'input /ja "Rapture" <me>', None),
+        ({b'Dark Arts': True}, {}, 'ps scholar power', b'input /ja "Ebullience" <me>', None),
+        ({b'Dark Arts': True}, {231: 12}, 'ps scholar power', None, b'has no charge ready'),
+    ]
+    for buffs, recasts, cmd, expected_sent, expected_msg in scholar_cases:
+        _clear_lua_table(host[b'buffactive'])
+        for k, v in buffs.items():
+            host[b'buffactive'][k] = v
+        _clear_lua_table(host[b'ability_recasts'])
+        for k, v in recasts.items():
+            host[b'ability_recasts'][k] = v
+        before_sent = len(host[b'sent'])
+        env[b'self_command'](cmd.encode())
+        if expected_sent is not None:
+            assert len(host[b'sent']) == before_sent + 1
+            assert host[b'sent'][len(host[b'sent'])] == expected_sent
+        else:
+            assert len(host[b'sent']) == before_sent
+            assert expected_msg in host[b'messages'][len(host[b'messages'])]
+
+    _clear_lua_table(host[b'ability_recasts'])
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][187] = True
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][b'Dark Arts'] = True
+    host[b'buffactive'][b'Alacrity'] = True
+    fire5 = _mk_spell(lua, 'Fire V', skill='Elemental Magic')
+    env[b'precast'](fire5)
+    assert _last_paths(host) == [(b'precast', b'FC'), (b'precast', b'FC', b'Grimoire'), (b'precast', b'FC', b'CelerityAlacrity')]
+    env[b'aftercast'](fire5)
+
+    _clear_lua_table(host[b'buffactive'])
+    regen5 = _mk_spell(lua, 'Regen V', skill='Enhancing Magic')
+    env[b'midcast'](regen5)
+    assert _last_paths(host) == [(b'midcast', b'Regen', b'Duration')]
+    env[b'aftercast'](regen5)
+
+    env[b'self_command'](b'ps cycle regen')
+    host[b'buffactive'][b'Perpetuance'] = True
+    env[b'midcast'](regen5)
+    assert _last_paths(host) == [(b'midcast', b'Regen', b'Potency'), (b'midcast', b'Enhancing', b'Perpetuance')]
+    env[b'aftercast'](regen5)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'info'][b'day'] = 6
+    host[b'buffactive'][b'Rapture'] = True
+    cure4 = _mk_spell(lua, 'Cure IV', skill='Healing Magic')
+    env[b'midcast'](cure4)
+    assert _last_paths(host) == [(b'midcast', b'Cure'), (b'midcast', b'Cure', b'LightDayWeather'), (b'midcast', b'Cure', b'Rapture')]
+    env[b'aftercast'](cure4)
+
+    _clear_lua_table(host[b'buffactive'])
+    env[b'self_command'](b'ps mode burst On')
+    host[b'buffactive'][b'Ebullience'] = True
+    pyro = _mk_spell(lua, 'Pyrohelix II', skill='Elemental Magic')
+    env[b'midcast'](pyro)
+    assert _last_paths(host) == [(b'midcast', b'Helix'), (b'midcast', b'Helix', b'MagicBurst'), (b'midcast', b'Elemental', b'Ebullience')]
+    env[b'aftercast'](pyro)
+
+    host[b'buffactive'][b'Klimaform'] = True
+    env[b'midcast'](fire5)
+    assert _last_paths(host) == [
+        (b'midcast', b'Elemental'), (b'midcast', b'Elemental', b'MagicBurst'),
+        (b'midcast', b'Elemental', b'Ebullience'), (b'midcast', b'Elemental', b'Klimaform'),
+    ]
+
+
+def test_wave1_blu_families_affinities_and_th(lua):
+    host = _wave1_host(lua, 'BLU', {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('engaged',): {'head': 'BluEngHead'},
+        ('precast', 'FC'): {'head': 'BluFcHead'},
+        ('precast', 'FC', 'BlueMagic'): {'head': 'BluFcBmHead'},
+        ('midcast', 'BlueMagic', 'Physical'): {'head': 'BluPhysHead'},
+        ('midcast', 'BlueMagic', 'Physical', 'STR'): {'head': 'BluStrHead'},
+        ('midcast', 'BlueMagic', 'Physical', 'DEX'): {'head': 'BluDexHead'},
+        ('midcast', 'BlueMagic', 'Physical', 'VIT'): {'head': 'BluVitHead'},
+        ('midcast', 'BlueMagic', 'Physical', 'AGI'): {'head': 'BluAgiHead'},
+        ('midcast', 'BlueMagic', 'Physical', 'Accuracy'): {'head': 'BluPhysAccHead'},
+        ('midcast', 'BlueMagic', 'ChainAffinity'): {'hands': 'BluCaHands'},
+        ('midcast', 'BlueMagic', 'Efflux'): {'legs': 'BluEffLegs'},
+        ('midcast', 'BlueMagic', 'Magical'): {'head': 'BluMagHead'},
+        ('midcast', 'BlueMagic', 'Magical', 'Accuracy'): {'head': 'BluMagAccHead'},
+        ('midcast', 'BlueMagic', 'Magical', 'Dark'): {'head': 'BluMagDarkHead'},
+        ('midcast', 'BlueMagic', 'BurstAffinity'): {'ring1': 'BluBaRing'},
+        ('midcast', 'BlueMagic', 'Skill'): {'head': 'BluSkillHead'},
+        ('midcast', 'BlueMagic', 'Buffs'): {'head': 'BluBuffsHead'},
+        ('midcast', 'BlueMagic', 'Diffusion'): {'feet': 'BluDiffFeet'},
+        ('midcast', 'BlueMagic', 'Healing'): {'head': 'BluHealHead'},
+        ('utility', 'TH'): {'waist': 'BluThWaist'},
+    })
+    env = host[b'env']
+
+    for sp_name, sub_key in [
+        ('Thrashing Assault', b'STR'), ('Disseverment', b'DEX'),
+        ('Cannonball', b'VIT'), ('Benthic Typhoon', b'AGI'), ('Heavy Strike', b'Accuracy'),
+    ]:
+        sp = _mk_spell(lua, sp_name, skill='Blue Magic')
+        env[b'midcast'](sp)
+        assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Physical', sub_key)]
+        env[b'aftercast'](sp)
+
+    env[b'self_command'](b'ps mode th On')
+    host[b'buffactive'][b'Chain Affinity'] = True
+    host[b'buffactive'][b'Efflux'] = True
+    thrash = _mk_spell(lua, 'Thrashing Assault', skill='Blue Magic')
+    env[b'midcast'](thrash)
+    assert _last_paths(host) == [
+        (b'midcast', b'BlueMagic', b'Physical', b'STR'),
+        (b'midcast', b'BlueMagic', b'ChainAffinity'),
+        (b'midcast', b'BlueMagic', b'Efflux'),
+        (b'utility', b'TH'),
+    ]
+    latest = _latest_gear(host)
+    assert latest[b'head'] == b'BluStrHead' and latest[b'hands'] == b'BluCaHands'
+    assert latest[b'legs'] == b'BluEffLegs' and latest[b'waist'] == b'BluThWaist'
+    env[b'aftercast'](thrash)
+
+    _clear_lua_table(host[b'buffactive'])
+    env[b'self_command'](b'ps mode th Off')
+    spectral = _mk_spell(lua, 'Spectral Floe', skill='Blue Magic')
+    env[b'midcast'](spectral)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Magical')]
+    env[b'aftercast'](spectral)
+
+    tenebral = _mk_spell(lua, 'Tenebral Crush', skill='Blue Magic')
+    env[b'midcast'](tenebral)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Magical', b'Dark')]
+    env[b'aftercast'](tenebral)
+
+    env[b'self_command'](b'ps mode casting Accuracy')
+    env[b'self_command'](b'ps mode th On')
+    host[b'buffactive'][b'Burst Affinity'] = True
+    env[b'midcast'](spectral)
+    assert _last_paths(host) == [
+        (b'midcast', b'BlueMagic', b'Magical', b'Accuracy'),
+        (b'midcast', b'BlueMagic', b'BurstAffinity'),
+        (b'utility', b'TH'),
+    ]
+    env[b'aftercast'](spectral)
+
+    _clear_lua_table(host[b'buffactive'])
+    occultation = _mk_spell(lua, 'Occultation', skill='Blue Magic')
+    env[b'midcast'](occultation)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Skill')]
+    env[b'aftercast'](occultation)
+
+    host[b'buffactive'][b'Diffusion'] = True
+    mighty = _mk_spell(lua, 'Mighty Guard', skill='Blue Magic')
+    env[b'midcast'](mighty)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Buffs'), (b'midcast', b'BlueMagic', b'Diffusion')]
+    env[b'aftercast'](mighty)
+
+    fruit = _mk_spell(lua, 'Magic Fruit', skill='Blue Magic')
+    env[b'midcast'](fruit)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Healing')]
+
+
+def test_wave1_smn_two_phase_blood_pacts_siphon_and_favor(lua):
+    host = _wave1_host(lua, 'SMN', {
+        ('idle',): {'head': 'SmnIdleHead'},
+        ('idle', 'Perpetuation'): {'head': 'SmnPerpHead'},
+        ('idle', 'Defensive'): {'head': 'SmnDefHead'},
+        ('idle', 'AvatarFavor'): {'ring1': 'SmnFavorRing'},
+        ('engaged',): {'head': 'SmnEngHead'},
+        ('precast', 'FC'): {'head': 'SmnFcHead'},
+        ('precast', 'FC', 'Summoning'): {'head': 'SmnFcSumHead'},
+        ('precast', 'BP'): {'head': 'SmnBpPreHead'},
+        ('precast', 'JA', 'Elemental Siphon'): {'head': 'SmnSiphonHead'},
+        ('precast', 'JA', 'Elemental Siphon', 'LightDarkDay'): {'back': 'SmnSiphonDayBack'},
+        ('pet_midcast', 'Physical'): {'head': 'SmnPhysHead'},
+        ('pet_midcast', 'Physical', 'Accuracy'): {'head': 'SmnPhysAccHead'},
+        ('pet_midcast', 'Physical', 'Single'): {'head': 'SmnSingleHead'},
+        ('pet_midcast', 'Hybrid'): {'head': 'SmnHybridHead'},
+        ('pet_midcast', 'Magical'): {'head': 'SmnMagHead'},
+        ('pet_midcast', 'Ward'): {'head': 'SmnWardHead'},
+        ('pet_midcast', 'Ward', 'Healing'): {'head': 'SmnWardHealHead'},
+        ('pet_midcast', 'Ward', 'Debuff'): {'head': 'SmnWardDebuffHead'},
+    })
+    env = host[b'env']
+
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle',)]
+    host[b'pet'][b'isvalid'] = True
+    host[b'buffactive'][b"Avatar's Favor"] = True
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle', b'Perpetuation'), (b'idle', b'AvatarFavor')]
+    latest = _latest_gear(host)
+    assert latest[b'head'] == b'SmnPerpHead' and latest[b'ring1'] == b'SmnFavorRing'
+
+    env[b'self_command'](b'ps mode idle Defensive')
+    assert _last_paths(host) == [(b'idle', b'Defensive')]
+    env[b'self_command'](b'ps mode idle Normal')
+    _clear_lua_table(host[b'buffactive'])
+
+    predator = _mk_spell(lua, 'Predator Claws', action_type='Ability', type='BloodPactRage', prefix='/pet')
+    env[b'precast'](predator)
+    assert _last_paths(host) == [(b'precast', b'BP')]
+    after_precast_count = len(host[b'equipped'])
+    env[b'aftercast'](predator)
+    assert len(host[b'equipped']) == after_precast_count
+    assert _last_paths(host) == [(b'precast', b'BP')]
+
+    env[b'pet_midcast'](predator)
+    assert _last_paths(host) == [(b'pet_midcast', b'Physical')]
+    env[b'pet_aftercast']()
+    assert _last_paths(host) == [(b'idle', b'Perpetuation')]
+
+    env[b'self_command'](b'ps mode pact Accuracy')
+    env[b'precast'](predator)
+    env[b'aftercast'](predator)
+    env[b'pet_midcast'](predator)
+    assert _last_paths(host) == [(b'pet_midcast', b'Physical', b'Accuracy')]
+    env[b'pet_aftercast']()
+    env[b'self_command'](b'ps mode pact Normal')
+
+    pact_cases = [
+        ('Shock Strike', 'BloodPactRage', [(b'pet_midcast', b'Physical', b'Single')]),
+        ('Flaming Crush', 'BloodPactRage', [(b'pet_midcast', b'Hybrid')]),
+        ('Meteor Strike', 'BloodPactRage', [(b'pet_midcast', b'Magical')]),
+        ('Hastega II', 'BloodPactWard', [(b'pet_midcast', b'Ward')]),
+        ('Healing Ruby II', 'BloodPactWard', [(b'pet_midcast', b'Ward', b'Healing')]),
+        ('Mewing Lullaby', 'BloodPactWard', [(b'pet_midcast', b'Ward', b'Debuff')]),
+    ]
+    for name, bp_type, expected_paths in pact_cases:
+        pact = _mk_spell(lua, name, action_type='Ability', type=bp_type, prefix='/pet')
+        env[b'precast'](pact)
+        env[b'aftercast'](pact)
+        env[b'pet_midcast'](pact)
+        assert _last_paths(host) == expected_paths
+        env[b'pet_aftercast']()
+
+    siphon = _mk_spell(lua, 'Elemental Siphon', action_type='Ability', prefix='/jobability')
+    host[b'info'][b'day'] = 0
+    env[b'precast'](siphon)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Elemental Siphon')]
+    env[b'aftercast'](siphon)
+
+    for day_id in (6, 7):
+        host[b'info'][b'day'] = day_id
+        env[b'precast'](siphon)
+        assert _last_paths(host) == [(b'precast', b'JA', b'Elemental Siphon'), (b'precast', b'JA', b'Elemental Siphon', b'LightDarkDay')]
+        env[b'aftercast'](siphon)
+
+
+def test_wave2_geo_luopan_idle_geomancy_entrust_and_bolster(lua):
+    host = _wave1_host(lua, 'GEO', {
+        ('idle',): {'head': 'GeoIdleHead'},
+        ('idle', 'Pet'): {'head': 'GeoPetHead'},
+        ('idle', 'Defensive'): {'head': 'GeoDefHead'},
+        ('engaged',): {'head': 'GeoEngHead'},
+        ('precast', 'FC'): {'head': 'GeoFcHead'},
+        ('precast', 'FC', 'Geomancy'): {'head': 'GeoFcGeoHead'},
+        ('precast', 'FC', 'Impact'): {'body': 'GeoFcImpactBody'},
+        ('midcast', 'Geomancy'): {'head': 'GeoGeoHead'},
+        ('midcast', 'Indicolure'): {'head': 'GeoIndiHead'},
+        ('midcast', 'Indicolure', 'Entrust'): {'main': 'GeoEntrustMain'},
+        ('midcast', 'Elemental'): {'head': 'GeoNukeHead'},
+        ('midcast', 'Elemental', 'MagicBurst'): {'ring1': 'GeoMbRing'},
+        ('midcast', 'Impact'): {'body': 'GeoImpactBody'},
+        ('buff', 'Bolster'): {'body': 'GeoBolsterBody'},
+        ('buff', 'Blaze of Glory'): {'hands': 'GeoBogHands'},
+        ('buff', 'Ecliptic Attrition'): {'legs': 'GeoEclipLegs'},
+    })
+    env = host[b'env']
+
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle',)]
+    host[b'pet'][b'isvalid'] = True
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle', b'Pet')]
+    env[b'self_command'](b'ps mode idle Defensive')
+    assert _last_paths(host) == [(b'idle', b'Defensive')]
+    env[b'self_command'](b'ps mode idle Normal')
+
+    geo_spell = _mk_spell(lua, 'Geo-Frailty', skill='Geomancy')
+    env[b'precast'](geo_spell)
+    assert _last_paths(host) == [(b'precast', b'FC', b'Geomancy')]
+    host[b'buffactive'][b'Bolster'] = True
+    host[b'buffactive'][b'Blaze of Glory'] = True
+    host[b'buffactive'][b'Ecliptic Attrition'] = True
+    env[b'midcast'](geo_spell)
+    assert _last_paths(host) == [
+        (b'midcast', b'Geomancy'), (b'buff', b'Bolster'),
+        (b'buff', b'Blaze of Glory'), (b'buff', b'Ecliptic Attrition'),
+    ]
+    latest = _latest_gear(host)
+    assert latest[b'head'] == b'GeoGeoHead' and latest[b'body'] == b'GeoBolsterBody'
+    assert latest[b'hands'] == b'GeoBogHands' and latest[b'legs'] == b'GeoEclipLegs'
+    env[b'aftercast'](geo_spell)
+
+    _clear_lua_table(host[b'buffactive'])
+    indi = _mk_spell(lua, 'Indi-Haste', skill='Geomancy', target_type='SELF')
+    env[b'midcast'](indi)
+    assert _last_paths(host) == [(b'midcast', b'Indicolure')]
+    env[b'aftercast'](indi)
+
+    host[b'buffactive'][b'Entrust'] = True
+    indi_other = _mk_spell(lua, 'Indi-Fury', skill='Geomancy', target_type='PLAYER')
+    env[b'midcast'](indi_other)
+    assert _last_paths(host) == [(b'midcast', b'Indicolure'), (b'midcast', b'Indicolure', b'Entrust')]
+    env[b'aftercast'](indi_other)
+
+    _clear_lua_table(host[b'buffactive'])
+    env[b'self_command'](b'ps mode burst On')
+    fire5 = _mk_spell(lua, 'Fire V', skill='Elemental Magic')
+    env[b'midcast'](fire5)
+    assert _last_paths(host) == [(b'midcast', b'Elemental'), (b'midcast', b'Elemental', b'MagicBurst')]
+    env[b'aftercast'](fire5)
+
+    impact = _mk_spell(lua, 'Impact', skill='Elemental Magic')
+    env[b'precast'](impact)
+    assert _last_paths(host) == [(b'precast', b'FC', b'Impact')]
+    env[b'midcast'](impact)
+    assert _last_paths(host) == [(b'midcast', b'Impact')]
+
+
+def test_wave2_brd_dummy_vs_potency_songs_debuffs_and_ja_overlays(lua):
+    host = _wave1_host(lua, 'BRD', {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('engaged',): {'head': 'BrdEngHead'},
+        ('engaged', 'DW'): {'head': 'BrdDwHead'},
+        ('precast', 'FC'): {'head': 'BrdFcHead'},
+        ('precast', 'FC', 'Song'): {'head': 'BrdFcSongHead'},
+        ('precast', 'FC', 'Honor March'): {'range': 'BrdMarsyasPre'},
+        ('midcast', 'Song'): {'head': 'BrdSongHead'},
+        ('midcast', 'Song', 'Dummy'): {'range': 'BrdDaurdabla'},
+        ('midcast', 'Song', 'Duration'): {'head': 'BrdDurHead'},
+        ('midcast', 'Song', 'Honor March'): {'range': 'BrdMarsyasMid'},
+        ('midcast', 'Song', 'March'): {'hands': 'BrdMarchHands'},
+        ('midcast', 'Song', 'Minuet'): {'body': 'BrdMinuetBody'},
+        ('midcast', 'Song', 'Scherzo'): {'feet': 'BrdScherzoFeet'},
+        ('midcast', 'Song', 'Debuff'): {'head': 'BrdDebuffHead'},
+        ('midcast', 'Song', 'Debuff', 'MagicAccuracy'): {'head': 'BrdDebuffAccHead'},
+        ('midcast', 'Song', 'Horde Lullaby'): {'range': 'BrdHarp'},
+        ('midcast', 'Song', 'Elegy'): {'neck': 'BrdElegyNeck'},
+        ('midcast', 'Song', 'Threnody'): {'body': 'BrdThrenBody'},
+        ('buff', 'Nightingale'): {'feet': 'BrdNightFeet'},
+        ('buff', 'Troubadour'): {'body': 'BrdTroubBody'},
+        ('buff', 'Marcato'): {'neck': 'BrdMarcatoNeck'},
+    }, sub_job='NIN', sub_job_id=13)
+    env = host[b'env']
+
+    env[b'status_change'](b'Engaged')
+    assert _last_paths(host) == [(b'engaged', b'DW')]
+
+    honor = _mk_spell(lua, 'Honor March', type='BardSong', skill='Singing')
+    env[b'precast'](honor)
+    assert _last_paths(host) == [(b'precast', b'FC', b'Song'), (b'precast', b'FC', b'Honor March')]
+
+    host[b'buffactive'][b'Nightingale'] = True
+    host[b'buffactive'][b'Troubadour'] = True
+    host[b'buffactive'][b'Marcato'] = True
+    env[b'midcast'](honor)
+    assert _last_paths(host) == [
+        (b'midcast', b'Song', b'Duration'), (b'midcast', b'Song', b'Honor March'),
+        (b'buff', b'Nightingale'), (b'buff', b'Troubadour'), (b'buff', b'Marcato'),
+    ]
+    latest = _latest_gear(host)
+    assert latest[b'range'] == b'BrdMarsyasMid' and latest[b'feet'] == b'BrdNightFeet'
+    env[b'aftercast'](honor)
+
+    _clear_lua_table(host[b'buffactive'])
+    for song_name, family in [('Victory March', b'March'), ('Valor Minuet V', b'Minuet'), ("Sentinel's Scherzo", b'Scherzo')]:
+        sp = _mk_spell(lua, song_name, type='BardSong', skill='Singing')
+        env[b'midcast'](sp)
+        assert _last_paths(host) == [(b'midcast', b'Song', b'Duration'), (b'midcast', b'Song', family)]
+        env[b'aftercast'](sp)
+
+    env[b'self_command'](b'ps mode song Dummy')
+    host[b'buffactive'][b'Nightingale'] = True
+    dummy_song = _mk_spell(lua, 'Valor Minuet', type='BardSong', skill='Singing')
+    env[b'midcast'](dummy_song)
+    assert _last_paths(host) == [(b'midcast', b'Song', b'Dummy')]
+    assert _latest_gear(host)[b'range'] == b'BrdDaurdabla'
+    env[b'aftercast'](dummy_song)
+
+    env[b'self_command'](b'ps mode song Potency')
+    horde = _mk_spell(lua, 'Horde Lullaby II', type='BardSong', skill='Singing')
+    env[b'midcast'](horde)
+    assert _last_paths(host) == [(b'midcast', b'Song', b'Debuff'), (b'midcast', b'Song', b'Horde Lullaby')]
+    env[b'aftercast'](horde)
+
+    env[b'self_command'](b'ps mode casting MagicAccuracy')
+    threnody = _mk_spell(lua, 'Fire Threnody II', type='BardSong', skill='Singing')
+    env[b'midcast'](threnody)
+    assert _last_paths(host) == [(b'midcast', b'Song', b'Debuff', b'MagicAccuracy'), (b'midcast', b'Song', b'Threnody')]
+
+
+def test_wave2_cor_rolls_luzaf_quick_draw_flurry_and_elemental_ws(lua):
+    host = _wave1_host(lua, 'COR', {
+        ('idle',): {'head': 'CorIdleHead'},
+        ('engaged',): {'head': 'CorEngHead'},
+        ('engaged', 'DW'): {'head': 'CorDwHead'},
+        ('precast', 'FC'): {'head': 'CorFcHead'},
+        ('precast', 'RA'): {'head': 'CorPreshotHead'},
+        ('precast', 'RA', 'Flurry1'): {'head': 'CorFlurry1Head'},
+        ('precast', 'RA', 'Flurry2'): {'head': 'CorFlurry2Head'},
+        ('precast', 'JA', 'Phantom Roll'): {'head': 'CorRollHead'},
+        ('precast', 'JA', 'Phantom Roll', 'Luzaf'): {'ring1': 'CorLuzafRing'},
+        ('precast', 'JA', "Caster's Roll"): {'legs': 'CorCasterLegs'},
+        ('precast', 'JA', 'Quick Draw', 'Damage'): {'head': 'CorQdDmgHead'},
+        ('precast', 'JA', 'Quick Draw', 'Accuracy'): {'head': 'CorQdAccHead'},
+        ('precast', 'JA', 'Quick Draw', 'StoreTP'): {'head': 'CorQdStpHead'},
+        ('precast', 'JA', 'Quick Draw', 'Weather'): {'waist': 'CorQdObiWaist'},
+        ('precast', 'WS', 'Leaden Salute'): {'head': 'CorLeadenHead'},
+        ('precast', 'WS', 'Leaden Salute', 'Weather'): {'waist': 'CorLeadenObi'},
+        ('precast', 'WS', 'Wildfire'): {'head': 'CorWildHead'},
+        ('precast', 'WS', 'Wildfire', 'Weather'): {'waist': 'CorWildObi'},
+        ('midcast', 'RA'): {'head': 'CorMidRaHead'},
+        ('midcast', 'RA', 'Accuracy'): {'head': 'CorMidRaAccHead'},
+        ('midcast', 'RA', 'TripleShot'): {'body': 'CorTripleBody'},
+        ('midcast', 'RA', 'Aftermath'): {'legs': 'CorAmLegs'},
+    }, sub_job='NIN', sub_job_id=13)
+    env = host[b'env']
+
+    caster = _mk_spell(lua, "Caster's Roll", action_type='Ability', type='CorsairRoll', prefix='/jobability')
+    env[b'precast'](caster)
+    assert _last_paths(host) == [
+        (b'precast', b'JA', b'Phantom Roll'),
+        (b'precast', b'JA', b'Phantom Roll', b'Luzaf'),
+        (b'precast', b'JA', b"Caster's Roll"),
+    ]
+    env[b'aftercast'](caster)
+
+    env[b'self_command'](b'ps mode luzaf Off')
+    chaos = _mk_spell(lua, 'Chaos Roll', action_type='Ability', type='CorsairRoll', prefix='/jobability')
+    env[b'precast'](chaos)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Phantom Roll')]
+    env[b'aftercast'](chaos)
+
+    fire_shot = _mk_spell(lua, 'Fire Shot', action_type='Ability', type='CorsairShot', prefix='/jobability')
+    host[b'info'][b'day'] = 1
+    host[b'info'][b'weather'] = 1
+    env[b'precast'](fire_shot)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Quick Draw', b'Damage')]
+    env[b'aftercast'](fire_shot)
+
+    host[b'info'][b'day'] = 0
+    env[b'precast'](fire_shot)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Quick Draw', b'Damage'), (b'precast', b'JA', b'Quick Draw', b'Weather')]
+    env[b'aftercast'](fire_shot)
+
+    host[b'info'][b'day'] = 6
+    light_shot = _mk_spell(lua, 'Light Shot', action_type='Ability', type='CorsairShot', prefix='/jobability')
+    env[b'precast'](light_shot)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Quick Draw', b'Accuracy'), (b'precast', b'JA', b'Quick Draw', b'Weather')]
+    env[b'aftercast'](light_shot)
+
+    env[b'self_command'](b'ps mode qd StoreTP')
+    dark_shot = _mk_spell(lua, 'Dark Shot', action_type='Ability', type='CorsairShot', prefix='/jobability')
+    env[b'precast'](dark_shot)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Quick Draw', b'StoreTP')]
+    env[b'aftercast'](dark_shot)
+
+    ra = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range')
+    env[b'precast'](ra)
+    assert _last_paths(host) == [(b'precast', b'RA')]
+    host[b'buffactive'][b'Flurry II'] = True
+    env[b'precast'](ra)
+    assert _last_paths(host) == [(b'precast', b'RA', b'Flurry2')]
+    env[b'self_command'](b'ps mode flurry Flurry1')
+    env[b'precast'](ra)
+    assert _last_paths(host) == [(b'precast', b'RA', b'Flurry1')]
+
+    host[b'buffactive'][b'Triple Shot'] = True
+    host[b'buffactive'][b'Aftermath: Lv.3'] = True
+    env[b'self_command'](b'ps mode ranged Accuracy')
+    env[b'midcast'](ra)
+    assert _last_paths(host) == [(b'midcast', b'RA', b'Accuracy'), (b'midcast', b'RA', b'TripleShot'), (b'midcast', b'RA', b'Aftermath')]
+    env[b'aftercast'](ra)
+
+    host[b'info'][b'day'] = 7
+    leaden = _mk_spell(lua, 'Leaden Salute', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill', id=209)
+    env[b'precast'](leaden)
+    assert _last_paths(host) == [(b'precast', b'WS', b'Leaden Salute'), (b'precast', b'WS', b'Leaden Salute', b'Weather')]
+
+
+def test_wave2_whm_solace_cure_curaga_cursna_caress_and_bars(lua):
+    host = _wave1_host(lua, 'WHM', {
+        ('idle',): {'head': 'WhmIdleHead'},
+        ('idle', 'Sublimation'): {'waist': 'WhmSubWaist'},
+        ('engaged',): {'head': 'WhmEngHead'},
+        ('precast', 'FC'): {'head': 'WhmFcHead'},
+        ('precast', 'FC', 'Cure'): {'head': 'WhmFcCureHead'},
+        ('precast', 'FC', 'StatusRemoval'): {'head': 'WhmFcSrHead'},
+        ('midcast', 'Cure'): {'head': 'WhmCureHead'},
+        ('midcast', 'Cure', 'Solace'): {'body': 'WhmSolaceBody'},
+        ('midcast', 'Cure', 'LightDayWeather'): {'back': 'WhmLightBack'},
+        ('midcast', 'Curaga'): {'head': 'WhmCuragaHead'},
+        ('midcast', 'Curaga', 'LightDayWeather'): {'back': 'WhmCuragaLightBack'},
+        ('midcast', 'Cursna'): {'head': 'WhmCursnaHead'},
+        ('midcast', 'StatusRemoval'): {'head': 'WhmSrHead'},
+        ('midcast', 'Erase'): {'neck': 'WhmEraseNeck'},
+        ('midcast', 'Esuna'): {'main': 'WhmEsunaMain'},
+        ('midcast', 'BarElement'): {'head': 'WhmBarElemHead'},
+        ('midcast', 'BarStatus'): {'head': 'WhmBarStatHead'},
+        ('midcast', 'Auspice'): {'feet': 'WhmAuspiceFeet'},
+        ('buff', 'Afflatus Solace'): {'back': 'WhmSolaceBack'},
+        ('buff', 'Afflatus Misery'): {'legs': 'WhmMiseryLegs'},
+        ('buff', 'Divine Caress'): {'hands': 'WhmCaressHands'},
+    })
+    env = host[b'env']
+
+    host[b'buffactive'][187] = True
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
+
+    _clear_lua_table(host[b'buffactive'])
+    cure5 = _mk_spell(lua, 'Cure V', skill='Healing Magic')
+    env[b'precast'](cure5)
+    assert _last_paths(host) == [(b'precast', b'FC', b'Cure')]
+    env[b'midcast'](cure5)
+    assert _last_paths(host) == [(b'midcast', b'Cure')]
+    env[b'aftercast'](cure5)
+
+    host[b'buffactive'][b'Afflatus Solace'] = True
+    host[b'info'][b'day'] = 6
+    env[b'midcast'](cure5)
+    assert _last_paths(host) == [
+        (b'midcast', b'Cure', b'Solace'), (b'buff', b'Afflatus Solace'), (b'midcast', b'Cure', b'LightDayWeather'),
+    ]
+    env[b'aftercast'](cure5)
+
+    curaga3 = _mk_spell(lua, 'Curaga III', skill='Healing Magic')
+    env[b'midcast'](curaga3)
+    assert _last_paths(host) == [(b'midcast', b'Curaga'), (b'midcast', b'Curaga', b'LightDayWeather')]
+    env[b'aftercast'](curaga3)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][b'Divine Caress'] = True
+    cursna = _mk_spell(lua, 'Cursna', skill='Healing Magic')
+    env[b'precast'](cursna)
+    assert _last_paths(host) == [(b'precast', b'FC', b'StatusRemoval')]
+    env[b'midcast'](cursna)
+    assert _last_paths(host) == [(b'midcast', b'Cursna'), (b'buff', b'Divine Caress')]
+    env[b'aftercast'](cursna)
+
+    paralyna = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    env[b'midcast'](paralyna)
+    assert _last_paths(host) == [(b'midcast', b'StatusRemoval'), (b'buff', b'Divine Caress')]
+    env[b'aftercast'](paralyna)
+
+    host[b'buffactive'][b'Afflatus Misery'] = True
+    esuna = _mk_spell(lua, 'Esuna', skill='Healing Magic')
+    env[b'midcast'](esuna)
+    assert _last_paths(host) == [(b'midcast', b'Esuna'), (b'buff', b'Afflatus Misery')]
+    env[b'aftercast'](esuna)
+
+    erase = _mk_spell(lua, 'Erase', skill='Enhancing Magic')
+    env[b'midcast'](erase)
+    assert _last_paths(host) == [(b'midcast', b'Erase')]
+    env[b'aftercast'](erase)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][b'Afflatus Solace'] = True
+    barfira = _mk_spell(lua, 'Barfira', skill='Enhancing Magic')
+    env[b'midcast'](barfira)
+    assert _last_paths(host) == [(b'midcast', b'BarElement'), (b'buff', b'Afflatus Solace')]
+    env[b'aftercast'](barfira)
+
+    for sp_name, expected_path in [('Barparalyzra', (b'midcast', b'BarStatus')), ('Auspice', (b'midcast', b'Auspice'))]:
+        sp = _mk_spell(lua, sp_name, skill='Enhancing Magic')
+        env[b'midcast'](sp)
+        assert _last_paths(host) == [expected_path]
+        env[b'aftercast'](sp)
+
+
+def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua):
+    host = _wave1_host(lua, 'BLM', {
+        ('idle',): {'head': 'BlmIdleHead'},
+        ('idle', 'ManaWall'): {'head': 'BlmIdleMwHead'},
+        ('engaged',): {'head': 'BlmEngHead'},
+        ('precast', 'FC'): {'head': 'BlmFcHead'},
+        ('precast', 'FC', 'Elemental'): {'head': 'BlmFcElemHead'},
+        ('precast', 'FC', 'Death'): {'head': 'BlmFcDeathHead'},
+        ('midcast', 'Elemental'): {'head': 'BlmNukeHead'},
+        ('midcast', 'Elemental', 'MagicAccuracy'): {'head': 'BlmNukeAccHead'},
+        ('midcast', 'Elemental', 'Spaekona'): {'body': 'BlmSpaekonaBody'},
+        ('midcast', 'Elemental', 'MagicBurst'): {'body': 'BlmMbBody', 'ring1': 'BlmMbRing'},
+        ('midcast', 'Elemental', 'Weather'): {'waist': 'BlmObiWaist'},
+        ('midcast', 'Elemental', 'Debuff'): {'legs': 'BlmDebuffLegs'},
+        ('midcast', 'Death'): {'head': 'BlmDeathHead', 'body': 'BlmDeathBody'},
+        ('midcast', 'Death', 'MagicBurst'): {'ring1': 'BlmDeathMbRing'},
+        ('buff', 'Mana Wall'): {'feet': 'BlmMwFeet'},
+        ('buff', 'Elemental Seal'): {'hands': 'BlmEsHands'},
+    })
+    env = host[b'env']
+
+    host[b'buffactive'][b'Mana Wall'] = True
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle', b'ManaWall'), (b'buff', b'Mana Wall')]
+
+    _clear_lua_table(host[b'buffactive'])
+    fire6 = _mk_spell(lua, 'Fire VI', skill='Elemental Magic')
+    host[b'info'][b'day'] = 1
+    host[b'info'][b'weather'] = 1
+    env[b'precast'](fire6)
+    assert _last_paths(host) == [(b'precast', b'FC', b'Elemental')]
+    env[b'midcast'](fire6)
+    assert _last_paths(host) == [(b'midcast', b'Elemental')]
+    env[b'aftercast'](fire6)
+
+    env[b'self_command'](b'ps mode casting MagicAccuracy')
+    env[b'midcast'](fire6)
+    assert _last_paths(host) == [(b'midcast', b'Elemental', b'MagicAccuracy')]
+    env[b'aftercast'](fire6)
+
+    env[b'self_command'](b'ps mode casting Spaekona')
+    env[b'midcast'](fire6)
+    assert _last_paths(host) == [(b'midcast', b'Elemental', b'Spaekona')]
+    env[b'aftercast'](fire6)
+
+    env[b'self_command'](b'ps mode burst On')
+    host[b'info'][b'day'] = 0
+    host[b'buffactive'][b'Elemental Seal'] = True
+    host[b'buffactive'][b'Mana Wall'] = True
+    env[b'midcast'](fire6)
+    assert _last_paths(host) == [
+        (b'midcast', b'Elemental', b'Spaekona'),
+        (b'midcast', b'Elemental', b'MagicBurst'),
+        (b'midcast', b'Elemental', b'Spaekona'),
+        (b'midcast', b'Elemental', b'Weather'),
+        (b'buff', b'Elemental Seal'),
+        (b'buff', b'Mana Wall'),
+    ]
+    latest = _latest_gear(host)
+    assert latest[b'body'] == b'BlmSpaekonaBody' and latest[b'ring1'] == b'BlmMbRing'
+    assert latest[b'waist'] == b'BlmObiWaist' and latest[b'feet'] == b'BlmMwFeet'
+    env[b'aftercast'](fire6)
+
+    host[b'info'][b'day'] = 7
+    death = _mk_spell(lua, 'Death', skill='Dark Magic')
+    env[b'precast'](death)
+    assert _last_paths(host) == [(b'precast', b'FC', b'Death')]
+    env[b'midcast'](death)
+    assert _last_paths(host) == [
+        (b'midcast', b'Death'), (b'midcast', b'Death', b'MagicBurst'),
+        (b'midcast', b'Elemental', b'Weather'), (b'buff', b'Mana Wall'),
+    ]
+    assert _latest_gear(host)[b'body'] == b'BlmDeathBody'
+    env[b'aftercast'](death)
+
+    burn = _mk_spell(lua, 'Burn', skill='Elemental Magic')
+    env[b'midcast'](burn)
+    assert _last_paths(host) == [(b'midcast', b'Elemental', b'Debuff'), (b'buff', b'Mana Wall')]
+
+
+def test_controls_opt_in_ownership_rollback_and_third_party_preservation(lua):
+    path_slots = {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Cure'): {'head': 'RdmCureHead'},
+    }
+    off_host = _wave1_host(lua, 'RDM', path_slots)
+    assert off_host[b'live'][len(off_host[b'live'])][b'controls'] is None
+    assert not dict(off_host[b'controls_map'].items())
+
+    settings_on = "return { schema = 1, kind = 'settings', shared = { controls = true }, jobs = {} }"
+    conflict_host = _wave1_host(
+        lua, 'RDM', path_slots,
+        settings_lua=settings_on,
+        initial_controls={b'alias:g13_m1g4': b'third_party'},
+    )
+    assert dict(conflict_host[b'controls_map'].items()) == {b'alias:g13_m1g4': b'third_party'}
+    assert conflict_host[b'live'][len(conflict_host[b'live'])][b'controls'] is None
+    assert any(b'already owned' in msg for msg in conflict_host[b'messages'].values())
+    conflict_host[b'env'][b'midcast'](_mk_spell(lua, 'Cure IV', id=4, skill='Healing Magic'))
+    assert _last_paths(conflict_host) == [(b'midcast', b'Cure')]
+
+    clean_host = _wave1_host(lua, 'RDM', path_slots, settings_lua=settings_on)
+    cmap = dict(clean_host[b'controls_map'].items())
+    assert len(cmap) == 69
+    assert cmap[b'bind:!^~f1'] == b'gs c ps page M1'
+    assert cmap[b'bind:!^~f3'] == b'gs c ps page M3'
+    assert cmap[b'alias:g13_m2g15'] == b'gs c ps key M2 15'
+
+    clean_host[b'controls_map'][b'alias:g13_m1g5'] = b'custom_addon_bind'
+    clean_host[b'env'][b'file_unload']()
+    after_unload = dict(clean_host[b'controls_map'].items())
+    assert after_unload == {b'alias:g13_m1g5': b'custom_addon_bind'}
+
+
+def test_controls_lookup_remove_eligibility_and_one_table_live_state(lua):
+    extra_res = {
+        b'spells': lua.table_from({
+            4: lua.table_from({b'id': 4, b'en': b'Cure IV', b'levels': lua.table_from({3: 41, 5: 48})}),
+            143: lua.table_from({b'id': 143, b'en': b'Erase', b'levels': lua.table_from({3: 32, 20: 39})}),
+            200: lua.table_from({b'id': 200, b'en': b'Arise', b'levels': lua.table_from({3: 99})}),
+        }),
+        b'learned_spells': lua.table_from({4: True, 143: True}),
+    }
+    controls_lua = """return {
+    kind = 'controls', schema = 1,
+    shared = {
+        M3 = { [4] = { command = 'ps.mode', args = {'Defense'}, label = 'Defense Lock' } },
+    },
+    jobs = {
+        RDM = {
+            all = {
+                M1 = {
+                    [10] = { command = 'ma', args = {'Cure IV', '<me>'}, label = 'Cure4' },
+                    [11] = { command = 'ma', args = {'Erase', '<me>'}, label = 'Erase' },
+                },
+                M2 = {
+                    [5] = { command = 'ma', args = {'Arise', '<t>'}, label = 'Arise' },
+                },
+            },
+            subjobs = {
+                NIN = {
+                    M1 = {
+                        [10] = { remove = true },
+                        [11] = { command = 'ma', args = {'Arise', '<t>'}, label = 'SubArise' },
+                    },
+                },
+                WHM = {
+                    M1 = {
+                        [11] = { command = 'ma', args = {'Erase', '<me>'}, label = 'WhmErase' },
+                    },
+                },
+            },
+        },
+    },
+}"""
+    host = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'RdmIdleHead'}, ('idle', 'Defensive'): {'head': 'RdmDefHead'}},
+        sub_job='NIN', sub_job_id=13,
+        settings_lua="return { schema = 1, kind = 'settings', shared = { controls = true }, jobs = {} }",
+        controls_lua=controls_lua,
+        extra_res=extra_res,
+    )
+    env = host[b'env']
+
+    live_ctrl = host[b'live'][len(host[b'live'])][b'controls']
+    assert live_ctrl[b'page'] == b'M1'
+    labels = dict(live_ctrl[b'labels'].items())
+    assert b'10' not in labels
+    assert labels[b'11'] == b'SubArise (unavailable)'
+
+    before_sent = len(host[b'sent'])
+    env[b'self_command'](b'ps key M1 10')
+    assert len(host[b'sent']) == before_sent
+    assert b'No action assigned' in host[b'messages'][len(host[b'messages'])]
+
+    env[b'self_command'](b'ps key M1 11')
+    assert len(host[b'sent']) == before_sent
+    assert b'unavailable for RDM/NIN' in host[b'messages'][len(host[b'messages'])]
+
+    env[b'self_command'](b'ps key M3 4')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Defensive')]
+
+    env[b'self_command'](b'ps page M2')
+    assert host[b'live'][len(host[b'live'])][b'controls'][b'page'] == b'M2'
+    assert host[b'live'][len(host[b'live'])][b'controls'][b'labels'][b'5'] == b'Arise (unavailable)'
+
+    env[b'self_command'](b'ps page M1')
+    host[b'player'][b'sub_job'] = b'WHM'
+    host[b'player'][b'sub_job_id'] = 3
+    env[b'sub_job_change']()
+    whm_labels = dict(host[b'live'][len(host[b'live'])][b'controls'][b'labels'].items())
+    assert whm_labels[b'10'] == b'Cure4'
+    assert whm_labels[b'11'] == b'WhmErase'
+
+    env[b'self_command'](b'ps key M1 11')
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Erase" <me>'
+
+    env[b'self_command'](b'ps page M2')
+    host[b'sources'][b'Controls.lua'] = controls_lua.replace("label = 'Arise'", "label = 'NewArise'").encode()
+    new_rev = host[b'revision']()
+    env[b'self_command'](
+        b'ps apply ' + host[b'live'][len(host[b'live'])][b'session_nonce'] + b' 1 3 ' + new_rev
+    )
+    after_apply = host[b'live'][len(host[b'live'])][b'controls']
+    assert after_apply[b'page'] == b'M2'
+    assert after_apply[b'labels'][b'5'] == b'NewArise (unavailable)'
+
+
+def test_controls_remote_send_follow_all_others_and_recipient_eligibility(lua):
+    extra_res = {
+        b'spells': lua.table_from({
+            4: lua.table_from({b'id': 4, b'en': b'Cure IV', b'levels': lua.table_from({3: 41, 5: 48})}),
+            143: lua.table_from({b'id': 143, b'en': b'Erase', b'levels': lua.table_from({3: 32, 20: 39})}),
+            165: lua.table_from({b'id': 165, b'en': b'Fire VI', b'levels': lua.table_from({4: 99})}),
+        }),
+        b'learned_spells': lua.table_from({4: True, 143: True}),
+    }
+    controls_lua = """return {
+    kind = 'controls', schema = 1,
+    shared = {
+        M1 = {
+            [1] = { command = 'follow', args = {'Mainbox'}, target_character = '@all', label = 'Follow' },
+            [2] = { command = 'ps.mode', args = {'Idle', 'Defensive'}, target_character = '@others', label = 'Alts DT' },
+            [3] = { command = 'ma', args = {'Erase', '<me>'}, target_character = 'Whmalt', label = 'Alt Erase' },
+            [4] = { command = 'ma', args = {'Fire VI', '<t>'}, target_character = 'Whmalt', label = 'Alt Fire6' },
+        },
+    },
+    jobs = {},
+}"""
+    main_box = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'MainIdle'}, ('idle', 'Defensive'): {'head': 'MainDef'}},
+        sub_job='NIN', sub_job_id=13, character='Mainbox',
+        settings_lua="return { schema = 1, kind = 'settings', shared = { controls = true }, jobs = {} }",
+        controls_lua=controls_lua,
+        extra_res=extra_res,
+    )
+    whm_alt = _wave1_host(
+        lua, 'WHM', {('idle',): {'head': 'WhmIdle'}, ('idle', 'Defensive'): {'head': 'WhmDef'}},
+        sub_job='SCH', sub_job_id=20, character='Whmalt',
+        extra_res=extra_res,
+    )
+    war_alt = _wave1_host(
+        lua, 'RUN', {('idle',): {'head': 'RunIdle'}},
+        sub_job='SAM', sub_job_id=12, character='Runalt',
+        extra_res=extra_res,
+    )
+
+    labels = dict(main_box[b'live'][len(main_box[b'live'])][b'controls'][b'labels'].items())
+    assert labels[b'1'] == b'Follow \xe2\x86\x92 @all'
+    assert labels[b'2'] == b'Alts DT \xe2\x86\x92 @others'
+    assert labels[b'3'] == b'Alt Erase \xe2\x86\x92 Whmalt'
+
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 2')
+    assert list(main_box[b'sent'].values())[before:] == [b'send @others gs c ps mode Idle Defensive']
+    main_box[b'env'][b'status_change'](b'Idle')
+    assert _last_paths(main_box) == [(b'idle',)]
+
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 1')
+    assert list(main_box[b'sent'].values())[before:] == [
+        b'input /follow Mainbox',
+        b'send @others gs c ps act follow "Mainbox"',
+    ]
+
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 3')
+    sent_cmd = main_box[b'sent'][before + 1]
+    assert sent_cmd == b'send Whmalt gs c ps act ma "Erase" "<me>"'
+    forwarded = sent_cmd.removeprefix(b'send Whmalt gs c ')
+    whm_alt[b'env'][b'self_command'](forwarded)
+    assert list(whm_alt[b'sent'].values()) == [b'input /ma "Erase" <me>']
+
+    war_alt[b'env'][b'self_command'](forwarded)
+    assert not list(war_alt[b'sent'])
+    assert b'unavailable for RUN/SAM' in war_alt[b'messages'][len(war_alt[b'messages'])]
+
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 4')
+    fire_cmd = main_box[b'sent'][before + 1].removeprefix(b'send Whmalt gs c ')
+    whm_before = len(whm_alt[b'sent'])
+    whm_alt[b'env'][b'self_command'](fire_cmd)
+    assert len(whm_alt[b'sent']) == whm_before
+    assert b'unavailable for WHM/SCH' in whm_alt[b'messages'][len(whm_alt[b'messages'])]
+
+    main_box[b'send_state'][b'loaded'] = False
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 3')
+    assert len(main_box[b'sent']) == before
+    assert b'Send addon is not loaded' in main_box[b'messages'][len(main_box[b'messages'])]
+
+
+def test_controls_runtime_rejects_unsafe_ps_act_arguments(lua):
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'RdmIdleHead'}})
+    env = host[b'env']
+    for bad_cmd in (
+        b'ps act ma "Cure IV;echo bad" "<me>"',
+        b'ps act ma "Cure"IV" "<me>"',
+        b'ps act ma "Cure\nIV" "<me>"',
+        b'ps act follow bad_name',
+        b'ps act arbitrary "Arg"',
+    ):
+        before = len(host[b'sent'])
+        env[b'self_command'](bad_cmd)
+        assert len(host[b'sent']) == before
+        assert b'Rejected action command' in host[b'messages'][len(host[b'messages'])]
+
+
+

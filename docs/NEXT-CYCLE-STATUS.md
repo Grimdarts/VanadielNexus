@@ -1,5 +1,28 @@
 # Next cycle (after 2.2.0): status
 
+## Current status — 2026-11-18
+
+Jason directs the work across agents. The lane assignments below are current working contacts, not a required reconciliation or approval hierarchy.
+
+- `VN-app`, `next/app`: Claude's integrated app/runtime copy, HEAD `e429f79`. B0 completed at `2588c0e` on 2026-11-11, merging `next/gearswap` `1581eae` with Jason's approval.
+- `VN-gearswap`, `next/gearswap`: HEAD `1581eae`. The three local 2026-11-10 documentation edits have been preserved and updated. App-side framework 1.0.1/1.0.2 code has not been imported into this checkout.
+- Contract v1.1 is approved. Its final §4/§5 I/O wording was committed 2026-11-17 as `e429f79`; use `C:/Users/Jason/Games/VN-app/docs/GEARSWAP-FRAMEWORK-CONTRACT.md` as the current reference.
+- Framework 1.0.2 (`bb4362f`) is already installed in Windower, matching the app payload. [Nova's review](FRAMEWORK-1.0.2-REVIEW.md): accept with notes; no blocker found in the eligibility changes for S1.1 onward. Focused offline tests: 171 passed, 0 failed, 0 skipped; additional scratch probes: 12 passed, 0 failed, 0 skipped.
+- Joint Slice 1 live acceptance remains open. Jason and Claude resume at S1.1, one check at a time. The original 2026-11-11 attempt stopped at S1.1 because Windower lacked `ffi`; offline review does not establish live acceptance.
+- Phase 2 remains gated on Slice 1. Approved §4 retry/two-pass reads and §10 live refresh are follow-up implementation, not features supplied by 1.0.2. Controls/G13/LCD retain their separate acceptance scope.
+- Keep the staged SMN prototype and its old eligibility tests unchanged as historical, inactive evidence. They are not the packaged framework's current policy.
+
+## Next actions
+
+- Jason can pass `FRAMEWORK-1.0.2-REVIEW.md` to Claude before the live check.
+- Jason and Claude run and record the Slice 1 observations. No reinstall, reload, live test, build or release was performed in this review.
+- Commit these documentation updates only on Jason's OK. Nothing is committed in this review.
+
+## Historical baseline and 2026-11-10 notes — superseded status
+
+The original lane notes follow intact to retain context. Their unchecked planning boxes, B0 approval request, v1.1 draft status and idle app-lane description describe the earlier snapshot; the current section above supersedes them.
+
+
 Shared status for the two lanes. Each lane updates its own section. Claude reconciles at integration.
 Jason is final authority. Nothing is merged to `main`, pushed or released without his explicit word.
 
@@ -31,6 +54,33 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 4. [ ] Plans: `docs/NEXT-APP-PLAN.md` (Claude), `docs/GEARSWAP-FRAMEWORK-PLAN.md` (Nova)
 5. [ ] Build on each lane, then `/review`
 6. [ ] Integration (Claude): merge preview, full tests, Jason tests, then merge on his word
+
+## Contract v1.2 reader handoff
+
+- **Wave 1 + Framework `1.0.6` snapshot commit (`next/gearswap`):** `d67a56e` (`83baff7` docs hash note; offline suite: `257 passed`, 0 failures, 0 skips).
+- **Wave 2 (`GEO`, `BRD`, `COR`, `WHM`, `BLM`) commit (`next/gearswap`):** `9ca27fe` — 10 jobs live across Wave 1 + Wave 2 (`RDM`, `RUN`, `SCH`, `BLU`, `SMN`, `GEO`, `BRD`, `COR`, `WHM`, `BLM`), empty starter sets in `gearswap/examples/Sets/<JOB>.lua`, `test_v2_pinned_per_job_revisions` verified against real `jobs/WHM.lua`, offline suite: `262 passed`, 0 failures, 0 skips. All Wave 2 special behaviors (BRD Dummy vs Potency songs, COR Phantom Roll/Quick Draw/Flurry routing) are pure gear routing with zero autonomous action dispatch.
+- **§11 Controls & G13 module commit (`next/gearswap`):** `4028504` (`gearswap/PlayerSystem/modules/controls.lua`; offline suite: `267 passed`, 0 failures, 0 skips):
+  - Opt-in via `Settings.lua` `controls = true` / `{enabled = true}` or `gs c ps controls <on|off|toggle>` / `ps toggle controls` (starts OFF by default; current page `M1`/`M2`/`M3` held in session across `Apply Now` and `sub_job_change`).
+  - Owns 3 M-page chords (`!^~f1`..`!^~f3` → `gs c ps page M1..M3`) and 66 G-key aliases (`g13_m1g1`..`g13_m3g22` → `gs c ps key M<m> <n>`) with reverse-order rollback on conflict and ownership verification on unload (preserving third-party replacements).
+  - Resolves single table (`subjobs.<SUB>` → `all` → `shared`; `{remove = true}` and unavailable actions stop lookup), checks live eligibility against `gearswap.res` + `windower.ffxi` (`get_spells`/`get_abilities`/`get_items`) + active job modes/weapons/commands, and publishes `controls = {page, labels}` to `.live/state.json` atomically on ready, page switch, `sub_job_change`, and `Apply Now`.
+  - **Contract notes for §11:**
+    - `Settings.lua` schema adds `controls` (`boolean` or `{enabled = boolean}`, default `false`). `Controls.lua` / `Hotkeys.lua` `action_arity` includes `follow`, `ps.scholar`, `run.rune.{use,select,apply}`, and both validators enforce `[;"%c]` rejection on string args alongside `target_character` validation.
+    - Remote `target_character` actions (`"Name"`, `@others`, `@all`) for `ma`/`ja`/`ws`/`item`/`pet`/`follow` dispatch `send <target> gs c ps act <command> "<arg1>" ...` (and `send <target> gs c ps ...` for framework commands) so each receiving character's own `PlayerSystem` runtime runs full syntax validation and live eligibility checks before running `input /...` or notifying chat. `@all` executes locally on the sender (checking sender eligibility) and sends `@others` (never reaching the sender twice).
+    - Because stock Windower 4 does not expose a native Lua loaded-addon query API, `controls.lua` checks `services.send_loaded` or `windower.addon_loaded('send')` / `windower.get_addons().send` when supplied and otherwise issues `send ...` directly (refusing with a chat notice whenever `Send` is reported unloaded).
+    - Updated `gearswap/PlayerSystem/manifest.lua` covers all 20 maintained files (`9` core + `10` jobs + `1` module).
+- The Lua worker returns `response_version = 2` for successes and diagnostics. Existing `catalog`, `jobs.<JOB>.layers[]`, `definition_ids[]`, and v1 slot/provenance fields retain their shapes. The app adapter should accept 1 and 2 during integration, read optional `Controls.lua` into the raw source buffers, and add `destinations`, `canonical_path`, `protected_ammo` and `args` to its declared array keys. G-key maps remain JSON objects keyed by key number.
+- **`§7` v1.2 field confirmation (all present and tested in `managed_data.lua` / `reader_v2.json`):**
+  - `jobs.<JOB>.revision`: per-job `ps-rev-1:<sha256>` over sorted `Controls.lua`, `Equipment.lua`, `Hotkeys.lua`, `Profile.lua`, `Sets/<JOB>.lua`, `Settings.lua`.
+  - `jobs.<JOB>.sets_table` and `equipment.items_table` (also mirrored at `catalog.items_table`): AST insertion targets for new definitions and new `Equipment.lua` records.
+  - `jobs.<JOB>.destinations[]`: each entry carries `path`, `family`, optional `variant`, and — whenever occupied, including via an alias — carries canonical `definition_id` and `canonical_path`. Named weapon sets use `family = 'weapon_set'`; `utility.Doom` and `utility.TH` use `family = 'utility'`.
+  - **Contract note for §7 (`pet` family is final):** `SMN` `pet_midcast.*` destinations declare `family = 'pet'` (`Pet` / Blood Pact routes; `precast.BP` and `precast.FC.Summoning` keep `'action'`). This `family = 'pet'` value is final for `SMN` and later pet jobs so Contract §7 can list `'pet'` alongside `'status'`, `'action'`, `'ws'`, `'weapon_set'`, and `'utility'`.
+  - Read-only `protections`: exported per job at `jobs.<JOB>.protections` and at root `protections` (`crisis_defense`, `doom_hold`, `buff_cancel`, `ammo_guard`, and `protected_ammo`).
+  - Bases-only `slots` creation span: when a definition has `bases` and no `slots` table, `edit_targets.<ID>.slots_table` is `nil`, `edit_targets.<ID>.slots_table_create` supplies the insertion target inside that definition's table, and `edit_targets.<ID>.bases_span` covers the deletable `bases` entry (with separator if present). Apply multiple splices in reverse offset order.
+- Optional `controls` exposes `root_table`, `jobs_table`, `shared` and `jobs.<MAIN>.{all,subjobs}`. Each scope has its insertion target `table`, and `pages.<M>.{table,keys}`; a key has `action`, `value_span` and `entry_span`. Main job entries also supply `table` and `subjobs_table`. Absent table targets indicate the editor should create that entry in the nearest existing parent.
+- `gearswap/tests/fixtures/reader_v2.json` contains Base64 source buffers (preserving BOM/CRLF), four pinned digest results across RDM and WHM with Controls present and absent, and the free, canonical-alias, and bases-only duplication cases. WHM was fixture data with injected RDM options before Wave 2.
+- The `1.0.6` Lua candidate uses the same digest at startup and on Apply Now. Live state uses short job names in `main` and `sub`, numeric server ID, Unix-second `heartbeat_at` and `updated_at`, and a two-second heartbeat. A closed record gets `heartbeat_at = 0` only when its nonce is still owned. A retry reads the same named file set, with activation reserved for a GearSwap callback.
+- **Buff cancellation (§4, Jason decision 2026-11-22):** Keeps Windower's native outgoing `0x0F1` packet injection (`windower.packets.inject_outgoing(0x0F1, ...)`) directly from `core/routing.lua` with zero external `Cancel` addon dependency, warns once per load when packet injection is unavailable, and is completely disabled when `protections.buff_cancel = false`.
+- **Wave 1 (`RDM`, `RUN`, `SCH`, `BLU`, `SMN`) specifics:** Modes, locks, crisis/Doom overlays, ranged ammo protection, and opt-in item reactions run across all 5 Wave 1 job modules, with empty starter files in `gearswap/examples/Sets/<JOB>.lua` and SHA-256 digests updated across all 14 maintained files in `gearswap/PlayerSystem/manifest.lua`. `core/bootstrap.lua` dynamically loads `jobs/<JOB>.lua`, merges `job.options.mode_order`/`mode_defaults` in `core/routing.lua`, and handles two-phase SMN Blood Pacts (`precast.BP` -> `pet_midcast.*` -> `pet_aftercast` status restore). `RUN` exposes `run.rune.{use,select,apply}` and `SCH` exposes `ps.scholar` (reporting missing Arts cleanly without silent Arts switching). Controls binding and remote dispatch are separate from the reader projection.
 
 ## App lane (Claude)
 
@@ -323,6 +373,9 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - §7 public additions in `managed_data.lua` are `read_profile` (response v1), `profile` and `manifest` (strict validators), and `path_index` (typed paths and aliases to definition IDs). Response v1 exports `jobs.<JOB>.layers[]` with ordered definition IDs for each declared layered action. The [interface note for Claude](GEARSWAP-SLICE1-INTERFACE.md) records the shape, merge rules, `bootstrap.install`, §5 AST targets, and the fictional `rdm_slice1` layout.
 - Isolated Windows LuaJIT verification passed 46 Slice 1 tests and 169 staged GearSwap regressions with 0 failures and 0 skips. The runtime harness exercised a generated entry and the native Windows file reader against a temporary profile. The reader tests verify the layered Cure loadout, alias and missing-path resolution, and canonical Ring 1 replacement.
 - Claude accepted §§2, 5 and 7 subject to the layered action export for Apply, now implemented. Jason's disposable-profile Windower check and the two staged app swaps plus one verified edit are the joint acceptance gate before Phase 2. G13 remains a Phase 2 Should. Private automation and optional RUN rune renewal remain deferred.
+- 2026-11-10: Claude and Nova completed the read-only review, and Jason accepted D1–D12. The [spec addendum](GEARSWAP-FRAMEWORK-SPEC.md#player-controls-and-nexus-editing-addendum) records those decisions. Claude's v1.1 draft is in `VN-app`. The [Lua proposal and draft readback](GEARSWAP-FRAMEWORK-PLAN.md#contract-v11-proposal-for-claude) record the remaining points to resolve before Jason's approval.
+- Pre-live verification on Windows passed 215 Lua/staged tests at `1581eae` and 30 app writer tests at `71dcd3e`, with zero failures or skips. The separate fictional-profile rehearsal verified the AST edit, held-handle writer and native Lua readback together. The [one-at-a-time Slice 1 handoff](GEARSWAP-FRAMEWORK-PLAN.md#slice-1-handoff-for-claudes-live-session) records offline evidence and the ordered checks for Jason and Claude.
+- Claude's offline app integration is the next dependency for joint Slice 1. The B0 merge into `next/app` requires Jason's approval under the app plan. Phase 2 implementation waits for Slice 1 and approved v1.1.
 
 - 2026-11-11: B0 done. Jason approved merging `next/gearswap` `1581eae` into `next/app`.
 - 2026-11-12: Nova reviewed framework 1.0.1 (`16e6569`): accepted, 128 focused Windows tests passed; Slice 1 retry
