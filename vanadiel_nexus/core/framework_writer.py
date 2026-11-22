@@ -86,6 +86,8 @@ class RecoveryChoice:
     backup_bytes: object         # None if the backup is missing
     options: tuple = field(default=(RESTORE, KEEP))
     problem: str = ''
+    files: tuple = ()            # two-file entries: ((destination, backup, current, backup_bytes), …) in write order
+    notice: bool = False         # informational only: answering clears the entry
 
 
 def _sha(data):
@@ -434,7 +436,158 @@ def commit_bytes(*, root, destination, expected_preimage, new_bytes, dependencie
         return CommitResult(destination, backup, preimage_sha, new_sha)
 
 
+# ---- two-file transaction (contract v1.2 §5) ----------------------------------------------------
+
+@dataclass(frozen=True)
+class PairFile:
+    destination: Path
+    expected_preimage: bytes
+    new_bytes: bytes
+
+
+@dataclass(frozen=True)
+class PairResult:
+    results: tuple               # CommitResult per file, in write order
+
+
+def commit_pair(*, root, first, second, dependencies=(), backup_dir, journal_dir, recheck=None, verify=None,
+                now=None):
+    """Write `first` (Equipment.lua, additions only) and then `second` (Sets/<JOB>.lua) as one transaction.
+
+    Same guarantees as `commit_bytes`, for both files: one lock, both destinations and every dependency held
+    share-read, both rechecked, both backed up (one timestamp), one journal entry recording the write order.
+    Each write is read back through its own held handle before the next file is touched. `verify(readbacks)`
+    gets {destination: bytes} after both writes and re-resolves the whole profile. On a failure before release
+    the files are restored in reverse order (second, then first) through their held handles.
+    Raises `WriterRefused` (nothing written) or `WriteFailed` (writing began).
+    """
+    _require_windows()
+    root, backup_dir, journal_dir = Path(root), Path(backup_dir), Path(journal_dir)
+    files = [PairFile(Path(f.destination), f.expected_preimage, f.new_bytes) for f in (first, second)]
+    if os.path.normcase(os.path.abspath(files[0].destination)) == os.path.normcase(os.path.abspath(files[1].destination)):
+        raise WriterRefused('A two-file edit needs two different files.')
+    now = now or datetime.now(timezone.utc)
+    keys = {os.path.normcase(os.path.abspath(f.destination)) for f in files}
+    dependencies = [d for d in dependencies if os.path.normcase(os.path.abspath(d.path)) not in keys]
+
+    with _Lock(journal_dir):
+        try:
+            root_final = _root_final(root)
+        except OSError as error:
+            raise WriterRefused(f"The GearSwap folder couldn't be opened ({error.strerror or error}).") from error
+        held = []
+        written = []                      # indexes of files whose write began
+        entry = None
+        try:
+            targets = []
+            for f in files:
+                targets.append(_open_checked(root, root_final, f.destination, writable=True))
+                held.append(targets[-1])
+            for dependency in dependencies:
+                held.append(_open_checked(root, root_final, Path(dependency.path), writable=False))
+
+            for f, target in zip(files, targets):
+                if target.read() != f.expected_preimage:
+                    raise WriterRefused(f'{f.destination.name} changed since the preview. Review the edit again.')
+            for dependency, item in zip(dependencies, held[len(files):]):
+                if _sha(item.read()) != dependency.sha256:
+                    raise WriterRefused(f'{Path(dependency.path).name} changed since the preview. '
+                                        'Review the edit again.')
+            if recheck is not None:
+                recheck()
+
+            backups = [_create_backup(root, root_final, backup_dir, f.destination, f.expected_preimage, now)
+                       for f in files]
+            entry = _write_journal(journal_dir, {
+                'version': JOURNAL_VERSION, 'kind': 'pair', 'root': str(root),
+                'files': [{'destination': str(f.destination), 'preimage_sha256': _sha(f.expected_preimage),
+                           'new_sha256': _sha(f.new_bytes), 'backup': str(b)} for f, b in zip(files, backups)],
+                'created': now.astimezone(timezone.utc).isoformat()})
+
+            problem = None
+            readbacks = {}
+            try:
+                for index, (f, target) in enumerate(zip(files, targets)):
+                    written.append(index)
+                    target.replace(f.new_bytes)
+                    readback = target.read()          # through the held write handle
+                    if readback != f.new_bytes:
+                        problem = f"{f.destination.name} didn't read back as written."
+                        break
+                    readbacks[f.destination] = readback
+                if problem is None:
+                    readbacks = {f.destination: t.read() for f, t in zip(files, targets)}
+                    if any(readbacks[f.destination] != f.new_bytes for f in files):
+                        problem = 'A file changed after it was written.'
+                    elif verify is not None and not verify(readbacks):
+                        problem = 'The profile did not re-resolve to what the preview showed.'
+            except Exception as error:  # noqa: BLE001 - any failure here must restore
+                name = files[written[-1]].destination.name if written else 'A file'
+                problem = f"{name} couldn't be written ({getattr(error, 'strerror', None) or error})."
+
+            if problem is not None:
+                restored = True
+                for index in reversed(written):       # Sets/<JOB>.lua first, then Equipment.lua
+                    try:
+                        targets[index].restore(files[index].expected_preimage)
+                        restored = restored and targets[index].read() == files[index].expected_preimage
+                    except Exception:  # noqa: BLE001
+                        restored = False
+                _close_all(held)
+                held = []
+                where = ', '.join(str(b) for b in backups)
+                if restored:
+                    _clear_journal(entry)
+                    raise WriteFailed(f'{problem} Your files are unchanged; the backups are at {where}.',
+                                      backups[0], True)
+                raise WriteFailed(f'{problem} The files could not be put back. Nexus will offer to restore the '
+                                  f'backups ({where}) the next time it starts.', backups[0], False)
+        finally:
+            _close_all(held)
+        _clear_journal(entry)
+        return PairResult(tuple(CommitResult(f.destination, b, _sha(f.expected_preimage), _sha(f.new_bytes))
+                                for f, b in zip(files, backups)))
+
+
 # ---- startup recovery ---------------------------------------------------------------------------
+
+RESTORE_BOTH = 'Restore both backups'
+KEEP_BOTH = 'Keep current files'
+NOTED = 'OK'
+
+
+def _recover_pair(entry, data):
+    """Settle one two-file journal entry: None when cleared silently, else a RecoveryChoice."""
+    root = Path(data['root'])
+    rows = []
+    for item in data['files']:
+        destination, backup = Path(item['destination']), Path(item['backup'])
+        current = _read_plain(destination)
+        digest = _sha(current) if current is not None else None
+        state = ('preimage' if digest == item['preimage_sha256'] else
+                 'candidate' if digest == item['new_sha256'] else 'other')
+        backup_bytes = _read_plain(backup)
+        if backup_bytes is not None and _sha(backup_bytes) != item['preimage_sha256']:
+            backup_bytes = None
+        rows.append((destination, backup, current, backup_bytes, state))
+    if len(rows) != 2:
+        raise ValueError('a two-file entry needs two files')
+    states = (rows[0][4], rows[1][4])
+    if states in (('preimage', 'preimage'), ('candidate', 'candidate')):
+        _clear_journal(entry)
+        return None
+    files = tuple(row[:4] for row in rows)
+    if states == ('candidate', 'preimage'):
+        # Valid by contract: the new records are unused. Say so once, then clear.
+        return RecoveryChoice(entry, rows[0][0], rows[0][1], root, rows[0][2], rows[0][3], (NOTED,),
+                              problem=f'An edit was interrupted. Its new records are in {rows[0][0].name}, but no '
+                                      'set uses them yet. Your sets are unchanged.', files=files, notice=True)
+    restorable = all(row[3] is not None for row in rows)
+    return RecoveryChoice(entry, rows[1][0], rows[1][1], root, rows[1][2], rows[1][3],
+                          (RESTORE_BOTH, KEEP_BOTH) if restorable else (KEEP_BOTH,),
+                          problem=f'Nexus was writing {rows[0][0].name} and {rows[1][0].name} when it stopped, and '
+                                  'they no longer match either the old or the new version together.',
+                          files=files)
 
 def _read_plain(path):
     try:
@@ -453,6 +606,11 @@ def recover_pending(journal_dir):
         for entry in sorted(journal_dir.glob('*.json')):
             try:
                 data = json.loads(entry.read_text(encoding='utf-8'))
+                if isinstance(data, dict) and data.get('kind') == 'pair':
+                    choice = _recover_pair(entry, data)
+                    if choice is not None:
+                        choices.append(choice)
+                    continue
                 destination, backup = Path(data['destination']), Path(data['backup'])
                 root = Path(data['root'])
                 preimage_sha, new_sha = data['preimage_sha256'], data['new_sha256']
@@ -477,6 +635,8 @@ def resolve_recovery(choice, option):
     if option not in choice.options:
         raise WriterRefused(f'"{option}" is not available for this file.')
     journal_dir = choice.entry.parent
+    if choice.files:
+        return _resolve_pair(choice, option, journal_dir)
     if option == KEEP:
         with _Lock(journal_dir):
             _clear_journal(choice.entry)
@@ -509,4 +669,46 @@ def resolve_recovery(choice, option):
                 raise WriteFailed(f"{choice.destination.name} didn't read back as restored.", choice.backup, False)
         finally:
             target.close()
+        _clear_journal(choice.entry)
+
+
+def _resolve_pair(choice, option, journal_dir):
+    """Both backups or neither: never restore one file of a pair alone (contract v1.2 §5)."""
+    if option in (KEEP_BOTH, NOTED):
+        with _Lock(journal_dir):
+            _clear_journal(choice.entry)
+        return
+    _require_windows()
+    with _Lock(journal_dir):
+        for destination, backup, current, backup_bytes in choice.files:
+            if _read_plain(backup) != backup_bytes:
+                raise WriterRefused('A backup changed since recovery looked at it. Nothing was restored.')
+            if current is None and destination.exists():
+                raise WriterRefused(f'{destination.name} changed since recovery looked at it. Nothing was restored.')
+        try:
+            root_final = _root_final(choice.root)
+        except OSError as error:
+            raise WriterRefused(f"The GearSwap folder couldn't be opened ({error.strerror or error}). "
+                                'Nothing was restored.') from error
+        held = []
+        try:
+            for destination, _backup, current, _bytes in choice.files:
+                held.append(_open_checked(choice.root, root_final, destination, writable=True,
+                                          create=current is None))
+            for (destination, _backup, current, _bytes), target in zip(choice.files, held):
+                if current is not None and target.read() != current:
+                    raise WriterRefused(f'{destination.name} changed since recovery looked at it. '
+                                        'Nothing was restored.')
+            # Reverse write order: Sets/<JOB>.lua first, so every moment in between is a valid profile.
+            for (destination, backup, _current, backup_bytes), target in reversed(list(zip(choice.files, held))):
+                try:
+                    target.replace(backup_bytes)
+                    ok = target.read() == backup_bytes
+                except OSError as error:
+                    raise WriteFailed(f"{destination.name} couldn't be restored ({error.strerror or error}). "
+                                      f'The backup is at {backup}.', backup, False) from error
+                if not ok:
+                    raise WriteFailed(f"{destination.name} didn't read back as restored.", backup, False)
+        finally:
+            _close_all(held)
         _clear_journal(choice.entry)

@@ -234,9 +234,12 @@ class GameBridge(QObject):
         # An unknown server matches any server for the same name (older state, or info not yet ready).
         return a[0] == b[0] and (a[1] is None or b[1] is None or a[1] == b[1])
 
-    def _retire(self, session, *, reselect=True) -> None:
+    def _retire(self, session, *, reselect=True, forever=False) -> None:
+        """Drop a session. Only a newer load of the same character retires the old one `forever`; a goodbye
+        (logout keeps the same addon load) or a quiet box (minimized windows stop rendering, so no heartbeat)
+        can come back through a fresh challenge."""
         self._sessions.pop(session.session_id, None)
-        if len(self._multi_retired) < MAX_RETIRED:
+        if forever and len(self._multi_retired) < MAX_RETIRED:
             self._multi_retired.add(session.session_id)
         if self._active_id == session.session_id and not reselect:
             self._active_id = None
@@ -442,7 +445,7 @@ class GameBridge(QObject):
         if other is not None:
             # The same character on a new addon load (relog, reload): the newer session wins.
             was_active = other.session_id == self._active_id
-            self._retire(other, reselect=False)
+            self._retire(other, reselect=False, forever=True)
             if was_active:
                 self._active_id = session.session_id
         roster_changed = (session.key != key

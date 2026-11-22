@@ -142,6 +142,23 @@ def test_quiet_box_times_out_but_heartbeat_keeps_it(bridge, clock):
     assert [r['character'] for r in bridge.sessions()] == ['Bob']
 
 
+def test_a_box_that_logged_out_or_went_quiet_can_come_back(bridge, clock):
+    nonce = join(bridge, 'a', 'Alice', 50001)
+    join(bridge, 'b', 'Bob', 50002)
+    bridge._handle_payload(dict(type='GOODBYE', session_id='a', update_seq=2, challenge=nonce, listen_port=50001))
+    assert [r['character'] for r in bridge.sessions()] == ['Bob']
+    # Same addon load logs back in: a fresh challenge brings it back.
+    bridge._handle_payload(update('a', 3, 'Alice', 50001, nonce))
+    fresh = bridge.out[-1][0].split('|')[1]
+    assert fresh != nonce
+    bridge._handle_payload(update('a', 4, 'Alice', 50001, fresh))
+    assert [r['character'] for r in bridge.sessions()] == ['Bob', 'Alice']
+    clock[0] += 31
+    bridge._expire_stale()
+    bridge._handle_payload(dict(type='HEARTBEAT', session_id='b', update_seq=2, challenge='', listen_port=50002))
+    assert bridge.out[-1][0].endswith('|b') and bridge.out[-1][1] == 50002
+
+
 def test_heartbeat_from_an_unknown_box_starts_discovery(bridge):
     bridge._handle_payload(dict(type='HEARTBEAT', session_id='late', update_seq=5, challenge='', listen_port=50004))
     message, port = bridge.out[-1]

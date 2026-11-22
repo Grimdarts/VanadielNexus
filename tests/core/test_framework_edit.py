@@ -115,22 +115,15 @@ def test_record_gets_a_per_use_bag_only_when_that_singles_out_the_copy(setup, ga
     assert b"body = {ref = 'cureCoat', bag = 'Wardrobe 2'}" in result.candidate and result.names_bag
 
 
-REASONS = {'augments_without_record': 'no record in Equipment.lua', 'two_plain_copies': 'more than one copy',
-           'server_unknown': 'Server unknown', 'not_owned': 'not an owned copy', 'wrong_slot': "can't be worn",
+REASONS = {'server_unknown': 'Server unknown', 'not_owned': 'not an owned copy', 'wrong_slot': "can't be worn",
            'stored': "can't equip from"}
 
 
-@pytest.mark.parametrize('case', ['augments_without_record', 'two_plain_copies', 'server_unknown', 'not_owned',
-                                  'wrong_slot', 'stored'])
+@pytest.mark.parametrize('case', ['server_unknown', 'not_owned', 'wrong_slot', 'stored'])
 def test_refusals(setup, game, case):
     windower, app, profile = setup
     owned = None
-    if case == 'augments_without_record':
-        new = row(5, augments='Enmity-5')
-    elif case == 'two_plain_copies':
-        new = row(4)
-        owned = [new, row(4, bag='Wardrobe 2', bag_id=10)]
-    elif case == 'not_owned':
+    if case == 'not_owned':
         new, owned = row(2), [row(6)]
     elif case == 'wrong_slot':
         new = row(1, augments=COAT_AUGS)
@@ -140,12 +133,66 @@ def test_refusals(setup, game, case):
         new = row(2)
     owned = owned if owned is not None else [new]
     kwargs = {'server': None} if case == 'server_unknown' else {}
-    slot = 'head' if case in ('two_plain_copies', 'wrong_slot') else 'body' if case == 'augments_without_record' \
-        else 'ring1'
+    slot = 'head' if case == 'wrong_slot' else 'ring1'
     result = plan(setup, game, 'sets.midcast.Cure', slot, new, owned, **kwargs)
     assert isinstance(result, fe.Refusal)
     assert REASONS[case] in result.reason, result.reason
     assert (profile / 'Sets' / 'RDM.lua').read_bytes() == (FIXTURE / 'Sets' / 'RDM.lua').read_bytes()
+
+
+def test_augmented_copy_without_a_record_adds_one_and_commits_both_files(setup, game, tmp_path):
+    """Contract v1.2 §5: a new Equipment.lua record (written first) and the set's reference, in one Apply."""
+    _, _, profile = setup
+    coat = row(5, augments='Enmity-5')
+    result = plan(setup, game, 'sets.midcast.Cure', 'body', coat, [coat])
+    assert isinstance(result, fe.EditPlan), result
+    assert result.two_file and result.new_record_id == 'plainweaveCoat'
+    assert result.new_record_text == "{label = 'Added by Vana\\'diel Nexus', name = 'Plainweave Coat', augments = {'Enmity-5'}}"
+    assert b"plainweaveCoat = {label = 'Added by Vana\\'diel Nexus'" in result.equipment_candidate
+    assert b"body = {ref = 'plainweaveCoat'}" in result.candidate
+    assert result.written_augments == ('Enmity-5',)
+    assert [(c.path, c.slot, c.after) for c in result.changes] == [('sets.midcast.Cure', 'body', 'Plainweave Coat')]
+    equipment, sets = profile / 'Equipment.lua', profile / 'Sets' / 'RDM.lua'
+    assert all(d.path not in (str(equipment), str(sets)) for d in result.dependencies)
+    committed = fe.commit(result, str(tmp_path / 'journal'), reader=reader)
+    assert equipment.read_bytes() == result.equipment_candidate and sets.read_bytes() == result.candidate
+    assert [Path(r.backup).read_bytes() for r in committed.results] == [result.equipment_preimage, result.preimage]
+    body = next(s for s in job_read(profile).sets if s.path == 'sets.midcast.Cure').pieces['body']
+    assert body.name == 'Plainweave Coat'
+    assert list((tmp_path / 'journal').glob('*.json')) == []
+
+
+def test_two_plain_copies_get_a_record_that_names_the_bag(setup, game):
+    hood = row(4)
+    result = plan(setup, game, 'sets.midcast.Cure', 'head', hood, [hood, row(4, bag='Wardrobe 2', bag_id=10)])
+    assert isinstance(result, fe.EditPlan), result
+    assert result.two_file and "bag = 'Wardrobe'" in result.new_record_text
+    assert b"head = {ref = 'menderclothHood'}" in result.candidate
+
+
+def test_copies_no_bag_can_tell_apart_are_still_refused(setup, game):
+    hood = row(4)
+    result = plan(setup, game, 'sets.midcast.Cure', 'head', hood, [hood, row(4)])
+    assert isinstance(result, fe.Refusal) and 'another owned copy' in result.reason
+
+
+def test_new_record_needs_an_equipment_file_nexus_created(setup, game):
+    import json
+    _, app, _ = setup
+    path = Path(app) / framework_install.RECORD_FILE
+    data = json.loads(path.read_text(encoding='utf-8'))
+    for record in data['installs']:
+        record['files'] = [f for f in record['files'] if f.get('path', '').rsplit('/', 1)[-1] != 'Equipment.lua']
+    path.write_text(json.dumps(data), encoding='utf-8')
+    coat = row(5, augments='Enmity-5')
+    result = plan(setup, game, 'sets.midcast.Cure', 'body', coat, [coat])
+    assert isinstance(result, fe.Refusal) and 'no record in Equipment.lua' in result.reason
+
+
+def test_record_ids_are_unique_and_valid():
+    assert fe._record_id('Plainweave Coat', ['plainweaveCoat', 'PLAINWEAVECOAT2']) == 'plainweaveCoat3'
+    assert fe._record_id("Nyame Helm +1", []) == 'nyameHelm1'
+    assert fe._record_id('123 Ring', []) == 'item123Ring'
 
 
 def test_a_profile_nexus_did_not_create_is_refused(setup, game, tmp_path):

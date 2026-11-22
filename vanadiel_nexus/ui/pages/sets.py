@@ -898,8 +898,16 @@ class SetsPage(Page):
                  'What changes:']
         lines += [f'• {short_path(c.path)}{" (also " + ", ".join(short_path(a) for a in c.aliases) + ")" if c.aliases else ""}'
                   f' · {SLOT_LABELS.get(c.slot, c.slot)}: {c.before} → {c.after}' for c in plan.changes]
-        lines += ['', f'A backup of {plan.file} is kept in the profile\'s .backups folder. Then //gs reload in game.']
-        answer = QMessageBox.question(self, f'Apply to {plan.file}?', '\n'.join(lines))
+        if plan.two_file:
+            lines += ['', f'Adds a new record to Equipment.lua for this exact copy: {plan.new_record_id} = '
+                          f'{plan.new_record_text}', 'No other set uses it yet.']
+            lines += ['', f'Backups of Equipment.lua and {plan.file} are kept in the profile\'s .backups folder. '
+                          'Then //gs reload in game.']
+            title = f'Apply to Equipment.lua and {plan.file}?'
+        else:
+            lines += ['', f'A backup of {plan.file} is kept in the profile\'s .backups folder. Then //gs reload in game.']
+            title = f'Apply to {plan.file}?'
+        answer = QMessageBox.question(self, title, '\n'.join(lines))
         if answer != QMessageBox.Yes:
             return
 
