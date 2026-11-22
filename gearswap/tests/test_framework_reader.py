@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.0.9'
+    assert result[b'framework_version'] == b'1.0.10'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -540,8 +540,14 @@ def test_controls_and_hotkeys_accept_follow_targets_and_reject_unsafe_args(lua, 
     ('DRK', ('engaged', 'CaladbolgAM3')),
     ('DRG', ('pet_midcast', 'HealingBreath')),
     ('MNK', ('engaged', 'Footwork')),
+    ('THF', ('utility', 'TH')),
+    ('DNC', ('precast', 'JA', 'Jig', 'Spectral Jig')),
+    ('NIN', ('midcast', 'Utsusemi', 'Ichi')),
+    ('RNG', ('midcast', 'RA', 'Crit')),
+    ('BST', ('pet_midcast', 'Ready', 'MagicAccuracy')),
+    ('PUP', ('idle', 'Frame', 'Stormwaker Frame')),
 ])
-def test_wave3_real_job_registry_and_starter_profile(lua, reader, job, expected):
+def test_wave3_and_wave4_real_job_registries_and_starters(lua, reader, job, expected):
     sources = {
         name.encode(): (FRAMEWORK / 'examples' / name).read_bytes()
         for name in ('Equipment.lua', 'Hotkeys.lua', 'Settings.lua', f'Sets/{job}.lua')
@@ -557,3 +563,6 @@ def test_wave3_real_job_registry_and_starter_profile(lua, reader, job, expected)
     if job == 'DRG':
         assert destinations[expected]['family'] == 'pet'
         assert data['revision'] == 'ps-rev-1:e2e857aa55d7786447b0a2aee5f3148f2e2a2c867e03e20eeb0145dfcb5a9df1'
+    if job == 'BST':
+        assert destinations[expected]['family'] == 'pet'
+        assert data['revision'] == 'ps-rev-1:c292db194d3ebb87080bc4289e38c75372fae344b52db58df095aecdcf7925bc'

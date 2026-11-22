@@ -1,0 +1,158 @@
+-- NIN: manual haste/tank and casting modes with gear on requested Utsusemi and elemental ninjutsu.
+local M={id=13}
+
+M.options={
+    settings_schema={type='map',fields={}},
+    defaults={},
+    mode_order={
+        Idle={'Normal','Defensive','Recovery'},
+        Engaged={'Normal','Balanced','Damage','Accuracy','Tank','Haste0','Haste15','Haste30','Haste35','HasteCap','Defensive'},
+        Casting={'Normal','Damage','Accuracy','MagicBurst'},
+        Futae={'Auto','Off'},
+    },
+    destinations={
+        {path={'idle'},family='status'},
+        {path={'idle','Defensive'},family='status',variant='Defensive'},
+        {path={'idle','Recovery'},family='status',variant='Recovery'},
+        {path={'engaged'},family='status'},
+        {path={'engaged','Balanced'},family='status',variant='Balanced'},
+        {path={'engaged','Damage'},family='status',variant='Damage'},
+        {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
+        {path={'engaged','Tank'},family='status',variant='Tank'},
+        {path={'engaged','Haste0'},family='status',variant='Haste0'},
+        {path={'engaged','Haste15'},family='status',variant='Haste15'},
+        {path={'engaged','Haste30'},family='status',variant='Haste30'},
+        {path={'engaged','Haste35'},family='status',variant='Haste35'},
+        {path={'engaged','HasteCap'},family='status',variant='HasteCap'},
+        {path={'engaged','Defensive'},family='status',variant='Defensive'},
+        {path={'precast','WS'},family='ws'},
+        {path={'precast','WS','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Blade: Shun'},family='ws'},
+        {path={'precast','WS','Blade: Shun','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Blade: Hi'},family='ws'},
+        {path={'precast','WS','Blade: Hi','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Blade: Ten'},family='ws'},
+        {path={'precast','WS','Blade: Ten','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Blade: Metsu'},family='ws'},
+        {path={'precast','WS','Blade: Metsu','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Blade: Chi'},family='ws'},
+        {path={'precast','WS','Blade: Chi','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Blade: To'},family='ws'},
+        {path={'precast','WS','Blade: To','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Blade: Ei'},family='ws'},
+        {path={'precast','WS','Blade: Ei','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Blade: Yu'},family='ws'},
+        {path={'precast','WS','Blade: Yu','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','FC'},family='action'},
+        {path={'precast','FC','Ninjutsu'},family='action'},
+        {path={'precast','FC','Utsusemi'},family='action'},
+        {path={'midcast','Utsusemi'},family='action'},
+        {path={'midcast','Utsusemi','Ichi'},family='action'},
+        {path={'midcast','Utsusemi','Ni'},family='action'},
+        {path={'midcast','Utsusemi','San'},family='action'},
+        {path={'precast','JA'},family='action'},
+        {path={'precast','JA','Futae'},family='action'},
+        {path={'precast','JA','Innin'},family='action'},
+        {path={'precast','JA','Yonin'},family='action'},
+        {path={'midcast','Ninjutsu'},family='action'},
+        {path={'midcast','Ninjutsu','Elemental'},family='action'},
+        {path={'midcast','Ninjutsu','Enfeebling'},family='action'},
+        {path={'midcast','Ninjutsu','Enhancing'},family='action'},
+        {path={'midcast','Ninjutsu','Futae'},family='action'},
+        {path={'midcast','Ninjutsu','Innin'},family='action'},
+        {path={'midcast','Ninjutsu','Yonin'},family='action'},
+        {path={'midcast','Ninjutsu','Elemental','Katon'},family='action'},
+        {path={'midcast','Ninjutsu','Elemental','Hyoton'},family='action'},
+        {path={'midcast','Ninjutsu','Elemental','Huton'},family='action'},
+        {path={'midcast','Ninjutsu','Elemental','Doton'},family='action'},
+        {path={'midcast','Ninjutsu','Elemental','Raiton'},family='action'},
+        {path={'midcast','Ninjutsu','Elemental','Suiton'},family='action'},
+        {path={'midcast','Ninjutsu','Elemental','Damage'},family='action',variant='Damage'},
+        {path={'midcast','Ninjutsu','Elemental','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','Ninjutsu','Elemental','MagicBurst'},family='action',variant='MagicBurst'},
+        {path={'midcast','Ninjutsu','Elemental','Katon','Damage'},family='action',variant='Damage'},
+        {path={'midcast','Ninjutsu','Elemental','Katon','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','Ninjutsu','Elemental','Katon','MagicBurst'},family='action',variant='MagicBurst'},
+        {path={'midcast','Ninjutsu','Elemental','Hyoton','Damage'},family='action',variant='Damage'},
+        {path={'midcast','Ninjutsu','Elemental','Hyoton','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','Ninjutsu','Elemental','Hyoton','MagicBurst'},family='action',variant='MagicBurst'},
+        {path={'midcast','Ninjutsu','Elemental','Huton','Damage'},family='action',variant='Damage'},
+        {path={'midcast','Ninjutsu','Elemental','Huton','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','Ninjutsu','Elemental','Huton','MagicBurst'},family='action',variant='MagicBurst'},
+        {path={'midcast','Ninjutsu','Elemental','Doton','Damage'},family='action',variant='Damage'},
+        {path={'midcast','Ninjutsu','Elemental','Doton','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','Ninjutsu','Elemental','Doton','MagicBurst'},family='action',variant='MagicBurst'},
+        {path={'midcast','Ninjutsu','Elemental','Raiton','Damage'},family='action',variant='Damage'},
+        {path={'midcast','Ninjutsu','Elemental','Raiton','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','Ninjutsu','Elemental','Raiton','MagicBurst'},family='action',variant='MagicBurst'},
+        {path={'midcast','Ninjutsu','Elemental','Suiton','Damage'},family='action',variant='Damage'},
+        {path={'midcast','Ninjutsu','Elemental','Suiton','Accuracy'},family='action',variant='Accuracy'},
+        {path={'midcast','Ninjutsu','Elemental','Suiton','MagicBurst'},family='action',variant='MagicBurst'},
+        {path={'utility','Doom'},family='utility'},
+    },
+}
+
+local elemental={Katon=true,Hyoton=true,Huton=true,Doton=true,Raiton=true,Suiton=true}
+local enfeebling={Hojo=true,Jubaku=true,Kurayami=true,Dokumori=true,Yurin=true,Aisha=true}
+
+function M.action_paths(phase,spell,day,weather,ctx)
+    if not spell then return end
+    local name=spell.english or ''
+    if phase=='precast' then
+        if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
+            local named={'precast','WS',name}
+            local base=(ctx.has_set(named) or (ctx.modes.WS=='Accuracy'
+                and ctx.has_set({'precast','WS',name,'Accuracy'}))) and named or {'precast','WS'}
+            local paths={base}
+
+            return paths,'WS'
+        end
+        if spell.action_type=='Ability' or spell.prefix=='/jobability' then
+            local path={'precast','JA',name}
+            return {ctx.has_set(path) and path or {'precast','JA'}}
+        end
+        if spell.action_type=='Magic' then
+            local school=name:match('^(%a+):')
+            if school=='Utsusemi' and ctx.has_set({'precast','FC','Utsusemi'}) then
+                return {{'precast','FC','Utsusemi'}}
+            end
+            if (spell.type=='Ninjutsu' or spell.skill=='Ninjutsu') and ctx.has_set({'precast','FC','Ninjutsu'}) then
+                return {{'precast','FC','Ninjutsu'}}
+            end
+            return {{'precast','FC'}}
+        end
+    elseif phase=='midcast' and spell.action_type=='Magic' then
+        if spell.type~='Ninjutsu' and spell.skill~='Ninjutsu' then return end
+        local school,tier=name:match('^(%a+): (%a+)$')
+        if school=='Utsusemi' then
+            local path={'midcast','Utsusemi',tier}
+            return {ctx.has_set(path) and path or {'midcast','Utsusemi'}}
+        end
+        local base={'midcast','Ninjutsu'}
+        if elemental[school] then
+            local named={'midcast','Ninjutsu','Elemental',school}
+            local family={'midcast','Ninjutsu','Elemental'}
+            local variant=ctx.modes.Casting
+            if ctx.has_set(named) or ctx.has_set({'midcast','Ninjutsu','Elemental',school,variant}) then base=named
+            elseif ctx.has_set(family) or ctx.has_set({'midcast','Ninjutsu','Elemental',variant}) then base=family end
+        else
+            local path={'midcast','Ninjutsu',enfeebling[school] and 'Enfeebling' or 'Enhancing'}
+            if ctx.has_set(path) then base=path end
+        end
+        local paths={base}
+        if elemental[school] and ctx.modes.Futae~='Off' and (ctx.buffs.Futae or ctx.buffs.futae) then
+            paths[#paths+1]={'midcast','Ninjutsu','Futae'}
+        end
+        for _,stance in ipairs({'Innin','Yonin'}) do
+            if ctx.buffs[stance] or ctx.buffs[stance:lower()] then paths[#paths+1]={'midcast','Ninjutsu',stance} end
+        end
+        return paths,'Casting'
+    end
+end
+
+function M.status_paths(status)
+    if status==0 or status=='Idle' then return {{'idle'}} end
+    if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+return M

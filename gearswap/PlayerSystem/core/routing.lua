@@ -12,6 +12,8 @@ local default_mode_labels={idle='Idle',engaged='Engaged',casting='Casting',ws='W
 function M.new(env,reader,job,notify)
     local state={}
     local order=reader.copy(default_mode_order)
+    local pairing_modes=job.options and job.options.pairing_modes or {}
+    local pairing_values,current_subjob
     local labels=reader.copy(default_mode_labels)
     for family,choices in pairs((job.options and job.options.mode_order) or {}) do
         order[family]=reader.copy(choices)
@@ -26,10 +28,24 @@ function M.new(env,reader,job,notify)
         for family,value in pairs((job.options and job.options.mode_defaults) or {}) do
             state.modes[family]=value
         end
+        pairing_values,current_subjob={},nil
         state.warned={}
         state.weapon,state.weapon_lock,state.defense_selection,state.defense_lock=nil,nil,nil,nil
     end
     state.reset()
+
+    function state.select_subjob(subjob)
+        if not subjob or subjob==current_subjob then return end
+        for family in pairs(pairing_modes) do
+            if current_subjob then pairing_values[current_subjob][family]=state.modes[family] end
+        end
+        current_subjob=subjob
+        pairing_values[subjob]=pairing_values[subjob] or {}
+        for family in pairs(pairing_modes) do
+            state.modes[family]=pairing_values[subjob][family] or order[family][1]
+        end
+    end
+
     local function warning(key,message)
         if state.warned[key] then return end
         state.warned[key]=true

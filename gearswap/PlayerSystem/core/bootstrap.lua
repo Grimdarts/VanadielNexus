@@ -3,6 +3,7 @@ local M={}
 local supported_jobs={
     RDM=true,RUN=true,SCH=true,BLU=true,SMN=true,GEO=true,BRD=true,COR=true,WHM=true,BLM=true,
     PLD=true,WAR=true,SAM=true,DRK=true,DRG=true,MNK=true,
+    THF=true,DNC=true,NIN=true,RNG=true,BST=true,PUP=true,
 }
 
 function M.install(env,data_root,binding,services)
@@ -126,10 +127,13 @@ function M.install(env,data_root,binding,services)
         session.in_action,session.action_paths,session.action_mode,session.action_spell=true,paths,mode,spell
         session.action_deadline=host.now()+12
     end
+    local request_status_restore
     function host.ready(session,identity)
         finish_action(session)
         finish_pet_action(session)
         routing.reset()
+        routing.select_subjob(identity.sub)
+        session.status_restore_pending=false
         if job.reset then job.reset() end
         controls.ready(session,identity)
         refresh.ready(session,identity)
@@ -149,6 +153,7 @@ function M.install(env,data_root,binding,services)
             and (not env.pet_midaction or not env.pet_midaction()) then
             finish_pet_action(session)
             refresh.cancelled(session)
+            request_status_restore(session)
         end
         refresh.tick(session,identity)
         reactions.tick(session.in_action or session.in_pet_action)
@@ -183,9 +188,13 @@ function M.install(env,data_root,binding,services)
 
     local function action_context(candidate,identity,spell)
         local day,weather=context_elements(identity.info)
+        routing.select_subjob(identity.sub)
+        local ffxi=windower.ffxi
         return day,weather,{
             day=day,weather=weather,buffs=env.buffactive or {},
             target=spell and spell.target,pet=env.pet,modes=routing.modes,
+            current_target=job.events and ffxi.get_mob_by_target and ffxi.get_mob_by_target('t'),
+            mob_by_id=ffxi.get_mob_by_id,
             sub=identity.sub,sub_id=identity.sub_id,
             player=windower.ffxi.get_player() or env.player or {},
             equipment=env.player and env.player.equipment or {},
@@ -198,6 +207,23 @@ function M.install(env,data_root,binding,services)
         status=status or identity.status
         local _,_,ctx=action_context(candidate,identity)
         routing.apply(candidate,job.status_paths(status,ctx),{restore=true,status=status})
+    end
+
+    request_status_restore=function(session)
+        if session.status_restore_pending or session.in_action or session.in_pet_action then return end
+        session.status_restore_pending=true
+        -- GearSwap flushes equip requests inside its native callbacks, including self_command.
+        windower.send_command('gs c ps route-status')
+    end
+
+    host.owned_events={}
+    for event,callback in pairs(job.events or {}) do
+        host.owned_events[event]=function(candidate,identity,...)
+            local _,_,ctx=action_context(candidate,identity)
+            if callback(ctx,...) and (identity.status==1 or identity.status=='Engaged') then
+                request_status_restore(session)
+            end
+        end
     end
 
     env.get_sets=session.start
@@ -232,7 +258,13 @@ function M.install(env,data_root,binding,services)
         session.use(function(candidate,identity)
             finish_action(session)
             reactions.aftercast(spell)
-            if session.in_pet_action then return end
+            if session.in_pet_action then
+                if session.pet_paths then
+                    routing.apply(candidate,session.pet_paths,{status=identity.status,mode=session.pet_mode,
+                        spell=session.pet_spell})
+                end
+                return
+            end
             if job.pet_action and job.pet_action(spell) and not (spell and spell.interrupted) then
                 session.in_pet_action=true
                 session.pet_deadline=host.now()+8
@@ -297,6 +329,7 @@ function M.install(env,data_root,binding,services)
     end
     env.sub_job_change=function()
         session.use(function(candidate,identity)
+            routing.select_subjob(identity.sub)
             controls.refresh(session,identity)
             refresh.tick(session,identity)
             refresh.publish(session)
@@ -335,6 +368,11 @@ function M.install(env,data_root,binding,services)
             elseif verb=='help' then
                 notify(job.options and job.options.help
                     or 'Use gs c ps status, mode, cycle, weapon, lock, or toggle reactions.')
+            elseif verb=='route-status' then
+                if session.status_restore_pending then
+                    session.status_restore_pending=false
+                    if not session.in_action and not session.in_pet_action then restore(candidate,identity) end
+                end
             elseif verb=='apply' or verb=='apply-ready' then
                 local activated
                 if verb=='apply' then activated=refresh.request(session,identity,arguments)
