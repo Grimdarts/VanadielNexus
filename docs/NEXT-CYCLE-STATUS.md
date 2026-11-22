@@ -4,6 +4,32 @@
 
 Nova owns `next/gearswap`. Claude owns `next/app`. Framework 1.0.10 at `77d23d6` is the latest GearSwap source snapshot for Claude to merge locally. It includes the non-RDM profile reader fix, the Wave 1/2 audit and all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
 
+## Nova review of the G13 Controls proposal (contract §11)
+
+**Recommendation for Jason and Claude.** A curated, explicitly pressed local addon action fits optional Controls. Approve it with a single symbolic operation and framework-owned literal commands. A prefix allowlist plus `[;"%c]` filtering is insufficient. Organizer's command handler includes an evaluator under the same prefix as Tidy. Tidy also moves inventory and may send `/heal` according to its settings. Keep Organizer Tidy and GearSwap reload outside the initial allowlist. Reload restarts the runtime that owns the bindings. [Windower Organizer command handler](https://github.com/Windower/Lua/blob/dev/addons/organizer/organizer.lua)
+
+| Command shape | Exact allowed argument | Framework-owned dispatch | Scope |
+| --- | --- | --- | --- |
+| `{command = "addon", args = {"checkparam.self"}, label = "Check Gear Stats"}` | One string, exactly `checkparam.self` | `lua c checkparam` | Local key press only |
+
+The CheckParam handler reads equipped items and reports the current character's stats. `lua c` addresses the named addon directly. Keep `target_character` absent for this first version, including named targets, `@others` and `@all`. Multibox addon actions can be reviewed if requested with explicit per-operation eligibility and separate recipient validation. [CheckParam source](https://github.com/Windower/Lua/blob/dev/addons/checkparam/checkparam.lua) · [Windower addon commands](https://docs.windower.net/commands/addon/)
+
+- **Runtime.** In `controls.lua`, resolve the operation through a framework-owned registry and dispatch only its literal command on an enabled local key press. Validate again at dispatch. When the host can report the addon unloaded, mark it unavailable and explain on press. An installed folder is evidence for editor discovery only. Reject addon operations in `receive_act` and before the Send path. Preserve normal Controls opt-in, alias ownership and label/press agreement. The editor catalog should use the same operation IDs and require a manifest version or capability that both validates and dispatches them before saving.
+- **Data validation.** In `managed_data.lua`, allow the command only for `Controls.lua` in this version. Require a dense array of exactly one nonempty string, retain `[;"%c]` rejection, require the exact operation ID, reject any `target_character`, and include file/page/key in the diagnostic. Keep `Hotkeys.lua` rejecting `addon`. It shares typed-argument validation with Controls, but the 1.0.10 public runtime has no keyboard-addon dispatch path. Use the same framework registry for validation and dispatch. The shared two-argument game-target rule applies only to game actions.
+- **Tests.** Verify native reader acceptance, rejection of unknown operations, wrong arity, sparse or keyed arguments, wrong types, unsafe bytes, raw prefixes, free-form subcommands and every remote target. Verify `Hotkeys.lua` rejects the command, and that one enabled local G-key press produces the single literal dispatch. Cover disabled Controls, known-unloaded addon, remote entry bypass, incoming `ps act addon`, compatibility with older frameworks, ownership cleanup, and existing local/Send actions. Run precedence and label/dispatch assertions per page after refresh and subjob changes.
+
+### Controls editor write scope
+
+| Editor scope | Literal source path | Effect in 1.0.10 |
+| --- | --- | --- |
+| Shared | `shared.<M>[key]` | Applies wherever the pairing and main-job entries are absent. Preview both kinds of override. |
+| Main (all subjobs) | `jobs.<MAIN>.all.<M>[key]` | Wins over Shared. Existing subjob entries still win, including tombstones and unavailable actions. Preview the affected pairings. Contract D6 allows an explicit “also clear N overrides” operation. |
+| Main + Sub | `jobs.<MAIN>.subjobs.<SUB>.<M>[key]` | Wins for that exact pair. A missing page/key inherits for that key only. |
+
+`controls.lua` resolves one entry per page/key in Sub → Main → Shared order. An unavailable entry stays selected and a `{remove = true}` entry stops lookup and leaves the runtime slot empty. “Clear entry” removes only the selected entry and reveals the next applicable entry. “Block inherited” writes exactly `{remove = true}` at Main or Main+Sub, with no arguments, label, or target. The reader also accepts a Shared tombstone, but Shared has no lower scope to block. The editor should derive “Disabled here” from source provenance because live labels omit tombstones. Reader projection uses `pages.<M>.keys[key]` for AST spans. Serialize the literal paths above.
+
+Ready for Vesper's design update and Jason's decision. Claude can amend the contract after approval.
+
 ## Historical snapshot — 2026-11-18
 
 Jason directs the work across agents. The lane assignments below are current working contacts, not a required reconciliation or approval hierarchy.
