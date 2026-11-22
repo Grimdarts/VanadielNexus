@@ -1,7 +1,9 @@
-# Packaged GearSwap framework contract (v1.1)
+# Packaged GearSwap framework contract (v1.2)
 
-Status: **v1.1 APPROVED by Jason on 2026-11-10** (occupied-destination replace removes `bases`, option A).
-v1.0 was approved on 2026-11-08. Any change needs Jason's OK.
+Status: **v1.2 APPROVED by Jason on 2026-11-22**, with Nova's review notes folded in. v1.2 implements the
+approved direction in `docs/ALL-JOBS-GEARSWAP-SYSTEM-PLAN.md` (Vesper, 2026-11-22); where it narrows that
+plan, this document wins. Sections marked *(v1.2)* are new. v1.1 was approved on 2026-11-10 (`8b60773`),
+v1.0 on 2026-11-08. Any change needs Jason's OK.
 v1.0 drafted by Claude on 2026-11-08 from the approved design `docs/designs/next-cycle-framework-and-compare.md`.
 Draft 2 applied Nova's review of draft 1. v1.1 draft (Claude, 2026-11-10) applies the joint review of the
 player controls and Nexus editing addendum (`VN-gearswap/docs/GEARSWAP-FRAMEWORK-SPEC.md`), Jason's decisions
@@ -30,7 +32,7 @@ framework. v1's Mote lifecycle and SMN alias sections apply only to Jason's priv
 |---|---|
 | `gearswap/PlayerSystem/` | A **fresh** public tree. Not a move of `staging/` |
 | `gearswap/PlayerSystem/core/` | `managed_data.lua` reused as the shared public reader/resolver. Lifecycle, ownership, eligibility and checked Windows file reads selectively adapted from staging. Dispatch on native callbacks |
-| `gearswap/PlayerSystem/jobs/` | Maintained job logic: `RUN.lua`, `SCH.lua`, `RDM.lua`, `BLU.lua` this cycle |
+| `gearswap/PlayerSystem/jobs/` | Maintained job logic: `RUN.lua`, `SCH.lua`, `RDM.lua`, `BLU.lua` this cycle. *(v1.2)* All 22 jobs in the four waves of §14 |
 | `gearswap/PlayerSystem/modules/` | Optional, off-by-default modules. The controls/G13 module (§11) is Phase 2 Should. The LCD applet lives in the app, not here (§12) |
 | `gearswap/PlayerSystem/manifest.lua` | Framework manifest (section 3) |
 | `gearswap/examples/` | Starter profile files (section 9) |
@@ -144,9 +146,14 @@ Highest first, per slot:
 |---|---|---|
 | 1 | The player's own native `gs disable` / `enable`. The framework never calls native disable/enable for its locks, and honors native disables (GearSwap queues an equip to a disabled slot until enable) | Any the player disabled |
 | 2 | **Weapon Lock:** automatic swaps never write these slots. A deliberate Weapon Set selection writes them for that swap and leaves the lock on | `main`, `sub`, `range`; `ammo` only when the selected Weapon Set specifies ammo (D4) |
+| 2a | *(v1.2)* **Doom hold:** while Doom is active, `utility.Doom` wins in the slots it specifies | Slots `utility.Doom` specifies, excluding Weapon Lock slots |
+| 2b | *(v1.2)* **Crisis defense:** while terror, petrification, sleep or stun is active, the crisis set wins in the slots it specifies | Slots the crisis set specifies, excluding Weapon Lock and Doom-hold slots |
 | 3 | **Defense Lock:** the selected defensive set is applied after the route and wins only in the slots it specifies (D5). Fast Cast and other action gear still apply in slots it leaves unspecified | Slots the defensive set specifies, excluding Weapon Lock slots |
 | 4 | Action route (steps 1–3 above) | Any not blocked above |
 | 5 | Status route, re-equipped after the action and whenever a mode or lock changes out of action | Any not blocked above |
+
+Rows 2a and 2b are new in v1.2 (see "Built-in protections" below). Like the other locks they are filters in
+the framework's own apply step and never call native `disable`.
 
 Locks are filters inside the framework's own apply step. Weapon Sets are declared paths (`weapons.<Name>`)
 and appear in `destinations[]` (§7).
@@ -162,8 +169,8 @@ and appear in `destinations[]` (§7).
 
 ### Session state (v1.1)
 
-Modes, locks, the selected Weapon Set and the controls page live in the **session**, not in the prepared
-candidate. A refresh (§10) swaps only the candidate and keeps session state. A load, `gs reload` or main-job
+Modes, locks, the selected Weapon Set, the controls page and *(v1.2)* the item-reactions switch live in the
+**session**, not in the prepared candidate. A refresh (§10) swaps only the candidate and keeps session state. A load, `gs reload` or main-job
 change starts from defaults (unchanged from v1.0).
 
 ### Reading files while Nexus writes (v1.1)
@@ -195,6 +202,50 @@ LuaCore build, `os.clock()` can supply that clock with checks for invalid or bac
 deadline expires or the clock becomes unavailable, end the attempt and report the affected file and last
 failure. Startup or reload fails with that diagnostic. Live refresh rejects the request and retains the
 active candidate and session state.
+
+### Built-in protections (v1.2)
+
+These are standard in every public job. Each is on by default and each has its own switch in `Settings.lua`
+(`protections.<name> = false` turns it off). They only change gear, cancel the player's own buffs at the
+player's own action, or stop a ranged attack; none of them starts an action. Each says once in chat when it
+can't work (missing set, missing addon) and then stays quiet until the next load.
+
+| Name | Trigger (native callback) | Behaviour |
+|---|---|---|
+| `crisis_defense` | `buff_change` gain/loss of terror, petrification, sleep, stun | While any of the four is active, the **crisis set** applies at row 2b: the selected Defense Lock set if one is selected, otherwise `engaged.Defensive` when engaged or `idle.Defensive` otherwise. If none of those is declared, the protection does nothing and prints one chat line per load (Q6). When the last of the four clears, the normal status route is re-equipped once |
+| `doom_hold` | `buff_change` gain/loss of doom | While Doom is active, the declared `utility.Doom` set applies at row 2a and holds its slots against every route. No `utility.Doom` declared → nothing happens. It equips gear only; using Holy Water is an item reaction (below) |
+| `buff_cancel` | `precast` / `midcast` of the player's own action | Cancels Sneak when the player uses Spectral Jig (and, when `buff_cancel.monomi = true`, before Monomi: Ichi). On Utsusemi: Ichi with Copy Image active, cancels Copy Image at the midcast check so Ichi can land. It cancels through the Windower **Cancel** addon; if Cancel isn't loaded it does nothing and says so once. Ni→San stays manual until it is verified live (Jason's 2026-11-22 NIN decision) |
+| `ammo_guard` | `precast` of `RA` and ranged WS | `Settings.lua` `protected_ammo` lists ammo names (starter list: Hauksbok Arrow, Hauksbok Bullet, Animikii Bullet). Protected ammo **never** fires on an RA or a ranged WS (Q4). The framework never equips it for either; if it is already in the ammo slot, or the resolved set would equip it, the RA or ranged WS is cancelled (`cancel_spell`) and chat says why. No set or mode overrides this; the player removes a name from `protected_ammo` to allow it |
+
+Rows 2a/2b follow the other lock rules: native disables still win, Weapon Lock slots are never written, the
+status restore after an action includes them while their debuff is active, and an Apply Now refresh (§10)
+keeps them because they come from live buffs, not the candidate. Whether gear can actually change while
+asleep, stunned, terrified or petrified is checked live before the protection is described to players as
+working in every state (Q5; a step in the live-check runbook).
+
+### Item reactions (v1.2; opt-in)
+
+Self-debuff item reactions are the one public feature that starts an action for the player, so they are
+**off** and the player turns them on each session.
+
+- Switch: `gs c ps toggle reactions` (or the matching Nexus button, sent over the existing `GS|` relay).
+  The switch is **session state** (§4 "Session state"): it starts **off** on every load, login, `gs reload`
+  and main-job change, and an Apply Now refresh (§10) keeps it as it is. The saved per-reaction settings stay.
+- A reaction yields to any observable player-initiated action: a `precast` the reaction didn't start, or a
+  player action command (`gs c …`, a controls key). Either drops a waiting reaction.
+- Reactions and order: Doom → Holy Water first, then Paralysis → Remedy, Silence → Echo Drops, Blindness →
+  Eye Drops, Poison → Antidote (Jason, 2026-11-18). One item at a time; recheck the debuff and the item count
+  before each use. An unavailable item moves down the list; the next check starts from the top.
+- Only between actions (`not midaction()`). A player action drops any waiting reaction; a reaction that has
+  already started finishes normally. Turning reactions off clears anything waiting.
+- A failed use gets one retry after a short pause, then is reported once and paused until its debuff clears
+  and comes back or the player toggles reactions off and on. Holy Water keeps going while Doom stays after a
+  *completed* use; only failed uses count toward the retry limit.
+- **Paralysis exception:** when the game confirms Paralysis blocked this specific Remedy attempt, that is a
+  temporary block, not a failure; Remedy stays eligible on a paced recheck. This needs evidence tying the
+  Paralysis result to the attempt; until that is verified live, a block counts as an ordinary failure.
+- Excluded from public `PlayerSystem`: buff upkeep timers, rune loops, auto-attack/auto-WS and any other
+  loop that plays the character. Those stay in the private repository.
 
 ## 5. Write access (app edits)
 
@@ -239,7 +290,8 @@ direct writes.
 
 ### Writable spans this cycle
 
-Each apply changes **one file**.
+Each apply changes **one file**. *(v1.2)* Except the two-file transaction below, which changes
+`Equipment.lua` and one `Sets/<JOB>.lua` together.
 
 | Edit | Span |
 |---|---|
@@ -263,9 +315,106 @@ paths **and** aliases. A cross-job duplicate writes `Sets/<DEST>.lua` only, and 
 not in `Profile.lua`'s `jobs` or when a piece isn't equippable by that job.
 
 Not writable this cycle: `path` of existing sets, `bases` (except removal in an occupied replace, above), `aliases`, existing set IDs, deleting records or
-sets, `Settings.lua` and `Hotkeys.lua` (later, by their own editors under the same rules). Deferred: an edit
-that needs a new record **and** a reference to it wired up across two files. The app's existing Hotkeys page
-editor (`core/hotkeys.py`) never writes `Controls.lua`.
+sets, `Settings.lua` and `Hotkeys.lua` (later, by their own editors under the same rules). ~~Deferred: an edit
+that needs a new record **and** a reference to it wired up across two files.~~ *(v1.2: now the two-file
+transaction below.)* The app's existing Hotkeys page editor (`core/hotkeys.py`) never writes `Controls.lua`.
+
+### Two-file transaction (v1.2)
+
+Lets one Apply put an augmented or bag-specific piece into a set without the player hand-editing
+`Equipment.lua`. Every eligibility rule above applies to **both** files: install provenance for each path,
+the same validated `Profile.lua`, validation now, checked paths, owned confirmed copies, and known impact.
+Arbitrary player Lua and Mote files stay read-only with copy-and-paste; this never reaches them.
+
+- **Files:** exactly `Equipment.lua` and one `Sets/<JOB>.lua` of the same Nexus-installed profile. Anything
+  else (two job files, `Controls.lua`, `Settings.lua`) is not a two-file transaction.
+- **`Equipment.lua` side, additions only (Q1).** Inside a two-file transaction `Equipment.lua` only
+  gains new keys in its existing `items` table. Changing an existing shared record stays the one-file
+  "change a shared record" edit with its own preview. This is what makes the write order below safe: after
+  step 1, every set still resolves exactly as before, so a crash between the two writes leaves a valid profile
+  with one unused record.
+- **The intermediate state is valid by contract.** `Equipment.lua` (candidate) + `Sets/<JOB>.lua`
+  (preimage) is a valid profile. If the runtime's two-pass startup/reload read (§4) or an Apply Now read
+  (§10) observes it, the runtime loads it normally: the new records are simply unreferenced. A refresh
+  that reads it fails only the digest check (`files differ from the save`), never validation.
+- **Reuse before adding.** If an existing record already matches the effective descriptor the set needs, under
+  the copy-matching rules of eligibility 5 (bag only when it disambiguates; bare names and empty augment arrays
+  don't constrain), the set references it and `Equipment.lua` is not written. The preview says "uses record X"
+  and lists every other set, in every job, that references it. The plan's raw `(name, augments, bag)` tuple
+  match is replaced by these rules.
+- **New record IDs** follow the §7 stable-ID rule against every ID in `Equipment.lua` (generated, unique,
+  never reused). The set references it as `{ref = '<id>'}`, with a per-use `bag` only when two owned copies
+  would otherwise be ambiguous.
+- **`Sets/<JOB>.lua` side:** any of the one-file set spans in the tables above.
+
+**Transaction.** Steps 1–9 of the edit transaction below, with these differences:
+
+1. **Plan:** patch both files in memory and resolve the whole profile with both candidates (every profile
+   job, through the shared reader) before preview. If either file has no safe span, the whole edit is
+   copy-and-paste.
+2. **Preview** lists the new records, the set changes, and every affected set across all jobs.
+3. **Lock and hold** both destinations (share-read, deny write/delete) plus every dependency.
+4. **Recheck** both destinations' bytes, the binding and the inventory evidence through the held handles.
+5. **Backup** both preimages to `.backups/`, with one shared UTC timestamp.
+6. **Journal** one entry for the transaction: for each file its path, preimage hash, candidate hash and
+   backup path, plus the write order.
+7. **Write `Equipment.lua` first** (truncate, write, flush, read back), **then `Sets/<JOB>.lua`** (same).
+   Each readback reads the bytes **through that file's held write handle** (seek to 0, read to end) and
+   compares them byte for byte with the candidate before the next file is touched. A mismatch is a failure
+   before release.
+8. **Read back** both (again through the held handles) and re-resolve the whole profile from those bytes; it
+   must equal the previewed candidate.
+9. **Release** both, clear the journal. Apply Now (§10) treats this as **one save**; the digest already covers
+   both files.
+
+**Failure before release:** restore in reverse order, `Sets/<JOB>.lua` first, then `Equipment.lua`, each
+through its still-held handle. If either restore can't be verified, the journal entry stays for crash
+recovery.
+
+**Crash recovery** classifies each file as *preimage*, *candidate* or *other*:
+
+| `Equipment.lua` | `Sets/<JOB>.lua` | Result |
+|---|---|---|
+| preimage | preimage | Clear silently (nothing was written) |
+| candidate | preimage | Clear the entry (valid: unused records only) and say once "an edit was interrupted; its new records are in Equipment.lua but no set uses them" |
+| candidate | candidate | Clear silently (the edit finished) |
+| anything else | anything else | Show the player both files' state; offer "Restore both backups" (only when both backups still match their recorded preimages, and both files still hold the bytes shown) or "Keep current files". Never restore one file of the pair alone |
+
+**Undo** ("Restore previous version") restores both backups only when both files still hold this edit's
+committed bytes. If `Sets/<JOB>.lua` still holds them but `Equipment.lua` changed since, it restores
+`Sets/<JOB>.lua` only and leaves the added records in place (harmless, unreferenced) and says so. Otherwise
+it preserves the intervening edit and reports where the backups are.
+
+### Guide seeding (v1.2)
+
+Two app workflows fill framework sets from the T7 Guide catalog (`docs/catalog/gear-guide-t7-candidate.json`,
+read through `core/gear_guides.py`) and the selected character/server's inventory snapshot. Both only produce
+ordinary edits under this section; there is no runtime gear picker and the Lua data files stay literal.
+
+- **Mapping.** A guide group can fill a destination only through an app-side map from T7 guide groups to
+  `destinations[]` paths (§7). The map lives in app data shipped with the app (owner: Claude; Nova reviews the
+  path names per job). A destination with no mapped group isn't offered; a group with no destination isn't
+  offered.
+- **Owned pieces only.** A piece is written only when eligibility 5 confirms an owned copy. Unowned guide
+  pieces are never written.
+- **Missing pieces, chosen per slot in the preview:**
+  1. *Keep current* — no change to that slot.
+  2. *Best owned lower tier* — the highest lower T7 tier for the same job and group that the player owns
+     (High/BiS → Med → Low → Entry). Shown as "fallback from <tier>".
+  3. *Leave unset* — writes **no key** (`not_specified`, Q3), never `{empty=true}` (which unequips)
+     or `{omit=true}`. "Also add to Wishlist" adds the guide piece to the app's Wishlist (app data only; no
+     GearSwap write).
+- **A. "Fill GearSwap Set from Guide…"** One guide set → one chosen destination. Free destination → a new
+  definition (the duplicate-to-free span shape, flattened, no `bases`). Occupied destination → the D10
+  occupied-replace preview, including "stops inheriting from <set>" when it had `bases`. Uses the two-file
+  transaction when it needs new records.
+- **B. "Auto-Build Job Sets from My Inventory"** Walks every mapped destination of one job and plans one fill
+  per destination, preferring the highest owned tier. It fills free destinations by default (Q2);
+  each occupied destination is listed unticked and is replaced only if the player ticks it (each one shows
+  the D10 replace preview). Definitions that aren't declared destinations are never touched. The whole plan
+  is one two-file transaction (one backup pair, one journal entry, one Apply Now).
+- **Cross-job pieces:** refused per slot when the piece isn't equippable by that job or the character's
+  level, shown in the preview as "not usable on <JOB>".
 
 ### Edit transaction (owner: Claude, Python; Nova reviews the span rules)
 
@@ -360,6 +509,18 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
     carries the canonical definition ID and path, including when the requested path is an alias. Nexus
     offers only these as duplicate destinations.
   - `controls`: the parsed `Controls.lua` with edit targets for page tables and key entries (§11).
+- *(v1.2)* **Additions, still `response_version = 2`** (additive fields only; Nova bumps to 3 if any
+  existing field has to change):
+  - `equipment.items_table`: the insertion target for a new record in `Equipment.lua`, in the same
+    insertion-target shape, with the same stable-ID rule as `sets_table`.
+  - `destinations[]` family `utility` for `utility.Doom` (and later utility sets), so seeding and duplication
+    can offer it.
+  - `protections`: the effective `Settings.lua` switches and `protected_ammo` list (§4), read-only for the
+    app this cycle.
+  - `slots_table` creation target (Nova): for a definition that has `bases` and **no** `slots` table yet,
+    the edit targets carry an insertion span inside that definition's table (same insertion-target shape and
+    separator rules), so the writer can insert `slots = { … }` there. A definition that already has a
+    `slots` table keeps the existing `slots` target and never gets a creation span.
 - `managed_data.lua`'s public functions and the response shape are part of this contract. Nova changes them
   only with a note in `docs/NEXT-CYCLE-STATUS.md`; the app adapts in the same integration.
 - Arbitrary player Lua (not framework files) keeps today's sandboxed Sets reader and copy-and-paste. When a
@@ -422,6 +583,10 @@ sends `GS|ps apply <session_nonce> <request_no> <expected_sub_id> <revision>` ov
   receives the first command.
 - The request carries no gear data, so a forged or replayed packet can only cause a re-read. The app resends
   every ~2 s while the request shows no outcome, for up to 30 s. Apply Now does not widen the addon relay.
+- *(v1.2)* With several characters online (§13), the request goes only to the session whose verified
+  character and server match the saved profile's `Profile.lua`, at that session's `listen_port`. It is never
+  relayed through another character's session. No matching session → "Saved · game not running" for that
+  character.
 
 **Ordering.** A wrong nonce, an older `request_no` or an unexpected subjob cannot change the current
 acknowledgment. A retry of the same `request_no` returns the existing outcome without restarting preparation
@@ -506,6 +671,38 @@ return {
 - **"All subjobs"** writes `all`. Its preview lists subjob overrides that will keep winning, with an optional
   explicit "also clear N overrides" (D6).
 
+**Actions for another character (v1.2).** Any action entry (`ma`, `ja`, `ws`, `item`, `pet` and the
+framework commands) may carry an optional `target_character`, so one profile can hold a multiboxer's keys
+for their other characters (same-PC, up to six).
+
+```lua
+[5] = {command = "ma", args = {"Geo-Frailty", "<bt>"}, target_character = "Altname", label = "Alt Frailty"},
+[6] = {command = "ps.mode", args = {"Idle"}, target_character = "@others"},
+```
+
+- `nil` (default) runs locally exactly as today.
+- A value must be a character name matching `^[A-Za-z]{3,15}$` (FFXI name rules), or exactly `@all` or
+  `@others`. Anything else fails validation with the file, page and key named.
+- Dispatch goes through the Windower **Send** addon as `send <target> <command>`, where `<command>` is built
+  by the framework from the same allowlisted command ID and typed arguments as a local action (for example
+  `input /ma "Geo-Frailty" <bt>`, or `gs c ps mode Idle`). The player never supplies raw command text.
+  Arguments containing `;`, `"`, a line break or a control character fail validation, so a key can't
+  chain extra Windower commands.
+- **Targets (Nova):** a character name sends to that character only. `@others` sends to every other
+  character and **excludes the sender**. `@all` runs the action **locally on the sender** (the normal local
+  path, with local eligibility) **and** dispatches it to the others via `send @others …`, so the sender is
+  never reached twice.
+- **Eligibility** for a dispatched action is checked by **each receiving character's own runtime** at
+  dispatch there, with the same rules as a local key (an unavailable action does nothing on that character and
+  says why in its chat). The sender checks only validation. The label shows the target (`→ Altname`). If Send
+  isn't loaded, the key does nothing and says so in chat.
+- **`follow` command ID (Q7):** `{command = "follow", args = {"<Character>"}}`, the character name checked
+  against the same pattern. Locally it runs `input /follow <Character>`; with `target_character` it is sent
+  like any other action (`send @others input /follow Mainname`). It is on the `Controls.lua` allowlist and,
+  for the runtime's typed actions, the `Hotkeys.lua` allowlist. Other free-form `input` commands stay off
+  both allowlists.
+- Whether Send accepts `@all`/`@others` in the supported build is checked live before those values ship.
+
 **Ownership.**
 - **Preflight:** before enabling, Nexus scans Windower scripts and addons for other definers of
   `g13_m{1-3}g{1-22}` or `^!~f1-3` (Jason's private `Nova-Common.lua` and the SMN bridge's alias rewriting
@@ -537,6 +734,95 @@ the M page from the live state file.
   (D7).
 - Screen budget 4 lines × 27 characters. The fourth soft button cycles BLU traits on page 2 and does nothing
   elsewhere.
+
+## 13. Same-PC multibox bridge (v1.2; owner: Claude — addon and app)
+
+Not GearSwap code, but Apply Now (§10) and the controls overlay depend on it, so it is part of the contract.
+
+**Today (addon 1.6.0, `bridge/udp.py`).** Every addon instance binds `127.0.0.1:5018` to hear the app. On one
+PC only the first instance gets it; instances 2–6 can't hear `SCAN`, `GS|ps apply`, `ADDON|…` or `LAYOUT_*`.
+`GameBridge` keeps one `_session_id` and verifies a new session by sending `SCAN|<nonce>|<session>` to 5018.
+
+**Addon 1.7.0.**
+- Binds `udp_in:setsockname('127.0.0.1', 0)` and reads back the OS-assigned port with `getsockname()`.
+- Adds `"listen_port"` (integer 1024–65535) to every state update sent to `127.0.0.1:5017`, beside the
+  existing `"server"` and `"player_name"`.
+- **New:** today the addon sends only on events and the app has no session timeout. 1.7.0 adds a small
+  heartbeat (session ID, update seq, `listen_port`) about every 10 s, and a goodbye message on `unload` and
+  `logout`, so the app can tell a closed box from a quiet one.
+- Still sends only to `127.0.0.1`, still accepts only the existing message types.
+
+**App.**
+- `GameBridge` keeps a registry of up to **six** verified sessions keyed by session ID, with a lookup by
+  `(character casefolded, server)`. Each session holds its own state, scan, challenge and `listen_port`.
+- **Verification** is the existing challenge, sent to the reporting session's own `listen_port` instead of
+  5018. (On localhost this proves the sender can receive on that port, as today; the threat model is
+  unchanged: any local program could already send to 5017.)
+- A session is dropped on its goodbye message or after about 30 s with no heartbeat (a new timeout). A seventh live session
+  is refused and the app says once "Vana'diel Nexus follows up to six characters".
+- A new session for the same `(character, server)` replaces the old one (relog). Different characters never
+  retire each other.
+- `send_to(character, server, message)` is the only way commands go to a game; there is no broadcast and no
+  relay through another character (Q8: the plan's `CMD|send` relay fallback is dropped, because on
+  localhost UDP the app can't tell "unreachable" from "busy", and relaying would widen what one session's
+  addon can be asked to do).
+- **Old addons:** a session without `listen_port` (addon < 1.7.0) is handled as today, single-session on
+  5018, and the app suggests updating the addon.
+
+**UI.** With one character online nothing changes. With 2–6, a compact Party Roster strip (name · job/sub ·
+online dot) sits at the top of the window; picking one switches Inventory, Sets, Guides and the Apply Now
+target to that character. Layout follows `DESIGN.md`.
+
+## 14. Job rollout (v1.2)
+
+All 22 jobs share the §4 route order and declare `destinations[]` that the §5 guide map points at. Waves, in
+order (detail per job in `docs/ALL-JOBS-GEARSWAP-SYSTEM-PLAN.md` §6):
+
+1. RDM, RUN, SCH, BLU, SMN (public port; the staged SMN adapter stays private)
+2. GEO, BRD, COR, WHM, BLM
+3. PLD, WAR, SAM, DRK, DRG, MNK
+4. THF, DNC, NIN, RNG, BST, PUP
+
+5 + 5 + 6 + 6 = all 22 jobs. (BLM was missing from the plan's waves; Jason placed it in Wave 2 on
+2026-11-22.)
+
+A job ships when its module, starter `examples/Sets/<JOB>.lua`, destination list and guide map rows exist and
+its fixture tests pass. Job-specific automatic behaviour beyond §4 (BRD dummy songs, THF TH tagging, DRG
+breath trigger, PUP maneuvers) is gear routing only; anything that starts an action follows the item-reaction
+rules or stays private.
+
+## Decisions for v1.2 (Jason, 2026-11-22)
+
+- **Q1** Yes: a two-file edit only adds records to `Equipment.lua`; readback goes through the held write
+  handles, and candidate `Equipment.lua` + preimage `Sets/<JOB>.lua` is a valid state for the runtime (§5).
+- **Q2** Yes: Auto-Build fills free destinations; occupied ones stay unticked unless the player ticks them.
+- **Q3** Yes: "Leave unset" writes no key (`not_specified`), never `{empty=true}`.
+- **Q4** Never: protected ammo never fires on an RA or a ranged WS; both are cancelled (§4).
+- **Q5** Keep the live check of gear changes while asleep/stunned/terrified/petrified in the runbook.
+- **Q6** No defensive set declared: crisis defense does nothing and prints once per load.
+- **Q7** Yes: typed `follow <character>` command ID on the `Controls.lua` and `Hotkeys.lua` allowlists.
+- **Q8** Yes: addon 1.7.0 heartbeat and goodbye; no `CMD|send` relay fallback (§13).
+- BLM joins Wave 2 (§14).
+
+## Changes in v1.2 (2026-11-22)
+
+- Status: v1.2, approved by Jason on 2026-11-22.
+- §1: all 22 jobs (§14).
+- §4: slot precedence rows 2a Doom hold and 2b crisis defense; built-in protections (crisis defense, Doom
+  hold, buff-cancel helpers, rare ammo guard on RA and ranged WS) with `Settings.lua` switches; opt-in item
+  reactions with `gs c ps toggle reactions`, restating the approved priority, retry and Paralysis rules.
+- §5: two-file transaction (`Equipment.lua` additions first, then `Sets/<JOB>.lua`), readback through held
+  handles, valid intermediate state, reverse-order restore, per-file crash-recovery table, paired undo; Guide
+  seeding (single set fill and full-job auto-build) on Nexus-installed profiles only.
+- §7: `equipment.items_table`, `utility` destination family, read-only `protections`.
+- §10: Apply Now targets the matching character's session only.
+- §11: `target_character` via the Send addon with validated, allowlisted commands; `follow` command ID.
+- §13: same-PC multibox bridge (addon 1.7.0 ephemeral port, heartbeat/goodbye, six-session registry, Party
+  Roster).
+- §14: four-wave job rollout including BLM.
+- Nova's review notes: §7 `slots` creation span for bases-only definitions; §4 reactions switch is session
+  state, kept across Apply Now, yields to any observable player-initiated action; §11 `@others` excludes the
+  sender, `@all` runs locally and sends to the others, eligibility checked by each receiving runtime.
 
 ## Changes in v1.1 (2026-11-10)
 
