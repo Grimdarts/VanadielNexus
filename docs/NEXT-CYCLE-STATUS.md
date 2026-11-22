@@ -145,9 +145,11 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
   - Jason's live checks (`docs/LIVE-CHECKS-2026-11-22-FILL-AND-MULTIBOX.md`; vn-live-checks walks him through).
   - Vesper's G13 editor commits (after Jason reviews her design).
   - Nova's map review and 1.0.11.
-- Untracked, not in this slice:
-  - `core/skillchains.py` and its test are Jason's future party skillchain tab, shipping with Maps later.
-  - `docs/TONIGHT-TEST-PLAN-2026-11-19.md` is unexplained so far.
+- Untracked, not in this slice: `core/skillchains.py` and its test, Jason's future party skillchain tab,
+  shipping with Maps later.
+- `docs/TONIGHT-TEST-PLAN-2026-11-19.md`, committed as history: the 11-19 plan for re-testing I-30..I-40, the RDM
+  Slice 1 live check and the two I-32 decisions. All of it is done. Slice 1 results are in `21c41bf`, and Jason
+  answered I-32 on 11-22 (options 2 + 4, count every stat line).
 
 - A26 fixed (1575 tests pass). Contract approved (draft 2 applies Nova's review). App plan reviewed: `docs/NEXT-APP-PLAN.md`
   (eng review + Codex outside voice; D1–D3 approved 2026-11-08). Next: `/plan-design-review` for the swap panel,
