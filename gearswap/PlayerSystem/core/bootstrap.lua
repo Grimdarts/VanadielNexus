@@ -1,6 +1,9 @@
 -- Generated entries load this trusted file by absolute path and call install.
 local M={}
-local supported_jobs={RDM=true,RUN=true,SCH=true,BLU=true,SMN=true,GEO=true,BRD=true,COR=true,WHM=true,BLM=true}
+local supported_jobs={
+    RDM=true,RUN=true,SCH=true,BLU=true,SMN=true,GEO=true,BRD=true,COR=true,WHM=true,BLM=true,
+    PLD=true,WAR=true,SAM=true,DRK=true,DRG=true,MNK=true,
+}
 
 function M.install(env,data_root,binding,services)
     assert(type(data_root)=='string' and data_root:match('^[A-Za-z]:[/\\]'),
@@ -162,13 +165,31 @@ function M.install(env,data_root,binding,services)
         return day and day.element,weather and weather.element
     end
 
+    local equipment_resources={}
+    local function equipped_resource(slot)
+        local name=env.player and env.player.equipment and env.player.equipment[slot]
+        if type(name)~='string' then return end
+        if equipment_resources[name]==nil then
+            equipment_resources[name]=false
+            for _,item in pairs(res.items or {}) do
+                if item.en==name or item.enl==name then
+                    equipment_resources[name]=item
+                    break
+                end
+            end
+        end
+        return equipment_resources[name] or nil
+    end
+
     local function action_context(candidate,identity,spell)
         local day,weather=context_elements(identity.info)
         return day,weather,{
             day=day,weather=weather,buffs=env.buffactive or {},
             target=spell and spell.target,pet=env.pet,modes=routing.modes,
             sub=identity.sub,sub_id=identity.sub_id,
-            player=windower.ffxi.get_player() or env.player,
+            player=windower.ffxi.get_player() or env.player or {},
+            equipment=env.player and env.player.equipment or {},
+            equipped_resource=equipped_resource,
             has_set=function(path) return candidate.lookup(path)~=nil end,
         }
     end
@@ -211,6 +232,7 @@ function M.install(env,data_root,binding,services)
         session.use(function(candidate,identity)
             finish_action(session)
             reactions.aftercast(spell)
+            if session.in_pet_action then return end
             if job.pet_action and job.pet_action(spell) and not (spell and spell.interrupted) then
                 session.in_pet_action=true
                 session.pet_deadline=host.now()+8

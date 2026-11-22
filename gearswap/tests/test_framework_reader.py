@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.0.8'
+    assert result[b'framework_version'] == b'1.0.9'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -531,3 +531,29 @@ def test_controls_and_hotkeys_accept_follow_targets_and_reject_unsafe_args(lua, 
     out = read(lua, reader, options, {**sources, b'Hotkeys.lua': bad_hotkeys})
     assert not out[b'ok']
     assert b'unsafe action argument' in out[b'diagnostics'][1][b'message']
+
+
+@pytest.mark.parametrize('job,expected', [
+    ('PLD', ('midcast', 'Cure', 'Self')),
+    ('WAR', ('precast', 'WS', 'Fencer')),
+    ('SAM', ('engaged', 'Hasso')),
+    ('DRK', ('engaged', 'CaladbolgAM3')),
+    ('DRG', ('pet_midcast', 'HealingBreath')),
+    ('MNK', ('engaged', 'Footwork')),
+])
+def test_wave3_real_job_registry_and_starter_profile(lua, reader, job, expected):
+    sources = {
+        name.encode(): (FRAMEWORK / 'examples' / name).read_bytes()
+        for name in ('Equipment.lua', 'Hotkeys.lua', 'Settings.lua', f'Sets/{job}.lua')
+    }
+    sources[b'Profile.lua'] = (FIXTURE / 'Profile.lua').read_bytes().replace(b"'RDM'", f"'{job}'".encode())
+    options = lua.execute((PAYLOAD / 'jobs' / f'{job}.lua').read_bytes())[b'options']
+    result = projection(lua, reader, lua.table_from({job.encode(): options}), sources)
+    data = json_value(result)['jobs'][job]
+    assert data['definitions'] == {}
+    destinations = {tuple(row['path']): row for row in data['destinations']}
+    assert len(destinations) == len(data['destinations'])
+    assert expected in destinations
+    if job == 'DRG':
+        assert destinations[expected]['family'] == 'pet'
+        assert data['revision'] == 'ps-rev-1:e2e857aa55d7786447b0a2aee5f3148f2e2a2c867e03e20eeb0145dfcb5a9df1'

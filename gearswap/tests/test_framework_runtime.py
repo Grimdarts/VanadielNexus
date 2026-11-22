@@ -898,6 +898,7 @@ def test_gear_above_the_current_level_does_not_stop_the_profile(create_host):
 _WAVE1_JOB_IDS = {
     'RDM': 5, 'SMN': 15, 'BLU': 16, 'SCH': 20, 'RUN': 22,
     'GEO': 21, 'BRD': 10, 'COR': 17, 'WHM': 3, 'BLM': 4,
+    'PLD': 7, 'WAR': 1, 'SAM': 12, 'DRK': 8, 'DRG': 14, 'MNK': 2,
 }
 _WAVE1_SLOT_BITS = {
     'main': 0, 'sub': 1, 'range': 2, 'ammo': 3, 'head': 4, 'body': 5, 'hands': 6, 'legs': 7,
@@ -1052,7 +1053,7 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
         "return {\n"
         "    schema = 1, kind = 'profile', framework_version = '1.0.6',\n"
         f"    profile_id = 'wave1', character = '{character}', server = 123,\n"
-        "    created_by = 'nexus', jobs = {'RDM', 'RUN', 'SCH', 'BLU', 'SMN', 'GEO', 'BRD', 'COR', 'WHM', 'BLM'},\n"
+        "    created_by = 'nexus', jobs = {" + ', '.join(_lua_quote(job) for job in _WAVE1_JOB_IDS) + "},\n"
         "}\n"
     )
     equipment_lua = "return {\n    schema = 1, kind = 'equipment',\n    items = {\n" + "\n".join(equip_entries) + "\n    },\n}\n"
@@ -2245,3 +2246,127 @@ def test_buff_cancel_warns_once_when_packet_injection_fails(lua, create_host):
         env[b'precast'](lua.table_from({b'english': b'Spectral Jig'}))
     assert len(host[b'messages']) == 1
     assert b'could not inject the Windower packet' in host[b'messages'][1]
+
+
+def test_wave3_pld_cure_targets_sird_and_shield(lua):
+    host = _wave1_host(lua, 'PLD', {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'Shield', 'Aegis'): {'sub': 'Shield'},
+        ('midcast', 'Cure'): {'body': 'Cure'},
+        ('midcast', 'Cure', 'Self'): {'head': 'Received'},
+        ('midcast', 'Cure', 'Other'): {'head': 'Potency'},
+        ('midcast', 'SIRD'): {'feet': 'Interruption'},
+        ('precast', 'FC', 'HP'): {'body': 'Preserve HP'},
+    })
+    env = host[b'env']
+    env[b'self_command'](b'ps mode Shield Aegis')
+    assert _latest_gear(host)[b'sub'] == b'Shield'
+    env[b'self_command'](b'ps mode Casting SIRD')
+    self_cure = _mk_spell(lua, 'Cure IV', target_type='SELF')
+    env[b'precast'](self_cure)
+    assert _latest_gear(host)[b'body'] == b'Preserve HP'
+    env[b'midcast'](self_cure)
+    assert _latest_gear(host) == {b'body': b'Cure', b'head': b'Received', b'feet': b'Interruption'}
+    env[b'midcast'](_mk_spell(lua, 'Cure IV', target_type='PLAYER'))
+    assert _latest_gear(host)[b'head'] == b'Potency'
+
+
+def test_wave3_war_fencer_checks_equipped_weapon_and_sub(lua):
+    host = _wave1_host(lua, 'WAR', {
+        ('precast', 'WS', 'Savage Blade', 'Accuracy'): {'head': 'WS Accuracy'},
+        ('precast', 'WS', 'Fencer'): {'neck': 'Fencer'},
+    })
+    env = host[b'env']
+    for item_id, name, fields in (
+        (1, b'Sword', {b'skill': 3}), (2, b'Great Axe', {b'skill': 6}),
+        (3, b'Shield', {b'shield_size': 3}),
+    ):
+        env[b'gearswap'][b'res'][b'items'][item_id] = lua.table_from({b'en': name, **fields})
+    equipment = host[b'player'][b'equipment']
+    env[b'self_command'](b'ps mode WS Accuracy')
+    ws = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill')
+    for main, sub, has_fencer in (
+        (b'Sword', b'empty', True), (b'Sword', b'Shield', True),
+        (b'Sword', b'Sword', False), (b'Great Axe', b'empty', False),
+    ):
+        equipment[b'main'], equipment[b'sub'] = main, sub
+        env[b'precast'](ws)
+        assert _latest_gear(host)[b'head'] == b'WS Accuracy'
+        assert (b'neck' in _latest_gear(host)) is has_fencer
+
+
+def test_wave3_sam_stance_and_hybrid_ws(lua):
+    host = _wave1_host(lua, 'SAM', {
+        ('engaged', 'Accuracy'): {'head': 'Accuracy'},
+        ('engaged', 'Hasso'): {'body': 'Hasso'},
+        ('precast', 'WS', 'Tachi: Jinpu'): {'head': 'Jinpu'},
+        ('precast', 'WS', 'Tachi: Jinpu', 'Weather'): {'waist': 'Weather'},
+        ('precast', 'WS', 'Sengikori'): {'feet': 'Sengikori'},
+    })
+    host[b'player'][b'status'] = b'Engaged'
+    host[b'buffactive'][b'hasso'] = True
+    env = host[b'env']
+    env[b'self_command'](b'ps mode Engaged Accuracy')
+    assert _latest_gear(host) == {b'head': b'Accuracy', b'body': b'Hasso'}
+    host[b'info'][b'day'] = 2
+    env[b'gearswap'][b'res'][b'days'][2] = lua.table_from({b'element': 2})
+    host[b'buffactive'][b'sengikori'] = True
+    env[b'precast'](_mk_spell(lua, 'Tachi: Jinpu', action_type='WeaponSkill'))
+    assert _latest_gear(host) == {b'head': b'Jinpu', b'waist': b'Weather', b'feet': b'Sengikori'}
+
+
+def test_wave3_drk_dark_magic_and_aftermath(lua):
+    host = _wave1_host(lua, 'DRK', {
+        ('engaged',): {'head': 'Engaged'},
+        ('engaged', 'CaladbolgAM3'): {'feet': 'Aftermath'},
+        ('midcast', 'Drain', 'MagicAccuracy'): {'head': 'Drain Accuracy'},
+        ('midcast', 'Dark Seal'): {'legs': 'Dark Seal'},
+    })
+    env = host[b'env']
+    host[b'player'][b'equipment'][b'main'] = b'Caladbolg'
+    host[b'buffactive'][272] = True
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'feet'] == b'Aftermath'
+    env[b'self_command'](b'ps mode Casting MagicAccuracy')
+    host[b'buffactive'][b'dark seal'] = True
+    env[b'midcast'](_mk_spell(lua, 'Drain III', skill='Dark Magic'))
+    assert _latest_gear(host) == {b'head': b'Drain Accuracy', b'legs': b'Dark Seal'}
+
+
+def test_wave3_drg_healing_breath_only_equip_routes_and_returns(lua):
+    host = _wave1_host(lua, 'DRG', {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'Wyvern'): {'head': 'Wyvern'},
+        ('precast', 'FC'): {'head': 'Fast Cast'},
+        ('precast', 'FC', 'HealingBreath'): {'head': 'Breath Trigger'},
+        ('pet_midcast', 'HealingBreath'): {'head': 'Healing Breath'},
+    })
+    env = host[b'env']
+    host[b'pet'][b'isvalid'] = True
+    host[b'player'][b'vitals'] = lua.table_from({b'hpp': 70})
+    cure = _mk_spell(lua, 'Cure')
+    env[b'precast'](cure)
+    assert _latest_gear(host)[b'head'] == b'Fast Cast'
+    host[b'player'][b'vitals'][b'hpp'] = 35
+    env[b'precast'](cure)
+    assert _latest_gear(host)[b'head'] == b'Breath Trigger'
+    env[b'pet_midcast'](_mk_spell(lua, 'Healing Breath IV', action_type='Monster'))
+    env[b'aftercast'](cure)
+    assert _latest_gear(host)[b'head'] == b'Healing Breath'
+    env[b'pet_aftercast']()
+    assert _latest_gear(host)[b'head'] == b'Wyvern'
+    assert not list(host[b'sent'])
+
+
+def test_wave3_mnk_engaged_mode_with_impetus_and_footwork(lua):
+    host = _wave1_host(lua, 'MNK', {
+        ('engaged', 'SubtleBlow'): {'head': 'Subtle Blow', 'body': 'Base Body'},
+        ('engaged', 'Impetus'): {'body': 'Impetus'},
+        ('engaged', 'Footwork'): {'feet': 'Kick Feet'},
+    })
+    host[b'player'][b'status'] = b'Engaged'
+    host[b'buffactive'][b'impetus'] = True
+    host[b'buffactive'][b'footwork'] = True
+    host[b'env'][b'self_command'](b'ps mode Engaged SubtleBlow')
+    assert _latest_gear(host) == {b'head': b'Subtle Blow', b'body': b'Impetus', b'feet': b'Kick Feet'}
+    assert not list(host[b'sent'])
