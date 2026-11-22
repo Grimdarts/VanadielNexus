@@ -784,12 +784,22 @@ def test_plain_reader_returns_exact_bytes_and_nil_when_missing(plain_reader):
     assert read(b'rdm_live', b'Controls.lua', 1) == b''
 
 
+def test_plain_reader_accepts_non_rdm_job_profile_bytes(plain_reader):
+    read, _, profile = plain_reader
+    sources = b"return { kind = 'sets', job = 'WHM' }\r\n"
+    (profile / 'Sets' / 'WHM.lua').write_bytes(sources)
+    assert read(b'rdm_live', b'Sets/WHM.lua', len(sources)) == sources
+    assert read(b'rdm_live', b'Sets/BLM.lua', len(sources)) is None
+
+
 def test_plain_reader_enforces_bound_names_and_file_type(lua, plain_reader):
     read, _, profile = plain_reader
     pcall = lua.eval(b'pcall')
     ok, message = pcall(read, b'rdm_live', b'Sets/RDM.lua', 63)
     assert not ok and b'exceeded bytes limit 63' in message
-    for args in [(b'../rdm_live', b'Profile.lua'), (b'rdm_live', b'Sets/BLM.lua'), (b'rdm_live', b'../x.lua')]:
+    for args in [(b'../rdm_live', b'Profile.lua'), (b'rdm_live', b'Sets/XYZ.lua'),
+                 (b'rdm_live', b'Sets/../x.lua'), (b'rdm_live', b'Sets\\WHM.lua'),
+                 (b'rdm_live', b'../x.lua')]:
         ok, _ = pcall(read, *args, 2097152)
         assert not ok
     (profile / 'Equipment.lua').mkdir()

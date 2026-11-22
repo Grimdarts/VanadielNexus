@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.0.6', reads_schema = {1},
+    framework_version = '1.0.7', reads_schema = {1},
     files = {
         ['core/apply_now.lua'] = '7a1060c825ea3817f92b2ca32a87c60b45135c7e1e2a8d0aae752fe11f81151c',
         ['core/bootstrap.lua'] = 'bc9ac9e835e7750a24421c1e73d9da76c085e09c0ed33514601661d9fd1cc60c',
@@ -10,7 +10,7 @@ return {
         ['core/managed_data.lua'] = 'c578c03a40eccf0178c182f8e6fc1d1f5fbf060af01ba9d0d85a93634c3e0490',
         ['core/reactions.lua'] = '1aff708004183575ecfb3c0ac86f742eaea4ce87ee17d2ed4622cd251332164a',
         ['core/routing.lua'] = 'fbb1dc0b54eaaa406715257029e8f217b56c9012c8590081bf4b16f7ba06c60c',
-        ['core/windows_profile_files.lua'] = '4494d198e6e1f55c00fa97297667f1620b88c3d4d5d44d7f02ff464d4aa36909',
+        ['core/windows_profile_files.lua'] = 'f4363567530547801e21168dba442da5e1b0d8e34e7b474be5bec270f257153f',
         ['jobs/BLM.lua'] = '6ad52a24ed1f7ed905888d50b4f7ae0c73b6211b55d50697f1e6109d9c87b089',
         ['jobs/BLU.lua'] = '76b96d92c93dd5fcc230264e9667c822f23a27345f6a392aa91b652fd8c09017',
         ['jobs/BRD.lua'] = 'b98f5b62d87e63abe8201e397a854a467293f88727a3909aa64814252f65c5e1',

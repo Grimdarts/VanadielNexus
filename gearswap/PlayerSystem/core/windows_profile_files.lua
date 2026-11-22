@@ -24,7 +24,10 @@ function M.new(root)
     assert(not root:find('%z'),'NUL in profile path')
     root=root:gsub('\\','/'):gsub('/+$','')
     local allowed={['Profile.lua']=true,['Equipment.lua']=true,['Settings.lua']=true,
-        ['Hotkeys.lua']=true,['Controls.lua']=true,['Sets/RDM.lua']=true}
+        ['Hotkeys.lua']=true,['Controls.lua']=true}
+    for job in ('WAR MNK WHM BLM RDM THF PLD DRK BST BRD RNG SAM NIN DRG SMN BLU COR PUP DNC SCH GEO RUN'):gmatch('%S+') do
+        allowed['Sets/'..job..'.lua']=true
+    end
     return function(profile,name,limit)
         assert(type(profile)=='string' and profile:match('^[A-Za-z0-9_-]+$'),'invalid profile folder ID')
         assert(allowed[name],'unsupported profile filename')
