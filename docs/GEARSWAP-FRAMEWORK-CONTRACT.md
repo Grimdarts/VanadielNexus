@@ -220,9 +220,9 @@ can't work (missing set, missing addon) and then stays quiet until the next load
 
 Rows 2a/2b follow the other lock rules: native disables still win, Weapon Lock slots are never written, the
 status restore after an action includes them while their debuff is active, and an Apply Now refresh (§10)
-keeps them because they come from live buffs, not the candidate. Whether gear can actually change while
-asleep, stunned, terrified or petrified is checked live before the protection is described to players as
-working in every state (Q5; a step in the live-check runbook).
+keeps them because they come from live buffs, not the candidate. Gear can change while asleep, stunned,
+terrified or petrified: those debuffs stop the character's actions, not equipment changes (Q5, confirmed by
+Jason 2026-11-22), so crisis defense works in all four states and no live check is needed for it.
 
 ### Item reactions (v1.2; opt-in)
 
@@ -803,7 +803,7 @@ rules or stays private.
 - **Q2** Yes: Auto-Build fills free destinations; occupied ones stay unticked unless the player ticks them.
 - **Q3** Yes: "Leave unset" writes no key (`not_specified`), never `{empty=true}`.
 - **Q4** Never: protected ammo never fires on an RA or a ranged WS; both are cancelled (§4).
-- **Q5** Keep the live check of gear changes while asleep/stunned/terrified/petrified in the runbook.
+- **Q5** Settled 2026-11-22: gear can change while asleep/stunned/terrified/petrified (those stop actions only), per Jason. No live check needed.
 - **Q6** No defensive set declared: crisis defense does nothing and prints once per load.
 - **Q7** Yes: typed `follow <character>` command ID on the `Controls.lua` and `Hotkeys.lua` allowlists.
 - **Q8** Yes: addon 1.7.0 heartbeat and goodbye; no `CMD|send` relay fallback (§13).
