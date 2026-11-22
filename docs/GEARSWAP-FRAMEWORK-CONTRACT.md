@@ -214,7 +214,8 @@ can't work (missing set, missing addon) and then stays quiet until the next load
 |---|---|---|
 | `crisis_defense` | `buff_change` gain/loss of terror, petrification, sleep, stun | While any of the four is active, the **crisis set** applies at row 2b: the selected Defense Lock set if one is selected, otherwise `engaged.Defensive` when engaged or `idle.Defensive` otherwise. If none of those is declared, the protection does nothing and prints one chat line per load (Q6). When the last of the four clears, the normal status route is re-equipped once |
 | `doom_hold` | `buff_change` gain/loss of doom | While Doom is active, the declared `utility.Doom` set applies at row 2a and holds its slots against every route. No `utility.Doom` declared → nothing happens. It equips gear only; using Holy Water is an item reaction (below) |
-| `buff_cancel` | `precast` / `midcast` of the player's own action | Cancels Sneak when the player uses Spectral Jig (and, when `buff_cancel.monomi = true`, before Monomi: Ichi). On Utsusemi: Ichi with Copy Image active, cancels Copy Image at the midcast check so Ichi can land. It cancels natively from Lua with an outgoing 0x0F1 packet (`windower.packets.inject_outgoing`); no external addon is needed (amended 2026-11-22, Jason). Ni→San stays manual until it is verified live (Jason's 2026-11-22 NIN decision) |
+| `buff_cancel` | `precast` / `midcast` of the player's own action | Cancels Sneak when the player uses Spectral Jig (and, when `buff_cancel.monomi = true`, before Monomi: Ichi). On Utsusemi: Ichi with Copy Image active, cancels Copy Image at the midcast check so Ichi can land. It cancels natively from Lua with an outgoing 0x0F1 packet (`windower.packets.inject_outgoing`); no external addon is needed; if packet injection is unavailable it does nothing and warns once per load
+(amended 2026-11-22, Jason). Ni→San stays manual until it is verified live (Jason's 2026-11-22 NIN decision) |
 | `ammo_guard` | `precast` of `RA` and ranged WS | `Settings.lua` `protected_ammo` lists ammo names (starter list: Hauksbok Arrow, Hauksbok Bullet, Animikii Bullet). Protected ammo **never** fires on an RA or a ranged WS (Q4). The framework never equips it for either; if it is already in the ammo slot, or the resolved set would equip it, the RA or ranged WS is cancelled (`cancel_spell`) and chat says why. No set or mode overrides this; the player removes a name from `protected_ammo` to allow it |
 
 Rows 2a/2b follow the other lock rules: native disables still win, Weapon Lock slots are never written, the
@@ -685,9 +686,11 @@ for their other characters (same-PC, up to six).
 - `nil` (default) runs locally exactly as today.
 - A value must be a character name matching `^[A-Za-z]{3,15}$` (FFXI name rules), or exactly `@all` or
   `@others`. Anything else fails validation with the file, page and key named.
-- Dispatch goes through the Windower **Send** addon as `send <target> <command>`, where `<command>` is built
-  by the framework from the same allowlisted command ID and typed arguments as a local action (for example
-  `input /ma "Geo-Frailty" <bt>`, or `gs c ps mode Idle`). The player never supplies raw command text.
+- Dispatch goes through the Windower **Send** addon. An action goes as `send <target> gs c ps act <command>
+  "<arg1>" …`, built by the framework from the same allowlisted command ID and typed arguments as a local
+  action (for example `send Altname gs c ps act ma "Geo-Frailty" "<bt>"`); the receiving runtime checks
+  eligibility, then issues the `input /…` line itself. Framework commands go as `send <target> gs c ps …`
+  (for example `gs c ps mode Idle`). The player never supplies raw command text.
   Arguments containing `;`, `"`, a line break or a control character fail validation, so a key can't
   chain extra Windower commands.
 - **Targets (Nova):** a character name sends to that character only. `@others` sends to every other
@@ -700,7 +703,7 @@ for their other characters (same-PC, up to six).
   isn't loaded, the key does nothing and says so in chat.
 - **`follow` command ID (Q7):** `{command = "follow", args = {"<Character>"}}`, the character name checked
   against the same pattern. Locally it runs `input /follow <Character>`; with `target_character` it is sent
-  like any other action (`send @others input /follow Mainname`). It is on the `Controls.lua` allowlist and,
+  like any other action (`send @others gs c ps act follow "Mainname"`). It is on the `Controls.lua` allowlist and,
   for the runtime's typed actions, the `Hotkeys.lua` allowlist. Other free-form `input` commands stay off
   both allowlists.
 - Whether Send accepts `@all`/`@others` in the supported build is checked live before those values ship.
@@ -827,6 +830,9 @@ rules or stays private.
   sender, `@all` runs locally and sends to the others, eligibility checked by each receiving runtime.
 - §4 amendment (Jason, 2026-11-22, after approval): `buff_cancel` cancels with a native 0x0F1 packet from
   Lua instead of the Windower Cancel addon; the framework has no external addon dependency for it.
+- §11 wire detail (Vesper's implementation, 2026-11-22): remote actions go as `send <target> gs c ps act
+  <command> "<arg>" …` so each receiving runtime checks eligibility before its own `input /…`; framework
+  commands as `send <target> gs c ps …`. `Settings.lua` `controls` is opt-in, `false` by default.
 
 ## Changes in v1.1 (2026-11-10)
 
