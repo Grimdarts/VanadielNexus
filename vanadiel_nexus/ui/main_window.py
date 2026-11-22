@@ -29,6 +29,7 @@ from .pages.sets import SetsPage, staged_text
 from .pages.settings import SettingsPage
 from .pages.wishlist import WishlistPage
 from .layout_manager import LayoutManager
+from .party_roster import PartyRoster
 from .setup_dialog import SetupDialog
 
 NAV = [("⚔", GearPage), ("▣", SetsPage), ("✦", WishlistPage), ("☰", InventoryPage), ("⧉", AddonsPage), ("⊞", LayoutPage),
@@ -133,6 +134,8 @@ class MainWindow(QMainWindow):
         for w in (self.game_pill, self.setup_pill, self.update_pill):
             t.addWidget(w)
         v.addWidget(top)
+        self.party_roster = PartyRoster(ctx.bridge)
+        v.addWidget(self.party_roster)
         v.addWidget(self.stack, 1)
         self.status_line = widgets.label("", "Caption")
         self.status_line.setContentsMargins(24, 0, 24, 8)
@@ -142,6 +145,8 @@ class MainWindow(QMainWindow):
         h.addWidget(right, 1)
 
         ctx.bridge.state_received.connect(self._on_game_state)
+        ctx.bridge.connection_changed.connect(self._on_connection)
+        ctx.bridge.notice.connect(self.show_status)
         ctx.windower_changed.connect(lambda _p: self.refresh_setup_pill())
         if not ctx.bridge.listening:
             self.show_status("Another program is using port 5017, so the game connection is off.")
@@ -224,6 +229,12 @@ class MainWindow(QMainWindow):
         widgets.set_tone(self.game_pill, "success")
         # The addon reports in when it (re)loads, e.g. after an update; the checks are a few small file reads.
         self.refresh_setup_pill()
+
+    def _on_connection(self, connected: bool) -> None:
+        if not connected:
+            # Every multibox character closed (goodbye or no heartbeat for 30 s).
+            self.game_pill.setText("Game not connected")
+            widgets.set_tone(self.game_pill, "")
 
     def changeEvent(self, event) -> None:
         super().changeEvent(event)

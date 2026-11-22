@@ -1,10 +1,15 @@
 """Talks to the VanadielNexus Windower addon over localhost UDP, on Qt's event loop (no threads).
 
-    addon --(5017: JSON {"type":"STATE_UPDATE","state":{...}} | LAYOUT_REQUEST | LAYOUT_RESULT)--> app
-    app   --(5018: "SCAN" | "ADDON|load|name" | "CMD|<windower command>" | "LAYOUT_*|...")--> addon
+    addon --(5017: JSON {"type":"STATE_UPDATE","state":{...}} | LAYOUT_REQUEST | LAYOUT_RESULT
+                   | HEARTBEAT | GOODBYE)--> app
+    app   --(listen port: "SCAN" | "ADDON|load|name" | "CMD|<windower command>" | "LAYOUT_*|...")--> addon
 
-The addon only sends on load, job change, zone change and scan, so "connected" means
-"heard from the game this session"; the app asks for a scan when it starts.
+Addon 1.7.0 binds an OS-assigned port and reports it as "listen_port", so up to six Windower instances
+on one PC each get their own session (contract v1.2 §13). Older addons have no "listen_port"; they keep
+the single-session path on port 5018 exactly as before.
+
+The addon sends state on load, job change, zone change and scan; 1.7.0 adds a heartbeat about every 10 s
+and a goodbye on unload/logout, so a multibox session that goes quiet for SESSION_TIMEOUT is dropped.
 """
 import json
 import secrets
@@ -16,8 +21,11 @@ MAX_SCAN_BYTES = 2 * 1024 * 1024
 MAX_CHUNKS = 256
 MAX_PENDING = 4
 SCAN_TTL = 15.0
+MAX_SESSIONS = 6
+SESSION_TIMEOUT = 30.0
+MAX_RETIRED = 64
 
-from PySide6.QtCore import QObject, Signal
+from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtNetwork import QAbstractSocket, QHostAddress, QUdpSocket
 
 LISTEN_PORT = 5017
@@ -25,18 +33,67 @@ SEND_PORT = 5018
 
 
 LAYOUT_MESSAGES = ("LAYOUT_REQUEST", "LAYOUT_RESULT")
+PRESENCE_MESSAGES = ("HEARTBEAT", "GOODBYE")
+
+
+def _listen_port(packet):
+    """The addon's reported reply port, or None for an addon older than 1.7.0."""
+    port = packet.get("listen_port") if isinstance(packet, dict) else None
+    return port if type(port) is int and 1024 <= port <= 65535 else None
+
+
+def _valid_order(packet) -> bool:
+    session, sequence = packet.get("session_id"), packet.get("update_seq")
+    return (isinstance(session, str) and 1 <= len(session) <= 128 and '|' not in session
+            and type(sequence) is int and 1 <= sequence <= 9007199254740991)
+
+
+def character_key(state):
+    """(character casefolded, server) for a published state; server is None when unknown."""
+    name = state.get("player_name") if isinstance(state, dict) else None
+    if not isinstance(name, str) or not name.strip():
+        return None
+    server = state.get("server")
+    return name.strip().casefold(), server if type(server) is int and server >= 1 else None
+
+
+class _Session:
+    """One verified addon instance (1.7.0+). Field names match the legacy single-session fields on
+    GameBridge, so snapshot assembly and publication run unchanged on either."""
+
+    def __init__(self, session_id, challenge, port, now):
+        self.session_id = session_id
+        self._session_challenge = challenge
+        self.port = port
+        self.last_seen = now
+        self.key = None
+        self.state = {}
+        self._highest_update_seq = 0
+        self._published_update_seq = 0
+        self._pending = {}
+        self._update_revision = 0
+        self._last_scan_time = 0
 
 
 class GameBridge(QObject):
-    state_received = Signal(dict)
+    state_received = Signal(dict)       # the active (selected) character's state
+    background_state = Signal(dict)     # another online character's state (multibox)
     connection_changed = Signal(bool)
     layout_message = Signal(dict)
+    sessions_changed = Signal()         # roster changed: a box joined/left, the selection or a job changed
+    notice = Signal(str)                # one-line player-facing message
+    _active_id = None                   # class default keeps legacy-only test doubles working
 
     def __init__(self, parent=None, *, listen_port=LISTEN_PORT):
         super().__init__(parent)
         self.connected = False
         self.state = {}
         self.listening = False
+        self._sessions = {}             # session_id -> _Session (addon 1.7.0+)
+        self._multi_challenges = {}     # session_id -> (nonce, issued, port)
+        self._multi_retired = set()
+        self._active_id = None
+        self._full_notice_shown = False
         self._sock = QUdpSocket(self)
         if self._sock.bind(QHostAddress(QHostAddress.LocalHost), listen_port):
             # A complete scan arrives as a burst while the GUI may be busy.
@@ -45,6 +102,10 @@ class GameBridge(QObject):
                                        MAX_SCAN_BYTES * 4)
             self.listening = True
             self._sock.readyRead.connect(self._read)
+        self._sweep = QTimer(self)
+        self._sweep.setInterval(5000)
+        self._sweep.timeout.connect(self._expire_stale)
+        self._sweep.start()
 
     def _read(self) -> None:
         while self._sock.hasPendingDatagrams():
@@ -61,21 +122,21 @@ class GameBridge(QObject):
         except (ValueError, UnicodeError, RecursionError):
             return
 
+    # ---- legacy single session (addon < 1.7.0, port 5018) ---------------------------------------
+
     def _accept_order(self, packet: dict) -> bool:
         """Accept only sessions that answered a fresh, targeted bridge challenge.
 
         Legacy messages cannot prove freshness and never publish inventory/state.
         Unknown identities do not retire the active session merely by arriving.
         """
-        session, sequence = packet.get("session_id"), packet.get("update_seq")
-        if (not isinstance(session, str) or not 1 <= len(session) <= 128
-                or '|' in session
-                or type(sequence) is not int or not 1 <= sequence <= 9007199254740991):
+        if not _valid_order(packet):
             return False
+        session, sequence = packet["session_id"], packet["update_seq"]
         active = getattr(self, "_session_id", None)
         retired = getattr(self, "_retired_sessions", set())
         if session != active:
-            if session in retired or len(retired) >= 64:
+            if session in retired or len(retired) >= MAX_RETIRED:
                 return False
             now = time.monotonic()
             challenges = getattr(self, "_challenges", {})
@@ -89,7 +150,9 @@ class GameBridge(QObject):
                     return False
                 nonce = secrets.token_hex(16)
                 challenges[session] = (nonce, now)
-                self.send(f"SCAN|{nonce}|{session}")
+                message = f"SCAN|{nonce}|{session}"
+                # An older addon always listens on 5018, even while a 1.7.0 box is the one shown.
+                self.send(message) if self._active_id is None else self._send_port(message, SEND_PORT)
                 return False
             if packet.get("challenge") != candidate[0]:
                 return False
@@ -104,31 +167,176 @@ class GameBridge(QObject):
             getattr(self, "_pending", {}).clear()
         if packet.get("challenge") != self._session_challenge:
             return False
-        if (sequence < self._highest_update_seq
-                or sequence <= self._published_update_seq):
+        return self._order(self, sequence)
+
+    @staticmethod
+    def _order(holder, sequence) -> bool:
+        if (sequence < holder._highest_update_seq
+                or sequence <= holder._published_update_seq):
             return False
-        self._highest_update_seq = sequence
+        holder._highest_update_seq = sequence
         return True
+
+    # ---- multibox sessions (addon 1.7.0+) ------------------------------------------------------
+
+    def _accept_multi(self, packet: dict, port: int, *, order=True):
+        """The verified session this packet belongs to, or None. Starts a targeted challenge for an
+        unknown session; only the answer to that challenge, from the same port, creates a session."""
+        if not _valid_order(packet):
+            return None
+        session_id, sequence = packet["session_id"], packet["update_seq"]
+        now = time.monotonic()
+        session = self._sessions.get(session_id)
+        if session is None:
+            if session_id in self._multi_retired:
+                return None
+            challenges = self._multi_challenges
+            for key in list(challenges):
+                if now - challenges[key][1] > SCAN_TTL:
+                    del challenges[key]
+            candidate = challenges.get(session_id)
+            if candidate is None:
+                if len(challenges) >= MAX_PENDING:
+                    return None
+                nonce = secrets.token_hex(16)
+                challenges[session_id] = (nonce, now, port)
+                self._send_port(f"SCAN|{nonce}|{session_id}", port)
+                return None
+            if packet.get("challenge") != candidate[0] or candidate[2] != port:
+                return None
+            self._expire_stale()
+            replaces = self._find_key(character_key(packet.get("state") or {}))
+            if len(self._sessions) >= MAX_SESSIONS and replaces is None:
+                if not self._full_notice_shown:
+                    self._full_notice_shown = True
+                    self.notice.emit(f"Vana'diel Nexus follows up to {MAX_SESSIONS} characters at once.")
+                return None
+            del challenges[session_id]
+            session = _Session(session_id, candidate[0], port, now)
+            self._sessions[session_id] = session
+        if packet.get("challenge") != session._session_challenge or port != session.port:
+            return None
+        session.last_seen = now
+        if order and not self._order(session, sequence):
+            return None
+        return session
+
+    def _find_key(self, key, exclude=None):
+        if key is None:
+            return None
+        for session in self._sessions.values():
+            if session is not exclude and session.key is not None and self._same_character(session.key, key):
+                return session
+        return None
+
+    @staticmethod
+    def _same_character(a, b) -> bool:
+        # An unknown server matches any server for the same name (older state, or info not yet ready).
+        return a[0] == b[0] and (a[1] is None or b[1] is None or a[1] == b[1])
+
+    def _retire(self, session, *, reselect=True) -> None:
+        self._sessions.pop(session.session_id, None)
+        if len(self._multi_retired) < MAX_RETIRED:
+            self._multi_retired.add(session.session_id)
+        if self._active_id == session.session_id and not reselect:
+            self._active_id = None
+        elif self._active_id == session.session_id:
+            self._active_id = None
+            remaining = sorted(self._sessions.values(), key=lambda s: s.last_seen, reverse=True)
+            for candidate in remaining:
+                if candidate.state:
+                    self._activate(candidate)
+                    break
+            else:
+                if self.connected:
+                    self.connected = False
+                    self.connection_changed.emit(False)
+        if len(self._sessions) < MAX_SESSIONS:
+            self._full_notice_shown = False
+        self.sessions_changed.emit()
+
+    def _expire_stale(self) -> None:
+        now = time.monotonic()
+        for session in list(self._sessions.values()):
+            if now - session.last_seen > SESSION_TIMEOUT:
+                self._retire(session)
+
+    def _activate(self, session) -> None:
+        self._active_id = session.session_id
+        self.state = session.state
+        if not self.connected:
+            self.connected = True
+            self.connection_changed.emit(True)
+        self.state_received.emit(session.state)
+
+    def _presence(self, packet: dict, port: int) -> None:
+        if not _valid_order(packet):
+            return
+        session = self._sessions.get(packet["session_id"])
+        if session is None:
+            # A heartbeat from a box the app hasn't met (app started after the game) starts discovery.
+            if packet.get("type") == "HEARTBEAT":
+                self._accept_multi(packet, port, order=False)
+            return
+        if packet.get("challenge") != session._session_challenge or port != session.port:
+            return
+        if packet.get("type") == "GOODBYE":
+            self._retire(session)
+        else:
+            session.last_seen = time.monotonic()
+
+    # ---- shared --------------------------------------------------------------------------------
 
     def _handle_payload(self, payload: dict) -> None:
         if not isinstance(payload, dict):
             return
-        if payload.get("type") == "SNAPSHOT_CHUNK":
-            self._chunk(payload)
-        elif payload.get("type") == "STATE_UPDATE":
+        port = _listen_port(payload)
+        kind = payload.get("type")
+        if port is not None:
+            self._handle_multi(payload, port, kind)
+        elif kind == "SNAPSHOT_CHUNK":
+            self._chunk(payload, self, self._accept_order)
+        elif kind == "STATE_UPDATE":
             state = payload.get("state")
             if isinstance(state, dict) and self._accept_order(payload):
-                if self._publish(state) and payload.get("session_id") is not None:
+                if self._publish(state, self) and payload.get("session_id") is not None:
                     self._published_update_seq = payload["update_seq"]
-        elif payload.get("type") in LAYOUT_MESSAGES:
+        elif kind in LAYOUT_MESSAGES:
             # Only the verified game session may ask for or change the layout.
             if getattr(self, "_session_id", None) is not None and self._accept_order(payload):
                 self.layout_message.emit(payload)
 
-    def _chunk(self, packet: dict) -> None:
+    def _handle_multi(self, payload: dict, port: int, kind) -> None:
+        if kind in PRESENCE_MESSAGES:
+            self._presence(payload, port)
+        elif kind == "SNAPSHOT_CHUNK":
+            if not _valid_order(payload):
+                return
+            session = self._sessions.get(payload["session_id"])
+            if session is None:
+                # The answer to a challenge is usually a full scan, so a chunk carrying the right
+                # nonce from the challenged port creates the session (as on the legacy path).
+                session = self._accept_multi(payload, port)
+                if session is None:
+                    return
+            self._chunk(payload, session, lambda p: self._accept_multi(p, port) is session)
+        elif kind == "STATE_UPDATE":
+            state = payload.get("state")
+            if not isinstance(state, dict):
+                return
+            session = self._accept_multi(payload, port)
+            if session is not None and self._publish(state, session):
+                session._published_update_seq = payload["update_seq"]
+        elif kind in LAYOUT_MESSAGES:
+            session = self._accept_multi(payload, port)
+            # Layout belongs to the character the player is looking at.
+            if session is not None and session.session_id == self._active_id:
+                self.layout_message.emit(payload)
+
+    def _chunk(self, packet: dict, holder, accept) -> None:
         now = time.monotonic()
-        pending = getattr(self, "_pending", {})
-        self._pending = pending
+        pending = getattr(holder, "_pending", {})
+        holder._pending = pending
         for key in list(pending):
             if now - pending[key]["started"] > SCAN_TTL:
                 del pending[key]
@@ -141,20 +349,20 @@ class GameBridge(QObject):
                 or not isinstance(data, str) or len(data) > 20000):
             return
         if (packet.get("session_id") is None
-                and stamp <= getattr(self, "_last_scan_time", 0)):
+                and stamp <= getattr(holder, "_last_scan_time", 0)):
             return
         try:
             fragment = bytes.fromhex(data)
         except ValueError:
             return
-        if not self._accept_order(packet):
+        if not accept(packet):
             return
         scan = (packet.get("session_id"), packet.get("update_seq"), scan)
         if scan not in pending:
             if len(pending) >= MAX_PENDING:
                 del pending[min(pending, key=lambda k: pending[k]["started"])]
             pending[scan] = dict(started=now, stamp=stamp, total=total, parts={}, size=0,
-                                 revision=getattr(self, "_update_revision", 0))
+                                 revision=getattr(holder, "_update_revision", 0))
         entry = pending[scan]
         if entry["stamp"] != stamp or entry["total"] != total:
             del pending[scan]
@@ -183,17 +391,18 @@ class GameBridge(QObject):
             return
         if (message.get("session_id"), message.get("update_seq")) != scan[:2]:
             return
-        if not self._accept_order(message):
+        if not accept(message):
             return
-        if entry["revision"] != getattr(self, "_update_revision", 0):
+        if entry["revision"] != getattr(holder, "_update_revision", 0):
             return
-        if self._publish(state):
+        if self._publish(state, holder):
             if message.get("session_id") is not None:
-                self._published_update_seq = message["update_seq"]
+                holder._published_update_seq = message["update_seq"]
             else:
-                self._last_scan_time = stamp
+                holder._last_scan_time = stamp
 
-    def _publish(self, incoming: dict) -> bool:
+    def _publish(self, incoming: dict, holder=None) -> bool:
+        holder = self if holder is None else holder
         state = dict(incoming)
         name = state.get("player_name")
         if not isinstance(name, str) or not name.strip():
@@ -211,23 +420,101 @@ class GameBridge(QObject):
                                 for row in state["inventory"])):
             return False
         state["snapshot_complete"] = complete
+        previous = holder.state
         if not complete:
             for key in ("inventory", "equipped", "materials"):
                 state.pop(key, None)
-                if self.state.get("player_name", "").casefold() == name.casefold() and key in self.state:
-                    state[key] = self.state[key]
-        self._update_revision = getattr(self, "_update_revision", 0) + 1
-        self.state = state
-        if not self.connected:
-            self.connected = True
-            self.connection_changed.emit(True)
-        self.state_received.emit(state)
+                if previous.get("player_name", "").casefold() == name.casefold() and key in previous:
+                    state[key] = previous[key]
+        holder._update_revision = getattr(holder, "_update_revision", 0) + 1
+        holder.state = state
+        if holder is self:
+            if not self.connected:
+                self.connected = True
+                self.connection_changed.emit(True)
+            self.state_received.emit(state)
+            return True
+        return self._publish_session(holder, state, previous)
+
+    def _publish_session(self, session, state, previous) -> bool:
+        key = character_key(state)
+        other = self._find_key(key, exclude=session)
+        if other is not None:
+            # The same character on a new addon load (relog, reload): the newer session wins.
+            was_active = other.session_id == self._active_id
+            self._retire(other, reselect=False)
+            if was_active:
+                self._active_id = session.session_id
+        roster_changed = (session.key != key
+                          or (previous.get("main_job"), previous.get("sub_job"))
+                          != (state.get("main_job"), state.get("sub_job")))
+        session.key = key
+        if self._active_id is None or self._active_id not in self._sessions:
+            self._active_id = session.session_id
+            roster_changed = True
+        if session.session_id == self._active_id:
+            self._activate(session)
+        else:
+            self.background_state.emit(state)
+        if roster_changed:
+            self.sessions_changed.emit()
         return True
 
+    # ---- roster --------------------------------------------------------------------------------
+
+    def sessions(self) -> list:
+        """Online multibox characters in join order: dicts with session_id, character, server,
+        main_job, sub_job, active. Empty for an addon older than 1.7.0."""
+        rows = []
+        for session in self._sessions.values():
+            state = session.state
+            if not state.get("player_name"):
+                continue
+            rows.append(dict(session_id=session.session_id, character=state["player_name"],
+                             server=session.key[1] if session.key else None,
+                             main_job=state.get("main_job") or "", sub_job=state.get("sub_job") or "",
+                             active=session.session_id == self._active_id))
+        return rows
+
+    def set_active(self, session_id: str) -> bool:
+        """Switch the character the app is showing (and that commands go to)."""
+        session = self._sessions.get(session_id)
+        if session is None or not session.state:
+            return False
+        if session_id != self._active_id:
+            self._activate(session)
+            self.sessions_changed.emit()
+        return True
+
+    def find_session(self, character: str, server=None):
+        if not isinstance(character, str) or not character.strip():
+            return None
+        key = (character.strip().casefold(), server if type(server) is int and server >= 1 else None)
+        return self._find_key(key)
+
+    # ---- sending -------------------------------------------------------------------------------
+
+    def _send_port(self, message: str, port: int) -> None:
+        self._sock.writeDatagram(message.encode("utf-8"), QHostAddress(QHostAddress.LocalHost), port)
+
     def send(self, message: str) -> None:
-        self._sock.writeDatagram(message.encode("utf-8"), QHostAddress(QHostAddress.LocalHost), SEND_PORT)
+        """Send to the character the app is showing (its own port), or to 5018 for an older addon."""
+        session = self._sessions.get(self._active_id) if self._active_id else None
+        self._send_port(message, session.port if session is not None else SEND_PORT)
+
+    def send_to(self, character: str, server, message: str) -> bool:
+        """Send to one online character's own addon. Never relayed through another character (§13)."""
+        session = self.find_session(character, server)
+        if session is None:
+            return False
+        self._send_port(message, session.port)
+        return True
 
     def request_scan(self) -> None:
+        active = self._sessions.get(self._active_id) if self._active_id else None
+        if active is not None:
+            self._send_port(f"SCAN|{active._session_challenge}|{active.session_id}", active.port)
+            return
         session = getattr(self, "_session_id", None)
         if session:
             self.send(f"SCAN|{self._session_challenge}|{session}")

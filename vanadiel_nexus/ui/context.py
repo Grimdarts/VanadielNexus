@@ -41,6 +41,9 @@ class AppContext(QObject):
         if not self.inventory_snapshot:
             self._seed_inventory_from_addon_files()
         self.bridge.state_received.connect(self._on_state)
+        background = getattr(self.bridge, "background_state", None)
+        if background is not None:
+            background.connect(self._on_background_state)
 
     def _seed_inventory_from_addon_files(self) -> None:
         """Older addon versions saved addons/VanadielNexus/data/inventory_<name>.json; reuse them once."""
@@ -79,6 +82,13 @@ class AppContext(QObject):
         if zone and zone.casefold() != "unknown" and zone != getattr(self, "zone_name", ""):
             self.zone_name = zone
             self.zone_changed.emit(zone)
+        self._record_inventory(state)
+
+    def _on_background_state(self, state: dict) -> None:
+        """Another online box (multibox): keep its inventory current without switching the app to it."""
+        self._record_inventory(state)
+
+    def _record_inventory(self, state: dict) -> None:
         if (state.get("snapshot_complete") is True
                 and isinstance(state.get("inventory"), list) and state.get("player_name")):
             name = state["player_name"]

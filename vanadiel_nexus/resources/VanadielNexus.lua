@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Vana\'diel Nexus'
-_addon.version = '1.6.0'
+_addon.version = '1.7.0'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -9,14 +9,27 @@ local ok_ext, extdata = pcall(require, 'extdata')
 
 local UDP_HOST = '127.0.0.1'
 local UDP_SEND_PORT = 5017   -- Python overlay listener
-local UDP_LISTEN_PORT = 5018 -- Addon command listener
+-- 1.7.0: each Windower instance binds its own OS-assigned port (up to six boxes on one PC) and
+-- reports it as "listen_port", so the app answers each character on its own port.
+local UDP_LISTEN_PORT = 0
+local HEARTBEAT_SECONDS = 10
 
 local udp_out = socket.udp()
 local udp_in = socket.udp()
+local listen_port = nil
 pcall(function()
     udp_in:setsockname(UDP_HOST, UDP_LISTEN_PORT)
     udp_in:settimeout(0)
 end)
+pcall(function()
+    local _, port = udp_in:getsockname()
+    port = tonumber(port)
+    if port and port >= 1024 and port <= 65535 and port == math.floor(port) then listen_port = port end
+end)
+
+local function port_field()
+    return listen_port and string.format(',"listen_port":%d', listen_port) or ''
+end
 
 local BAG_DEFS = {
     {id = 0,  name = 'Inventory'},
@@ -260,8 +273,8 @@ local function send_snapshot(payload, sequence)
         local fragment = payload:sub(index * chunk_bytes + 1, (index + 1) * chunk_bytes)
         local hex = fragment:gsub('.', function(c) return string.format('%02x', c:byte()) end)
         local packet = string.format(
-            '{"type":"SNAPSHOT_CHUNK","session_id":"%s","challenge":"%s","update_seq":%d,"scan_id":"%s","scan_time":%.6f,"index":%d,"total":%d,"data":"%s"}',
-            json_escape(session_id), bridge_challenge, sequence, scan_id, stamp, index, total, hex)
+            '{"type":"SNAPSHOT_CHUNK","session_id":"%s","challenge":"%s","update_seq":%d%s,"scan_id":"%s","scan_time":%.6f,"index":%d,"total":%d,"data":"%s"}',
+            json_escape(session_id), bridge_challenge, sequence, port_field(), scan_id, stamp, index, total, hex)
         local ok, sent = pcall(function() return udp_out:sendto(packet, UDP_HOST, UDP_SEND_PORT) end)
         if not ok or not sent then return end
     end
@@ -340,7 +353,7 @@ local function build_and_send_state(include_bags)
     end
     payload = payload:sub(1, -3) .. ',"snapshot_complete":' .. tostring(include_bags) .. '}}'
     update_sequence = update_sequence + 1
-    payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d,', json_escape(session_id), bridge_challenge, update_sequence) .. payload:sub(2)
+    payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
     if include_bags then
         send_snapshot(payload, update_sequence)
     else
@@ -360,8 +373,17 @@ local ARROWS = {[0xC8] = {0, -1}, [0xD0] = {0, 1}, [0xCB] = {-1, 0}, [0xCD] = {1
 
 local function send_message(kind, body)
     update_sequence = update_sequence + 1
-    local packet = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d,"type":"%s"%s}',
-        json_escape(session_id), bridge_challenge, update_sequence, kind, body or '')
+    local packet = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,"type":"%s"%s}',
+        json_escape(session_id), bridge_challenge, update_sequence, port_field(), kind, body or '')
+    pcall(function() udp_out:sendto(packet, UDP_HOST, UDP_SEND_PORT) end)
+end
+
+-- Heartbeat and goodbye let the app tell a closed box from a quiet one. They carry the current
+-- sequence without advancing it, so they never reorder state updates.
+local function send_presence(kind)
+    if not listen_port then return end
+    local packet = string.format('{"type":"%s","session_id":"%s","challenge":"%s","update_seq":%d%s}',
+        kind, json_escape(session_id), bridge_challenge, math.max(update_sequence, 1), port_field())
     pcall(function() udp_out:sendto(packet, UDP_HOST, UDP_SEND_PORT) end)
 end
 
@@ -538,6 +560,18 @@ windower.register_event('zone change', function()
     build_and_send_state(false)
 end)
 
+windower.register_event('unload', function()
+    send_presence('GOODBYE')
+end)
+
+windower.register_event('logout', function()
+    send_presence('GOODBYE')
+end)
+
+windower.register_event('login', function()
+    build_and_send_state(false)
+end)
+
 windower.register_event('addon command', function(cmd, ...)
     cmd = cmd and cmd:lower() or 'help'
     local args = {...}
@@ -560,6 +594,7 @@ windower.register_event('addon command', function(cmd, ...)
 end)
 
 local last_poll = 0
+local last_heartbeat = 0
 windower.register_event('prerender', function()
     if layout.active then
         for _, f in ipairs(layout.frames) do
@@ -570,6 +605,11 @@ windower.register_event('prerender', function()
     local now = os.clock()
     if now - last_poll < 0.25 then return end
     last_poll = now
+    local wall = socket.gettime()
+    if wall - last_heartbeat >= HEARTBEAT_SECONDS or wall < last_heartbeat then
+        last_heartbeat = wall
+        send_presence('HEARTBEAT')
+    end
 
     while true do
         local msg = udp_in:receive()
