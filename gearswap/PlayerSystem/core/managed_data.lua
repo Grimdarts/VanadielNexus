@@ -529,15 +529,54 @@ local function framework_settings(doc,job,schema,defaults)
         buff_cancel={type='boolean_or_map',map={type='map',fields={monomi=boolean}}},
     }}
     schema.fields.protected_ammo={type='array',item={type='string'}}
+    schema.fields.controls={type='boolean_or_map',map={type='map',fields={enabled=boolean}}}
     defaults=copy(defaults)
     defaults.protections=copy(protection_defaults)
     defaults.protected_ammo=copy(ammo_defaults)
+    defaults.controls=false
     local result=M.settings(doc,job,schema,defaults)
     local effective=copy(protection_defaults)
     for key,value in pairs(result.protections or {}) do effective[key]=value end
     effective.protected_ammo=result.protected_ammo or copy(ammo_defaults)
     result.protections=effective
     return result
+end
+
+local function character_name(name)
+    return #name>=3 and #name<=15 and name:match('^[A-Za-z]+$')~=nil
+end
+
+local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
+    ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
+    ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},
+    ['ps.help']={0,0},['ps.status']={0,0}}
+local action_targets={['<me>']=true,['<t>']=true,['<bt>']=true,['<st>']=true,
+    ['<stpc>']=true,['<stnpc>']=true,['<stpt>']=true,['<stal>']=true}
+
+local function validate_target_character(node,context)
+    if not node then return nil end
+    local target=scalar(node,'string',context..'.target_character',true)
+    if target~='@all' and target~='@others' and not character_name(target) then
+        fail(node,context,'invalid target character')
+    end
+    return target
+end
+
+local function validate_typed_args(node,args_node,command,context)
+    local arity=action_arity[command]
+    local args={}
+    for i,value in ipairs(args_node and array(args_node,context..'.args') or {}) do
+        local arg=scalar(value,'string',context..'.args',true)
+        if arg:find('[;"%c]') then fail(value,context,'unsafe action argument') end
+        args[i]=arg
+    end
+    if #args<arity[1] or #args>arity[2] then fail(args_node or node,context,'wrong number of action arguments') end
+    if command=='follow' and not character_name(args[1]) then fail(args_node,context,'invalid follow character') end
+    if not command:find('.',1,true) and command~='follow' and #args==2
+        and not action_targets[args[2]] and not character_name(args[2]) then
+        fail(args_node,context,'invalid action target')
+    end
+    return args
 end
 
 local function chord(key)
@@ -570,21 +609,31 @@ function M.hotkeys(doc,job,commands,defaults)
             if not normalized then fail(v,c,'unsupported key chord') end
             if seen[normalized] then fail(v,c,'duplicate equivalent key chord') end
             seen[normalized]=true; key=normalized
-            local r=fields(v,{command=true,args=true,remove=true},c)
+            local r=fields(v,{command=true,args=true,remove=true,target_character=true},c)
             if r.remove then
                 fields(v,{remove=true},c)
                 if r.remove.value~=true then fail(v,c,'remove marker must be true') end
                 out[key]=nil
             else
                 local command=scalar(required(r,'command',v,c),'string',c..'.command',true)
+                local target=validate_target_character(r.target_character,c)
                 local spec=commands[command]
-                if not spec or (spec.jobs and not spec.jobs[job]) then fail(r.command,c,'unknown or inapplicable command '..command) end
                 local args={}
-                if r.args then
-                    if not spec.args then fail(r.args,c,'command takes no arguments') end
-                    args=merge(r.args,spec.args,nil,c..'.args'); complete(args,spec.args,r.args,c..'.args')
-                elseif spec.args then complete(nil,spec.args,v,c..'.args') end
-                out[key]={command=command,args=args}
+                if spec then
+                    if spec.jobs and not spec.jobs[job] then fail(r.command,c,'unknown or inapplicable command '..command) end
+                    if r.args then
+                        if not spec.args then fail(r.args,c,'command takes no arguments') end
+                        args=merge(r.args,spec.args,nil,c..'.args'); complete(args,spec.args,r.args,c..'.args')
+                        for _,val in pairs(type(args)=='table' and args or {}) do
+                            if type(val)=='string' and val:find('[;"%c]') then fail(r.args,c,'unsafe action argument') end
+                        end
+                    elseif spec.args then complete(nil,spec.args,v,c..'.args') end
+                elseif action_arity[command] then
+                    args=validate_typed_args(v,r.args,command,c)
+                else
+                    fail(r.command,c,'unknown or inapplicable command '..command)
+                end
+                out[key]={command=command,args=args,target_character=target}
             end
         end
     end
@@ -894,16 +943,6 @@ function M.revision(sources,job)
     return 'ps-rev-1:'..sha256(table.concat(lines))
 end
 
-local function character_name(name)
-    return #name>=3 and #name<=15 and name:match('^[A-Za-z]+$')~=nil
-end
-
-local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
-    ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
-    ['ps.help']={0,0},['ps.status']={0,0}}
-local action_targets={['<me>']=true,['<t>']=true,['<bt>']=true,['<st>']=true,
-    ['<stpc>']=true,['<stnpc>']=true,['<stpt>']=true,['<stal>']=true}
-
 local function control_action(node,context)
     local body=fields(node,{command=true,args=true,label=true,remove=true,target_character=true},context)
     if body.remove then
@@ -912,23 +951,9 @@ local function control_action(node,context)
         return {remove=true}
     end
     local command=scalar(required(body,'command',node,context),'string',context..'.command',true)
-    local arity=action_arity[command]
-    if not arity then fail(body.command,context,'unsupported action '..command) end
-    local args={}
-    for i,value in ipairs(body.args and array(body.args,context..'.args') or {}) do
-        local arg=scalar(value,'string',context..'.args',true)
-        if arg:find('[;"%c]') then fail(value,context,'unsafe action argument') end
-        args[i]=arg
-    end
-    if #args<arity[1] or #args>arity[2] then fail(body.args or node,context,'wrong number of action arguments') end
-    if command=='follow' and not character_name(args[1]) then fail(body.args,context,'invalid follow character') end
-    if not command:find('.',1,true) and #args==2 and not action_targets[args[2]] and not character_name(args[2]) then
-        fail(body.args,context,'invalid action target')
-    end
-    local target=body.target_character and scalar(body.target_character,'string',context..'.target_character',true)
-    if target and target~='@all' and target~='@others' and not character_name(target) then
-        fail(body.target_character,context,'invalid target character')
-    end
+    if not action_arity[command] then fail(body.command,context,'unsupported action '..command) end
+    local args=validate_typed_args(node,body.args,command,context)
+    local target=validate_target_character(body.target_character,context)
     return {command=command,args=args,target_character=target,
         label=body.label and scalar(body.label,'string',context..'.label',true)}
 end

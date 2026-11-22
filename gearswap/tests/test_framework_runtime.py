@@ -894,8 +894,9 @@ _WAVE1_SLOT_BITS = {
     'feet': 8, 'neck': 9, 'waist': 10, 'ear1': 11, 'ear2': 12, 'ring1': 13, 'ring2': 14, 'back': 15,
 }
 _WAVE1_HOST_SCRIPT = """
-local root, sources, job_name, job_id, sub_job, sub_job_id, items_res = ...
+local root, sources, job_name, job_id, sub_job, sub_job_id, items_res, character_name, extra_res, initial_controls = ...
 local bitlib = bit or require('bit')
+local reader_mod = dofile(root .. '/PlayerSystem/core/managed_data.lua')
 local env = {
     empty = { name = 'empty' },
     bit = bitlib,
@@ -906,12 +907,17 @@ local env = {
     end,
 }
 local player = {
-    name = 'Fictional', main_job = job_name, main_job_id = job_id, main_job_level = 99,
-    sub_job = sub_job, sub_job_id = sub_job_id, status = 'Idle', equipment = {},
+    name = character_name, main_job = job_name, main_job_id = job_id, main_job_level = 99,
+    sub_job = sub_job, sub_job_id = sub_job_id, sub_job_level = 49, status = 'Idle', equipment = {},
 }
 local info = { server = 123, day = 0, weather = 0 }
 local world, buffactive, pet, ability_recasts = {}, {}, { isvalid = false }, {}
-local sent, messages, equipped, events = {}, {}, {}, {}
+local sent, messages, equipped, events, live_log = {}, {}, {}, {}, {}
+local controls_map = {}
+if type(initial_controls) == 'table' then
+    for k, v in pairs(initial_controls) do controls_map[k] = v end
+end
+local send_state = { loaded = true }
 local now_time = 0
 
 env.player, env.world, env.buffactive, env.pet = player, world, buffactive, pet
@@ -939,42 +945,58 @@ env.gearswap = {
         },
         days = { [0] = { element = 0 }, [1] = { element = 1 }, [6] = { element = 6 }, [7] = { element = 7 } },
         weather = { [0] = { element = 0 }, [1] = { element = 1 }, [16] = { element = 6 }, [18] = { element = 7 } },
-        weapon_skills = {
+        weapon_skills = (extra_res and extra_res.weapon_skills) or {
             [1] = { id = 1, en = 'Fast Blade', skill = 3 },
             [42] = { id = 42, en = 'Savage Blade', skill = 3 },
             [224] = { id = 224, en = 'Resolution', skill = 3 },
             [225] = { id = 225, en = 'Dimidiation', skill = 3 },
             [209] = { id = 209, en = 'Wildfire', skill = 26 },
         },
+        spells = extra_res and extra_res.spells or nil,
+        job_abilities = extra_res and extra_res.job_abilities or nil,
     },
 }
 env.windower = {
     add_to_chat = function(_, message) messages[#messages + 1] = message end,
-    send_command = function(command) sent[#sent + 1] = command end,
+    send_command = function(command)
+        sent[#sent + 1] = command
+        local verb, key, rest = command:match('^(%S+)%s+(%S+)%s*(.*)$')
+        if verb == 'bind' then controls_map['bind:' .. key] = rest
+        elseif verb == 'unbind' then controls_map['bind:' .. key] = nil
+        elseif verb == 'alias' then controls_map['alias:' .. key] = rest
+        elseif verb == 'unalias' then controls_map['alias:' .. key] = nil
+        end
+    end,
     raw_register_event = function(name, callback) events[name] = callback; return 1 end,
     unregister_event = function() end,
     packets = { inject_outgoing = function() end },
     ffxi = {
         get_player = function() return player end,
         get_info = function() return info end,
-        get_items = function() return { inventory = {} } end,
+        get_items = function() return (extra_res and extra_res.items_bag) or { inventory = {} } end,
         get_ability_recasts = function() return ability_recasts end,
+        get_spells = extra_res and extra_res.learned_spells and function() return extra_res.learned_spells end or nil,
+        get_abilities = extra_res and extra_res.learned_abilities and function() return extra_res.learned_abilities end or nil,
     },
 }
 local services = {
     now = function() return now_time end,
     prepare_clock = function() return now_time end,
     read_profile = function(_, name) return sources[name] end,
-    publish_live = function() end,
+    publish_live = function(state) live_log[#live_log + 1] = state end,
+    get_control = function(kind, key) return controls_map[kind .. ':' .. key] end,
+    send_loaded = function() return send_state.loaded end,
 }
 local boot = env.dofile(root .. '/PlayerSystem/core/bootstrap.lua')
 local session = boot.install(env, root, {
-    profile_id = 'wave1', character = 'Fictional', server = 123, job = job_name,
+    profile_id = 'wave1', character = character_name, server = 123, job = job_name,
 }, services)
 return {
     env = env, player = player, info = info, world = world, buffactive = buffactive, pet = pet,
     ability_recasts = ability_recasts, sent = sent, messages = messages, equipped = equipped,
-    events = events, session = session,
+    events = events, session = session, sources = sources, controls_map = controls_map,
+    live = live_log, send_state = send_state,
+    revision = function() return reader_mod.revision(sources, job_name) end,
     set_time = function(t) now_time = t end,
 }
 """
@@ -984,7 +1006,9 @@ def _lua_quote(value):
     return "'" + value.replace("\\", "\\\\").replace("'", "\\'") + "'"
 
 
-def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3):
+def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
+                character='Fictional', settings_lua=None, controls_lua=None,
+                extra_res=None, initial_controls=None):
     from pathlib import Path
     gearswap_root = Path(__file__).resolve().parents[1]
     examples_dir = gearswap_root / 'examples'
@@ -1016,20 +1040,26 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3):
     profile_lua = (
         "return {\n"
         "    schema = 1, kind = 'profile', framework_version = '1.0.6',\n"
-        "    profile_id = 'wave1', character = 'Fictional', server = 123,\n"
+        f"    profile_id = 'wave1', character = '{character}', server = 123,\n"
         "    created_by = 'nexus', jobs = {'RDM', 'RUN', 'SCH', 'BLU', 'SMN', 'GEO', 'BRD', 'COR', 'WHM', 'BLM'},\n"
         "}\n"
     )
     equipment_lua = "return {\n    schema = 1, kind = 'equipment',\n    items = {\n" + "\n".join(equip_entries) + "\n    },\n}\n"
     sets_lua = f"return {{\n    schema = 1, kind = 'sets', job = '{job}',\n    definitions = {{\n" + "\n".join(def_entries) + "\n    },\n}\n"
 
-    sources = lua.table_from({
+    sources_dict = {
         b'Profile.lua': profile_lua.encode(),
         b'Equipment.lua': equipment_lua.encode(),
-        b'Settings.lua': (examples_dir / 'Settings.lua').read_bytes(),
+        b'Settings.lua': settings_lua.encode() if settings_lua is not None else (examples_dir / 'Settings.lua').read_bytes(),
         b'Hotkeys.lua': (examples_dir / 'Hotkeys.lua').read_bytes(),
         f'Sets/{job}.lua'.encode(): sets_lua.encode(),
-    })
+    }
+    if controls_lua is not None:
+        sources_dict[b'Controls.lua'] = controls_lua.encode()
+
+    sources = lua.table_from(sources_dict)
+    extra_table = lua.table_from(extra_res) if extra_res is not None else None
+    init_controls_table = lua.table_from(initial_controls) if initial_controls is not None else None
 
     loader = lua.eval(f'function(...) {_WAVE1_HOST_SCRIPT} end')
     host = loader(
@@ -1040,6 +1070,9 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3):
         sub_job.encode(),
         sub_job_id,
         lua.table_from(items_res),
+        character.encode(),
+        extra_table,
+        init_controls_table,
     )
     host[b'env'][b'get_sets']()
     assert host[b'session'][b'state'] == b'ready', list(host[b'messages'].values())
@@ -1935,5 +1968,236 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
     burn = _mk_spell(lua, 'Burn', skill='Elemental Magic')
     env[b'midcast'](burn)
     assert _last_paths(host) == [(b'midcast', b'Elemental', b'Debuff'), (b'buff', b'Mana Wall')]
+
+
+def test_controls_opt_in_ownership_rollback_and_third_party_preservation(lua):
+    path_slots = {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Cure'): {'head': 'RdmCureHead'},
+    }
+    off_host = _wave1_host(lua, 'RDM', path_slots)
+    assert off_host[b'live'][len(off_host[b'live'])][b'controls'] is None
+    assert not dict(off_host[b'controls_map'].items())
+
+    settings_on = "return { schema = 1, kind = 'settings', shared = { controls = true }, jobs = {} }"
+    conflict_host = _wave1_host(
+        lua, 'RDM', path_slots,
+        settings_lua=settings_on,
+        initial_controls={b'alias:g13_m1g4': b'third_party'},
+    )
+    assert dict(conflict_host[b'controls_map'].items()) == {b'alias:g13_m1g4': b'third_party'}
+    assert conflict_host[b'live'][len(conflict_host[b'live'])][b'controls'] is None
+    assert any(b'already owned' in msg for msg in conflict_host[b'messages'].values())
+    conflict_host[b'env'][b'midcast'](_mk_spell(lua, 'Cure IV', id=4, skill='Healing Magic'))
+    assert _last_paths(conflict_host) == [(b'midcast', b'Cure')]
+
+    clean_host = _wave1_host(lua, 'RDM', path_slots, settings_lua=settings_on)
+    cmap = dict(clean_host[b'controls_map'].items())
+    assert len(cmap) == 69
+    assert cmap[b'bind:!^~f1'] == b'gs c ps page M1'
+    assert cmap[b'bind:!^~f3'] == b'gs c ps page M3'
+    assert cmap[b'alias:g13_m2g15'] == b'gs c ps key M2 15'
+
+    clean_host[b'controls_map'][b'alias:g13_m1g5'] = b'custom_addon_bind'
+    clean_host[b'env'][b'file_unload']()
+    after_unload = dict(clean_host[b'controls_map'].items())
+    assert after_unload == {b'alias:g13_m1g5': b'custom_addon_bind'}
+
+
+def test_controls_lookup_remove_eligibility_and_one_table_live_state(lua):
+    extra_res = {
+        b'spells': lua.table_from({
+            4: lua.table_from({b'id': 4, b'en': b'Cure IV', b'levels': lua.table_from({3: 41, 5: 48})}),
+            143: lua.table_from({b'id': 143, b'en': b'Erase', b'levels': lua.table_from({3: 32, 20: 39})}),
+            200: lua.table_from({b'id': 200, b'en': b'Arise', b'levels': lua.table_from({3: 99})}),
+        }),
+        b'learned_spells': lua.table_from({4: True, 143: True}),
+    }
+    controls_lua = """return {
+    kind = 'controls', schema = 1,
+    shared = {
+        M3 = { [4] = { command = 'ps.mode', args = {'Defense'}, label = 'Defense Lock' } },
+    },
+    jobs = {
+        RDM = {
+            all = {
+                M1 = {
+                    [10] = { command = 'ma', args = {'Cure IV', '<me>'}, label = 'Cure4' },
+                    [11] = { command = 'ma', args = {'Erase', '<me>'}, label = 'Erase' },
+                },
+                M2 = {
+                    [5] = { command = 'ma', args = {'Arise', '<t>'}, label = 'Arise' },
+                },
+            },
+            subjobs = {
+                NIN = {
+                    M1 = {
+                        [10] = { remove = true },
+                        [11] = { command = 'ma', args = {'Arise', '<t>'}, label = 'SubArise' },
+                    },
+                },
+                WHM = {
+                    M1 = {
+                        [11] = { command = 'ma', args = {'Erase', '<me>'}, label = 'WhmErase' },
+                    },
+                },
+            },
+        },
+    },
+}"""
+    host = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'RdmIdleHead'}, ('idle', 'Defensive'): {'head': 'RdmDefHead'}},
+        sub_job='NIN', sub_job_id=13,
+        settings_lua="return { schema = 1, kind = 'settings', shared = { controls = true }, jobs = {} }",
+        controls_lua=controls_lua,
+        extra_res=extra_res,
+    )
+    env = host[b'env']
+
+    live_ctrl = host[b'live'][len(host[b'live'])][b'controls']
+    assert live_ctrl[b'page'] == b'M1'
+    labels = dict(live_ctrl[b'labels'].items())
+    assert b'10' not in labels
+    assert labels[b'11'] == b'SubArise (unavailable)'
+
+    before_sent = len(host[b'sent'])
+    env[b'self_command'](b'ps key M1 10')
+    assert len(host[b'sent']) == before_sent
+    assert b'No action assigned' in host[b'messages'][len(host[b'messages'])]
+
+    env[b'self_command'](b'ps key M1 11')
+    assert len(host[b'sent']) == before_sent
+    assert b'unavailable for RDM/NIN' in host[b'messages'][len(host[b'messages'])]
+
+    env[b'self_command'](b'ps key M3 4')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Defensive')]
+
+    env[b'self_command'](b'ps page M2')
+    assert host[b'live'][len(host[b'live'])][b'controls'][b'page'] == b'M2'
+    assert host[b'live'][len(host[b'live'])][b'controls'][b'labels'][b'5'] == b'Arise (unavailable)'
+
+    env[b'self_command'](b'ps page M1')
+    host[b'player'][b'sub_job'] = b'WHM'
+    host[b'player'][b'sub_job_id'] = 3
+    env[b'sub_job_change']()
+    whm_labels = dict(host[b'live'][len(host[b'live'])][b'controls'][b'labels'].items())
+    assert whm_labels[b'10'] == b'Cure4'
+    assert whm_labels[b'11'] == b'WhmErase'
+
+    env[b'self_command'](b'ps key M1 11')
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Erase" <me>'
+
+    env[b'self_command'](b'ps page M2')
+    host[b'sources'][b'Controls.lua'] = controls_lua.replace("label = 'Arise'", "label = 'NewArise'").encode()
+    new_rev = host[b'revision']()
+    env[b'self_command'](
+        b'ps apply ' + host[b'live'][len(host[b'live'])][b'session_nonce'] + b' 1 3 ' + new_rev
+    )
+    after_apply = host[b'live'][len(host[b'live'])][b'controls']
+    assert after_apply[b'page'] == b'M2'
+    assert after_apply[b'labels'][b'5'] == b'NewArise (unavailable)'
+
+
+def test_controls_remote_send_follow_all_others_and_recipient_eligibility(lua):
+    extra_res = {
+        b'spells': lua.table_from({
+            4: lua.table_from({b'id': 4, b'en': b'Cure IV', b'levels': lua.table_from({3: 41, 5: 48})}),
+            143: lua.table_from({b'id': 143, b'en': b'Erase', b'levels': lua.table_from({3: 32, 20: 39})}),
+            165: lua.table_from({b'id': 165, b'en': b'Fire VI', b'levels': lua.table_from({4: 99})}),
+        }),
+        b'learned_spells': lua.table_from({4: True, 143: True}),
+    }
+    controls_lua = """return {
+    kind = 'controls', schema = 1,
+    shared = {
+        M1 = {
+            [1] = { command = 'follow', args = {'Mainbox'}, target_character = '@all', label = 'Follow' },
+            [2] = { command = 'ps.mode', args = {'Idle', 'Defensive'}, target_character = '@others', label = 'Alts DT' },
+            [3] = { command = 'ma', args = {'Erase', '<me>'}, target_character = 'Whmalt', label = 'Alt Erase' },
+            [4] = { command = 'ma', args = {'Fire VI', '<t>'}, target_character = 'Whmalt', label = 'Alt Fire6' },
+        },
+    },
+    jobs = {},
+}"""
+    main_box = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'MainIdle'}, ('idle', 'Defensive'): {'head': 'MainDef'}},
+        sub_job='NIN', sub_job_id=13, character='Mainbox',
+        settings_lua="return { schema = 1, kind = 'settings', shared = { controls = true }, jobs = {} }",
+        controls_lua=controls_lua,
+        extra_res=extra_res,
+    )
+    whm_alt = _wave1_host(
+        lua, 'WHM', {('idle',): {'head': 'WhmIdle'}, ('idle', 'Defensive'): {'head': 'WhmDef'}},
+        sub_job='SCH', sub_job_id=20, character='Whmalt',
+        extra_res=extra_res,
+    )
+    war_alt = _wave1_host(
+        lua, 'RUN', {('idle',): {'head': 'RunIdle'}},
+        sub_job='SAM', sub_job_id=12, character='Runalt',
+        extra_res=extra_res,
+    )
+
+    labels = dict(main_box[b'live'][len(main_box[b'live'])][b'controls'][b'labels'].items())
+    assert labels[b'1'] == b'Follow \xe2\x86\x92 @all'
+    assert labels[b'2'] == b'Alts DT \xe2\x86\x92 @others'
+    assert labels[b'3'] == b'Alt Erase \xe2\x86\x92 Whmalt'
+
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 2')
+    assert list(main_box[b'sent'].values())[before:] == [b'send @others gs c ps mode Idle Defensive']
+    main_box[b'env'][b'status_change'](b'Idle')
+    assert _last_paths(main_box) == [(b'idle',)]
+
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 1')
+    assert list(main_box[b'sent'].values())[before:] == [
+        b'input /follow Mainbox',
+        b'send @others gs c ps act follow "Mainbox"',
+    ]
+
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 3')
+    sent_cmd = main_box[b'sent'][before + 1]
+    assert sent_cmd == b'send Whmalt gs c ps act ma "Erase" "<me>"'
+    forwarded = sent_cmd.removeprefix(b'send Whmalt gs c ')
+    whm_alt[b'env'][b'self_command'](forwarded)
+    assert list(whm_alt[b'sent'].values()) == [b'input /ma "Erase" <me>']
+
+    war_alt[b'env'][b'self_command'](forwarded)
+    assert not list(war_alt[b'sent'])
+    assert b'unavailable for RUN/SAM' in war_alt[b'messages'][len(war_alt[b'messages'])]
+
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 4')
+    fire_cmd = main_box[b'sent'][before + 1].removeprefix(b'send Whmalt gs c ')
+    whm_before = len(whm_alt[b'sent'])
+    whm_alt[b'env'][b'self_command'](fire_cmd)
+    assert len(whm_alt[b'sent']) == whm_before
+    assert b'unavailable for WHM/SCH' in whm_alt[b'messages'][len(whm_alt[b'messages'])]
+
+    main_box[b'send_state'][b'loaded'] = False
+    before = len(main_box[b'sent'])
+    main_box[b'env'][b'self_command'](b'ps key M1 3')
+    assert len(main_box[b'sent']) == before
+    assert b'Send addon is not loaded' in main_box[b'messages'][len(main_box[b'messages'])]
+
+
+def test_controls_runtime_rejects_unsafe_ps_act_arguments(lua):
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'RdmIdleHead'}})
+    env = host[b'env']
+    for bad_cmd in (
+        b'ps act ma "Cure IV;echo bad" "<me>"',
+        b'ps act ma "Cure"IV" "<me>"',
+        b'ps act ma "Cure\nIV" "<me>"',
+        b'ps act follow bad_name',
+        b'ps act arbitrary "Arg"',
+    ):
+        before = len(host[b'sent'])
+        env[b'self_command'](bad_cmd)
+        assert len(host[b'sent']) == before
+        assert b'Rejected action command' in host[b'messages'][len(host[b'messages'])]
+
 
 

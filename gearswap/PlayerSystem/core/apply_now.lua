@@ -5,7 +5,7 @@ local function clock_sample(clock)
     if ok and type(value)=='number' and value>=0 and value<math.huge then return value end
 end
 
-function M.new(env,binding,host,routing,publish)
+function M.new(env,binding,host,routing,publish,controls)
     local runtime={}
     local request,prepared,started,last_clock,next_attempt,read_problem,expires
     local nonce,sequence,next_heartbeat,identity
@@ -16,15 +16,20 @@ function M.new(env,binding,host,routing,publish)
         local now=host.now()
         local acknowledgment=request and {request_no=request.request_no,revision=request.revision,
             state=request.state,reason=request.reason}
+        local controls_state=not closing and controls and controls.live_state and controls.live_state() or nil
         local ok,problem=pcall(publish,{schema=1,kind='live_state',session_nonce=nonce,profile_id=binding.profile_id,
             character=binding.character,server=binding.server,main=binding.job,sub=identity.sub,
             active_revision=session.candidate and session.candidate.revision,request=acknowledgment,
+            controls=controls_state,
             seq=sequence,heartbeat_at=closing and 0 or now,updated_at=now},closing)
         if not ok and not publish_warning then
             publish_warning=true
             host.notify('Could not publish Apply Now live state: '..tostring(problem))
         end
         next_heartbeat=now+2
+    end
+    function runtime.publish(session)
+        write(session)
     end
     local function reject(session,reason)
         request.state,request.reason='rejected',reason
@@ -94,6 +99,7 @@ function M.new(env,binding,host,routing,publish)
         session.candidate=prepared
         prepared=nil
         request.state='active'
+        if controls and controls.refresh then controls.refresh(session,current) end
         write(session)
         return true
     end
@@ -135,6 +141,7 @@ function M.new(env,binding,host,routing,publish)
                 end
             end
         end
+        if sub_changed and controls and controls.refresh then controls.refresh(session,current) end
         if sub_changed or host.now()>=next_heartbeat then write(session) end
     end
 

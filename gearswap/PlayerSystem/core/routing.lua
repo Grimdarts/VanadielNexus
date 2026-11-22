@@ -232,6 +232,67 @@ function M.new(env,reader,job,notify)
         return true
     end
 
+    function state.supports_command(candidate,command,args,main_job,sub_job)
+        args=args or {}
+        if command=='ps.mode' then
+            local raw=tostring(args[1] or ''):lower()
+            local family=labels[raw]
+            if not family then return false,'Unsupported mode '..tostring(args[1])..'.' end
+            if family=='Defense' then
+                local side=args[2] and tostring(args[2]):lower()
+                if side and side~='idle' and side~='engaged' then return false,'Unsupported defense mode '..tostring(args[2])..'.' end
+                local has_idle=definition(candidate,{'idle','Defensive'})~=nil
+                local has_eng=definition(candidate,{'engaged','Defensive'})~=nil
+                if (side=='idle' and not has_idle) or (side=='engaged' and not has_eng) or (not side and not has_idle and not has_eng) then
+                    return false,'Defensive set is missing.'
+                end
+                return true
+            end
+            local choices=order[family]
+            if not choices then return false,'Unsupported mode '..tostring(args[1])..'.' end
+            if #args==2 then
+                for _,option in ipairs(choices) do
+                    if option:lower()==tostring(args[2]):lower() then return true end
+                end
+                return false,'Unsupported mode value '..tostring(args[2])..'.'
+            end
+            return true
+        elseif command=='ps.cycle' then
+            local raw=tostring(args[1] or ''):lower()
+            if raw=='weapon' then
+                for _,entry in pairs(candidate.resolved.paths) do
+                    if #entry.path==2 and entry.path[1]=='weapons' and type(entry.path[2])=='string' then return true end
+                end
+                return false,'No Weapon Sets are declared.'
+            end
+            local family=labels[raw]
+            if not (family and order[family]) then return false,'Unsupported cycle mode '..tostring(args[1])..'.' end
+            return true
+        elseif command=='ps.weapon' then
+            if not definition(candidate,{'weapons',args[1]}) then return false,'Unknown Weapon Set '..tostring(args[1])..'.' end
+            return true
+        elseif command=='ps.lock' or command=='ps.toggle' then
+            local target=tostring(args[1] or ''):lower()
+            if target=='weapon' or target=='reactions' or target=='controls' then return true end
+            if target=='defense' then
+                if state.defense_selection or definition(candidate,{'idle','Defensive'}) or definition(candidate,{'engaged','Defensive'}) then
+                    return true
+                end
+                return false,'Defensive set is missing.'
+            end
+            return false,'Unsupported lock/toggle target '..tostring(args[1])..'.'
+        elseif command=='ps.scholar' then
+            if main_job=='SCH' or sub_job=='SCH' then return true end
+            return false,'Scholar shortcuts require SCH main or subjob.'
+        elseif command=='run.rune.use' or command=='run.rune.select' or command=='run.rune.apply' then
+            if main_job=='RUN' or sub_job=='RUN' then return true end
+            return false,'Rune commands require RUN main or subjob.'
+        elseif command=='ps.help' or command=='ps.status' then
+            return true
+        end
+        return false,'Unsupported command '..tostring(command)..'.'
+    end
+
     return state
 end
 

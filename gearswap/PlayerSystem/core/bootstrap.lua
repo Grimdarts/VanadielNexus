@@ -23,6 +23,7 @@ function M.install(env,data_root,binding,services)
     local reaction_module=maintained('core/reactions.lua')
     local refresh_module=maintained('core/apply_now.lua')
     local state_module=maintained('core/live_state.lua')
+    local controls_module=maintained('modules/controls.lua')
     local windower=env.windower
     local res=env.gearswap.res
     local function notify(message)
@@ -106,9 +107,10 @@ function M.install(env,data_root,binding,services)
 
     local routing=route_module.new(env,reader,job,notify)
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
+    local controls=controls_module.new(env,routing,services,notify)
     local publish=services and services.publish_live
         or state_module.new(data_root..'/PlayerProfiles/'..binding.profile_id,windower,notify)
-    local refresh=refresh_module.new(env,binding,host,routing,publish)
+    local refresh=refresh_module.new(env,binding,host,routing,publish,controls)
     local function finish_action(session)
         session.in_action,session.action_paths,session.action_mode,session.action_spell=false,nil,nil,nil
         session.action_deadline=nil
@@ -126,9 +128,11 @@ function M.install(env,data_root,binding,services)
         finish_pet_action(session)
         routing.reset()
         if job.reset then job.reset() end
+        controls.ready(session,identity)
         refresh.ready(session,identity)
     end
     function host.stopped(session)
+        controls.stop()
         refresh.stop(session)
         reactions.reset()
     end
@@ -271,7 +275,9 @@ function M.install(env,data_root,binding,services)
     end
     env.sub_job_change=function()
         session.use(function(candidate,identity)
+            controls.refresh(session,identity)
             refresh.tick(session,identity)
+            refresh.publish(session)
             if not session.in_action and not session.in_pet_action then restore(candidate,identity) end
         end)
     end
@@ -314,6 +320,22 @@ function M.install(env,data_root,binding,services)
                 if activated then restore(session.candidate,identity) end
             elseif verb=='toggle' and arguments:lower()=='reactions' then
                 notify('Item reactions '..(reactions.toggle() and 'on.' or 'off.'))
+            elseif verb=='controls' or (verb=='toggle' and arguments:lower()=='controls') then
+                local mode=verb=='controls' and arguments:lower() or nil
+                if mode~='' and mode~=nil and mode~='on' and mode~='off' and mode~='toggle' then
+                    notify('Use gs c ps controls <on|off|toggle>.')
+                else
+                    controls.toggle(session,identity,mode~='toggle' and mode or nil)
+                    refresh.publish(session)
+                end
+            elseif verb=='page' then
+                if controls.set_page(arguments) then refresh.publish(session) end
+            elseif verb=='key' then
+                reactions.manual_command()
+                controls.press(session,identity,arguments)
+            elseif verb=='act' then
+                reactions.manual_command()
+                controls.receive_act(session,identity,arguments)
             elseif verb=='mode' or verb=='cycle' or verb=='weapon' or verb=='lock'
                 or (verb=='toggle' and (arguments:lower()=='weapon' or arguments:lower()=='defense')) then
                 reactions.manual_command()

@@ -484,3 +484,50 @@ def test_manifest_rejects_unsafe_paths_or_hashes(reader, file, sha):
             b"files={['" + file + b"']='" + sha + b"'}}")
     with pytest.raises(LuaError):
         reader[b'manifest'](reader[b'parse'](data, b'manifest.lua'))
+
+
+def test_controls_and_hotkeys_accept_follow_targets_and_reject_unsafe_args(lua, reader, options, sources):
+    sources[b'Settings.lua'] = (
+        b"return { schema = 1, kind = 'settings', shared = { controls = { enabled = true } }, jobs = {} }"
+    )
+    sources[b'Hotkeys.lua'] = (
+        b"return { schema = 1, kind = 'hotkeys', shared = { "
+        b"['^f'] = { command = 'follow', args = {'Mainname'}, target_character = '@others' }, "
+        b"['!f'] = { command = 'ma', args = {'Cure IV', '<bt>'}, target_character = 'Altbox' } "
+        b"}, jobs = {} }"
+    )
+    sources[b'Controls.lua'] = (
+        b"return { kind = 'controls', schema = 1, shared = { M3 = { "
+        b"[1] = { command = 'follow', args = {'Mainname'}, target_character = '@all', label = 'Follow Main' }, "
+        b"[2] = { command = 'ps.mode', args = {'Idle'}, target_character = '@others' }, "
+        b"[3] = { command = 'ma', args = {'Geo-Frailty', '<bt>'}, target_character = 'Altbox' } "
+        b"} }, jobs = {} }"
+    )
+    res = projection(lua, reader, options, sources)
+    assert res[b'protections'] is not None
+    keys = res[b'controls'][b'shared'][b'pages'][b'M3'][b'keys']
+    assert keys[1][b'action'][b'command'] == b'follow'
+    assert keys[1][b'action'][b'target_character'] == b'@all'
+    assert keys[3][b'action'][b'target_character'] == b'Altbox'
+
+    bad_controls = [
+        b"return { kind = 'controls', schema = 1, shared = { M1 = { [1] = { command = 'ma', args = {'Cure;echo'} } } }, jobs = {} }",
+        b"return { kind = 'controls', schema = 1, shared = { M1 = { [1] = { command = 'ma', args = {'Cure\"IV'} } } }, jobs = {} }",
+        b"return { kind = 'controls', schema = 1, shared = { M1 = { [1] = { command = 'ma', args = {[[Cure\nIV]]} } } }, jobs = {} }",
+        b"return { kind = 'controls', schema = 1, shared = { M1 = { [1] = { command = 'ma', args = {'Cure\x07IV'} } } }, jobs = {} }",
+        b"return { kind = 'controls', schema = 1, shared = { M1 = { [1] = { command = 'follow', args = {'bad_name'} } } }, jobs = {} }",
+        b"return { kind = 'controls', schema = 1, shared = { M1 = { [1] = { command = 'ma', args = {'Cure'}, target_character = 'ab' } } }, jobs = {} }",
+        b"return { kind = 'controls', schema = 1, shared = { M1 = { [1] = { command = 'ma', args = {'Cure'}, target_character = '@everyone' } } }, jobs = {} }",
+    ]
+    for payload in bad_controls:
+        bad_sources = {**sources, b'Controls.lua': payload}
+        out = read(lua, reader, options, bad_sources)
+        assert not out[b'ok']
+
+    bad_hotkeys = (
+        b"return { schema = 1, kind = 'hotkeys', shared = { "
+        b"['^f'] = { command = 'follow', args = {'Main;bad'} } }, jobs = {} }"
+    )
+    out = read(lua, reader, options, {**sources, b'Hotkeys.lua': bad_hotkeys})
+    assert not out[b'ok']
+    assert b'unsafe action argument' in out[b'diagnostics'][1][b'message']
