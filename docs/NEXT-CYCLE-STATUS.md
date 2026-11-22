@@ -123,6 +123,17 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
 ## App lane (Claude)
 
 **2026-11-22 (latest first):**
+- Contract §11 "Approved by Jason" table, from his answers to `CLAUDE-20261122-01` (now in Hub `03 Decisions/Resolved/`).
+  - Added: scoreboard and parse report to party, announcetarget.announce, treasury lotall/passall,
+    autojoin anyone/listonly (blacklist/whitelist mode; the addon has no on/off), temps.buy,
+    react facemob/turnaround/stoprun. Claude read each addon's command handler in Jason's Windower.
+  - Not added: Battlemod/TargetLines/DressUp switches (Jason: too many), Organizer, GearSwap reload.
+  - Waiting on `CLAUDE-20261122-02` (Hub `Open/`): AzureSets set picker, Homepoint destination picker, Craft,
+    FindAll "type `//findall ` and stop" G13 key, addon keys sent to alts.
+  - Nova gets the new rows for 1.0.11: `Games/PROMPT-NOVA-2026-11-22-addon-registry-jason-yeses.md`.
+  - Vesper has uncommitted G13 editor work in VN-g13 (`resources/addon_commands.json`, `core/g13_actions.py`,
+    `core/controls_edit.py`). Not merged; it waits for a commit she names. Her JSON predates §11 and lists
+    pending ops such as `aecho.reload`; the framework registry (§11) is the source of truth.
 - `796ab48` Contract §11 G13 addon operations, which Jason approved: `{command = "addon", args = {"<op ID>"}}`.
   - Controls.lua only, local only. Each ID is a literal `lua c <addon> …` from a framework-owned registry.
   - Registry for this version, all display-only:

@@ -722,7 +722,8 @@ addon command from a fixed, framework-owned list. The player picks an operation;
 - **What may join the registry.** An operation must run without arguments from the player, must not reach an
   evaluator, must not reload GearSwap or another runtime that owns the bindings, and must not trade, buy, warp,
   move inventory, act on the treasure pool, or post to a chat channel. Anything outside that rule goes to
-  Jason first, as decision `CLAUDE-20261122-01` in the Drive Hub (`03 Decisions/Open/`). Nova checks each literal
+  Jason first as a Drive Hub decision (`03 Decisions/Open/`), and joins only the "Approved by Jason" table
+  below, with the decision ID. Nova checks each literal
   against the installed addon's command handler before adding it. If an addon doesn't handle the command
   as written, that operation is dropped, not changed.
 - **Registry for this version:**
@@ -739,6 +740,25 @@ addon command from a fixed, framework-owned list. The player picks an operation;
   | `spellbook.current` | Missing Spells (current jobs) | `lua c spellbook current` |
   | `rolltracker.luckyinfo` | Lucky Roll Numbers | `lua c rolltracker luckyinfo` |
   | `vanadielnexus.scan` | Refresh Nexus Inventory | `lua c vanadielnexus scan` |
+
+- **Approved by Jason** (decision `CLAUDE-20261122-01`, resolved 2026-11-22). Same rules as above (no player
+  arguments, local only, literal checked against the addon's handler, dropped if it doesn't match). Claude
+  read each handler in Jason's Windower addons; Nova re-checks before building.
+
+  | Operation ID | Label | Literal command |
+  | --- | --- | --- |
+  | `scoreboard.report.party` | Report DPS to Party (Scoreboard) | `lua c scoreboard report p` |
+  | `parse.report.party` | Report Parse to Party | `lua c parse report p` |
+  | `announcetarget.announce` | Announce Target | `lua c announcetarget announce` |
+  | `treasury.lotall` / `treasury.passall` | Lot All / Pass All | `lua c treasury lotall` / `… passall` |
+  | `autojoin.anyone` / `autojoin.listonly` | Accept Invites: Anyone / My List | `lua c autojoin mode blacklist` / `… mode whitelist` |
+  | `temps.buy` | Buy Temp Items | `lua c temps buy` |
+  | `react.facemob` / `react.turnaround` / `react.stoprun` | Face Mob / Turn Around / Stop Running | `lua c react facemob` / `… turnaround` / `… stoprun` |
+
+  Notes: AnnounceTarget posts to its own configured chat mode. AutoJoin has no on/off, so "Anyone" is
+  blacklist mode (an empty blacklist accepts everyone). Temps buy only works while talking to the temp-item
+  NPC; the addon refuses elsewhere. Still waiting on Jason (decision `CLAUDE-20261122-02`): AzureSets set
+  loading, Homepoint warp, Craft, a FindAll "start the line" key, and addon keys sent to other characters.
 
 - **Validation** (`managed_data.lua`): `addon` is allowed in `Controls.lua` only; `Hotkeys.lua` keeps
   rejecting it. `args` must be a dense array of exactly one nonempty string that is a registry ID. The
