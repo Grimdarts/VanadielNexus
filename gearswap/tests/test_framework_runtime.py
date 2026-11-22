@@ -282,7 +282,8 @@ def test_job_change_lag_waits_until_the_new_job_shows(create_host):
     host[b'time'] = 0.5
     fire(host, b'prerender')
     assert host[b'session'][b'state'] == b'ready'
-    assert not any(b'mismatch' in m for m in host[b'messages'].values())
+    # 1.0.4: a wait that ends in Ready prints nothing (1.0.3 printed a red "waiting for identity" line every time).
+    assert not list(host[b'messages'].values())
 
 
 def test_job_that_never_matches_fails_after_the_wait(create_host):
@@ -297,7 +298,8 @@ def test_job_that_never_matches_fails_after_the_wait(create_host):
     host[b'time'] = 10
     fire(host, b'prerender')
     assert host[b'session'][b'state'] == b'failed'
-    assert b'main job mismatch' in host[b'messages'][2]
+    assert list(host[b'messages'].values()) == [host[b'messages'][1]]
+    assert b'main job mismatch' in host[b'messages'][1]
     assert not reads
     assert not list(host[b'events'])
 
@@ -333,8 +335,8 @@ def test_missing_identity_times_out_once(create_host):
     host[b'time'] = 10
     fire(host, b'prerender')
     assert host[b'session'][b'state'] == b'failed'
-    assert len(host[b'messages']) == 2
-    assert b'identity unavailable after 10 seconds' in host[b'messages'][2]
+    assert len(host[b'messages']) == 1
+    assert b'identity unavailable after 10 seconds' in host[b'messages'][1]
     assert not list(host[b'events'])
 
 

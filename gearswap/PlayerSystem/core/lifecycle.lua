@@ -115,7 +115,7 @@ function M.new(host,binding,job_id)
             if active() and session.state=='waiting' then
                 retire_readiness=observe('prerender',tick)
                 if session.state=='ready' and retire_readiness then retire_readiness() end
-                if active() and session.state=='waiting' then host.notify('waiting for identity (up to 10 seconds)') end
+                -- Quiet while waiting: a wait that ends in Ready prints nothing; a timeout prints its failure.
             end
         end)
         if not ok and active() then fail(err) end

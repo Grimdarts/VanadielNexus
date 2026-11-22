@@ -33,7 +33,7 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    '1.0.3': 'd14fa0128a472d405d2fb5892bfc58bfd6d179e78a5c265e87f04eaee84b8938',
+    '1.0.4': 'c9be206496d4f867315c971f621f97e1e362d813b1462b6c491401aa9881b428',
 }
 DATA_FILES = ('Equipment.lua', 'Settings.lua', 'Hotkeys.lua')
 _PROFILE_ID_RE = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
