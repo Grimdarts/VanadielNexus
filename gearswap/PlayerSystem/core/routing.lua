@@ -157,8 +157,13 @@ function M.new(env,reader,job,notify)
             warning('cancel','Buff cancellation requires Windower packet injection.')
             return
         end
+        local ok,result=pcall(packets.inject_outgoing,0x0F1,
+            string.char(0xF1,0x04,0,0,id%256,math.floor(id/256),0,0))
+        if not ok or result==false then
+            warning('cancel','Buff cancellation could not inject the Windower packet.')
+            return
+        end
         if spell.english=='Spectral Jig' and env.cast_delay then env.cast_delay(0.2) end
-        packets.inject_outgoing(0x0F1,string.char(0xF1,0x04,0,0,id%256,math.floor(id/256),0,0))
     end
 
     function state.refresh_safe(candidate)

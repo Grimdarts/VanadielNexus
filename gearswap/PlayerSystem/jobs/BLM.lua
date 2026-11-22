@@ -166,8 +166,8 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         if elem and (day_element==elem or weather_element==elem) then
             paths[#paths+1]={'midcast','Elemental','Weather'}
         end
-        if has_buff(buffs,493,'Manawell') then paths[#paths+1]={'buff','Manawell'} end
-        if has_buff(buffs,78,'Elemental Seal') then paths[#paths+1]={'buff','Elemental Seal'} end
+        if has_buff(buffs,229,'Manawell') then paths[#paths+1]={'buff','Manawell'} end
+        if has_buff(buffs,79,'Elemental Seal') then paths[#paths+1]={'buff','Elemental Seal'} end
         return append_mana_wall(paths,buffs),'Casting'
     end
     if name=='Stun' then return append_mana_wall({{'midcast','Stun'}},buffs),'Casting' end

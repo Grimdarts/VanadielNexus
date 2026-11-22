@@ -998,6 +998,7 @@ local services = {
     send_loaded = function() return send_state.loaded end,
 }
 local boot = env.dofile(root .. '/PlayerSystem/core/bootstrap.lua')
+if extra_res and extra_res.no_control_reader then services.get_control=nil end
 local session = boot.install(env, root, {
     profile_id = 'wave1', character = character_name, server = 123, job = job_name,
 }, services)
@@ -1435,8 +1436,8 @@ def test_wave1_blu_families_affinities_and_th(lua):
         env[b'aftercast'](sp)
 
     env[b'self_command'](b'ps mode th On')
-    host[b'buffactive'][b'Chain Affinity'] = True
-    host[b'buffactive'][b'Efflux'] = True
+    host[b'buffactive'][164] = True
+    host[b'buffactive'][457] = True
     thrash = _mk_spell(lua, 'Thrashing Assault', skill='Blue Magic')
     env[b'midcast'](thrash)
     assert _last_paths(host) == [
@@ -1464,7 +1465,7 @@ def test_wave1_blu_families_affinities_and_th(lua):
 
     env[b'self_command'](b'ps mode casting Accuracy')
     env[b'self_command'](b'ps mode th On')
-    host[b'buffactive'][b'Burst Affinity'] = True
+    host[b'buffactive'][165] = True
     env[b'midcast'](spectral)
     assert _last_paths(host) == [
         (b'midcast', b'BlueMagic', b'Magical', b'Accuracy'),
@@ -1682,9 +1683,9 @@ def test_wave2_brd_dummy_vs_potency_songs_debuffs_and_ja_overlays(lua):
     env[b'precast'](honor)
     assert _last_paths(host) == [(b'precast', b'FC', b'Song'), (b'precast', b'FC', b'Honor March')]
 
-    host[b'buffactive'][b'Nightingale'] = True
-    host[b'buffactive'][b'Troubadour'] = True
-    host[b'buffactive'][b'Marcato'] = True
+    host[b'buffactive'][347] = True
+    host[b'buffactive'][348] = True
+    host[b'buffactive'][231] = True
     env[b'midcast'](honor)
     assert _last_paths(host) == [
         (b'midcast', b'Song', b'Duration'), (b'midcast', b'Song', b'Honor March'),
@@ -1702,7 +1703,7 @@ def test_wave2_brd_dummy_vs_potency_songs_debuffs_and_ja_overlays(lua):
         env[b'aftercast'](sp)
 
     env[b'self_command'](b'ps mode song Dummy')
-    host[b'buffactive'][b'Nightingale'] = True
+    host[b'buffactive'][347] = True
     dummy_song = _mk_spell(lua, 'Valor Minuet', type='BardSong', skill='Singing')
     env[b'midcast'](dummy_song)
     assert _last_paths(host) == [(b'midcast', b'Song', b'Dummy')]
@@ -1947,7 +1948,7 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
 
     env[b'self_command'](b'ps mode burst On')
     host[b'info'][b'day'] = 0
-    host[b'buffactive'][b'Elemental Seal'] = True
+    host[b'buffactive'][79] = True
     host[b'buffactive'][b'Mana Wall'] = True
     env[b'midcast'](fire6)
     assert _last_paths(host) == [
@@ -2000,6 +2001,11 @@ def test_controls_opt_in_ownership_rollback_and_third_party_preservation(lua):
     assert any(b'already owned' in msg for msg in conflict_host[b'messages'].values())
     conflict_host[b'env'][b'midcast'](_mk_spell(lua, 'Cure IV', id=4, skill='Healing Magic'))
     assert _last_paths(conflict_host) == [(b'midcast', b'Cure')]
+
+    no_provider = _wave1_host(lua, 'RDM', path_slots, settings_lua=settings_on,
+                              extra_res={b'no_control_reader': True})
+    assert not dict(no_provider[b'controls_map'].items())
+    assert any(b'ownership could not be established' in msg for msg in no_provider[b'messages'].values())
 
     clean_host = _wave1_host(lua, 'RDM', path_slots, settings_lua=settings_on)
     cmap = dict(clean_host[b'controls_map'].items())
@@ -2192,6 +2198,8 @@ def test_controls_remote_send_follow_all_others_and_recipient_eligibility(lua):
     main_box[b'env'][b'self_command'](b'ps key M1 3')
     assert len(main_box[b'sent']) == before
     assert b'Send addon is not loaded' in main_box[b'messages'][len(main_box[b'messages'])]
+    main_box[b'env'][b'self_command'](b'ps key M1 1')
+    assert len(main_box[b'sent']) == before
 
 
 def test_controls_runtime_rejects_unsafe_ps_act_arguments(lua):
@@ -2211,3 +2219,29 @@ def test_controls_runtime_rejects_unsafe_ps_act_arguments(lua):
 
 
 
+
+
+def test_ammo_guard_checks_the_selected_ranged_midcast_variant(lua):
+    host = _wave1_host(lua, 'COR', {
+        ('precast', 'RA'): {'head': 'Snapshot'},
+        ('midcast', 'RA'): {'ammo': 'Ordinary Bullet'},
+        ('midcast', 'RA', 'Accuracy'): {'ammo': 'Animikii Bullet'},
+    })
+    env = host[b'env']
+    env[b'self_command'](b'ps mode Ranged Accuracy')
+    before = len(host[b'equipped'])
+    env[b'precast'](_mk_spell(lua, 'Ranged', action_type='Ranged Attack'))
+    assert len(host[b'equipped']) == before
+    assert b'Ranged action cancelled: protected ammo Animikii Bullet.' in host[b'messages'][1]
+
+
+def test_buff_cancel_warns_once_when_packet_injection_fails(lua, create_host):
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'buffactive'][71] = True
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(b"function() error('unavailable') end")
+    for _ in range(2):
+        env[b'precast'](lua.table_from({b'english': b'Spectral Jig'}))
+    assert len(host[b'messages']) == 1
+    assert b'could not inject the Windower packet' in host[b'messages'][1]

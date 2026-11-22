@@ -189,8 +189,8 @@ function M.install(env,data_root,binding,services)
             track_action(session,paths,mode,spell)
             local followup
             if routing.is_ranged(spell) then
-                local mid_paths=job.action_paths('midcast',spell,day,weather,ctx)
-                followup=routing.apply(candidate,mid_paths,{status=identity.status,inspect=true})
+                local mid_paths,mid_mode=job.action_paths('midcast',spell,day,weather,ctx)
+                followup=routing.apply(candidate,mid_paths,{status=identity.status,mode=mid_mode,inspect=true})
             end
             local ok=routing.apply(candidate,paths,{status=identity.status,mode=mode,spell=spell,
                 precast=true,followup=followup})

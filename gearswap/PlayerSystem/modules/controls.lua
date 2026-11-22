@@ -33,7 +33,7 @@ end
 
 local function has_id(tbl,id)
     if type(tbl)~='table' or id==nil then return false end
-    if tbl[id]==true or (type(tbl[id])=='number' and tbl[id]>0) then return true end
+    if tbl[id]==true then return true end
     for _,value in pairs(tbl) do
         if value==id then return true end
     end
@@ -104,6 +104,7 @@ local function parse_act_args(text)
         if text:sub(i,i)=='"' then
             local close=text:find('"',i+1,true)
             if not close then return nil,'unterminated quoted argument' end
+            if close<len and text:sub(close+1,close+1)~=' ' then return nil,'unsafe action argument' end
             tokens[#tokens+1]=text:sub(i+1,close-1)
             i=close+1
         else
@@ -141,12 +142,7 @@ function M.new(env,routing,services,notify)
         conflict_warned=false,
     }
     local windower=env.windower
-
-    local function get_control(kind,key)
-        if services and type(services.get_control)=='function' then
-            return services.get_control(kind,key)
-        end
-    end
+    local get_control=services and services.get_control
 
     local function send_available()
         if services and services.send_loaded~=nil then
@@ -343,7 +339,7 @@ function M.new(env,routing,services,notify)
         for i=#acquired,1,-1 do
             local rec=acquired[i]
             local current=get_control(rec.kind,rec.key)
-            if not (services and type(services.get_control)=='function') or current==rec.current then
+            if current==rec.current then
                 local cmd=(rec.kind=='bind' and 'unbind ' or 'unalias ')..rec.key
                 pcall(windower.send_command,cmd)
             end
@@ -352,7 +348,7 @@ function M.new(env,routing,services,notify)
 
     local function acquire()
         if state.active then return true end
-        if services and services.can_own==false then
+        if type(get_control)~='function' or services.can_own==false then
             if not state.conflict_warned then
                 state.conflict_warned=true
                 notify('Controls stayed off: G13 control ownership could not be established.')
@@ -386,11 +382,11 @@ function M.new(env,routing,services,notify)
             end
             local verb=item.kind=='bind' and 'bind ' or 'alias '
             local ok,err=pcall(windower.send_command,verb..item.key..' '..item.payload)
-            if not ok then
+            if not ok or get_control(item.kind,item.key)~=item.payload then
                 rollback(acquired)
                 state.owned={}
                 state.active=false
-                notify('Controls acquisition failed: '..tostring(err))
+                notify('Controls could not verify '..item.kind..' '..item.key..(ok and '.' or (': '..tostring(err))))
                 return false
             end
             acquired[#acquired+1]={kind=item.kind,key=item.key,current=item.payload}
@@ -510,7 +506,11 @@ function M.new(env,routing,services,notify)
             return execute_local(action,type(detail)=='table' and detail or slot.row)
         end
 
-        local sent_any=false
+        local remote_target=target=='@all' and '@others' or target
+        if not send_available() then
+            notify('Send addon is not loaded; cannot dispatch to '..remote_target..'.')
+            return false
+        end
         if target=='@all' then
             local ok,detail=check_eligibility(session.candidate,action)
             if ok then
@@ -519,15 +519,9 @@ function M.new(env,routing,services,notify)
                 notify(tostring(detail))
             end
         end
-        local remote_target=target=='@all' and '@others' or target
-        if not send_available() then
-            notify('Send addon is not loaded; cannot dispatch to '..remote_target..'.')
-            return target=='@all'
-        end
         local remote_cmd=format_ps_command(action) or quote_act_tokens(action.command,action.args)
         windower.send_command('send '..remote_target..' '..remote_cmd)
-        sent_any=true
-        return sent_any
+        return true
     end
 
     function controller.receive_act(session,identity,arguments)
