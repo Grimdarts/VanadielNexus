@@ -73,6 +73,7 @@ class EditPlan:
     new_record_text: str = ''
     new_records: list = field(default_factory=list)   # [(record ID, record text)] for every new record
     slots: list = field(default_factory=list)          # [(slot, old text, new text)] for every slot written
+    fills: list = field(default_factory=list)          # FillResult per destination (plan_destination_fills)
 
     @property
     def two_file(self) -> bool:
@@ -485,6 +486,397 @@ def _plan(job_read, set_path, picks, *, target, owned, game, install_dir, window
         plan.new_records = [(made[0], made[1]) for made in new_records]
         plan.new_record_id, plan.new_record_text = new_records[0][0], new_records[0][1]
     return plan
+
+
+SLOT_ORDER = ('main', 'sub', 'range', 'ammo', 'head', 'neck', 'ear1', 'ear2',
+              'body', 'hands', 'ring1', 'ring2', 'back', 'waist', 'legs', 'feet')
+
+
+@dataclass
+class DestinationFill:
+    """One declared destination to fill (contract v1.2 §5 Guide seeding).
+
+    `picks` are (slot, owned row) pairs to write. `keep` lists slots whose current value stays (only meaningful
+    when replacing an occupied destination; it is copied flattened). Every other slot is left unset (no key).
+    `replace` must be True to write over an occupied destination (the D10 replace)."""
+    path: tuple
+    picks: list = field(default_factory=list)
+    keep: tuple = ()
+    replace: bool = False
+
+
+@dataclass
+class FillResult:
+    path: str                     # destination path as the player reads it
+    kind: str                     # 'new' (free destination) or 'replace' (occupied, D10)
+    definition_id: str
+    stops_inheriting: list = field(default_factory=list)   # base set paths no longer inherited (D10)
+    slots: list = field(default_factory=list)              # [(slot, written Lua text)] in slot order
+    new_records: list = field(default_factory=list)        # record IDs this destination adds to Equipment.lua
+    shared_records: list = field(default_factory=list)     # existing record IDs it references (D8 "shares record X")
+
+
+def _path_key(path) -> tuple:
+    return tuple(str(p) for p in (path or []))
+
+
+def _lua_path(path) -> str:
+    return '{' + ', '.join(str(p) if isinstance(p, int) else _lua_string(str(p)) for p in path) + '}'
+
+
+def _definition_id(path, taken) -> str:
+    """Stable-ID rule (contract §7): generated from the path, a Lua identifier, unique against every ID taken."""
+    words = []
+    for part in path:
+        words.extend(re.findall(r'[A-Za-z0-9]+', str(part)))
+    base = (words[0][:1].lower() + words[0][1:] + ''.join(w[:1].upper() + w[1:] for w in words[1:])) if words else 'set'
+    if not base[0].isalpha():
+        base = 'set' + base
+    used = {str(t).casefold() for t in taken}
+    candidate, number = base, 2
+    while candidate.casefold() in used:
+        candidate, number = f'{base}{number}', number + 1
+    return candidate
+
+
+def _check_owner(job_read, install_dir, windower_dir, server, owned):
+    """(info, file, destination path, install record) or Refusal: the profile-level eligibility rules."""
+    info = getattr(job_read, 'framework', None)
+    if info is None:
+        return Refusal('This set is in your own Lua, so the app won\'t change it.')
+    if server is None or owned is None:
+        return Refusal('Server unknown: scan your inventory in game first (//vn scan).')
+    file = f'Sets/{job_read.job}.lua'
+    profile = info.profile or {}
+    destination = os.path.join(info.profile_dir, *file.split('/'))
+    record, entry = framework_install.find_record(install_dir, windower_dir, destination)
+    if record is None or entry.get('kind') != 'profile':
+        return Refusal(f'Nexus did not create {file} in this profile, so it won\'t change it.')
+    if (record.get('profile_id') != profile.get('profile_id') or record.get('server') != server
+            or identity(record.get('character')) != identity(job_read.character)
+            or profile.get('server') != server):
+        return Refusal('This profile belongs to another character or server than the one selected.')
+    return info, file, destination, record
+
+
+def _check_pick(slot, new_row, owned, game, job, prefix=''):
+    """(canonical slot, row) or Refusal for one owned piece going into one slot."""
+    if not any(row is new_row or row == new_row for row in owned):
+        return Refusal(f'{prefix}{new_row.get("name", "This piece")} is not an owned copy in the current '
+                       'inventory scan.')
+    if not reachable(new_row.get('bag', '')):
+        return Refusal(f'{prefix}{new_row.get("name")} is in {new_row.get("bag")}, which GearSwap can\'t '
+                       'equip from.')
+    try:
+        slot = canonical_slot(slot)
+    except ValueError:
+        return Refusal(f'{prefix}Unknown slot {slot}.')
+    job_id = game.job_ids.get(job)
+    item = game.items.get(new_row.get('item_id'))
+    if item is None or not item_res.fits(item, slot) or (job_id is not None and not item_res.wearable(item, job_id)):
+        return Refusal(f'{prefix}{new_row.get("name")} is not usable in {slot} on {job}.')
+    return slot, new_row
+
+
+def _remove_entry(raw: bytes, span: dict):
+    """(start0, end0) to delete a table entry at `span` plus its trailing separator, and the whole line when
+    nothing else is left on it. The reader re-read afterwards proves the result still parses."""
+    start, end = span['start'] - 1, span['finish'] - 1
+    match = re.match(rb'[ \t]*[,;]', raw[end:])
+    if match:
+        end += match.end()
+    line_start = raw.rfind(b'\n', 0, start) + 1
+    rest = re.match(rb'[ \t]*(--[^\r\n]*)?\r?\n', raw[end:])
+    if not raw[line_start:start].strip() and rest and not rest.group(1):
+        return line_start, end + rest.end()
+    return start, end
+
+
+def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, windower_dir: str, server,
+                           reader=None):
+    """One EditPlan writing every DestinationFill in `fills` (contract v1.2 §5: "Fill GearSwap Set from Guide…"
+    is one fill, "Auto-Build Job Sets" is several), all in one two-file transaction when new records are needed.
+
+    Free declared destination → a new definition in `jobs.<JOB>.sets_table` (flattened, no `bases`).
+    Occupied destination with `replace=True` → its `slots` table replaced and its `bases` removed (D10).
+    All or nothing: anything unsafe refuses the whole plan with the destination and slot named."""
+    checked = _check_owner(job_read, install_dir, windower_dir, server, owned)
+    if isinstance(checked, Refusal):
+        return checked
+    info, file, destination, record = checked
+    job = job_read.job
+    fills = list(fills or [])
+    if not fills:
+        return Refusal('Nothing to fill: no destination was chosen.')
+    declared = {_path_key(row.get('path')): row for row in info.destinations or []}
+    if not declared:
+        return Refusal('This profile\'s framework does not list destinations for new sets. Update the Nexus '
+                       'framework first.')
+
+    # 1. Destinations and picks.
+    plans, seen_paths = [], set()
+    for fill in fills:
+        key = _path_key(fill.path)
+        label = render_path(list(fill.path))
+        row = declared.get(key)
+        if row is None:
+            return Refusal(f'{label} is not a destination this job\'s framework declares.')
+        canonical = row.get('definition_id')
+        if canonical is not None and info.path_by_definition.get(canonical) is None:
+            return Refusal('The profile changed since it was read. Reload and try again.')
+        target_key = ('definition', canonical) if canonical else ('path', key)
+        if target_key in seen_paths:
+            return Refusal(f'{label} is chosen twice.')
+        seen_paths.add(target_key)
+        if canonical is not None and not fill.replace:
+            return Refusal(f'{label} already has a set. Tick it to replace that set, or leave it alone.')
+        slots_done, picks = set(), []
+        for slot, new_row in fill.picks:
+            result = _check_pick(slot, new_row, owned, game, job, f'{label} {slot}: ')
+            if isinstance(result, Refusal):
+                return result
+            if result[0] in slots_done:
+                return Refusal(f'{label}: {result[0]} is chosen twice.')
+            slots_done.add(result[0])
+            picks.append(result)
+        keep = []
+        for slot in fill.keep:
+            try:
+                slot = canonical_slot(slot)
+            except ValueError:
+                return Refusal(f'{label}: unknown slot {slot}.')
+            if slot in slots_done:
+                return Refusal(f'{label}: {slot} is both kept and filled.')
+            if canonical is None:
+                return Refusal(f'{label} has no set yet, so there is nothing to keep in {slot}.')
+            slots_done.add(slot)
+            keep.append(slot)
+        if not picks and not keep:
+            return Refusal(f'{label}: nothing to write. Choose at least one owned piece.')
+        plans.append({'fill': fill, 'label': label, 'path': list(fill.path), 'def_id': canonical,
+                      'picks': picks, 'keep': keep})
+
+    # 2. Values: existing record or bare name when safe, else one new Equipment.lua record per distinct copy.
+    eq_destination = os.path.join(info.profile_dir, EQUIPMENT_FILE)
+    eq_allowed = None
+    record_ids = set((info.catalog.get('records') or {}).keys())
+    new_records, made_by_copy = [], {}
+    for plan in plans:
+        plan['values'] = {}
+        for slot, new_row in plan['picks']:
+            value = _value_text(new_row, owned, game, info.catalog)
+            if isinstance(value, Refusal):
+                copy_key = (identity(new_row.get('name')), tuple(sorted(identity(a) for a in split_augments(
+                    new_row.get('augments', '')))), bag_key(new_row.get('bag', '')))
+                made = made_by_copy.get(copy_key)
+                if made is None:
+                    if eq_allowed is None:
+                        eq_record, eq_entry = framework_install.find_record(install_dir, windower_dir, eq_destination)
+                        eq_allowed = (eq_record is not None and eq_entry.get('kind') == 'profile'
+                                      and eq_record.get('profile_id') == (info.profile or {}).get('profile_id'))
+                    if not eq_allowed:
+                        return Refusal(f'{plan["label"]} {slot}: {value.reason}')
+                    made = _new_record(new_row, owned, game, {'records': dict.fromkeys(record_ids)})
+                    if isinstance(made, Refusal):
+                        return Refusal(f'{plan["label"]} {slot}: {made.reason}')
+                    record_ids.add(made[0])
+                    new_records.append(made)
+                    made_by_copy[copy_key] = made
+                plan['values'][slot] = (f'{{ref = {_lua_string(made[0])}}}', made)
+            else:
+                plan['values'][slot] = (value[0], None)
+
+    # 3. Fresh read: the profile must still match what the page showed.
+    reader = reader or _default_reader
+    profile = info.profile or {}
+    expected = {'profile_id': profile.get('profile_id'), 'character': profile.get('character'), 'server': server,
+                'job': job}
+    before = reader(info.profile_dir, expected)
+    response = before.get('response') or {}
+    if not response.get('ok'):
+        diagnostic = (response.get('diagnostics') or [{}])[0]
+        return Refusal(f'The profile does not read cleanly now ({diagnostic.get("message", "unknown problem")}).')
+    files = before.get('files') or {}
+    try:
+        with open(destination, 'rb') as handle:
+            preimage = handle.read()
+    except OSError as error:
+        return Refusal(f'{file} could not be read ({error}).')
+    if files.get(file) != _sha(preimage):
+        return Refusal(f'{file} changed while planning. Try again.')
+    fresh = (response.get('jobs') or {}).get(job) or {}
+    if fresh.get('sets_table') != info.sets_table or {
+            _path_key(r.get('path')): r.get('definition_id') for r in fresh.get('destinations') or []} != {
+            k: r.get('definition_id') for k, r in declared.items()}:
+        return Refusal('The profile changed since it was read. Reload and try again.')
+    definitions = fresh.get('definitions') or {}
+    fresh_targets = fresh.get('edit_targets') or {}
+
+    # 4. Splices against the original bytes: (start0, end0, text).
+    splices, new_definitions = [], []
+    taken = set(definitions)
+    for plan in plans:
+        texts = {slot: text for slot, (text, _made) in plan['values'].items()}
+        def_id = plan['def_id']
+        if def_id is not None:
+            if fresh_targets.get(def_id) != info.edit_targets.get(def_id):
+                return Refusal('The profile changed since it was read. Reload and try again.')
+            for slot in plan['keep']:
+                current = info.provenance.get((def_id, slot)) or {'state': 'not_specified'}
+                state = current.get('state')
+                span = (current.get('provenance') or {}).get('span')
+                if state in (None, 'not_specified'):
+                    continue            # nothing to keep: stays unset
+                if span and span.get('file') == file:
+                    texts[slot] = preimage[span['start'] - 1:span['finish'] - 1].decode('utf-8')
+                elif state == 'unequip':
+                    texts[slot] = '{empty = true}'
+                elif state == 'omitted':
+                    texts[slot] = '{omit = true}'
+                else:
+                    return Refusal(f'{plan["label"]} {slot}: its current value is defined in another file, so '
+                                   'it can\'t be kept in a replaced set. Fill it or leave it unset.')
+        ordered = [(slot, texts[slot]) for slot in SLOT_ORDER if slot in texts]
+        plan['written'] = ordered
+        table_text = '{' + ', '.join(f'{slot} = {text}' for slot, text in ordered) + '}'
+        if def_id is None:
+            def_id = _definition_id(plan['path'], taken)
+            taken.add(def_id)
+            plan['def_id'] = def_id
+            new_definitions.append((def_id, f'{{ path = {_lua_path(plan["path"])}, slots = {table_text} }}'))
+            continue
+        targets = info.edit_targets.get(def_id) or {}
+        slots_table = targets.get('slots_table')
+        bases_span = targets.get('bases_span')
+        for span in (slots_table or {}).get('table_span'), bases_span:
+            if span is not None and span.get('file') != file:
+                return Refusal(f'{plan["label"]}: that set is defined in another file.')
+        if slots_table:
+            span = slots_table['table_span']
+            splices.append((span['start'] - 1, span['finish'] - 1, table_text))
+            if bases_span:
+                start, end = _remove_entry(preimage, bases_span)
+                splices.append((start, end, ''))
+        elif bases_span:
+            # Bases-only definition: the bases entry becomes the new slots entry (no separator to juggle).
+            splices.append((bases_span['start'] - 1, bases_span['finish'] - 1, f'slots = {table_text}'))
+        else:
+            create = targets.get('slots_table_create')
+            if not create or (create.get('table_span') or {}).get('file') != file:
+                return Refusal(f'{plan["label"]}: the set has no slots table the app can write.')
+            insertion = _insertion(preimage, create, 'slots', table_text)
+            if isinstance(insertion, Refusal):
+                return Refusal(f'{plan["label"]}: {insertion.reason}')
+            splices.extend((offset, offset, text) for offset, text in insertion)
+    if new_definitions:
+        table = info.sets_table
+        if not table or (table.get('table_span') or {}).get('file') != file:
+            return Refusal(f'The sets table in {file} could not be located safely.')
+        insertion = _insertion(preimage, table, new_definitions)
+        if isinstance(insertion, Refusal):
+            return Refusal(f'{file} has a layout the app can\'t add a set to safely.')
+        splices.extend((offset, offset, text) for offset, text in insertion)
+    splices.sort(key=lambda s: (s[0], s[1]))
+    for (s1, e1, _t1), (s2, e2, _t2) in zip(splices, splices[1:]):
+        if e1 > s2 or (s1 == s2 and e1 != s1 and e2 != s2):
+            return Refusal('Two of these sets overlap in the file, so the app won\'t write them together. Fill them '
+                           'one at a time.')
+    candidate = preimage
+    for start, end, text in sorted(splices, key=lambda s: (s[0], s[1]), reverse=True):
+        candidate = candidate[:start] + text.encode('utf-8') + candidate[end:]
+
+    eq_preimage, eq_candidate = b'', None
+    if new_records:
+        try:
+            with open(eq_destination, 'rb') as handle:
+                eq_preimage = handle.read()
+        except OSError as error:
+            return Refusal(f'{EQUIPMENT_FILE} could not be read ({error}).')
+        if files.get(EQUIPMENT_FILE) != _sha(eq_preimage):
+            return Refusal(f'{EQUIPMENT_FILE} changed while planning. Try again.')
+        items_table = (info.catalog or {}).get('items_table')
+        if ((response.get('catalog') or {}).get('items_table') != items_table or not items_table
+                or (items_table.get('table_span') or {}).get('file') != EQUIPMENT_FILE):
+            return Refusal(f'The items table in {EQUIPMENT_FILE} could not be located safely.')
+        eq_edits = _insertion(eq_preimage, items_table, [(made[0], made[1]) for made in new_records])
+        if isinstance(eq_edits, Refusal):
+            return Refusal(f'{EQUIPMENT_FILE} has a layout the app can\'t add a record to safely.')
+        eq_candidate = _apply_edits(eq_preimage, eq_edits)
+
+    # 5. Re-resolve the edited copy: exactly the intended slots, in exactly these sets and their heirs.
+    folder = _profile_copy(info.profile_dir, files, file, candidate,
+                           {EQUIPMENT_FILE: eq_candidate} if eq_candidate is not None else None)
+    try:
+        after = reader(folder, expected)
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+    after_response = after.get('response') or {}
+    if not after_response.get('ok'):
+        diagnostic = (after_response.get('diagnostics') or [{}])[0]
+        return Refusal(f'The edited file would not read cleanly ({diagnostic.get("message", "unknown problem")}).')
+    after_job = (after_response.get('jobs') or {}).get(job) or {}
+    after_defs = after_job.get('definitions') or {}
+    after_dest = {_path_key(r.get('path')): r.get('definition_id') for r in after_job.get('destinations') or []}
+    old, new = _resolved(response), _resolved(after_response)
+    changed = sorted(k for k in set(old) | set(new) if old.get(k) != new.get(k))
+    allowed, results = set(), []
+    for plan in plans:
+        def_id, label = plan['def_id'], plan['label']
+        if after_dest.get(_path_key(plan['path'])) != def_id or def_id not in after_defs:
+            return Refusal(f'{label}: the edited file did not put the set at this destination.')
+        heirs = _descendants(after_defs, def_id) | (_descendants(definitions, def_id) if def_id in definitions
+                                                     else set())
+        allowed |= {(job, d, slot) for d in heirs for slot in SLOT_ORDER}
+        written = dict(plan['written'])
+        for slot in SLOT_ORDER:
+            landed = new.get((job, def_id, slot))
+            if slot not in written:
+                if landed is not None:
+                    return Refusal(f'{label} {slot}: the edited set still has a value there.')
+                continue
+            if slot in plan['values']:
+                row = dict(plan['picks'])[slot]
+                made = plan['values'][slot][1]
+                if landed is None or landed[0] != 'set_here' or landed[1] != identity(row.get('name')):
+                    return Refusal(f'{label} {slot}: the edited file did not resolve to {row.get("name")}.')
+                if made is not None and landed[2] != tuple(sorted(identity(a) for a in made[2])):
+                    return Refusal(f'{label} {slot}: the new record did not resolve to the pinned copy\'s augments.')
+            else:
+                was = old.get((job, def_id, slot))
+                if landed is None or was is None or landed[1:] != was[1:] or (
+                        (was[0] in ('unequip', 'omitted') or landed[0] in ('unequip', 'omitted'))
+                        and was[0] != landed[0]):
+                    return Refusal(f'{label} {slot}: the kept value did not survive the replace.')
+        bases = (definitions.get(def_id) or {}).get('bases') or []
+        results.append(FillResult(
+            label, 'replace' if plan['fill'].replace and def_id in definitions else 'new', def_id,
+            [info.path_by_definition.get(b, b) for b in bases], list(plan['written']),
+            [m[0] for _s, (_t, m) in plan['values'].items() if m is not None],
+            sorted({m.group(1) for _s, t in plan['written'] for m in [re.search(r"ref = '([^']+)'", t)] if m}
+                   - {m[0] for _s, (_t, m) in plan['values'].items() if m is not None})))
+    if any(k not in allowed for k in changed):
+        return Refusal('The edit would change sets other than these destinations and the sets that inherit from '
+                       'them, so the app won\'t apply it.')
+    if not changed:
+        return Refusal('These sets already hold these pieces, so there is nothing to apply.')
+
+    paths = {d: render_path(after_defs[d].get('path') or [d]) if d in after_defs else d
+             for d in set(after_defs) | set(definitions)}
+    changes = [Change(paths.get(d, d), s, _display(response, (j, d, s)), _display(after_response, (j, d, s)))
+               for j, d, s in changed]
+    written = {file} | ({EQUIPMENT_FILE} if eq_candidate is not None else set())
+    dependencies = [framework_writer.Dependency(os.path.join(info.profile_dir, *name.split('/')), digest)
+                    for name, digest in sorted(files.items()) if name not in written]
+    plan_out = EditPlan(info.profile_dir, record['data_root'], file, destination, preimage, candidate, '',
+                        ', '.join(r.path for r in results), 'fill', results[0].path, '', changes, dependencies,
+                        expected, new)
+    plan_out.fills = results
+    if eq_candidate is not None:
+        plan_out.equipment_destination, plan_out.equipment_preimage = eq_destination, eq_preimage
+        plan_out.equipment_candidate = eq_candidate
+        plan_out.new_records = [(made[0], made[1]) for made in new_records]
+        plan_out.new_record_id, plan_out.new_record_text = new_records[0][0], new_records[0][1]
+    return plan_out
 
 
 def _default_reader(profile_dir, expected):

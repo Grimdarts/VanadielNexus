@@ -1,0 +1,100 @@
+"""Guide group → destination map (contract v1.2 §5) and the Auto-Build plan. Fictional gear in the unit tests."""
+import json
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from vanadiel_nexus.core import guide_destinations as gd, guide_seeding as gs
+
+ROOT = Path(__file__).resolve().parents[2]
+BAGS = [{'id': 8, 'en': 'Wardrobe', 'equippable': True}]
+
+
+def test_every_mapped_guide_set_exists_for_its_job_and_no_destination_is_mapped_twice():
+    catalog = json.loads((ROOT / 'docs' / 'catalog' / 'gear-guide-t7-candidate.json').read_text(encoding='utf-8'))
+    jobs_of = {s['id']: s['jobs'] for s in catalog['sets']}
+    mapping = gd.load()
+    assert set(mapping) == {'BLM', 'BLU', 'BRD', 'COR', 'GEO', 'RDM', 'RUN', 'SCH', 'SMN', 'WHM'}
+    for job, rows in mapping.items():
+        assert all(job in jobs_of.get(gid, ()) for gid in rows), job
+        assert len(set(rows.values())) == len(rows), job
+
+
+def test_every_mapped_path_is_a_destination_the_bundled_framework_declares(tmp_path):
+    pytest.importorskip('lupa')
+    from vanadiel_nexus.core import framework_read
+    examples = ROOT / 'gearswap' / 'examples'
+    shutil.copytree(examples, tmp_path / 'p')
+    mapping = gd.load()
+    jobs = ','.join(f"'{j}'" for j in sorted(mapping))
+    (tmp_path / 'p' / 'Profile.lua').write_text(
+        "return {kind='profile',schema=1,profile_id='map_check',character='Testchar',server=28,"
+        f"created_by='nexus',framework_version='1.0.6',jobs={{{jobs}}}}}", encoding='utf-8')
+    response = framework_read.run({'profile_dir': str(tmp_path / 'p')})['response']
+    assert response['ok'], response['diagnostics']
+    for job, rows in mapping.items():
+        declared = {tuple(d['path']) for d in response['jobs'][job]['destinations']}
+        missing = [p for p in rows.values() if p not in declared]
+        assert not missing, (job, missing)
+
+
+def _slot(name, item_id, label):
+    return {'slot': name, 'state': 'selected', 'item_id': item_id, 'name': label, 'requirements': {}}
+
+
+CATALOG = {
+    'sets': [{'id': 'g:cure', 'jobs': ['RDM'], 'purpose': 'Midcast', 'target': 'Cure', 'default_revision_id': 'r2'},
+             {'id': 'g:fc', 'jobs': ['RDM'], 'purpose': 'Precast', 'target': 'Fast Cast'},
+             {'id': 'g:doom', 'jobs': ['RDM'], 'purpose': 'Utility', 'target': 'Doom'},
+             {'id': 'g:unmapped', 'jobs': ['RDM'], 'purpose': 'Idle', 'target': 'Nowhere'}],
+    'revisions': [
+        {'id': 'r1', 'set_id': 'g:cure', 'label': 'Cure v1', 'version_order': 1,
+         'slots': [_slot('ring1', 2, 'Quietglass Ring')]},
+        {'id': 'r2', 'set_id': 'g:cure', 'label': 'Cure v2', 'version_order': 2,
+         'slots': [_slot('body', 5, 'Plainweave Coat'), _slot('ring1', 6, 'Menderglass Ring')]},
+        {'id': 'r3', 'set_id': 'g:fc', 'label': 'FC', 'version_order': 1, 'slots': [_slot('head', 3, 'Swiftspell Hood')]},
+        {'id': 'r4', 'set_id': 'g:doom', 'label': 'Doom', 'version_order': 1, 'slots': [_slot('neck', 9, 'Nobody Torque')]},
+        {'id': 'r5', 'set_id': 'g:unmapped', 'label': 'x', 'version_order': 1, 'slots': [_slot('head', 3, 'Swiftspell Hood')]},
+    ]}
+MAPPING = {'RDM': {'g:cure': ('midcast', 'Cure'), 'g:fc': ('precast', 'FC'), 'g:doom': ('utility', 'Doom'),
+                   'g:gone': ('idle',)}}
+INFO = SimpleNamespace(destinations=[
+    {'path': ['midcast', 'Cure'], 'family': 'action', 'definition_id': 'cure', 'canonical_path': ['midcast', 'Cure']},
+    {'path': ['precast', 'FC'], 'family': 'action'},
+    {'path': ['utility', 'Doom'], 'family': 'utility'},
+    {'path': ['idle'], 'family': 'status'}])
+
+
+def inv(item_id, name):
+    return {'item_id': item_id, 'name': name, 'bag': 'Wardrobe', 'bag_id': 8, 'augments': '', 'count': 1}
+
+
+def test_only_mapped_declared_destinations_are_offered():
+    rows = gd.mapped_destinations('RDM', INFO, CATALOG, MAPPING)
+    assert [(r.guide_id, r.label, r.occupied) for r in rows] == [
+        ('g:cure', 'sets.midcast.Cure', True), ('g:fc', 'sets.precast.FC', False), ('g:doom', 'sets.utility.Doom', False)]
+    assert rows[0].guide_title == 'Midcast: Cure'
+
+
+def test_auto_build_ticks_free_destinations_with_owned_pieces_and_uses_fallbacks():
+    coat, quiet, hood = inv(5, 'Plainweave Coat'), inv(2, 'Quietglass Ring'), inv(3, 'Swiftspell Hood')
+    rows = gd.auto_build('RDM', INFO, CATALOG, [coat, quiet, hood], 'Testchar', bags=BAGS, mapping=MAPPING)
+    cure, fc, doom = rows
+    assert (cure.ticked, cure.note) == (False, 'Already has a set. Tick it to replace that set.')
+    assert cure.revision['label'] == 'Cure v2' and cure.fallbacks == ['Cure v1']
+    ring1 = next(p for p in cure.proposals if p.slot == 'ring1')
+    assert ring1.status == 'fallback' and ring1.choice == gs.FALLBACK and ring1.row is quiet
+    assert fc.ticked and fc.owned_count == 1
+    assert (doom.ticked, doom.note) == (False, 'You own none of these pieces yet.')
+    # Free destination: nothing to keep, so every non-written slot is "leave unset".
+    assert all(p.choice in (gs.WRITE, gs.UNSET) for p in fc.proposals)
+    fills = gd.fills(rows)
+    assert [(f.path, f.picks, f.keep, f.replace) for f in fills] == [(('precast', 'FC'), [('head', hood)], (), False)]
+    cure.ticked = True
+    fills = gd.fills(rows)
+    replace = fills[0]
+    assert replace.path == ('midcast', 'Cure') and replace.replace
+    assert sorted(replace.picks, key=lambda p: p[0]) == [('body', coat), ('ring1', quiet)]
+    assert 'head' in replace.keep and 'body' not in replace.keep     # slots the guide leaves out keep their value

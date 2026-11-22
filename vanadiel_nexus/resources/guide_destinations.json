@@ -1,0 +1,973 @@
+{
+ "schema": 1,
+ "note": "T7 guide set ID -> declared GearSwap destination path, per job (contract v1.2 section 5). Owner: Claude; Nova reviews the path names. Unmapped guide sets and destinations are not offered.",
+ "jobs": {
+  "BLM": {
+   "nexus:blm:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:blm:refresh-idle": [
+    "idle"
+   ],
+   "nexus:blm:mana-wall": [
+    "idle",
+    "ManaWall"
+   ],
+   "nexus:blm:free-nuke": [
+    "midcast",
+    "Elemental"
+   ],
+   "nexus:blm:burst": [
+    "midcast",
+    "Elemental",
+    "MagicBurst"
+   ],
+   "nexus:blm:free-nuke-mp": [
+    "midcast",
+    "Elemental",
+    "Spaekona"
+   ],
+   "nexus:blm:enfeebling": [
+    "midcast",
+    "Enfeebling"
+   ],
+   "nexus:blm:stun": [
+    "midcast",
+    "Stun"
+   ],
+   "nexus:blm:drain-aspir": [
+    "midcast",
+    "DrainAspir"
+   ],
+   "nexus:blm:fast-cast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:blm:death-idle": [
+    "idle",
+    "Death"
+   ],
+   "nexus:blm:death-precast": [
+    "precast",
+    "FC",
+    "Death"
+   ],
+   "nexus:blm:death-burst": [
+    "midcast",
+    "Death",
+    "MagicBurst"
+   ],
+   "nexus:blm:tp-balanced": [
+    "engaged"
+   ],
+   "nexus:blm:tp-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:blm:tp-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:blm:shattersoul": [
+    "precast",
+    "WS",
+    "Shattersoul"
+   ],
+   "nexus:blm:myrkr": [
+    "precast",
+    "WS",
+    "Myrkr"
+   ]
+  },
+  "BLU": {
+   "nexus:blu:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:blu:refresh-idle": [
+    "idle"
+   ],
+   "nexus:blu:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:blu:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:blu:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:blu:savage-blade": [
+    "precast",
+    "WS",
+    "Savage Blade"
+   ],
+   "nexus:blu:magical-free": [
+    "midcast",
+    "BlueMagic",
+    "Magical"
+   ],
+   "nexus:blu:magical-burst": [
+    "midcast",
+    "BlueMagic",
+    "BurstAffinity"
+   ],
+   "nexus:blu:sanguine-blade": [
+    "precast",
+    "WS",
+    "Sanguine Blade"
+   ],
+   "nexus:blu:red-lotus-blade": [
+    "precast",
+    "WS",
+    "Red Lotus Blade"
+   ],
+   "nexus:blu:physical-sinker": [
+    "midcast",
+    "BlueMagic",
+    "Physical"
+   ],
+   "nexus:blu:physical-chain-efflux": [
+    "midcast",
+    "BlueMagic",
+    "ChainAffinity"
+   ],
+   "nexus:blu:spell-accuracy": [
+    "midcast",
+    "BlueMagic",
+    "MagicAccuracy"
+   ],
+   "nexus:blu:skill-occultation": [
+    "midcast",
+    "BlueMagic",
+    "Skill"
+   ],
+   "nexus:blu:magic-fruit": [
+    "midcast",
+    "BlueMagic",
+    "Healing"
+   ],
+   "nexus:blu:general-precast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:blu:blue-precast": [
+    "precast",
+    "FC",
+    "BlueMagic"
+   ]
+  },
+  "BRD": {
+   "nexus:brd:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:brd:refresh-idle": [
+    "idle"
+   ],
+   "nexus:brd:song-general": [
+    "midcast",
+    "Song"
+   ],
+   "nexus:brd:march": [
+    "midcast",
+    "Song",
+    "March"
+   ],
+   "nexus:brd:minuet": [
+    "midcast",
+    "Song",
+    "Minuet"
+   ],
+   "nexus:brd:madrigal": [
+    "midcast",
+    "Song",
+    "Madrigal"
+   ],
+   "nexus:brd:prelude": [
+    "midcast",
+    "Song",
+    "Prelude"
+   ],
+   "nexus:brd:ballad": [
+    "midcast",
+    "Song",
+    "Ballad"
+   ],
+   "nexus:brd:scherzo": [
+    "midcast",
+    "Song",
+    "Scherzo"
+   ],
+   "nexus:brd:paeon": [
+    "midcast",
+    "Song",
+    "Paeon"
+   ],
+   "nexus:brd:etude": [
+    "midcast",
+    "Song",
+    "Etude"
+   ],
+   "nexus:brd:carol": [
+    "midcast",
+    "Song",
+    "Carol"
+   ],
+   "nexus:brd:minne": [
+    "midcast",
+    "Song",
+    "Minne"
+   ],
+   "nexus:brd:mambo": [
+    "midcast",
+    "Song",
+    "Mambo"
+   ],
+   "nexus:brd:honor-march": [
+    "midcast",
+    "Song",
+    "Honor March"
+   ],
+   "nexus:brd:dummy-daurdabla": [
+    "midcast",
+    "Song",
+    "Dummy"
+   ],
+   "nexus:brd:debuff-accuracy": [
+    "midcast",
+    "Song",
+    "Debuff"
+   ],
+   "nexus:brd:threnody": [
+    "midcast",
+    "Song",
+    "Threnody"
+   ],
+   "nexus:brd:lullaby-wind": [
+    "midcast",
+    "Song",
+    "Lullaby"
+   ],
+   "nexus:brd:lullaby-string": [
+    "midcast",
+    "Song",
+    "Horde Lullaby"
+   ],
+   "nexus:brd:fast-cast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:brd:song-precast": [
+    "precast",
+    "FC",
+    "Song"
+   ],
+   "nexus:brd:honor-precast": [
+    "precast",
+    "FC",
+    "Honor March"
+   ],
+   "nexus:brd:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:brd:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:brd:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:brd:savage-blade": [
+    "precast",
+    "WS",
+    "Savage Blade"
+   ]
+  },
+  "COR": {
+   "nexus:cor:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:cor:refresh-idle": [
+    "idle"
+   ],
+   "nexus:cor:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:cor:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:cor:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:cor:ranged-normal": [
+    "midcast",
+    "RA"
+   ],
+   "nexus:cor:ranged-accuracy": [
+    "midcast",
+    "RA",
+    "Accuracy"
+   ],
+   "nexus:cor:ranged-triple-shot": [
+    "midcast",
+    "RA",
+    "TripleShot"
+   ],
+   "nexus:cor:last-stand": [
+    "precast",
+    "WS",
+    "Last Stand"
+   ],
+   "nexus:cor:savage-blade": [
+    "precast",
+    "WS",
+    "Savage Blade"
+   ],
+   "nexus:cor:evisceration": [
+    "precast",
+    "WS",
+    "Evisceration"
+   ],
+   "nexus:cor:leaden-salute": [
+    "precast",
+    "WS",
+    "Leaden Salute"
+   ],
+   "nexus:cor:wildfire": [
+    "precast",
+    "WS",
+    "Wildfire"
+   ],
+   "nexus:cor:hot-shot": [
+    "precast",
+    "WS",
+    "Hot Shot"
+   ],
+   "nexus:cor:aeolian-edge": [
+    "precast",
+    "WS",
+    "Aeolian Edge"
+   ],
+   "nexus:cor:roll-initial": [
+    "precast",
+    "JA",
+    "Phantom Roll"
+   ],
+   "nexus:cor:quick-draw-damage": [
+    "precast",
+    "JA",
+    "Quick Draw",
+    "Damage"
+   ],
+   "nexus:cor:quick-draw-tp": [
+    "precast",
+    "JA",
+    "Quick Draw",
+    "StoreTP"
+   ],
+   "nexus:cor:preshot-no-flurry": [
+    "precast",
+    "RA"
+   ],
+   "nexus:cor:preshot-flurry1": [
+    "precast",
+    "RA",
+    "Flurry1"
+   ],
+   "nexus:cor:preshot-flurry2": [
+    "precast",
+    "RA",
+    "Flurry2"
+   ],
+   "nexus:cor:random-deal": [
+    "precast",
+    "JA",
+    "Random Deal"
+   ],
+   "nexus:cor:fold": [
+    "precast",
+    "JA",
+    "Fold"
+   ],
+   "nexus:cor:snake-eye": [
+    "precast",
+    "JA",
+    "Snake Eye"
+   ],
+   "nexus:cor:wild-card": [
+    "precast",
+    "JA",
+    "Wild Card"
+   ]
+  },
+  "GEO": {
+   "nexus:geo:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:geo:refresh-idle": [
+    "idle"
+   ],
+   "nexus:geo:geomancy-skill": [
+    "midcast",
+    "Geomancy"
+   ],
+   "nexus:geo:indi-duration": [
+    "midcast",
+    "Indicolure"
+   ],
+   "nexus:geo:entrust": [
+    "midcast",
+    "Indicolure",
+    "Entrust"
+   ],
+   "nexus:geo:luopan-durability": [
+    "idle",
+    "PetDT"
+   ],
+   "nexus:geo:luopan-recovery": [
+    "idle",
+    "Pet"
+   ],
+   "nexus:geo:fast-cast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:geo:free-nuke": [
+    "midcast",
+    "Elemental"
+   ],
+   "nexus:geo:magic-burst": [
+    "midcast",
+    "Elemental",
+    "MagicBurst"
+   ],
+   "nexus:geo:magic-accuracy": [
+    "midcast",
+    "Elemental",
+    "MagicAccuracy"
+   ],
+   "nexus:geo:enfeebling-mnd": [
+    "midcast",
+    "Enfeebling"
+   ]
+  },
+  "RDM": {
+   "nexus:rdm:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:rdm:refresh-idle": [
+    "idle"
+   ],
+   "nexus:rdm:tp-balanced": [
+    "engaged"
+   ],
+   "nexus:rdm:tp-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:rdm:tp-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:rdm:tp-balanced-dw": [
+    "engaged",
+    "DW"
+   ],
+   "nexus:rdm:tp-dt-dw": [
+    "engaged",
+    "DW",
+    "Defensive"
+   ],
+   "nexus:rdm:tp-accuracy-dw": [
+    "engaged",
+    "DW",
+    "Accuracy"
+   ],
+   "nexus:rdm:enspell": [
+    "engaged",
+    "Enspell"
+   ],
+   "nexus:rdm:savage": [
+    "precast",
+    "WS",
+    "Savage Blade"
+   ],
+   "nexus:rdm:black-halo": [
+    "precast",
+    "WS",
+    "Black Halo"
+   ],
+   "nexus:rdm:sanguine": [
+    "precast",
+    "WS",
+    "Sanguine Blade"
+   ],
+   "nexus:rdm:seraph": [
+    "precast",
+    "WS",
+    "Seraph Blade"
+   ],
+   "nexus:rdm:enfeebling-accuracy": [
+    "midcast",
+    "Enfeebling",
+    "Accuracy"
+   ],
+   "nexus:rdm:enfeebling-skill": [
+    "midcast",
+    "Enfeebling",
+    "Skill"
+   ],
+   "nexus:rdm:enfeebling-mnd": [
+    "midcast",
+    "Enfeebling",
+    "MND"
+   ],
+   "nexus:rdm:enfeebling-int": [
+    "midcast",
+    "Enfeebling",
+    "INT"
+   ],
+   "nexus:rdm:saboteur-mnd": [
+    "midcast",
+    "Enfeebling",
+    "Saboteur"
+   ],
+   "nexus:rdm:enfeebling-duration": [
+    "midcast",
+    "Enfeebling",
+    "Duration"
+   ],
+   "nexus:rdm:enfeebling-immunobreak": [
+    "midcast",
+    "Enfeebling",
+    "Immunobreak"
+   ],
+   "nexus:rdm:enhancing-skill": [
+    "midcast",
+    "Enhancing",
+    "Skill"
+   ],
+   "nexus:rdm:enhancing-self": [
+    "midcast",
+    "Enhancing"
+   ],
+   "nexus:rdm:enhancing-others": [
+    "midcast",
+    "Enhancing",
+    "Others"
+   ],
+   "nexus:rdm:gain": [
+    "midcast",
+    "Enhancing",
+    "Gain"
+   ],
+   "nexus:rdm:refresh-self": [
+    "midcast",
+    "Refresh"
+   ],
+   "nexus:rdm:refresh-others": [
+    "midcast",
+    "Refresh",
+    "Others"
+   ],
+   "nexus:rdm:phalanx-self": [
+    "midcast",
+    "Phalanx"
+   ],
+   "nexus:rdm:phalanx-others": [
+    "midcast",
+    "Phalanx",
+    "Others"
+   ],
+   "nexus:rdm:fast-cast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:rdm:stoneskin": [
+    "midcast",
+    "Stoneskin"
+   ],
+   "nexus:rdm:aquaveil": [
+    "midcast",
+    "Aquaveil"
+   ],
+   "nexus:rdm:sird": [
+    "midcast",
+    "SIRD"
+   ],
+   "nexus:rdm:cure": [
+    "midcast",
+    "Cure"
+   ],
+   "nexus:rdm:cursna": [
+    "midcast",
+    "Cursna"
+   ],
+   "nexus:rdm:free-nuke": [
+    "midcast",
+    "Elemental"
+   ],
+   "nexus:rdm:burst": [
+    "midcast",
+    "Elemental",
+    "MagicBurst"
+   ]
+  },
+  "RUN": {
+   "nexus:run:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:run:refresh-idle": [
+    "idle"
+   ],
+   "nexus:run:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:run:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:run:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:run:dimidiation": [
+    "precast",
+    "WS",
+    "Dimidiation"
+   ],
+   "nexus:run:resolution": [
+    "precast",
+    "WS",
+    "Resolution"
+   ],
+   "nexus:run:enmity-ja": [
+    "precast",
+    "JA",
+    "Enmity"
+   ],
+   "nexus:run:flash-enmity": [
+    "midcast",
+    "Enmity"
+   ],
+   "nexus:run:precast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:run:sird-completion": [
+    "midcast",
+    "SIRD"
+   ],
+   "nexus:run:enhancing-skill": [
+    "midcast",
+    "Enhancing",
+    "Skill"
+   ],
+   "nexus:run:self-phalanx": [
+    "midcast",
+    "Phalanx"
+   ],
+   "nexus:run:self-refresh": [
+    "midcast",
+    "Refresh"
+   ],
+   "nexus:run:enhancing-duration": [
+    "midcast",
+    "Enhancing"
+   ],
+   "nexus:run:vallation": [
+    "precast",
+    "JA",
+    "Vallation"
+   ],
+   "nexus:run:valiance": [
+    "precast",
+    "JA",
+    "Valiance"
+   ],
+   "nexus:run:gambit": [
+    "precast",
+    "JA",
+    "Gambit"
+   ],
+   "nexus:run:rayke": [
+    "precast",
+    "JA",
+    "Rayke"
+   ],
+   "nexus:run:vivacious-pulse": [
+    "precast",
+    "JA",
+    "Vivacious Pulse"
+   ]
+  },
+  "SCH": {
+   "nexus:sch:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:sch:refresh-idle": [
+    "idle"
+   ],
+   "nexus:sch:sublimation": [
+    "idle",
+    "Sublimation"
+   ],
+   "nexus:sch:fast-cast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:sch:grimoire-precast": [
+    "precast",
+    "FC",
+    "Grimoire"
+   ],
+   "nexus:sch:celerity-alacrity-precast": [
+    "precast",
+    "FC",
+    "CelerityAlacrity"
+   ],
+   "nexus:sch:cure": [
+    "midcast",
+    "Cure"
+   ],
+   "nexus:sch:cure-weather": [
+    "midcast",
+    "Cure",
+    "LightDayWeather"
+   ],
+   "nexus:sch:rapture-cure": [
+    "midcast",
+    "Cure",
+    "Rapture"
+   ],
+   "nexus:sch:cursna": [
+    "midcast",
+    "Cursna"
+   ],
+   "nexus:sch:enhancing-duration": [
+    "midcast",
+    "Enhancing",
+    "Perpetuance"
+   ],
+   "nexus:sch:regen": [
+    "midcast",
+    "Regen"
+   ],
+   "nexus:sch:regen-duration": [
+    "midcast",
+    "Regen",
+    "Duration"
+   ],
+   "nexus:sch:stoneskin": [
+    "midcast",
+    "Stoneskin"
+   ],
+   "nexus:sch:aquaveil": [
+    "midcast",
+    "Aquaveil"
+   ],
+   "nexus:sch:free-nuke": [
+    "midcast",
+    "Elemental",
+    "Klimaform"
+   ],
+   "nexus:sch:magic-burst": [
+    "midcast",
+    "Elemental",
+    "MagicBurst"
+   ],
+   "nexus:sch:ebullience-burst": [
+    "midcast",
+    "Elemental",
+    "Ebullience"
+   ],
+   "nexus:sch:helix-free": [
+    "midcast",
+    "Helix"
+   ],
+   "nexus:sch:helix-burst": [
+    "midcast",
+    "Helix",
+    "MagicBurst"
+   ],
+   "nexus:sch:enfeebling": [
+    "midcast",
+    "Enfeebling"
+   ],
+   "nexus:sch:drain-aspir": [
+    "midcast",
+    "DrainAspir"
+   ],
+   "nexus:sch:stun": [
+    "midcast",
+    "Stun"
+   ],
+   "nexus:sch:kaustra": [
+    "midcast",
+    "Kaustra"
+   ],
+   "nexus:sch:tp-balanced": [
+    "engaged"
+   ],
+   "nexus:sch:tp-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:sch:tp-accuracy": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:sch:shattersoul": [
+    "precast",
+    "WS",
+    "Shattersoul"
+   ]
+  },
+  "SMN": {
+   "nexus:smn:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:smn:refresh-idle": [
+    "idle"
+   ],
+   "nexus:smn:physical-multihit": [
+    "pet_midcast",
+    "Physical"
+   ],
+   "nexus:smn:physical-single": [
+    "pet_midcast",
+    "Physical",
+    "Single"
+   ],
+   "nexus:smn:physical-accuracy": [
+    "pet_midcast",
+    "Physical",
+    "Accuracy"
+   ],
+   "nexus:smn:magical-pact": [
+    "pet_midcast",
+    "Magical"
+   ],
+   "nexus:smn:magical-accuracy": [
+    "pet_midcast",
+    "Magical",
+    "Accuracy"
+   ],
+   "nexus:smn:ward-skill": [
+    "pet_midcast",
+    "Ward"
+   ],
+   "nexus:smn:bp-recast": [
+    "precast",
+    "BP"
+   ],
+   "nexus:smn:perpetuation": [
+    "idle",
+    "Perpetuation"
+   ],
+   "nexus:smn:pet-durability": [
+    "idle",
+    "PetDT"
+   ],
+   "nexus:smn:summoning-precast": [
+    "precast",
+    "FC",
+    "Summoning"
+   ],
+   "nexus:smn:retribution": [
+    "precast",
+    "WS",
+    "Retribution"
+   ],
+   "nexus:smn:engaged-balanced": [
+    "engaged"
+   ],
+   "nexus:smn:engaged-dt": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:smn:engaged-accuracy": [
+    "engaged",
+    "Accuracy"
+   ]
+  },
+  "WHM": {
+   "nexus:whm:dt-idle": [
+    "idle",
+    "Defensive"
+   ],
+   "nexus:whm:refresh-idle": [
+    "idle"
+   ],
+   "nexus:whm:fast-cast": [
+    "precast",
+    "FC"
+   ],
+   "nexus:whm:cure": [
+    "midcast",
+    "Cure"
+   ],
+   "nexus:whm:curaga": [
+    "midcast",
+    "Curaga"
+   ],
+   "nexus:whm:status-single": [
+    "midcast",
+    "StatusRemoval"
+   ],
+   "nexus:whm:cursna": [
+    "midcast",
+    "Cursna"
+   ],
+   "nexus:whm:enhancing-duration": [
+    "midcast",
+    "Enhancing",
+    "Duration"
+   ],
+   "nexus:whm:bar-element": [
+    "midcast",
+    "BarElement"
+   ],
+   "nexus:whm:regen": [
+    "midcast",
+    "Regen"
+   ],
+   "nexus:whm:stoneskin": [
+    "midcast",
+    "Stoneskin"
+   ],
+   "nexus:whm:aquaveil": [
+    "midcast",
+    "Aquaveil"
+   ],
+   "nexus:whm:tp-shield": [
+    "engaged"
+   ],
+   "nexus:whm:tp-dt-shield": [
+    "engaged",
+    "Defensive"
+   ],
+   "nexus:whm:tp-accuracy-shield": [
+    "engaged",
+    "Accuracy"
+   ],
+   "nexus:whm:black-halo-shield": [
+    "precast",
+    "WS",
+    "Black Halo"
+   ]
+  }
+ }
+}

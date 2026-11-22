@@ -118,3 +118,17 @@ def wishlist_additions(proposals):
     """Guide pieces the player asked to add to the Wishlist (UNSET + wishlist)."""
     return [(p.slot, p.guide_name, p.guide_item_id) for p in proposals
             if p.choice == UNSET and p.wishlist and p.status in ('missing', 'fallback')]
+
+
+def keeps(proposals):
+    """Slots whose current value the player chose to keep (only meaningful when replacing an occupied set)."""
+    return [p.slot for p in proposals if p.choice == KEEP]
+
+
+def for_free_destination(proposals):
+    """A free destination has nothing to keep: KEEP becomes UNSET (no key) for every slot."""
+    for p in proposals:
+        p.choices = tuple(UNSET if c == KEEP else c for c in p.choices)
+        if p.choice == KEEP:
+            p.choice = UNSET
+    return proposals

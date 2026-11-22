@@ -1,0 +1,132 @@
+"""Guide group → GearSwap destination map and the Auto-Build plan (contract v1.2 §5). Qt-free.
+
+The map (`resources/guide_destinations.json`, owner Claude, Nova reviews the path names) says which T7 guide
+set fills which declared destination of a job. A destination with no mapped guide set isn't offered, and a guide
+set with no destination isn't offered.
+
+- `mapped_destinations()` lists the mapped destinations a profile declares, free or occupied.
+- `auto_build()` proposes one fill per mapped destination from the character's inventory: the guide set's default
+  revision, with its other revisions as fallbacks (the T7 catalog has no tier ladder). Free destinations start
+  ticked, occupied ones unticked (Q2).
+- `fills()` turns the ticked rows into `framework_edit.DestinationFill`s for one plan, one transaction.
+"""
+import json
+import os
+from dataclasses import dataclass, field
+
+from . import guide_seeding
+from .framework_edit import DestinationFill
+from .gear_guides import revision_tree
+from .gearswap_reader import render_path
+
+MAP_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'resources',
+                        'guide_destinations.json')
+
+
+@dataclass
+class MappedDestination:
+    guide_id: str
+    guide_title: str            # "<purpose>: <target>" as the Guides page shows it
+    path: tuple                 # declared destination path keys
+    label: str                  # rendered path, e.g. sets.midcast.Cure
+    family: str = ''
+    definition_id: str = None   # set when the destination is occupied (canonical ID, aliases included)
+
+    @property
+    def occupied(self) -> bool:
+        return self.definition_id is not None
+
+
+@dataclass
+class AutoBuildRow:
+    destination: MappedDestination
+    revision: dict
+    proposals: list
+    ticked: bool
+    note: str = ''              # why a row starts unticked ("already has a set", "you own none of these pieces")
+    owned_count: int = 0
+    fallbacks: list = field(default_factory=list)
+
+
+def load(path: str = MAP_FILE) -> dict:
+    """job -> {guide set ID: path tuple}."""
+    with open(path, encoding='utf-8') as handle:
+        doc = json.load(handle)
+    return {job: {gid: tuple(p) for gid, p in rows.items()} for job, rows in (doc.get('jobs') or {}).items()}
+
+
+def _groups(catalog, job):
+    """guide set ID -> (group record, revisions in picker order: default first)."""
+    out = {}
+    for _purpose, groups in revision_tree(catalog, job).items():
+        for gid, revisions in groups.items():
+            if revisions:
+                out[gid] = (revisions[0]['group'], revisions)
+    return out
+
+
+def mapped_destinations(job, info, catalog, mapping=None):
+    """[MappedDestination] for every mapped guide set whose destination this profile declares, in map order."""
+    mapping = load() if mapping is None else mapping
+    declared = {tuple(str(p) for p in row.get('path') or []): row for row in getattr(info, 'destinations', None) or []}
+    groups = _groups(catalog, job)
+    out = []
+    for gid, path in (mapping.get(job) or {}).items():
+        row = declared.get(tuple(str(p) for p in path))
+        if row is None or gid not in groups:
+            continue
+        group = groups[gid][0]
+        out.append(MappedDestination(gid, f'{group.get("purpose", "")}: {group.get("target", "")}', tuple(path),
+                                     render_path(list(path)), row.get('family', ''), row.get('definition_id')))
+    return out
+
+
+def proposals_for(destination, revisions, inventory, character, *, bags=(), items=None, auto=False):
+    """Per-slot proposals for filling `destination` from a guide set's revisions (default first)."""
+    proposals = guide_seeding.propose(revisions[0], inventory, character, bags=bags, fallbacks=revisions[1:],
+                                      items=items)
+    if auto:
+        for p in proposals:
+            if p.status == 'fallback':
+                p.choice = guide_seeding.FALLBACK     # Auto-Build prefers the best owned stand-in
+    if not destination.occupied:
+        guide_seeding.for_free_destination(proposals)
+    return proposals
+
+
+def auto_build(job, info, catalog, inventory, character, *, bags=(), items=None, mapping=None):
+    """[AutoBuildRow] for every mapped destination of `job`. Nothing is written here."""
+    groups = _groups(catalog, job)
+    rows = []
+    for destination in mapped_destinations(job, info, catalog, mapping):
+        revisions = groups[destination.guide_id][1]
+        proposals = proposals_for(destination, revisions, inventory, character, bags=bags, items=items, auto=True)
+        owned = len(guide_seeding.picks(proposals))
+        if destination.occupied:
+            ticked, note = False, 'Already has a set. Tick it to replace that set.'
+        elif not owned:
+            ticked, note = False, 'You own none of these pieces yet.'
+        else:
+            ticked, note = True, ''
+        rows.append(AutoBuildRow(destination, revisions[0], proposals, ticked, note, owned,
+                                 [r.get('label', '') for r in revisions[1:]]))
+    return rows
+
+
+def fill_for(destination, proposals):
+    """The DestinationFill for one destination and the player's per-slot choices."""
+    return DestinationFill(destination.path, guide_seeding.picks(proposals),
+                           tuple(guide_seeding.keeps(proposals)) if destination.occupied else (),
+                           replace=destination.occupied)
+
+
+def fills(rows):
+    """DestinationFills for the ticked rows that write at least one owned guide piece."""
+    out = []
+    for row in rows:
+        if not row.ticked:
+            continue
+        fill = fill_for(row.destination, row.proposals)
+        if fill.picks:
+            out.append(fill)
+    return out
