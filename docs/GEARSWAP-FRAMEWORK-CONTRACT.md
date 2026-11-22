@@ -708,6 +708,51 @@ for their other characters (same-PC, up to six).
   both allowlists.
 - Whether Send accepts `@all`/`@others` in the supported build is checked live before those values ship.
 
+**Addon operations (v1.2 amendment, Jason 2026-11-22; Nova review `78c3ca5`).** A G-key can run a Windower
+addon command from a fixed, framework-owned list. The player picks an operation; they never type addon text.
+
+```lua
+[14] = {command = "addon", args = {"checkparam.self"}, label = "Check Gear Stats"},
+```
+
+- **Registry.** `addon` takes exactly one argument: an operation ID from the framework's registry. The registry
+  lives beside `managed_data.lua`, and `bootstrap.lua` passes it to `controls.lua`, so the app's reader and the
+  runtime check the same IDs. Each ID maps to one literal Windower command, sent as `lua c <addon> …` so it
+  reaches the named addon directly. Nothing from `Controls.lua` is added to the literal.
+- **What may join the registry.** An operation must run without arguments from the player, must not reach an
+  evaluator, must not reload GearSwap or another runtime that owns the bindings, and must not trade, buy, warp,
+  move inventory, act on the treasure pool, or post to a chat channel. Anything outside that rule goes to
+  Jason first, as decision `CLAUDE-20261122-01` in the Drive Hub (`03 Decisions/Open/`). Nova checks each literal
+  against the installed addon's command handler before adding it. If an addon doesn't handle the command
+  as written, that operation is dropped, not changed.
+- **Registry for this version:**
+
+  | Operation ID | Label | Literal command |
+  | --- | --- | --- |
+  | `checkparam.self` | Check Gear Stats | `lua c checkparam` |
+  | `gearswap.validate` | Check Sets vs Inventory | `lua c gearswap validate` |
+  | `hudtoggle.hide` / `hudtoggle.show` | Hide HUD / Show HUD | `lua c hudtoggle hide` / `… show` |
+  | `enemyhud.hide` / `enemyhud.show` | Hide / Show Enemy HUD | `lua c enemyhud hide` / `… show` |
+  | `xivpetbar.hide` / `xivpetbar.show` | Hide / Show Pet Bar | `lua c xivpetbar hide` / `… show` |
+  | `scoreboard.reset` | Reset Scoreboard | `lua c scoreboard reset` |
+  | `parse.pause` / `parse.reset` | Pause Parse / Reset Parse | `lua c parse pause` / `… reset` |
+  | `spellbook.current` | Missing Spells (current jobs) | `lua c spellbook current` |
+  | `rolltracker.luckyinfo` | Lucky Roll Numbers | `lua c rolltracker luckyinfo` |
+  | `vanadielnexus.scan` | Refresh Nexus Inventory | `lua c vanadielnexus scan` |
+
+- **Validation** (`managed_data.lua`): `addon` is allowed in `Controls.lua` only; `Hotkeys.lua` keeps
+  rejecting it. `args` must be a dense array of exactly one nonempty string that is a registry ID. The
+  `[;"%c]` rule still applies. Unknown IDs, wrong arity, sparse or keyed arrays, raw prefixes and
+  free-form subcommands fail, with file, page and key in the diagnostic.
+- **Local only.** An `addon` entry with any `target_character` (a name, `@others`, `@all`) fails validation;
+  `receive_act` rejects `ps act addon`, and the Send path refuses it. Sending addon operations to other
+  characters needs its own review per operation.
+- **Dispatch** (`controls.lua`): on an enabled local press, look the ID up again and send only its literal.
+  When the host reports the addon isn't loaded, the label reads "(unavailable)" and a press says why in chat.
+  An addon folder on disk only lets the editor list the operation; it doesn't make it available.
+- **Version gate.** The manifest declares the registry IDs it can validate and dispatch. The G13 editor offers
+  only those IDs and refuses to save an `addon` entry for an installed framework that doesn't declare it.
+
 **Ownership.**
 - **Preflight:** before enabling, Nexus scans Windower scripts and addons for other definers of
   `g13_m{1-3}g{1-22}` or `^!~f1-3` (Jason's private `Nova-Common.lua` and the SMN bridge's alias rewriting
@@ -833,6 +878,10 @@ rules or stays private.
 - §11 wire detail (Vesper's implementation, 2026-11-22): remote actions go as `send <target> gs c ps act
   <command> "<arg>" …` so each receiving runtime checks eligibility before its own `input /…`; framework
   commands as `send <target> gs c ps …`. `Settings.lua` `controls` is opt-in, `false` by default.
+- §11 addon operations (Jason, 2026-11-22, after Nova's review `78c3ca5`): `{command = "addon", args =
+  {"<operation ID>"}}` in `Controls.lua` only, local only, from a framework-owned registry of literal
+  `lua c <addon> …` commands. Jason: "Logical things … should go in there"; anything doubtful goes on his
+  list first (Drive Hub decision `CLAUDE-20261122-01`). Organizer and GearSwap reload stay out.
 
 ## Changes in v1.1 (2026-11-10)
 
