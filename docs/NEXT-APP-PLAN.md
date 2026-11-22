@@ -169,6 +169,12 @@ the slot grid cards, the slide-in slot panel (Esc closes), the Needs attention t
   conditional effect added, removed or changed, with its condition and source item. (3) **Couldn't read**:
   the exact unread text, its item, and whether it's in the current or the swapped-in set. Sections with nothing
   in them are left out.
+  *Amended 2026-11-22 (I-32, Jason chose options 2 + 4):* no `*` on rows. A number unread text could still change,
+  or a 0 where nothing read touches the stat, is shown in a muted colour with a tooltip; one note under the table
+  says how many lines couldn't be read. "?" stays for an effect whose amount is unknown (Unity standing). Lines
+  that change no counted stat (on-hit effects, weapon damage, enchantments, crafting) go to a fourth, folded
+  section, **Not a counted stat**, and never make a total unsure. A line with no number that names one counted
+  stat (`Enhances "Fast Cast" effect`) makes only that stat unsure. Details: `docs/STAT-FAMILIES.md`.
 - **D7 Empty tally (nothing staged).** One line: "Click a slot, pick a piece and choose Swap in. What you gain
   and lose shows here before anything is saved." Below it, the current set's own totals in the same three
   sections (Now column only). Today's "Partial declaration · supported subset only…" text is removed.

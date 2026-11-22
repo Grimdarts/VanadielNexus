@@ -241,12 +241,18 @@ _AUGMENT_ALIASES = tuple((re.compile(pattern), label) for pattern, label in (
     (r'(?<![\w.])Eva\.', 'Evasion'), (r'(?<![\w.])Acc\.', 'Accuracy'), (r'(?<![\w.])Atk\.', 'Attack'),
     # After the short forms: the reader's own label keeps "Atk." ("Magic Atk. Bonus").
     (r'"Mag\.\s?Atk\.\s?Bns\."', '"Magic Atk. Bonus"'),
+    (r'Blood Pact Dmg\.', '"Blood Pact" damage'), (r'Blood Pact ab\. del\. II', '"Blood Pact" ability delay II'),
+    (r'Crit\. hit damage', 'Critical hit damage'), (r'Enh\. Mag\. eff\. dur\.', 'Enhancing magic duration'),
+    (r'(?<![\w."])Phalanx(?=\s*[+-])', '"Phalanx"'), (r'(?<![\w."])(\w+) eff\. dur\.', r'"\1" duration'),
+    (r'Sklchn\.\s?dmg\.', '"Skillchain Bonus"'),
     (r'rate down-', 'rate down '),
     (r'(?<![\w.])DEF\+(\d+)', r'DEF:\1'),
     (r'\s/\s?', ' '),
 ))
 # Augments write these rates without the % the description reader expects ('"Dbl.Atk."+3' is 3%).
-_AUGMENT_PERCENT = re.compile(r'(?:"Double Attack"|"Triple Attack"|Critical hit rate|"Fast Cast"|Haste)'
+_AUGMENT_PERCENT = re.compile(r'(?:"Double Attack"|"Triple Attack"|Critical hit rate|"Fast Cast"|Haste|'
+                              r'Magic Damage taken|Physical damage taken|(?<![\w ])Damage taken|'
+                              r'Enhancing magic duration|Critical hit damage)'
                               r'\s*[+-]\s?\d+(?![\d%])')
 # Copy identity, not a stat: equipment matching compares these, so they never make a total partial.
 _AUGMENT_IDENTITY = re.compile(r'\s*(?:Rank\s*:?\s*\d+|Path\s*:\s*\w+|none)\s*', re.I)
@@ -271,8 +277,8 @@ def read_augments(item_id, augments, fingerprint):
         read = stat_lines.read_description(text)
         effects.extend(Effect(s.stat, s.recipient, s.unit, s.value, AUGMENT_RULE, item_id, fingerprint,
                               'Augment: ' + augment) for s in read.effects)
-        unresolved.extend(Unresolved(augment, 'Augment text not recognised' if u.reason != stat_lines.NOT_COMBAT
-                                     else u.reason, item_id, ((u.recipient, '*'),)) for u in read.unknown)
+        unresolved.extend(Unresolved(augment, 'Augment text not recognised' if u.reason == UNRECOGNISED
+                                     else u.reason, item_id, unknown_keys(u)) for u in read.unknown)
         conditional.extend(read.conditional)
     return effects, unresolved, conditional
 
@@ -351,8 +357,17 @@ def _general(item_id, description, fingerprint, claimed):
                for s in read.effects]
     # An unknown span can only touch its own recipient's stats ('*' = any recipient).
     # Hash-pinned items read their raw text (positions), so quote unread text with element words here (I-39).
-    unknown = [Unresolved(item_text.readable(u.raw), u.reason, item_id, ((u.recipient, '*'),)) for u in read.unknown]
+    unknown = [Unresolved(item_text.readable(u.raw), u.reason, item_id, unknown_keys(u)) for u in read.unknown]
     return effects, unknown, read.conditional
+
+
+UNRECOGNISED = stat_lines.UnknownText.__dataclass_fields__['reason'].default
+
+
+def unknown_keys(unknown):
+    """I-32 option 2: text that names one counted stat can change only that stat; other unread text can change
+    any stat of its recipient ('none' = no stat at all)."""
+    return tuple((unknown.recipient, stat) for stat in unknown.stats) or ((unknown.recipient, '*'),)
 
 
 def affects(unresolved, recipient, stat):

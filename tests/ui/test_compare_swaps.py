@@ -12,7 +12,8 @@ from vanadiel_nexus.core.equipment_effects import SourceSnapshot
 from vanadiel_nexus.core.gearswap_reader import JobRead, Piece, SetRead
 from vanadiel_nexus.core.item_res import Item
 from vanadiel_nexus.core.swap_session import CopyRef, SwapSession
-from vanadiel_nexus.ui.equipment_analyzer import (BEFORE_SWAPS, CONDITIONAL, COUNTED, HOW_TO, READING, UNREAD,
+from vanadiel_nexus.ui.equipment_analyzer import (BEFORE_SWAPS, CONDITIONAL, COUNTED, HOW_TO, NOT_A_STAT, READING,
+                                                  UNREAD, UNSURE_ROLE,
                                                   EquipmentAnalyzer)
 from vanadiel_nexus.ui.equipment_details import equipment_service
 
@@ -33,6 +34,7 @@ GEAR = {   # id: (name, description)
     90003: ('Plain Robe', 'INT+4'),
     90004: ('Plain Ring', 'MND+2'),
     90005: ('Spare Cap', 'STR+7 DEX+3'),
+    90006: ('Flame Cap', 'STR+6 DEX+3' + chr(10) + 'Additional effect: Fire damage'),
     90010: ('Test Sword', 'DEX+4'),
     90011: ('Test Dagger', 'AGI+2'),
     25577: ('Fictional Inyanga Head', INY_HEAD),
@@ -100,6 +102,11 @@ class Swaps:
     def lines(self, title):
         return [row.text(0) for row in self.widget.rows(title)]
 
+    def unsure(self, stat):
+        """Which of Now/After/Change are shown muted: unread text could still change them (I-32 option 4)."""
+        row = next(r for r in self.widget.rows(COUNTED) if r.text(0) == stat)
+        return [bool(row.data(column, UNSURE_ROLE)) for column in (1, 2, 3)]
+
     def swap_lines(self, stat):
         row = next(r for r in self.widget.rows(COUNTED) if r.text(0) == stat)
         return [(row.child(i).text(0).split('  ', 1)[1], row.child(i).text(3)) for i in range(row.childCount())]
@@ -123,6 +130,8 @@ def test_empty_tally_shows_how_to_and_the_sets_own_totals(swaps):
     assert s.counted() == {'STR': ['5', '', ''], 'DEX': ['3', '', ''], 'INT': ['4', '', '']}   # Now column only
     assert s.widget.chips == {} and s.widget.chip_row.isHidden()
     assert s.widget.section(CONDITIONAL) is None and s.widget.section(UNREAD) is None   # empty sections left out
+    assert s.widget.section(NOT_A_STAT) is None and not s.widget.unread_note.isVisibleTo(s.widget)
+    assert s.unsure('STR') == [False, False, False]
     assert s.widget.baseline.currentText() == BEFORE_SWAPS
     assert s.widget.summary() == (0, 0, 0)
 
@@ -131,15 +140,18 @@ def test_staged_owned_piece_is_counted_with_unknowns_and_conditions_kept_apart(s
     s = swaps({'head': 90001, 'body': 90003})
     s.stage('head', 90002)          # owned, and in neither set's Lua (R20)
     counted = s.counted()
-    assert counted['STR'] == ['5', '9*', '+4*']
-    assert counted['DEX'] == ['3', '?', '?']            # unread text on the new piece: unknown, never 0
-    assert counted['INT'] == ['4', '4*', '0*']    # the unread line could touch any stat
+    # I-32 option 4: no "*"; numbers the unread line could still change are muted, and nothing read is 0.
+    assert counted['STR'] == ['5', '9', '+4'] and s.unsure('STR') == [False, True, True]
+    assert counted['DEX'] == ['3', '0', '−3'] and s.unsure('DEX') == [False, True, True]
+    assert counted['INT'] == ['4', '4', '0'] and s.unsure('INT') == [False, True, True]
     assert 'Refresh' not in counted                     # a conditional effect is never in the totals
     assert s.lines(CONDITIONAL) == ['+ "Refresh"+1 · Latent effect · Bright Helm']
     assert s.lines(UNREAD) == ['Mystery glow · Unrecognised description text · Bright Helm · swapping in']
+    assert s.widget.unread_note.isVisibleTo(s.widget)
+    assert s.widget.unread_note.text().startswith("1 line couldn't be read")
     assert s.swap_lines('STR') == [('Head: Plain Cap → Bright Helm', '+4')]
     assert s.widget.status.text() == '1 swap staged · not saved'
-    assert s.widget.summary() == (1, 1, 1)
+    assert s.widget.summary() == (1, 2, 0)
 
 
 def test_chip_remove_takes_out_one_swap_and_undo_brings_it_back(qtbot, swaps):
@@ -201,11 +213,12 @@ def test_compare_against_another_set_changes_only_the_now_column(swaps):
     s = swaps({'head': 90001, 'body': 90003}, other={'head': 90005})
     s.stage('head', 90002)
     before = s.counted()
-    assert before['STR'][:2] == ['5', '9*']     # default: this set before swaps
+    assert before['STR'][:2] == ['5', '9']      # default: this set before swaps
     s.widget.baseline.setCurrentIndex(s.widget.baseline.findData('sets.b'))
     after = s.counted()
     assert after['STR'][0] == '7' and after['STR'][1] == before['STR'][1]     # Now = the other set
-    assert after['INT'][:2] == ['0', '4*']      # the other set has no body piece: a verified zero
+    assert after['INT'][:2] == ['0', '4']       # the other set has no body piece: a verified zero
+    assert s.unsure('INT')[:2] == [False, True]
     assert s.widget.baseline.findData('sets.a') == -1    # a set isn't offered against itself by name
 
 
@@ -267,3 +280,15 @@ def test_a_totals_failure_stands_out_in_plain_words_with_the_reason_behind_detai
     s.widget.recalculate()
     assert problem.isHidden() and s.widget.problem_details.isHidden() and s.widget.problem_details_btn.isHidden()
     assert s.widget.status.text() == HOW_TO
+
+
+def test_lines_that_change_no_stat_are_listed_apart_and_leave_totals_sure(swaps):
+    """I-32 option 2: an on-hit effect is understood, listed under Not a counted stat (folded away), and never
+    makes a total unsure or adds to the Couldn't read note."""
+    s = swaps({'head': 90001, 'body': 90003})
+    s.stage('head', 90006)
+    assert s.counted()['STR'] == ['5', '6', '+1'] and s.unsure('STR') == [False, False, False]
+    assert s.lines(NOT_A_STAT) == ['Additional effect: Fire damage · On-hit or use effect (not a counted stat) · '
+                                   'Flame Cap · swapping in']
+    assert not s.widget.section(NOT_A_STAT).isExpanded()
+    assert s.widget.section(UNREAD) is None and not s.widget.unread_note.isVisibleTo(s.widget)

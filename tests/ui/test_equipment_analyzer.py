@@ -10,7 +10,7 @@ from vanadiel_nexus.core.equipment_analysis import name_index
 from vanadiel_nexus.core.equipment_effects import SourceSnapshot
 from vanadiel_nexus.core.gearswap_reader import JobRead, Piece, SetRead
 from vanadiel_nexus.core.item_res import Item
-from vanadiel_nexus.ui.equipment_analyzer import EquipmentAnalyzer
+from vanadiel_nexus.ui.equipment_analyzer import UNSURE_ROLE, EquipmentAnalyzer
 from vanadiel_nexus.ui.equipment_details import equipment_service
 from vanadiel_nexus.ui.equip_grid import EquipGrid
 
@@ -58,8 +58,9 @@ def test_same_scenario_partial_comparison_and_missing_stat_labels(setup):
     assert widget.result.get('refresh').known == 1
     widget.baseline.setCurrentIndex(widget.baseline.findData('sets.b'))
     assert widget.comparison.get('refresh').known == 2
-    changes = [row.text(3) for row in widget.rows('Counted changes')]
-    assert '−1*' in changes    # D14 sign; D6: marked partial (*), never a verified difference
+    rows = {row.text(0): row for row in widget.rows('Counted changes')}
+    # D14 sign; I-32 option 4: shown muted (unread text could change it), never as a verified difference.
+    assert rows['Refresh'].text(3) == '−1' and rows['Refresh'].data(3, UNSURE_ROLE)
     widget.unity.setCurrentIndex(1)
     assert widget.scenario() == {'unity_member': True, 'unity_verified': True, 'unity_rank': 1}
     assert widget.result.get('refresh').known == 1 and widget.comparison.get('refresh').known == 2

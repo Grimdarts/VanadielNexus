@@ -165,7 +165,12 @@ def test_augment_abbreviations_read_as_the_game_writes_them(augment, expected):
 def test_augment_identity_skipped_and_unknown_text_stays_unknown():
     effects, unknown, _ = e.read_augments(1, ['Rank 20', 'Path: A', 'Enhances "Battuta" effect'], 'f')
     assert not effects
-    assert [(u.raw, u.keys) for u in unknown] == [('Enhances "Battuta" effect', (('master', '*'),))]
+    # I-32: an ability boost touches no counted stat; text nothing reads still touches every stat.
+    assert [(u.raw, u.keys) for u in unknown] == [('Enhances "Battuta" effect', (('none', '*'),))]
+    _, unknown, _ = e.read_augments(1, ['Occasionally absorbs damage'], 'f')
+    assert [u.keys for u in unknown] == [(('master', '*'),)]
+    _, unknown, _ = e.read_augments(1, ['Enhances "Fast Cast" effect'], 'f')
+    assert [u.keys for u in unknown] == [(('master', 'fast_cast'),)]
     # A "Pet:" augment never carries into the next augment.
     effects, _, _ = e.read_augments(1, ['Pet: Attack+10', 'Attack+5'], 'f')
     assert {(x.recipient, x.value) for x in effects} == {('pet', 10), ('master', 5)}
@@ -183,14 +188,16 @@ def test_damage_categories_do_not_match_suffixes_or_effective_caps(source):
     assert result.get('dt').known == -10
     assert result.get('mdt').known == -9
     assert all(c.stat not in ('effective_dt', 'cap', 'incoming_damage') for c in result.contributions)
-    assert not result.get('dt').complete
+    # I-32: "Regen" potency and "Magic skills" read now, so every line of these pieces is read and DT is whole.
+    assert result.get('dt').complete and result.get('regen_potency').known == 14
 
 
 def test_multiattack_rates_are_separate_not_damage_or_proc_model(source):
     result = calc(source, [selected('ring1', 11651)])
     assert result.get('double_attack').known == 3 and result.get('triple_attack').known == 3
     assert result.get('double_attack').complete
-    assert not e.interpret(11651, '"Double Attack" damage+20%', 'fixture').effects
+    assert [v.stat for v in e.interpret(11651, '"Double Attack" damage+20%', 'fixture').effects] == [
+        'double_attack_damage']
     assert not e.interpret(26184, 'Enhances "Refresh" effect', 'fixture').effects
 
 
@@ -296,7 +303,9 @@ def test_pdt_pin_cannot_be_counted_as_generic_dt():
     result = e.interpret(27645, text, 'fictional')
     assert ('pdt', -10) in [(v.stat, v.value) for v in result.effects]
     assert 'dt' not in {v.stat for v in result.effects}
-    assert {u.raw for u in result.unresolved} == {'"Counter"+4', 'Chance of successful block +6'}
+    assert ('counter', 4) in [(v.stat, v.value) for v in result.effects]   # I-32: a counted stat now
+    assert ('shield_block', 6) in [(v.stat, v.value) for v in result.effects]
+    assert not result.unresolved
 
 
 def test_preparation_rejects_overlong_rows_and_changes_during_parse(tmp_path, monkeypatch):
@@ -331,7 +340,7 @@ def test_general_reader_keeps_conditions_out_of_totals():
 
 
 def test_unknown_pet_line_leaves_master_totals_complete():
-    src = _one(90002, 'MND+6\nPet: "Fictional Bonus"+3 Accuracy+4')
+    src = _one(90002, 'MND+6\nPet: Accuracy+4 Occasionally does a fictional thing')
     result = e.evaluate([selected('head', 90002)], src, job='WHM')
     assert result.get('mnd').complete
     assert not result.get('accuracy', 'pet').complete
@@ -426,3 +435,13 @@ def test_every_rule_an_effect_can_carry_is_registered():
     effects, _, _ = e.read_augments(1, ['Accuracy+6', 'Attack+1'], 'f')
     assert effects and all(t.rule_id in e.RULES for t in effects)
     assert e.AUGMENT_RULE in e.RULES
+
+
+def test_augment_short_forms_seen_on_jasons_gear():
+    """I-32: augment wordings from Jason's inventory (Telchine, Apogee, Herculean, Vanya, Taeon)."""
+    effects, unknown, _ = e.read_augments(1, ['Enh. Mag. eff. dur. +10', 'Blood Pact Dmg.+8', 'Crit. hit damage +5%',
+                                              'Magic dmg. taken -3', 'Phalanx +3', 'Blood Pact ab. del. II -2'], 'f')
+    assert [(x.stat, x.value) for x in effects] == [('enhancing_duration', 10), ('blood_pact_damage', 8),
+                                                    ('critical_hit_damage', 5), ('mdt', -3), ('phalanx', 3),
+                                                    ('blood_pact_delay_ii', -2)]
+    assert not unknown

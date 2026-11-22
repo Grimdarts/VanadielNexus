@@ -18,13 +18,27 @@ HOW_TO = ('Click a slot, pick a piece and choose Swap in. What you gain and lose
 READING = 'Reading item descriptions…'
 BEFORE_SWAPS = 'This set before swaps'
 COUNTED, CONDITIONAL, UNREAD = 'Counted changes', 'Only under conditions (not counted)', "Couldn't read"
+NOT_A_STAT = 'Not a counted stat'
 DUAL_WIELD_JOBS = ('NIN', 'DNC')
 # Bonuses no single slot owns (D42): rule id -> (name shown, item IDs whose membership changes it).
 WHOLE_SET = {'refresh.inyanga.loadout.v1': ('Inyanga set bonus', INYANGA)}
 MINUS = '−'
-KEY_ROLE, SLOTS_ROLE = Qt.UserRole + 1, Qt.UserRole + 2
-PARTIAL = '*'   # compact D6 marker; the caption under the table spells it out
-PARTIAL_TIP = "Some text on these items couldn't be read, so this may not be the whole amount."
+KEY_ROLE, SLOTS_ROLE, UNSURE_ROLE = Qt.UserRole + 1, Qt.UserRole + 2, Qt.UserRole + 3
+# I-32 option 4 (Jason 2026-11-22): no "*" on every row. A number unread text might still change is shown in a
+# muted colour with this tip, and one note under the table says how many lines couldn't be read.
+UNSURE_TIP = "Some text on these items couldn't be read, so this may not be the whole amount."
+
+
+def unread_note(count: int) -> str:
+    if count == 1:
+        return "1 line couldn't be read, so these totals may be missing its effect. See \"Couldn't read\" below."
+    return (f"{count} lines couldn't be read, so these totals may be missing their effects. "
+            "See \"Couldn't read\" below.")
+
+
+def touches_no_stat(unresolved) -> bool:
+    """Option 2: understood text that changes no counted stat (crafting, on-hit effects, weapon damage...)."""
+    return bool(unresolved.keys) and all(recipient == 'none' for recipient, _stat in unresolved.keys)
 
 
 def signed(value: int) -> str:
@@ -126,6 +140,11 @@ class EquipmentAnalyzer(QWidget):
         self.table.setAccessibleName('Stat totals and what the staged swaps change')
         self.table.setWordWrap(True)
         layout.addWidget(self.table)
+        self.unread_note = widgets.label('', 'Caption', wrap=True)
+        self.unread_note.setTextFormat(Qt.PlainText)
+        self.unread_note.setAccessibleName("Lines that couldn't be read")
+        self.unread_note.hide()
+        layout.addWidget(self.unread_note)
         self.trace_toggle = widgets.button('How stats were counted', on_click=self._toggle_trace)
         layout.addWidget(self.trace_toggle)
         self.trace = QPlainTextEdit()
@@ -135,8 +154,7 @@ class EquipmentAnalyzer(QWidget):
         self.trace.hide()
         layout.addWidget(self.trace)
         layout.addWidget(widgets.label('Counts gear in the slots this set names. No caps, buffs or food. '
-                                       "* = partial: some text on these items couldn't be read.",
-                                       'Caption', wrap=True))
+                                       'A grey number may not be the whole amount.', 'Caption', wrap=True))
         self.baseline.currentIndexChanged.connect(self.recalculate)
         self.unity.currentIndexChanged.connect(self.recalculate)
         self.dual.toggled.connect(self._dual_toggled)
@@ -181,6 +199,7 @@ class EquipmentAnalyzer(QWidget):
         self.loading = False
         self._shown_key = None
         self.table.clear()
+        self.unread_note.hide()
         self.table.setEnabled(True)
         self.chip_row.setEnabled(True)
         self.trace.clear()
@@ -429,16 +448,17 @@ class EquipmentAnalyzer(QWidget):
             self._show_problem(str(error) or type(error).__name__)
 
     # --- display --------------------------------------------------------------
-    def _cell(self, contribution, result, key) -> str:
-        """D6: a plain number only when verified; "?" for unknown; "*" (partial) when unread text could add to it."""
+    def _cell(self, contribution, result, key) -> tuple:
+        """(text, unsure). D6 with I-32 option 4: "?" only for an effect whose amount is unknown (Unity standing);
+        a number, or 0 when nothing read touches the stat, is unsure when unread text could still change it."""
         if contribution is None:
-            return '0' if verified_zero(result, key) else '?'
+            return '0', not verified_zero(result, key)
         unknown = [e for e in contribution.trace if e.value is None]
         if unknown and len(unknown) == len(contribution.trace):
-            return '?'
+            return '?', False
         if unknown:
-            return f'{contribution.known} + ?'
-        return f'{contribution.known}' + ('' if contribution.complete else PARTIAL)
+            return f'{contribution.known} + ?', False
+        return f'{contribution.known}', not contribution.complete
 
     def _swap_lines(self, key, staged):
         """Per-swap amounts for one counted stat, plus a "Whole set" line for bonuses no slot owns (D21, D42)."""
@@ -489,13 +509,18 @@ class EquipmentAnalyzer(QWidget):
         return ([self._conditional_text('+ ', k) for k in after if k not in now]
                 + [self._conditional_text(MINUS + ' ', k) for k in now if k not in after])
 
-    def _unread_lines(self, comparing):
+    def _unread_lines(self, comparing, no_stat=False):
+        """Couldn't read (text that could change a total), or with no_stat the understood lines that change no
+        counted stat (option 2: listed once, never a reason to doubt a total)."""
         def entries(result):
             found = {}
             for u in result.unresolved:
-                found.setdefault((u.item_id, u.raw, u.reason), None)
-            for slot, reason in result.not_counted:
-                found.setdefault((None, SLOT_LABELS.get(slot, slot), 'not counted: ' + reason.split(': ', 1)[-1]), None)
+                if touches_no_stat(u) == no_stat:
+                    found.setdefault((u.item_id, u.raw, u.reason), None)
+            if not no_stat:
+                for slot, reason in result.not_counted:
+                    found.setdefault((None, SLOT_LABELS.get(slot, slot), 'not counted: ' + reason.split(': ', 1)[-1]),
+                                     None)
             return found
         after = entries(self.result)
         now = entries(self.comparison) if comparing else {}
@@ -533,7 +558,7 @@ class EquipmentAnalyzer(QWidget):
     def summary(self) -> tuple:
         """(staged swaps, stats changed, unknown changes) for the footer line (D18)."""
         changes = [row.text(3) for row in self.rows(COUNTED)]
-        return (len(self.swaps()), sum(1 for c in changes if c and c != '?' and c.rstrip(PARTIAL) != '0'),
+        return (len(self.swaps()), sum(1 for c in changes if c and c != '?' and c != '0'),
                 sum(1 for c in changes if c == '?'))
 
     def _publish(self):
@@ -551,21 +576,29 @@ class EquipmentAnalyzer(QWidget):
         else:
             self.status.setText(HOW_TO + ('\nThe Lua read was incomplete.' if self.read.partial else ''))
         counted = []
+        muted = QBrush(QColor(theme.MUTED))
         for key, a, b, delta in comparable_rows(after, now):
             if comparing:
                 # Slots neither set names are the same on both sides of a before/after of one set.
                 sure = ((a is None or a.complete) and (b is None or b.complete) and not self.read.partial
                         and (same_set or not (after.partial or now.partial)))
-                change = '?' if delta is None else signed(delta) + ('' if sure else PARTIAL)
-                row = QTreeWidgetItem([stat_label(key), self._cell(b, now, key), self._cell(a, after, key), change])
+                amounts_known = all(e.value is not None for c in (a, b) if c for e in c.trace)
+                if delta is None and amounts_known:
+                    # Option 4: a side nothing read touches counts as 0, shown unsure, never "?".
+                    delta, sure = (a.known if a else 0) - (b.known if b else 0), False
+                change = ('?', False) if delta is None else (signed(delta), not sure)
+                cells = (self._cell(b, now, key), self._cell(a, after, key), change)
             else:
-                row = QTreeWidgetItem([stat_label(key), self._cell(a, after, key), '', ''])
+                cells = (self._cell(a, after, key), ('', False), ('', False))
+            row = QTreeWidgetItem([stat_label(key)] + [text for text, _unsure in cells])
             row.setData(0, KEY_ROLE, key)
             row.setToolTip(0, key[2])
-            for column in (1, 2, 3):
+            for column, (_text, unsure) in zip((1, 2, 3), cells):
                 row.setTextAlignment(column, Qt.AlignRight | Qt.AlignVCenter)
-                if row.text(column).endswith(PARTIAL):
-                    row.setToolTip(column, PARTIAL_TIP)
+                row.setData(column, UNSURE_ROLE, unsure)
+                if unsure:
+                    row.setForeground(column, muted)
+                    row.setToolTip(column, UNSURE_TIP)
             touched, spanned = set(), []
             for text, amount, slots in (self._swap_lines(key, staged) if staged else ()):
                 # One spanned line, amount first, so a long item name is never cut to fit the Stat column.
@@ -582,7 +615,9 @@ class EquipmentAnalyzer(QWidget):
             for _row, spanned in counted:
                 for child in spanned:
                     child.setFirstColumnSpanned(True)
-        for title, lines in ((CONDITIONAL, self._conditional_lines(comparing)), (UNREAD, self._unread_lines(comparing))):
+        unread = self._unread_lines(comparing)
+        for title, lines in ((CONDITIONAL, self._conditional_lines(comparing)), (UNREAD, unread),
+                             (NOT_A_STAT, self._unread_lines(comparing, no_stat=True))):
             if lines:
                 section = self._section(title)
                 for text in lines:
@@ -590,6 +625,10 @@ class EquipmentAnalyzer(QWidget):
                     child.setToolTip(0, text)
                     section.addChild(child)
                     child.setFirstColumnSpanned(True)
+                if title == NOT_A_STAT:
+                    section.setExpanded(False)   # weapon damage, on-hit effects...: there, but out of the way
+        self.unread_note.setText(unread_note(len(unread)) if unread else '')
+        self.unread_note.setVisible(bool(unread))
         self._highlight()
         self._publish_trace()
         self.published.emit()

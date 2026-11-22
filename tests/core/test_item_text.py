@@ -23,11 +23,13 @@ def test_plain_text_and_empty_values_pass_through():
 
 
 def test_unread_lines_quote_words_not_icons():
-    read = e.interpret(1, 'STR+5 +20', 'f')
-    assert [(t.stat, t.value) for t in read.effects] == [('str', 5)]
-    assert [u.raw for u in read.unresolved] == ['Fire+20']
+    read = e.interpret(1, 'STR+5 \ue000+20\nEnhances \ue000 spells', 'f')
+    # I-32: Fire+20 is fire resistance now, so it counts; the prose line is still quoted in words.
+    assert [(t.stat, t.value) for t in read.effects] == [('str', 5), ('fire_resistance', 20)]
+    assert [u.raw for u in read.unresolved] == ['Enhances Fire spells']
 
 
 def test_augment_text_with_an_icon_is_quoted_in_words():
-    effects, unresolved, _ = e.read_augments(1, ['+10'], 'f')
-    assert not effects and [u.raw for u in unresolved] == ['Water+10']
+    effects, unresolved, _ = e.read_augments(1, ['+10', ' spell potency+3'], 'f')
+    assert [(x.stat, x.value) for x in effects] == [('water_resistance', 10)]
+    assert [u.raw for u in unresolved] == ['Water spell potency+3']
