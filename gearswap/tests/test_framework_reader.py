@@ -293,7 +293,7 @@ def test_profile_binding_and_empty_starter(lua, reader, options, sources):
 def v2_sources(lua, options):
     vector = json.loads((FIXTURE.parent / 'reader_v2.json').read_text(encoding='utf-8'))
     sources = {name.encode(): base64.b64decode(data) for name, data in vector['files_base64'].items()}
-    options[b'WHM'] = options[b'RDM']
+    options[b'WHM'] = lua.execute((PAYLOAD / 'jobs' / 'WHM.lua').read_bytes().decode('utf-8'))[b'options']
     return vector, sources
 
 
@@ -392,6 +392,41 @@ def test_wave1_jobs_starters_destinations_and_options(lua, reader, options, sour
             'starter_paths': {(b'idle',), (b'idle', b'Perpetuation'), (b'engaged',), (b'precast', b'FC'),
                               (b'precast', b'BP'), (b'pet_midcast', b'Physical'), (b'pet_midcast', b'Magical'),
                               (b'pet_midcast', b'Ward')},
+        },
+        'GEO': {
+            'modes': {b'Idle': b'Normal', b'Burst': b'Off'},
+            'commands': (),
+            'starter_paths': {(b'idle',), (b'idle', b'Pet'), (b'engaged',), (b'precast', b'FC'),
+                              (b'midcast', b'Geomancy'), (b'midcast', b'Indicolure'), (b'midcast', b'Cure'),
+                              (b'midcast', b'Elemental')},
+        },
+        'BRD': {
+            'modes': {b'Song': b'Potency'},
+            'commands': (),
+            'starter_paths': {(b'idle',), (b'engaged',), (b'precast', b'FC'), (b'precast', b'FC', b'Song'),
+                              (b'midcast', b'Song'), (b'midcast', b'Song', b'Dummy'), (b'midcast', b'Song', b'Debuff'),
+                              (b'precast', b'WS', b'Savage Blade')},
+        },
+        'COR': {
+            'modes': {b'Ranged': b'Normal', b'QD': b'Damage', b'Luzaf': b'On', b'Flurry': b'Flurry0'},
+            'commands': (),
+            'starter_paths': {(b'idle',), (b'engaged',), (b'precast', b'FC'), (b'precast', b'RA'),
+                              (b'midcast', b'RA'), (b'precast', b'JA', b'Phantom Roll'),
+                              (b'precast', b'JA', b'Quick Draw'), (b'precast', b'WS', b'Leaden Salute')},
+        },
+        'WHM': {
+            'modes': {b'Idle': b'Normal'},
+            'commands': (),
+            'starter_paths': {(b'idle',), (b'engaged',), (b'precast', b'FC'), (b'midcast', b'Cure'),
+                              (b'midcast', b'Curaga'), (b'midcast', b'Cursna'), (b'midcast', b'StatusRemoval'),
+                              (b'midcast', b'BarElement')},
+        },
+        'BLM': {
+            'modes': {b'Idle': b'Normal', b'Casting': b'Normal', b'Burst': b'Off'},
+            'commands': (),
+            'starter_paths': {(b'idle',), (b'idle', b'ManaWall'), (b'engaged',), (b'precast', b'FC'),
+                              (b'midcast', b'Elemental'), (b'midcast', b'Elemental', b'MagicBurst'),
+                              (b'midcast', b'Death'), (b'midcast', b'DrainAspir')},
         },
     }
 

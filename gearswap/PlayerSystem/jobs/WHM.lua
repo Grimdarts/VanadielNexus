@@ -1,0 +1,218 @@
+-- Wave 2 WHM routes: Afflatus Solace/Misery, Divine Caress Cursna/na, BarElement/BarStatus, Auspice, Light day/weather Cure/Curaga.
+local M={id=3}
+local light_element=6
+
+local status_removals={
+    ['Paralyna']=true,['Silena']=true,['Blindna']=true,['Poisona']=true,
+    ['Stona']=true,['Viruna']=true,['Sacrifice']=true,
+}
+local bar_elements={
+    ['Barfira']=true,['Barfire']=true,['Barblizzara']=true,['Barblizzard']=true,
+    ['Baraera']=true,['Baraero']=true,['Barstonra']=true,['Barstone']=true,
+    ['Barthundra']=true,['Barthunder']=true,['Barwatera']=true,['Barwater']=true,
+}
+local bar_statuses={
+    ['Barsleepra']=true,['Barsleep']=true,['Barpoisonra']=true,['Barpoison']=true,
+    ['Barparalyzra']=true,['Barparalyze']=true,['Barblindra']=true,['Barblind']=true,
+    ['Barsilencera']=true,['Barsilence']=true,['Barpetra']=true,['Barpetrify']=true,
+    ['Barvira']=true,['Barvirus']=true,['Baramnesra']=true,['Baramnesia']=true,
+}
+local whm_jas={['Benediction']=true,['Devotion']=true,['Martyr']=true}
+
+M.options={
+    settings_schema={type='map',fields={}},
+    defaults={},
+    commands={
+        ['ps.help']={},['ps.status']={},['ps.mode']={},['ps.cycle']={},
+        ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
+    },
+    mode_order={
+        Idle={'Normal','Defensive','Recovery','Refresh'},
+    },
+    mode_defaults={Idle='Normal'},
+    destinations={
+        {path={'idle'},family='status'},
+        {path={'idle','Defensive'},family='status',variant='Defensive'},
+        {path={'idle','Recovery'},family='status',variant='Recovery'},
+        {path={'idle','Refresh'},family='status',variant='Refresh'},
+        {path={'idle','Sublimation'},family='status'},
+        {path={'engaged'},family='status'},
+        {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
+        {path={'engaged','Defensive'},family='status',variant='Defensive'},
+        {path={'precast','FC'},family='action'},
+        {path={'precast','FC','Healing'},family='action'},
+        {path={'precast','FC','Cure'},family='action'},
+        {path={'precast','FC','StatusRemoval'},family='action'},
+        {path={'precast','FC','Dispelga'},family='action'},
+        {path={'precast','JA','Benediction'},family='action'},
+        {path={'precast','JA','Devotion'},family='action'},
+        {path={'precast','JA','Martyr'},family='action'},
+        {path={'precast','WS'},family='ws'},
+        {path={'precast','WS','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Hexa Strike'},family='ws'},
+        {path={'precast','WS','Black Halo'},family='ws'},
+        {path={'precast','WS','Judgment'},family='ws'},
+        {path={'precast','WS','Mystic Boon'},family='ws'},
+        {path={'precast','WS','Realmrazer'},family='ws'},
+        {path={'precast','WS','Flash Nova'},family='ws'},
+        {path={'precast','WS','Dagan'},family='ws'},
+        {path={'midcast','Cure'},family='action'},
+        {path={'midcast','Cure','Solace'},family='action'},
+        {path={'midcast','Cure','LightDayWeather'},family='action'},
+        {path={'midcast','Curaga'},family='action'},
+        {path={'midcast','Curaga','LightDayWeather'},family='action'},
+        {path={'midcast','Cursna'},family='action'},
+        {path={'midcast','StatusRemoval'},family='action'},
+        {path={'midcast','Erase'},family='action'},
+        {path={'midcast','Esuna'},family='action'},
+        {path={'midcast','Enhancing'},family='action'},
+        {path={'midcast','Enhancing','Duration'},family='action'},
+        {path={'midcast','BarElement'},family='action'},
+        {path={'midcast','BarStatus'},family='action'},
+        {path={'midcast','Auspice'},family='action'},
+        {path={'midcast','Regen'},family='action'},
+        {path={'midcast','Refresh'},family='action'},
+        {path={'midcast','Stoneskin'},family='action'},
+        {path={'midcast','Aquaveil'},family='action'},
+        {path={'midcast','ProtectShell'},family='action'},
+        {path={'midcast','Divine'},family='action'},
+        {path={'midcast','Banish'},family='action'},
+        {path={'midcast','Holy'},family='action'},
+        {path={'midcast','Repose'},family='action'},
+        {path={'midcast','Enfeebling'},family='action'},
+        {path={'midcast','Enfeebling','MagicAccuracy'},family='action',variant='MagicAccuracy'},
+        {path={'midcast','Dispelga'},family='action'},
+        {path={'buff','Divine Caress'},family='action'},
+        {path={'buff','Afflatus Solace'},family='action'},
+        {path={'buff','Afflatus Misery'},family='action'},
+        {path={'utility','Doom'},family='utility'},
+    },
+}
+
+local function has_buff(buffs,id,name)
+    if not buffs then return false end
+    return buffs[id] or buffs[name] or buffs[name:lower()]
+end
+
+function M.action_paths(phase,spell,day_element,weather_element,context)
+    if not spell then return end
+    local name=spell.english or ''
+    local has_set=context and context.has_set
+    if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
+        if phase=='precast' then
+            if name~='' and (not has_set or has_set({'precast','WS',name})) then
+                return {{'precast','WS',name}},'WS'
+            end
+            return {{'precast','WS'}},'WS'
+        end
+        return
+    end
+    if spell.action_type=='Ability' or spell.prefix=='/jobability' then
+        if phase=='precast' and whm_jas[name] then return {{'precast','JA',name}} end
+        return
+    end
+    if spell.action_type~='Magic' then return end
+    local skill=spell.skill
+    local buffs=context and context.buffs
+
+    if phase=='precast' then
+        if name=='Dispelga' and (not has_set or has_set({'precast','FC','Dispelga'})) then
+            return {{'precast','FC','Dispelga'}}
+        end
+        if name:match('^Cure') or name:match('^Curaga') or name:match('^Cura') then
+            if not has_set or has_set({'precast','FC','Cure'}) then return {{'precast','FC','Cure'}} end
+            if has_set({'precast','FC','Healing'}) then return {{'precast','FC','Healing'}} end
+        elseif status_removals[name] or name=='Cursna' or name=='Erase' or name=='Esuna' then
+            if not has_set or has_set({'precast','FC','StatusRemoval'}) then return {{'precast','FC','StatusRemoval'}} end
+            if has_set({'precast','FC','Healing'}) then return {{'precast','FC','Healing'}} end
+        elseif skill=='Healing Magic' and (not has_set or has_set({'precast','FC','Healing'})) then
+            return {{'precast','FC','Healing'}}
+        end
+        return {{'precast','FC'}}
+    end
+
+    if name:match('^Curaga') or name=='Cura' or name:match('^Cura ') then
+        local base=(not has_set or has_set({'midcast','Curaga'})) and {'midcast','Curaga'} or {'midcast','Cure'}
+        local paths={base}
+        if day_element==light_element or weather_element==light_element then
+            paths[#paths+1]=(not has_set or has_set({'midcast','Curaga','LightDayWeather'}))
+                and {'midcast','Curaga','LightDayWeather'} or {'midcast','Cure','LightDayWeather'}
+        end
+        return paths
+    end
+    if name:match('^Cure') or name=='Full Cure' then
+        local solace=has_buff(buffs,417,'Afflatus Solace')
+        local base=(solace and (not has_set or has_set({'midcast','Cure','Solace'})))
+            and {'midcast','Cure','Solace'} or {'midcast','Cure'}
+        local paths={base}
+        if solace then paths[#paths+1]={'buff','Afflatus Solace'} end
+        if day_element==light_element or weather_element==light_element then
+            paths[#paths+1]={'midcast','Cure','LightDayWeather'}
+        end
+        return paths
+    end
+    if name=='Cursna' then
+        local paths={{'midcast','Cursna'}}
+        if has_buff(buffs,453,'Divine Caress') then paths[#paths+1]={'buff','Divine Caress'} end
+        return paths
+    end
+    if name=='Erase' then
+        return {(not has_set or has_set({'midcast','Erase'})) and {'midcast','Erase'} or {'midcast','StatusRemoval'}}
+    end
+    if name=='Esuna' then
+        local base=(not has_set or has_set({'midcast','Esuna'})) and {'midcast','Esuna'} or {'midcast','StatusRemoval'}
+        local paths={base}
+        if has_buff(buffs,418,'Afflatus Misery') then paths[#paths+1]={'buff','Afflatus Misery'} end
+        return paths
+    end
+    if status_removals[name] then
+        local paths={{'midcast','StatusRemoval'}}
+        if has_buff(buffs,453,'Divine Caress') then paths[#paths+1]={'buff','Divine Caress'} end
+        return paths
+    end
+    if bar_elements[name] then
+        local base=(not has_set or has_set({'midcast','BarElement'})) and {'midcast','BarElement'}
+            or (has_set({'midcast','Enhancing','Duration'}) and {'midcast','Enhancing','Duration'} or {'midcast','Enhancing'})
+        local paths={base}
+        if has_buff(buffs,417,'Afflatus Solace') then paths[#paths+1]={'buff','Afflatus Solace'} end
+        return paths
+    end
+    if bar_statuses[name] then
+        local base=(not has_set or has_set({'midcast','BarStatus'})) and {'midcast','BarStatus'}
+            or (has_set({'midcast','Enhancing','Duration'}) and {'midcast','Enhancing','Duration'} or {'midcast','Enhancing'})
+        return {base}
+    end
+    if name=='Auspice' then return {{'midcast','Auspice'}} end
+    if name:match('^Regen') then return {{'midcast','Regen'}} end
+    if name:match('^Refresh') then return {{'midcast','Refresh'}} end
+    if name=='Stoneskin' then return {{'midcast','Stoneskin'}} end
+    if name=='Aquaveil' then return {{'midcast','Aquaveil'}} end
+    if name:match('^Protect') or name:match('^Shell') then
+        return {(not has_set or has_set({'midcast','ProtectShell'})) and {'midcast','ProtectShell'}
+            or {'midcast','Enhancing','Duration'}}
+    end
+    if skill=='Enhancing Magic' then
+        return {(not has_set or has_set({'midcast','Enhancing','Duration'})) and {'midcast','Enhancing','Duration'}
+            or {'midcast','Enhancing'}}
+    end
+    if name=='Repose' then return {{'midcast','Repose'}},'Casting' end
+    if name:match('^Banish') then return {{'midcast','Banish'}},'Casting' end
+    if name:match('^Holy') then return {{'midcast','Holy'}},'Casting' end
+    if skill=='Divine Magic' then return {{'midcast','Divine'}},'Casting' end
+    if name=='Dispelga' then return {{'midcast','Dispelga'}},'Casting' end
+    if skill=='Enfeebling Magic' then return {{'midcast','Enfeebling'}},'Casting' end
+end
+
+function M.status_paths(status,context)
+    if status==0 or status=='Idle' then
+        local mode=context and context.modes and context.modes.Idle or 'Normal'
+        local buffs=context and context.buffs
+        if mode=='Normal' and has_buff(buffs,187,'Sublimation: Activated') then
+            return {{'idle'},{'idle','Sublimation'}}
+        end
+        return {{'idle'}}
+    end
+    if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+return M

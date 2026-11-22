@@ -1,6 +1,6 @@
 -- Generated entries load this trusted file by absolute path and call install.
 local M={}
-local supported_jobs={RDM=true,RUN=true,SCH=true,BLU=true,SMN=true}
+local supported_jobs={RDM=true,RUN=true,SCH=true,BLU=true,SMN=true,GEO=true,BRD=true,COR=true,WHM=true,BLM=true}
 
 function M.install(env,data_root,binding,services)
     assert(type(data_root)=='string' and data_root:match('^[A-Za-z]:[/\\]'),
