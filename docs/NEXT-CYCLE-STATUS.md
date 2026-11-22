@@ -56,6 +56,7 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 
 ## Contract v1.2 reader handoff
 
+- **Wave 1 + Framework `1.0.6` snapshot commit (`next/gearswap`):** `d67a56e` (offline suite at commit: `257 passed`, 0 failures, 0 skips).
 - The Lua worker returns `response_version = 2` for successes and diagnostics. Existing `catalog`, `jobs.<JOB>.layers[]`, `definition_ids[]`, and v1 slot/provenance fields retain their shapes. The app adapter should accept 1 and 2 during integration, read optional `Controls.lua` into the raw source buffers, and add `destinations`, `canonical_path`, `protected_ammo` and `args` to its declared array keys. G-key maps remain JSON objects keyed by key number.
 - **`§7` v1.2 field confirmation (all present and tested in `managed_data.lua` / `reader_v2.json`):**
   - `jobs.<JOB>.revision`: per-job `ps-rev-1:<sha256>` over sorted `Controls.lua`, `Equipment.lua`, `Hotkeys.lua`, `Profile.lua`, `Sets/<JOB>.lua`, `Settings.lua`.
