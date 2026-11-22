@@ -82,12 +82,12 @@ def test_auto_build_ticks_free_destinations_with_owned_pieces_and_uses_fallbacks
     coat, quiet, hood = inv(5, 'Plainweave Coat'), inv(2, 'Quietglass Ring'), inv(3, 'Swiftspell Hood')
     rows = gd.auto_build('RDM', INFO, CATALOG, [coat, quiet, hood], 'Testchar', bags=BAGS, mapping=MAPPING)
     cure, fc, doom = rows
-    assert (cure.ticked, cure.note) == (False, 'Already has a set. Tick it to replace that set.')
+    assert (cure.ticked, cure.note) == (False, 'Has a set · tick to replace it')
     assert cure.revision['label'] == 'Cure v2' and cure.fallbacks == ['Cure v1']
     ring1 = next(p for p in cure.proposals if p.slot == 'ring1')
     assert ring1.status == 'fallback' and ring1.choice == gs.FALLBACK and ring1.row is quiet
     assert fc.ticked and fc.owned_count == 1
-    assert (doom.ticked, doom.note) == (False, 'You own none of these pieces yet.')
+    assert (doom.ticked, doom.note) == (False, 'None owned yet')
     # Free destination: nothing to keep, so every non-written slot is "leave unset".
     assert all(p.choice in (gs.WRITE, gs.UNSET) for p in fc.proposals)
     fills = gd.fills(rows)

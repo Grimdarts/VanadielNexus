@@ -203,6 +203,21 @@ class MainWindow(QMainWindow):
         self.show_page('sets')
         return True
 
+    def fill_from_guide(self, character: str, job: str, guide_id: str) -> bool:
+        """Guides' "Fill GearSwap set…": opens the fill on Sets when Sets shows that character's job from a Nexus
+        profile (contract v1.2 section 5); otherwise says what to open first."""
+        sets_page = self._sets_page()
+        read = getattr(sets_page, 'read', None) if sets_page is not None else None
+        ready = (read is not None and read.framework is not None and read.job == job
+                 and (not character or read.character.casefold() == character.casefold()))
+        if not ready:
+            who = f"{character}'s" if character else 'your'
+            QMessageBox.information(self, 'Fill GearSwap set',
+                                    f'Open {who} {job} on the Sets page first. It needs a Nexus GearSwap profile.')
+            return False
+        self.show_page('sets')
+        return sets_page.open_fill_from_guide(guide_id)
+
     def show_page(self, key: str) -> None:
         for i, page in enumerate(self.pages):
             if page.key == key:

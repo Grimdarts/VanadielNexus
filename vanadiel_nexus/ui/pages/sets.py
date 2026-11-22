@@ -20,16 +20,16 @@ from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnima
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
-    QMenu, QMessageBox,
+    QDialog, QMenu, QMessageBox,
     QPlainTextEdit, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from ...core import (framework_edit, framework_writer, gearswap_files, gearswap_reader, item_res, item_text,
-                     set_manager)
+from ...core import (framework_edit, framework_writer, gear_guides, gearswap_files, gearswap_reader, guide_destinations,
+                     item_res, item_text, set_manager)
 from ...core.equipment_analysis import Selection, declared_selection, observations
 from ...core.swap_session import CopyRef, SwapRefused, SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
-from .. import framework_recovery, keys, theme, widgets
+from .. import framework_recovery, guide_fill, keys, theme, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
 from ..item_links import add_open_actions
 from ..equipment_analyzer import EquipmentAnalyzer
@@ -297,6 +297,15 @@ class SetsPage(Page):
             self.selector_labels[text] = caption
             self.toolbar.add(field)
         self.toolbar.add(self.reload_btn)
+        # Contract v1.2 section 5: fill framework sets from the Guides (Nexus profiles with declared destinations).
+        self.fill_btn = widgets.button('Fill from Guides ▾', 'ghost', tooltip='Fill GearSwap sets from the Guides '
+                                       'with gear you own (Nexus profiles only)')
+        fill_menu = QMenu(self.fill_btn)
+        fill_menu.addAction('Fill GearSwap Set from Guide…', lambda: self.open_fill_from_guide())
+        fill_menu.addAction('Auto-Build Job Sets from My Inventory…', self.open_auto_build)
+        self.fill_btn.setMenu(fill_menu)
+        self.fill_btn.hide()
+        self.toolbar.add(self.fill_btn)
         self.character_combo.activated.connect(self._character_picked)
         self.job_combo.activated.connect(lambda _i: self._manual_pick())
         self.sub_combo.activated.connect(lambda _i: self._manual_pick())
@@ -927,6 +936,151 @@ class SetsPage(Page):
         self.status(f'Applied {label} to {plan.file}. //gs reload in game to use it.')
         self.request(force=True)
 
+    # --- Fill from Guides (contract v1.2 section 5) ---------------------------
+    def _guide_catalog(self):
+        catalog = getattr(self, '_fill_catalog', None)
+        if catalog is None:
+            try:
+                catalog = gear_guides.load_catalog(windower_dir=self._windower())
+            except (OSError, ValueError) as error:
+                self.info('Guides unavailable', f'The Guide catalog could not be read ({error}).')
+                return None
+            self._fill_catalog = catalog
+        return catalog
+
+    def _fill_ready(self) -> bool:
+        """A Nexus profile with declared destinations, a known server and nothing half written."""
+        if self.read is None or self.read.framework is None or self._busy:
+            self.info('Fill from Guides', 'Open a job that uses a Nexus GearSwap profile first.')
+            return False
+        if not getattr(self.read.framework, 'destinations', None):
+            self.info('Fill from Guides', "This profile's framework doesn't list sets to fill. Update the Nexus "
+                      'framework first.')
+            return False
+        if self.ctx.snapshot_server(self.read.character) is None:
+            self.info('Fill from Guides', 'Server unknown: scan your inventory in game first (//vn scan).')
+            return False
+        return self._settle_journal()
+
+    def _fill_inputs(self):
+        """(catalog, raw inventory rows, bags, game data) for the selected character, or None."""
+        catalog = self._guide_catalog()
+        if catalog is None:
+            return None
+        raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+        game = set_manager.GameData.load(self._windower())
+        return catalog, raw, self.analyzer.service.bags, game
+
+    def open_fill_from_guide(self, guide_id=None) -> bool:
+        """"Fill GearSwap Set from Guide…": one guide set into one declared destination."""
+        if not self._fill_ready():
+            return False
+        inputs = self._fill_inputs()
+        if inputs is None:
+            return False
+        catalog, raw, bags, game = inputs
+        job, info = self.read.job, self.read.framework
+        destinations = guide_destinations.mapped_destinations(job, info, catalog)
+        if not destinations:
+            self.info('Fill from Guides', f'No Guide sets are mapped to {job} GearSwap sets yet.')
+            return False
+        groups = guide_destinations._groups(catalog, job)
+
+        def proposals_for(destination):
+            revisions = groups[destination.guide_id][1]
+            proposals = guide_destinations.proposals_for(destination, revisions, raw, self.read.character,
+                                                         bags=bags, items=game.items)
+            return revisions[0], [r.get('label', '') for r in revisions[1:]], proposals
+
+        dialog = guide_fill.FillFromGuideDialog(job, destinations, proposals_for, self, guide_id=guide_id)
+        if dialog.exec() != QDialog.Accepted or dialog.fill is None:
+            return False
+        destination = dialog.current()
+        return self._apply_fills([dialog.fill], raw, game, wishlist=(destination.guide_id, dialog.wishlist))
+
+    def open_auto_build(self) -> bool:
+        """"Auto-Build Job Sets from My Inventory": every mapped destination of this job, one transaction."""
+        if not self._fill_ready():
+            return False
+        inputs = self._fill_inputs()
+        if inputs is None:
+            return False
+        catalog, raw, bags, game = inputs
+        rows = guide_destinations.auto_build(self.read.job, self.read.framework, catalog, raw, self.read.character,
+                                             bags=bags, items=game.items)
+        if not rows:
+            self.info('Auto-Build', f'No Guide sets are mapped to {self.read.job} GearSwap sets yet.')
+            return False
+        dialog = guide_fill.AutoBuildDialog(self.read.job, rows, self)
+        if dialog.exec() != QDialog.Accepted or not dialog.fills:
+            return False
+        return self._apply_fills(dialog.fills, raw, game)
+
+    def fill_preview(self, fills, raw, game):
+        """(EditPlan or Refusal, preview title, preview text) for these fills. Nothing is written."""
+        server = self.ctx.snapshot_server(self.read.character)
+        plan = framework_edit.plan_destination_fills(self.read, fills, owned=raw, game=game,
+                                                     install_dir=self.ctx.data_dir, windower_dir=self._windower(),
+                                                     server=server)
+        if isinstance(plan, framework_edit.Refusal):
+            return plan, '', ''
+        lines = []
+        for result in plan.fills:
+            verb = 'New set' if result.kind == 'new' else 'Replaces the set'
+            lines.append(f'{verb} {short_path(result.path)}:')
+            lines += [f'  • {SLOT_LABELS.get(slot, slot)}: {text}' for slot, text in result.slots]
+            if result.stops_inheriting:
+                lines.append(f'  Stops inheriting from {", ".join(short_path(p) for p in result.stops_inheriting)}.')
+            if result.shared_records:
+                lines.append(f'  Shares record {", ".join(result.shared_records)} with other sets.')
+        heirs = sorted({short_path(c.path) for c in plan.changes} - {short_path(r.path) for r in plan.fills})
+        if heirs:
+            lines += ['', 'Also changes, because they inherit from these sets: ' + ', '.join(heirs)]
+        files = plan.file
+        if plan.two_file:
+            lines += ['', 'Adds new records to Equipment.lua for these exact copies:']
+            lines += [f'  • {record_id} = {text}' for record_id, text in plan.new_records]
+            files = f'Equipment.lua and {plan.file}'
+        lines += ['', f"Backups of {files} are kept in the profile's .backups folder. Then //gs reload in game."]
+        count = len(plan.fills)
+        return plan, f'Apply {count} set{"" if count == 1 else "s"} to {files}?', '\n'.join(lines)
+
+    def _apply_fills(self, fills, raw, game, wishlist=None) -> bool:
+        """Plan every fill, show exactly what changes, then save it all in one transaction."""
+        server = self.ctx.snapshot_server(self.read.character)
+        plan, title, text = self.fill_preview(fills, raw, game)
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't fill these sets", plan.reason)
+            return False
+        if QMessageBox.question(self, title, text) != QMessageBox.Yes:
+            return False
+        picked = [row for fill in fills for _slot, row in fill.picks]
+
+        def recheck():
+            current = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+            if self.ctx.snapshot_server(self.read.character) != server:
+                raise framework_writer.WriterRefused('The inventory scan changed server. Scan again and retry.')
+            for row in picked:
+                if not any(r == row for r in current):
+                    raise framework_writer.WriterRefused(f'{row.get("name")} is no longer in the inventory scan.')
+
+        try:
+            framework_edit.commit(plan, self._journal_dir(), recheck=recheck)
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't fill these sets", str(error))
+            return False
+        added = 0
+        if wishlist and wishlist[1]:
+            added = guide_destinations.add_to_wishlist(self.ctx.db.data, self.read.job, wishlist[0], wishlist[1])
+            if added:
+                self.ctx.save_db()
+        count = len(plan.fills)
+        extra = f' {added} piece{"" if added == 1 else "s"} added to Wishlist.' if added else ''
+        self.status(f'Filled {count} set{"" if count == 1 else "s"} in {plan.file}. //gs reload in game to use '
+                    f'{"it" if count == 1 else "them"}.{extra}')
+        self.request(force=True)
+        return True
+
     def _draw_cells(self) -> None:
         """The current set's slot cards with its staged swaps laid over them (DT4, D13)."""
         path, cells = self._base_cells
@@ -1258,6 +1412,7 @@ class SetsPage(Page):
         self._read_key = key
         self.read = read
         self._update_freshness()
+        self.fill_btn.setVisible(bool(getattr(read.framework, 'destinations', None)))
         entry = self._guide_entry
         if entry and (read.character.casefold(), read.job) != (entry['character'].casefold(), entry['job']):
             entry = None   # an older read; the guide's job is still coming

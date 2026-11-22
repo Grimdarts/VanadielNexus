@@ -88,9 +88,14 @@ class GuidesPage(RevisionGuideMixin, Page):
         self.edit_button = widgets.button('Set augment target…', on_click=self._requirements)
         self.item_details_btn = widgets.button('Item details', on_click=lambda: self.item_details.show(self.table))
         self.compare_button = widgets.button('Compare in Sets', on_click=self._compare_in_sets)
+        self.fill_button = widgets.button('Fill GearSwap set…', on_click=self._fill_gearswap,
+                                          tooltip='Write the pieces of this guide set you own into one of your Nexus '
+                                                  'GearSwap sets. You see every change before anything is saved.')
+        self.fill_button.setVisible(self.is_v2)
         self.job_source_button = widgets.button('Open job guide ↗', on_click=self._open_guide)
         self.job_source_button.setVisible(not self.is_v2)
         for button in (self.track_button, self.source_button, self.edit_button, self.item_details_btn, self.compare_button,
+                       self.fill_button,
                        self.job_source_button,
                        self.reload_workspace, self.recover_workspace):
             actions.addWidget(button)
@@ -283,6 +288,16 @@ class GuidesPage(RevisionGuideMixin, Page):
         if character == 'No inventory snapshot':
             character = ''
         compare(character, self.job_combo.currentText(), self._row_slot(row), row['item_id'], row['name'])
+
+    def _fill_gearswap(self) -> None:
+        fill = getattr(self.window(), 'fill_from_guide', None)
+        group = (self.current_set or {}).get('group') or {}
+        if fill is None or not group.get('id'):
+            return
+        character = self.character_combo.currentText()
+        if character == 'No inventory snapshot':
+            character = ''
+        fill(character, self.job_combo.currentText(), group['id'])
 
     def _context_menu(self, pos):
         row = self.table.selected_row()

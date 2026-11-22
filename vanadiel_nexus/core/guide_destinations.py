@@ -103,9 +103,9 @@ def auto_build(job, info, catalog, inventory, character, *, bags=(), items=None,
         proposals = proposals_for(destination, revisions, inventory, character, bags=bags, items=items, auto=True)
         owned = len(guide_seeding.picks(proposals))
         if destination.occupied:
-            ticked, note = False, 'Already has a set. Tick it to replace that set.'
+            ticked, note = False, 'Has a set · tick to replace it'
         elif not owned:
-            ticked, note = False, 'You own none of these pieces yet.'
+            ticked, note = False, 'None owned yet'
         else:
             ticked, note = True, ''
         rows.append(AutoBuildRow(destination, revisions[0], proposals, ticked, note, owned,
@@ -130,3 +130,18 @@ def fills(rows):
         if fill.picks:
             out.append(fill)
     return out
+
+
+def add_to_wishlist(db, job, guide_id, additions, url=''):
+    """Add the guide pieces the player chose ("Leave unset" + Wishlist) to the app's Wishlist, once each, with the
+    same keys as Guides' "Track this set". Returns how many were added. App data only; no GearSwap write."""
+    added = 0
+    for slot, name, item_id in additions:
+        key = f'guide-{job}-{guide_id}-{item_id}'
+        if any(row.get('id') == key for row in db['wishlist']):
+            continue
+        db['wishlist'].append({'id': key, 'name': name, 'job': job, 'slot': slot, 'sourceType': 'Guide target',
+                               'obtainHow': 'Check the guide for augments and conditions.', 'wikiUrl': url,
+                               'guideSet': guide_id, 'guideItemId': item_id, 'pinned': False})
+        added += 1
+    return added
