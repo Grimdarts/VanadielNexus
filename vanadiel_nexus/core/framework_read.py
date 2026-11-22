@@ -2,24 +2,28 @@
 
 The worker loads only code the app ships (`gearswap/PlayerSystem/core/managed_data.lua` and the job modules under
 `PlayerSystem/jobs/`). The player's profile files are passed in as bounded original bytes and parsed as literal data
-by that reader; they are never loaded as code (contract §7, GEARSWAP-SLICE1-INTERFACE.md "Shared reader v1").
+by that reader; they are never loaded as code (contract §7, GEARSWAP-SLICE1-INTERFACE.md "Shared reader v1";
+reader v2 from framework 1.0.6, VN-gearswap NEXT-CYCLE-STATUS.md "Contract v1.2 reader handoff").
 
 `run(args)` is the child-process side (called by gs_worker.main for op 'managed_read', and in-process by tests).
 `read(profile_dir, ...)` is the parent side: it spawns the child with a timeout, like the sandbox read.
 
-Response v1 comes back as JSON-shaped Python: declared arrays stay lists (also when empty), maps stay dicts, Lua
-strings are decoded as UTF-8. An absent `augments` stays absent; an explicit empty one is [].
+Responses v1 and v2 come back as JSON-shaped Python: declared arrays stay lists (also when empty), maps stay dicts
+with string keys (G-key maps are keyed '1'..'n', as after the JSON hop), Lua strings are decoded as UTF-8. An absent
+`augments` stays absent; an explicit empty one is []. v2 adds fields only (`revision`, `sets_table`, `destinations`,
+`equipment.items_table`, `protections`, optional `controls`).
 """
 import hashlib
 import os
 import sys
 
-PROFILE_FILES = ('Profile.lua', 'Equipment.lua', 'Settings.lua', 'Hotkeys.lua')
+PROFILE_FILES = ('Profile.lua', 'Equipment.lua', 'Settings.lua', 'Hotkeys.lua', 'Controls.lua')   # all optional but Profile
 MAX_FILE_BYTES = 2 * 1024 * 1024        # the reader's own `bytes` limit; larger files are refused before Lua
-SUPPORTED_RESPONSE_VERSIONS = (1,)
+SUPPORTED_RESPONSE_VERSIONS = (1, 2)
 READ_TIMEOUT = 15.0
-# Keys whose values are arrays in response v1 (Nova's interface note); everything else that is a table is a map.
-_ARRAYS = {'diagnostics', 'path', 'bases', 'aliases', 'chain', 'augments', 'layers', 'definition_ids'}
+# Keys whose values are arrays (v1 interface note, plus the v2 handoff); everything else that is a table is a map.
+_ARRAYS = {'diagnostics', 'path', 'bases', 'aliases', 'chain', 'augments', 'layers', 'definition_ids',
+           'destinations', 'canonical_path', 'protected_ammo', 'args'}
 # Maps whose keys are names the player or the reader chose (set IDs, record IDs, record field names). A key in
 # one of these is never an array marker: a set called `chain` or a record called `augments` is still a map.
 _KEYED_BY_NAME = {'definitions', 'edit_targets', 'records', 'fields'}
@@ -47,9 +51,9 @@ def to_json(value, key=None, parent=None):
     if lupa.lua_type(value) == 'table':
         if (key in _ARRAYS and parent not in _KEYED_BY_NAME) or (key == 'jobs' and parent == 'profile'):
             return [to_json(value[i], None, key) for i in range(1, len(value) + 1)]
-        return {(k.decode('utf-8') if isinstance(k, bytes) else k): to_json(v, k.decode('utf-8') if isinstance(k, bytes)
-                                                                               else k, key)
-                for k, v in value.items()}
+        pairs = ((k.decode('utf-8') if isinstance(k, bytes) else str(int(k) if isinstance(k, float) else k), v)
+                 for k, v in value.items())
+        return {k: to_json(v, k, key) for k, v in pairs}
     if isinstance(value, bytes):
         return value.decode('utf-8', errors='replace')
     if isinstance(value, float) and value.is_integer():
@@ -84,7 +88,7 @@ def _lua_value(lua, value):
 def run(args: dict) -> dict:
     """args: profile_dir, expected (optional {profile_id, character, server, job}), payload (optional folder).
 
-    Returns {'response': <response v1>, 'files': {relative name: sha256 of the bytes read}}.
+    Returns {'response': <response v1 or v2>, 'files': {relative name: sha256 of the bytes read}}.
     """
     try:
         from lupa import luajit21 as lupa

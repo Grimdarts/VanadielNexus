@@ -82,7 +82,7 @@ def test_install_creates_payload_profile_entry_and_record(windower, tmp_path, ap
 
     record = result.record
     assert record['profile_id'] == 'rdm_test' and record['server'] == 28 and record['jobs'] == ['RDM']
-    assert record['framework_version'] == '1.0.4' and not record['payload_reused']
+    assert record['framework_version'] == '1.0.6' and not record['payload_reused']
     kinds = {f['path']: f['kind'] for f in record['files']}
     assert kinds['Testchar_RDM.lua'] == 'entry'
     assert kinds['PlayerProfiles/rdm_test/Sets/RDM.lua'] == 'profile'

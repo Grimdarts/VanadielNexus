@@ -1,4 +1,5 @@
 """B1 managed_read: the trusted bundled reader over Nova's fictional rdm_slice1 profile."""
+import base64
 import hashlib
 import json
 import shutil
@@ -11,6 +12,7 @@ pytest.importorskip('lupa')
 from vanadiel_nexus.core import framework_read  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parents[2] / 'gearswap' / 'tests' / 'fixtures' / 'rdm_slice1'
+V2_VECTOR = FIXTURE.parent / 'reader_v2.json'
 FILES = ('Profile.lua', 'Equipment.lua', 'Settings.lua', 'Hotkeys.lua', 'Sets/RDM.lua')
 
 
@@ -28,11 +30,11 @@ def test_payload_is_the_repo_player_system_in_dev():
     assert (Path(framework_read.payload_dir()) / 'core' / 'managed_data.lua').is_file()
 
 
-def test_reads_the_fixture_as_json_shaped_response_v1(profile):
+def test_reads_the_fixture_as_json_shaped_response(profile):
     result = framework_read.run({'profile_dir': str(profile)})
     response = result['response']
     assert response['ok'], response['diagnostics']
-    assert response['response_version'] == 1 and framework_read.check_version(response) == ''
+    assert response['response_version'] == 2 and framework_read.check_version(response) == ''
     assert response['profile']['jobs'] == ['RDM'] and response['profile']['character'] == 'Fictionalred'
     rdm = response['jobs']['RDM']
     cure = rdm['definitions']['cure']
@@ -115,3 +117,54 @@ def test_a_set_or_record_named_like_a_response_array_stays_a_map(profile, name):
     record = response['catalog']['records'][name]
     assert record['item']['augments'] == ['DEX+1']
     assert isinstance(record['fields']['augments'], dict) and 'start' in record['fields']['augments']
+
+
+def test_version_check_accepts_v1_and_v2_only():
+    assert framework_read.check_version({'response_version': 1}) == ''
+    assert framework_read.check_version({'response_version': 2}) == ''
+    assert 'not supported' in framework_read.check_version({'response_version': 3})
+
+
+def _v2_profile(tmp_path, controls=True):
+    vector = json.loads(V2_VECTOR.read_text(encoding='utf-8'))
+    target = tmp_path / 'v2'
+    for name, data in vector['files_base64'].items():
+        if name == 'Controls.lua' and not controls:
+            continue
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
+        (target / name).write_bytes(base64.b64decode(data))
+    return vector, target
+
+
+@pytest.mark.parametrize('controls', [True, False])
+def test_app_read_matches_vespers_reader_v2_vector(tmp_path, controls):
+    """The app's own path (bundled modules, JSON shaping) gives the per-job revisions pinned in reader_v2.json."""
+    vector, target = _v2_profile(tmp_path, controls)
+    result = framework_read.run({'profile_dir': str(target)})
+    response = result['response']
+    assert response['ok'], response['diagnostics']
+    assert response['response_version'] == 2
+    key = 'controls_present' if controls else 'controls_absent'
+    assert {job: dto['revision'] for job, dto in response['jobs'].items()} == vector['revisions'][key]
+    assert ('Controls.lua' in result['files']) is controls and ('controls' in response) is controls
+    assert response['jobs']['WHM']['protections']['protected_ammo'] == []
+    if controls:
+        layout = response['controls']['jobs']['RDM']
+        assert layout['all']['pages']['M1']['keys']['10']['action']['args'] == ['Cure IV']
+    json.dumps(response)
+
+
+def test_v2_destinations_and_insertion_targets_reach_the_app(tmp_path):
+    vector, target = _v2_profile(tmp_path)
+    response = framework_read.run({'profile_dir': str(target)})['response']
+    rdm = response['jobs']['RDM']
+    case = vector['duplication']
+    rows = {tuple(row['path']): row for row in rdm['destinations']}
+    occupied = rows[tuple(case['occupied_path'])]
+    assert occupied['definition_id'] == case['occupied_id'] and occupied['canonical_path'] == ['legacy', 'Crisis']
+    free = rows[tuple(case['free_path'])]
+    assert free['family'] == 'utility' and 'definition_id' not in free
+    assert rdm['sets_table']['table_span']['file'] == 'Sets/RDM.lua'
+    assert response['equipment']['items_table']['table_span']['file'] == 'Equipment.lua'
+    base_only = rdm['edit_targets'][case['bases_only_id']]
+    assert 'slots_table' not in base_only and base_only['slots_table_create'] and base_only['bases_span']
