@@ -351,3 +351,22 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - Joint Slice 1 live check, second try: the same setup as 2026-11-11 (move `Someonesmall_RDM.lua` aside, dry run, install 1.0.1) and S1.1 onward. The test build
   bundles the framework and `TRUSTED_MANIFESTS`, so it must be rebuilt from the fix commit first (the post-commit
   hook does this; `tools/check_frozen.py` confirms it starts).
+
+## Slice 1 live check, 2026-11-21 (Claude with Jason)
+
+- **10 of 11 pass; S1.3 (Light day/weather) waits for a Lightsday.** Full log: main checkout
+  `docs/TEST-RUN-2026-11-14.md`, "Part C, session 4".
+- S1.6 failed on 1.0.2 (every return to RDM: `main job mismatch`, because GearSwap loads the file before
+  `get_player()` reports the new job). Fixed in **framework 1.0.3**, `1a6fb5a` on `next/app` (local, not pushed):
+  a job mismatch during startup waits (10 s) instead of failing; `//gs c ps status` explains a stopped session.
+  S1.6 passes on 1.0.3.
+- 1.0.3 installed in Windower (profile `rdm_live`); the 1.0.2 install and record are in
+  `FFXI-Backups\slice1\install-1.0.2-20261121\`. Test build rebuilt from `1a6fb5a` (16:09).
+- Phase 2 is unblocked by Slice 1 except S1.3. The gstack pre-commit check now passes: its test map is the
+  user policy `C:\Users\Jason\.gstack\projects\Grimdarts-VanadielNexus\pregate.json` (runner `py -3`;
+  `python3` is the Store stub and exits 49).
+- 2026-11-22: **framework 1.0.4** (`de38959`, local): the "waiting for identity" chat line is gone (Jason approved);
+  a wait that runs out still prints its failure. Installed in Windower with the live `rdm_live` files as source
+  (unchanged); the 1.0.3 install and record are in `FFXI-Backups\slice1\install-1.0.3-20261122\`. In-game check
+  pending: a job change back to RDM should print nothing and reach Ready.
+- 2026-11-22 Jason's I-32 answers: options 2 + 4, and count every stat line (details in the main checkout's test log).

@@ -15,6 +15,8 @@ Tests the `next/app` branch. Nothing here is released, pushed or merged.
   change in the test build stays there and never reaches your real app.
 - When you finish: close the test build and start the desktop one again.
 
+For the new T7 catalog, see [section 7](#7-t7-candidate-preview-offline). It has its own offline launcher.
+
 ## 1. Server tag (2 minutes, in game)
 
 1. Close the desktop app. Start the test build.
@@ -199,6 +201,23 @@ Use RUN `Idle.Standard`, as on 2026-11-17.
 7. Close the test build with swaps staged.
    - [ ] **No** is the highlighted button, and the message lists each set with its character and job (I-26).
          Press No.
+
+## 7. T7 candidate preview (offline)
+
+### T7 Guide upgrades offline preview
+
+Open `C:\Users\Jason\AppData\Local\VanadielNexus-Offline\T7-20261118\preview\Launch-T7-Offline-Preview.ps1` in PowerShell. The window title is **Vana'diel Nexus — T7 Offline Preview**. It starts with fictional data and opens Guide upgrades. You can do these checks with FFXI closed.
+
+- [ ] **T7-P1 — Launch.** Guide upgrades opens without a catalog error, the job picker includes all 22 jobs, and the character picker shows **Fictional**.
+- [ ] **T7-P2 — New guide targets.** Open the following from the Job → Purpose → Set pickers and confirm each opens its equipment table. DRG: Angon, Ancient Circle, Healing Breath Trigger. PUP: Howling Fist, Overdrive Valoredge. DNC: Engaged Single-Wield Fencer, Engaged Low Haste, Curing Waltz (Self). RUN: Pflug. SMN: Healing Ruby II.
+- [ ] **T7-P3 — Saved history.** Select **Fictional** and open the preloaded BST target from the saved-target picker. It shows the replacement notice. Leave it on the saved revision.
+- [ ] **T7-P4 — Guide to Sets.** Open DNC → Engaged → **Engaged Single-Wield Fencer**. Select **Twashtar**, press **Compare in Sets**, and choose the fictional Engaged set. Sets opens Main with Twashtar selected as a Preview and shows **No swaps staged**.
+
+Report the test ID, the job and target if relevant, what you saw, and a screenshot if the problem is visual.
+
+### Coordinated in-game check
+
+RDM Cure Slice 1 is a separate session with Claude. Resume at S1.1 using the [Slice 1 live runbook](SLICE1-LIVE-CHECK-RUNBOOK.md).
 
 ## Not built yet, so don't test
 
