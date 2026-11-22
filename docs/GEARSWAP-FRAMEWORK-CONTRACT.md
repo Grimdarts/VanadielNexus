@@ -515,6 +515,8 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
     insertion-target shape, with the same stable-ID rule as `sets_table`.
   - `destinations[]` family `utility` for `utility.Doom` (and later utility sets), so seeding and duplication
     can offer it.
+  - `destinations[]` family `pet` for SMN `pet_midcast.*` (Blood Pact sets), confirmed by Vesper's reader v2
+    handoff 2026-11-22.
   - `protections`: the effective `Settings.lua` switches and `protected_ammo` list (§4), read-only for the
     app this cycle.
   - `slots_table` creation target (Nova): for a definition that has `bases` and **no** `slots` table yet,
@@ -814,7 +816,7 @@ rules or stays private.
 - §5: two-file transaction (`Equipment.lua` additions first, then `Sets/<JOB>.lua`), readback through held
   handles, valid intermediate state, reverse-order restore, per-file crash-recovery table, paired undo; Guide
   seeding (single set fill and full-job auto-build) on Nexus-installed profiles only.
-- §7: `equipment.items_table`, `utility` destination family, read-only `protections`.
+- §7: `equipment.items_table`, `utility` and `pet` destination families, read-only `protections`.
 - §10: Apply Now targets the matching character's session only.
 - §11: `target_character` via the Send addon with validated, allowlisted commands; `follow` command ID.
 - §13: same-PC multibox bridge (addon 1.7.0 ephemeral port, heartbeat/goodbye, six-session registry, Party
