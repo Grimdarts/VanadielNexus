@@ -1,3 +1,4 @@
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -57,20 +58,22 @@ def projection(lua, reader, options, sources):
     return result
 
 
-def json_value(value, key=None):
+def json_value(value, key=None, parent=None):
     if lua_type(value) == 'table':
         arrays = {'diagnostics', 'jobs_list', 'path', 'bases', 'aliases', 'chain',
-                  'augments', 'layers', 'definition_ids'}
-        if key in arrays:
-            return [json_value(value[i]) for i in range(1, len(value) + 1)]
-        return {k.decode(): json_value(v, 'jobs_list' if key == 'profile' and k == b'jobs'
-                                       else k.decode()) for k, v in value.items()}
+                  'augments', 'layers', 'definition_ids', 'destinations', 'canonical_path',
+                  'protected_ammo', 'args'}
+        if key in arrays and parent not in {'definitions', 'edit_targets', 'records', 'fields'}:
+            return [json_value(value[i], parent=key) for i in range(1, len(value) + 1)]
+        pairs = ((k.decode() if isinstance(k, bytes) else str(k), v) for k, v in value.items())
+        return {k: json_value(v, 'jobs_list' if key == 'profile' and k == 'jobs' else k, key)
+                for k, v in pairs}
     return value.decode() if isinstance(value, bytes) else value
 
 
 def test_reader_states_paths_and_serialization(lua, reader, options, sources):
     result = projection(lua, reader, options, sources)
-    assert result[b'response_version'] == 1
+    assert result[b'response_version'] == 2
     rdm = result[b'jobs'][b'RDM']
     slots = rdm[b'definitions'][b'cure'][b'slots']
     assert len(list(slots)) == 16
@@ -286,15 +289,157 @@ def test_profile_binding_and_empty_starter(lua, reader, options, sources):
     assert b'binding mismatch' in mismatch[b'diagnostics'][1][b'message']
 
 
+@pytest.fixture
+def v2_sources(lua, options):
+    vector = json.loads((FIXTURE.parent / 'reader_v2.json').read_text(encoding='utf-8'))
+    sources = {name.encode(): base64.b64decode(data) for name, data in vector['files_base64'].items()}
+    options[b'WHM'] = options[b'RDM']
+    return vector, sources
+
+
+@pytest.mark.parametrize('controls', ['controls_present', 'controls_absent'])
+def test_v2_pinned_per_job_revisions(lua, reader, options, v2_sources, controls):
+    vector, sources = v2_sources
+    if controls == 'controls_absent':
+        del sources[b'Controls.lua']
+    response = json_value(projection(lua, reader, options, sources))
+    assert {job: dto['revision'] for job, dto in response['jobs'].items()} == vector['revisions'][controls]
+    assert ('controls' in response) is (controls == 'controls_present')
+    assert response['jobs']['WHM']['protections']['protected_ammo'] == []
+    assert not response['jobs']['WHM']['protections']['doom_hold']
+    assert response['protections']['buff_cancel']['monomi']
+    assert response['protections']['doom_hold']
+    if controls == 'controls_present':
+        layout = response['controls']['jobs']['RDM']
+        assert layout['all']['pages']['M1']['keys']['10']['action']['args'] == ['Cure IV']
+        assert layout['subjobs']['NIN']['pages']['M1']['keys']['10']['action'] == {'remove': True}
+
+
+def test_v2_duplication_targets_round_trip(lua, reader, options, v2_sources):
+    vector, sources = v2_sources
+    result = projection(lua, reader, options, sources)
+    rdm = result[b'jobs'][b'RDM']
+    destinations = {tuple(row['path']): row for row in json_value(rdm)['destinations']}
+    case = vector['duplication']
+    occupied = destinations[tuple(case['occupied_path'])]
+    assert occupied['definition_id'] == case['occupied_id']
+    assert occupied['canonical_path'] == ['legacy', 'Crisis']
+    free = destinations[tuple(case['free_path'])]
+    assert free['family'] == 'utility' and 'definition_id' not in free
+    source = rdm[b'definitions'][case['source_id'].encode()][b'slots']
+    assert [source[slot][b'state'] for slot in (b'head', b'neck', b'sub', b'feet')] == [
+        b'inherited', b'omitted', b'unequip', b'not_specified']
+    assert at(sources, source[b'body'][b'provenance'][b'span']) == b"{ref = 'cureCoat'}"
+    assert at(sources, result[b'equipment'][b'items_table'][b'table_span']).startswith(b'{')
+    replacement = b"{head='Mendercloth Hood',neck={omit=true},sub={empty=true},body={ref='cureCoat'}}"
+    base_only = rdm[b'edit_targets'][b'baseOnly']
+    assert base_only[b'slots_table'] is None
+    assert at(sources, base_only[b'bases_span']) == b"bases = {'healingBase'}"
+    with_slots = insert(sources, base_only[b'slots_table_create'], b'slots=' + replacement)
+    with_duplicate = insert(with_slots, projection(lua, reader, options, with_slots)[b'jobs'][b'RDM'][b'sets_table'],
+                            b"newDoom={path={'utility','Doom'},slots=" + replacement + b"},")
+    final = projection(lua, reader, options, with_duplicate)[b'jobs'][b'RDM']
+    assert final[b'definitions'][b'newDoom'][b'slots'][b'body'][b'provenance'][b'record_id'] == b'cureCoat'
+    assert final[b'definitions'][b'newDoom'][b'slots'][b'sub'][b'state'] == b'unequip'
+    assert final[b'edit_targets'][b'baseOnly'][b'slots_table_create'] is None
+    edited = replace(with_duplicate, final[b'edit_targets'][b'baseOnly'][b'bases_span'], b'')
+    final = projection(lua, reader, options, edited)[b'jobs'][b'RDM']
+    assert not list(final[b'definitions'][b'baseOnly'][b'bases'])
+    assert final[b'definitions'][b'baseOnly'][b'slots'][b'waist'][b'state'] == b'not_specified'
+
+
 def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.0.0'
+    assert result[b'framework_version'] == b'1.0.6'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
     assert dict(result[b'files'].items()) == hashes
+
+
+def test_wave1_jobs_starters_destinations_and_options(lua, reader, options, sources):
+    expected_jobs = {
+        'RDM': {
+            'modes': {b'Enfeebling': b'Potency', b'Burst': b'Off', b'SIRD': b'Off'},
+            'commands': (),
+            'starter_paths': {(b'idle',), (b'engaged',), (b'precast', b'FC'), (b'midcast', b'Cure'),
+                              (b'midcast', b'Cure', b'LightDayWeather')},
+        },
+        'RUN': {
+            'modes': {b'Engaged': b'Tank', b'Casting': b'Normal'},
+            'commands': (b'run.rune.use', b'run.rune.select', b'run.rune.apply'),
+            'starter_paths': {(b'idle',), (b'idle', b'Defensive'), (b'engaged',), (b'precast', b'FC'),
+                              (b'precast', b'WS', b'Dimidiation'), (b'midcast', b'Enmity'), (b'midcast', b'Phalanx')},
+        },
+        'SCH': {
+            'modes': {b'Regen': b'Duration', b'Burst': b'Off'},
+            'commands': (b'ps.scholar',),
+            'starter_paths': {(b'idle',), (b'engaged',), (b'precast', b'FC'), (b'midcast', b'Cure'),
+                              (b'midcast', b'Regen'), (b'midcast', b'Elemental'), (b'midcast', b'Helix')},
+        },
+        'BLU': {
+            'modes': {b'Casting': b'Damage', b'TH': b'Off'},
+            'commands': (),
+            'starter_paths': {(b'idle',), (b'engaged',), (b'precast', b'FC'),
+                              (b'midcast', b'BlueMagic', b'Physical'), (b'midcast', b'BlueMagic', b'Magical'),
+                              (b'midcast', b'Cure'), (b'precast', b'WS', b'Savage Blade')},
+        },
+        'SMN': {
+            'modes': {b'Idle': b'Normal', b'Pact': b'Normal'},
+            'commands': (),
+            'starter_paths': {(b'idle',), (b'idle', b'Perpetuation'), (b'engaged',), (b'precast', b'FC'),
+                              (b'precast', b'BP'), (b'pet_midcast', b'Physical'), (b'pet_midcast', b'Magical'),
+                              (b'pet_midcast', b'Ward')},
+        },
+    }
+
+    for job, spec in expected_jobs.items():
+        job_bytes = job.encode()
+        job_mod = lua.execute((PAYLOAD / 'jobs' / f'{job}.lua').read_bytes().decode('utf-8'))
+        mod_options = job_mod[b'options']
+        options[job_bytes] = mod_options
+
+        for mode_name, default_value in spec['modes'].items():
+            assert mode_name in mod_options[b'mode_order']
+            assert mod_options[b'mode_defaults'][mode_name] == default_value
+        for command_key in spec['commands']:
+            assert command_key in mod_options[b'commands']
+
+        job_sources = {
+            b'Profile.lua': sources[b'Profile.lua'].replace(b'RDM', job_bytes),
+            b'Equipment.lua': (FRAMEWORK / 'examples' / 'Equipment.lua').read_bytes(),
+            b'Settings.lua': (FRAMEWORK / 'examples' / 'Settings.lua').read_bytes(),
+            b'Hotkeys.lua': (FRAMEWORK / 'examples' / 'Hotkeys.lua').read_bytes(),
+            f'Sets/{job}.lua'.encode(): (FRAMEWORK / 'examples' / 'Sets' / f'{job}.lua').read_bytes(),
+        }
+        binding = lua.table_from({
+            b'profile_id': b'rdm_slice1', b'character': b'Fictionalred', b'server': 123, b'job': job_bytes,
+        })
+        result = read(lua, reader, options, job_sources, binding)
+        assert result[b'ok'], f"{job}: {[dict(d.items()) for d in result[b'diagnostics'].values()]}"
+        assert result[b'response_version'] == 2
+        job_out = result[b'jobs'][job_bytes]
+        assert job_out[b'revision'].startswith(b'ps-rev-1:')
+        assert job_out[b'sets_table'] is not None
+
+        dest_paths = [tuple(dest[b'path'].values()) for dest in job_out[b'destinations'].values()]
+        assert dest_paths
+        assert len(dest_paths) == len(set(dest_paths))
+        assert (b'utility', b'Doom') in dest_paths
+
+        dest_by_path = {tuple(dest[b'path'].values()): dest for dest in job_out[b'destinations'].values()}
+        for starter_path in spec['starter_paths']:
+            assert starter_path in dest_by_path
+            assert b'definition_id' in dest_by_path[starter_path]
+
+        assert all(
+            slot[b'state'] == b'not_specified'
+            for definition in job_out[b'definitions'].values()
+            for slot in definition[b'slots'].values()
+        )
+
 
 
 @pytest.mark.parametrize(('file', 'sha'), [(b'../escape.lua', b'a' * 64), (b'core/COM1.txt', b'a' * 64),

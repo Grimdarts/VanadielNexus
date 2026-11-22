@@ -136,10 +136,10 @@ function M.parse(source, file, overrides)
         count=count+1
         if count>cap.values then fail('exceeded values limit '..cap.values) end
         local c=source:sub(p,p)
-        local v, shape, keys, tail
+        local v, shape, keys, tail, entries
         if c=='{' then
             if depth>cap.depth then fail('exceeded depth limit '..cap.depth) end
-            p=p+1; v={}; keys={}
+            p=p+1; v={}; keys={}; entries={}
             local implicit=1
             skip()
             while source:sub(p,p)~='}' do
@@ -174,6 +174,7 @@ function M.parse(source, file, overrides)
                     tail={after=p+1, separator=c, trailing=true}
                     p=p+1; skip()
                 elseif c~='}' then fail('expected separator or }; unsupported expressions use custom-Lua copy workflow') end
+                entries[key]=span(ka,tail.after)
             end
             p=p+1
         elseif c=='"' or c=="'" then v=quoted()
@@ -189,7 +190,7 @@ function M.parse(source, file, overrides)
             v=tonumber(token); p=p+#token
             if not v or v~=v or v==math.huge or v==-math.huge then fail('number must be finite',a) end
         end
-        return {value=v, span=span(a,p), shape=shape, keys=keys, tail=tail}
+        return {value=v, span=span(a,p), shape=shape, keys=keys, tail=tail, entries=entries}
     end
     skip()
     if source:sub(p,p+5)~='return' or source:sub(p+6,p+6):match('[A-Za-z0-9_]') then fail('expected return') end
@@ -433,7 +434,7 @@ function M.resolve(doc,catalog,options)
     for _,e in ipairs(ordered) do mount(e,false) end
     table.sort(aliases,function(a,b) return #a.path<#b.path end)
     for _,e in ipairs(aliases) do mount(e,true) end
-    return {job=job,sets=runtime,definitions=memo,paths=parsed,aliases=aliases}
+    return {job=job,sets=runtime,definitions=memo,paths=parsed,aliases=aliases,definitions_node=t.definitions}
 end
 
 -- Schemas are maintained code: {type='map',fields={...}}, {type='array',item=...},
@@ -447,6 +448,10 @@ local function merge(n,schema,base,context)
         return nil
     end
     local kind=schema.type
+    if kind=='boolean_or_map' then
+        if type(n.value)=='boolean' then return n.value end
+        return merge(n,schema.map,type(base)=='table' and base or nil,context)
+    end
     if kind=='map' then
         local out=copy(base or {})
         for k,v in pairs(map(n,context)) do
@@ -472,6 +477,10 @@ local function merge(n,schema,base,context)
 end
 local function complete(value,schema,n,context)
     if value==nil then if schema.required then fail(n,context,'missing required entry') end; return end
+    if schema.type=='boolean_or_map' then
+        if type(value)~='boolean' then complete(value,schema.map,n,context) end
+        return
+    end
     if schema.type=='map' then
         if type(value)~='table' then fail(n,context,'expected map') end
         for k in pairs(value) do if not (schema.fields or {})[k] then fail(n,context..'.'..k,'unknown setting') end end
@@ -505,6 +514,29 @@ function M.settings(doc,job,schema,defaults)
     local result=merge(shared,schema,defaults,'settings.shared')
     if localjob then result=merge(localjob,schema,result,'settings.jobs.'..job) end
     complete(result,schema,doc.root,'settings')
+    return result
+end
+
+local protection_defaults={crisis_defense=true,doom_hold=true,buff_cancel=true,ammo_guard=true}
+local ammo_defaults={'Hauksbok Arrow','Hauksbok Bullet','Animikii Bullet'}
+
+local function framework_settings(doc,job,schema,defaults)
+    schema=copy(schema)
+    schema.fields=schema.fields or {}
+    local boolean={type='boolean'}
+    schema.fields.protections={type='map',fields={
+        crisis_defense=boolean,doom_hold=boolean,ammo_guard=boolean,
+        buff_cancel={type='boolean_or_map',map={type='map',fields={monomi=boolean}}},
+    }}
+    schema.fields.protected_ammo={type='array',item={type='string'}}
+    defaults=copy(defaults)
+    defaults.protections=copy(protection_defaults)
+    defaults.protected_ammo=copy(ammo_defaults)
+    local result=M.settings(doc,job,schema,defaults)
+    local effective=copy(protection_defaults)
+    for key,value in pairs(result.protections or {}) do effective[key]=value end
+    effective.protected_ammo=result.protected_ammo or copy(ammo_defaults)
+    result.protections=effective
     return result
 end
 
@@ -692,7 +724,7 @@ function M.prepare_job(sources,job,options,catalog,shared)
     catalog=catalog or M.catalog(document(sources,'Equipment.lua',options.limits))
     local sets=document(sources,'Sets/'..job..'.lua',options.limits)
     local resolved=M.resolve(sets,catalog,{job=job,empty=options.empty,validate_item=options.validate_item})
-    return {resolved=resolved,settings=M.settings(settings,job,options.settings_schema,options.defaults),
+    return {resolved=resolved,settings=framework_settings(settings,job,options.settings_schema,options.defaults),
         hotkeys=M.hotkeys(hotkeys,job,options.commands,options.hotkeys)}
 end
 
@@ -711,10 +743,33 @@ local function insertion(node)
         separator=tail.separator,trailing_separator=tail.trailing or false,empty=not node.tail}
 end
 
-local function project_job(resolved,layered_actions)
-    local out={definitions={},aliases={},edit_targets={},layers={}}
+local function project_job(candidate,config)
+    local resolved=candidate.resolved
+    local out={definitions={},aliases={},edit_targets={},layers={},destinations={},
+        sets_table=insertion(resolved.definitions_node)}
+    local layered_actions=config.layered_actions
+    local lookup=M.path_index(resolved)
+    local declared={}
+    local function add_destination(route)
+        local key=pathkey(route.path)
+        assert(not declared[key],'duplicate maintained destination '..key)
+        declared[key]=true
+        local id=lookup(route.path)
+        out.destinations[#out.destinations+1]={path=route.path,family=route.family,variant=route.variant,
+            definition_id=id,canonical_path=id and resolved.paths[id].path}
+    end
+    for _,route in ipairs(config.destinations or {}) do add_destination(route) end
+    local weapons={}
+    local function weapon(path)
+        if #path==2 and path[1]=='weapons' and type(path[2])=='string' and not declared[pathkey(path)] then
+            weapons[#weapons+1]=path
+        end
+    end
+    for _,definition in pairs(resolved.paths) do weapon(definition.path) end
+    for _,alias in ipairs(resolved.aliases) do weapon(alias.path) end
+    table.sort(weapons,function(a,b) return a[2]<b[2] end)
+    for _,path in ipairs(weapons) do add_destination({path=path,family='weapon_set'}) end
     if layered_actions then
-        local lookup=M.path_index(resolved)
         for i,action in ipairs(layered_actions) do
             local ids={}
             for _,path in ipairs(action.paths) do
@@ -734,6 +789,10 @@ local function project_job(resolved,layered_actions)
         out.definitions[id]=display
         for i,base in ipairs(definition.bases) do display.bases[i]=base.id end
         local edits={slots={},slots_table=insertion(definition.node.value.slots)}
+        if definition.node.value.bases then
+            edits.bases_span=definition.node.entries.bases
+            if not edits.slots_table then edits.slots_table_create=insertion(definition.node) end
+        end
         out.edit_targets[id]=edits
         for slot,node in pairs(definition.slots) do
             edits.slots[slot]={value_span=node.span,
@@ -774,8 +833,144 @@ local function project_catalog(doc,catalog)
     return out
 end
 
+-- SHA-256 (FIPS 180-4) uses LuaJIT/LuaCore's 32-bit bit operations, no native modules.
+local sha_constants={
+    0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+    0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+    0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+    0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+    0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+    0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+    0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+    0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
+}
+
+local function sha256(bytes)
+    local band,bxor,rshift,ror,tobit=bit.band,bit.bxor,bit.rshift,bit.ror,bit.tobit
+    local length=#bytes*8 -- profile reads are bounded well below 2^32 bits
+    bytes=bytes..'\128'..string.rep('\0',(55-#bytes)%64)..'\0\0\0\0'
+        ..string.char(rshift(length,24),band(rshift(length,16),255),band(rshift(length,8),255),band(length,255))
+    local hash={0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19}
+    local words={}
+    for offset=1,#bytes,64 do
+        for i=1,16 do
+            local start=offset+(i-1)*4
+            local a,b,c,d=bytes:byte(start,start+3)
+            words[i]=tobit(((a*256+b)*256+c)*256+d)
+        end
+        for i=17,64 do
+            local x,y=words[i-15],words[i-2]
+            local s0=bxor(ror(x,7),ror(x,18),rshift(x,3))
+            local s1=bxor(ror(y,17),ror(y,19),rshift(y,10))
+            words[i]=tobit(words[i-16]+s0+words[i-7]+s1)
+        end
+        local a,b,c,d,e,f,g,h=unpack(hash)
+        for i=1,64 do
+            local choice=bxor(g,band(e,bxor(f,g)))
+            local majority=bxor(band(a,b),band(c,bxor(a,b)))
+            local t1=h+bxor(ror(e,6),ror(e,11),ror(e,25))+choice+sha_constants[i]+words[i]
+            local t2=bxor(ror(a,2),ror(a,13),ror(a,22))+majority
+            a,b,c,d,e,f,g,h=tobit(t1+t2),a,b,c,tobit(d+t1),e,f,g
+        end
+        local block={a,b,c,d,e,f,g,h}
+        for i=1,8 do hash[i]=tobit(hash[i]+block[i]) end
+    end
+    local hex={}
+    for i=1,8 do hex[i]=string.format('%08x',hash[i]%4294967296) end
+    return table.concat(hex)
+end
+
+function M.revision_inputs(job)
+    assert(job_names[job],'unsupported revision job')
+    return {'Controls.lua','Equipment.lua','Hotkeys.lua','Profile.lua','Sets/'..job..'.lua','Settings.lua'}
+end
+
+function M.revision(sources,job)
+    local lines={}
+    for i,name in ipairs(M.revision_inputs(job)) do
+        local bytes=sources[name]
+        lines[i]=name..'\t'..(bytes and 'present\t'..sha256(bytes) or 'absent\t-')..'\n'
+    end
+    return 'ps-rev-1:'..sha256(table.concat(lines))
+end
+
+local function character_name(name)
+    return #name>=3 and #name<=15 and name:match('^[A-Za-z]+$')~=nil
+end
+
+local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
+    ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
+    ['ps.help']={0,0},['ps.status']={0,0}}
+local action_targets={['<me>']=true,['<t>']=true,['<bt>']=true,['<st>']=true,
+    ['<stpc>']=true,['<stnpc>']=true,['<stpt>']=true,['<stal>']=true}
+
+local function control_action(node,context)
+    local body=fields(node,{command=true,args=true,label=true,remove=true,target_character=true},context)
+    if body.remove then
+        fields(node,{remove=true},context)
+        if body.remove.value~=true then fail(body.remove,context,'remove marker must be true') end
+        return {remove=true}
+    end
+    local command=scalar(required(body,'command',node,context),'string',context..'.command',true)
+    local arity=action_arity[command]
+    if not arity then fail(body.command,context,'unsupported action '..command) end
+    local args={}
+    for i,value in ipairs(body.args and array(body.args,context..'.args') or {}) do
+        local arg=scalar(value,'string',context..'.args',true)
+        if arg:find('[;"%c]') then fail(value,context,'unsafe action argument') end
+        args[i]=arg
+    end
+    if #args<arity[1] or #args>arity[2] then fail(body.args or node,context,'wrong number of action arguments') end
+    if command=='follow' and not character_name(args[1]) then fail(body.args,context,'invalid follow character') end
+    if not command:find('.',1,true) and #args==2 and not action_targets[args[2]] and not character_name(args[2]) then
+        fail(body.args,context,'invalid action target')
+    end
+    local target=body.target_character and scalar(body.target_character,'string',context..'.target_character',true)
+    if target and target~='@all' and target~='@others' and not character_name(target) then
+        fail(body.target_character,context,'invalid target character')
+    end
+    return {command=command,args=args,target_character=target,
+        label=body.label and scalar(body.label,'string',context..'.label',true)}
+end
+
+local function control_pages(node,context)
+    local out={pages={},table=insertion(node)}
+    if not node then return out end
+    for page,value in pairs(fields(node,{M1=true,M2=true,M3=true},context)) do
+        local page_context=context..'.'..page
+        if type(value.value)~='table' then fail(value,page_context,'expected key table') end
+        local keys={}
+        for index,key in pairs(value.value) do
+            if type(index)~='number' or index<1 or index>22 then fail(key,page_context,'key must be 1–22') end
+            keys[index]={action=control_action(key,page_context..'['..index..']'),
+                value_span=key.span,entry_span=value.entries[index]}
+        end
+        out.pages[page]={keys=keys,table=insertion(value)}
+    end
+    return out
+end
+
+function M.controls(doc)
+    local body=root(doc,'controls',{kind=true,schema=true,shared=true,jobs=true})
+    local out={shared=control_pages(body.shared,'controls.shared'),jobs={},jobs_table=insertion(body.jobs),
+        root_table=insertion(doc.root)}
+    for job,node in pairs(body.jobs and map(body.jobs,'controls.jobs') or {}) do
+        local context='controls.jobs.'..job
+        if not job_names[job] then fail(node,context,'invalid main job') end
+        local group=fields(node,{all=true,subjobs=true},context)
+        local result={all=control_pages(group.all,context..'.all'),subjobs={},table=insertion(node),
+            subjobs_table=insertion(group.subjobs)}
+        for sub,subnode in pairs(group.subjobs and map(group.subjobs,context..'.subjobs') or {}) do
+            if not job_names[sub] then fail(subnode,context,'invalid subjob '..sub) end
+            result.subjobs[sub]=control_pages(subnode,context..'.subjobs.'..sub)
+        end
+        out.jobs[job]=result
+    end
+    return out
+end
+
 -- The worker supplies maintained options per job. Player source is always data.
--- Collection types are determined by response v1, including empty Lua tables.
+-- Collection types are determined by response v2, including empty Lua tables.
 function M.read_profile(sources,job_options,expected)
     local ok,result=pcall(function()
         local profile=M.profile_document(sources,expected)
@@ -783,24 +978,31 @@ function M.read_profile(sources,job_options,expected)
         local catalog=M.catalog(equipment)
         local shared={settings=document(sources,'Settings.lua'),hotkeys=document(sources,'Hotkeys.lua')}
         local jobs={}
+        local controls=sources['Controls.lua'] and M.controls(document(sources,'Controls.lua'))
         for _,job in ipairs(profile.jobs) do
             local config=job_options[job]
             if not config then error('Profile.lua: unsupported profile job '..job,0) end
             local options={settings_schema=config.settings_schema,defaults=config.defaults,commands=config.commands,
                 hotkeys=config.hotkeys,validate_item=config.validate_item,empty={}}
-            local resolved=M.prepare_job(sources,job,options,catalog,shared).resolved
-            jobs[job]=project_job(resolved,config.layered_actions)
+            local candidate=M.prepare_job(sources,job,options,catalog,shared)
+            jobs[job]=project_job(candidate,config)
+            jobs[job].revision=M.revision(sources,job)
+            jobs[job].protections=candidate.settings.protections
         end
-        return {profile=profile,jobs=jobs,catalog=project_catalog(equipment,catalog)}
+        local catalog_projection=project_catalog(equipment,catalog)
+        local shared_options=job_options[profile.jobs[1]]
+        local fallback=framework_settings(shared.settings,'',shared_options.settings_schema,shared_options.defaults)
+        return {profile=profile,jobs=jobs,catalog=catalog_projection,equipment={items_table=catalog_projection.items_table},
+            protections=fallback.protections,controls=controls}
     end)
     if not ok then
         local message=tostring(result)
         local file,line,column,detail=message:match('^([^:]+):(%d+):(%d+): (.*)$')
         if not file then file,detail=message:match('^([^:]+%.lua): (.*)$') end
-        return {response_version=1,ok=false,diagnostics={{file=file,line=tonumber(line),
+        return {response_version=2,ok=false,diagnostics={{file=file,line=tonumber(line),
             column=tonumber(column),message=detail or message}}}
     end
-    result.response_version=1
+    result.response_version=2
     result.ok=true
     result.diagnostics={}
     return result

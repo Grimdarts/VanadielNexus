@@ -64,7 +64,7 @@ Jason confirmed the G13, modes, editing and Apply Now behavior in the follow-up 
 
 - Nova designs the default layouts around G4, G10, G11 and G12. Put the most frequent and time-sensitive actions at or near those tactile anchors, then work outward by reach and importance.
 - M1 and M2 can both contain main-job and subjob actions. Keep most main-job bindings in place across subjob changes. Place subjob actions where they make sense for the pairing.
-- M3 is the shared home for mode switches, Defense Lock, Weapon Set and Weapon Lock. Keep shared controls in consistent physical positions across jobs that support them. A player can add a second binding in Nexus if a mode needs to be reachable from an action page.
+- M3 is the shared home for mode switches, Defense Lock, Weapon Set and Weapon Lock. The default M3 layout groups Weapon Set on G10, Weapon Lock on G11 and Defense Lock on G12. Keep shared controls in consistent physical positions across jobs that support them. A player can add a second binding in Nexus if a mode needs to be reachable from an action page.
 - The in-game overlay maps G1–G22 to their physical positions, follows the current M page and keeps the active gear-mode readout above the key map on every page.
 - In Nexus, select a main job, subjob and M page, then select a key on the same physical map. An edit for a selected pairing defaults to that pairing. Offer an explicit **All subjobs** scope for that main job. It preserves existing pairing overrides unless the player explicitly chooses to clear them. G13 stays Phase 2 Should. Gear editing and Apply Now can land first.
 
@@ -77,8 +77,8 @@ Jason confirmed the G13, modes, editing and Apply Now behavior in the follow-up 
 | Casting | One Normal / Magic Accuracy switch across supported resistible routes, including nukes and enfeebles. Healing follows its own route. Job-specific controls such as SCH's Regen Duration / Potency stay separate. |
 | Weapon Skill | Normal / Accuracy where defined. The mode selects a variant of the matching weapon skill's set, independently of Engaged Accuracy. |
 | Defense Lock | A separate control that holds the slots specified by the defense set through spells and weapon skills, subject to Weapon Lock and the player's native GearSwap disables. |
-| Weapon Set | Selects a configured weapon setup for the job. A deliberate selection takes effect while Weapon Lock is on and leaves it on. |
-| Weapon Lock | Protects main, sub and ranged slots from automatic swaps. It covers ammo when the selected Weapon Set specifies ammo. After a deliberate Weapon Set change it protects the new setup. |
+| Weapon Set | Cycles through named weapon setups defined in the job Lua, equipping the next setup on each press. A deliberate change takes effect while Weapon Lock is on and leaves it on. |
+| Weapon Lock | Toggles protection for main, sub and ranged slots against automatic swaps, including casting swaps while meleeing. Other gear can still swap. It covers ammo when the selected Weapon Set specifies ammo. After a deliberate Weapon Set change it protects the new setup. |
 
 ### Physical G13 LCD and applet
 
@@ -107,7 +107,7 @@ Jason confirmed the G13, modes, editing and Apply Now behavior in the follow-up 
 ### Acceptance checks
 
 - On the physical G13, compare the overlay's positions to the pad and press mapped keys on each M page. Switch subjobs and verify the expected action changes alongside stable main-job positions. A pairing-only editor change leaves another pairing unchanged. An explicit all-subjobs change has the scope previewed by Nexus.
-- Change Engaged Accuracy and check that Weapon Skill Accuracy retains its value. Select Recovery manually. Verify an ordinary Defensive Engaged set returns after an action and that Defense Lock holds through it. While Weapon Lock is on, deliberately select another setup and verify a later automatic swap respects the new lock.
+- Change Engaged Accuracy and check that Weapon Skill Accuracy retains its value. Select Recovery manually. Verify an ordinary Defensive Engaged set returns after an action and that Defense Lock holds through it. Cycle through the weapon setups defined in the job Lua and verify the list wraps. While meleeing with Weapon Lock on, cast a spell whose set specifies a different weapon and verify the weapon stays equipped while eligible gear swaps. Cycle to another weapon setup while locked and verify the next spell respects the new setup. Turn Weapon Lock off and verify the spell can swap weapons again.
 - Enable G13 support and verify the applet prompt. On physical hardware, navigate all three LCD pages, change M pages while viewing job information, and switch supported jobs. The LCD page selection is independent of the action bank, job content follows the active job, and the world page stays available.
 - Check SCH charge availability and recovery, RUN defensive recasts and RDM self-buff status against the game. Change BLU's equipped spells and verify the trait list refreshes. Cycle through the whole list and verify that the LCD stays on Page 2 and the active G13 action bank stays selected.
 - Duplicate an Idle set, change a slot in the original and verify the duplicate retains its copied choice. Preview and apply a new set to a supported destination. Verify immediate active Idle refresh, next-use Weapon Skill behavior and the distinction between saved and live when activation fails.
