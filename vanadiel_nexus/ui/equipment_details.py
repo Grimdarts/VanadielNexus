@@ -528,13 +528,13 @@ class _ItemColumn(QFrame):
         root.addWidget(self.scroll, 1)
 
         self.wiki = _WikiControl(self.ctx, self)
-        self.wiki_wrap = QWidget()
+        self.wiki_wrap = QWidget(self)
         wl = QHBoxLayout(self.wiki_wrap)
         wl.setContentsMargins(10, 4, 10, 8)
         wl.addWidget(self.wiki, 0, Qt.AlignLeft)
         wl.addStretch(1)
-        self.wiki_wrap.setVisible(show_wiki)
         root.addWidget(self.wiki_wrap)
+        self.wiki_wrap.setVisible(show_wiki)
 
         self.apply_scale(text_scale(self.ctx))
 
@@ -582,7 +582,10 @@ class _ItemColumn(QFrame):
         while self.tags_flow.count():
             item = self.tags_flow.takeAt(0)
             if item.widget() is not None:
-                item.widget().deleteLater()
+                w = item.widget()
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
 
     def _add_tag(self, text: str, kind: str, scale: float):
         fs12 = theme.text_px(12, scale)
@@ -605,7 +608,10 @@ class _ItemColumn(QFrame):
         while self.notes_lay.count():
             item = self.notes_lay.takeAt(0)
             if item.widget() is not None:
-                item.widget().deleteLater()
+                w = item.widget()
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
 
     def _add_note(self, text: str, tone: str, scale: float):
         fs13 = theme.text_px(13, scale)
@@ -894,16 +900,16 @@ class ItemCard(QDialog):
         outer.addWidget(self.shell)
 
         # Header controls (Pin & Close), placed in top-right of single header or compare right banner
-        self.pin = QPushButton('📌')
+        self.pin = QPushButton('Pin')
         self.pin.setCheckable(True)
-        self.pin.setFixedSize(28, 28)
+        self.pin.setFixedHeight(26)
         self.pin.setCursor(Qt.PointingHandCursor)
         self.pin.setToolTip('Pin window (Alt+I)')
         self.pin.setAccessibleName('Pin item details window')
         self.pin.clicked.connect(self._toggle_pin)
 
         self.close_btn = QPushButton('×')
-        self.close_btn.setFixedSize(28, 28)
+        self.close_btn.setFixedSize(26, 26)
         self.close_btn.setCursor(Qt.PointingHandCursor)
         self.close_btn.setToolTip('Close (Esc)')
         self.close_btn.setAccessibleName('Close item details')
@@ -984,8 +990,10 @@ class ItemCard(QDialog):
         self.leave_timer = QTimer(self, singleShot=True, interval=250)
         self.leave_timer.timeout.connect(self._leave_check)
         self.service.changed.connect(self._on_service_changed)
-        QShortcut(QKeySequence('Escape'), self, activated=self.dismiss)
-        QShortcut(QKeySequence('Alt+I'), self, activated=self._pin_from_shortcut)
+        esc = QShortcut(QKeySequence('Escape'), self, activated=self.dismiss)
+        esc.setContext(Qt.WidgetWithChildrenShortcut)
+        pin_sc = QShortcut(QKeySequence('Alt+I'), self, activated=self._pin_from_shortcut)
+        pin_sc.setContext(Qt.WidgetWithChildrenShortcut)
         self._apply_chrome_style()
 
     def _apply_chrome_style(self):
@@ -1014,18 +1022,20 @@ class ItemCard(QDialog):
         self._style_controls()
 
     def _style_controls(self):
-        pin_border = theme.ACCENT if self.pinned else 'transparent'
+        scale = text_scale(self.ctx)
+        fs12 = theme.text_px(12, scale)
+        pin_border = theme.ACCENT if self.pinned else theme.BORDER
         pin_bg = 'rgba(34, 211, 238, 0.14)' if self.pinned else 'transparent'
         pin_color = theme.ACCENT if self.pinned else theme.MUTED
         self.pin.setStyleSheet(
             f'QPushButton {{ background: {pin_bg}; border: 1px solid {pin_border}; border-radius: 6px; '
-            f'color: {pin_color}; padding: 0px; font-size: 13px; }}'
+            f'color: {pin_color}; padding: 0px 8px; font-size: {fs12}px; font-weight: 600; }}'
             f'QPushButton:hover {{ background: {theme.SURFACE_2}; color: {theme.TEXT}; }}'
             f'QPushButton:focus {{ border-color: {theme.ACCENT}; }}'
         )
         self.close_btn.setStyleSheet(
             f'QPushButton {{ background: transparent; border: 1px solid transparent; border-radius: 6px; '
-            f'color: {theme.MUTED}; padding: 0px; font-size: 16px; font-weight: 600; }}'
+            f'color: {theme.MUTED}; padding: 0px; font-size: {theme.text_px(16, scale)}px; font-weight: 600; }}'
             f'QPushButton:hover {{ background: {theme.SURFACE_2}; color: {theme.TEXT}; }}'
             f'QPushButton:focus {{ border-color: {theme.ACCENT}; }}'
         )
@@ -1034,6 +1044,7 @@ class ItemCard(QDialog):
         self.pinned = bool(pinned)
         self.pin.blockSignals(True)
         self.pin.setChecked(self.pinned)
+        self.pin.setText('Pinned' if self.pinned else 'Pin')
         self.pin.blockSignals(False)
         self.hint.setText('Esc to close' if self.pinned else 'Alt+I to keep open')
         self._style_controls()
@@ -1095,9 +1106,29 @@ class ItemCard(QDialog):
         max_h = min(540, max(220, available.height() - 48))
 
         self.setFixedWidth(target_w)
-        self.adjustSize()
-        hint_h = self.sizeHint().height()
-        target_h = min(max_h, max(180, hint_h))
+        # Measure actual inner scroll content height so short/medium cards never hide Zone 3/4 behind a scrollbar.
+        col_w = (target_w // 2 - 2) if (compare and available.width() >= 600) else (target_w - 2)
+        body_h = 0
+        header_h = 0
+        for col in (self.left_col, self.right_col):
+            if col.isHidden():
+                continue
+            col.body_widget.setFixedWidth(max(120, col_w - 14))
+            col.body_widget.layout().activate()
+            body_h = max(body_h, col.body_widget.sizeHint().height())
+            h_col = col.header_frame.sizeHint().height()
+            if not col.banner_wrap.isHidden():
+                h_col += col.banner_wrap.sizeHint().height()
+            if not col.wiki_wrap.isHidden():
+                h_col += col.wiki_wrap.sizeHint().height()
+            header_h = max(header_h, h_col)
+        extra_h = self.footer.sizeHint().height() + 10
+        if not self.delta_strip.isHidden():
+            extra_h += self.delta_strip.sizeHint().height()
+        if not self.blocker_strip.isHidden():
+            extra_h += self.blocker_strip.sizeHint().height()
+        hint_h = header_h + body_h + extra_h
+        target_h = min(max_h, max(200, hint_h))
         self.resize(target_w, target_h)
 
         pos = place_card(QSize(target_w, target_h), anchor, available, avoid_right=self._avoid_right)

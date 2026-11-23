@@ -32,10 +32,10 @@ class Item:
     level: int = 0
     races: int = 0
     superior_level: int = 0
-    item_level: int = 0
     flags: int = 0
     skill: int = 0
     shield_size: int = 0
+    item_level: int = 0
 
     @property
     def rare(self) -> bool:
