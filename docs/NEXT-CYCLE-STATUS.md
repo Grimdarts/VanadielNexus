@@ -2,7 +2,135 @@
 
 ## Current status — 2026-11-22
 
-Nova owns `next/gearswap`. Claude owns `next/app`. Framework 1.0.10 at `77d23d6` is the latest GearSwap source snapshot for Claude to merge locally. It includes the non-RDM profile reader fix, the Wave 1/2 audit and all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
+Nova owns `next/gearswap`. Claude owns `next/app`. Framework 1.0.11 at `592aa87` is the latest GearSwap handoff for Claude. Framework 1.0.10 at `77d23d6` remains the baseline for the guide-map review and includes all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
+
+## Nova review of guide destinations (contract §5)
+
+### Waves 1 and 2
+
+Reviewed app map at `7f062ec` against the current T7 catalog and GearSwap 1.0.10 (`77d23d6`). The LuaJIT reader exported all 22 destination lists from a fictional empty profile. All 215 Wave 1/2 entries resolve to declared destinations and the correct guide job. The semantic pass also checked 31 unmapped catalog groups for these jobs. All ten `refresh-idle` and `dt-idle` rows fit `idle` and `idle.Defensive` respectively. GEO `luopan-durability` fits `idle.PetDT`. Paths below omit the `sets.` prefix.
+
+| Job | Guide ID | Current path | Proposed path | Reason |
+| --- | --- | --- | --- | --- |
+| SMN | `nexus:smn:flaming-crush` | — | `pet_midcast.Hybrid` | Add. The pet-midcast router explicitly sends Flaming Crush to Hybrid. |
+| COR | `nexus:cor:light-shot` | — | `precast.JA.Quick Draw.Accuracy` | Add. Light and Dark Shot explicitly select the shared Accuracy set in default Damage mode when it is present. The guide gear and requirements are identical for both. Use Light Shot as the sole seed for this shared destination. |
+| COR | `nexus:cor:dark-shot` | — | Shared Accuracy via Light Shot | Same destination and slot requirements as Light Shot. Keep one seed per destination. |
+| COR | `nexus:cor:roll-initial` | `precast.JA.Phantom Roll` | Same path, with Luzaf's Ring confined to `precast.JA.Phantom Roll.Luzaf` | Both initial roll and Double-Up use the base. The guide seed contains Luzaf's Ring in ring1, so an unchanged full seed equips it even with Luzaf Off. Until a compatible slot subset or guide source is available, keep this seed out of Auto-Build or leave the row unmapped for full-set seeding. Preview Compensator as a ranged-weapon change. |
+| COR | `nexus:cor:roll-double-up` | — | Shared Phantom Roll via Roll Initial | Identical slot requirements. Double-Up already uses the base and Luzaf routes and skips Crooked Cards. A second map row would compete for the same target. |
+| WHM | `nexus:whm:divine-caress` | — | `buff.Divine Caress`, seed hands and back only | Direct buff route for removal spells and Cursna. Ebers Mitts +3 and Mending Cape are the effect pieces. A full overlay would also replace the active Cursna/StatusRemoval set, including its weapon. Defer the full-set row until a compatible sparse seed is available. |
+| SCH | `nexus:sch:free-nuke` | `midcast.Elemental.Klimaform` | Same path, seed Klimaform-specific pieces only | Correct trigger for the guide's active Klimaform context. In 1.0.10 this layer applies last when Klimaform is active and overwrites burst hands, legs and ring choices and the Ebullience bonnet if seeded in full. Use the relevant feet as the Klimaform overlay, keep weather gear in the applicable set, and keep the full free-nuke row out of combined Auto-Build until routing or the seed supports that split. |
+| SCH | `nexus:sch:magic-burst`, `nexus:sch:ebullience-burst` | `midcast.Elemental.MagicBurst`, `midcast.Elemental.Ebullience` | Same paths, with sparse Ebullience gear for shared usage | Burst route fits. Ebullience is an overlay also applied to free casts, helix and Kaustra and the guide assumes a burst. Use the effect bonnet where the route is shared. Verify Burst + Klimaform with and without Ebullience after the layering fix. |
+| BLM | `nexus:blm:free-nuke-mp` | `midcast.Elemental.Spaekona` | Same path for free casts, with a separate burst-MP route or a coat-only burst overlay | Correct free-cast mode. 1.0.10 also reapplies the same path after MagicBurst, so the seeded free-cast head, hands, back and feet replace the burst choices. Keep the full row out of combined Auto-Build until the behavior is addressed. |
+| BLM | `nexus:blm:burst-mp` | — | Dedicated burst + Spaekona destination | Leave unmapped in 1.0.10. This guide is a full burst set with the conversion coat. The current Spaekona path is already used by the free cast. |
+| RDM | `nexus:rdm:saboteur-mnd` | `midcast.Enfeebling.Saboteur` | Same path, seed the effect hands only | The overlay runs for both MND and INT enfeebles. A full MND seed overwrites the INT cape and the underlying modes. Use Lethargy hands for the shared effect. |
+| RDM | `nexus:rdm:saboteur-int` | — | Shared sparse Saboteur overlay, or a future INT-specific path | Preserve INT cape in the base INT set. A full INT row would collide with the MND row or override unrelated modes. |
+| BLU | `nexus:blu:physical-chain-efflux` | `midcast.BlueMagic.ChainAffinity` | Dedicated combined route, or sparse per-buff seeds | Guide assumes both buffs. Chain Affinity alone currently triggers the whole set. Efflux has its own overlay and also triggers independently. |
+| GEO | `nexus:geo:geocolure` | — | `midcast.Geomancy`, alternative to `nexus:geo:geomancy-skill` | Direct fit for Geo creation, with protective legs and feet. This base is also an Indi fallback. Keep the generic seed as the single default unless the app adds a deliberate choice between guide groups for one destination. |
+| GEO | `nexus:geo:enfeebling-int` | — | Dedicated INT enfeebling only if declared | `midcast.Enfeebling.MagicAccuracy` is a casting-mode variant for both stat families. The INT-focused ring choice is specific to the INT checkpoint. |
+| COR | `nexus:cor:quick-draw-elemental-window` | — | Dedicated Quick Draw effect mode if added | The guide uses Chasseur feet for the next eligible hit. Weather is a separate route and the guide assumes no day/weather bonus. |
+| WHM | `nexus:whm:boost-skill`, `nexus:whm:status-yagrush75` | — | Dedicated Boost skill and weapon-conditional StatusRemoval routes if added | The current Enhancing route favors duration and StatusRemoval is generic. These groups require specific spell or weapon conditions. |
+
+Remaining reviewed omissions have either an existing seed that already represents the shared route, a historical/reference source, or a missing runtime distinction. Examples include BLM Comet and Occult Acumen, BRD Terpander versus Daurdabla on the one Dummy path, GEO defensive Fast Cast and JSE idle alternatives, and RDM Savage Blade, SMN idle/engaged tradeoffs and WHM engaged/WS alternatives tied to wield or subjob. Preserve the one-guide-per-destination rule for Auto-Build. Guide slots that apply on a buff, weapon, day or subjob deserve a readback of the composed set, since declaration tests alone cannot catch overwrite order.
+
+Offline verification with distinct pytest basetemps: GearSwap reader/runtime 126 passed, app guide destinations 4 passed, zero failures or skips. The fixture diff against f3a0a73 is empty.
+
+### Applied Wave 1 and 2 corrections
+
+Rechecked the map committed at `24b5e4e` in the `next/app` snapshot at `71610c5` against the 1.0.10 job routes and the T7 candidate catalog. App tests covered all 392 rows across 22 jobs, including destination declarations, same-job guide ownership, uniqueness, slot validation, and sparse and unticked proposals. All six guide-map tests passed.
+
+| Job / guide | Review |
+| --- | --- |
+| SMN `flaming-crush` | Confirm `pet_midcast.Hybrid`. The pet-action router sends Flaming Crush there. |
+| COR `light-shot` | Confirm `precast.JA.Quick Draw.Accuracy` as the single seed shared by Light and Dark Shot. The router uses it for both in default Damage mode when available. |
+| WHM `divine-caress` | Confirm `buff.Divine Caress` with hands and back only. Preserve the underlying StatusRemoval and Cursna sets. |
+| RDM `saboteur-mnd` | Confirm hands only in `midcast.Enfeebling.Saboteur`. The shared overlay leaves the selected INT or MND base cape intact. |
+| SCH `ebullience-burst` and `free-nuke` | Confirm head-only Ebullience, and feet-only Klimaform unticked. Klimaform applies last and can still replace the burst feet when the player opts in. |
+| COR `roll-initial` | Confirm unticked and omit ring1 to keep Luzaf's Ring in its own overlay. Also omit main, sub and range from ordinary seeding. The current literal Compensator range entry can switch the weapon during a roll. |
+| BLM `free-nuke-mp` | Confirm unticked. Spaekona reapplies after Magic Burst in 1.0.10, so selecting the full set can replace burst pieces. Keep `burst-mp` unmapped while it shares that destination. |
+| BLU `physical-chain-efflux` | Confirm unticked. Chain Affinity alone triggers the path, while the source assumes both buffs. |
+| Conditional and shared rows | Confirm the prior “if added” rows stay unmapped. Keep one seed per destination for Light/Dark Shot, Phantom Roll/Double-Up, and the shared Saboteur overlay. |
+
+### Wave 3 and 4 map review
+
+The new job tables contain 174 mapped rows. Paths below omit the `sets.` prefix. The weapon-slot policy below applies to the confirmed routes as well.
+
+| Job | Rows | Disposition and runtime reasoning |
+| --- | ---: | --- |
+| PLD | 20 | Confirm combat refresh as `idle`, the engaged modes, generic Fast Cast, enmity JA fallback, dedicated JA/WS paths and the recipient-specific `midcast.Cure.Self` / `Other` paths. Named JA sets win over the enmity fallback. SIRD mode layers `midcast.SIRD` after specific spells, including Cure, so a full SIRD seed can replace the recipient gear. Keep Majesty Cure and town refresh unmapped. |
+| WAR | 10 | Keep Greataxe as the source for shared idle, engaged, FC and Provoke. Preserve named Upheaval and Savage Blade. The Fencer WS layer is conditioned on the equipped main/sub and follows the named WS. `engaged.Retaliation` hands/feet only preserve the underlying weapon-style gear. Leave the Fencer twins unmapped for shared destinations. |
+| SAM | 14 | Keep Masamune as the source for shared status paths and leave the Dojikiri alternatives out. The named Fudo, Accuracy and other WS paths fit. Keep Sekkanoki hands and Sengikori feet as shared overlays. Third Eye's guide assumes Seigan defense while the status paths apply under Third Eye alone. Leave the full guide unmapped. |
+| DRK | 15 | Confirm Scythe baselines, the named WS and dark-magic paths, and the head-only `midcast.Dark Seal` overlay. Recommend a sparse feet-only `last-resort-scythe` seed for `precast.JA.Last Resort`. The catalog explicitly describes activation and the command routes by JA name. Confirm the gear effect's timing before relying on precast alone. Leave the Greatsword twin and the sustained `engaged.Last Resort` overlay unmapped. Both Drain III twins have the same Heathen legs as the base Drain Recovery set, and the guide treats Nether Void activation separately. Leave Nether Void unmapped until it has a distinct effect source. |
+| DRG | 13 | Confirm the named jump, Call Wyvern and Spirit Link precasts. `restoring-breath` fits `pet_midcast.HealingBreath` for the wyvern action. Its gear is separate from the master's JA activation. The status and two WS rows fit. |
+| MNK | 16 | Confirm the Subtle Blow engaged mode, the neutral WS and the named precasts. Impetus body and Footwork feet fit the engaged and WS overlays. The Tornado Kick neck difference stays with named kick gear. The Footwork WS overlay is gated to kicks. |
+| THF | 13 | Confirm `utility.TH` for the hit-confirmed Tag and Fulltime modes, and the ammo/hands and ammo/body/hands Sneak and Trick Attack WS overlays. The shared WS overlays can apply to Evisceration and Aeolian Edge as well as Rudra's Storm. The full hit-time rows should stay unticked because they overwrite engaged-mode slots for the next eligible hit. |
+| DNC | 13 | Confirm neutral Rudra's Storm and Pyrrhic Kleos, the Waltz/Step/Samba/Jig and Flourish activation paths, and the shared Climactic Flourish WS overlay. The ammo, body, back and legs are the four distinct critical-oriented choices versus neutral Rudra. They apply across WS whenever the buff is active. |
+| NIN | 18 | Confirm Utsusemi precast/midcast, elemental modes, enfeebling/enhancing families and Futae hands only. The elemental Futae overlay also respects its Off mode. Keep engaged Innin and Yonin unmapped because the public stance paths are for Ninjutsu midcast. |
+| RNG | 18 | Confirm melee/status, Flurry-tier preshot, ranged base/Accuracy, Double Shot and Barrage, and named WS destinations. Keep the weapon-specific AM3 guide groups unmapped. The shared Aftermath layer triggers at any detected tier and lacks a weapon gate. Keep the equipped ranged weapon and match ammo to its family when previewing seeds. |
+| BST | 12 | Confirm Ready timer precast, independent Physical/MultiHit/Magic pet-action routes, and manual `idle.PetDT`. Keep the physical pet-accuracy guide unmapped because the runtime MagicAccuracy variant serves a different effect. Wield picks a pairing-specific engaged overlay. |
+| PUP | 12 | Confirm master, Pet, Hybrid, PetTank and defensive routes, Maneuver precast and pet WS/magic. Keep Overdrive Sharpshot unticked. Overdrive is a manual engaged mode with no Sharpshot gate, and pet head/frame, attachment and maneuver gear can layer over it. Leave automaton refresh and engaged accuracy unmapped because their dedicated destinations are absent. |
+
+### Weapon slots in guide seeding
+
+GearSwap 1.0.10 layers every non-omitted seeded slot for both action and status routes. The selected Weapon Set overlays status restores and applies on deliberate selection. It does not protect action phases. Wield selects a BST engaged set, and WAR Weapon and PLD Shield select job-specific overlays. None of those selectors is a lock. Weapon Lock starts off, filters main, sub and range when on, and filters ammo only if the selected Weapon Set defines ammo. Deliberate Weapon Set changes can override the lock. Native GearSwap disables and the ranged protected-ammo guard are separate.
+
+For Claude's app-side follow-up, exclude `main`, `sub` and `range` by default in both Fill from Guide and Auto-Build for idle and engaged status (including modes and overlays), WS, other precast and midcast actions, pet sets, buff and utility sets. Intersect that rule with explicit row slot masks and keep excluded values in existing sets. The player can maintain weapon pieces deliberately in Weapon Sets or an explicit weapon-dependent route. Keep Bard instruments and other genuine mechanics as named, documented exceptions with a visible preview, such as a deliberate casting-tool or roll-gun swap. Leaving the roll row unticked does not protect Fill from Guide if the slot is allowed.
+
+RNG Trueflight demonstrates the risk: the guide uses Gastraphetes and Quelling Bolt, whereas the standard Fomalhaut ranged guides use Chrono Bullets and Jishnu uses a bow and arrows. Selecting Trueflight gear must leave the ranged weapon alone and avoid proposing incompatible ammo for the player's weapon. Armor-like ammo and ranged ammo remain distinct from a blanket weapon exclusion. PLD combat refresh also carries Naegling/Priwen and can overwrite a deliberate sword/shield setup without Weapon Lock. No guide-map edits are part of this framework branch review.
+
+## Framework 1.0.11 addon registry handoff (contract §11)
+
+Merge framework commit `592aa87` from `next/gearswap` into `next/app`. The SHA-256 for `gearswap/PlayerSystem/manifest.lua` is `b7c3bac3c06c9a8bd503f93297f2b168a956f18c9f5b85ac2c5a57fed6658274`. Use it for the 1.0.11 entry in `framework_install.TRUSTED_MANIFESTS`. Use the manifest's optional `addon_operations` list to gate editor choices and saves for the installed version. The Lua manifest reader returns the field. The app installer currently projects only version and file hashes.
+
+All 25 contract literals matched the installed Windower handlers, including all 11 operations from Jason's resolved `CLAUDE-20261122-01`. **Dropped rows: none.** The registry lives in the trusted `core/managed_data.lua` module so the existing standalone app Lua worker and GearSwap use one source of truth. Bootstrap passes the lookup to Controls. The runtime rechecks each press and rejects remote entries. Hotkeys and incoming `ps act` reject addon actions.
+
+Installed-handler details for Claude. HUDToggle switches visibility and unloads or reloads some display addons as part of its own implementation. RollTracker `luckyinfo` toggles the feature. AutoJoin blacklist mode accepts anyone outside the configured blacklist. GearSwap `validate` uses the addon's native sets table, while PlayerSystem reads its managed definitions separately. The native report alone does not establish managed gear coverage.
+
+Offline verification covered 179 framework tests with a dedicated pytest basetemp. Every operation dispatched exactly one literal in the mock host. Tests also covered unloaded state, unavailable labels, local-only enforcement, refresh, subjob and page precedence, and cleanup. A disposable app-worker smoke test verified the new manifest and all 32 file hashes, read a disposable profile declaring 1.0.10 with an addon action under the 1.0.11 reader, and confirmed the old reader rejects that action.
+
+The full checkout suite had 1,748 passes and two failures in tests that expect the installed RDM entry to be a legacy profile. The Nexus legacy sandbox refuses that entry's `dofile` and does not see the expected Mote/Nova includes. Both failures also occur on the unmodified `82c0f3e` baseline.
+
+Live G13 acceptance still depends on an alias/bind ownership provider. The generated entry currently supplies none, so Controls stays off when it cannot establish ownership. The mock host provides one. The loaded-state label is verified with a host that supplies addon status. Windower 4's documented LuaCore has no loaded-addon list, so when no host status is available, Windower handles the literal command and reports any failure. No live addon presses were tested. [Windower LuaCore note](https://docs.windower.net/addons/pluginmanager/)
+
+`CLAUDE-20261122-02` remains deferred. Both commits are local.
+
+## Nova review of the G13 Controls proposal (contract §11)
+
+**Recommendation for Jason and Claude.** A curated, explicitly pressed local addon action fits optional Controls. Approve it with a single symbolic operation and framework-owned literal commands. A prefix allowlist plus `[;"%c]` filtering is insufficient. Organizer's command handler includes an evaluator under the same prefix as Tidy. Tidy also moves inventory and may send `/heal` according to its settings. Keep Organizer Tidy and GearSwap reload outside the initial allowlist. Reload restarts the runtime that owns the bindings. [Windower Organizer command handler](https://github.com/Windower/Lua/blob/dev/addons/organizer/organizer.lua)
+
+| Command shape | Exact allowed argument | Framework-owned dispatch | Scope |
+| --- | --- | --- | --- |
+| `{command = "addon", args = {"checkparam.self"}, label = "Check Gear Stats"}` | One string, exactly `checkparam.self` | `lua c checkparam` | Local key press only |
+
+The CheckParam handler reads equipped items and reports the current character's stats. `lua c` addresses the named addon directly. Keep `target_character` absent for this first version, including named targets, `@others` and `@all`. Multibox addon actions can be reviewed if requested with explicit per-operation eligibility and separate recipient validation. [CheckParam source](https://github.com/Windower/Lua/blob/dev/addons/checkparam/checkparam.lua) · [Windower addon commands](https://docs.windower.net/commands/addon/)
+
+- **Runtime.** In `controls.lua`, resolve the operation through a framework-owned registry and dispatch only its literal command on an enabled local key press. Validate again at dispatch. When the host can report the addon unloaded, mark it unavailable and explain on press. An installed folder is evidence for editor discovery only. Reject addon operations in `receive_act` and before the Send path. Preserve normal Controls opt-in, alias ownership and label/press agreement. The editor catalog should use the same operation IDs and require a manifest version or capability that both validates and dispatches them before saving.
+- **Data validation.** In `managed_data.lua`, allow the command only for `Controls.lua` in this version. Require a dense array of exactly one nonempty string, retain `[;"%c]` rejection, require the exact operation ID, reject any `target_character`, and include file/page/key in the diagnostic. Keep `Hotkeys.lua` rejecting `addon`. It shares typed-argument validation with Controls, but the 1.0.10 public runtime has no keyboard-addon dispatch path. Keep the registry with the trusted reader and pass its lookup to the Controls controller from bootstrap so the app worker and runtime use the same entries. The shared two-argument game-target rule applies only to game actions.
+- **Tests.** Verify native reader acceptance, rejection of unknown operations, wrong arity, sparse or keyed arguments, wrong types, unsafe bytes, raw prefixes, free-form subcommands and every remote target. Verify `Hotkeys.lua` rejects the command, and that one enabled local G-key press produces the single literal dispatch. Cover disabled Controls, known-unloaded addon, remote entry bypass, incoming `ps act addon`, compatibility with older frameworks, ownership cleanup, and existing local/Send actions. Run precedence and label/dispatch assertions per page after refresh and subjob changes.
+
+### Controls editor write scope
+
+| Editor scope | Literal source path | Effect in 1.0.10 |
+| --- | --- | --- |
+| Shared | `shared.<M>[key]` | Applies wherever the pairing and main-job entries are absent. Preview both kinds of override. |
+| Main (all subjobs) | `jobs.<MAIN>.all.<M>[key]` | Wins over Shared. Existing subjob entries still win, including tombstones and unavailable actions. Preview the affected pairings. Contract D6 allows an explicit “also clear N overrides” operation. |
+| Main + Sub | `jobs.<MAIN>.subjobs.<SUB>.<M>[key]` | Wins for that exact pair. A missing page/key inherits for that key only. |
+
+`controls.lua` resolves one entry per page/key in Sub → Main → Shared order. An unavailable entry stays selected and a `{remove = true}` entry stops lookup and leaves the runtime slot empty. “Clear entry” removes only the selected entry and reveals the next applicable entry. “Block inherited” writes exactly `{remove = true}` at Main or Main+Sub, with no arguments, label, or target. The reader also accepts a Shared tombstone, but Shared has no lower scope to block. The editor should derive “Disabled here” from source provenance because live labels omit tombstones. Reader projection uses `pages.<M>.keys[key]` for AST spans. Serialize the literal paths above.
+
+Ready for Vesper's design update and Jason's decision. Claude can amend the contract after approval.
+
+### Private BST, BLU, NIN and COR fit check
+
+Compared the staged profiles under `VanadielNexus/staging/gearswap/job-lua` with `gearswap/PlayerSystem/jobs` in 1.0.10. These are standalone profiles: `Nova-JobProfile.lua` or the character entry defines the GearSwap and keyboard callbacks, while `core/bootstrap.lua` owns those same callbacks in PlayerSystem. Treat migration as a new managed profile with literal gear and supported Controls. Running both entry points would give the last loader ownership of callbacks and can create G13 alias conflicts.
+
+| Job | Public 1.0.10 fit | Private behavior and reason |
+| --- | --- | --- |
+| BST | Engaged modes including Hybrid and Pet Survival, per-pairing Wield, Ready precast and pet action families, vanilla job-ability gear, and status restore. | Owned weapon/jug choices, the ten-favorite pet cycle and named Fatso, dynamic Ready keys, and delayed summon commands depend on the character's inventory, active pet and private action timing. |
+| BLU | Physical and magical families, accuracy and skill sets, healing/buffs, and Chain Affinity, Burst Affinity, Efflux and Diffusion overlays. | Learned-and-set-spell Dual Wield selection, exact Tizona/Colada copy, and personalized actions and keys depend on Jason's observed spell set and gear. The independent Magic Burst mode is undecided. |
+| NIN | Manual tank, supported haste modes, elemental/enfeebling/enhancing and Utsusemi tiers, with Futae/Innin/Yonin routes. Public cancellation is the native requested-cast path. | The contextual shadow choice and elemental selector/cast wheel are private actions. The staged legacy timed Cancel-addon handler should retire from the active profile when the public entry takes over. Preserve the legacy file as staging evidence. |
+| COR | Separate melee/ranged, Flurry, Triple Shot, roll and Quick Draw routes and protected-ammo checks for ranged actions. | The eight-roll selector and separate Apply and Double-Up, element wheel and explicit shots, personal ammo/card preflight, and the exact owned weapon/ammo setup depend on Jason's choices and supply. The public guard does not provide those private shot workflows. |
+
+Source fit reviewed offline. The existing staged validator passed Lua 5.1 syntax for all five Lua files and mocked initialization, actions and unload for BST/WAR, BLU/WAR, NIN/WAR and COR/NIN. It uses installed dependency files as read-only inputs and does not exercise PlayerSystem integration. The optional Lua migration is deferred. An offline port needs a single callback owner and a separate private location for the action logic, with a mock-host rehearsal for each pairing before any install.
 
 ## Historical snapshot — 2026-11-18
 

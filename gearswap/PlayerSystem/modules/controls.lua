@@ -130,7 +130,7 @@ local function parse_act_args(text)
     return {command=command,args=tokens}
 end
 
-function M.new(env,routing,services,notify)
+function M.new(env,routing,services,notify,addon_operation)
     local state={
         page='M1',
         user_enabled=nil,
@@ -144,19 +144,38 @@ function M.new(env,routing,services,notify)
     local windower=env.windower
     local get_control=services and services.get_control
 
+    local function addon_available(name)
+        if windower and type(windower.addon_loaded)=='function' then
+            return windower.addon_loaded(name)==true
+        end
+        if windower and type(windower.get_addons)=='function' then
+            local addons=windower.get_addons()
+            if type(addons)=='table' then return addons[name]==true end
+        end
+        -- Some Windower hosts cannot report addon state. Let Windower handle the command.
+        return true
+    end
+
     local function send_available()
         if services and services.send_loaded~=nil then
             if type(services.send_loaded)=='function' then return services.send_loaded()==true end
             return services.send_loaded==true
         end
-        if windower and type(windower.addon_loaded)=='function' then
-            return windower.addon_loaded('send')==true
-        end
-        if windower and type(windower.get_addons)=='function' then
-            local addons=windower.get_addons()
-            if type(addons)=='table' then return addons.send==true end
-        end
-        return true
+        return addon_available('send')
+    end
+
+    local function resolve_addon(action)
+        if action.target_character~=nil then return nil,'Addon actions are local only.' end
+        local literal,label,name=addon_operation(action.args)
+        if not literal then return nil,'Unknown or malformed addon operation.' end
+        if not addon_available(name) then return nil,name..' addon is not loaded.',label end
+        return literal,nil,label
+    end
+
+    local function addon_label(action)
+        local literal,_,label=resolve_addon(action)
+        local base=action.label or label or 'Addon'
+        return literal and base or (base..' (unavailable)')
     end
 
     local function check_eligibility(candidate,action)
@@ -306,9 +325,11 @@ function M.new(env,routing,services,notify)
                 local entry=lookup_entry(candidate and candidate.controls,main_job,sub_job,page,key)
                 if entry and entry.action and not entry.action.remove then
                     local action=entry.action
-                    local base=action.label or default_label(action)
+                    local base=action.label or (action.command~='addon' and default_label(action))
                     local target=action.target_character
-                    if target and target~='@all' then
+                    if action.command=='addon' then
+                        resolved[page][key]={action=action}
+                    elseif target and target~='@all' then
                         resolved[page][key]={
                             action=action,available=true,label=base..' → '..target,
                         }
@@ -496,6 +517,13 @@ function M.new(env,routing,services,notify)
             return false
         end
         local action=slot.action
+        if action.command=='addon' then
+            -- Handle this before the Send path, even for an unvalidated entry.
+            local literal,reason=resolve_addon(action)
+            if not literal then notify(reason); return false end
+            windower.send_command(literal)
+            return true
+        end
         local target=action.target_character
         if not target then
             local ok,detail=check_eligibility(session.candidate,action)
@@ -543,7 +571,7 @@ function M.new(env,routing,services,notify)
         local labels={}
         local page_entries=state.table_data and state.table_data[state.page] or {}
         for key,slot in pairs(page_entries) do
-            labels[tostring(key)]=slot.label
+            labels[tostring(key)]=slot.action.command=='addon' and addon_label(slot.action) or slot.label
         end
         return {page=state.page,labels=labels}
     end
