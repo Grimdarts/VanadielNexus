@@ -8,6 +8,7 @@ from types import MappingProxyType
 
 import pytest
 
+from tests.guide_bundle_fixtures import pre_closeout_candidate_bytes
 from vanadiel_nexus.core import equipment_effects as effects, gear_guides, item_res
 from vanadiel_nexus.core.equipment_hands import EVIDENCE, hand_types
 from vanadiel_nexus.core.guide_catalog import CatalogError, JOBS, composition_diagnostics
@@ -82,14 +83,15 @@ def test_resource_reader_and_worker_retain_classification_without_gui_scan(tmp_p
 
 def test_entire_authoring_packet_retains_gaps_omissions_and_exact_copies(packet):
     raw = (PACKET / 'gear-guide-t7-candidate.json').read_text(encoding='utf-8')
-    catalog = authoring.prepare(raw, packet)
+    previous = json.loads(pre_closeout_candidate_bytes())
+    catalog = authoring.prepare(raw, packet, previous=previous)
     report = authoring.summary(catalog)
-    assert report['revisions'] == 547 and report['coverage_rows'] == 231 and report['open_priorities'] == 0
-    assert report['verified_revisions'] == 539 and report['unresolved_revisions'] == 8
+    assert report['revisions'] == 557 and report['coverage_rows'] == 234 and report['open_priorities'] == 0
+    assert report['verified_revisions'] == 549 and report['unresolved_revisions'] == 8
     assert len(report['jobs_with_revisions']) == 22
     assert {r['job'] for r in catalog['coverage']} == set(JOBS)
     included = [r for r in catalog['coverage'] if r['status'] == 'included']
-    assert len(included) == 231 and {r['job'] for r in included} == {'WHM', 'SCH', 'BLM', 'RDM', 'GEO', 'BRD', 'RNG', 'SAM', 'NIN', 'SMN', 'BLU', 'COR', 'RUN', 'PLD', 'DRK', 'WAR', 'MNK', 'THF', 'DRG', 'BST', 'PUP', 'DNC'}
+    assert len(included) == 234 and {r['job'] for r in included} == {'WHM', 'SCH', 'BLM', 'RDM', 'GEO', 'BRD', 'RNG', 'SAM', 'NIN', 'SMN', 'BLU', 'COR', 'RUN', 'PLD', 'DRK', 'WAR', 'MNK', 'THF', 'DRG', 'BST', 'PUP', 'DNC'}
     assert all(r['status'] == 'gap' for r in catalog['coverage'] if r['job'] not in ('WHM', 'SCH', 'BLM', 'RDM', 'GEO', 'BRD', 'RNG', 'SAM', 'NIN', 'SMN', 'BLU', 'COR', 'RUN', 'PLD', 'DRK', 'WAR', 'MNK', 'THF', 'DRG', 'BST', 'PUP', 'DNC'))
     assert not any('default_revision_id' in group for group in catalog['sets'])
     revisions = {r['set_id']:r for r in catalog['revisions']}
@@ -111,12 +113,32 @@ def test_entire_authoring_packet_retains_gaps_omissions_and_exact_copies(packet)
 def test_v2_loader_uses_same_reviewed_hands(packet, monkeypatch):
     monkeypatch.setattr(gear_guides, 'resource_path', lambda _: str(PACKET / 'gear-guide-t7-candidate.json'))
     monkeypatch.setattr(item_res, 'items', lambda _: packet.items)
-    assert len(gear_guides.load_catalog(windower_dir='fictional')['revisions']) == 547
+    assert len(gear_guides.load_catalog(windower_dir='fictional')['revisions']) == 557
+
+
+def test_dancer_fencer_uses_exact_reviewed_shield_and_keeps_source_stage(packet):
+    candidate = json.loads((PACKET / 'gear-guide-t7-candidate.json').read_bytes())
+    closeout = json.loads((PACKET / 'gear-guide-t7-second-pass-closeout.json').read_bytes())
+    key = 'nexus:dnc:engaged-fencer'
+    context = next(s['context'] for s in candidate['sets'] if s['id'] == key)
+    revision = next(r for r in candidate['revisions'] if r['set_id'] == key)
+    slots = {s['slot']: s for s in revision['slots']}
+    grid = closeout['source_observations']['dnc:t7-second-pass:grid-367820:2026-11-18']['slot_grid']
+    assert grid['main'] == [19398] and slots['main']['item_id'] == 20587
+    assert grid['sub'] == [16179] and slots['sub']['item_id'] == 16179
+    assert not context['dual_wield']
+    assert not composition_diagnostics(revision['slots'], packet.items, ['DNC'],
+                                      hand_types=packet.hand_types, context=context)
+    changed = dict(packet.items)
+    changed[16179] = replace(changed[16179], shield_size=2)
+    assert 'main/sub: unresolved weapon legality' in composition_diagnostics(
+        revision['slots'], changed, ['DNC'], hand_types=hand_types(changed), context=context)
 
 
 def test_bad_candidate_failed_replace_and_immutable_edit_preserve_artifact(packet, tmp_path, monkeypatch):
     raw = (PACKET / 'gear-guide-t7-candidate.json').read_text(encoding='utf-8')
     path = tmp_path / 'candidate.json'
+    path.write_bytes(pre_closeout_candidate_bytes())
     authoring.save_candidate(path, raw, packet)
     before = path.read_bytes()
     bad = json.loads(raw)
@@ -140,6 +162,7 @@ def test_bad_candidate_failed_replace_and_immutable_edit_preserve_artifact(packe
 def test_new_resource_revisions_retain_old_fingerprint_and_history(packet, tmp_path):
     raw = (PACKET / 'gear-guide-t7-candidate.json').read_text(encoding='utf-8')
     path = tmp_path / 'candidate.json'
+    path.write_bytes(pre_closeout_candidate_bytes())
     authoring.save_candidate(path, raw, packet)
     newer = replace(packet, fingerprint='fictional-new-snapshot')
     value = json.loads(raw)
@@ -148,7 +171,8 @@ def test_new_resource_revisions_retain_old_fingerprint_and_history(packet, tmp_p
     value['revisions'].append(revision)
     authoring.save_candidate(path, json.dumps(value), newer)
     result = json.loads(path.read_text(encoding='utf-8'))
-    assert result['revisions'][0]['resource_fingerprint'] == packet.fingerprint
+    assert result['revisions'][0]['resource_fingerprint'] == value['revisions'][0]['resource_fingerprint']
+    assert result['revisions'][-2]['resource_fingerprint'] == packet.fingerprint
     before = path.read_bytes()
     value['revisions'] = value['revisions'][1:]
     with pytest.raises(ValueError, match='historical'):
@@ -164,5 +188,5 @@ def test_fingerprint_mismatch_and_production_destination_are_rejected(packet, tm
         authoring.save_candidate(ROOT / 'vanadiel_nexus/resources/gear_guides.json', raw, packet)
     with pytest.raises(ValueError, match='read-only'):
         authoring.save_candidate(Path(packet.root) / 'anything.json', raw, packet)
-    assert len(EVIDENCE) == 55 and all(r.checked_on and r.url and r.locator for r in EVIDENCE)
+    assert len(EVIDENCE) == 56 and all(r.checked_on and r.url and r.locator for r in EVIDENCE)
 

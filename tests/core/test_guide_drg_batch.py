@@ -24,8 +24,8 @@ def test_history(batch):
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in m.items())
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
- assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[520,547,1331,231]
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
+ assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[530,557,1353,234]
  gaps=[r for r in c['coverage'] if r['status']=='gap'];assert len(gaps)==0 and {r['job'] for r in gaps}==set()
  validate_catalog(c,items=items,hand_types=h)
 @pytest.mark.parametrize('key',KEYS)
@@ -77,4 +77,4 @@ def test_evidence_reconciliation_and_checkpoint_preserved(batch):
  assert len(d['definitions'])==15 and len(d['coverage_reconciliation'])==8
  assert all(r['original_row']['status']=='gap' and r['current_row']['status']=='included' and r['current_row']['set_ids'] for r in d['coverage_reconciliation'])
  assert read('gear-guide-t7-drg-definitions.json')['definitions']==[]
- assert len(p['items'])==863 and len(EVIDENCE)==55
+ assert len(p['items'])==873 and len(EVIDENCE)==56

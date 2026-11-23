@@ -1,3 +1,9 @@
+## Post-release second pass (2026-11-18)
+
+See the [closeout](GEAR-GUIDE-T7-SECOND-PASS-CLOSEOUT.md) for DRG/PUP/DNC, the additional RUN/SMN work, the all-job review and their candidate-only status. Ten new compositions were saved. The issue register distinguishes the earlier fixes, partially addressed deferrals, historical source/access observations and remaining variants.
+
+## Prior content retained below
+
 ## Repository production replacement complete (2026-11-05)
 
 After the bounded RUN correctness audit, Jason started production replacement. The v2 repository bundle now publishes512 effective recommendations, preserving27 retired revisions as hidden history. Eight unresolved originals remain in the unchanged full candidate/private audit history, not public recommendations. See GEAR-GUIDE-T7-PRODUCTION-REPLACEMENT.md. DRG/PUP/DNC/ALL22/additionalRUN/all other declared limits stay open/pending after2.2.0. No installed-file replacement, integration, build or release occurred. Next is the separate Jason-started release/2.2.0 integration/full tests/staged RC rebuild slice, then the separate pre-release checklist. WorldMap excluded.

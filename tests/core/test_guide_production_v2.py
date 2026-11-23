@@ -3,7 +3,7 @@ from copy import deepcopy
 from pathlib import Path
 import hashlib,json
 import pytest
-from tests.guide_bundle_fixtures import ROOT,LEGACY,public_resources
+from tests.guide_bundle_fixtures import ROOT,LEGACY,pre_closeout_candidate_bytes,public_resources
 from vanadiel_nexus.core import gear_guides,gear_workspace as ws
 from vanadiel_nexus.core.guide_catalog import CatalogError,resolve_reference,effective_revision_id,normalize_legacy
 from vanadiel_nexus.core.equipment_matching import requirements_match,allocate_requirements
@@ -16,10 +16,11 @@ def published(tmp_path):
     return gear_guides.load_catalog(windower_dir=str(public_resources(tmp_path)))
 
 def test_publication_is_a_lossless_verified_projection_and_keeps_the_full_candidate():
-    c=read(F/'gear-guide-t7-candidate.json');p=read(PROD);proof=read(F/'gear-guide-t7-production-replacement.json')
+    baseline=pre_closeout_candidate_bytes()
+    c=json.loads(baseline);p=read(PROD);proof=read(F/'gear-guide-t7-production-replacement.json')
     sha=lambda x:hashlib.sha256(Path(x).read_bytes()).hexdigest()
     assert sha(PROD)==proof['production_sha256'] and sha(LEGACY)==proof['prior_production_sha256']
-    assert sha(F/'gear-guide-t7-candidate.json')==proof['baseline_candidate_sha256']
+    assert hashlib.sha256(baseline).hexdigest()==proof['baseline_candidate_sha256']
     assert [len(p[k]) for k in ('sets','revisions','sources')]==[512,539,1331]
     assert [len(c[k]) for k in ('sets','revisions','sources')]==[520,547,1331]
     assert p['sets']==[s for s in c['sets'] if s['id'] not in proof['excluded_unresolved_set_ids']]

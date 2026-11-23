@@ -87,7 +87,7 @@ def test_actual_candidate_has_27_retired_ids_and_25_effective_heads(actual):
         assert {by_id[found[k]['effective']]['version_order'] for k in chain} == {3}
     stored = sum(r['verification']['status'] == 'verified' for r in raw['revisions'])
     effective = sum(r['verification']['status'] == 'verified' and r['id'] not in found for r in raw['revisions'])
-    assert (stored, effective) == (539, 512)
+    assert (stored, effective) == (549, 522)
 
 
 # 2

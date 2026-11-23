@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import pytest
+from tests.guide_bundle_fixtures import pre_closeout_candidate_bytes
 from vanadiel_nexus.core.equipment_matching import SLOTS
 
 F=Path(__file__).resolve().parents[2]/'docs/catalog'
@@ -55,7 +56,7 @@ def test_bst_slice_is_evidence_only_and_keeps_all_prior_recommendations():
     assert all('Comparison only' in r['boundary'] for r in p['nexus_reconciliation'])
 
 def test_inventory_reconciles_all_jobs_and_keeps_smn_unclaimed_obligation():
-    p=read('gear-guide-t7-second-pass-inventory.json'); c=read('gear-guide-t7-candidate.json')
+    p=read('gear-guide-t7-second-pass-inventory.json'); c=json.loads(pre_closeout_candidate_bytes())
     expected=set('WAR MNK WHM BLM RDM THF PLD DRK BST BRD RNG SAM NIN DRG SMN BLU COR PUP DNC SCH GEO RUN'.split())
     assert {r['job'] for r in p['jobs']}==expected and len(p['jobs'])==22
     assert sum(len(r['coverage_rows']) for r in p['jobs'])==225
@@ -91,9 +92,10 @@ def test_dnc_closeout_and_immutable_inventory_snapshot():
     fallback=read('gear-guide-t7-scope-fallback-correction.json')
     assert fallback['baseline_candidate_sha256']==other27['candidate_sha256']
     status=read('gear-guide-t7-run-status-correction.json')
-    c=read('gear-guide-t7-candidate.json')
+    historical=pre_closeout_candidate_bytes()
+    c=json.loads(historical)
     assert status['baseline_candidate_sha256']==fallback['candidate_sha256']
-    assert hashlib.sha256((F/'gear-guide-t7-candidate.json').read_bytes()).hexdigest()==status['candidate_sha256']
+    assert hashlib.sha256(historical).hexdigest()==status['candidate_sha256']
     assert c['delivery_status']==status['successor_delivery_status']
     assert c['delivery_status'].endswith(status['prior_delivery_status'])
     reconstructed=dict(c,delivery_status=status['prior_delivery_status'])

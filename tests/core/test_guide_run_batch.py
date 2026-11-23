@@ -24,7 +24,7 @@ def test_prior_history_and_deferred_issues_remain(batch):
  for f,history in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in history.items())
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
- drg=[r for r in c['coverage'] if r['job']=='DRG'];assert len(drg)==8 and all(r['status']=='included' for r in drg)
+ drg=[r for r in c['coverage'] if r['job']=='DRG'];assert len(drg)==9 and all(r['status']=='included' for r in drg)
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
  assert len(retired)==27 and retired<={r['id'] for r in c['revisions']}
  validate_catalog(c,items=items,hand_types=hands)

@@ -25,8 +25,8 @@ def test_prior_history_amendments_and_deferred_scope(batch):
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in h.items())
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
- assert len([r for r in c['coverage'] if r['job']=='DRG' and r['status']=='included'])==8
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
+ assert len([r for r in c['coverage'] if r['job']=='DRG' and r['status']=='included'])==9
  assert 'all22jobs' in c['delivery_status'];validate_catalog(c,items=items,hand_types=hands)
 @pytest.mark.parametrize('key',[d['key'] for d in read('gear-guide-t7-drk-definitions.json')['definitions']])
 def test_legal_weapon_family_unknown_classification_fails_closed(batch,key):
@@ -80,6 +80,6 @@ def test_evidence_hashes_attribution_and_bounded_coverage(batch):
  assert all(r['independent_public_card_verified'] and any(s['url']==r['url'] and r['observation_sha256'] in s['locator'] for s in c['sources']) for r in cards)
  rows=[r for r in c['coverage'] if r['job']=='DRK'];assert len(rows)==8 and all(r['status']=='included' and r['set_ids'] for r in rows)
  assert len([r for r in c['revisions'] if r['set_id'].startswith('nexus:drk:')])==38
- assert len(p['items'])==863 and len(EVIDENCE)==55
+ assert len(p['items'])==873 and len(EVIDENCE)==56
  assert not any(s.get('item_id')==28624 for r in c['revisions'] if r['set_id'].startswith('nexus:drk:') for s in r['slots'])
  assert slots(c,'drain-recovery-scythe')['back']['item_id']==15471

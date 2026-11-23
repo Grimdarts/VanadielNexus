@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 
 
-EVIDENCE_REVISION = 'hands.2026-11-05.v19'
+EVIDENCE_REVISION = 'hands.2026-11-18.v20'
 
 
 @dataclass(frozen=True)
@@ -138,6 +138,9 @@ EVIDENCE = (
                  'https://www.bg-wiki.com/ffxi/Terpsichore_(Level_119_III)', 'Exact ID20584 (BG page FFXIAH link 20584, rev700774); Terpsichore iLevel 119 III Mythic; Dagger skill; DNC99; DMG128 Delay205; slotmask3. Pyrrhic Kleos/Finishing Move bonus are main-hand properties; node 373 IDs 18969 (Lv75) not inferred. Usable Dual Wield separately required', checked_on='2026-11-05'),
     HandEvidence(20587, 'Twashtar', 'Weapon', 3, 2, 0, 'one_handed',
                  'https://www.bg-wiki.com/ffxi/Twashtar_(Level_119_III)', 'Exact ID20587 (BG page FFXIAH link 20587, rev713481); Twashtar iLevel 119 III Empyrean; Dagger skill; THF/BRD/DNC99; DMG124 Delay176; slotmask3. Node 373 ID 19398 is the level-80 stage, not inferred. Usable Dual Wield separately required', checked_on='2026-11-05'),
+    HandEvidence(16179, 'Airy Buckler', 'Armor', 2, 0, 1, 'shield',
+                 'https://www.ffxiah.com/item/16179/airy-buckler',
+                 'Public Armor > Shields card and node 373 single-wield sub slot. Local exact ID, size 1 and DNC eligibility.', checked_on='2026-11-18'),
 )
 _BY_ID = MappingProxyType({row.item_id: row for row in EVIDENCE})
 

@@ -25,10 +25,10 @@ def test_append_only_histories_and_deferred_brd_drg(batch):
  for f,history in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in history.items())
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
- assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[520,547,1331,231] and len(p['items'])==863
- drg=[r for r in c['coverage'] if r['job']=='DRG'];assert len(drg)==8 and all(r['status']=='included' for r in drg)
+ assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[530,557,1353,234] and len(p['items'])==873
+ drg=[r for r in c['coverage'] if r['job']=='DRG'];assert len(drg)==9 and all(r['status']=='included' for r in drg)
  rows=[r for r in c['coverage'] if r['job']=='COR'];assert len(rows)==11 and all(r['status']=='included' and r['set_ids'] for r in rows)
  assert sum(r['status']=='gap' for r in c['coverage'])==0 and not any(r['status']=='not_applicable' for r in c['coverage'])
  validate_catalog(c,items=items,hand_types=hands)
@@ -47,7 +47,7 @@ def test_all_compositions_exact_hands_subjob_ammo_and_slot_states(batch,key):
  assert r['origin']=='nexus_recommendation' and r['currency']=='unknown'
  assert not any('rank' in x.get('requirements',{}) for x in r['slots'])
 def test_tauret_exact_hand_classification_fails_closed(batch):
- c,_,items,hands=batch;assert len(EVIDENCE)==55 and EVIDENCE[33].item_id==21565 and hands[21565]=='one_handed'
+ c,_,items,hands=batch;assert len(EVIDENCE)==56 and EVIDENCE[33].item_id==21565 and hands[21565]=='one_handed'
  changed=deepcopy(items);changed[21565]=replace(items[21565],skill=12)
  assert 21565 not in hand_types(changed)
  assert composition_diagnostics(rev(c,'evisceration')['slots'],changed,['COR'],hand_types=hand_types(changed),context={'dual_wield':True})

@@ -22,7 +22,7 @@ def test_every_preexisting_record_is_immutable_and_no_default_retarget():
   assert new['slots']==old['slots'] and new['set_id']==old['set_id'] and new['version_order']==old['version_order']+1
   assert new['verification']==old['verification'] and new['equipment_version']==old['equipment_version']
  retired={x['retired_revision_id'] for b in c['authoring_amendments'] for x in b['amendments']}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert len([r for r in retired if r.startswith('nexus:brd:')])==11
 
 @pytest.mark.parametrize('sid',[323870,323871,264975,302857,381578,381577,381576,371161,333283,347567,391446,337061,337063,337064,342233,333993,320353,335128,264979,281814,347643])

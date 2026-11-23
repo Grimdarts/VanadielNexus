@@ -24,8 +24,8 @@ def test_history(batch):
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in m.items())
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
- assert len([r for r in c['coverage'] if r['job']=='DRG' and r['status']=='included'])==8
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
+ assert len([r for r in c['coverage'] if r['job']=='DRG' and r['status']=='included'])==9
  validate_catalog(c,items=items,hand_types=h)
 @pytest.mark.parametrize('key',[d['key'] for d in read('gear-guide-t7-thf-definitions.json')['definitions']])
 def test_exact_hands_slots_and_unknown_rejection(batch,key):
@@ -73,4 +73,4 @@ def test_evidence_and_reconciliation(batch):
  assert all(r['independent_public_card_verified'] and any(s['url']==r['url'] and r['observation_sha256'] in s['locator'] for s in c['sources']) for r in cards)
  assert len(d['definitions'])==15 and len(d['coverage_reconciliation'])==8
  assert all(r['current_row']['status']=='included' and r['current_row']['set_ids'] for r in d['coverage_reconciliation'])
- assert len(p['items'])==863 and len(EVIDENCE)==55
+ assert len(p['items'])==873 and len(EVIDENCE)==56

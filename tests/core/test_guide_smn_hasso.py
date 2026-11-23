@@ -21,9 +21,9 @@ def test_append_only_history_and_counts(batch):
  assert {k:len(v) for k,v in b['baseline_record_hashes'].items()}==dict(sets=517,revisions=542,sources=1320)
  for f,history in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in history.items())
- assert [len(c[k]) for k in ('sets','revisions','sources','coverage')]==[520,547,1331,231] and len(p['items'])==863
+ assert [len(c[k]) for k in ('sets','revisions','sources','coverage')]==[530,557,1353,234] and len(p['items'])==873
  retired={x['retired_revision_id'] for b in c['authoring_amendments'] for x in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert 'all22jobs' in c['delivery_status'] and 'DNC' in c['delivery_status'] and 'SAM49 Hasso' in c['delivery_status']
  validate_catalog(c,items=items,hand_types=h)
 @pytest.mark.parametrize('key',KEYS)

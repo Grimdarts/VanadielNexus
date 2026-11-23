@@ -32,7 +32,7 @@ def test_brd_preserves_all_136_prior_records_and_218_sources(batch):
         byid={r['id']:r for r in c[field]}
         assert all(digest(byid[k])==h for k,h in history[field].items())
     validate_catalog(c,items=items,hand_types=hands)
-    assert len(EVIDENCE)==55 and EVIDENCE[18].item_id==20599
+    assert len(EVIDENCE)==56 and EVIDENCE[18].item_id==20599
     assert hands[20599]=='one_handed' and items[20599].skill==2
     bad=deepcopy(items);bad[20599]=Item(**{**next(r for r in p['items'] if r['id']==20599),'skill':3})
     assert 20599 not in hand_types(bad)

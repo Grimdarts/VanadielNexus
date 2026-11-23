@@ -1,3 +1,9 @@
+# Current successor — post-release T7 second pass (2026-11-18)
+
+The post-release DRG, PUP and DNC correctness pass is recorded in [T7 second-pass closeout](GEAR-GUIDE-T7-SECOND-PASS-CLOSEOUT.md). It adds bounded variants for those three jobs, plus RUN Pflug and SMN Healing Ruby II, and reconciles the all-job issue register. The private candidate now holds 522 effective recommendations across 22 jobs and 234 included coverage rows. The published v2 bundle stays at 512 effective recommendations. Remaining variant, source and live limitations are listed in the report and its readback packet.
+
+## Prior content retained below
+
 # Current successor - integrated staged2.2.0 RC and phone checklist ready (2026-11-05)
 
 Jason authorized release integration/RC plus missing-test update in the moved FFXI Drive checklist. Nova alone integrated release tip2607749 delta into the dirty current checkout (HEAD8f91ca1 unchanged; no Git ref/index/branch/commit operations). One guide-test conflict retained both additions and the legacy fixture. WorldMap source retained, but navigation/modules/data excluded from RC; obsolete Mote hook retained/source-only. No installed files/player data/Lua activation/settings changes.
