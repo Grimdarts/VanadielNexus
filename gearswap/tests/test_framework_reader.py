@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.0.11'
+    assert result[b'framework_version'] == b'1.0.12'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -572,6 +572,21 @@ def test_wave3_and_wave4_real_job_registries_and_starters(lua, reader, job, expe
     b"",
     b", args = {}",
     b", args = {'parse.pause', 'other'}",
+    b", args = {'azuresets.load'}",
+    b", args = {'azuresets.load', 'melee mode'}",
+    b", args = {'azuresets.load', 'melee', 'clearfirst'}",
+    b", args = {'homepoint.warp'}",
+    b", args = {'homepoint.warp', ''}",
+    b", args = {'homepoint.warp', 123}",
+    b", args = {'homepoint.warp', [3]='Port Jeuno 1'}",
+    b", args = {id='homepoint.warp', value='Port Jeuno 1'}",
+    b", args = {'homepoint.warp', 'Port Jeuno 1'}, target_character = '@all'",
+    b", args = {'homepoint.warp', 'Port Jeuno 1;parse reset'}",
+    b", args = {'homepoint.warp', 'Port Jeuno \"1\"'}",
+    b", args = {'homepoint.warp', 'Port Jeuno\\n1'}",
+    b", args = {'homepoint.warp', 'Port Jeuno/1'}",
+    b", args = {'homepoint.warp', 'Port\xc3\xa9 Jeuno 1'}",
+    b", args = {'homepoint.warp', '" + b"A" * 41 + b"'}",
     b", args = { [2] = 'parse.pause' }",
     b", args = { [0] = 'parse.pause' }",
     b", args = { id = 'parse.pause' }",

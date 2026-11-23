@@ -764,19 +764,21 @@ addon command from a fixed, framework-owned list. The player picks an operation;
 
   ```lua
   [15] = {command = "addon", args = {"azuresets.load", "melee"}, label = "BLU: melee"},
-  [16] = {command = "addon", args = {"homepoint.warp", "Port Jeuno #1"}, label = "HP: Port Jeuno #1"},
+  [16] = {command = "addon", args = {"homepoint.warp", "Port Jeuno 1"}, label = "HP: Port Jeuno 1"},
   ```
 
-  | Operation ID | Label | Literal command | Value picked from |
-  | --- | --- | --- | --- |
-  | `azuresets.load` | Load BLU Set | `lua c azuresets set <value>` | the sets AzureSets has saved (`data/settings.xml` `<spellsets>`) |
-  | `homepoint.warp` | Warp to Home Point | `lua c hp warp <value>` | the Homepoints addon's destination list |
+  | Operation ID | Label | Literal command | Value picked from | Value pattern |
+  | --- | --- | --- | --- | --- |
+  | `azuresets.load` | Load BLU Set | `lua c azuresets set <value>` | the sets AzureSets has saved (`data/settings.xml` `<spellsets>`) | `^[A-Za-z0-9#'_-]{1,40}$` (one word) |
+  | `homepoint.warp` | Warp to Home Point | `lua c hp warp <value>` | the Homepoints addon's destinations (`Homepoints/map.lua` keys) | `^[A-Za-z0-9 #'_\[\]-]{1,40}$` |
 
-  - `args` is then exactly two strings: the ID and the value. The value matches `^[A-Za-z0-9 #'_-]{1,40}$`; the
-    `[;"%c]` rule still applies. Other IDs keep exactly one argument.
-  - The runtime appends the value to the literal as its last word and adds nothing else. Nova checks how each
-    handler reads the rest of the line (Homepoints joins the remaining words, so spaces are allowed there;
-    AzureSets set names have none).
+  - `args` is then exactly two strings: the ID and the value, matching its pattern; the `[;"%c]` rule still
+    applies. Every other ID keeps exactly one argument. The reader and the runtime both check the arity.
+  - The runtime appends the value, unchanged, as the last part of the literal and adds nothing else (framework
+    1.0.12, Nova `2a34ed8`). AzureSets reads one word as the set name (a second word would override its set
+    mode, so set names have no spaces); keep the saved name's case. Homepoints rejoins the remaining words and
+    matches its keys case-insensitively. Nova matched all 122 installed keys, including `Xarcabard [S] 1` and
+    `Riverne - Site #B01 1`. The loaded-addon check uses `homepoints`; the command uses its `hp` alias.
   - The editor reads the list each time a key is edited, so new sets or destinations show up. A saved value
     that is no longer in the list is marked "not found" in the editor; pressing such a key lets the addon
     report it.
@@ -789,7 +791,8 @@ addon command from a fixed, framework-owned list. The player picks an operation;
   characters (removed; Jason doesn't multibox).
 
 - **Validation** (`managed_data.lua`): `addon` is allowed in `Controls.lua` only; `Hotkeys.lua` keeps
-  rejecting it. `args` must be a dense array of exactly one nonempty string that is a registry ID. The
+  rejecting it. `args` must be a dense array whose first string is a registry ID: one string in all, or two
+  for a picked operation (the second matching that operation's value pattern). The
   `[;"%c]` rule still applies. Unknown IDs, wrong arity, sparse or keyed arrays, raw prefixes and
   free-form subcommands fail, with file, page and key in the diagnostic.
 - **Local only.** An `addon` entry with any `target_character` (a name, `@others`, `@all`) fails validation;
