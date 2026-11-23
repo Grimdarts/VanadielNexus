@@ -6,12 +6,12 @@ import time
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFontMetrics, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
+    QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QSplitter, QStyle, QTreeWidget, QTreeWidgetItem,
     QVBoxLayout, QWidget,
 )
 
-from ...core import controls_edit, framework_read, framework_writer, g13_actions, lgs_profile
+from ...core import controls_edit, framework_read, framework_writer, g13_actions, g13_keys, lgs_profile
 from ...core.framework_edit import Refusal
 from ...core.framework_writer import WriteFailed, WriterRefused
 from ...core.jobs import ALL_FFXI_JOBS
@@ -678,11 +678,17 @@ class G13Page(Page):
         cl.addWidget(legend)
 
         self.board_hint = widgets.label(
-            'LGS binds G1–G22 to g13_m1g1..m3g22.',
+            'Your Logitech profile sends g13_m1g1 to g13_m3g22 for the G-keys. Windower needs matching keys.',
             'Caption',
             wrap=True,
         )
-        cl.addWidget(self.board_hint)
+        self.setup_keys_btn = widgets.button('Set up G13 keys…', on_click=self._setup_g13_keys,
+                                             tooltip='Write the Windower keys that send G-key presses to GearSwap')
+        hint_row = QHBoxLayout()
+        hint_row.setSpacing(8)
+        hint_row.addWidget(self.board_hint, 1)
+        hint_row.addWidget(self.setup_keys_btn, 0, Qt.AlignRight | Qt.AlignVCenter)
+        cl.addLayout(hint_row)
         return card
 
     def _build_inspector_pane(self) -> QWidget:
@@ -2070,6 +2076,33 @@ class G13Page(Page):
         self._staged_lgs_edits.clear()
         self._lgs_save_notice = ''
         self._render_all()
+
+    def _setup_g13_keys(self) -> None:
+        windower = self.ctx.windower_dir or ''
+        st = g13_keys.status(windower)
+        if st['state'] == 'current' and st['exec_line']:
+            QMessageBox.information(self, 'G13 keys', 'Your G13 keys are already set up in Windower.')
+            return
+        parts = ['Nexus will write scripts\\nexus-g13.txt in your Windower folder and load it from init.txt. '
+                 'It sets the 66 G-key commands and the M1–M3 page keys for GearSwap Controls. '
+                 'Your current files are backed up first, and the file is yours to edit afterwards.']
+        if st['state'] == 'changed':
+            parts.append('You edited nexus-g13.txt since Nexus wrote it. It will be replaced (a backup is kept).')
+        if st['conflicts']:
+            parts.append('These files also set G13 keys. Whichever loads last wins, so keep only one:\n  '
+                         + '\n  '.join(st['conflicts']))
+        parts.append('Set up G13 keys now?')
+        if QMessageBox.question(self, 'Set up G13 keys', '\n\n'.join(parts)) != QMessageBox.Yes:
+            return
+        try:
+            g13_keys.install(windower)
+        except (OSError, ValueError) as error:
+            QMessageBox.warning(self, 'G13 keys not set up', str(error))
+            return
+        QMessageBox.information(
+            self, 'G13 keys set up',
+            'Done. To use them now, type //exec nexus-g13.txt in game (or restart Windower). '
+            'Turn on Controls with //gs c ps controls on.')
 
     def _create_controls_file(self) -> None:
         prof = self._active_profile

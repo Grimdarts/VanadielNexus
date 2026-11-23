@@ -804,16 +804,27 @@ addon command from a fixed, framework-owned list. The player picks an operation;
 - **Version gate.** The manifest declares the registry IDs it can validate and dispatch. The G13 editor offers
   only those IDs and refuses to save an `addon` entry for an installed framework that doesn't declare it.
 
-**Ownership.**
-- **Preflight:** before enabling, Nexus scans Windower scripts and addons for other definers of
-  `g13_m{1-3}g{1-22}` or `^!~f1-3` (Jason's private `Nova-Common.lua` and the SMN bridge's alias rewriting
-  count) and asks the player to resolve them. The scan finds known conflicts; it doesn't prove ownership.
-- **Acquisition and cleanup:** the module verifies current alias and chord ownership when it acquires them
-  and again at cleanup. A partial acquisition is rolled back. If ownership can't be established, the module
-  stays off and core gear handling keeps working.
-- While enabled, the module binds the 66 aliases to `gs c ps key <M> <n>` and the three M-page chords once
-  per opt-in ownership lifecycle; on unload it removes only what it set.
-- The G-key → alias mapping in the Logitech profile is a player prerequisite that Nexus explains.
+**Ownership (framework 1.0.14, decision NOVA-20261123-02, Option 1: the player owns the keys).**
+- The framework never writes or removes a Windower bind or alias: not at load, on toggles, on refresh or on
+  unload. Stock Windower gives it no verified way to tell who owns a key, so it doesn't touch any.
+- Controls handles two commands, and the player points their own keys at them:
+
+  | Page | M-page chord | Chord runs | G-key aliases | Alias runs |
+  |---|---|---|---|---|
+  | M1 | `!^~f1` | `gs c ps page M1` | `g13_m1g1` … `g13_m1g22` | `gs c ps key M1 <n>` |
+  | M2 | `!^~f2` | `gs c ps page M2` | `g13_m2g1` … `g13_m2g22` | `gs c ps key M2 <n>` |
+  | M3 | `!^~f3` | `gs c ps page M3` | `g13_m3g1` … `g13_m3g22` | `gs c ps key M3 <n>` |
+
+  `<n>` is the G-key number (1–22): `g13_m2g15` runs `gs c ps key M2 15`.
+- Controls starts off. The player turns it on in the profile or with `//gs c ps controls on`.
+- The G-key → alias mapping in the Logitech profile, and the aliases and chords in Windower, are player
+  setup that Nexus explains. Existing unrelated mappings stay as they are.
+- **Nexus setup helper (Jason, 2026-11-23):** the G13 page's **Set up G13 keys…** button, on the player's OK, writes
+  `Windower\scripts\nexus-g13.txt` (the 3 chords and 66 aliases above) and adds `exec nexus-g13.txt` to `init.txt`,
+  backing up anything it replaces. It lists other files that define the same keys (known conflicts only). The
+  player owns the file afterwards; Nexus rewrites it only when asked again (`vanadiel_nexus/core/g13_keys.py`).
+- **Known conflict:** Jason's private `Nova-Common.lua` defines the same aliases pointing at `gs c nova key`.
+  Whichever is defined last wins, so pick one setup per character.
 
 **One table.** Key presses and overlay labels come from the same resolved table. A refresh (§10) swaps it in
 one step and a subjob change re-resolves it, so keys and labels always change together. The overlay follows

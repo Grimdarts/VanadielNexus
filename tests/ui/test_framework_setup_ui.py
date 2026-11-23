@@ -149,18 +149,18 @@ def test_install_then_settings_lists_the_character_and_update_replaces_an_older_
     assert 'BLU' not in again.boxes and 'BLU is already set up by Nexus.' in again.blocked.text()
 
     manifest = data / 'PlayerSystem' / 'manifest.lua'
-    raw = manifest.read_bytes().replace(b"framework_version = '1.0.13'", b"framework_version = '1.0.11'")
+    raw = manifest.read_bytes().replace(b"framework_version = '1.0.14'", b"framework_version = '1.0.11'")
     manifest.write_bytes(raw)
     monkeypatch.setitem(fi.PRIOR_MANIFESTS, hashlib.sha256(raw).hexdigest(), '1.0.11')
     page.refresh_framework()
-    assert page.framework_label.text() == 'Update available: 1.0.11 to 1.0.13'
+    assert page.framework_label.text() == 'Update available: 1.0.11 to 1.0.14'
     assert not page.framework_update_btn.isHidden() and not page.framework_install_btn.isEnabled()
 
     shown = []
     monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.Yes)
     monkeypatch.setattr(QMessageBox, 'information', lambda _p, title, text: shown.append((title, text)))
     page.framework_update_btn.click()
-    assert shown and shown[0][0] == 'Framework updated' and 'Updated to 1.0.13' in shown[0][1]
+    assert shown and shown[0][0] == 'Framework updated' and 'Updated to 1.0.14' in shown[0][1]
     assert 'PlayerSystem.backups' in shown[0][1]
     assert page.framework_label.text().startswith('Installed, up to date')
     assert any((data / 'PlayerSystem.backups').iterdir())
@@ -168,7 +168,7 @@ def test_install_then_settings_lists_the_character_and_update_replaces_an_older_
 
 def test_update_cancelled_changes_nothing(qtbot, ctx, windower, monkeypatch):
     monkeypatch.setattr(settings_page.framework_setup, 'read_status',
-                        lambda _w: {'state': 'update', 'installed': '1.0.11', 'bundled': '1.0.13'})
+                        lambda _w: {'state': 'update', 'installed': '1.0.11', 'bundled': '1.0.14'})
     page = page_for(qtbot, ctx)
     monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.No)
     called = []

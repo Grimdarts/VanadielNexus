@@ -1,13 +1,8 @@
--- Opt-in Contract §11 Controls & G13 module: single resolved table, ownership checks with rollback,
+-- Opt-in Contract §11 Controls & G13 module: player-owned mappings, a single resolved table,
 -- local & recipient-checked live eligibility, typed allowlisted actions, and Windower Send dispatch.
 local M={}
 
 local pages={'M1','M2','M3'}
-local chords={
-    {'!^~f1','gs c ps page M1'},
-    {'!^~f2','gs c ps page M2'},
-    {'!^~f3','gs c ps page M3'},
-}
 local action_arity={
     ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
 }
@@ -135,14 +130,11 @@ function M.new(env,routing,services,notify,addon_operation)
         page='M1',
         user_enabled=nil,
         active=false,
-        owned={},
         table_data=nil,
         candidate=nil,
         identity=nil,
-        conflict_warned=false,
     }
     local windower=env.windower
-    local get_control=services and services.get_control
 
     local function addon_available(name)
         if windower and type(windower.addon_loaded)=='function' then
@@ -356,67 +348,6 @@ function M.new(env,routing,services,notify,addon_operation)
         state.table_data=resolved
     end
 
-    local function rollback(acquired)
-        for i=#acquired,1,-1 do
-            local rec=acquired[i]
-            local current=get_control(rec.kind,rec.key)
-            if current==rec.current then
-                local cmd=(rec.kind=='bind' and 'unbind ' or 'unalias ')..rec.key
-                pcall(windower.send_command,cmd)
-            end
-        end
-    end
-
-    local function acquire()
-        if state.active then return true end
-        if type(get_control)~='function' or services.can_own==false then
-            if not state.conflict_warned then
-                state.conflict_warned=true
-                notify('Controls stayed off: G13 control ownership could not be established.')
-            end
-            return false
-        end
-        local desired={}
-        for _,chord in ipairs(chords) do
-            desired[#desired+1]={kind='bind',key=chord[1],payload=chord[2]}
-        end
-        for m=1,3 do
-            for k=1,22 do
-                desired[#desired+1]={
-                    kind='alias',
-                    key=string.format('g13_m%dg%d',m,k),
-                    payload=string.format('gs c ps key M%d %d',m,k),
-                }
-            end
-        end
-        local acquired={}
-        for _,item in ipairs(desired) do
-            if get_control(item.kind,item.key)~=nil then
-                rollback(acquired)
-                state.owned={}
-                state.active=false
-                if not state.conflict_warned then
-                    state.conflict_warned=true
-                    notify('Controls stayed off: '..item.kind..' '..item.key..' is already owned.')
-                end
-                return false
-            end
-            local verb=item.kind=='bind' and 'bind ' or 'alias '
-            local ok,err=pcall(windower.send_command,verb..item.key..' '..item.payload)
-            if not ok or get_control(item.kind,item.key)~=item.payload then
-                rollback(acquired)
-                state.owned={}
-                state.active=false
-                notify('Controls could not verify '..item.kind..' '..item.key..(ok and '.' or (': '..tostring(err))))
-                return false
-            end
-            acquired[#acquired+1]={kind=item.kind,key=item.key,current=item.payload}
-        end
-        state.owned=acquired
-        state.active=true
-        return true
-    end
-
     local function should_enable(candidate)
         if state.user_enabled~=nil then return state.user_enabled end
         local setting=candidate and candidate.settings and candidate.settings.controls
@@ -426,29 +357,20 @@ function M.new(env,routing,services,notify,addon_operation)
     local controller={}
 
     function controller.stop()
-        if #state.owned>0 then
-            rollback(state.owned)
-            state.owned={}
-        end
         state.active=false
         state.table_data=nil
         state.page='M1'
         state.user_enabled=nil
-        state.conflict_warned=false
         state.candidate=nil
         state.identity=nil
     end
 
     function controller.sync(session,identity)
         local candidate=session and session.candidate
-        if should_enable(candidate) then
-            if acquire() then rebuild_table(candidate,identity) end
+        state.active=should_enable(candidate)
+        if state.active then
+            rebuild_table(candidate,identity)
         else
-            if #state.owned>0 then
-                rollback(state.owned)
-                state.owned={}
-            end
-            state.active=false
             state.table_data=nil
             state.candidate=candidate
             state.identity=identity
@@ -458,7 +380,6 @@ function M.new(env,routing,services,notify,addon_operation)
     function controller.ready(session,identity)
         state.page='M1'
         state.user_enabled=nil
-        state.conflict_warned=false
         controller.sync(session,identity)
     end
 
@@ -481,7 +402,6 @@ function M.new(env,routing,services,notify,addon_operation)
         if mode=='on' then state.user_enabled=true
         elseif mode=='off' then state.user_enabled=false
         else state.user_enabled=not state.active end
-        state.conflict_warned=false
         controller.sync(session,identity)
         notify('Controls '..(state.active and ('on ('..state.page..').') or 'off.'))
         return state.active

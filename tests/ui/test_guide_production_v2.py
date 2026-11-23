@@ -22,7 +22,7 @@ def test_default_page_loads_production_v2_without_writing_personal_targets(qtbot
     store=ws.WorkspaceStore(tmp_path/'workspace.json')
     page=GuidesPage(ctx,workspace=store);qtbot.addWidget(page)
     assert page.catalog_error is None and page.is_v2 and page.current_set
-    assert len(page.catalog['sets'])==512 and page.job_combo.count()==22
+    assert len(page.catalog['sets'])==522 and page.job_combo.count()==22
     assert ctx.db.data==before and not store.path.exists()
     for job in ('RUN','BRD','BST','DNC'):
         page.job_combo.setCurrentText(job)

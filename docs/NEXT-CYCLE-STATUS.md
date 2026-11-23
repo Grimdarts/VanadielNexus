@@ -1,8 +1,24 @@
 # Next cycle (after 2.2.0): status
 
-## Current status — 2026-11-22
+## Current status — 2026-11-23
 
-Nova owns `next/gearswap`. Claude owns `next/app`. [Framework 1.0.12](#framework-1012-picked-addon-operations-contract-11) is the latest GearSwap handoff for Claude. Framework 1.0.10 at `77d23d6` remains the baseline for the guide-map review and includes all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
+Nova owns `next/gearswap`. Claude owns `next/app`. [Framework 1.0.14](#framework-1014-player-owned-g13-keys) is the latest GearSwap handoff for Claude. Framework 1.0.10 at `77d23d6` remains the baseline for the guide-map review and includes all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
+
+## Framework 1.0.14 player-owned G13 keys
+
+Jason chose Option 1 in `NOVA-20261123-02`. On the stock Nexus GearSwap entry, enable Controls in the profile or with `//gs c ps controls on`. The player manages the physical mappings. PlayerSystem handles `gs c ps key` and `gs c ps page` and sends zero Windower bind or alias changes at startup, on toggles, on refresh, and on unload.
+
+Review your existing key setup and use these targets on the mappings you choose to point at PlayerSystem.
+
+| Page | Existing Windower chord | Page command | Alias names | Alias command |
+| --- | --- | --- | --- | --- |
+| M1 | `!^~f1` | `gs c ps page M1` | `g13_m1g1` through `g13_m1g22` | `gs c ps key M1 <key>` |
+| M2 | `!^~f2` | `gs c ps page M2` | `g13_m2g1` through `g13_m2g22` | `gs c ps key M2 <key>` |
+| M3 | `!^~f3` | `gs c ps page M3` | `g13_m3g1` through `g13_m3g22` | `gs c ps key M3 <key>` |
+
+Replace `<key>` with the alias's G-key number from 1 through 22. For example, `g13_m2g15` runs `gs c ps key M2 15`. Controls starts off unless enabled in the profile. The current Nexus job entry supports both ways to enable it.
+
+Claude's app integration includes the trusted 1.0.14 manifest, 1.0.13 as a recognized update source, and the player-owned mapping language in §11. Physical G13 and in-game acceptance remain pending.
 
 ## Nova review of guide destinations (contract §5)
 
