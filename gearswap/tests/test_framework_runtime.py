@@ -2630,10 +2630,57 @@ def test_controls_addon_literal_dispatch(lua, operation, command):
     assert list(sent.values())[start:] == [f'lua c {command}'.encode()]
 
 
+_PICKED_ADDON_OPERATIONS = [
+    ('azuresets.load', 'azureSets', 'azuresets set', 'Melee_2'),
+    ('homepoint.warp', 'Homepoints', 'hp warp', "Southern San d'Oria [S] 1"),
+    ('homepoint.warp', 'Homepoints', 'hp warp', 'Riverne - Site #B01 1'),
+    ('homepoint.warp', 'Homepoints', 'hp warp', 'A' * 40),
+]
+
+
+@pytest.mark.parametrize('operation,addon,command,value', _PICKED_ADDON_OPERATIONS)
+def test_controls_picked_addon_dispatch(lua, operation, addon, command, value):
+    controls = (
+        "return {kind='controls',schema=1,shared={M1={[1]={command='addon',args={'"
+        + operation + "', \"" + value + "\"}}}}}"
+    )
+    host = _wave1_host(
+        lua, 'RDM', {('idle',): {'head': 'RdmIdleHead'}},
+        settings_lua="return {kind='settings',schema=1,shared={controls=true},jobs={}}",
+        controls_lua=controls,
+    )
+    env = host[b'env']
+    sent = host[b'sent']
+    press = env[b'self_command']
+    start = len(sent)
+    loaded = lua.table_from({addon.lower().encode(): False})
+    env[b'windower'][b'addon_loaded'] = lua.eval(b'function(loaded) return function(name) return loaded[name] end end')(loaded)
+    press(b'ps key M1 1')
+    assert len(sent) == start
+    assert addon.lower().encode() + b' addon is not loaded' in host[b'messages'][len(host[b'messages'])]
+
+    loaded[addon.lower().encode()] = True
+    press(b'ps key M1 1')
+    assert list(sent.values())[start:] == [f'lua c {command} {value}'.encode()]
+
+    action = host[b'session'][b'candidate'][b'controls'][b'shared'][b'pages'][b'M1'][b'keys'][1][b'action']
+    for malformed in [
+        {1: operation.encode()},
+        {1: operation.encode(), 2: b'bad;value'},
+        {1: operation.encode(), 2: b'value', 3: b'extra'},
+    ]:
+        action[b'args'] = lua.table_from(malformed)
+        press(b'ps key M1 1')
+        assert b'malformed addon operation' in host[b'messages'][len(host[b'messages'])]
+    assert len(sent) == start + 1
+
+
 def test_manifest_declares_exact_addon_operations(lua):
     reader = lua.execute((PAYLOAD / 'core' / 'managed_data.lua').read_bytes())
     manifest = reader[b'manifest'](reader[b'parse']((PAYLOAD / 'manifest.lua').read_bytes(), b'manifest.lua'))
-    assert set(manifest[b'addon_operations'].values()) == {op.encode() for op, _ in _ADDON_OPERATIONS}
+    expected = {op.encode() for op, _ in _ADDON_OPERATIONS}
+    expected.update(op.encode() for op, _, _, _ in _PICKED_ADDON_OPERATIONS)
+    assert set(manifest[b'addon_operations'].values()) == expected
 
 
 def test_controls_addon_respects_state_precedence_refresh_and_local_only(lua):
