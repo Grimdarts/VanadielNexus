@@ -111,7 +111,7 @@ function M.install(env,data_root,binding,services)
 
     local routing=route_module.new(env,reader,job,notify)
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
-    local controls=controls_module.new(env,routing,services,notify)
+    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation)
     local publish=services and services.publish_live
         or state_module.new(data_root..'/PlayerProfiles/'..binding.profile_id,windower,notify)
     local refresh=refresh_module.new(env,binding,host,routing,publish,controls)

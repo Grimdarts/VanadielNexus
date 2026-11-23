@@ -2582,3 +2582,137 @@ def test_wave4_pup_automaton_profile_and_pet_callbacks(lua):
         env[b'pet_aftercast']()
         assert _latest_gear(host)[b'body'] == b'Head'
     assert not list(host[b'sent'])
+
+
+_ADDON_OPERATIONS = [
+    ('checkparam.self', 'checkparam'),
+    ('gearswap.validate', 'gearswap validate'),
+    ('hudtoggle.hide', 'hudtoggle hide'),
+    ('hudtoggle.show', 'hudtoggle show'),
+    ('enemyhud.hide', 'enemyhud hide'),
+    ('enemyhud.show', 'enemyhud show'),
+    ('xivpetbar.hide', 'xivpetbar hide'),
+    ('xivpetbar.show', 'xivpetbar show'),
+    ('scoreboard.reset', 'scoreboard reset'),
+    ('parse.pause', 'parse pause'),
+    ('parse.reset', 'parse reset'),
+    ('spellbook.current', 'spellbook current'),
+    ('rolltracker.luckyinfo', 'rolltracker luckyinfo'),
+    ('vanadielnexus.scan', 'vanadielnexus scan'),
+    ('scoreboard.report.party', 'scoreboard report p'),
+    ('parse.report.party', 'parse report p'),
+    ('announcetarget.announce', 'announcetarget announce'),
+    ('treasury.lotall', 'treasury lotall'),
+    ('treasury.passall', 'treasury passall'),
+    ('autojoin.anyone', 'autojoin mode blacklist'),
+    ('autojoin.listonly', 'autojoin mode whitelist'),
+    ('temps.buy', 'temps buy'),
+    ('react.facemob', 'react facemob'),
+    ('react.turnaround', 'react turnaround'),
+    ('react.stoprun', 'react stoprun'),
+]
+
+
+@pytest.mark.parametrize('operation,command', _ADDON_OPERATIONS)
+def test_controls_addon_literal_dispatch(lua, operation, command):
+    controls = (
+        "return {kind='controls',schema=1,shared={M1={[1]={command='addon',args={'"
+        + operation + "'}}}}}"
+    )
+    host = _wave1_host(
+        lua, 'RDM', {('idle',): {'head': 'RdmIdleHead'}},
+        settings_lua="return {kind='settings',schema=1,shared={controls=true},jobs={}}",
+        controls_lua=controls,
+    )
+    sent = host[b'sent']
+    start = len(sent)
+    host[b'env'][b'self_command'](b'ps key M1 1')
+    assert list(sent.values())[start:] == [f'lua c {command}'.encode()]
+
+
+def test_manifest_declares_exact_addon_operations(lua):
+    reader = lua.execute((PAYLOAD / 'core' / 'managed_data.lua').read_bytes())
+    manifest = reader[b'manifest'](reader[b'parse']((PAYLOAD / 'manifest.lua').read_bytes(), b'manifest.lua'))
+    assert set(manifest[b'addon_operations'].values()) == {op.encode() for op, _ in _ADDON_OPERATIONS}
+
+
+def test_controls_addon_respects_state_precedence_refresh_and_local_only(lua):
+    controls = """return {kind='controls',schema=1,
+        shared={M1={[1]={command='follow',args={'Mainbox'}},[2]={command='addon',args={'parse.pause'}}},
+                M2={[1]={command='addon',args={'parse.reset'}}},
+                M3={[1]={command='addon',args={'scoreboard.reset'}}}},
+        jobs={RDM={all={M1={[1]={command='addon',args={'parse.reset'}}}},
+                   subjobs={NIN={M1={[1]={command='addon',args={'parse.pause'},label='NIN Parse'}}}}}}
+    }"""
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'RdmIdleHead'}},
+                       sub_job='NIN', sub_job_id=13, controls_lua=controls)
+    env = host[b'env']
+    command = env[b'self_command']
+    sent = host[b'sent']
+    messages = host[b'messages']
+
+    start = len(sent)
+    command(b'ps key M1 1')
+    assert len(sent) == start
+    assert b'Controls are disabled' in messages[len(messages)]
+
+    loaded = lua.table_from({b'parse': False, b'scoreboard': True})
+    env[b'windower'][b'addon_loaded'] = lua.eval(b'function(loaded) return function(name) return loaded[name] end end')(loaded)
+    command(b'ps controls on')
+
+    def labels():
+        return host[b'live'][len(host[b'live'])][b'controls'][b'labels']
+
+    assert labels()[b'1'] == b'NIN Parse (unavailable)'
+    assert labels()[b'2'] == b'Pause Parse (unavailable)'
+    start = len(sent)
+    command(b'ps key M1 1')
+    assert len(sent) == start
+    assert b'parse addon is not loaded' in messages[len(messages)]
+
+    loaded[b'parse'] = True
+    command(b'ps key M1 1')
+    assert list(sent.values())[start:] == [b'lua c parse pause']
+    command(b'ps page M1')
+    assert labels()[b'1'] == b'NIN Parse'
+
+    for page, label, literal in [(b'M2', b'Reset Parse', b'lua c parse reset'),
+                                 (b'M3', b'Reset Scoreboard', b'lua c scoreboard reset')]:
+        command(b'ps page ' + page)
+        assert labels()[b'1'] == label
+        command(b'ps key ' + page + b' 1')
+        assert sent[len(sent)] == literal
+
+    command(b'ps page M1')
+    host[b'player'][b'sub_job'] = b'WHM'
+    host[b'player'][b'sub_job_id'] = 3
+    env[b'sub_job_change']()
+    assert labels()[b'1'] == b'Reset Parse'
+    command(b'ps key M1 1')
+    assert sent[len(sent)] == b'lua c parse reset'
+
+    host[b'sources'][b'Controls.lua'] = controls.replace(
+        "args={'parse.reset'}", "args={'scoreboard.reset'}"
+    ).encode()
+    nonce = host[b'live'][len(host[b'live'])][b'session_nonce']
+    command(b'ps apply ' + nonce + b' 1 3 ' + host[b'revision']())
+    assert labels()[b'1'] == b'Reset Scoreboard'
+    command(b'ps key M1 1')
+    assert sent[len(sent)] == b'lua c scoreboard reset'
+
+    action = host[b'session'][b'candidate'][b'controls'][b'jobs'][b'RDM'][b'all'][b'pages'][b'M1'][b'keys'][1][b'action']
+    start = len(sent)
+    for target in [b'@all', b'@others', b'Altbox', False]:
+        action[b'target_character'] = target
+        command(b'ps key M1 1')
+        assert b'local only' in messages[len(messages)]
+    action[b'target_character'] = None
+    action[b'args'][b'extra'] = b'parse.reset'
+    command(b'ps key M1 1')
+    assert b'malformed addon operation' in messages[len(messages)]
+    command(b'ps act addon "scoreboard.reset"')
+    assert b'unsupported action addon' in messages[len(messages)]
+    assert len(sent) == start
+
+    env[b'file_unload']()
+    assert not dict(host[b'controls_map'].items())
