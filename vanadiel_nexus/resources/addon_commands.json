@@ -32,6 +32,22 @@
       ]
     },
     {
+      "name": "AzureSets",
+      "folder": "azuresets",
+      "operations": [
+        {
+          "op_id": "azuresets.load",
+          "title": "Load BLU Set",
+          "label": "Load BLU Set",
+          "desc": "Loads one of your saved Blue Mage spell sets from AzureSets.",
+          "requires_value": true,
+          "value_source": "azuresets",
+          "value_label": "BLU spell set",
+          "label_prefix": "BLU: "
+        }
+      ]
+    },
+    {
       "name": "CheckParam",
       "folder": "checkparam",
       "operations": [
@@ -70,6 +86,22 @@
           "title": "Check Sets vs Inventory",
           "label": "Check Sets",
           "desc": "Checks your GearSwap sets against the gear you are carrying and lists any missing pieces in chat."
+        }
+      ]
+    },
+    {
+      "name": "Homepoints",
+      "folder": "homepoints",
+      "operations": [
+        {
+          "op_id": "homepoint.warp",
+          "title": "Warp to Home Point",
+          "label": "Warp Home Point",
+          "desc": "Warps you to the chosen Home Point destination when standing near a Home Point crystal.",
+          "requires_value": true,
+          "value_source": "homepoints",
+          "value_label": "Home Point",
+          "label_prefix": "HP: "
         }
       ]
     },

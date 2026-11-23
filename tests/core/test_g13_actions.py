@@ -3,7 +3,7 @@ from pathlib import Path
 
 from vanadiel_nexus.core import g13_actions as ga
 
-EXPECTED_CONTRACT_OPS = {
+EXPECTED_1_0_11_OPS = {
     'checkparam.self',
     'gearswap.validate',
     'hudtoggle.hide',
@@ -30,6 +30,8 @@ EXPECTED_CONTRACT_OPS = {
     'react.turnaround',
     'react.stoprun',
 }
+EXPECTED_1_0_12_PICKED_OPS = {'azuresets.load', 'homepoint.warp'}
+EXPECTED_CONTRACT_OPS = EXPECTED_1_0_11_OPS | EXPECTED_1_0_12_PICKED_OPS
 
 
 def _write_fake_res(windower: Path) -> str:
@@ -158,12 +160,22 @@ def test_shared_scope_hides_job_specific_categories_and_specials(tmp_path):
     wdir = _write_fake_res(tmp_path / 'Windower4')
     tree = ga.build_action_tree(wdir, main_job='RUN', sub_job='WAR', scope='shared')
     ids = {c.id for c in tree}
-    assert ids == {'cat:gs', 'cat:items', 'cat:party'}
+    assert ids == {'cat:gs', 'cat:items', 'cat:party', 'cat:lgs'}
     gs_groups = {s.title for s in next(c for c in tree if c.id == 'cat:gs').subgroups}
     assert 'Job Specials' not in gs_groups
 
+    no_mb = ga.build_action_tree(wdir, main_job='RUN', sub_job='WAR', scope='shared', include_multibox=False)
+    party_cat = next(c for c in no_mb if c.id == 'cat:party')
+    assert party_cat.title == 'Party'
+    assert all(not it.target_character for sg in party_cat.subgroups for it in sg.items)
 
-def test_addon_catalog_matches_exact_25_contract_operations_with_plain_language():
+    lgs_cat = next(c for c in tree if c.id == 'cat:lgs')
+    findall_spec = lgs_cat.subgroups[0].items[0]
+    assert findall_spec.kind == 'lgs_typed_text'
+    assert findall_spec.args == ('//findall ',)
+
+
+def test_addon_catalog_matches_contract_operations_with_plain_language():
     catalog = ga.load_addon_catalog()
     op_ids = set()
     for addon in catalog['addons']:
@@ -189,6 +201,83 @@ def test_addon_catalog_matches_exact_25_contract_operations_with_plain_language(
         'gearswap.reload',
     ):
         assert forbidden not in op_ids
+
+
+def test_picked_addon_readers_reread_live_xml11_and_homepoints_and_gate_manifest(tmp_path):
+    windower = tmp_path / 'Windower4'
+    wdir = _write_fake_res(windower)
+
+    az_data = windower / 'addons' / 'azuresets' / 'data'
+    az_data.mkdir(parents=True)
+    az_xml = az_data / 'settings.xml'
+    az_xml.write_text(
+        '<?xml version="1.1" ?>\n'
+        '<settings>\n'
+        '  <global>\n'
+        '    <spellsets>\n'
+        '      <melee><slot01>cocoon</slot01></melee>\n'
+        '      <aoe><slot01>subduction</slot01></aoe>\n'
+        '    </spellsets>\n'
+        '  </global>\n'
+        '</settings>\n',
+        encoding='utf-8',
+    )
+
+    hp_dir = windower / 'addons' / 'Homepoints'
+    hp_dir.mkdir(parents=True)
+    hp_map = hp_dir / 'map.lua'
+    hp_map.write_text(
+        'return {\n'
+        '  ["Port Jeuno #1"] = {Option=2,Index=37},\n'
+        '  ["Southern San d\\\'Oria 1"] = {Option=2,Index=0},\n'
+        '  ["Southern San d\\\'Oria \\[S\\] 1"] = {Option=2,Index=68},\n'
+        '}\n',
+        encoding='utf-8',
+    )
+
+    # 1.0.11 manifest does NOT declare azuresets.load / homepoint.warp -> never offered
+    tree_1011 = ga.build_action_tree(
+        wdir, main_job='BLU', sub_job='WAR', scope='shared',
+        supported_addon_ops=EXPECTED_1_0_11_OPS,
+    )
+    addons_1011 = next(c for c in tree_1011 if c.id == 'cat:addons')
+    assert 'AzureSets' not in {s.title for s in addons_1011.subgroups}
+    assert 'Homepoints' not in {s.title for s in addons_1011.subgroups}
+
+    # 1.0.12 manifest declares picked ops -> live lists appear immediately
+    ops_1012 = EXPECTED_1_0_11_OPS | EXPECTED_1_0_12_PICKED_OPS
+    tree_1012 = ga.build_action_tree(
+        wdir, main_job='BLU', sub_job='WAR', scope='shared',
+        supported_addon_ops=ops_1012,
+    )
+    addons_1012 = next(c for c in tree_1012 if c.id == 'cat:addons')
+    by_name = {s.title: s for s in addons_1012.subgroups}
+    assert [it.args for it in by_name['AzureSets'].items] == [
+        ('azuresets.load', 'aoe'),
+        ('azuresets.load', 'melee'),
+    ]
+    assert [it.args for it in by_name['Homepoints'].items] == [
+        ('homepoint.warp', 'Port Jeuno #1'),
+        ('homepoint.warp', "Southern San d'Oria 1"),
+    ]
+
+    # Updating XML on disk is picked up on next read with zero cache staleness, and missing set flags 'not found'
+    az_xml.write_text(
+        '<?xml version="1.1" ?>\n'
+        '<settings><global><spellsets><ambu><slot01>cocoon</slot01></ambu></spellsets></global></settings>\n',
+        encoding='utf-8',
+    )
+    assert ga.read_azuresets_spellsets(wdir) == ['ambu']
+    ok_live, _ = ga.check_action_eligibility(
+        {'command': 'addon', 'args': ['azuresets.load', 'ambu']},
+        wdir, main_job='BLU', sub_job='WAR', supported_addon_ops=ops_1012,
+    )
+    ok_missing, reason_missing = ga.check_action_eligibility(
+        {'command': 'addon', 'args': ['azuresets.load', 'melee']},
+        wdir, main_job='BLU', sub_job='WAR', supported_addon_ops=ops_1012,
+    )
+    assert ok_live is True
+    assert ok_missing is False and 'not found' in reason_missing.lower()
 
 
 def test_build_action_tree_gates_addons_strictly_by_manifest_supported_ops(tmp_path):

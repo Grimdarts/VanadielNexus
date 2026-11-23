@@ -3,15 +3,24 @@ from dataclasses import dataclass, field
 import json
 import os
 import re
+import xml.etree.ElementTree as ET
 
 from . import item_res, paths
 
 _RULES_CACHE = None
 _ADDON_CACHE = None
+_MAX_ADDON_LIST_BYTES = 512 * 1024
+
+PICKED_ADDON_OPS = frozenset({'azuresets.load', 'homepoint.warp'})
+PICKED_VALUE_RE = re.compile(r"^[A-Za-z0-9 #'_-]{1,40}$")
+AZURESET_VALUE_RE = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
+FINDALL_TYPED_TEXT = '//findall '
 
 _FIELD_RE = re.compile(r'([A-Za-z_]\w*)=("(?:[^"\\]|\\.)*"|-?\d+|true|false|\{[^}]*\})')
 _LEVEL_PAIR_RE = re.compile(r'\[(\d+)\]\s*=\s*(\d+)')
 _ROW_RE = re.compile(r'^\s*\[(\d+)\]\s*=\s*\{(.*)\},?\s*$')
+_HOMEPOINT_KEY_RE = re.compile(r'^\s*\[\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')\s*\]\s*=')
+_XML_DECL_11_RE = re.compile(r'<\?xml([^>]*?)version\s*=\s*(["\'])1\.1\2', re.IGNORECASE)
 
 _SPELL_SCHOOL_ORDER = (
     ('WhiteMagic', 'White Magic'),
@@ -52,6 +61,9 @@ class ActionSpec:
     addon_status: str = ''
     addon_installed: bool = True
     target_character: str = ''
+    requires_value: bool = False
+    value_source: str = ''
+    kind: str = 'controls'
     search_text: str = field(default='', repr=False)
 
 
@@ -130,8 +142,153 @@ def addon_operation_info(op_id: str) -> dict | None:
                     'title': op['title'],
                     'label': op['label'],
                     'desc': op['desc'],
+                    'requires_value': bool(op.get('requires_value', False)),
+                    'value_source': str(op.get('value_source', '')),
+                    'value_label': str(op.get('value_label', '')),
+                    'label_prefix': str(op.get('label_prefix', '')),
                 }
     return None
+
+
+def _find_addon_dir(windower_dir: str, *names: str) -> str | None:
+    addons_dir = os.path.join(windower_dir or '', 'addons')
+    if not os.path.isdir(addons_dir):
+        return None
+    wanted = {n.casefold() for n in names if n}
+    try:
+        for entry in os.scandir(addons_dir):
+            if entry.is_dir() and entry.name.casefold() in wanted:
+                return entry.path
+    except OSError:
+        return None
+    return None
+
+
+def _unescape_lua_literal(raw: str) -> str:
+    return (
+        raw.replace('\\\\', '\x00')
+        .replace("\\'", "'")
+        .replace('\\"', '"')
+        .replace('\\#', '#')
+        .replace('\\[', '[')
+        .replace('\\]', ']')
+        .replace('\x00', '\\')
+    )
+
+
+def read_azuresets_spellsets(windower_dir: str, *, character_name: str = '') -> list[str]:
+    """Read saved AzureSets `<spellsets>` names live from `azuresets/data/settings.xml` (no cache)."""
+    addon_dir = _find_addon_dir(windower_dir, 'azuresets')
+    if not addon_dir:
+        return []
+    xml_path = os.path.join(addon_dir, 'data', 'settings.xml')
+    try:
+        if not os.path.isfile(xml_path) or os.path.getsize(xml_path) > _MAX_ADDON_LIST_BYTES:
+            return []
+        with open(xml_path, 'r', encoding='utf-8', errors='replace') as handle:
+            raw = handle.read()
+    except OSError:
+        return []
+
+    if '<!DOCTYPE' in raw.upper() or '<!ENTITY' in raw.upper():
+        return []
+    # Windower config.lua emits XML 1.1 headers, which Python's ElementTree rejects unless normalized.
+    normalized = _XML_DECL_11_RE.sub(r'<?xml\1version=\g<2>1.0\g<2>', raw, count=1)
+    try:
+        root = ET.fromstring(normalized)
+    except ET.ParseError:
+        return []
+
+    sections = []
+    for child in root:
+        if child.tag.casefold() == 'global':
+            sections.append(child)
+        elif character_name and child.tag.casefold() == character_name.casefold():
+            sections.append(child)
+
+    seen: set[str] = set()
+    names: list[str] = []
+    for section in sections:
+        spellsets = next((c for c in section if c.tag.casefold() == 'spellsets'), None)
+        if spellsets is None:
+            continue
+        for entry in spellsets:
+            name = (entry.tag or '').strip()
+            if not name or not AZURESET_VALUE_RE.match(name):
+                continue
+            key = name.casefold()
+            if key not in seen:
+                seen.add(key)
+                names.append(name)
+    names.sort(key=str.casefold)
+    return names
+
+
+def read_homepoint_destinations(windower_dir: str) -> list[str]:
+    """Read Homepoints destinations live from `Homepoints/map.lua` as literal data (no cache, no Lua exec)."""
+    addon_dir = _find_addon_dir(windower_dir, 'Homepoints', 'homepoint')
+    if not addon_dir:
+        return []
+    map_path = os.path.join(addon_dir, 'map.lua')
+    try:
+        if not os.path.isfile(map_path) or os.path.getsize(map_path) > _MAX_ADDON_LIST_BYTES:
+            return []
+        with open(map_path, 'r', encoding='utf-8', errors='replace') as handle:
+            lines = handle.readlines()
+    except OSError:
+        return []
+
+    seen: set[str] = set()
+    names: list[str] = []
+    for line in lines:
+        match = _HOMEPOINT_KEY_RE.match(line)
+        if not match:
+            continue
+        raw_key = match.group(1) if match.group(1) is not None else match.group(2)
+        name = _unescape_lua_literal(raw_key).strip()
+        if not name or not PICKED_VALUE_RE.match(name):
+            continue
+        key = name.casefold()
+        if key not in seen:
+            seen.add(key)
+            names.append(name)
+    names.sort(key=str.casefold)
+    return names
+
+
+def list_picked_addon_values(op_id: str, windower_dir: str, *, character_name: str = '') -> list[str]:
+    """Re-read the live saved list for a Contract §11 picked addon operation."""
+    if op_id == 'azuresets.load':
+        return read_azuresets_spellsets(windower_dir, character_name=character_name)
+    if op_id == 'homepoint.warp':
+        return read_homepoint_destinations(windower_dir)
+    return []
+
+
+def picked_addon_value_status(
+    op_id: str,
+    value: str,
+    windower_dir: str,
+    *,
+    character_name: str = '',
+) -> tuple[bool, list[str], str]:
+    """Check whether `value` exists in the live list for `op_id`; returns `(found, live_values, reason)`."""
+    values = list_picked_addon_values(op_id, windower_dir, character_name=character_name)
+    needle = (value or '').strip().casefold()
+    if needle and any(v.casefold() == needle for v in values):
+        return True, values, ''
+    if op_id == 'azuresets.load':
+        return False, values, f"Saved BLU spell set '{value}' was not found in AzureSets."
+    if op_id == 'homepoint.warp':
+        return False, values, f"Saved Home Point '{value}' was not found in Homepoints."
+    return False, values, f"Saved value '{value}' was not found."
+
+
+def default_picked_label(op_id: str, value: str) -> str:
+    """Default keycap label for a Contract §11 picked addon operation."""
+    info = addon_operation_info(op_id)
+    prefix = info['label_prefix'] if info else ''
+    return f'{prefix}{value}'.strip()
 
 
 def installed_addons(windower_dir: str) -> set[str]:
@@ -343,6 +500,7 @@ def _ws_eligible(ws: WeaponSkillEntry, active: list[tuple[str, int, int, bool]],
 def _spec(command: str, args: tuple[str, ...], label: str, title: str, description: str, tag: str, *,
           default_target: str = '', supports_target: bool = False, supports_multibox: bool = True,
           addon_status: str = '', addon_installed: bool = True, target_character: str = '',
+          requires_value: bool = False, value_source: str = '', kind: str = 'controls',
           extra_search: str = '') -> ActionSpec:
     search = ' '.join(p for p in (title, label, description, command, *args, tag, extra_search) if p).casefold()
     return ActionSpec(
@@ -358,6 +516,9 @@ def _spec(command: str, args: tuple[str, ...], label: str, title: str, descripti
         addon_status=addon_status,
         addon_installed=addon_installed,
         target_character=target_character,
+        requires_value=requires_value,
+        value_source=value_source,
+        kind=kind,
         search_text=search,
     )
 
@@ -440,6 +601,7 @@ def build_action_tree(
     installed_addons_only: bool = False,
     supported_addon_ops: set[str] | None = None,
     character_name: str = '',
+    include_multibox: bool = True,
 ) -> list[ActionCategory]:
     """Build the collapsed-by-default nested action tree filtered strictly to the active job & scope."""
     rules = load_rules()
@@ -574,31 +736,64 @@ def build_action_tree(
 
     # 6. Party & Multibox
     follow_target = character_name if re.match(r'^[A-Za-z]{3,15}$', character_name or '') else 'Mainchar'
+    follow_items = []
+    if include_multibox:
+        follow_items.append(
+            _spec(
+                'follow',
+                (follow_target,),
+                f'Alts Follow {follow_target}',
+                f'Alts Follow {follow_target}',
+                f'Tells all of your other online characters to follow {follow_target}.',
+                'send @others',
+                target_character='@others',
+            )
+        )
+    follow_items.append(
+        _spec(
+            'follow',
+            (follow_target,),
+            f'Follow {follow_target}',
+            f'Follow {follow_target}',
+            f'Makes this character follow {follow_target}.',
+            '/follow',
+        )
+    )
     categories.append(
         ActionCategory(
             id='cat:party',
-            title='Party & Multibox',
+            title='Party & Multibox' if include_multibox else 'Party',
             subgroups=(
                 ActionSubgroup(
                     id='party:follow',
                     title='Follow Commands',
+                    items=tuple(follow_items),
+                ),
+            ),
+        )
+    )
+
+    # 7. Logitech G13 Typed-Text Key (not stored in GearSwap Controls.lua)
+    categories.append(
+        ActionCategory(
+            id='cat:lgs',
+            title='Typed Text (Logitech G13)',
+            subgroups=(
+                ActionSubgroup(
+                    id='lgs:chat_prefix',
+                    title='Chat Prefixes',
                     items=(
                         _spec(
-                            'follow',
-                            (follow_target,),
-                            f'Alts Follow {follow_target}',
-                            f'Alts Follow {follow_target}',
-                            f'Tells all of your other online characters to follow {follow_target}.',
-                            'send @others',
-                            target_character='@others',
-                        ),
-                        _spec(
-                            'follow',
-                            (follow_target,),
-                            f'Follow {follow_target}',
-                            f'Follow {follow_target}',
-                            f'Makes this character follow {follow_target}.',
-                            '/follow',
+                            'lgs.typed_text',
+                            (FINDALL_TYPED_TEXT,),
+                            'FindAll…',
+                            'FindAll — Type "//findall "',
+                            'Sets this G-key in your Logitech Gaming Software profile to type "//findall " and stop (never presses Enter), so you can finish typing the item name in FFXI chat.',
+                            'Logitech G13',
+                            supports_target=False,
+                            supports_multibox=False,
+                            kind='lgs_typed_text',
+                            extra_search='findall search item bag logitech macro',
                         ),
                     ),
                 ),
@@ -606,19 +801,19 @@ def build_action_tree(
         )
     )
 
-    # 7. Addons -> <Addon Name> -> <Manifest-Declared Contract §11 Operation>
+    # 8. Addons -> <Addon Name> -> <Manifest-Declared Contract §11 Operation>
     installed = installed_addons(windower_dir)
     supported_ops = {str(op) for op in (supported_addon_ops or ()) if isinstance(op, str) and op}
     addon_subs = []
     if supported_ops:
         catalog = load_addon_catalog().get('addons', ())
         catalog_by_folder = {addon['folder'].lower(): addon for addon in catalog}
-        grouped_ops: dict[str, tuple[str, list[ActionSpec]]] = {}
+        grouped_ops: dict[str, tuple[str, bool, list[ActionSpec]]] = {}
         seen_ids: set[str] = set()
 
         for addon in catalog:
             folder = addon['folder'].lower()
-            is_inst = folder in installed
+            is_inst = folder in installed or (folder == 'homepoints' and 'homepoint' in installed)
             if installed_addons_only and not is_inst:
                 continue
             ops: list[ActionSpec] = []
@@ -627,6 +822,47 @@ def build_action_tree(
                 if op_id not in supported_ops:
                     continue
                 seen_ids.add(op_id)
+                if op.get('requires_value'):
+                    source = str(op.get('value_source') or '')
+                    values = list_picked_addon_values(op_id, windower_dir, character_name=character_name)
+                    if values:
+                        for val in values:
+                            ops.append(
+                                _spec(
+                                    'addon',
+                                    (op_id, val),
+                                    default_picked_label(op_id, val),
+                                    f"{op['title']}: {val}",
+                                    f"{op['desc']} Selected: {val}.",
+                                    'addon' if is_inst else 'not installed',
+                                    supports_target=False,
+                                    supports_multibox=False,
+                                    addon_status='supported',
+                                    addon_installed=is_inst,
+                                    requires_value=True,
+                                    value_source=source,
+                                    extra_search=f"{addon['name']} {op_id} {op['title']} {val}",
+                                )
+                            )
+                    else:
+                        ops.append(
+                            _spec(
+                                'addon',
+                                (op_id,),
+                                op['label'],
+                                op['title'],
+                                f"{op['desc']} No saved {op.get('value_label', 'entries')} were found on disk.",
+                                'no entries found' if is_inst else 'not installed',
+                                supports_target=False,
+                                supports_multibox=False,
+                                addon_status='supported',
+                                addon_installed=is_inst,
+                                requires_value=True,
+                                value_source=source,
+                                extra_search=f"{addon['name']} {op_id}",
+                            )
+                        )
+                    continue
                 ops.append(
                     _spec(
                         'addon',
@@ -643,11 +879,11 @@ def build_action_tree(
                     )
                 )
             if ops:
-                grouped_ops[folder] = (addon['name'], ops)
+                grouped_ops[folder] = (addon['name'], is_inst, ops)
 
         for op_id in sorted(supported_ops - seen_ids):
             folder = op_id.split('.', 1)[0].lower()
-            is_inst = folder in installed
+            is_inst = folder in installed or (folder == 'homepoint' and 'homepoints' in installed)
             if installed_addons_only and not is_inst:
                 continue
             catalog_entry = catalog_by_folder.get(folder)
@@ -668,11 +904,12 @@ def build_action_tree(
                 addon_installed=is_inst,
                 extra_search=f'{addon_name} {op_id}',
             )
-            grouped_ops.setdefault(folder, (addon_name, []))[1].append(spec)
+            if folder not in grouped_ops:
+                grouped_ops[folder] = (addon_name, is_inst, [])
+            grouped_ops[folder][2].append(spec)
 
         for folder in sorted(grouped_ops, key=lambda f: grouped_ops[f][0].casefold()):
-            addon_name, ops = grouped_ops[folder]
-            is_inst = folder in installed
+            addon_name, is_inst, ops = grouped_ops[folder]
             addon_subs.append(
                 ActionSubgroup(
                     id=f'addon:{addon_name}',
@@ -722,6 +959,7 @@ def check_action_eligibility(
     main_level: int = 99,
     sub_level: int | None = None,
     supported_addon_ops: set[str] | None = None,
+    character_name: str = '',
 ) -> tuple[bool, str]:
     """Check whether a Controls.lua action entry is valid on the active main/subjob combo."""
     if not action or action.get('remove'):
@@ -782,4 +1020,16 @@ def check_action_eligibility(
         op_id = args[0] if args else ''
         if not supported_addon_ops or op_id not in supported_addon_ops:
             return False, 'Not supported by the installed GearSwap framework.'
+        if op_id in PICKED_ADDON_OPS:
+            if len(args) != 2 or not str(args[1]).strip():
+                return False, f'Choose a saved value for {op_id}.'
+            val = str(args[1])
+            rx = AZURESET_VALUE_RE if op_id == 'azuresets.load' else PICKED_VALUE_RE
+            if not rx.match(val):
+                return False, f"Saved value '{val}' is not valid for {op_id}."
+            found, _values, reason = picked_addon_value_status(
+                op_id, val, windower_dir, character_name=character_name,
+            )
+            if not found:
+                return False, reason
     return True, ''

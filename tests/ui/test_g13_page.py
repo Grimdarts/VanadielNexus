@@ -9,10 +9,13 @@ import pytest
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 pytest.importorskip('lupa')
 
+from PySide6.QtCore import QPoint  # noqa: E402
 from vanadiel_nexus import __version__  # noqa: E402
-from vanadiel_nexus.core import controls_edit, framework_install, framework_read  # noqa: E402
+from vanadiel_nexus.core import controls_edit, framework_install, framework_read, lgs_profile  # noqa: E402
+from vanadiel_nexus.ui import theme  # noqa: E402
 from vanadiel_nexus.ui.context import AppContext  # noqa: E402
-from vanadiel_nexus.ui.pages.g13 import G13Page  # noqa: E402
+from vanadiel_nexus.ui.main_window import MainWindow  # noqa: E402
+from vanadiel_nexus.ui.pages.g13 import G13Page, SHOW_MULTIBOX_CONTROLS  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parents[2] / 'gearswap' / 'tests' / 'fixtures' / 'rdm_slice1'
 
@@ -64,6 +67,20 @@ def g13_env(qtbot, tmp_path, monkeypatch):
     data_dir.mkdir()
     (data_dir / 'settings.json').write_text('{"setup_dismissed": true}', encoding='utf-8')
     monkeypatch.setenv('VN_DATA_DIR', str(data_dir))
+    local_app = tmp_path / 'local_app'
+    lgs_dir = local_app / 'Logitech' / 'Logitech Gaming Software' / 'profiles'
+    lgs_dir.mkdir(parents=True)
+    monkeypatch.setenv('LOCALAPPDATA', str(local_app))
+    (lgs_dir / 'ffxi.xml').write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<profiles xmlns="http://www.logitech.com/Cassandra/2010.7/Profile">\n'
+        '  <profile launchable="1" lock="0" gpasupported="0" name="FFXI" guid="{5D3DF9B6-625F-4211-9CED-7792BA187278}" gkeysdk="0">\n'
+        '    <target path="C:\\\\USERS\\\\TEST\\\\WINDOWER.EXE"/>\n'
+        '    <macros/>\n'
+        '  </profile>\n'
+        '</profiles>\n',
+        encoding='utf-8',
+    )
 
     windower = tmp_path / 'Windower4'
     (windower / 'addons' / 'GearSwap' / 'data').mkdir(parents=True)
@@ -81,7 +98,7 @@ def g13_env(qtbot, tmp_path, monkeypatch):
 
     ctx = AppContext(__version__)
     ctx.set_windower_dir(str(windower))
-    page = G13Page(ctx, reader=_reader, poll_interval_ms=60000)
+    page = G13Page(ctx, reader=_reader, poll_interval_ms=60000, lgs_profiles_dir=str(lgs_dir))
     qtbot.addWidget(page)
     page.resize(1200, 760)
     page.show()
@@ -105,7 +122,7 @@ def _find_leaf(tree, title):
 
 
 def test_staggered_g13_geometry_collapsed_tree_and_no_undeclared_addons(g13_env):
-    page, _ctx, _profile_dir, _windower = g13_env
+    page, _ctx, _profile_dir, windower = g13_env
 
     # Official Logitech G13 staggered geometry across 7 columns
     assert len(page.key_buttons) == 22
@@ -122,17 +139,33 @@ def test_staggered_g13_geometry_collapsed_tree_and_no_undeclared_addons(g13_env)
         (3, c) for c in range(2, 5)
     ]
 
-    # Action tree starts 100% collapsed, and 1.0.6 manifest hides Addons entirely
+    # Bundled 1.0.11 manifest declares the 25 Contract §11 ops (and omits 1.0.12 picked ops), collapsed by default
     assert page.action_tree.topLevelItemCount() >= 5
-    assert 'Addons' not in _top_titles(page.action_tree)
-    assert page.installed_only_check.isVisibleTo(page) is False
+    assert 'Addons' in _top_titles(page.action_tree)
+    assert page.installed_only_check.isVisibleTo(page) is True
+    assert _find_leaf(page.action_tree, 'Check Gear Stats') is not None
+    assert _find_leaf(page.action_tree, 'Load BLU Set') is None
+    assert _find_leaf(page.action_tree, 'Warp to Home Point') is None
     for i in range(page.action_tree.topLevelItemCount()):
         cat = page.action_tree.topLevelItem(i)
         assert not cat.isExpanded()
         for j in range(cat.childCount()):
             assert not cat.child(j).isExpanded()
 
-    # Searching undeclared addon matches nothing on 1.0.6
+    # Pre-1.0.11 manifest hides Addons entirely and searching undeclared ops returns nothing
+    manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
+    manifest_path.write_text(
+        "return {\n"
+        "    schema = 1, kind = 'framework_manifest',\n"
+        "    framework_version = '1.0.10', reads_schema = {1},\n"
+        "    files = { ['core/bootstrap.lua'] = '" + ('0' * 64) + "' },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    page.refresh()
+    assert 'Addons' not in _top_titles(page.action_tree)
+    assert page.installed_only_check.isVisibleTo(page) is False
+
     page.search_input.setText('checkparam')
     assert _top_titles(page.action_tree) == ['No eligible actions match your search.']
     assert _find_leaf(page.action_tree, 'Check Gear Stats') is None
@@ -176,7 +209,9 @@ def test_job_filtering_and_shared_scope(g13_env):
 
     # Switch to Shared scope: job trees hidden, hint visible, tombstone button disabled
     page.scope_combo.setCurrentIndex(page.scope_combo.findData('shared'))
-    assert set(_top_titles(page.action_tree)) == {'GearSwap Controls', 'Items', 'Party & Multibox'}
+    assert set(_top_titles(page.action_tree)) == {
+        'GearSwap Controls', 'Items', 'Party & Multibox', 'Typed Text (Logitech G13)', 'Addons',
+    }
     assert page.scope_hint.isVisibleTo(page) is True
     assert page.block_btn.isEnabled() is False
 
@@ -184,7 +219,7 @@ def test_job_filtering_and_shared_scope(g13_env):
 def test_manifest_declared_addons_plain_descriptions_and_save_refusal(g13_env):
     page, _ctx, profile_dir, windower = g13_env
 
-    # Simulate a 1.0.11 framework manifest declaring 3 §11 addon ops
+    # Simulate a framework manifest declaring a 3-op subset of §11 ops
     manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
     manifest_path.write_text(
         "return {\n"
@@ -219,16 +254,41 @@ def test_manifest_declared_addons_plain_descriptions_and_save_refusal(g13_env):
     assert page.key_buttons[20].action_label.text() == 'Check Gear Stats'
     assert 'accuracy, attack, defense' in page.action_detail_desc.text().lower()
 
-    # Save & Apply refuses cleanly without modifying Controls.lua because the 1.0.6 reader rejects 'addon'
+    # Save & Apply succeeds cleanly on 1.0.11 when the manifest declares the op
+    page.save_and_apply()
+    assert page.warn_banner.isVisibleTo(page) is False
+    assert "'checkparam.self'" in (profile_dir / 'Controls.lua').read_text(encoding='utf-8')
+
+    # Removing addon_operations from manifest refuses saving any addon op without modifying Controls.lua
+    manifest_path.write_text(
+        "return {\n"
+        "    schema = 1, kind = 'framework_manifest',\n"
+        "    framework_version = '1.0.10', reads_schema = {1},\n"
+        "    files = { ['core/bootstrap.lua'] = '" + ('0' * 64) + "' },\n"
+        "}\n",
+        encoding='utf-8',
+    )
     before_bytes = (profile_dir / 'Controls.lua').read_bytes()
+    page.select_key(21)
+    page._stage_edit({'command': 'addon', 'args': ['checkparam.self'], 'label': 'Check Gear Stats'})
     page.save_and_apply()
     assert page.warn_banner.isVisibleTo(page) is True
     assert (profile_dir / 'Controls.lua').read_bytes() == before_bytes
 
     page.revert_staged()
-    assert page.key_buttons[20].action_label.text() == '—'
+    assert page.key_buttons[21].action_label.text() == '—'
 
-    # Search for scoreboard auto-expands Addons -> Scoreboard -> Report DPS to Party (Scoreboard)
+    # Restore 1.0.11 subset manifest and search for scoreboard
+    manifest_path.write_text(
+        "return {\n"
+        "    schema = 1, kind = 'framework_manifest',\n"
+        "    framework_version = '1.0.11', reads_schema = {1},\n"
+        "    addon_operations = {'checkparam.self', 'scoreboard.report.party', 'treasury.lotall'},\n"
+        "    files = { ['core/bootstrap.lua'] = '" + ('0' * 64) + "' },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    page.refresh()
     page.search_input.setText('scoreboard')
     assert _top_titles(page.action_tree) == ['Addons']
     addons_top = page.action_tree.topLevelItem(0)
@@ -277,3 +337,141 @@ def test_save_and_apply_writes_controls_lua_and_sends_apply_now(g13_env):
     assert len(sent_packets) == 1
     char, srv, msg = sent_packets[0]
     assert char == 'Testchar' and srv == 28 and msg.startswith('GS|ps apply live-nonce-1 1 3 ps-rev-1:')
+
+
+def test_layout_no_overlap_at_900x600_and_1280x800_and_elided_keycaps(qtbot, tmp_path, monkeypatch):
+    data_dir = tmp_path / 'app_data'
+    data_dir.mkdir()
+    (data_dir / 'settings.json').write_text('{"setup_dismissed": true}', encoding='utf-8')
+    monkeypatch.setenv('VN_DATA_DIR', str(data_dir))
+    local_app = tmp_path / 'local_app'
+    (local_app / 'Logitech' / 'Logitech Gaming Software' / 'profiles').mkdir(parents=True)
+    monkeypatch.setenv('LOCALAPPDATA', str(local_app))
+
+    windower = tmp_path / 'Windower4'
+    gs_data = windower / 'addons' / 'GearSwap' / 'data'
+    gs_data.mkdir(parents=True)
+    _seed_res(windower)
+    now = time.time()
+    (gs_data / 'Nova-controls-live.json').write_text(json.dumps({
+        'updated_at': now,
+        'character': 'Someonesmall',
+        'job': 'SCH',
+        'layer': 'M1',
+        'modes': ['Offense: Normal'],
+        'keys': {
+            'M1': ['skillchain', 'duration', 'Klimaform'] + ['—'] * 14 + ['Sublimation', 'Enlightenment', 'Light Arts', 'Dark Arts', '—'],
+        },
+    }), encoding='utf-8')
+
+    ctx = AppContext(__version__)
+    ctx.set_windower_dir(str(windower))
+    theme.apply(qtbot._get_app() if hasattr(qtbot, '_get_app') else __import__('PySide6.QtWidgets').QtWidgets.QApplication.instance(), 1.0)
+    win = MainWindow(ctx)
+    qtbot.addWidget(win)
+
+    for width, height in ((900, 600), (1280, 800)):
+        win.resize(width, height)
+        win.show()
+        win.show_page('g13')
+        qtbot.wait(50)
+        page = next(p for p in win.pages if p.key == 'g13')
+        page.select_key(19)
+        qtbot.wait(30)
+
+        # Action details is strictly inside the scroll body, strictly below the action tree & Disable here button
+        assert page.action_detail_box.parentWidget() is page._inspector_body
+        block_top_in_body = page.block_btn.mapTo(page._inspector_body, QPoint(0, 0)).y()
+        block_bot_in_body = block_top_in_body + page.block_btn.height()
+        search_top_in_body = page.search_input.mapTo(page._inspector_body, QPoint(0, 0)).y()
+        tree_bot_in_body = page.action_tree.mapTo(page._inspector_body, QPoint(0, 0)).y() + page.action_tree.height()
+        detail_top_in_body = page.action_detail_box.mapTo(page._inspector_body, QPoint(0, 0)).y()
+        assert search_top_in_body >= block_bot_in_body
+        assert detail_top_in_body >= tree_bot_in_body
+
+        # Keycap labels keep font >= 12px and show full label in Action details
+        assert page.key_buttons[19].action_label.text() == 'Enlightenment'
+        assert page.action_detail_title.text() == 'Enlightenment'
+        assert page.key_buttons[18].action_label.font().pixelSize() >= 12
+        assert page.key_buttons[18].origin_label.font().pixelSize() >= 12
+
+
+def test_multibox_single_switch_and_findall_lgs_save(g13_env):
+    page, _ctx, profile_dir, _windower = g13_env
+    assert SHOW_MULTIBOX_CONTROLS is True
+    assert page.multibox_combo.isVisibleTo(page) is True
+
+    page.set_multibox_visible(False)
+    assert page.multibox_label.isVisibleTo(page) is False
+    assert page.multibox_combo.isVisibleTo(page) is False
+    assert _find_leaf(page.action_tree, 'Alts Follow Testchar') is None
+    assert 'Party' in _top_titles(page.action_tree)
+    assert 'Party & Multibox' not in _top_titles(page.action_tree)
+
+    # Assigning FindAll saves to LGS profile XML cleanly without touching Controls.lua
+    before_controls = (profile_dir / 'Controls.lua').read_bytes()
+    page.select_bank('M2')
+    page.select_key(15)
+    findall_leaf = _find_leaf(page.action_tree, 'FindAll — Type "//findall "')
+    assert findall_leaf is not None
+    page._on_tree_item_clicked(findall_leaf, 0)
+    assert page.lgs_profile_combo.isVisibleTo(page) is True
+    assert page.save_btn.isEnabled() is True
+
+    page.save_and_apply()
+    assert (profile_dir / 'Controls.lua').read_bytes() == before_controls
+    lgs_path = page._active_lgs_profile.path
+    assigned = lgs_profile.read_typed_text_assignments(lgs_path)
+    assert assigned[('M2', 15)]['text'] == '//findall '
+    assert page.key_buttons[15].action_label.text() == 'FindAll…'
+
+
+def test_picked_addon_ops_live_reread_and_not_found_marker(g13_env):
+    page, _ctx, profile_dir, windower = g13_env
+
+    # Seed AzureSets XML 1.1 and Homepoints map.lua, and simulate a 1.0.12 manifest declaring picked ops
+    az_data = windower / 'addons' / 'azuresets' / 'data'
+    az_data.mkdir(parents=True)
+    az_xml = az_data / 'settings.xml'
+    az_xml.write_text(
+        '<?xml version="1.1" ?>\n'
+        '<settings><global><spellsets><melee><slot01>cocoon</slot01></melee><aoe><slot01>subduction</slot01></aoe></spellsets></global></settings>\n',
+        encoding='utf-8',
+    )
+    hp_dir = windower / 'addons' / 'Homepoints'
+    hp_dir.mkdir(parents=True)
+    (hp_dir / 'map.lua').write_text(
+        'return { ["Port Jeuno #1"] = {Option=2,Index=37} }\n',
+        encoding='utf-8',
+    )
+    manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
+    manifest_path.write_text(
+        "return {\n"
+        "    schema = 1, kind = 'framework_manifest',\n"
+        "    framework_version = '1.0.12', reads_schema = {1},\n"
+        "    addon_operations = {'checkparam.self', 'azuresets.load', 'homepoint.warp'},\n"
+        "    files = { ['core/bootstrap.lua'] = '" + ('0' * 64) + "' },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    page.refresh()
+
+    page.select_bank('M1')
+    page.select_key(16)
+    melee_leaf = _find_leaf(page.action_tree, 'Load BLU Set: melee')
+    assert melee_leaf is not None
+    page._on_tree_item_clicked(melee_leaf, 0)
+    assert page.picked_value_combo.isVisibleTo(page) is True
+    assert [page.picked_value_combo.itemText(i) for i in range(page.picked_value_combo.count())] == ['aoe', 'melee']
+
+    # Delete 'melee' from XML on disk, then re-select key 16 -> live re-read flags 'Not found'
+    az_xml.write_text(
+        '<?xml version="1.1" ?>\n'
+        '<settings><global><spellsets><farming><slot01>cocoon</slot01></farming></spellsets></global></settings>\n',
+        encoding='utf-8',
+    )
+    page.select_key(16)
+    assert page.key_buttons[16].origin_label.text() == 'Not found'
+    assert 'not found' in page.warn_label.text().lower()
+    assert page.picked_value_combo.itemText(0) == 'melee (not found)'
+    assert page.picked_value_combo.itemText(1) == 'farming'

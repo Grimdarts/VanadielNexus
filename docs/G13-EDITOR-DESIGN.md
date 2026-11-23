@@ -34,11 +34,12 @@ To keep Claude, Nova, and Vesper out of each other's way:
 ### Owned Files (Vesper `next/g13` lane)
 - `docs/G13-EDITOR-DESIGN.md` & `docs/g13-editor-wireframe.html`
 - `vanadiel_nexus/ui/pages/g13.py`
-- `vanadiel_nexus/core/g13_actions.py` (Windower `res/` parsing, strict job/subjob filtering, nested tree builder)
+- `vanadiel_nexus/core/g13_actions.py` (Windower `res/` parsing, strict job/subjob filtering, live AzureSets/Homepoints pickers, nested tree builder)
 - `vanadiel_nexus/core/controls_edit.py` (AST-span editor for `Controls.lua` + `framework_writer.py` integration + §10 Apply Now trigger)
+- `vanadiel_nexus/core/lgs_profile.py` (Logitech Gaming Software XML reader/writer for typed-text keys such as FindAll `//findall `)
 - `vanadiel_nexus/resources/addon_commands.json` (curated Windower default + vetted addon commands)
 - `vanadiel_nexus/resources/job_action_rules.json` (main/subjob level & weapon-skill eligibility rules)
-- `tests/core/test_g13_*.py`, `tests/ui/test_g13_page.py`
+- `tests/core/test_g13_*.py`, `tests/core/test_lgs_profile.py`, `tests/ui/test_g13_page.py`
 
 Vesper makes **zero edits** to `gearswap/` (Nova's lane), Claude's Sets/Guides/Skillchains work in `VN-app`, or Jason's live `Windower4` folder.
 
@@ -121,7 +122,7 @@ Clicking any key (`G1`–`G22`) opens/focuses the right-side **Key Inspector & A
    - *(Note: `managed_data.lua` reader projections expose AST spans under `pages.<M>.keys[key]`; `controls_edit.py` maps edits back to the literal paths above.)*
 3. **Custom Short Label:** Optional override for the keycap/LCD text (defaults to action name).
 4. **Target Selector:** `Auto`, `<me>`, `<t>`, `<bt>`, `<stpc>`, `<stnpc>`, `<stpt>`, `<stal>` (enabled for `ma`, `ja`, `ws`, `item`, `pet`).
-5. **Multibox Target (§11):** `This character` (default, local), a specific character name (`^[A-Za-z]{3,15}$`), `@others`, or `@all`. *(Disabled/local-only for `addon` commands in v1.)*
+5. **Multibox Target (§11):** `This character` (default, local), a specific character name (`^[A-Za-z]{3,15}$`), `@others`, or `@all`. *(Disabled/local-only for `addon` commands; controlled by the single `SHOW_MULTIBOX_CONTROLS` switch in `ui/pages/g13.py` pending `CLAUDE-20261122-03`.)*
 6. **Clear / Suppress Controls:**
    - `Clear entry` — deletes only the entry in the chosen scope, revealing the next applicable inherited entry below it (if any).
    - `Block inherited` — writes strictly `{ remove = true }` (with **no** `args`, `label`, or `target_character`) in `Main` or `Main+Sub` scope so lookup stops here cleanly and leaves the runtime slot empty. Never offered in `Shared` scope (which has no lower scope to block).
@@ -231,9 +232,10 @@ Following Contract §11 (`71610c5`) and Nova's security review (`78c3ca5`), **fr
    `checkparam.self`, `gearswap.validate`, `hudtoggle.hide`, `hudtoggle.show`, `enemyhud.hide`, `enemyhud.show`, `xivpetbar.hide`, `xivpetbar.show`, `scoreboard.reset`, `parse.pause`, `parse.reset`, `spellbook.current`, `rolltracker.luckyinfo`, `vanadielnexus.scan`.
 2. **Approved by Jason (`CLAUDE-20261122-01`, 11 operations):**
    `scoreboard.report.party`, `parse.report.party`, `announcetarget.announce`, `treasury.lotall`, `treasury.passall`, `autojoin.anyone`, `autojoin.listonly`, `temps.buy`, `react.facemob`, `react.turnaround`, `react.stoprun`.
-3. **Excluded or Deferred (`CLAUDE-20261122-02`):**
-   - Permanently excluded: `Organizer` (`tidy`/`eval`) and `GearSwap` reload (`//gs r`).
-   - Waiting on Jason (`CLAUDE-20261122-02`): AzureSets saved spell sets, Homepoints warp destinations, Craft, a FindAll `"//findall "` text-typing key in the Logitech profile, and addon keys sent to other characters.
+3. **Picked & Typed-Text Operations (`CLAUDE-20261122-02`):**
+   - **Picked (`1.0.12` manifest-gated):** `azuresets.load` (saved `<spellsets>` in `azuresets/data/settings.xml`) and `homepoint.warp` (destinations in `Homepoints/map.lua` matching `^[A-Za-z0-9 #'_-]{1,40}$`). Lists re-read live on every key inspection and missing saved entries show `"Not found"`.
+   - **FindAll Typed-Text (Logitech profile):** Written by `core/lgs_profile.py` to the selected Logitech Gaming Software profile XML (`//findall `, never pressing Enter), never stored in `Controls.lua`.
+   - **Excluded:** Craft (deferred), Organizer (`tidy`/`eval`), GearSwap reload (`//gs r`), and multibox addon operations (removed).
 
 ---
 

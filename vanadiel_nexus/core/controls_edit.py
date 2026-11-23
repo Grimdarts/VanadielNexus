@@ -11,7 +11,7 @@ import time
 
 from . import framework_install, framework_read, framework_writer
 from .framework_edit import Refusal, _apply_edits, _insertion, _lua_string, _profile_copy
-from .g13_actions import load_rules
+from .g13_actions import AZURESET_VALUE_RE, PICKED_ADDON_OPS, PICKED_VALUE_RE, load_rules
 
 CONTROLS_FILE = 'Controls.lua'
 PAGES = ('M1', 'M2', 'M3')
@@ -450,13 +450,22 @@ def validate_and_render_action(
     if cmd == 'addon':
         if target_char:
             return Refusal('Addon keys run on this character only and cannot target another character.')
-        if len(raw_args) != 1 or not _ADDON_OP_RE.match(raw_args[0]):
+        if not raw_args or not _ADDON_OP_RE.match(raw_args[0]):
             return Refusal('Please choose a valid addon operation.')
         op_id = raw_args[0]
         if not supported_addon_ops or op_id not in supported_addon_ops:
             return Refusal(
                 f"The installed GearSwap framework does not declare addon operation '{op_id}' in its manifest."
             )
+        if op_id in PICKED_ADDON_OPS:
+            if len(raw_args) != 2:
+                return Refusal(f'{op_id} requires selecting one saved value.')
+            val = raw_args[1]
+            rx = AZURESET_VALUE_RE if op_id == 'azuresets.load' else PICKED_VALUE_RE
+            if not rx.match(val):
+                return Refusal(f"Invalid saved value '{val}' for {op_id}.")
+        elif len(raw_args) != 1:
+            return Refusal('Please choose a valid addon operation.')
     elif cmd in _PS_COMMAND_ARITY:
         lo, hi = _PS_COMMAND_ARITY[cmd]
         if not lo <= len(raw_args) <= hi:
@@ -490,7 +499,12 @@ def _action_summary(action: dict | None) -> str:
     label = action.get('label') or ''
     cmd = action.get('command') or ''
     args = action.get('args') or []
-    base = label or (args[0] if args else cmd)
+    if label:
+        base = label
+    elif cmd == 'addon' and len(args) >= 2:
+        base = f'{args[0]}: {args[1]}'
+    else:
+        base = args[0] if args else cmd
     target = action.get('target_character') or ''
     return f'{base} → {target}' if target else base
 
