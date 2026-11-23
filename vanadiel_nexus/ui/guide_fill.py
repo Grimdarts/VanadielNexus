@@ -351,6 +351,8 @@ class ConfirmFillDialog(QDialog):
             self.tree.addTopLevelItem(top)
         if len(sections) <= 3:
             self.tree.expandAll()
+        self.tree.setExpandsOnDoubleClick(False)
+        self.tree.itemClicked.connect(self._toggle)   # a click on the set's name opens it, not only the arrow
         outer.addWidget(self.tree, 1)
         self.open_all = widgets.button('Open all', 'ghost', self.tree.expandAll)
         self.close_all = widgets.button('Close all', 'ghost', self.tree.collapseAll)
@@ -362,3 +364,8 @@ class ConfirmFillDialog(QDialog):
         self.cancel_btn.setDefault(True)   # Enter never saves by accident
         rows = len(sections) + (sum(len(lines) for _h, lines in sections) if len(sections) <= 3 else 0)
         fit_to_screen(self, 760, min(220 + 30 * rows, 860))
+
+    @staticmethod
+    def _toggle(item, _column=0):
+        if item.childCount():
+            item.setExpanded(not item.isExpanded())

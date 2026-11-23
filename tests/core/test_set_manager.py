@@ -225,6 +225,15 @@ def test_key_words_split_camel_case_digits_and_punctuation():
     assert sm.classify(['ra']) == 'Other' and sm.classify(['midcast', 'RA']) == 'Ranged'  # gated short token
 
 
+def test_accuracy_is_not_a_cura_set():
+    # Live check (d) 2026-11-22: midcast.Enfeebling.Accuracy sat under "Midcast: healing" (acCURAcy).
+    assert sm.classify(['midcast', 'Enfeebling', 'Accuracy']) == 'Midcast: enfeebling'
+    assert sm.classify(['midcast', 'Enhancing', 'Accuracy']) == 'Midcast: enhancing'
+    assert sm.classify(['midcast', 'Cura']) == 'Midcast: healing'
+    assert sm.classify(['midcast', 'Curaga']) == 'Midcast: healing'
+    assert sm.classify(['midcast', 'CureSelf']) == 'Midcast: healing'
+
+
 # ---------------------------------------------------------------- fixes (slice 1, commit 2)
 
 def test_tier_upgrades_use_res_names_fit_job_and_sort(game):

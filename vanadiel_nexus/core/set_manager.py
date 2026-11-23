@@ -205,7 +205,7 @@ RULES = (
     ('Ranged', set(), {'ranged', 'snapshot'}, {'ra'}, None),
     ('Midcast: blue magic', set(), {'bluemagic'}, set(), None),
     ('Midcast: ninjutsu', set(), {'ninjutsu', 'utsusemi'}, set(), None),
-    ('Midcast: healing', set(), {'cure', 'cura', 'healing', 'waltz'}, set(), None),
+    ('Midcast: healing', {'cura'}, {'cure', 'curaga', 'healing', 'waltz'}, set(), None),  # 'cura' is in acCURAcy
     ('Midcast: enhancing', set(), {'enhancing'}, set(), None),
     ('Midcast: enfeebling', set(), {'enfeebl'}, set(), None),
     ('Midcast: nuking', {'mab'}, {'nuke', 'elemental', 'magical', 'burst'}, set(), None),
