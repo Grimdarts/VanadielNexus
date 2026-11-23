@@ -79,7 +79,7 @@ def test_snapshot_loss_and_source_failure_clear_both_sides(setup):
     assert 'Fictional failure' in widget.status.text() and widget.trace.toPlainText() == ''
     widget.show_item('ring1', widget.details_button)
     assert widget.card.name.text() == 'Stikini Ring +1'
-    assert 'Description unavailable' in widget.card.text.text()
+    assert "Item descriptions aren't available" in widget.card.plain_text()
     assert widget.card.payload['observed'] is None
 
 
@@ -112,9 +112,10 @@ def test_item_card_keyboard_content_duplicate_identity_and_escape(qtbot, setup):
     widget.show()
     widget.show_item('ring1', widget.details_button)
     assert widget.card.isVisible()
-    assert 'ambiguous' in widget.card.text.text()
-    assert 'SOURCE-DESCRIBED' in widget.card.text.text() and STIKINI in widget.card.text.text()
-    assert 'WHM' in widget.card.text.text() and 'BLU' not in widget.card.text.text()
+    text = widget.card.plain_text()
+    assert STIKINI in text
+    assert 'SOURCE-DESCRIBED' not in text and 'Resource fingerprint' not in text
+    assert 'WHM' in text and 'BLU' not in text
     qtbot.keyClick(widget.card, Qt.Key_Escape)
     assert not widget.card.isVisible()
 
@@ -137,7 +138,7 @@ def test_structured_rank_is_unresolved_not_added_to_mnd(setup):
     assert widget.result.get('mnd').known == 8
     assert not widget.result.get('mnd').complete
     widget.show_item('ring1', widget.details_button)
-    assert 'Rank: 20' in widget.card.text.text() and 'Path: B' in widget.card.text.text()
+    assert 'Path B · Rank 20' in widget.card.plain_text()
 
 
 def test_unrelated_material_stacks_do_not_expand_in_equipment_evaluation(setup, monkeypatch):
