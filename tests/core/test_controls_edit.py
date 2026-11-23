@@ -85,11 +85,10 @@ def test_read_installed_manifest_addon_ops_parses_literal_shapes_and_fails_close
     windower, _app, _profile_dir = installed_profile
     manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
 
-    # Bundled 1.0.11 manifest declares the exact 25 Contract §11 ops (without 1.0.12 picked ops)
+    # Bundled 1.0.12 manifest declares all 27 Contract §11 ops (including azuresets.load and homepoint.warp)
     bundled_ops = ce.read_installed_manifest_addon_ops(str(windower))
-    assert len(bundled_ops) == 25
-    assert 'checkparam.self' in bundled_ops
-    assert 'azuresets.load' not in bundled_ops
+    assert len(bundled_ops) == 27
+    assert {'checkparam.self', 'azuresets.load', 'homepoint.warp'} <= bundled_ops
     assert ce.installed_addon_ops_support(str(windower)) == bundled_ops
 
     # Pre-1.0.11 manifest without addon_operations -> empty set
@@ -227,17 +226,18 @@ def test_validate_and_render_action_enforces_contract_11_rules():
         Refusal,
     )
     rendered_hp = ce.validate_and_render_action(
-        {'command': 'addon', 'args': ['homepoint.warp', 'Port Jeuno #1'], 'label': 'HP: Port Jeuno #1'},
+        {'command': 'addon', 'args': ['homepoint.warp', "Southern San d'Oria [S] 1"], 'label': "HP: San d'Oria [S] 1"},
         scope='shared', supported_addon_ops={'homepoint.warp'},
     )
-    assert rendered_hp == "{command = 'addon', args = {'homepoint.warp', 'Port Jeuno #1'}, label = 'HP: Port Jeuno #1'}"
-    assert isinstance(
-        ce.validate_and_render_action(
-            {'command': 'addon', 'args': ['homepoint.warp', "Southern San d'Oria [S] 1"]},
-            scope='shared', supported_addon_ops={'homepoint.warp'},
-        ),
-        Refusal,
-    )
+    assert rendered_hp == "{command = 'addon', args = {'homepoint.warp', 'Southern San d\\'Oria [S] 1'}, label = 'HP: San d\\'Oria [S] 1'}"
+    for bad_hp in ('Port;Jeuno', 'Port"Jeuno', 'A' * 41):
+        assert isinstance(
+            ce.validate_and_render_action(
+                {'command': 'addon', 'args': ['homepoint.warp', bad_hp]},
+                scope='shared', supported_addon_ops={'homepoint.warp'},
+            ),
+            Refusal,
+        )
 
 
 def test_plan_and_commit_preserves_bom_crlf_comments_and_creates_missing_tables(installed_profile, tmp_path):
@@ -341,22 +341,36 @@ def test_addon_op_refused_cleanly_before_framework_support(installed_profile, tm
     ce.enable_controls_file(str(windower), str(app), str(profile_dir), reader=reader)
     prof = ce.discover_profiles(str(app), str(windower))[0]
 
-    # Bundled 1.0.11 manifest accepts declared checkparam.self cleanly
+    # Bundled 1.0.12 manifest accepts declared 1.0.11 ops and 1.0.12 picked ops cleanly through the real reader
     ok_edit = ce.KeyEdit('shared', 'RDM', 'WHM', 'M3', 20, {'command': 'addon', 'args': ['checkparam.self'], 'label': 'Check Gear Stats'})
+    az_edit = ce.KeyEdit('shared', 'RDM', 'WHM', 'M3', 21, {'command': 'addon', 'args': ['azuresets.load', 'melee'], 'label': 'BLU: melee'})
+    hp_edit = ce.KeyEdit('shared', 'RDM', 'WHM', 'M3', 22, {'command': 'addon', 'args': ['homepoint.warp', "Southern San d'Oria [S] 1"], 'label': "HP: San d'Oria [S]"})
     ok_plan = ce.plan_controls_edits(
-        prof, [ok_edit], install_dir=str(app), windower_dir=str(windower), server=28, reader=reader,
+        prof, [ok_edit, az_edit, hp_edit], install_dir=str(app), windower_dir=str(windower), server=28, reader=reader,
     )
     assert isinstance(ok_plan, ce.ControlsEditPlan), ok_plan
+    ce.commit_controls_edit(ok_plan, str(tmp_path / 'journal'), reader=reader)
+    cmap = ce.controls_from_response(reader(str(profile_dir))['response'])
+    assert cmap['shared']['M3'][21]['args'] == ['azuresets.load', 'melee']
+    assert cmap['shared']['M3'][22]['args'] == ['homepoint.warp', "Southern San d'Oria [S] 1"]
 
-    # Bundled 1.0.11 manifest refuses 1.0.12 picked ops not declared in manifest
-    picked_edit = ce.KeyEdit('shared', 'RDM', 'WHM', 'M3', 21, {'command': 'addon', 'args': ['azuresets.load', 'melee'], 'label': 'BLU: melee'})
+    # Simulated 1.0.11 manifest (without picked ops) refuses azuresets.load cleanly at the manifest gate
+    manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
+    manifest_path.write_text(
+        "return {\n"
+        "    schema = 1, kind = 'framework_manifest',\n"
+        "    framework_version = '1.0.11', reads_schema = {1},\n"
+        "    addon_operations = {'checkparam.self'},\n"
+        "    files = { ['core/bootstrap.lua'] = '" + ('0' * 64) + "' },\n"
+        "}\n",
+        encoding='utf-8',
+    )
     picked_refusal = ce.plan_controls_edits(
-        prof, [picked_edit], install_dir=str(app), windower_dir=str(windower), server=28, reader=reader,
+        prof, [az_edit], install_dir=str(app), windower_dir=str(windower), server=28, reader=reader,
     )
     assert isinstance(picked_refusal, Refusal) and 'manifest' in picked_refusal.reason.lower()
 
-    # Pre-1.0.11 manifest (no addon_operations) refuses addon ops at the manifest gate before write
-    manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
+    # Pre-1.0.11 manifest (no addon_operations) refuses all addon ops at the manifest gate before write
     manifest_path.write_text(
         "return {\n"
         "    schema = 1, kind = 'framework_manifest',\n"
@@ -376,7 +390,7 @@ def test_addon_op_refused_cleanly_before_framework_support(installed_profile, tm
         prof, [bad_edit], install_dir=str(app), windower_dir=str(windower), server=28,
         supported_addon_ops={'aecho.reload'}, reader=reader,
     )
-    assert isinstance(forced, Refusal) and 'unknown addon operation' in forced.reason.lower()
+    assert isinstance(forced, Refusal) and 'addon operation' in forced.reason.lower()
 
 
 def test_live_state_send_apply_now_and_contract_status_states(tmp_path):

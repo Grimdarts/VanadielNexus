@@ -12,14 +12,14 @@ _ADDON_CACHE = None
 _MAX_ADDON_LIST_BYTES = 512 * 1024
 
 PICKED_ADDON_OPS = frozenset({'azuresets.load', 'homepoint.warp'})
-PICKED_VALUE_RE = re.compile(r"^[A-Za-z0-9 #'_-]{1,40}$")
-AZURESET_VALUE_RE = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
+PICKED_VALUE_RE = re.compile(r"^[A-Za-z0-9 #'_\[\]-]{1,40}$")
+AZURESET_VALUE_RE = re.compile(r"^[A-Za-z0-9#'_-]{1,40}$")
 FINDALL_TYPED_TEXT = '//findall '
 
 _FIELD_RE = re.compile(r'([A-Za-z_]\w*)=("(?:[^"\\]|\\.)*"|-?\d+|true|false|\{[^}]*\})')
 _LEVEL_PAIR_RE = re.compile(r'\[(\d+)\]\s*=\s*(\d+)')
 _ROW_RE = re.compile(r'^\s*\[(\d+)\]\s*=\s*\{(.*)\},?\s*$')
-_HOMEPOINT_KEY_RE = re.compile(r'^\s*\[\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')\s*\]\s*=')
+_HOMEPOINT_KEY_RE = re.compile(r'\[\s*(?:"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\')\s*\]\s*=\s*\{')
 _XML_DECL_11_RE = re.compile(r'<\?xml([^>]*?)version\s*=\s*(["\'])1\.1\2', re.IGNORECASE)
 
 _SPELL_SCHOOL_ORDER = (
@@ -234,16 +234,13 @@ def read_homepoint_destinations(windower_dir: str) -> list[str]:
         if not os.path.isfile(map_path) or os.path.getsize(map_path) > _MAX_ADDON_LIST_BYTES:
             return []
         with open(map_path, 'r', encoding='utf-8', errors='replace') as handle:
-            lines = handle.readlines()
+            raw_text = handle.read()
     except OSError:
         return []
 
     seen: set[str] = set()
     names: list[str] = []
-    for line in lines:
-        match = _HOMEPOINT_KEY_RE.match(line)
-        if not match:
-            continue
+    for match in _HOMEPOINT_KEY_RE.finditer(raw_text):
         raw_key = match.group(1) if match.group(1) is not None else match.group(2)
         name = _unescape_lua_literal(raw_key).strip()
         if not name or not PICKED_VALUE_RE.match(name):

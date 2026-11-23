@@ -231,6 +231,7 @@ def test_picked_addon_readers_reread_live_xml11_and_homepoints_and_gate_manifest
         '  ["Port Jeuno #1"] = {Option=2,Index=37},\n'
         '  ["Southern San d\\\'Oria 1"] = {Option=2,Index=0},\n'
         '  ["Southern San d\\\'Oria \\[S\\] 1"] = {Option=2,Index=68},\n'
+        '  ["Bad;Inject"] = {Option=2,Index=99},\n'
         '}\n',
         encoding='utf-8',
     )
@@ -244,7 +245,7 @@ def test_picked_addon_readers_reread_live_xml11_and_homepoints_and_gate_manifest
     assert 'AzureSets' not in {s.title for s in addons_1011.subgroups}
     assert 'Homepoints' not in {s.title for s in addons_1011.subgroups}
 
-    # 1.0.12 manifest declares picked ops -> live lists appear immediately
+    # 1.0.12 manifest declares picked ops -> live lists appear immediately (including [S] zones)
     ops_1012 = EXPECTED_1_0_11_OPS | EXPECTED_1_0_12_PICKED_OPS
     tree_1012 = ga.build_action_tree(
         wdir, main_job='BLU', sub_job='WAR', scope='shared',
@@ -259,6 +260,7 @@ def test_picked_addon_readers_reread_live_xml11_and_homepoints_and_gate_manifest
     assert [it.args for it in by_name['Homepoints'].items] == [
         ('homepoint.warp', 'Port Jeuno #1'),
         ('homepoint.warp', "Southern San d'Oria 1"),
+        ('homepoint.warp', "Southern San d'Oria [S] 1"),
     ]
 
     # Updating XML on disk is picked up on next read with zero cache staleness, and missing set flags 'not found'

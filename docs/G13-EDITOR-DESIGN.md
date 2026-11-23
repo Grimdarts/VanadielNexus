@@ -122,7 +122,7 @@ Clicking any key (`G1`–`G22`) opens/focuses the right-side **Key Inspector & A
    - *(Note: `managed_data.lua` reader projections expose AST spans under `pages.<M>.keys[key]`; `controls_edit.py` maps edits back to the literal paths above.)*
 3. **Custom Short Label:** Optional override for the keycap/LCD text (defaults to action name).
 4. **Target Selector:** `Auto`, `<me>`, `<t>`, `<bt>`, `<stpc>`, `<stnpc>`, `<stpt>`, `<stal>` (enabled for `ma`, `ja`, `ws`, `item`, `pet`).
-5. **Multibox Target (§11):** `This character` (default, local), a specific character name (`^[A-Za-z]{3,15}$`), `@others`, or `@all`. *(Disabled/local-only for `addon` commands; controlled by the single `SHOW_MULTIBOX_CONTROLS` switch in `ui/pages/g13.py` pending `CLAUDE-20261122-03`.)*
+5. **Multibox Target (§11):** `This character` (default, local), a specific character name (`^[A-Za-z]{3,15}$`), `@others`, or `@all`. *(Controlled by `SHOW_MULTIBOX_CONTROLS = False` in `ui/pages/g13.py` per resolved `CLAUDE-20261122-03` — hidden by default for this release; existing `target_character` entries in `Controls.lua` display read-only with a note rather than being dropped silently.)*
 6. **Clear / Suppress Controls:**
    - `Clear entry` — deletes only the entry in the chosen scope, revealing the next applicable inherited entry below it (if any).
    - `Block inherited` — writes strictly `{ remove = true }` (with **no** `args`, `label`, or `target_character`) in `Main` or `Main+Sub` scope so lookup stops here cleanly and leaves the runtime slot empty. Never offered in `Shared` scope (which has no lower scope to block).
@@ -233,7 +233,7 @@ Following Contract §11 (`71610c5`) and Nova's security review (`78c3ca5`), **fr
 2. **Approved by Jason (`CLAUDE-20261122-01`, 11 operations):**
    `scoreboard.report.party`, `parse.report.party`, `announcetarget.announce`, `treasury.lotall`, `treasury.passall`, `autojoin.anyone`, `autojoin.listonly`, `temps.buy`, `react.facemob`, `react.turnaround`, `react.stoprun`.
 3. **Picked & Typed-Text Operations (`CLAUDE-20261122-02`):**
-   - **Picked (`1.0.12` manifest-gated):** `azuresets.load` (saved `<spellsets>` in `azuresets/data/settings.xml`) and `homepoint.warp` (destinations in `Homepoints/map.lua` matching `^[A-Za-z0-9 #'_-]{1,40}$`). Lists re-read live on every key inspection and missing saved entries show `"Not found"`.
+   - **Picked (`1.0.12` manifest-gated):** `azuresets.load` (saved `<spellsets>` in `azuresets/data/settings.xml`) and `homepoint.warp` (destinations in `Homepoints/map.lua` matching `^[A-Za-z0-9 #'_\[\]-]{1,40}$`, including `[S]` zones). Lists re-read live on every key inspection and missing saved entries show `"Not found"`.
    - **FindAll Typed-Text (Logitech profile):** Written by `core/lgs_profile.py` to the selected Logitech Gaming Software profile XML (`//findall `, never pressing Enter), never stored in `Controls.lua`.
    - **Excluded:** Craft (deferred), Organizer (`tidy`/`eval`), GearSwap reload (`//gs r`), and multibox addon operations (removed).
 

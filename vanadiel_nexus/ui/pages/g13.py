@@ -18,8 +18,8 @@ from ...core.jobs import ALL_FFXI_JOBS
 from .. import theme, widgets
 from .base import Page
 
-# Decision CLAUDE-20261122-03: flip this single switch to False to hide Send multibox controls.
-SHOW_MULTIBOX_CONTROLS = True
+# Decision CLAUDE-20261122-03: single switch for Send multibox controls (hidden by default for this release).
+SHOW_MULTIBOX_CONTROLS = False
 
 _ALL_JOBS = [j for j in ALL_FFXI_JOBS if j != 'All']
 _TARGET_OPTIONS = [
@@ -1535,13 +1535,27 @@ class G13Page(Page):
         )
 
         mc_val = '' if is_addon else (str(scoped.get('target_character') or '') if has_action else '')
+        show_readonly_existing = (not self._show_multibox) and bool(mc_val) and (not is_lgs_only)
+        show_mc_row = self._show_multibox or show_readonly_existing
+        self.multibox_label.setVisible(show_mc_row)
+        self.multibox_combo.setVisible(show_mc_row)
         m_idx = self.multibox_combo.findData(mc_val)
         if m_idx >= 0:
             self.multibox_combo.setCurrentIndex(m_idx)
         else:
             self.multibox_combo.setEditText(mc_val)
         self.multibox_combo.setEnabled(self._show_multibox and not is_addon and not is_lgs_only)
-        self.multibox_hint.setVisible(self._show_multibox and is_addon)
+        if show_readonly_existing:
+            self.multibox_hint.setText(
+                f'Kept from Controls.lua (read-only): targets {mc_val}. '
+                'Editing label or target preserves it; assign a new action or Clear scope to make this key local.'
+            )
+            self.multibox_hint.show()
+        elif self._show_multibox and is_addon:
+            self.multibox_hint.setText('Addon keys run on this character only.')
+            self.multibox_hint.show()
+        else:
+            self.multibox_hint.hide()
 
         self._sync_picked_value_ui(scoped if has_action else None, char)
         show_lgs = lgs_text is not None

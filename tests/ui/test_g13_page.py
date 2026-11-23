@@ -139,21 +139,36 @@ def test_staggered_g13_geometry_collapsed_tree_and_no_undeclared_addons(g13_env)
         (3, c) for c in range(2, 5)
     ]
 
-    # Bundled 1.0.11 manifest declares the 25 Contract §11 ops (and omits 1.0.12 picked ops), collapsed by default
+    # Bundled 1.0.12 manifest declares all 27 ops (including Load BLU Set & Warp to Home Point), collapsed by default
     assert page.action_tree.topLevelItemCount() >= 5
     assert 'Addons' in _top_titles(page.action_tree)
     assert page.installed_only_check.isVisibleTo(page) is True
     assert _find_leaf(page.action_tree, 'Check Gear Stats') is not None
-    assert _find_leaf(page.action_tree, 'Load BLU Set') is None
-    assert _find_leaf(page.action_tree, 'Warp to Home Point') is None
+    assert _find_leaf(page.action_tree, 'Load BLU Set') is not None
+    assert _find_leaf(page.action_tree, 'Warp to Home Point') is not None
     for i in range(page.action_tree.topLevelItemCount()):
         cat = page.action_tree.topLevelItem(i)
         assert not cat.isExpanded()
         for j in range(cat.childCount()):
             assert not cat.child(j).isExpanded()
 
-    # Pre-1.0.11 manifest hides Addons entirely and searching undeclared ops returns nothing
+    # 1.0.11 manifest omits picked ops while keeping the 25 ops
     manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
+    manifest_path.write_text(
+        "return {\n"
+        "    schema = 1, kind = 'framework_manifest',\n"
+        "    framework_version = '1.0.11', reads_schema = {1},\n"
+        "    addon_operations = {'checkparam.self'},\n"
+        "    files = { ['core/bootstrap.lua'] = '" + ('0' * 64) + "' },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    page.refresh()
+    assert _find_leaf(page.action_tree, 'Check Gear Stats') is not None
+    assert _find_leaf(page.action_tree, 'Load BLU Set') is None
+    assert _find_leaf(page.action_tree, 'Warp to Home Point') is None
+
+    # Pre-1.0.11 manifest hides Addons entirely and searching undeclared ops returns nothing
     manifest_path.write_text(
         "return {\n"
         "    schema = 1, kind = 'framework_manifest',\n"
@@ -210,7 +225,7 @@ def test_job_filtering_and_shared_scope(g13_env):
     # Switch to Shared scope: job trees hidden, hint visible, tombstone button disabled
     page.scope_combo.setCurrentIndex(page.scope_combo.findData('shared'))
     assert set(_top_titles(page.action_tree)) == {
-        'GearSwap Controls', 'Items', 'Party & Multibox', 'Typed Text (Logitech G13)', 'Addons',
+        'GearSwap Controls', 'Items', 'Party', 'Typed Text (Logitech G13)', 'Addons',
     }
     assert page.scope_hint.isVisibleTo(page) is True
     assert page.block_btn.isEnabled() is False
@@ -241,18 +256,23 @@ def test_manifest_declared_addons_plain_descriptions_and_save_refusal(g13_env):
     assert _find_leaf(page.action_tree, 'Buy Temp Items') is None
     assert _find_leaf(page.action_tree, 'Pass All') is None
 
-    # Clicking Check Gear Stats displays visible plain-language details and forces local-only controls
+    # Clicking Check Gear Stats displays visible plain-language details; multibox controls stay hidden by default
     page.select_bank('M3')
     page.select_key(20)
     cp_leaf = _find_leaf(page.action_tree, 'Check Gear Stats')
     assert cp_leaf is not None
     page._on_tree_item_clicked(cp_leaf, 0)
-    assert page.multibox_combo.isEnabled() is False
+    assert page.multibox_combo.isVisibleTo(page) is False
+    assert page.multibox_hint.isVisibleTo(page) is False
     assert page.target_combo.isEnabled() is False
-    assert page.multibox_hint.isVisibleTo(page) is True
-    assert page.multibox_hint.text() == 'Addon keys run on this character only.'
     assert page.key_buttons[20].action_label.text() == 'Check Gear Stats'
     assert 'accuracy, attack, defense' in page.action_detail_desc.text().lower()
+
+    page.set_multibox_visible(True)
+    assert page.multibox_combo.isEnabled() is False
+    assert page.multibox_hint.isVisibleTo(page) is True
+    assert page.multibox_hint.text() == 'Addon keys run on this character only.'
+    page.set_multibox_visible(False)
 
     # Save & Apply succeeds cleanly on 1.0.11 when the manifest declares the op
     page.save_and_apply()
@@ -352,30 +372,36 @@ def test_layout_no_overlap_at_900x600_and_1280x800_and_elided_keycaps(qtbot, tmp
     gs_data = windower / 'addons' / 'GearSwap' / 'data'
     gs_data.mkdir(parents=True)
     _seed_res(windower)
-    now = time.time()
-    (gs_data / 'Nova-controls-live.json').write_text(json.dumps({
-        'updated_at': now,
-        'character': 'Someonesmall',
-        'job': 'SCH',
-        'layer': 'M1',
-        'modes': ['Offense: Normal'],
-        'keys': {
-            'M1': ['skillchain', 'duration', 'Klimaform'] + ['—'] * 14 + ['Sublimation', 'Enlightenment', 'Light Arts', 'Dark Arts', '—'],
-        },
-    }), encoding='utf-8')
+    live_path = gs_data / 'Nova-controls-live.json'
+
+    def _write_live_snapshot() -> None:
+        live_path.write_text(json.dumps({
+            'updated_at': time.time(),
+            'character': 'Someonesmall',
+            'job': 'SCH',
+            'layer': 'M1',
+            'modes': ['Offense: Normal'],
+            'keys': {
+                'M1': ['skillchain', 'duration', 'Klimaform'] + ['—'] * 14 + ['Sublimation', 'Enlightenment', 'Light Arts', 'Dark Arts', '—'],
+            },
+        }), encoding='utf-8')
+
+    _write_live_snapshot()
 
     ctx = AppContext(__version__)
     ctx.set_windower_dir(str(windower))
     theme.apply(qtbot._get_app() if hasattr(qtbot, '_get_app') else __import__('PySide6.QtWidgets').QtWidgets.QApplication.instance(), 1.0)
     win = MainWindow(ctx)
     qtbot.addWidget(win)
+    page = next(p for p in win.pages if p.key == 'g13')
 
     for width, height in ((900, 600), (1280, 800)):
+        _write_live_snapshot()
+        page.refresh()
         win.resize(width, height)
         win.show()
         win.show_page('g13')
         qtbot.wait(50)
-        page = next(p for p in win.pages if p.key == 'g13')
         page.select_key(19)
         qtbot.wait(30)
 
@@ -396,17 +422,65 @@ def test_layout_no_overlap_at_900x600_and_1280x800_and_elided_keycaps(qtbot, tmp
         assert page.key_buttons[18].origin_label.font().pixelSize() >= 12
 
 
-def test_multibox_single_switch_and_findall_lgs_save(g13_env):
+def test_multibox_single_switch_preserves_existing_and_findall_lgs_save(g13_env):
     page, _ctx, profile_dir, _windower = g13_env
-    assert SHOW_MULTIBOX_CONTROLS is True
-    assert page.multibox_combo.isVisibleTo(page) is True
-
-    page.set_multibox_visible(False)
+    # Decision CLAUDE-20261122-03: Character target hidden by default
+    assert SHOW_MULTIBOX_CONTROLS is False
     assert page.multibox_label.isVisibleTo(page) is False
     assert page.multibox_combo.isVisibleTo(page) is False
+    assert page.multibox_hint.isVisibleTo(page) is False
     assert _find_leaf(page.action_tree, 'Alts Follow Testchar') is None
     assert 'Party' in _top_titles(page.action_tree)
     assert 'Party & Multibox' not in _top_titles(page.action_tree)
+
+    # Toggling the switch on exposes multibox controls; toggling back off hides them
+    page.set_multibox_visible(True)
+    assert page.multibox_label.isVisibleTo(page) is True
+    assert page.multibox_combo.isVisibleTo(page) is True
+    assert _find_leaf(page.action_tree, 'Alts Follow Testchar') is not None
+    page.set_multibox_visible(False)
+    assert page.multibox_combo.isVisibleTo(page) is False
+
+    # Existing Controls.lua key with target_character displays read-only with a note and is preserved on metadata edit
+    (profile_dir / 'Controls.lua').write_text(
+        "return {\n"
+        "    kind = 'controls', schema = 1,\n"
+        "    shared = {},\n"
+        "    jobs = {\n"
+        "        RDM = {\n"
+        "            all = { M1 = { [5] = { command = 'ma', args = {'Cure IV', '<stpc>'}, target_character = 'Altname', label = 'Alt Cure' } } },\n"
+        "        },\n"
+        "    },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    page.refresh()
+    page.main_job_combo.setCurrentText('RDM')
+    page.select_bank('M1')
+    page.select_key(5)
+    assert page.multibox_label.isVisibleTo(page) is True
+    assert page.multibox_combo.isVisibleTo(page) is True
+    assert page.multibox_combo.isEnabled() is False
+    assert page.multibox_combo.currentText() == 'Altname'
+    assert page.multibox_hint.isVisibleTo(page) is True
+    assert 'read-only' in page.multibox_hint.text().lower() and 'Altname' in page.multibox_hint.text()
+
+    page.label_input.setText('Heal Alt')
+    page._apply_metadata_to_key()
+    page.save_and_apply()
+    saved_after_meta = (profile_dir / 'Controls.lua').read_text(encoding='utf-8')
+    assert "label = 'Heal Alt'" in saved_after_meta
+    assert "target_character = 'Altname'" in saved_after_meta
+
+    # Brand-new keys save without target_character
+    page.select_key(6)
+    cure_leaf = _find_leaf(page.action_tree, 'Cure IV')
+    assert cure_leaf is not None
+    page._on_tree_item_clicked(cure_leaf, 0)
+    assert page.multibox_combo.isVisibleTo(page) is False
+    page.save_and_apply()
+    cmap = controls_edit.controls_from_response(_reader(str(profile_dir))['response'])
+    assert 'target_character' not in cmap['jobs']['RDM']['all']['M1'][6]
 
     # Assigning FindAll saves to LGS profile XML cleanly without touching Controls.lua
     before_controls = (profile_dir / 'Controls.lua').read_bytes()
@@ -429,7 +503,7 @@ def test_multibox_single_switch_and_findall_lgs_save(g13_env):
 def test_picked_addon_ops_live_reread_and_not_found_marker(g13_env):
     page, _ctx, profile_dir, windower = g13_env
 
-    # Seed AzureSets XML 1.1 and Homepoints map.lua, and simulate a 1.0.12 manifest declaring picked ops
+    # Seed AzureSets XML 1.1 and Homepoints map.lua against the bundled 1.0.12 manifest
     az_data = windower / 'addons' / 'azuresets' / 'data'
     az_data.mkdir(parents=True)
     az_xml = az_data / 'settings.xml'
@@ -441,17 +515,7 @@ def test_picked_addon_ops_live_reread_and_not_found_marker(g13_env):
     hp_dir = windower / 'addons' / 'Homepoints'
     hp_dir.mkdir(parents=True)
     (hp_dir / 'map.lua').write_text(
-        'return { ["Port Jeuno #1"] = {Option=2,Index=37} }\n',
-        encoding='utf-8',
-    )
-    manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
-    manifest_path.write_text(
-        "return {\n"
-        "    schema = 1, kind = 'framework_manifest',\n"
-        "    framework_version = '1.0.12', reads_schema = {1},\n"
-        "    addon_operations = {'checkparam.self', 'azuresets.load', 'homepoint.warp'},\n"
-        "    files = { ['core/bootstrap.lua'] = '" + ('0' * 64) + "' },\n"
-        "}\n",
+        'return { ["Port Jeuno #1"] = {Option=2,Index=37}, ["Southern San d\\\'Oria \\[S\\] 1"] = {Option=2,Index=68} }\n',
         encoding='utf-8',
     )
     page.refresh()
@@ -475,3 +539,15 @@ def test_picked_addon_ops_live_reread_and_not_found_marker(g13_env):
     assert 'not found' in page.warn_label.text().lower()
     assert page.picked_value_combo.itemText(0) == 'melee (not found)'
     assert page.picked_value_combo.itemText(1) == 'farming'
+
+    # Pick live 'farming' set and Homepoints '[S]' destination, then save through bundled 1.0.12 reader
+    page.picked_value_combo.setCurrentIndex(1)
+    page.select_key(17)
+    hp_leaf = _find_leaf(page.action_tree, "Warp to Home Point: Southern San d'Oria [S] 1")
+    assert hp_leaf is not None
+    page._on_tree_item_clicked(hp_leaf, 0)
+    page.save_and_apply()
+    assert page.warn_banner.isVisibleTo(page) is False
+    saved_lua = (profile_dir / 'Controls.lua').read_text(encoding='utf-8')
+    assert "'azuresets.load', 'farming'" in saved_lua
+    assert "'homepoint.warp', 'Southern San d\\'Oria [S] 1'" in saved_lua
