@@ -2,7 +2,7 @@
 
 ## Current status — 2026-11-22
 
-Nova owns `next/gearswap`. Claude owns `next/app`. Framework 1.0.10 at `77d23d6` is the latest GearSwap source snapshot for Claude to merge locally. It includes the non-RDM profile reader fix, the Wave 1/2 audit and all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
+Nova owns `next/gearswap`. Claude owns `next/app`. Framework 1.0.11 at `592aa87` is the latest GearSwap handoff for Claude. Framework 1.0.10 at `77d23d6` remains the baseline for the guide-map review and includes all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
 
 ## Nova review of guide destinations (contract §5)
 
@@ -34,26 +34,64 @@ Remaining reviewed omissions have either an existing seed that already represent
 
 Offline verification with distinct pytest basetemps: GearSwap reader/runtime 126 passed, app guide destinations 4 passed, zero failures or skips. The fixture diff against f3a0a73 is empty.
 
-### Waves 3 and 4
+### Applied Wave 1 and 2 corrections
 
-The reviewed VN-app map has 10 job keys. Its remaining 12 job tables are pending Claude's app-side update. The GearSwap 1.0.10 reader already exports their destinations, so the incoming map can be reviewed against this same source snapshot.
+Rechecked the map committed at `24b5e4e` in the `next/app` snapshot at `71610c5` against the 1.0.10 job routes and the T7 candidate catalog. App tests covered all 392 rows across 22 jobs, including destination declarations, same-job guide ownership, uniqueness, slot validation, and sparse and unticked proposals. All six guide-map tests passed.
 
-The catalog already has 274 groups across these 12 jobs. These are preflight checks for Claude's incoming rows, based on the catalog and 1.0.10 routes.
+| Job / guide | Review |
+| --- | --- |
+| SMN `flaming-crush` | Confirm `pet_midcast.Hybrid`. The pet-action router sends Flaming Crush there. |
+| COR `light-shot` | Confirm `precast.JA.Quick Draw.Accuracy` as the single seed shared by Light and Dark Shot. The router uses it for both in default Damage mode when available. |
+| WHM `divine-caress` | Confirm `buff.Divine Caress` with hands and back only. Preserve the underlying StatusRemoval and Cursna sets. |
+| RDM `saboteur-mnd` | Confirm hands only in `midcast.Enfeebling.Saboteur`. The shared overlay leaves the selected INT or MND base cape intact. |
+| SCH `ebullience-burst` and `free-nuke` | Confirm head-only Ebullience, and feet-only Klimaform unticked. Klimaform applies last and can still replace the burst feet when the player opts in. |
+| COR `roll-initial` | Confirm unticked and omit ring1 to keep Luzaf's Ring in its own overlay. Also omit main, sub and range from ordinary seeding. The current literal Compensator range entry can switch the weapon during a roll. |
+| BLM `free-nuke-mp` | Confirm unticked. Spaekona reapplies after Magic Burst in 1.0.10, so selecting the full set can replace burst pieces. Keep `burst-mp` unmapped while it shares that destination. |
+| BLU `physical-chain-efflux` | Confirm unticked. Chain Affinity alone triggers the path, while the source assumes both buffs. |
+| Conditional and shared rows | Confirm the prior “if added” rows stay unmapped. Keep one seed per destination for Light/Dark Shot, Phantom Roll/Double-Up, and the shared Saboteur overlay. |
 
-| Job | Guide ID | Current path | Proposed path | Reason |
-| --- | --- | --- | --- | --- |
-| WAR | `nexus:war:retaliation-sustained-greataxe`, `nexus:war:retaliation-sustained-fencer` | App rows pending | `engaged.Retaliation` with shared effect pieces | Runs while Retaliation is active. The same overlay serves both weapon styles. Avoid a full seed with either weapon pair. |
-| MNK | `nexus:mnk:victory-smite-impetus`, `nexus:mnk:tornado-kick-footwork` | App rows pending | Named WS baseline plus sparse `precast.WS.Impetus` / `precast.WS.Footwork` | Impetus is shared across WS and Footwork across kicks. A full specialized set overwrites other WS and Accuracy choices. |
-| THF | `nexus:thf:treasure-tag`, `nexus:thf:sneak-hit`, `nexus:thf:trick-hit` | App rows pending | `utility.TH`, `engaged.Sneak Attack`, `engaged.Trick Attack` | Tag and hit-time contexts differ from precast activation and WS overlays. Check that a full hit-time seed does not clobber a selected engaged mode. |
-| PLD | `nexus:pld:cure-self`, `nexus:pld:cure-other`, `nexus:pld:majesty-cure` | App rows pending | `midcast.Cure.Self`, `midcast.Cure.Other`; Majesty shares existing Cure routes | Runtime branches by recipient. An active Majesty-specific map entry needs its own route; `precast.JA.Majesty` is activation. |
-| DRK | `nexus:drk:drain-iii-dsnv-scythe`, `nexus:drk:drain-iii-dsnv-greatsword` | App rows pending | `midcast.Drain` plus sparse `midcast.Dark Seal` / `midcast.Nether Void` | Shared overlays apply beyond the full Drain III checkpoint. Weapon alternatives should not become two defaults for the same route. |
-| RNG | `nexus:rng:critical-armageddon`, `nexus:rng:critical-gandiva`, `nexus:rng:critical-gastraphetes` | App rows pending | Keep weapon-specific maps pending weapon-specific routes | `midcast.RA.Aftermath` is shared across all detected aftermath tiers and weapons. `midcast.RA.Crit` is a manual mode. Neither represents one exact weapon's AM3. |
-| SAM | `nexus:sam:fudo-sekkanoki`, `nexus:sam:fudo-sengikori`, `nexus:sam:third-eye` | App rows pending | `precast.WS.Tachi: Fudo` plus sparse `precast.WS.Sekkanoki` / `precast.WS.Sengikori`; Third Eye status routes for sustained gear | WS buff overlays span several WS. Check Third Eye guide use at status time versus activation before mapping. |
-| NIN | `nexus:nin:engaged-innin`, `nexus:nin:engaged-yonin` | App rows pending | Dedicated engaged stance routes if added | Existing `midcast.Ninjutsu.Innin` / `midcast.Ninjutsu.Yonin` are spell-phase paths. Neither equips the guide's sustained engaged gear. |
-| DRG | `nexus:drg:restoring-breath` | App rows pending | `pet_midcast.HealingBreath` | Guide rationale specifies breath potency and wyvern HP at pet action. `precast.JA.Restoring Breath` is master activation. |
-| BST | `nexus:bst:ready-precast`, `nexus:bst:pet-durability`, `nexus:bst:pet-accuracy` | App rows pending | `precast.Ready`, `idle.PetDT`; physical Ready accuracy pending a route | Manual pet-DT idle and Ready timer routes fit. The catalog's Ready accuracy guide is physical pet accuracy. `pet_midcast.Ready.MagicAccuracy` is a separate family. |
-| PUP | `nexus:pup:overdrive-sharpshot`, `nexus:pup:pet-ws`, `nexus:pup:pet-magic` | App rows pending | Manual `engaged.Overdrive` only for the Sharpshot build; `pet_midcast.WS`, `pet_midcast.Magic` | Overdrive mode is selectable and frame overlays can apply after it. Pet WS and nukes have native pet phases. |
-| DNC | `nexus:dnc:climactic-rudra` | App rows pending | `precast.WS.Rudra's Storm` plus sparse `precast.WS.Climactic Flourish` | The named WS is the base. The Flourish overlay applies across WS, so a full Rudra seed would overwrite gear on other WS. |
+### Wave 3 and 4 map review
+
+The new job tables contain 174 mapped rows. Paths below omit the `sets.` prefix. The weapon-slot policy below applies to the confirmed routes as well.
+
+| Job | Rows | Disposition and runtime reasoning |
+| --- | ---: | --- |
+| PLD | 20 | Confirm combat refresh as `idle`, the engaged modes, generic Fast Cast, enmity JA fallback, dedicated JA/WS paths and the recipient-specific `midcast.Cure.Self` / `Other` paths. Named JA sets win over the enmity fallback. SIRD mode layers `midcast.SIRD` after specific spells, including Cure, so a full SIRD seed can replace the recipient gear. Keep Majesty Cure and town refresh unmapped. |
+| WAR | 10 | Keep Greataxe as the source for shared idle, engaged, FC and Provoke. Preserve named Upheaval and Savage Blade. The Fencer WS layer is conditioned on the equipped main/sub and follows the named WS. `engaged.Retaliation` hands/feet only preserve the underlying weapon-style gear. Leave the Fencer twins unmapped for shared destinations. |
+| SAM | 14 | Keep Masamune as the source for shared status paths and leave the Dojikiri alternatives out. The named Fudo, Accuracy and other WS paths fit. Keep Sekkanoki hands and Sengikori feet as shared overlays. Third Eye's guide assumes Seigan defense while the status paths apply under Third Eye alone. Leave the full guide unmapped. |
+| DRK | 15 | Confirm Scythe baselines, the named WS and dark-magic paths, and the head-only `midcast.Dark Seal` overlay. Recommend a sparse feet-only `last-resort-scythe` seed for `precast.JA.Last Resort`. The catalog explicitly describes activation and the command routes by JA name. Confirm the gear effect's timing before relying on precast alone. Leave the Greatsword twin and the sustained `engaged.Last Resort` overlay unmapped. Both Drain III twins have the same Heathen legs as the base Drain Recovery set, and the guide treats Nether Void activation separately. Leave Nether Void unmapped until it has a distinct effect source. |
+| DRG | 13 | Confirm the named jump, Call Wyvern and Spirit Link precasts. `restoring-breath` fits `pet_midcast.HealingBreath` for the wyvern action. Its gear is separate from the master's JA activation. The status and two WS rows fit. |
+| MNK | 16 | Confirm the Subtle Blow engaged mode, the neutral WS and the named precasts. Impetus body and Footwork feet fit the engaged and WS overlays. The Tornado Kick neck difference stays with named kick gear. The Footwork WS overlay is gated to kicks. |
+| THF | 13 | Confirm `utility.TH` for the hit-confirmed Tag and Fulltime modes, and the ammo/hands and ammo/body/hands Sneak and Trick Attack WS overlays. The shared WS overlays can apply to Evisceration and Aeolian Edge as well as Rudra's Storm. The full hit-time rows should stay unticked because they overwrite engaged-mode slots for the next eligible hit. |
+| DNC | 13 | Confirm neutral Rudra's Storm and Pyrrhic Kleos, the Waltz/Step/Samba/Jig and Flourish activation paths, and the shared Climactic Flourish WS overlay. The ammo, body, back and legs are the four distinct critical-oriented choices versus neutral Rudra. They apply across WS whenever the buff is active. |
+| NIN | 18 | Confirm Utsusemi precast/midcast, elemental modes, enfeebling/enhancing families and Futae hands only. The elemental Futae overlay also respects its Off mode. Keep engaged Innin and Yonin unmapped because the public stance paths are for Ninjutsu midcast. |
+| RNG | 18 | Confirm melee/status, Flurry-tier preshot, ranged base/Accuracy, Double Shot and Barrage, and named WS destinations. Keep the weapon-specific AM3 guide groups unmapped. The shared Aftermath layer triggers at any detected tier and lacks a weapon gate. Keep the equipped ranged weapon and match ammo to its family when previewing seeds. |
+| BST | 12 | Confirm Ready timer precast, independent Physical/MultiHit/Magic pet-action routes, and manual `idle.PetDT`. Keep the physical pet-accuracy guide unmapped because the runtime MagicAccuracy variant serves a different effect. Wield picks a pairing-specific engaged overlay. |
+| PUP | 12 | Confirm master, Pet, Hybrid, PetTank and defensive routes, Maneuver precast and pet WS/magic. Keep Overdrive Sharpshot unticked. Overdrive is a manual engaged mode with no Sharpshot gate, and pet head/frame, attachment and maneuver gear can layer over it. Leave automaton refresh and engaged accuracy unmapped because their dedicated destinations are absent. |
+
+### Weapon slots in guide seeding
+
+GearSwap 1.0.10 layers every non-omitted seeded slot for both action and status routes. The selected Weapon Set overlays status restores and applies on deliberate selection. It does not protect action phases. Wield selects a BST engaged set, and WAR Weapon and PLD Shield select job-specific overlays. None of those selectors is a lock. Weapon Lock starts off, filters main, sub and range when on, and filters ammo only if the selected Weapon Set defines ammo. Deliberate Weapon Set changes can override the lock. Native GearSwap disables and the ranged protected-ammo guard are separate.
+
+For Claude's app-side follow-up, exclude `main`, `sub` and `range` by default in both Fill from Guide and Auto-Build for idle and engaged status (including modes and overlays), WS, other precast and midcast actions, pet sets, buff and utility sets. Intersect that rule with explicit row slot masks and keep excluded values in existing sets. The player can maintain weapon pieces deliberately in Weapon Sets or an explicit weapon-dependent route. Keep Bard instruments and other genuine mechanics as named, documented exceptions with a visible preview, such as a deliberate casting-tool or roll-gun swap. Leaving the roll row unticked does not protect Fill from Guide if the slot is allowed.
+
+RNG Trueflight demonstrates the risk: the guide uses Gastraphetes and Quelling Bolt, whereas the standard Fomalhaut ranged guides use Chrono Bullets and Jishnu uses a bow and arrows. Selecting Trueflight gear must leave the ranged weapon alone and avoid proposing incompatible ammo for the player's weapon. Armor-like ammo and ranged ammo remain distinct from a blanket weapon exclusion. PLD combat refresh also carries Naegling/Priwen and can overwrite a deliberate sword/shield setup without Weapon Lock. No guide-map edits are part of this framework branch review.
+
+## Framework 1.0.11 addon registry handoff (contract §11)
+
+Merge framework commit `592aa87` from `next/gearswap` into `next/app`. The SHA-256 for `gearswap/PlayerSystem/manifest.lua` is `b7c3bac3c06c9a8bd503f93297f2b168a956f18c9f5b85ac2c5a57fed6658274`. Use it for the 1.0.11 entry in `framework_install.TRUSTED_MANIFESTS`. Use the manifest's optional `addon_operations` list to gate editor choices and saves for the installed version. The Lua manifest reader returns the field. The app installer currently projects only version and file hashes.
+
+All 25 contract literals matched the installed Windower handlers, including all 11 operations from Jason's resolved `CLAUDE-20261122-01`. **Dropped rows: none.** The registry lives in the trusted `core/managed_data.lua` module so the existing standalone app Lua worker and GearSwap use one source of truth. Bootstrap passes the lookup to Controls. The runtime rechecks each press and rejects remote entries. Hotkeys and incoming `ps act` reject addon actions.
+
+Installed-handler details for Claude. HUDToggle switches visibility and unloads or reloads some display addons as part of its own implementation. RollTracker `luckyinfo` toggles the feature. AutoJoin blacklist mode accepts anyone outside the configured blacklist. GearSwap `validate` uses the addon's native sets table, while PlayerSystem reads its managed definitions separately. The native report alone does not establish managed gear coverage.
+
+Offline verification covered 179 framework tests with a dedicated pytest basetemp. Every operation dispatched exactly one literal in the mock host. Tests also covered unloaded state, unavailable labels, local-only enforcement, refresh, subjob and page precedence, and cleanup. A disposable app-worker smoke test verified the new manifest and all 32 file hashes, read a disposable profile declaring 1.0.10 with an addon action under the 1.0.11 reader, and confirmed the old reader rejects that action.
+
+The full checkout suite had 1,748 passes and two failures in tests that expect the installed RDM entry to be a legacy profile. The Nexus legacy sandbox refuses that entry's `dofile` and does not see the expected Mote/Nova includes. Both failures also occur on the unmodified `82c0f3e` baseline.
+
+Live G13 acceptance still depends on an alias/bind ownership provider. The generated entry currently supplies none, so Controls stays off when it cannot establish ownership. The mock host provides one. The loaded-state label is verified with a host that supplies addon status. Windower 4's documented LuaCore has no loaded-addon list, so when no host status is available, Windower handles the literal command and reports any failure. No live addon presses were tested. [Windower LuaCore note](https://docs.windower.net/addons/pluginmanager/)
+
+`CLAUDE-20261122-02` remains deferred. Both commits are local.
 
 ## Nova review of the G13 Controls proposal (contract §11)
 
