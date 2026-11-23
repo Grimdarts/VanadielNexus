@@ -268,6 +268,13 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
 ## App lane (Claude)
 
 **2026-11-22 (latest first):**
+- Release list: Hub decision `CLAUDE-20261122-04`. Jason chose item 2a: build an in-app install and update
+  screen. Players have no install path today (CLI only).
+- Framework update (contract §6): `framework_install.update()` moves the old `PlayerSystem/` to
+  `PlayerSystem.backups/<version>-<stamp>/`, copies the bundled framework, reads it back, rolls back on failure
+  and refreshes install records. `framework_status()` drives the coming screen; `tools/framework_install.py
+  --update` is the CLI form. Player files are never touched. The install screen is next (handoff
+  `Games/NEXT-WINDOW-2026-11-22-vn-install-screen.md`).
 - Merge next/gearswap `2a34ed8`: framework 1.0.12, picked operations `azuresets.load` and `homepoint.warp` (27
   operations). `TRUSTED_MANIFESTS` = 1.0.12 only (sha256 d0d89fd9…96fd). Contract §11 updated with Nova's
   checked value patterns (brackets allowed for Homepoints; AzureSets one word) and the two-arity validation.

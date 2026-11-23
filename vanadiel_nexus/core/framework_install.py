@@ -6,7 +6,7 @@
 2. plans each job entry with GearSwap's own directory-first search (`gearswap_files.find_job_file`): an entry is
    created only when no file wins for that character and job today, so it can't be shadowed, replace the effective
    incumbent or clash with another entry (§2). Nexus never renames, overwrites or deletes a player's file;
-3. copies `PlayerSystem/` (or keeps an identical one; anything else is refused: updates are Phase C);
+3. copies `PlayerSystem/` (or keeps an identical one; a different one is refused here, `update()` replaces it);
 4. creates `PlayerProfiles/<profile>/` with `Profile.lua` plus the data files from `source_dir` (default the bundled
    `gearswap/examples`), every file created exclusively;
 5. reads the new profile back through the trusted reader (`framework_read`, op `managed_read`) with the expected
@@ -35,6 +35,20 @@ RECORD_VERSION = 1
 TRUSTED_MANIFESTS = {
     '1.0.12': 'd0d89fd9a404082ace48be08be401374366f79eefa30e9ba1be8d0de34f396fd',
 }
+# Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
+# Update-from only: nothing here is ever installed.
+PRIOR_MANIFESTS = {
+    'b7c3bac3c06c9a8bd503f93297f2b168a956f18c9f5b85ac2c5a57fed6658274': '1.0.11',
+    'b0f2345451836d97e62e8300159d8cda21e279b7b60a3f52d8675079e2a71595': '1.0.10',
+    '16b03888e2c60fde907bde4a5c9c67714b2d8489dbf61a683d828174ccea60f8': '1.0.9',
+    '79a2aa38f6c6068cb49041d1d4d5befa54779c1f59b47db37b266f5593e6f736': '1.0.8',
+    '8cb8279bdb3afa9974ec8c1ee9dfe53f294d05ac7b80381bb0ead28dc454b670': '1.0.7',
+    '92d25fcd83d50e15aa6d282038d9bb40beab79613359851385c94bb4fb569ff2': '1.0.6',
+    'f1d9286a860a434ef7ac914fa1c6c9ab6c10d6823f594058d4c10c7f338da58c': '1.0.6',
+    'f22a7d2814a6fd7f503835b8625053a0af594ffe891e5bdd3aee31bcf66d2669': '1.0.6',
+    'e802a8df757469e970a050c30bcee379628b3264893cb217566906ed857da24c': '1.0.0',
+}
+BACKUPS_DIR = 'PlayerSystem.backups'
 DATA_FILES = ('Equipment.lua', 'Settings.lua', 'Hotkeys.lua')
 _PROFILE_ID_RE = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
 _CHARACTER_RE = re.compile(r'^[A-Za-z]{3,15}$')
@@ -393,7 +407,7 @@ def install(windower_dir: str, app_data_dir: str, *, profile_id: str, character:
         problems = check_installed(root, manifest)
         if problems:
             raise InstallError('A different PlayerSystem folder is already installed (' + '; '.join(problems[:3]) +
-                               '). Updating it is not supported yet.')
+                               '). Update the framework first.')
         reused = True
 
     created = _Created(root)
@@ -453,3 +467,167 @@ def install(windower_dir: str, app_data_dir: str, *, profile_id: str, character:
         created.undo()
         raise
     return InstallResult(record, plans, reused)
+
+
+# ---- update (contract §6) ---------------------------------------------------------------------------------------
+
+@dataclass
+class InstalledFramework:
+    version: str                     # '' when manifest.lua is missing or unreadable
+    known: bool                      # the manifest is one Nexus shipped (current or PRIOR_MANIFESTS)
+    local_changes: list              # files added or changed against that manifest (all files when unknown)
+
+
+@dataclass
+class UpdateResult:
+    from_version: str                # '' when the installed framework wasn't one Nexus knows
+    to_version: str
+    backup_dir: str = ''             # where the previous PlayerSystem/ now lives ('' when nothing changed)
+    local_changes: list = field(default_factory=list)   # kept in the backup, not carried over
+    up_to_date: bool = False
+
+
+def _version_key(version: str) -> tuple:
+    try:
+        return tuple(int(part) for part in version.split('.'))
+    except (AttributeError, ValueError):
+        return ()
+
+
+def _tree_files(base: str) -> list[str]:
+    out = []
+    for folder, dirs, files in os.walk(base):
+        dirs.sort()
+        for name in sorted(files):
+            out.append(_rel(base, os.path.join(folder, name)))
+    return out
+
+
+def inspect_installed(root: str) -> InstalledFramework:
+    """What `<data>/PlayerSystem` holds: its version, whether Nexus shipped that manifest, and local changes."""
+    base = os.path.join(root, 'PlayerSystem')
+    files = _tree_files(base)
+    try:
+        with open(os.path.join(base, 'manifest.lua'), 'rb') as handle:
+            raw = handle.read()
+    except OSError:
+        return InstalledFramework('', False, files)
+    digest = _sha(raw)
+    known = digest in PRIOR_MANIFESTS or digest in TRUSTED_MANIFESTS.values()
+    try:
+        parsed = _parse_manifest(raw)
+    except InstallError:
+        return InstalledFramework(PRIOR_MANIFESTS.get(digest, ''), False, files)
+    version = parsed['framework_version']
+    if not known:
+        return InstalledFramework(version, False, files)
+    changes = []
+    for rel in files:
+        if rel == 'manifest.lua':
+            continue
+        expected = parsed['files'].get(rel)
+        if expected is None:
+            changes.append(rel)
+            continue
+        with open(os.path.join(base, *rel.split('/')), 'rb') as handle:
+            if _sha(handle.read()) != expected:
+                changes.append(rel)
+    return InstalledFramework(version, True, changes)
+
+
+def framework_status(windower_dir: str, payload: str = None) -> dict:
+    """For a Setup screen: {'state', 'installed', 'bundled'}; state is 'missing', 'current', 'update', 'newer' or
+    'unknown' (a PlayerSystem folder Nexus can't identify; Update keeps all of it in the backup)."""
+    manifest = verify_payload(payload)
+    root = data_root(windower_dir)
+    if not os.path.isdir(os.path.join(root, 'PlayerSystem')):
+        return {'state': 'missing', 'installed': '', 'bundled': manifest.framework_version}
+    if not check_installed(root, manifest):
+        return {'state': 'current', 'installed': manifest.framework_version, 'bundled': manifest.framework_version}
+    found = inspect_installed(root)
+    if found.version and _version_key(found.version) > _version_key(manifest.framework_version):
+        state = 'newer'
+    else:
+        state = 'update' if found.known else 'unknown'
+    return {'state': state, 'installed': found.version, 'bundled': manifest.framework_version}
+
+
+def _backup_path(root: str, version: str, now: float) -> str:
+    stamp = time.strftime('%Y%m%d-%H%M%S', time.localtime(now))
+    base = os.path.join(root, BACKUPS_DIR, f'{version or "unknown"}-{stamp}')
+    path, n = base, 2
+    while os.path.lexists(path):
+        path, n = f'{base}-{n}', n + 1
+    return path
+
+
+def update(windower_dir: str, app_data_dir: str, *, payload: str = None, now: float = None) -> UpdateResult:
+    """Replace `<data>/PlayerSystem` with the bundled framework. Raises InstallError (old framework kept).
+
+    The old folder is moved whole to `PlayerSystem.backups/<version>-<timestamp>/` (never deleted), then the bundled
+    files are copied and read back against the verified manifest. If anything fails, the files this run wrote are
+    removed and the old folder is moved back. Player files (profiles, entries) are never touched. Install records
+    for this GearSwap folder get the new version and payload hashes."""
+    problem = records_problem(app_data_dir)
+    if problem:
+        raise InstallError(problem)
+    manifest = verify_payload(payload)
+    payload = payload or payload_dir()
+    root = data_root(windower_dir)
+    installed = os.path.join(root, 'PlayerSystem')
+    if not os.path.isdir(root):
+        raise InstallError("GearSwap's data folder was not found. Install GearSwap in Windower first.")
+    _no_redirect(os.path.dirname(root), root)
+    if not os.path.isdir(installed):
+        raise InstallError('The GearSwap framework is not installed yet, so there is nothing to update.')
+    _no_redirect(root, installed)
+    if not check_installed(root, manifest):
+        return UpdateResult(manifest.framework_version, manifest.framework_version, up_to_date=True)
+    found = inspect_installed(root)
+    if found.version and _version_key(found.version) > _version_key(manifest.framework_version):
+        raise InstallError(f'The installed framework {found.version} is newer than the one in this Nexus '
+                           f'({manifest.framework_version}). Update Nexus first.')
+    when = time.time() if now is None else now
+    backup = _backup_path(root, found.version, when)
+    _no_redirect(root, os.path.dirname(backup))
+    os.makedirs(os.path.dirname(backup), exist_ok=True)
+    try:
+        os.rename(installed, backup)
+    except OSError as error:
+        raise InstallError('The framework folder is in use, so it could not be updated. Unload GearSwap in game '
+                           '(//lua unload gearswap), then try again.') from error
+
+    created = _Created(root)
+    try:
+        for rel in _payload_files(manifest):
+            with open(os.path.join(payload, *rel.split('/')), 'rb') as handle:
+                created.write(os.path.join(installed, *rel.split('/')), handle.read())
+        problems = check_installed(root, manifest)
+        if problems:
+            raise InstallError('The new framework files did not read back correctly (' + '; '.join(problems[:3]) +
+                               '). The previous framework was put back.')
+        _record_update(app_data_dir, root, manifest, installed, created.files, when)
+    except BaseException:
+        created.undo()
+        if not os.path.lexists(installed):
+            os.rename(backup, installed)
+        raise
+    return UpdateResult(found.version if found.known else '', manifest.framework_version, backup,
+                        found.local_changes)
+
+
+def _record_update(app_data_dir, root, manifest, installed, written, when):
+    records = load_records(app_data_dir)
+    mine = os.path.normcase(os.path.abspath(root))
+    payload_entries = [{'path': _rel(root, path), 'sha256': digest, 'kind': 'payload'} for path, digest in written]
+    changed = False
+    for record in records:
+        if os.path.normcase(os.path.abspath(record.get('data_root', ''))) != mine:
+            continue
+        record['files'] = [f for f in record.get('files', []) if f.get('kind') != 'payload'] + payload_entries
+        record['framework_version'] = manifest.framework_version
+        record['manifest_sha256'] = manifest.manifest_sha256
+        record['updated_at'] = when
+        changed = True
+    if changed:
+        _save_records(app_data_dir, records)

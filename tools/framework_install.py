@@ -27,7 +27,30 @@ def main(argv=None) -> int:
     parser.add_argument('--profile', default='rdm_live')
     parser.add_argument('--source', default=None, help='folder with Equipment/Settings/Hotkeys.lua and Sets/<JOB>.lua')
     parser.add_argument('--apply', action='store_true', help='actually install (default: dry run)')
+    parser.add_argument('--update', action='store_true',
+                        help='update an installed PlayerSystem instead (with --apply; the old one goes to '
+                             'PlayerSystem.backups/)')
     args = parser.parse_args(argv)
+
+    if args.update:
+        status = framework_install.framework_status(args.windower)
+        print(f"Framework installed: {status['installed'] or 'unknown version'} ({status['state']}); "
+              f"bundled: {status['bundled']}")
+        if not args.apply:
+            print('Dry run: nothing was written. Add --apply to update.')
+            return 0
+        try:
+            result = framework_install.update(args.windower, paths.data_dir())
+        except framework_install.InstallError as error:
+            print(f'Not updated: {error}')
+            return 1
+        if result.up_to_date:
+            print('Already up to date.')
+        else:
+            print(f'Updated to {result.to_version}. The previous framework is in {result.backup_dir}')
+            for rel in result.local_changes:
+                print(f'  kept in the backup, not carried over: {rel}')
+        return 0
 
     manifest = framework_install.verify_payload()
     root = framework_install.data_root(args.windower)

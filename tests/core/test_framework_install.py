@@ -201,3 +201,89 @@ def test_install_never_replaces_a_record_file_it_cannot_read(windower, tmp_path,
         do_install(windower, tmp_path, appdata)
     assert (app / fi.RECORD_FILE).read_bytes() == content
     assert tree(windower) == before
+
+
+# ---- update (contract §6) ----
+
+def _data(windower):
+    return windower / 'addons' / 'GearSwap' / 'data'
+
+
+def _make_older(windower, monkeypatch, version='1.0.11'):
+    """Turn the installed tree into a known older framework: same files, manifest renamed to `version`."""
+    manifest = _data(windower) / 'PlayerSystem' / 'manifest.lua'
+    raw = manifest.read_bytes().replace(b"framework_version = '1.0.12'", f"framework_version = '{version}'".encode())
+    manifest.write_bytes(raw)
+    monkeypatch.setitem(fi.PRIOR_MANIFESTS, hashlib.sha256(raw).hexdigest(), version)
+
+
+def _player_files(windower):
+    data = _data(windower)
+    return {p: p.read_bytes() for p in data.rglob('*') if p.is_file()
+            and 'PlayerSystem' not in p.relative_to(data).parts[0]}
+
+
+def test_update_moves_the_old_framework_to_a_backup_and_installs_the_bundled_one(windower, tmp_path, appdata,
+                                                                               monkeypatch):
+    do_install(windower, tmp_path, appdata)
+    _make_older(windower, monkeypatch)
+    installed = _data(windower) / 'PlayerSystem'
+    (installed / 'jobs' / 'RDM.lua').write_bytes(b'-- my tweak\n')
+    (installed / 'extra.lua').write_bytes(b'-- mine\n')
+    players = _player_files(windower)
+    assert fi.framework_status(str(windower))['state'] == 'update'
+
+    result = fi.update(str(windower), str(tmp_path / 'app'), now=1700000000.0)
+    assert (result.from_version, result.to_version, result.up_to_date) == ('1.0.11', '1.0.12', False)
+    assert result.local_changes == ['extra.lua', 'jobs/RDM.lua']
+    backup = Path(result.backup_dir)
+    assert backup.parent.name == 'PlayerSystem.backups' and backup.name.startswith('1.0.11-')
+    assert (backup / 'jobs' / 'RDM.lua').read_bytes() == b'-- my tweak\n' and (backup / 'extra.lua').exists()
+    assert fi.check_installed(str(_data(windower)), fi.verify_payload()) == []
+    assert not (installed / 'extra.lua').exists()
+    assert _player_files(windower) == players                     # player files byte-identical
+    assert fi.framework_status(str(windower))['state'] == 'current'
+    record = fi.load_records(str(tmp_path / 'app'))[0]
+    assert record['framework_version'] == '1.0.12' and record['updated_at'] == 1700000000.0
+    for item in record['files']:
+        assert hashlib.sha256((_data(windower) / item['path']).read_bytes()).hexdigest() == item['sha256']
+
+
+def test_update_of_an_unknown_framework_keeps_all_of_it(windower, tmp_path, appdata):
+    do_install(windower, tmp_path, appdata)
+    manifest = _data(windower) / 'PlayerSystem' / 'manifest.lua'
+    manifest.write_bytes(manifest.read_bytes().replace(b"'1.0.12'", b"'1.0.4'"))
+    assert fi.framework_status(str(windower)) == {'state': 'unknown', 'installed': '1.0.4', 'bundled': '1.0.12'}
+    result = fi.update(str(windower), str(tmp_path / 'app'), now=5.0)
+    assert result.from_version == '' and 'manifest.lua' in result.local_changes
+    assert Path(result.backup_dir).name.startswith('1.0.4-')
+    assert fi.check_installed(str(_data(windower)), fi.verify_payload()) == []
+
+
+def test_update_when_current_newer_or_missing(windower, tmp_path, appdata, monkeypatch):
+    with pytest.raises(fi.InstallError, match='not installed yet'):
+        fi.update(str(windower), str(tmp_path / 'app'))
+    assert fi.framework_status(str(windower))['state'] == 'missing'
+    do_install(windower, tmp_path, appdata)
+    assert fi.update(str(windower), str(tmp_path / 'app')).up_to_date
+    assert not (_data(windower) / 'PlayerSystem.backups').exists()
+    _make_older(windower, monkeypatch, version='1.0.99')
+    before = tree(_data(windower))
+    assert fi.framework_status(str(windower))['state'] == 'newer'
+    with pytest.raises(fi.InstallError, match='newer than the one in this Nexus'):
+        fi.update(str(windower), str(tmp_path / 'app'))
+    assert tree(_data(windower)) == before
+
+
+def test_failed_update_puts_the_old_framework_back(windower, tmp_path, appdata, monkeypatch):
+    do_install(windower, tmp_path, appdata)
+    _make_older(windower, monkeypatch)
+    installed = _data(windower) / 'PlayerSystem'
+    before = {p.relative_to(installed): p.read_bytes() for p in installed.rglob('*') if p.is_file()}
+    records = fi.load_records(str(tmp_path / 'app'))
+    monkeypatch.setattr(fi, 'check_installed', lambda root, manifest: ['core/bootstrap.lua differs'])
+    with pytest.raises(fi.InstallError, match='previous framework was put back'):
+        fi.update(str(windower), str(tmp_path / 'app'), now=9.0)
+    assert {p.relative_to(installed): p.read_bytes() for p in installed.rglob('*') if p.is_file()} == before
+    assert list((_data(windower) / 'PlayerSystem.backups').iterdir()) == []
+    assert fi.load_records(str(tmp_path / 'app')) == records
