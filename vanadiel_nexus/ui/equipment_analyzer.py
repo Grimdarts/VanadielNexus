@@ -1,6 +1,6 @@
 """Compare swaps: one set's equipment totals, and what its staged swaps change (design D5–D7, D10, D14,
 D21, D22, D37, D42–D44). Equipment contributions only, in one offline scenario."""
-from PySide6.QtCore import QEvent, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QHeaderView, QPlainTextEdit, QPushButton, QTreeWidget, QTreeWidgetItem,
                                QVBoxLayout, QWidget)
@@ -11,7 +11,8 @@ from ..core.equipment_effects import INYANGA, RULES
 from ..core.equipment_matching import SLOTS, allocate_requirements, units
 from . import theme, widgets
 from .equip_grid import SLOT_LABELS
-from .equipment_details import ItemCard, equipment_service
+from .equipment_details import (ItemCard, equipment_service, hover_popups_enabled,
+                                normalize_bag_name)
 
 HOW_TO = ('Click a slot, pick a piece and choose Swap in. What you gain and lose shows here before anything '
           'is saved.')
@@ -174,8 +175,19 @@ class EquipmentAnalyzer(QWidget):
 
     def eventFilter(self, obj, event):
         if event.type() == QEvent.Enter:
+            if not hover_popups_enabled(self.ctx):
+                self.hover_timer.stop()
+                self.hover_cell = None
+                return False
             self.hover_cell = obj
-            if not (self.card.isVisible() and self.card.pinned):
+            slot = getattr(obj, 'slot', '')
+            has_content = bool(slot) and (slot in self.swaps() or self.card_payload(slot) is not None)
+            if not has_content:
+                self.hover_timer.stop()
+                if self.card.isVisible() and not self.card.pinned:
+                    self.card.invalidate()
+            elif not (self.card.isVisible() and self.card.pinned):
+                self.hover_timer.setInterval(120 if self.card.isVisible() else 350)
                 self.hover_timer.start()
         elif event.type() in (QEvent.Leave, QEvent.Hide):
             self.hover_timer.stop()
@@ -185,6 +197,8 @@ class EquipmentAnalyzer(QWidget):
         return False
 
     def _hover(self):
+        if not hover_popups_enabled(self.ctx):
+            return
         if self.hover_cell is not None:
             self.show_item(self.hover_cell.slot, self.hover_cell, transient=True)
 
@@ -711,26 +725,96 @@ class EquipmentAnalyzer(QWidget):
             return None
         selection = self.selections.get(self.path)
         record = next((r for r in selection.slots if r['slot'] == slot and r['state'] == 'selected'), None) if selection else None
-        observed, status = (None, 'Declared identity / eligibility unresolved; generic information only')
+        observed, status = None, ''
         if record:
             observed, status = allocated_copy(selection, self.inventory, self.read.character, slot,
                                                tuple(b['id'] for b in self.service.bags if b.get('equippable') is True))
-        updated = (self.ctx.settings.get('inventory_updated') or {}).get(self.read.character)
-        return {'item_id': record['item_id'] if record else None, 'name': piece.name, 'observed': observed,
-                'observations': [r for r in self.inventory if record and r['item_id'] == record['item_id']],
-                'copy_status': 'No inventory snapshot; generic information only' if record and not self.snapshot_available else status,
-                'requirement': f'{slot} · {piece.name}\nAugments: {piece.augments or "none specified"}\n'
-                               f'Designated bag: {piece.bag or "none specified"}',
-                'snapshot': f'{self.read.character} · snapshot timestamp {updated}'
-                            + ('' if self.ctx.snapshot_server(self.read.character) else ' · server unknown') if updated else
-                            f'{self.read.character} · snapshot time unavailable'}
+        obs = [r for r in self.inventory if record and r.get('item_id') == record['item_id']]
+        other_char = None
+        if record and not obs:
+            for ch, rows in (self.ctx.inventory_snapshot or {}).items():
+                if ch.startswith('Imported: ') or ch.casefold() == self.read.character.casefold():
+                    continue
+                hit = next((r for r in (rows or ()) if r.get('item_id') == record['item_id']), None)
+                if hit is not None:
+                    other_char = (ch, hit.get('bag', ''))
+                    break
+        notes = []
+        if piece.inherited_from:
+            notes.append(('info', f'From {piece.inherited_from}'))
+        if piece.bag:
+            notes.append(('info', f'Set expects this in {normalize_bag_name(piece.bag)}.'))
+        if record and self.snapshot_available:
+            low = str(status or '').casefold()
+            if 'ambiguous' in low and len(obs) > 1:
+                notes.append(('info', f'You own {len(obs)} copies — pick one above to inspect its augments.'))
+            elif observed is None and obs:
+                notes.append(('warning', 'Set asks for different augments or bag.'))
+            elif 'distinct copy' in low or low.startswith('only '):
+                notes.append(('warning', 'Not enough copies in your bags for every slot in this set.'))
+        return {
+            'item_id': record['item_id'] if record else None,
+            'name': piece.name,
+            'observed': observed,
+            'observations': obs,
+            'other_character': other_char,
+            'snapshot_available': self.snapshot_available,
+            'target_augments': piece.augments if not observed else (),
+            'notes': notes,
+        }
 
-    def show_item(self, slot, invoker, *, transient=False):
+    def staged_compare_payloads(self, slot):
+        swap = self.swaps().get(slot)
+        if swap is None:
+            return None
+        piece = self.sets[self.path].pieces.get(slot) if self.path in self.sets else None
+        now_payload = self.card_payload(slot)
+        if now_payload is None:
+            msg = 'Slot is unequipped in this set' if (piece is not None and piece.empty) else 'Nothing in this slot'
+            now_payload = {'empty_slot': True, 'empty_message': msg}
+        obs = [r for r in self.inventory if r.get('item_id') == swap.item_id]
+        observed = None
+        if not swap.planning_only:
+            if swap.pin is not None:
+                observed = next((r for r in obs if swap.pin.matches(r)), None)
+            if observed is None and obs:
+                observed = obs[0]
+        notes = []
+        if swap.planning_only:
+            notes.append(('info', "Planned — you don't own this yet. Counts its listed stats without augments."))
+        else:
+            notes.append(('info', f'Staged for {SLOT_LABELS.get(slot, slot)}.'))
+        swap_payload = {
+            'item_id': swap.item_id,
+            'name': swap.name,
+            'observed': observed,
+            'observations': [] if swap.planning_only else obs,
+            'snapshot_available': self.snapshot_available,
+            'notes': notes,
+        }
+        return now_payload, swap_payload, bool(swap.planning_only)
+
+    def _slot_anchor(self, slot, invoker):
+        target = invoker
+        if hasattr(self, 'grid') and invoker is self.grid and slot in self.grid.cells:
+            target = self.grid.cells[slot]
+        if target is None:
+            return None
+        return QRect(target.mapToGlobal(QPoint(0, 0)), target.size())
+
+    def show_item(self, slot, invoker, *, transient=False, anchor_rect=None, avoid_right=False):
         if not transient:
             self.selected_slot = slot
+        anchor = anchor_rect or self._slot_anchor(slot, invoker)
+        staged = self.staged_compare_payloads(slot) if slot else None
+        if staged is not None:
+            now_p, swap_p, planned = staged
+            self.card.present_compare(now_p, swap_p, invoker, transient=transient, anchor_rect=anchor,
+                                      avoid_right=avoid_right, staged=True, planned=planned)
+            return
         payload = self.card_payload(slot)
         if payload:
-            self.card.present(payload, invoker, transient=transient)
+            self.card.present(payload, invoker, transient=transient, anchor_rect=anchor, avoid_right=avoid_right)
         elif not transient:
             self.status.setText(self.status.text().split('\n')[0] + '\nChoose a declared item in the grid to inspect.')
 

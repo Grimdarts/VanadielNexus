@@ -72,7 +72,7 @@ class GuidesPage(RevisionGuideMixin, Page):
         self.toolbar.text_changed.connect(self.table.proxy.set_needle)
         self.table.row_activated.connect(lambda row: open_item(self.ctx, row) if row.get('item_id') else None)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
-        self.item_details = TableItemDetails(self, ctx, (self.table,))
+        self.item_details = TableItemDetails(self, ctx, (self.table,), payload_builder=self._item_payload)
         self.table.customContextMenuRequested.connect(self._context_menu)
         self.note = widgets.label('', 'Caption')
         self.note.setWordWrap(True)
@@ -299,12 +299,58 @@ class GuidesPage(RevisionGuideMixin, Page):
             character = ''
         fill(character, self.job_combo.currentText(), group['id'])
 
+    def _item_payload(self, _table, row):
+        if not row or row.get('state', 'selected') != 'selected' or not row.get('item_id'):
+            return None
+        item_id = row['item_id']
+        character = self.character_combo.currentText()
+        if character == 'No inventory snapshot':
+            character = ''
+        snapshot = self.ctx.inventory_snapshot or {}
+        real_chars = {k: v for k, v in snapshot.items() if not k.startswith('Imported: ') and isinstance(v, list)}
+        char_key = next((k for k in real_chars if character and k.casefold() == character.casefold()), '')
+        snapshot_available = bool(char_key)
+        copies = [r for r in real_chars.get(char_key, ()) if r.get('item_id') == item_id]
+        other_char = None
+        if not copies:
+            for ch, rows in real_chars.items():
+                if ch == char_key:
+                    continue
+                hit = next((r for r in rows if r.get('item_id') == item_id), None)
+                if hit is not None:
+                    other_char = (ch, hit.get('bag', ''))
+                    break
+
+        reqs = row.get('requirements') or {}
+        notes = []
+        status = str(row.get('status') or '')
+        detail = str(row.get('detail') or '').strip()
+        if status not in ('Owned', 'Ready in snapshot', 'Missing') and detail:
+            notes.append(('warning', detail))
+        elif status == 'Missing' and detail and not detail.casefold().startswith('not found'):
+            notes.append(('info', detail))
+
+        return {
+            'item_id': item_id,
+            'name': row.get('name', ''),
+            'wikiUrl': row.get('wikiUrl', ''),
+            'observed': copies[0] if copies else None,
+            'observations': copies,
+            'other_character': other_char,
+            'snapshot_available': snapshot_available,
+            'target_augments': reqs.get('augments'),
+            'target_rank': reqs.get('rank'),
+            'target_path': reqs.get('path'),
+            'notes': notes,
+        }
+
     def _context_menu(self, pos):
         row = self.table.selected_row()
         if row is None:
             return
         menu = QMenu(self)
-        menu.addAction('Item details (Alt+I)', lambda: self.item_details.show(self.table))
+        if self._item_payload(self.table, row) is not None:
+            menu.addAction('Item details (Alt+I)', lambda: self.item_details.show(self.table))
         if row.get('item_id'):
             add_open_actions(menu, self.ctx, row)
         menu.addAction('Compare in Sets', self._compare_in_sets).setEnabled(self.compare_button.isEnabled())

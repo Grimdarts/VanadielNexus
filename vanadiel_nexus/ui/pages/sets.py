@@ -16,7 +16,7 @@ Spec: docs/SET-MANAGER-DESIGN-REVIEW.md (layout, states, keyboard) and SET-MANAG
 import os
 import time
 
-from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRunnable, Qt, QThreadPool,
+from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRect, QRunnable, Qt, QThreadPool,
                             QTimer, Signal)
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
@@ -34,6 +34,7 @@ from .. import framework_recovery, guide_fill, keys, theme, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
 from ..item_links import add_open_actions
 from ..equipment_analyzer import EquipmentAnalyzer
+from ..equipment_details import hover_popups_enabled
 from ..swap_review import SwapReview
 from .base import Page
 
@@ -530,6 +531,13 @@ class SetsPage(Page):
         self.replacement_list.setMaximumHeight(260)
         self.replacement_list.currentItemChanged.connect(self._replacement_selected)
         self.replacement_list.installEventFilter(self)   # Enter = Swap in (D19)
+        self.replacement_list.setMouseTracking(True)
+        self.replacement_list.viewport().installEventFilter(self)
+        self.replacement_list.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.replacement_list.customContextMenuRequested.connect(self._replacement_context_menu)
+        self._rep_hover_entry = None
+        self._rep_hover_timer = QTimer(self, singleShot=True, interval=350)
+        self._rep_hover_timer.timeout.connect(self._replacement_hover)
         rl.addWidget(self.replacement_list)
         self.replacement_details = widgets.label('', 'Caption', wrap=True)
         self.replacement_details.setTextFormat(Qt.PlainText)
@@ -646,7 +654,7 @@ class SetsPage(Page):
 
         ctx.inventory_changed.connect(self._inventory_changed)
         self.item_details_shortcut = QShortcut(QKeySequence('Alt+I'), self,
-                                             activated=lambda: self.analyzer.show_item(self.grid.focused_slot(), self.grid))
+                                             activated=self._open_item_details)
         ctx.windower_changed.connect(self._windower_changed)
         ctx.bridge.state_received.connect(self._game_state)
         self._clear_panel()
@@ -1218,6 +1226,30 @@ class SetsPage(Page):
             self.request(preserve_replacement=True)
 
     def eventFilter(self, obj, event):
+        if obj is self.replacement_list.viewport():
+            if event.type() == QEvent.MouseMove:
+                if not hover_popups_enabled(self.ctx):
+                    self._rep_hover_timer.stop()
+                    self._rep_hover_entry = None
+                    return False
+                entry = self.replacement_list.itemAt(event.position().toPoint())
+                row = entry.data(0, Qt.UserRole) if entry is not None else None
+                if entry is not self._rep_hover_entry:
+                    self._rep_hover_timer.stop()
+                    self._rep_hover_entry = entry if row else None
+                    card = self._analyzer.card if self._analyzer is not None else None
+                    if not row:
+                        if card is not None and card.isVisible() and not card.pinned:
+                            card.invalidate()
+                    elif not (card is not None and card.isVisible() and card.pinned):
+                        self._rep_hover_timer.setInterval(120 if (card is not None and card.isVisible()) else 350)
+                        self._rep_hover_timer.start()
+            elif event.type() in (QEvent.Leave, QEvent.Hide):
+                self._rep_hover_timer.stop()
+                self._rep_hover_entry = None
+                if event.type() == QEvent.Hide and self._analyzer is not None:
+                    self._analyzer.card.invalidate()
+            return False
         if obj is self.replacement_list and event.type() == QEvent.KeyPress and keys.is_enter(event):
             # Enter on a group heading folds it (I-36); on a candidate it is "Swap in" / "Replace staged
             # swap" (D19); a blocked one says why. The number-pad Enter counts too.
@@ -2085,6 +2117,73 @@ class SetsPage(Page):
             group.setHidden(not visible)
             if text and visible:
                 group.setExpanded(True)
+
+    def _open_item_details(self) -> None:
+        if self.replacement_list.hasFocus():
+            entry = self.replacement_list.currentItem()
+            row = entry.data(0, Qt.UserRole) if entry is not None else None
+            if row:
+                self.show_replacement_compare(row, entry, transient=False)
+                return
+        self.analyzer.show_item(self.grid.focused_slot(), self.grid)
+
+    def _replacement_hover(self) -> None:
+        if not hover_popups_enabled(self.ctx):
+            return
+        entry = self._rep_hover_entry
+        row = entry.data(0, Qt.UserRole) if entry is not None else None
+        if row:
+            self.show_replacement_compare(row, entry, transient=True)
+
+    def _replacement_context_menu(self, pos) -> None:
+        entry = self.replacement_list.itemAt(pos)
+        row = entry.data(0, Qt.UserRole) if entry is not None else None
+        if not row:
+            return
+        self.replacement_list.setCurrentItem(entry)
+        menu = QMenu(self)
+        menu.addAction('Item details (Alt+I)', lambda: self.show_replacement_compare(row, entry, transient=False))
+        add_open_actions(menu, self.ctx, row)
+        menu.exec(self.replacement_list.viewport().mapToGlobal(pos))
+
+    def show_replacement_compare(self, row: dict, entry=None, *, transient: bool = False) -> None:
+        if not row or self.read is None or not self.current_slot:
+            return
+        analyzer = self.analyzer
+        analyzer.activate()
+        view = self.view_by_path.get(self.current_path)
+        piece = view.set_read.pieces.get(self.current_slot) if view else None
+        now_payload = analyzer.card_payload(self.current_slot)
+        if now_payload is None:
+            msg = 'Slot is unequipped in this set' if (piece is not None and piece.empty) else 'Nothing in this slot'
+            now_payload = {'empty_slot': True, 'empty_message': msg}
+
+        planned = bool(row.get('planned'))
+        own = not planned and str(row.get('character', '')).casefold() == self.read.character.casefold()
+        notes = []
+        if planned:
+            notes.append(('info', "Planned — you don't own this yet. Counts its listed stats without augments."))
+        swap_payload = {
+            'item_id': row.get('item_id'),
+            'name': row.get('name', ''),
+            'observed': row if own else None,
+            'observations': [row] if own else [],
+            'other_character': (row.get('character', ''), row.get('bag', '')) if (not planned and not own) else None,
+            'snapshot_available': True,
+            'notes': notes,
+        }
+        blocker = self._swap_blocker(row)
+        vp = self.replacement_list.viewport()
+        if entry is not None:
+            rect = self.replacement_list.visualItemRect(entry).intersected(vp.rect())
+            anchor = QRect(vp.mapToGlobal(rect.topLeft()), rect.size()) if not rect.isNull() else None
+        else:
+            anchor = QRect(self.panel.mapToGlobal(QPoint(0, 0)), self.panel.size())
+        analyzer.card.present_compare(
+            now_payload, swap_payload, self.replacement_list,
+            transient=transient, anchor_rect=anchor, avoid_right=True,
+            blocker=blocker, staged=False, planned=planned,
+        )
 
     def _replacement_selected(self, entry, _previous=None):
         self._reset_copy()
