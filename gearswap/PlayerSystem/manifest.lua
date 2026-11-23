@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.0.13', reads_schema = {1},
+    framework_version = '1.0.14', reads_schema = {1},
     addon_operations = {
         'announcetarget.announce',
         'autojoin.anyone',
@@ -62,6 +62,6 @@ return {
         ['jobs/THF.lua'] = '9fbb2d58d0905abbdd99840f9396d5cd3a02016be0fefb47e5cd052a0b12c7fe',
         ['jobs/WAR.lua'] = '5e6c2a0bab577692e94bfcb52043902deb23e4ed8ae3024fdfe5c7dca2222073',
         ['jobs/WHM.lua'] = '97fed0945954344ea3d5e257104f5a3319504e3eb81c55f791a99e2dc17a985f',
-        ['modules/controls.lua'] = '5cf2eb5f9ccdbeb09687144b83f0dfd6fd12510fc3eb87bf9ee127f0d77322e3',
+        ['modules/controls.lua'] = 'f39c5fefe09b7b067e2d372b94266cf9522a3ed5cb0ef34a29baa030bf3cb6ac',
     },
 }
