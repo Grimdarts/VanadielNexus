@@ -1716,3 +1716,13 @@ def test_fill_from_guides_waits_for_the_read_that_showing_sets_starts(qtbot, set
     page._read_done(-1, page.read)   # an older answer: dropped, but the page is idle now
     qtbot.waitUntil(lambda: calls == ['ready'], timeout=2000)
     assert page._fill_after_read is None
+
+
+def test_tree_caption_says_read_only_only_for_hand_written_files(qtbot, setup):
+    """L-1: a Nexus profile the app can edit isn't headed "read-only"."""
+    import dataclasses
+    from vanadiel_nexus.ui.pages import sets as sets_page
+    _ctx, page = swap_page(qtbot, setup)
+    assert page.tree_caption.text() == sets_page.TREE_CAPTION_LUA
+    page._apply(dataclasses.replace(page.read, framework=object()))
+    assert page.tree_caption.text() == sets_page.TREE_CAPTION_NEXUS

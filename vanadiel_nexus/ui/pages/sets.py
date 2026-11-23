@@ -40,6 +40,8 @@ from .base import Page
 JOBS = [job for job in ALL_FFXI_JOBS if job != 'All']
 PANEL_WIDTH = 330
 TREE_MIN = 200
+TREE_CAPTION_LUA = 'From your Lua (read-only)'
+TREE_CAPTION_NEXUS = 'From your Nexus GearSwap profile'
 PATH_ROLE = Qt.UserRole
 ALIAS_ROLE = Qt.UserRole + 1
 STAGED_ROLE = Qt.UserRole + 2   # staged swap count on a set's tree row (D11)
@@ -333,7 +335,8 @@ class SetsPage(Page):
         tl = QVBoxLayout(tree_col)
         tl.setContentsMargins(0, 0, 0, 0)
         tl.setSpacing(6)
-        tl.addWidget(widgets.label('From your Lua (read-only)', 'Caption'))
+        self.tree_caption = widgets.label(TREE_CAPTION_LUA, 'Caption')
+        tl.addWidget(self.tree_caption)
         self.shared_note = widgets.label('', 'Caption', wrap=True)
         self.shared_note.hide()
         tl.addWidget(self.shared_note)
@@ -1440,6 +1443,7 @@ class SetsPage(Page):
         self.read = read
         self._update_freshness()
         self.fill_btn.setVisible(bool(getattr(read.framework, 'destinations', None)))
+        self.tree_caption.setText(TREE_CAPTION_NEXUS if read.framework is not None else TREE_CAPTION_LUA)
         entry = self._guide_entry
         if entry and (read.character.casefold(), read.job) != (entry['character'].casefold(), entry['job']):
             entry = None   # an older read; the guide's job is still coming
