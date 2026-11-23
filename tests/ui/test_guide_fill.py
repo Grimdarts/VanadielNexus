@@ -82,3 +82,15 @@ def test_add_to_wishlist_adds_each_piece_once():
     assert gd.add_to_wishlist(db, 'RDM', 'g:cure', [('ring1', 'Menderglass Ring', 6)]) == 1
     assert gd.add_to_wishlist(db, 'RDM', 'g:cure', [('ring1', 'Menderglass Ring', 6)]) == 0
     assert db['wishlist'][0]['id'] == 'guide-RDM-g:cure-6'
+
+
+def test_preview_values_read_as_plain_names():
+    # Live check (c) 2026-11-22: the Fill preview showed GearSwap code ('Fotia Gorget', {ref = 'x'}, x = {...}).
+    record = r"""{label = 'Added by Vana\'diel Nexus', name = 'Swiftspell Hood', augments = {'MP+10', '"Fast Cast"+3'}}"""
+    assert guide_fill.record_plain(record) == 'Swiftspell Hood (MP+10, "Fast Cast"+3)'
+    assert guide_fill.value_plain("'Plainweave Coat'") == 'Plainweave Coat'
+    assert guide_fill.value_plain(r"'Hunter\'s Ring'") == "Hunter's Ring"
+    assert guide_fill.value_plain("{ref = 'swiftHood'}", {'swiftHood': record}) == \
+        'Swiftspell Hood (MP+10, "Fast Cast"+3), exact copy'
+    assert guide_fill.value_plain("{ref = 'other'}") == 'the saved copy "other"'
+    assert guide_fill.value_plain('empty') == 'empty'

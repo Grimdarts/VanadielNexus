@@ -129,7 +129,7 @@ def keeps(proposals):
 def for_free_destination(proposals):
     """A free destination has nothing to keep: KEEP becomes UNSET (no key) for every slot."""
     for p in proposals:
-        p.choices = tuple(UNSET if c == KEEP else c for c in p.choices)
+        p.choices = tuple(dict.fromkeys(UNSET if c == KEEP else c for c in p.choices))  # (KEEP, UNSET): once
         if p.choice == KEEP:
             p.choice = UNSET
     return proposals

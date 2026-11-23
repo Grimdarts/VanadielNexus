@@ -16,7 +16,8 @@ Spec: docs/SET-MANAGER-DESIGN-REVIEW.md (layout, states, keyboard) and SET-MANAG
 import os
 import time
 
-from PySide6.QtCore import QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRunnable, Qt, QThreadPool, Signal
+from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPropertyAnimation, QRunnable, Qt, QThreadPool,
+                            QTimer, Signal)
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
@@ -248,6 +249,7 @@ class SetsPage(Page):
         self._latest = 0
         self._busy = False
         self._pending = None
+        self._fill_after_read = None   # (guide_id,) asked for while a read was running (Guides → Sets)
         self._focus_choice = None
         self._shown_once = False
         self._filter_installed = False
@@ -975,6 +977,11 @@ class SetsPage(Page):
 
     def open_fill_from_guide(self, guide_id=None) -> bool:
         """"Fill GearSwap Set from Guide…": one guide set into one declared destination."""
+        if self._busy and self.read is not None and self.read.framework is not None:
+            # Guides' "Fill GearSwap set…" shows this page, which starts a re-read (on_shown): open the fill once
+            # that read lands instead of refusing (live check (c) 2026-11-22).
+            self._fill_after_read = (guide_id,)
+            return True
         if not self._fill_ready():
             return False
         inputs = self._fill_inputs()
@@ -1027,21 +1034,25 @@ class SetsPage(Page):
         if isinstance(plan, framework_edit.Refusal):
             return plan, '', ''
         lines = []
+        new_records = dict(plan.new_records or ())
         for result in plan.fills:
             verb = 'New set' if result.kind == 'new' else 'Replaces the set'
             lines.append(f'{verb} {short_path(result.path)}:')
-            lines += [f'  • {SLOT_LABELS.get(slot, slot)}: {text}' for slot, text in result.slots]
+            lines += [f'  • {SLOT_LABELS.get(slot, slot)}: {guide_fill.value_plain(text, new_records)}'
+                      for slot, text in result.slots]
             if result.stops_inheriting:
                 lines.append(f'  Stops inheriting from {", ".join(short_path(p) for p in result.stops_inheriting)}.')
             if result.shared_records:
-                lines.append(f'  Shares record {", ".join(result.shared_records)} with other sets.')
+                lines.append(f'  Uses copies already saved in Equipment.lua: {", ".join(result.shared_records)}.')
         heirs = sorted({short_path(c.path) for c in plan.changes} - {short_path(r.path) for r in plan.fills})
         if heirs:
             lines += ['', 'Also changes, because they inherit from these sets: ' + ', '.join(heirs)]
         files = plan.file
         if plan.two_file:
-            lines += ['', 'Adds new records to Equipment.lua for these exact copies:']
-            lines += [f'  • {record_id} = {text}' for record_id, text in plan.new_records]
+            lines += ['', 'Equipment.lua gets new records for these exact copies, so GearSwap equips them and not '
+                          'other copies:']
+            lines += [f'  • {guide_fill.record_plain(text)}, saved as "{record_id}"'
+                      for record_id, text in plan.new_records]
             files = f'Equipment.lua and {plan.file}'
         lines += ['', f"Backups of {files} are kept in the profile's .backups folder. Then //gs reload in game."]
         count = len(plan.fills)
@@ -1403,6 +1414,9 @@ class SetsPage(Page):
             generation, args = self._pending
             self._pending = None
             self._start(generation, args)
+        if self._fill_after_read is not None and not self._busy:
+            (guide_id,), self._fill_after_read = self._fill_after_read, None
+            QTimer.singleShot(0, lambda: self.open_fill_from_guide(guide_id))
 
     def _apply(self, read) -> None:
         choice, self._focus_choice = self._focus_choice, None

@@ -1701,3 +1701,18 @@ def test_a_second_queued_re_read_keeps_the_pick_when_a_heading_is_current(qtbot,
     assert current is not None and current.isSelected()
     assert current.data(0, Qt.UserRole)['name'] == 'Hashishin Kavuk +3'
     assert page.swap_text.text().startswith('Hashishin Kavuk +3')
+
+
+def test_fill_from_guides_waits_for_the_read_that_showing_sets_starts(qtbot, setup, monkeypatch):
+    # Live check (c) 2026-11-22: Guides' "Fill GearSwap set..." shows Sets, whose on_shown starts a re-read; the
+    # fill saw the page busy and said "Open a job that uses a Nexus GearSwap profile first."
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    page.read.framework = object()
+    calls = []
+    monkeypatch.setattr(page, '_fill_ready', lambda: calls.append('ready') or False)
+    page._busy = True
+    assert page.open_fill_from_guide('g:fc') is True and calls == []
+    page._read_done(-1, page.read)   # an older answer: dropped, but the page is idle now
+    qtbot.waitUntil(lambda: calls == ['ready'], timeout=2000)
+    assert page._fill_after_read is None

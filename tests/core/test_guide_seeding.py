@@ -35,6 +35,15 @@ def test_owned_pieces_are_written_and_missing_ones_kept_by_default():
     assert sorted(gs.picks(proposals.values()), key=lambda p: p[0]) == [('body', coat), ('head', hood)]
 
 
+def test_a_free_destination_offers_leave_unset_once():
+    # Live check (c) 2026-11-22: a missing piece's (KEEP, UNSET) became (UNSET, UNSET), so the dropdown showed
+    # "Leave unset" twice.
+    proposals = by_slot(gs.for_free_destination(gs.propose(GUIDE, [], 'Testchar', bags=BAGS, fallbacks=[OLDER])))
+    assert proposals['ring1'].choices == (gs.UNSET,) or proposals['ring1'].choices == (gs.UNSET, gs.FALLBACK)
+    for p in proposals.values():
+        assert len(p.choices) == len(set(p.choices)) and gs.KEEP not in p.choices
+
+
 def test_fallback_revision_offers_an_owned_stand_in_only_when_chosen():
     ring = inv(2, 'Quietglass Ring')
     proposals = by_slot(gs.propose(GUIDE, [ring], 'Testchar', bags=BAGS, fallbacks=[OLDER]))

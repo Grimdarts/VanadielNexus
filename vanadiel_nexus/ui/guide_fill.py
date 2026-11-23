@@ -17,6 +17,8 @@
 Neither dialog writes anything: the Sets page plans the result with `framework_edit.plan_destination_fills`, shows
 what changes, and saves it in one transaction.
 """
+import re
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QHeaderView, QTableWidget,
                                QTableWidgetItem, QVBoxLayout)
@@ -33,6 +35,37 @@ def short(path: str) -> str:
 def destination_text(destination) -> str:
     text = f'{short(destination.label)} ← {destination.guide_title}'
     return text + ' · has a set' if destination.occupied else text
+
+
+_LUA_STRING = r"'((?:[^'\\]|\\.)*)'"
+
+
+def _unquote(body: str) -> str:
+    return re.sub(r'\\(.)', r'\1', body)
+
+
+def record_plain(record_text: str) -> str:
+    """'Vanya Hood (Healing magic skill +20, …)' for an Equipment.lua record written as Lua; the text as is otherwise."""
+    name = re.search(r'\bname\s*=\s*' + _LUA_STRING, record_text)
+    if not name:
+        return record_text
+    block = re.search(r'\baugments\s*=\s*\{(.*?)\}', record_text, re.S)
+    augments = [_unquote(a) for a in re.findall(_LUA_STRING, block.group(1))] if block else []
+    return _unquote(name.group(1)) + (f' ({", ".join(augments)})' if augments else '')
+
+
+def value_plain(value_text: str, records: dict = None) -> str:
+    """A slot value as the player reads it: 'Fotia Gorget' → Fotia Gorget; {ref = 'x'} → the record's piece."""
+    text = (value_text or '').strip()
+    whole = re.fullmatch(_LUA_STRING, text)
+    if whole:
+        return _unquote(whole.group(1))
+    ref = re.fullmatch(r"\{\s*ref\s*=\s*" + _LUA_STRING + r"\s*\}", text)
+    if ref:
+        record_id = _unquote(ref.group(1))
+        known = (records or {}).get(record_id)
+        return f'{record_plain(known)}, exact copy' if known else f'the saved copy "{record_id}"'
+    return text
 
 
 def choice_text(proposal, choice) -> str:
@@ -56,7 +89,7 @@ def owned_text(proposal) -> str:
     if proposal.status == 'missing':
         return 'No'
     if proposal.status == gs.WEAPON_KEPT:
-        return 'Weapons stay as you set them'
+        return '—'  # the Choice column says "Not changed (weapon slot)"; the full sentence was cut off here
     return ''
 
 
