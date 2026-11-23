@@ -551,3 +551,22 @@ def test_picked_addon_ops_live_reread_and_not_found_marker(g13_env):
     saved_lua = (profile_dir / 'Controls.lua').read_text(encoding='utf-8')
     assert "'azuresets.load', 'farming'" in saved_lua
     assert "'homepoint.warp', 'Southern San d\\'Oria [S] 1'" in saved_lua
+
+
+def test_setup_g13_keys_button_writes_script_after_confirmation(g13_env, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    page, _ctx, _profile_dir, windower = g13_env
+    (windower / 'scripts').mkdir(exist_ok=True)
+    (windower / 'scripts' / 'init.txt').write_text('lua load gearswap\n', encoding='utf-8')
+    asked, told = [], []
+    monkeypatch.setattr(QMessageBox, 'question', lambda _p, title, text, *a: asked.append(text) or QMessageBox.No)
+    page.setup_keys_btn.click()
+    assert asked and not (windower / 'scripts' / 'nexus-g13.txt').exists()
+    monkeypatch.setattr(QMessageBox, 'question', lambda *a: QMessageBox.Yes)
+    monkeypatch.setattr(QMessageBox, 'information', lambda _p, title, text: told.append(text))
+    page.setup_keys_btn.click()
+    assert (windower / 'scripts' / 'nexus-g13.txt').exists()
+    assert 'exec nexus-g13.txt' in (windower / 'scripts' / 'init.txt').read_text(encoding='utf-8')
+    assert told and '//exec nexus-g13.txt' in told[-1]
+    page.setup_keys_btn.click()
+    assert 'already set up' in told[-1]
