@@ -1,0 +1,277 @@
+{
+  "schema": 1,
+  "addons": [
+    {
+      "name": "AnnounceTarget",
+      "folder": "announcetarget",
+      "operations": [
+        {
+          "op_id": "announcetarget.announce",
+          "title": "Announce Target",
+          "label": "Announce Target",
+          "desc": "Posts your current target using AnnounceTarget's configured chat mode."
+        }
+      ]
+    },
+    {
+      "name": "AutoJoin",
+      "folder": "autojoin",
+      "operations": [
+        {
+          "op_id": "autojoin.anyone",
+          "title": "Accept Invites: Anyone",
+          "label": "Invites: Anyone",
+          "desc": "Accepts party invites from anyone not on your AutoJoin blacklist."
+        },
+        {
+          "op_id": "autojoin.listonly",
+          "title": "Accept Invites: My List",
+          "label": "Invites: My List",
+          "desc": "Accepts party invites only from players on your AutoJoin whitelist."
+        }
+      ]
+    },
+    {
+      "name": "AzureSets",
+      "folder": "azuresets",
+      "operations": [
+        {
+          "op_id": "azuresets.load",
+          "title": "Load BLU Set",
+          "label": "Load BLU Set",
+          "desc": "Loads one of your saved Blue Mage spell sets from AzureSets.",
+          "requires_value": true,
+          "value_source": "azuresets",
+          "value_label": "BLU spell set",
+          "label_prefix": "BLU: "
+        }
+      ]
+    },
+    {
+      "name": "CheckParam",
+      "folder": "checkparam",
+      "operations": [
+        {
+          "op_id": "checkparam.self",
+          "title": "Check Gear Stats",
+          "label": "Check Gear Stats",
+          "desc": "Shows your current accuracy, attack, defense, and other gear stats in chat."
+        }
+      ]
+    },
+    {
+      "name": "EnemyHUD",
+      "folder": "enemyhud",
+      "operations": [
+        {
+          "op_id": "enemyhud.hide",
+          "title": "Hide Enemy HUD",
+          "label": "Hide Enemy HUD",
+          "desc": "Hides the EnemyHUD target bar."
+        },
+        {
+          "op_id": "enemyhud.show",
+          "title": "Show Enemy HUD",
+          "label": "Show Enemy HUD",
+          "desc": "Shows the EnemyHUD target bar."
+        }
+      ]
+    },
+    {
+      "name": "GearSwap",
+      "folder": "gearswap",
+      "operations": [
+        {
+          "op_id": "gearswap.validate",
+          "title": "Check Sets vs Inventory",
+          "label": "Check Sets",
+          "desc": "Checks your GearSwap sets against the gear you are carrying and lists any missing pieces in chat."
+        }
+      ]
+    },
+    {
+      "name": "Homepoints",
+      "folder": "homepoints",
+      "operations": [
+        {
+          "op_id": "homepoint.warp",
+          "title": "Warp to Home Point",
+          "label": "Warp Home Point",
+          "desc": "Warps you to the chosen Home Point destination when standing near a Home Point crystal.",
+          "requires_value": true,
+          "value_source": "homepoints",
+          "value_label": "Home Point",
+          "label_prefix": "HP: "
+        }
+      ]
+    },
+    {
+      "name": "HUDToggle",
+      "folder": "hudtoggle",
+      "operations": [
+        {
+          "op_id": "hudtoggle.hide",
+          "title": "Hide HUD",
+          "label": "Hide HUD",
+          "desc": "Hides the in-game interface for a clean screen."
+        },
+        {
+          "op_id": "hudtoggle.show",
+          "title": "Show HUD",
+          "label": "Show HUD",
+          "desc": "Brings the in-game interface back on screen."
+        }
+      ]
+    },
+    {
+      "name": "Parse",
+      "folder": "parse",
+      "operations": [
+        {
+          "op_id": "parse.pause",
+          "title": "Pause Parse",
+          "label": "Pause Parse",
+          "desc": "Pauses or resumes recording combat numbers in Parse."
+        },
+        {
+          "op_id": "parse.reset",
+          "title": "Reset Parse",
+          "label": "Reset Parse",
+          "desc": "Clears the current Parse combat totals and starts fresh."
+        },
+        {
+          "op_id": "parse.report.party",
+          "title": "Report Parse to Party",
+          "label": "Report Parse",
+          "desc": "Posts the current Parse damage summary to party chat."
+        }
+      ]
+    },
+    {
+      "name": "React",
+      "folder": "react",
+      "operations": [
+        {
+          "op_id": "react.facemob",
+          "title": "Face Mob",
+          "label": "Face Mob",
+          "desc": "Turns your character to face your current target."
+        },
+        {
+          "op_id": "react.turnaround",
+          "title": "Turn Around",
+          "label": "Turn Around",
+          "desc": "Turns your character away from your current target."
+        },
+        {
+          "op_id": "react.stoprun",
+          "title": "Stop Running",
+          "label": "Stop Running",
+          "desc": "Stops automatic running or movement started by React."
+        }
+      ]
+    },
+    {
+      "name": "RollTracker",
+      "folder": "rolltracker",
+      "operations": [
+        {
+          "op_id": "rolltracker.luckyinfo",
+          "title": "Lucky Roll Numbers",
+          "label": "Lucky Rolls",
+          "desc": "Prints the lucky and unlucky roll numbers for Corsair rolls in chat."
+        }
+      ]
+    },
+    {
+      "name": "Scoreboard",
+      "folder": "scoreboard",
+      "operations": [
+        {
+          "op_id": "scoreboard.reset",
+          "title": "Reset Scoreboard",
+          "label": "Reset Scoreboard",
+          "desc": "Clears the current Scoreboard damage totals and starts a fresh parse."
+        },
+        {
+          "op_id": "scoreboard.report.party",
+          "title": "Report DPS to Party (Scoreboard)",
+          "label": "Report DPS (Party)",
+          "desc": "Posts the current Scoreboard damage summary to party chat."
+        }
+      ]
+    },
+    {
+      "name": "SpellBook",
+      "folder": "spellbook",
+      "operations": [
+        {
+          "op_id": "spellbook.current",
+          "title": "Missing Spells (current jobs)",
+          "label": "Missing Spells",
+          "desc": "Lists unlearned spells for your current main and subjob in chat."
+        }
+      ]
+    },
+    {
+      "name": "Temps",
+      "folder": "temps",
+      "operations": [
+        {
+          "op_id": "temps.buy",
+          "title": "Buy Temp Items",
+          "label": "Buy Temp Items",
+          "desc": "Buys your configured temporary items while talking to the temp-item NPC."
+        }
+      ]
+    },
+    {
+      "name": "Treasury",
+      "folder": "treasury",
+      "operations": [
+        {
+          "op_id": "treasury.lotall",
+          "title": "Lot All",
+          "label": "Lot All",
+          "desc": "Lots every item currently in the treasure pool."
+        },
+        {
+          "op_id": "treasury.passall",
+          "title": "Pass All",
+          "label": "Pass All",
+          "desc": "Passes on every item currently in the treasure pool."
+        }
+      ]
+    },
+    {
+      "name": "VanadielNexus",
+      "folder": "vanadielnexus",
+      "operations": [
+        {
+          "op_id": "vanadielnexus.scan",
+          "title": "Refresh Nexus Inventory",
+          "label": "Refresh Nexus",
+          "desc": "Sends a fresh scan of your character's bags to Vana'diel Nexus."
+        }
+      ]
+    },
+    {
+      "name": "XIVPetBar",
+      "folder": "xivpetbar",
+      "operations": [
+        {
+          "op_id": "xivpetbar.hide",
+          "title": "Hide Pet Bar",
+          "label": "Hide Pet Bar",
+          "desc": "Hides the XIVPetBar pet status display."
+        },
+        {
+          "op_id": "xivpetbar.show",
+          "title": "Show Pet Bar",
+          "label": "Show Pet Bar",
+          "desc": "Shows the XIVPetBar pet status display."
+        }
+      ]
+    }
+  ]
+}
