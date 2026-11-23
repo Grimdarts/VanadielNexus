@@ -23,6 +23,26 @@ def test_races_superior_level_and_rare_are_parsed():
     assert not item_res.race_limited(items[23100])
     assert items[23116].superior_level == 3
     assert items[23111].rare and not items[23110].rare
+    assert items[23100].rare and items[23100].ex  # flags 0xF840: Rare + Ex
+    assert not items[23111].ex and not items[23110].ex
+    assert items[23100].item_level == 0
+
+
+def test_ex_flag_and_item_level_are_parsed(tmp_path):
+    res = tmp_path / 'res'
+    res.mkdir()
+    (res / 'items.lua').write_text(
+        'return {\n'
+        '    [20780] = {id=20780,en="Aettir",ja="x",enl="Aettir",jal="x",category="Weapon",'
+        'flags=63552,item_level=119,jobs=4194304,level=99,races=510,slots=1,stack=1,targets=0,type=4},\n'
+        '    [25000] = {id=25000,en="Ex Only",ja="x",enl="ex only",jal="x",category="Armor",'
+        'flags=16384,item_level=119,jobs=2,level=99,races=510,slots=16,stack=1,targets=0,type=5},\n'
+        '}, {"id"}\n',
+        encoding='utf-8',
+    )
+    items = item_res.items(str(tmp_path))
+    assert items[20780].rare and items[20780].ex and items[20780].item_level == 119
+    assert not items[25000].rare and items[25000].ex and items[25000].item_level == 119
 
 
 def test_slot_bits_and_ear_ring_pairs():
