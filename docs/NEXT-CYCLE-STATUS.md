@@ -251,6 +251,20 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
 ## App lane (Claude)
 
 **2026-11-22 (latest first):**
+- Weapon slots in guide seeding (Nova's review in c008602). Fill from Guide and Auto-Build never write main,
+  sub or range, or the ammo of a guide set that carries a ranged weapon. A slot like this shows as "Not changed (weapon
+  slot)", is left unset on a free destination and kept on an occupied one. Named exceptions use the row's
+  `weapon_slots` field plus a note: BRD song midcast rows may write the instrument (`range`).
+  - Also from her review: COR Phantom Roll note updated (the roll gun isn't changed); new DRK row
+    `last-resort-scythe` → `precast.JA.Last Resort`, feet only.
+  - Code: `guide_destinations.held_slots`, `guide_seeding.WEAPON_KEPT`, `ui/guide_fill.py` labels.
+- `edc528b` Merge next/gearswap c008602: framework 1.0.11 (addon registry, all 25 literals verified, none
+  dropped). `TRUSTED_MANIFESTS` = 1.0.11 only. Full suite after both changes: 2153 passed, 1 skipped, 0 failed.
+- Decision `CLAUDE-20261122-02` resolved: AzureSets and Homepoint picker keys (contract §11 "Picked operations",
+  framework 1.0.12, Nova), FindAll typed-text key in the Logitech profile (Vesper), Craft left out for now,
+  addon keys for alts removed. New decision `CLAUDE-20261122-03` (Hub `Open/`): keep or trim the multibox pieces.
+- Open for the app: the G13 editor must gate addon choices on the manifest's `addon_operations`. The app
+  installer currently records only version and file hashes, so that field needs reading (with Vesper's editor).
 - Contract §11 "Approved by Jason" table, from his answers to `CLAUDE-20261122-01` (now in Hub `03 Decisions/Resolved/`).
   - Added: scoreboard and parse report to party, announcetarget.announce, treasury lotall/passall,
     autojoin anyone/listonly (blacklist/whitelist mode; the addon has no on/off), temps.buy,

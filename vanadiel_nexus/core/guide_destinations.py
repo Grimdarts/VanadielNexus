@@ -31,16 +31,20 @@ MAP_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__
                         'guide_destinations.json')
 
 
+WEAPON_SLOTS = ('main', 'sub', 'range')
+
+
 @dataclass(frozen=True)
 class Route:
     path: tuple
     slots: tuple = None         # None = every slot of the guide set
     auto_build: bool = True
     note: str = ''
+    weapon_slots: tuple = ()    # weapon slots this row may seed (named exceptions, e.g. BRD instruments)
 
 
 def route(value) -> Route:
-    """A map row (path list, Route, or {"path", "slots", "auto_build", "note"}) as a Route."""
+    """A map row (path list, Route, or {"path", "slots", "auto_build", "note", "weapon_slots"}) as a Route."""
     if isinstance(value, Route):
         return value
     if isinstance(value, dict):
@@ -50,8 +54,24 @@ def route(value) -> Route:
             if unknown:
                 raise ValueError(f'unknown slot(s) in guide map: {unknown}')
             slots = tuple(slots)
-        return Route(tuple(value['path']), slots, bool(value.get('auto_build', True)), value.get('note', ''))
+        weapons = tuple(value.get('weapon_slots') or ())
+        if any(s not in WEAPON_SLOTS for s in weapons):
+            raise ValueError(f'weapon_slots must be among {WEAPON_SLOTS}: {list(weapons)}')
+        return Route(tuple(value['path']), slots, bool(value.get('auto_build', True)), value.get('note', ''),
+                     weapons)
     return Route(tuple(value))
+
+
+def held_slots(destination, revision) -> set:
+    """Slots guide seeding leaves alone (Nova's review c008602): main, sub and range, unless the row names them as
+    an exception, plus ammo whenever the guide set carries a ranged weapon (its ammo belongs to that weapon).
+    GearSwap layers every seeded slot on action and status routes, and Weapon Lock starts off, so a seeded weapon
+    would swap mid-fight and cost TP."""
+    held = set(WEAPON_SLOTS) - set(getattr(destination, 'weapon_slots', ()) or ())
+    ranged = any(s.get('slot') == 'range' and s.get('state') == 'selected' for s in revision.get('slots', []))
+    if ranged and 'range' in held:
+        held.add('ammo')
+    return held
 
 
 @dataclass
@@ -65,6 +85,7 @@ class MappedDestination:
     slots: tuple = None         # seed only these slots (None = all)
     auto_build: bool = True     # False: Auto-Build lists it unticked
     note: str = ''              # why the row is sparse or unticked
+    weapon_slots: tuple = ()    # weapon slots this row may seed
 
     @property
     def occupied(self) -> bool:
@@ -118,7 +139,7 @@ def mapped_destinations(job, info, catalog, mapping=None):
         group = groups[gid][0]
         out.append(MappedDestination(gid, f'{group.get("purpose", "")}: {group.get("target", "")}', r.path,
                                      render_path(list(r.path)), row.get('family', ''), row.get('definition_id'),
-                                     r.slots, r.auto_build, r.note))
+                                     r.slots, r.auto_build, r.note, r.weapon_slots))
     return out
 
 
@@ -130,6 +151,9 @@ def proposals_for(destination, revisions, inventory, character, *, bags=(), item
         keep = set(destination.slots)
         proposals = [p if p.slot in keep else guide_seeding.SlotProposal(p.slot, '', None, 'not_in_guide')
                      for p in proposals]
+    held = held_slots(destination, revisions[0])
+    proposals = [guide_seeding.SlotProposal(p.slot, p.guide_name, p.guide_item_id, guide_seeding.WEAPON_KEPT)
+                 if p.slot in held and p.status != 'not_in_guide' else p for p in proposals]
     if auto:
         for p in proposals:
             if p.status == 'fallback':

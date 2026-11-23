@@ -757,8 +757,36 @@ addon command from a fixed, framework-owned list. The player picks an operation;
 
   Notes: AnnounceTarget posts to its own configured chat mode. AutoJoin has no on/off, so "Anyone" is
   blacklist mode (an empty blacklist accepts everyone). Temps buy only works while talking to the temp-item
-  NPC; the addon refuses elsewhere. Still waiting on Jason (decision `CLAUDE-20261122-02`): AzureSets set
-  loading, Homepoint warp, Craft, a FindAll "start the line" key, and addon keys sent to other characters.
+  NPC; the addon refuses elsewhere.
+
+- **Picked operations** (decision `CLAUDE-20261122-02`, Jason 2026-11-22; framework 1.0.12). Two operations
+  take one value that the player picks in the editor from the addon's own saved list. The player never types it.
+
+  ```lua
+  [15] = {command = "addon", args = {"azuresets.load", "melee"}, label = "BLU: melee"},
+  [16] = {command = "addon", args = {"homepoint.warp", "Port Jeuno #1"}, label = "HP: Port Jeuno #1"},
+  ```
+
+  | Operation ID | Label | Literal command | Value picked from |
+  | --- | --- | --- | --- |
+  | `azuresets.load` | Load BLU Set | `lua c azuresets set <value>` | the sets AzureSets has saved (`data/settings.xml` `<spellsets>`) |
+  | `homepoint.warp` | Warp to Home Point | `lua c hp warp <value>` | the Homepoints addon's destination list |
+
+  - `args` is then exactly two strings: the ID and the value. The value matches `^[A-Za-z0-9 #'_-]{1,40}$`; the
+    `[;"%c]` rule still applies. Other IDs keep exactly one argument.
+  - The runtime appends the value to the literal as its last word and adds nothing else. Nova checks how each
+    handler reads the rest of the line (Homepoints joins the remaining words, so spaces are allowed there;
+    AzureSets set names have none).
+  - The editor reads the list each time a key is edited, so new sets or destinations show up. A saved value
+    that is no longer in the list is marked "not found" in the editor; pressing such a key lets the addon
+    report it.
+  - Same gates as the other operations: local only, `Controls.lua` only, declared in the manifest's
+    `addon_operations`.
+- **Typed-text key (Logitech profile, not the framework).** A G-key may be set in the Logitech profile to type
+  `//findall ` and stop, so the player finishes the item name. Vesper's G13 editor writes it as a keystroke
+  macro; it never presses Enter and the framework never sees it.
+- **Not on the G13** (`CLAUDE-20261122-02`): Craft (until Jason crafts again), and addon operations sent to other
+  characters (removed; Jason doesn't multibox).
 
 - **Validation** (`managed_data.lua`): `addon` is allowed in `Controls.lua` only; `Hotkeys.lua` keeps
   rejecting it. `args` must be a dense array of exactly one nonempty string that is a registry ID. The

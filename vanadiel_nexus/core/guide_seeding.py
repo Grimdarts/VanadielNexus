@@ -21,6 +21,7 @@ from .equipment_matching import SLOTS, allocate_requirements, identity
 from .item_res import bag_key
 
 WRITE, KEEP, FALLBACK, UNSET = 'write', 'keep', 'fallback', 'unset'
+WEAPON_KEPT = 'weapon_kept'      # status: a weapon slot (or its ammo) guide seeding never changes
 
 
 @dataclass
@@ -28,7 +29,7 @@ class SlotProposal:
     slot: str                    # canonical slot name
     guide_name: str              # the guide's piece ('' when the guide leaves the slot out)
     guide_item_id: object
-    status: str                  # 'owned' | 'fallback' | 'missing' | 'not_in_guide'
+    status: str                  # 'owned' | 'fallback' | 'missing' | 'not_in_guide' | WEAPON_KEPT
     row: object = None           # the owned inventory row to write (owned), or the fallback's row
     fallback_label: str = ''     # which revision the fallback comes from
     choice: str = KEEP

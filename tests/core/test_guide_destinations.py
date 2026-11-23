@@ -128,3 +128,50 @@ def test_sparse_route_seeds_only_its_slots_and_an_excluded_route_starts_unticked
     body = next(p for p in cure.proposals if p.slot == 'body')
     assert body.status == 'not_in_guide' and body.choice == gs.UNSET
     assert [(f.path, f.picks) for f in gd.fills([cure])] == [(('midcast', 'Cure'), [('ring1', ring)])]
+
+
+WEAPON_CATALOG = {
+    'sets': [{'id': 'g:ws', 'jobs': ['RNG'], 'purpose': 'Weapon Skill', 'target': 'Trueshot'},
+             {'id': 'g:idle', 'jobs': ['RNG'], 'purpose': 'Idle', 'target': 'Refresh'}],
+    'revisions': [
+        {'id': 'w1', 'set_id': 'g:ws', 'label': 'WS', 'version_order': 1,
+         'slots': [_slot('main', 11, 'Oakbranch Dagger'), _slot('sub', 12, 'Pinewood Buckler'),
+                   _slot('range', 13, 'Elmstring Bow'), _slot('ammo', 14, 'Reed Arrow'), _slot('head', 15, 'Fern Cap')]},
+        {'id': 'w2', 'set_id': 'g:idle', 'label': 'Idle', 'version_order': 1,
+         'slots': [_slot('main', 11, 'Oakbranch Dagger'), _slot('ammo', 16, 'Mossy Tathlum')]},
+    ]}
+WEAPON_INFO = SimpleNamespace(destinations=[{'path': ['precast', 'WS'], 'family': 'action'},
+                                            {'path': ['idle'], 'family': 'status', 'definition_id': 'idle'}])
+WEAPON_INV = [inv(11, 'Oakbranch Dagger'), inv(12, 'Pinewood Buckler'), inv(13, 'Elmstring Bow'),
+              inv(14, 'Reed Arrow'), inv(15, 'Fern Cap'), inv(16, 'Mossy Tathlum')]
+
+
+def _weapon_rows(ws_row):
+    mapping = {'RNG': {'g:ws': ws_row, 'g:idle': ('idle',)}}
+    return gd.auto_build('RNG', WEAPON_INFO, WEAPON_CATALOG, WEAPON_INV, 'Testchar', bags=BAGS, mapping=mapping)
+
+
+def test_guide_seeding_never_writes_weapons_or_a_ranged_weapons_ammo():
+    ws, idle = _weapon_rows(('precast', 'WS'))
+    status = {p.slot: p.status for p in ws.proposals}
+    assert [s for s in ('main', 'sub', 'range', 'ammo') if status[s] == gs.WEAPON_KEPT] == ['main', 'sub', 'range', 'ammo']
+    assert [slot for slot, _row in gd.fills([ws])[0].picks] == ['head']
+    assert ws.owned_count == 1
+    # No ranged weapon in the guide: its ammo is armor-like and is written. An occupied set keeps its weapon.
+    idle.ticked = True
+    fill = gd.fills([idle])[0]
+    assert [slot for slot, _row in fill.picks] == ['ammo'] and 'main' in fill.keep
+
+
+def test_a_named_exception_may_write_its_weapon_slot():
+    ws, _idle = _weapon_rows({'path': ['precast', 'WS'], 'weapon_slots': ['range'], 'note': 'needs the bow'})
+    assert ws.destination.weapon_slots == ('range',)
+    assert sorted(slot for slot, _row in gd.fills([ws])[0].picks) == ['ammo', 'head', 'range']
+    with pytest.raises(ValueError):
+        gd.route({'path': ['idle'], 'weapon_slots': ['head']})
+
+
+def test_every_weapon_exception_in_the_map_says_why():
+    for job, rows in gd.load_routes().items():
+        for gid, r in rows.items():
+            assert not r.weapon_slots or r.note, (job, gid)

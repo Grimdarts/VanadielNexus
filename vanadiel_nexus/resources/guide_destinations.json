@@ -175,95 +175,203 @@
    "nexus:brd:refresh-idle": [
     "idle"
    ],
-   "nexus:brd:song-general": [
-    "midcast",
-    "Song"
-   ],
-   "nexus:brd:march": [
-    "midcast",
-    "Song",
-    "March"
-   ],
-   "nexus:brd:minuet": [
-    "midcast",
-    "Song",
-    "Minuet"
-   ],
-   "nexus:brd:madrigal": [
-    "midcast",
-    "Song",
-    "Madrigal"
-   ],
-   "nexus:brd:prelude": [
-    "midcast",
-    "Song",
-    "Prelude"
-   ],
-   "nexus:brd:ballad": [
-    "midcast",
-    "Song",
-    "Ballad"
-   ],
-   "nexus:brd:scherzo": [
-    "midcast",
-    "Song",
-    "Scherzo"
-   ],
-   "nexus:brd:paeon": [
-    "midcast",
-    "Song",
-    "Paeon"
-   ],
-   "nexus:brd:etude": [
-    "midcast",
-    "Song",
-    "Etude"
-   ],
-   "nexus:brd:carol": [
-    "midcast",
-    "Song",
-    "Carol"
-   ],
-   "nexus:brd:minne": [
-    "midcast",
-    "Song",
-    "Minne"
-   ],
-   "nexus:brd:mambo": [
-    "midcast",
-    "Song",
-    "Mambo"
-   ],
-   "nexus:brd:honor-march": [
-    "midcast",
-    "Song",
-    "Honor March"
-   ],
-   "nexus:brd:dummy-daurdabla": [
-    "midcast",
-    "Song",
-    "Dummy"
-   ],
-   "nexus:brd:debuff-accuracy": [
-    "midcast",
-    "Song",
-    "Debuff"
-   ],
-   "nexus:brd:threnody": [
-    "midcast",
-    "Song",
-    "Threnody"
-   ],
-   "nexus:brd:lullaby-wind": [
-    "midcast",
-    "Song",
-    "Lullaby"
-   ],
-   "nexus:brd:lullaby-string": [
-    "midcast",
-    "Song",
-    "Horde Lullaby"
-   ],
+   "nexus:brd:song-general": {
+    "path": [
+     "midcast",
+     "Song"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:march": {
+    "path": [
+     "midcast",
+     "Song",
+     "March"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:minuet": {
+    "path": [
+     "midcast",
+     "Song",
+     "Minuet"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:madrigal": {
+    "path": [
+     "midcast",
+     "Song",
+     "Madrigal"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:prelude": {
+    "path": [
+     "midcast",
+     "Song",
+     "Prelude"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:ballad": {
+    "path": [
+     "midcast",
+     "Song",
+     "Ballad"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:scherzo": {
+    "path": [
+     "midcast",
+     "Song",
+     "Scherzo"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:paeon": {
+    "path": [
+     "midcast",
+     "Song",
+     "Paeon"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:etude": {
+    "path": [
+     "midcast",
+     "Song",
+     "Etude"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:carol": {
+    "path": [
+     "midcast",
+     "Song",
+     "Carol"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:minne": {
+    "path": [
+     "midcast",
+     "Song",
+     "Minne"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:mambo": {
+    "path": [
+     "midcast",
+     "Song",
+     "Mambo"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:honor-march": {
+    "path": [
+     "midcast",
+     "Song",
+     "Honor March"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:dummy-daurdabla": {
+    "path": [
+     "midcast",
+     "Song",
+     "Dummy"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:debuff-accuracy": {
+    "path": [
+     "midcast",
+     "Song",
+     "Debuff"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:threnody": {
+    "path": [
+     "midcast",
+     "Song",
+     "Threnody"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:lullaby-wind": {
+    "path": [
+     "midcast",
+     "Song",
+     "Lullaby"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
+   "nexus:brd:lullaby-string": {
+    "path": [
+     "midcast",
+     "Song",
+     "Horde Lullaby"
+    ],
+    "weapon_slots": [
+     "range"
+    ],
+    "note": "Writes the guide's instrument: song effects depend on it."
+   },
    "nexus:brd:fast-cast": [
     "precast",
     "FC"
@@ -440,7 +548,7 @@
      "feet"
     ],
     "auto_build": false,
-    "note": "Without Luzaf's Ring (it belongs in Phantom Roll.Luzaf). Swaps the ranged weapon to Compensator."
+    "note": "Without Luzaf's Ring (it belongs in Phantom Roll.Luzaf). The roll gun is not changed; keep Compensator in a Weapon Set if you swap to it."
    },
    "nexus:cor:quick-draw-damage": [
     "precast",
@@ -690,6 +798,17 @@
      "head"
     ],
     "note": "Dark Seal head only: the overlay applies beyond Drain III."
+   },
+   "nexus:drk:last-resort-scythe": {
+    "path": [
+     "precast",
+     "JA",
+     "Last Resort"
+    ],
+    "slots": [
+     "feet"
+    ],
+    "note": "Last Resort feet only: the activation piece. The rest stays with your engaged set."
    }
   },
   "GEO": {
