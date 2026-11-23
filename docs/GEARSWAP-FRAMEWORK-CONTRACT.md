@@ -708,6 +708,99 @@ for their other characters (same-PC, up to six).
   both allowlists.
 - Whether Send accepts `@all`/`@others` in the supported build is checked live before those values ship.
 
+**Addon operations (v1.2 amendment, Jason 2026-11-22; Nova review `78c3ca5`).** A G-key can run a Windower
+addon command from a fixed, framework-owned list. The player picks an operation; they never type addon text.
+
+```lua
+[14] = {command = "addon", args = {"checkparam.self"}, label = "Check Gear Stats"},
+```
+
+- **Registry.** `addon` takes exactly one argument: an operation ID from the framework's registry. The registry
+  lives beside `managed_data.lua`, and `bootstrap.lua` passes it to `controls.lua`, so the app's reader and the
+  runtime check the same IDs. Each ID maps to one literal Windower command, sent as `lua c <addon> …` so it
+  reaches the named addon directly. Nothing from `Controls.lua` is added to the literal.
+- **What may join the registry.** An operation must run without arguments from the player, must not reach an
+  evaluator, must not reload GearSwap or another runtime that owns the bindings, and must not trade, buy, warp,
+  move inventory, act on the treasure pool, or post to a chat channel. Anything outside that rule goes to
+  Jason first as a Drive Hub decision (`03 Decisions/Open/`), and joins only the "Approved by Jason" table
+  below, with the decision ID. Nova checks each literal
+  against the installed addon's command handler before adding it. If an addon doesn't handle the command
+  as written, that operation is dropped, not changed.
+- **Registry for this version:**
+
+  | Operation ID | Label | Literal command |
+  | --- | --- | --- |
+  | `checkparam.self` | Check Gear Stats | `lua c checkparam` |
+  | `gearswap.validate` | Check Sets vs Inventory | `lua c gearswap validate` |
+  | `hudtoggle.hide` / `hudtoggle.show` | Hide HUD / Show HUD | `lua c hudtoggle hide` / `… show` |
+  | `enemyhud.hide` / `enemyhud.show` | Hide / Show Enemy HUD | `lua c enemyhud hide` / `… show` |
+  | `xivpetbar.hide` / `xivpetbar.show` | Hide / Show Pet Bar | `lua c xivpetbar hide` / `… show` |
+  | `scoreboard.reset` | Reset Scoreboard | `lua c scoreboard reset` |
+  | `parse.pause` / `parse.reset` | Pause Parse / Reset Parse | `lua c parse pause` / `… reset` |
+  | `spellbook.current` | Missing Spells (current jobs) | `lua c spellbook current` |
+  | `rolltracker.luckyinfo` | Lucky Roll Numbers | `lua c rolltracker luckyinfo` |
+  | `vanadielnexus.scan` | Refresh Nexus Inventory | `lua c vanadielnexus scan` |
+
+- **Approved by Jason** (decision `CLAUDE-20261122-01`, resolved 2026-11-22). Same rules as above (no player
+  arguments, local only, literal checked against the addon's handler, dropped if it doesn't match). Claude
+  read each handler in Jason's Windower addons; Nova re-checks before building.
+
+  | Operation ID | Label | Literal command |
+  | --- | --- | --- |
+  | `scoreboard.report.party` | Report DPS to Party (Scoreboard) | `lua c scoreboard report p` |
+  | `parse.report.party` | Report Parse to Party | `lua c parse report p` |
+  | `announcetarget.announce` | Announce Target | `lua c announcetarget announce` |
+  | `treasury.lotall` / `treasury.passall` | Lot All / Pass All | `lua c treasury lotall` / `… passall` |
+  | `autojoin.anyone` / `autojoin.listonly` | Accept Invites: Anyone / My List | `lua c autojoin mode blacklist` / `… mode whitelist` |
+  | `temps.buy` | Buy Temp Items | `lua c temps buy` |
+  | `react.facemob` / `react.turnaround` / `react.stoprun` | Face Mob / Turn Around / Stop Running | `lua c react facemob` / `… turnaround` / `… stoprun` |
+
+  Notes: AnnounceTarget posts to its own configured chat mode. AutoJoin has no on/off, so "Anyone" is
+  blacklist mode (an empty blacklist accepts everyone). Temps buy only works while talking to the temp-item
+  NPC; the addon refuses elsewhere.
+
+- **Picked operations** (decision `CLAUDE-20261122-02`, Jason 2026-11-22; framework 1.0.12). Two operations
+  take one value that the player picks in the editor from the addon's own saved list. The player never types it.
+
+  ```lua
+  [15] = {command = "addon", args = {"azuresets.load", "melee"}, label = "BLU: melee"},
+  [16] = {command = "addon", args = {"homepoint.warp", "Port Jeuno #1"}, label = "HP: Port Jeuno #1"},
+  ```
+
+  | Operation ID | Label | Literal command | Value picked from |
+  | --- | --- | --- | --- |
+  | `azuresets.load` | Load BLU Set | `lua c azuresets set <value>` | the sets AzureSets has saved (`data/settings.xml` `<spellsets>`) |
+  | `homepoint.warp` | Warp to Home Point | `lua c hp warp <value>` | the Homepoints addon's destination list |
+
+  - `args` is then exactly two strings: the ID and the value. The value matches `^[A-Za-z0-9 #'_-]{1,40}$`; the
+    `[;"%c]` rule still applies. Other IDs keep exactly one argument.
+  - The runtime appends the value to the literal as its last word and adds nothing else. Nova checks how each
+    handler reads the rest of the line (Homepoints joins the remaining words, so spaces are allowed there;
+    AzureSets set names have none).
+  - The editor reads the list each time a key is edited, so new sets or destinations show up. A saved value
+    that is no longer in the list is marked "not found" in the editor; pressing such a key lets the addon
+    report it.
+  - Same gates as the other operations: local only, `Controls.lua` only, declared in the manifest's
+    `addon_operations`.
+- **Typed-text key (Logitech profile, not the framework).** A G-key may be set in the Logitech profile to type
+  `//findall ` and stop, so the player finishes the item name. Vesper's G13 editor writes it as a keystroke
+  macro; it never presses Enter and the framework never sees it.
+- **Not on the G13** (`CLAUDE-20261122-02`): Craft (until Jason crafts again), and addon operations sent to other
+  characters (removed; Jason doesn't multibox).
+
+- **Validation** (`managed_data.lua`): `addon` is allowed in `Controls.lua` only; `Hotkeys.lua` keeps
+  rejecting it. `args` must be a dense array of exactly one nonempty string that is a registry ID. The
+  `[;"%c]` rule still applies. Unknown IDs, wrong arity, sparse or keyed arrays, raw prefixes and
+  free-form subcommands fail, with file, page and key in the diagnostic.
+- **Local only.** An `addon` entry with any `target_character` (a name, `@others`, `@all`) fails validation;
+  `receive_act` rejects `ps act addon`, and the Send path refuses it. Sending addon operations to other
+  characters needs its own review per operation.
+- **Dispatch** (`controls.lua`): on an enabled local press, look the ID up again and send only its literal.
+  When the host reports the addon isn't loaded, the label reads "(unavailable)" and a press says why in chat.
+  An addon folder on disk only lets the editor list the operation; it doesn't make it available.
+- **Version gate.** The manifest declares the registry IDs it can validate and dispatch. The G13 editor offers
+  only those IDs and refuses to save an `addon` entry for an installed framework that doesn't declare it.
+
 **Ownership.**
 - **Preflight:** before enabling, Nexus scans Windower scripts and addons for other definers of
   `g13_m{1-3}g{1-22}` or `^!~f1-3` (Jason's private `Nova-Common.lua` and the SMN bridge's alias rewriting
@@ -833,6 +926,10 @@ rules or stays private.
 - §11 wire detail (Vesper's implementation, 2026-11-22): remote actions go as `send <target> gs c ps act
   <command> "<arg>" …` so each receiving runtime checks eligibility before its own `input /…`; framework
   commands as `send <target> gs c ps …`. `Settings.lua` `controls` is opt-in, `false` by default.
+- §11 addon operations (Jason, 2026-11-22, after Nova's review `78c3ca5`): `{command = "addon", args =
+  {"<operation ID>"}}` in `Controls.lua` only, local only, from a framework-owned registry of literal
+  `lua c <addon> …` commands. Jason: "Logical things … should go in there"; anything doubtful goes on his
+  list first (Drive Hub decision `CLAUDE-20261122-01`). Organizer and GearSwap reload stay out.
 
 ## Changes in v1.1 (2026-11-10)
 

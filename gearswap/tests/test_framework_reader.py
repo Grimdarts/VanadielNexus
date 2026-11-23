@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.0.6'
+    assert result[b'framework_version'] == b'1.0.11'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -531,3 +531,105 @@ def test_controls_and_hotkeys_accept_follow_targets_and_reject_unsafe_args(lua, 
     out = read(lua, reader, options, {**sources, b'Hotkeys.lua': bad_hotkeys})
     assert not out[b'ok']
     assert b'unsafe action argument' in out[b'diagnostics'][1][b'message']
+
+
+@pytest.mark.parametrize('job,expected', [
+    ('PLD', ('midcast', 'Cure', 'Self')),
+    ('WAR', ('precast', 'WS', 'Fencer')),
+    ('SAM', ('engaged', 'Hasso')),
+    ('DRK', ('engaged', 'CaladbolgAM3')),
+    ('DRG', ('pet_midcast', 'HealingBreath')),
+    ('MNK', ('engaged', 'Footwork')),
+    ('THF', ('utility', 'TH')),
+    ('DNC', ('precast', 'JA', 'Jig', 'Spectral Jig')),
+    ('NIN', ('midcast', 'Utsusemi', 'Ichi')),
+    ('RNG', ('midcast', 'RA', 'Crit')),
+    ('BST', ('pet_midcast', 'Ready', 'MagicAccuracy')),
+    ('PUP', ('idle', 'Frame', 'Stormwaker Frame')),
+])
+def test_wave3_and_wave4_real_job_registries_and_starters(lua, reader, job, expected):
+    sources = {
+        name.encode(): (FRAMEWORK / 'examples' / name).read_bytes()
+        for name in ('Equipment.lua', 'Hotkeys.lua', 'Settings.lua', f'Sets/{job}.lua')
+    }
+    sources[b'Profile.lua'] = (FIXTURE / 'Profile.lua').read_bytes().replace(b"'RDM'", f"'{job}'".encode())
+    options = lua.execute((PAYLOAD / 'jobs' / f'{job}.lua').read_bytes())[b'options']
+    result = projection(lua, reader, lua.table_from({job.encode(): options}), sources)
+    data = json_value(result)['jobs'][job]
+    assert data['definitions'] == {}
+    destinations = {tuple(row['path']): row for row in data['destinations']}
+    assert len(destinations) == len(data['destinations'])
+    assert expected in destinations
+    if job == 'DRG':
+        assert destinations[expected]['family'] == 'pet'
+        assert data['revision'] == 'ps-rev-1:e2e857aa55d7786447b0a2aee5f3148f2e2a2c867e03e20eeb0145dfcb5a9df1'
+    if job == 'BST':
+        assert destinations[expected]['family'] == 'pet'
+        assert data['revision'] == 'ps-rev-1:c292db194d3ebb87080bc4289e38c75372fae344b52db58df095aecdcf7925bc'
+
+
+@pytest.mark.parametrize('fields', [
+    b"",
+    b", args = {}",
+    b", args = {'parse.pause', 'other'}",
+    b", args = { [2] = 'parse.pause' }",
+    b", args = { [0] = 'parse.pause' }",
+    b", args = { id = 'parse.pause' }",
+    b", args = { 42 }",
+    b", args = { '' }",
+    b", args = { 'parse.missing' }",
+    b", args = { 'lua c parse pause' }",
+    b", args = { '/console lua c parse pause' }",
+    b", args = { 'parse.pause now' }",
+    b", args = { 'parse.pause;reset' }",
+    b", args = { 'parse.\x22pause' }",
+    b", args = { 'parse.\\npause' }",
+    b", args = { 'parse.\x07pause' }",
+    b", args = {'parse.pause'}, target_character = '@all'",
+    b", args = {'parse.pause'}, target_character = '@others'",
+    b", args = {'parse.pause'}, target_character = 'Altbox'",
+    b", args = {'parse.pause'}, target_character = false",
+])
+def test_reader_rejects_invalid_addon_entries(lua, reader, options, sources, fields):
+    sources[b'Controls.lua'] = (
+        b"return { kind='controls', schema=1, jobs={RDM={subjobs={NIN={M2={"
+        b"[7]={command='addon'" + fields + b"}}}}}}}"
+    )
+    output = read(lua, reader, options, sources)
+    assert not output[b'ok']
+    diagnostic = output[b'diagnostics'][1]
+    assert diagnostic[b'file'] == b'Controls.lua'
+    assert b'M2[7]' in diagnostic[b'message']
+
+
+def test_reader_accepts_addon_in_controls_only(lua, reader, options, sources):
+    sources[b'Controls.lua'] = (
+        b"return {kind='controls',schema=1,shared={M1={[7]={command='addon',args={'parse.pause'}}}}}"
+    )
+    result = projection(lua, reader, options, sources)
+    action = result[b'controls'][b'shared'][b'pages'][b'M1'][b'keys'][7][b'action']
+    assert action[b'command'] == b'addon'
+    assert list(action[b'args'].values()) == [b'parse.pause']
+
+    sources[b'Hotkeys.lua'] = (
+        b"return {kind='hotkeys',schema=1,shared={['^f']={command='addon',args={'parse.pause'}}},jobs={}}"
+    )
+    result = read(lua, reader, options, sources)
+    assert not result[b'ok']
+    assert result[b'diagnostics'][1][b'file'] == b'Hotkeys.lua'
+    assert b'unknown or inapplicable command addon' in result[b'diagnostics'][1][b'message']
+
+
+@pytest.mark.parametrize('operations', [b"{'parse.pause','parse.pause'}", b"{'lua c parse pause'}",
+                                        b"{[2]='parse.pause'}", b"{id='parse.pause'}"])
+def test_manifest_rejects_malformed_addon_capability(reader, operations):
+    fixture = (b"return {schema=1,kind='framework_manifest',framework_version='1.0.11',reads_schema={1},"
+               b"files={['core/managed_data.lua']='" + b'a' * 64 + b"'},addon_operations=" + operations + b"}")
+    with pytest.raises(LuaError, match='addon_operations'):
+        reader[b'manifest'](reader[b'parse'](fixture, b'manifest.lua'))
+
+
+def test_manifest_accepts_older_payload_without_addon_capability(reader):
+    fixture = (b"return {schema=1,kind='framework_manifest',framework_version='1.0.10',reads_schema={1},"
+               b"files={['core/managed_data.lua']='" + b'a' * 64 + b"'}}")
+    assert reader[b'manifest'](reader[b'parse'](fixture, b'manifest.lua'))[b'addon_operations'] is None

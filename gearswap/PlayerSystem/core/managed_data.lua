@@ -553,6 +553,45 @@ local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1}
 local action_targets={['<me>']=true,['<t>']=true,['<bt>']=true,['<st>']=true,
     ['<stpc>']=true,['<stnpc>']=true,['<stpt>']=true,['<stal>']=true}
 
+-- Keep the registry with the trusted, self-contained reader so the app's
+-- Lua worker and GearSwap validate the same IDs without any file I/O.
+local addon_operations={
+    ['checkparam.self']={label='Check Gear Stats',command='lua c checkparam'},
+    ['gearswap.validate']={label='Check Sets vs Inventory',command='lua c gearswap validate'},
+    ['hudtoggle.hide']={label='Hide HUD',command='lua c hudtoggle hide'},
+    ['hudtoggle.show']={label='Show HUD',command='lua c hudtoggle show'},
+    ['enemyhud.hide']={label='Hide Enemy HUD',command='lua c enemyhud hide'},
+    ['enemyhud.show']={label='Show Enemy HUD',command='lua c enemyhud show'},
+    ['xivpetbar.hide']={label='Hide Pet Bar',command='lua c xivpetbar hide'},
+    ['xivpetbar.show']={label='Show Pet Bar',command='lua c xivpetbar show'},
+    ['scoreboard.reset']={label='Reset Scoreboard',command='lua c scoreboard reset'},
+    ['parse.pause']={label='Pause Parse',command='lua c parse pause'},
+    ['parse.reset']={label='Reset Parse',command='lua c parse reset'},
+    ['spellbook.current']={label='Missing Spells (current jobs)',command='lua c spellbook current'},
+    ['rolltracker.luckyinfo']={label='Lucky Roll Numbers',command='lua c rolltracker luckyinfo'},
+    ['vanadielnexus.scan']={label='Refresh Nexus Inventory',command='lua c vanadielnexus scan'},
+    ['scoreboard.report.party']={label='Report DPS to Party (Scoreboard)',command='lua c scoreboard report p'},
+    ['parse.report.party']={label='Report Parse to Party',command='lua c parse report p'},
+    ['announcetarget.announce']={label='Announce Target',command='lua c announcetarget announce'},
+    ['treasury.lotall']={label='Lot All',command='lua c treasury lotall'},
+    ['treasury.passall']={label='Pass All',command='lua c treasury passall'},
+    ['autojoin.anyone']={label='Accept Invites: Anyone',command='lua c autojoin mode blacklist'},
+    ['autojoin.listonly']={label='Accept Invites: My List',command='lua c autojoin mode whitelist'},
+    ['temps.buy']={label='Buy Temp Items',command='lua c temps buy'},
+    ['react.facemob']={label='Face Mob',command='lua c react facemob'},
+    ['react.turnaround']={label='Turn Around',command='lua c react turnaround'},
+    ['react.stoprun']={label='Stop Running',command='lua c react stoprun'},
+}
+
+function M.addon_operation(args)
+    if type(args)~='table' or type(args[1])~='string' then return nil end
+    if next(args)~=1 or next(args,1)~=nil then return nil end
+    local operation=addon_operations[args[1]]
+    if operation then
+        return operation.command,operation.label,operation.command:match('^lua c (%S+)')
+    end
+end
+
 local function validate_target_character(node,context)
     if not node then return nil end
     local target=scalar(node,'string',context..'.target_character',true)
@@ -562,8 +601,8 @@ local function validate_target_character(node,context)
     return target
 end
 
-local function validate_typed_args(node,args_node,command,context)
-    local arity=action_arity[command]
+local function validate_typed_args(node,args_node,command,context,arity)
+    arity=arity or action_arity[command]
     local args={}
     for i,value in ipairs(args_node and array(args_node,context..'.args') or {}) do
         local arg=scalar(value,'string',context..'.args',true)
@@ -718,7 +757,8 @@ function M.profile(doc,expected)
 end
 
 function M.manifest(doc)
-    local t=root(doc,'framework_manifest',{schema=true,kind=true,framework_version=true,reads_schema=true,files=true})
+    local t=root(doc,'framework_manifest',{schema=true,kind=true,framework_version=true,reads_schema=true,
+        files=true,addon_operations=true})
     local context='framework_manifest'
     local result={schema=1,kind=context,files={},reads_schema={}}
     result.framework_version=version(required(t,'framework_version',doc.root,context),context..'.framework_version')
@@ -731,6 +771,20 @@ function M.manifest(doc)
         if value<1 or seen[value] then fail(n,context..'.reads_schema','invalid or duplicate schema') end
         seen[value]=true
         result.reads_schema[i]=value
+    end
+    if t.addon_operations then
+        local operations_context=context..'.addon_operations'
+        result.addon_operations={}
+        local operations,operation_count=array(t.addon_operations,operations_context)
+        local declared={}
+        for i=1,operation_count do
+            local operation=scalar(operations[i],'string',operations_context,true)
+            if not operation:match('^[a-z][a-z0-9_.]*$') or declared[operation] then
+                fail(operations[i],operations_context,'invalid or duplicate addon operation')
+            end
+            declared[operation]=true
+            result.addon_operations[i]=operation
+        end
     end
     local files=required(t,'files',doc.root,context)
     local file_map=map(files,context..'.files')
@@ -951,8 +1005,13 @@ local function control_action(node,context)
         return {remove=true}
     end
     local command=scalar(required(body,'command',node,context),'string',context..'.command',true)
-    if not action_arity[command] then fail(body.command,context,'unsupported action '..command) end
-    local args=validate_typed_args(node,body.args,command,context)
+    local arity=command=='addon' and {1,1} or action_arity[command]
+    if not arity then fail(body.command,context,'unsupported action '..command) end
+    local args=validate_typed_args(node,body.args,command,context,arity)
+    if command=='addon' then
+        if body.target_character then fail(body.target_character,context,'addon actions are local only') end
+        if not M.addon_operation(args) then fail(body.args,context,'unknown addon operation '..args[1]) end
+    end
     local target=validate_target_character(body.target_character,context)
     return {command=command,args=args,target_character=target,
         label=body.label and scalar(body.label,'string',context..'.label',true)}

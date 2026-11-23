@@ -4,6 +4,13 @@ The map (`resources/guide_destinations.json`, owner Claude, Nova reviews the pat
 set fills which declared destination of a job. A destination with no mapped guide set isn't offered, and a guide
 set with no destination isn't offered.
 
+A map row is either the destination path (a list) or an object `{"path": [...], "slots": [...], "auto_build": false,
+"note": "..."}` (Nova's review, contract §5):
+- `slots` seeds only those slots of the guide set (an effect overlay such as Saboteur hands); the rest are treated as
+  not in the guide, so they keep their current value or stay unset.
+- `auto_build: false` keeps the row in Auto-Build but unticked, because a full seed there would overwrite gear from
+  another active route. `note` says why, in Auto-Build and in Fill from Guide.
+
 - `mapped_destinations()` lists the mapped destinations a profile declares, free or occupied.
 - `auto_build()` proposes one fill per mapped destination from the character's inventory: the guide set's default
   revision, with its other revisions as fallbacks (the T7 catalog has no tier ladder). Free destinations start
@@ -15,12 +22,56 @@ import os
 from dataclasses import dataclass, field
 
 from . import guide_seeding
+from .equipment_matching import SLOTS
 from .framework_edit import DestinationFill
 from .gear_guides import revision_tree
 from .gearswap_reader import render_path
 
 MAP_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'resources',
                         'guide_destinations.json')
+
+
+WEAPON_SLOTS = ('main', 'sub', 'range')
+
+
+@dataclass(frozen=True)
+class Route:
+    path: tuple
+    slots: tuple = None         # None = every slot of the guide set
+    auto_build: bool = True
+    note: str = ''
+    weapon_slots: tuple = ()    # weapon slots this row may seed (named exceptions, e.g. BRD instruments)
+
+
+def route(value) -> Route:
+    """A map row (path list, Route, or {"path", "slots", "auto_build", "note", "weapon_slots"}) as a Route."""
+    if isinstance(value, Route):
+        return value
+    if isinstance(value, dict):
+        slots = value.get('slots')
+        if slots is not None:
+            unknown = [s for s in slots if s not in SLOTS]
+            if unknown:
+                raise ValueError(f'unknown slot(s) in guide map: {unknown}')
+            slots = tuple(slots)
+        weapons = tuple(value.get('weapon_slots') or ())
+        if any(s not in WEAPON_SLOTS for s in weapons):
+            raise ValueError(f'weapon_slots must be among {WEAPON_SLOTS}: {list(weapons)}')
+        return Route(tuple(value['path']), slots, bool(value.get('auto_build', True)), value.get('note', ''),
+                     weapons)
+    return Route(tuple(value))
+
+
+def held_slots(destination, revision) -> set:
+    """Slots guide seeding leaves alone (Nova's review c008602): main, sub and range, unless the row names them as
+    an exception, plus ammo whenever the guide set carries a ranged weapon (its ammo belongs to that weapon).
+    GearSwap layers every seeded slot on action and status routes, and Weapon Lock starts off, so a seeded weapon
+    would swap mid-fight and cost TP."""
+    held = set(WEAPON_SLOTS) - set(getattr(destination, 'weapon_slots', ()) or ())
+    ranged = any(s.get('slot') == 'range' and s.get('state') == 'selected' for s in revision.get('slots', []))
+    if ranged and 'range' in held:
+        held.add('ammo')
+    return held
 
 
 @dataclass
@@ -31,6 +82,10 @@ class MappedDestination:
     label: str                  # rendered path, e.g. sets.midcast.Cure
     family: str = ''
     definition_id: str = None   # set when the destination is occupied (canonical ID, aliases included)
+    slots: tuple = None         # seed only these slots (None = all)
+    auto_build: bool = True     # False: Auto-Build lists it unticked
+    note: str = ''              # why the row is sparse or unticked
+    weapon_slots: tuple = ()    # weapon slots this row may seed
 
     @property
     def occupied(self) -> bool:
@@ -48,11 +103,16 @@ class AutoBuildRow:
     fallbacks: list = field(default_factory=list)
 
 
-def load(path: str = MAP_FILE) -> dict:
-    """job -> {guide set ID: path tuple}."""
+def load_routes(path: str = MAP_FILE) -> dict:
+    """job -> {guide set ID: Route}."""
     with open(path, encoding='utf-8') as handle:
         doc = json.load(handle)
-    return {job: {gid: tuple(p) for gid, p in rows.items()} for job, rows in (doc.get('jobs') or {}).items()}
+    return {job: {gid: route(v) for gid, v in rows.items()} for job, rows in (doc.get('jobs') or {}).items()}
+
+
+def load(path: str = MAP_FILE) -> dict:
+    """job -> {guide set ID: path tuple}."""
+    return {job: {gid: r.path for gid, r in rows.items()} for job, rows in load_routes(path).items()}
 
 
 def _groups(catalog, job):
@@ -67,17 +127,19 @@ def _groups(catalog, job):
 
 def mapped_destinations(job, info, catalog, mapping=None):
     """[MappedDestination] for every mapped guide set whose destination this profile declares, in map order."""
-    mapping = load() if mapping is None else mapping
+    mapping = load_routes() if mapping is None else mapping
     declared = {tuple(str(p) for p in row.get('path') or []): row for row in getattr(info, 'destinations', None) or []}
     groups = _groups(catalog, job)
     out = []
-    for gid, path in (mapping.get(job) or {}).items():
-        row = declared.get(tuple(str(p) for p in path))
+    for gid, value in (mapping.get(job) or {}).items():
+        r = route(value)
+        row = declared.get(tuple(str(p) for p in r.path))
         if row is None or gid not in groups:
             continue
         group = groups[gid][0]
-        out.append(MappedDestination(gid, f'{group.get("purpose", "")}: {group.get("target", "")}', tuple(path),
-                                     render_path(list(path)), row.get('family', ''), row.get('definition_id')))
+        out.append(MappedDestination(gid, f'{group.get("purpose", "")}: {group.get("target", "")}', r.path,
+                                     render_path(list(r.path)), row.get('family', ''), row.get('definition_id'),
+                                     r.slots, r.auto_build, r.note, r.weapon_slots))
     return out
 
 
@@ -85,6 +147,13 @@ def proposals_for(destination, revisions, inventory, character, *, bags=(), item
     """Per-slot proposals for filling `destination` from a guide set's revisions (default first)."""
     proposals = guide_seeding.propose(revisions[0], inventory, character, bags=bags, fallbacks=revisions[1:],
                                       items=items)
+    if getattr(destination, 'slots', None) is not None:
+        keep = set(destination.slots)
+        proposals = [p if p.slot in keep else guide_seeding.SlotProposal(p.slot, '', None, 'not_in_guide')
+                     for p in proposals]
+    held = held_slots(destination, revisions[0])
+    proposals = [guide_seeding.SlotProposal(p.slot, p.guide_name, p.guide_item_id, guide_seeding.WEAPON_KEPT)
+                 if p.slot in held and p.status != 'not_in_guide' else p for p in proposals]
     if auto:
         for p in proposals:
             if p.status == 'fallback':
@@ -104,6 +173,8 @@ def auto_build(job, info, catalog, inventory, character, *, bags=(), items=None,
         owned = len(guide_seeding.picks(proposals))
         if destination.occupied:
             ticked, note = False, 'Has a set · tick to replace it'
+        elif not destination.auto_build:
+            ticked, note = False, destination.note or 'Overlaps another set · tick to add it anyway'
         elif not owned:
             ticked, note = False, 'None owned yet'
         else:

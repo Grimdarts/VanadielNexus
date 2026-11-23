@@ -37,6 +37,8 @@ def destination_text(destination) -> str:
 
 def choice_text(proposal, choice) -> str:
     name = getattr(proposal.row, 'get', lambda *_: '')('name') if proposal.row else ''
+    if proposal.status == gs.WEAPON_KEPT:
+        return 'Not changed (weapon slot)'
     if choice == gs.WRITE:
         return f'Write {name or proposal.guide_name}'
     if choice == gs.FALLBACK:
@@ -53,6 +55,8 @@ def owned_text(proposal) -> str:
         return 'Stand-in'
     if proposal.status == 'missing':
         return 'No'
+    if proposal.status == gs.WEAPON_KEPT:
+        return 'Weapons stay as you set them'
     return ''
 
 
@@ -144,7 +148,8 @@ class FillFromGuideDialog(QDialog):
             return
         revision, fallbacks, self.proposals = self.proposals_for(destination)
         extra = f' · fallbacks: {", ".join(fallbacks)}' if fallbacks else ''
-        self.version.setText(f'Guide version: {revision.get("label", "")}{extra}')
+        note = f'\n{destination.note}' if getattr(destination, 'note', '') else ''
+        self.version.setText(f'Guide version: {revision.get("label", "")}{extra}{note}')
         self.replace_box.setVisible(destination.occupied)
         self.replace_note.setVisible(destination.occupied)
         self.replace_box.setChecked(False)
@@ -184,7 +189,8 @@ class FillFromGuideDialog(QDialog):
             if box is not None:
                 box.setEnabled(proposal.choice == gs.UNSET)
         picks = gs.picks(self.proposals) if self.proposals else []
-        unset = sum(1 for p in self.proposals if p.choice == gs.UNSET and p.status != 'not_in_guide')
+        unset = sum(1 for p in self.proposals
+                    if p.choice == gs.UNSET and p.status not in ('not_in_guide', gs.WEAPON_KEPT))
         parts = [f'{len(picks)} piece{"" if len(picks) == 1 else "s"} to write']
         if destination is not None and destination.occupied:
             parts.append(f'{len(gs.keeps(self.proposals))} kept')
@@ -238,7 +244,7 @@ class AutoBuildDialog(QDialog):
             box.toggled.connect(lambda on, r=row: self._tick(r, on))
             self.table.setCellWidget(index, 0, box)
             self.boxes.append(box)
-            in_guide = sum(1 for p in row.proposals if p.status != 'not_in_guide')
+            in_guide = sum(1 for p in row.proposals if p.status not in ('not_in_guide', gs.WEAPON_KEPT))
             _cell(self.table, index, 1, short(row.destination.label))
             _cell(self.table, index, 2, row.destination.guide_title)
             _cell(self.table, index, 3, f'{row.owned_count} of {in_guide}')

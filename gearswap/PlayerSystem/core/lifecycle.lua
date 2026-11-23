@@ -133,6 +133,10 @@ function M.new(host,binding,job_id)
                 if active() and host.tick then
                     observe('prerender',function() session.use(function(_,current) host.tick(session,current) end) end)
                 end
+                for event,callback in pairs(host.owned_events or {}) do
+                    if not active() then break end
+                    observe(event,function(...) session.use(callback,...) end)
+                end
             end)
             if not ok and active() then fail(err) end
         end

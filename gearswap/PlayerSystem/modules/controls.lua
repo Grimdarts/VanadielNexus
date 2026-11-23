@@ -33,7 +33,7 @@ end
 
 local function has_id(tbl,id)
     if type(tbl)~='table' or id==nil then return false end
-    if tbl[id]==true or (type(tbl[id])=='number' and tbl[id]>0) then return true end
+    if tbl[id]==true then return true end
     for _,value in pairs(tbl) do
         if value==id then return true end
     end
@@ -104,6 +104,7 @@ local function parse_act_args(text)
         if text:sub(i,i)=='"' then
             local close=text:find('"',i+1,true)
             if not close then return nil,'unterminated quoted argument' end
+            if close<len and text:sub(close+1,close+1)~=' ' then return nil,'unsafe action argument' end
             tokens[#tokens+1]=text:sub(i+1,close-1)
             i=close+1
         else
@@ -129,7 +130,7 @@ local function parse_act_args(text)
     return {command=command,args=tokens}
 end
 
-function M.new(env,routing,services,notify)
+function M.new(env,routing,services,notify,addon_operation)
     local state={
         page='M1',
         user_enabled=nil,
@@ -141,11 +142,18 @@ function M.new(env,routing,services,notify)
         conflict_warned=false,
     }
     local windower=env.windower
+    local get_control=services and services.get_control
 
-    local function get_control(kind,key)
-        if services and type(services.get_control)=='function' then
-            return services.get_control(kind,key)
+    local function addon_available(name)
+        if windower and type(windower.addon_loaded)=='function' then
+            return windower.addon_loaded(name)==true
         end
+        if windower and type(windower.get_addons)=='function' then
+            local addons=windower.get_addons()
+            if type(addons)=='table' then return addons[name]==true end
+        end
+        -- Some Windower hosts cannot report addon state. Let Windower handle the command.
+        return true
     end
 
     local function send_available()
@@ -153,14 +161,21 @@ function M.new(env,routing,services,notify)
             if type(services.send_loaded)=='function' then return services.send_loaded()==true end
             return services.send_loaded==true
         end
-        if windower and type(windower.addon_loaded)=='function' then
-            return windower.addon_loaded('send')==true
-        end
-        if windower and type(windower.get_addons)=='function' then
-            local addons=windower.get_addons()
-            if type(addons)=='table' then return addons.send==true end
-        end
-        return true
+        return addon_available('send')
+    end
+
+    local function resolve_addon(action)
+        if action.target_character~=nil then return nil,'Addon actions are local only.' end
+        local literal,label,name=addon_operation(action.args)
+        if not literal then return nil,'Unknown or malformed addon operation.' end
+        if not addon_available(name) then return nil,name..' addon is not loaded.',label end
+        return literal,nil,label
+    end
+
+    local function addon_label(action)
+        local literal,_,label=resolve_addon(action)
+        local base=action.label or label or 'Addon'
+        return literal and base or (base..' (unavailable)')
     end
 
     local function check_eligibility(candidate,action)
@@ -310,9 +325,11 @@ function M.new(env,routing,services,notify)
                 local entry=lookup_entry(candidate and candidate.controls,main_job,sub_job,page,key)
                 if entry and entry.action and not entry.action.remove then
                     local action=entry.action
-                    local base=action.label or default_label(action)
+                    local base=action.label or (action.command~='addon' and default_label(action))
                     local target=action.target_character
-                    if target and target~='@all' then
+                    if action.command=='addon' then
+                        resolved[page][key]={action=action}
+                    elseif target and target~='@all' then
                         resolved[page][key]={
                             action=action,available=true,label=base..' → '..target,
                         }
@@ -343,7 +360,7 @@ function M.new(env,routing,services,notify)
         for i=#acquired,1,-1 do
             local rec=acquired[i]
             local current=get_control(rec.kind,rec.key)
-            if not (services and type(services.get_control)=='function') or current==rec.current then
+            if current==rec.current then
                 local cmd=(rec.kind=='bind' and 'unbind ' or 'unalias ')..rec.key
                 pcall(windower.send_command,cmd)
             end
@@ -352,7 +369,7 @@ function M.new(env,routing,services,notify)
 
     local function acquire()
         if state.active then return true end
-        if services and services.can_own==false then
+        if type(get_control)~='function' or services.can_own==false then
             if not state.conflict_warned then
                 state.conflict_warned=true
                 notify('Controls stayed off: G13 control ownership could not be established.')
@@ -386,11 +403,11 @@ function M.new(env,routing,services,notify)
             end
             local verb=item.kind=='bind' and 'bind ' or 'alias '
             local ok,err=pcall(windower.send_command,verb..item.key..' '..item.payload)
-            if not ok then
+            if not ok or get_control(item.kind,item.key)~=item.payload then
                 rollback(acquired)
                 state.owned={}
                 state.active=false
-                notify('Controls acquisition failed: '..tostring(err))
+                notify('Controls could not verify '..item.kind..' '..item.key..(ok and '.' or (': '..tostring(err))))
                 return false
             end
             acquired[#acquired+1]={kind=item.kind,key=item.key,current=item.payload}
@@ -500,6 +517,13 @@ function M.new(env,routing,services,notify)
             return false
         end
         local action=slot.action
+        if action.command=='addon' then
+            -- Handle this before the Send path, even for an unvalidated entry.
+            local literal,reason=resolve_addon(action)
+            if not literal then notify(reason); return false end
+            windower.send_command(literal)
+            return true
+        end
         local target=action.target_character
         if not target then
             local ok,detail=check_eligibility(session.candidate,action)
@@ -510,7 +534,11 @@ function M.new(env,routing,services,notify)
             return execute_local(action,type(detail)=='table' and detail or slot.row)
         end
 
-        local sent_any=false
+        local remote_target=target=='@all' and '@others' or target
+        if not send_available() then
+            notify('Send addon is not loaded; cannot dispatch to '..remote_target..'.')
+            return false
+        end
         if target=='@all' then
             local ok,detail=check_eligibility(session.candidate,action)
             if ok then
@@ -519,15 +547,9 @@ function M.new(env,routing,services,notify)
                 notify(tostring(detail))
             end
         end
-        local remote_target=target=='@all' and '@others' or target
-        if not send_available() then
-            notify('Send addon is not loaded; cannot dispatch to '..remote_target..'.')
-            return target=='@all'
-        end
         local remote_cmd=format_ps_command(action) or quote_act_tokens(action.command,action.args)
         windower.send_command('send '..remote_target..' '..remote_cmd)
-        sent_any=true
-        return sent_any
+        return true
     end
 
     function controller.receive_act(session,identity,arguments)
@@ -549,7 +571,7 @@ function M.new(env,routing,services,notify)
         local labels={}
         local page_entries=state.table_data and state.table_data[state.page] or {}
         for key,slot in pairs(page_entries) do
-            labels[tostring(key)]=slot.label
+            labels[tostring(key)]=slot.action.command=='addon' and addon_label(slot.action) or slot.label
         end
         return {page=state.page,labels=labels}
     end
