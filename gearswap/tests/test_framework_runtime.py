@@ -2550,10 +2550,28 @@ def test_wave4_bst_pairing_wield_ready_families_and_restore(lua):
     assert not list(host[b'sent'])
 
 
+def test_pup_base_sets_and_automaton_head_overlays_load_together(lua):
+    host = _wave1_host(lua, 'PUP', {
+        ('idle',): {'head': 'Idle Master Head'},
+        ('engaged',): {'head': 'Engaged Master Head'},
+        ('idle', 'AutomatonHead', 'Soulsoother Head'): {'body': 'Idle Automaton Body'},
+        ('engaged', 'AutomatonHead', 'Soulsoother Head'): {'body': 'Engaged Automaton Body'},
+    })
+    pet = host[b'pet']
+    pet[b'isvalid'], pet[b'head'] = True, b'Soulsoother Head'
+
+    for status in (b'Idle', b'Engaged'):
+        host[b'env'][b'status_change'](status)
+        assert _latest_gear(host) == {
+            b'head': status + b' Master Head',
+            b'body': status + b' Automaton Body',
+        }
+
+
 def test_wave4_pup_automaton_profile_and_pet_callbacks(lua):
     host = _wave1_host(lua, 'PUP', {
         ('idle', 'Master'): {'head': 'Master'},
-        ('idle', 'Head', 'Soulsoother Head'): {'body': 'Head'},
+        ('idle', 'AutomatonHead', 'Soulsoother Head'): {'body': 'Head'},
         ('idle', 'Frame', 'Stormwaker Frame'): {'hands': 'Frame'},
         ('idle', 'Attachment', 'Damage Gauge'): {'legs': 'Attachment'},
         ('idle', 'Maneuver', 'Light'): {'feet': 'Maneuver'},
