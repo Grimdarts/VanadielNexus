@@ -20,12 +20,12 @@ def test_prior_history_and_three_new_obligations(batch):
  assert {k:len(v) for k,v in b['baseline_record_hashes'].items()}==dict(sets=514,revisions=538,sources=1292)
  for f,history in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in history.items())
- assert [len(c[k]) for k in ('sets','revisions','sources','coverage')]==[520,547,1331,231]
- assert len(p['items'])==863
+ assert [len(c[k]) for k in ('sets','revisions','sources','coverage')]==[530,557,1353,234]
+ assert len(p['items'])==873
  retired={x['retired_revision_id'] for b in c['authoring_amendments'] for x in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
- rows=[r for r in c['coverage'] if r['job']=='SMN'];assert len(rows)==17
+ rows=[r for r in c['coverage'] if r['job']=='SMN'];assert len(rows)==18
  assert {r['priority'] for r in rows if r['priority'].startswith('Engaged ')}=={'Engaged Balanced','Engaged DT','Engaged Accuracy'}
  assert all(r['status']=='included' for r in c['coverage'])
  validate_catalog(c,items=items,hand_types=h)

@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.0.12', reads_schema = {1},
+    framework_version = '1.0.13', reads_schema = {1},
     addon_operations = {
         'announcetarget.announce',
         'autojoin.anyone',
@@ -52,7 +52,7 @@ return {
         ['jobs/MNK.lua'] = '860db499c41a5d79f4b720623afa5c802549990ebf55ab11ef7d9fbd746e70a0',
         ['jobs/NIN.lua'] = '3544fd320e0e37504266944af88d9f4433ef232eef521d04b0da5df81c4e81a2',
         ['jobs/PLD.lua'] = 'd80f305f26b5985d86b7851e6a3eb3f80dd2056400a5c31c45f6395670d690a4',
-        ['jobs/PUP.lua'] = 'c06815248939a3b9342f00da0f1215ed8b1afa50e369568bb8023a623291e0ba',
+        ['jobs/PUP.lua'] = '12f759020c80647c94a29117410d34027627cfaffc81a02048b6ee5a21edf734',
         ['jobs/RDM.lua'] = '2a01988143eba0769cf66d335ca06d9226ad88034c8bd2fb238a95a5e15b4e12',
         ['jobs/RNG.lua'] = '5b2279d17bda572fb4be53c45a55d959689079e22b52649b2964ed8e91b65dc9',
         ['jobs/RUN.lua'] = 'f0837aa09639493a2fe1d03a65ed8a3a8d9a6696d531767b4d210d78a0169493',

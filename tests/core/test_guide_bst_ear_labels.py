@@ -10,7 +10,7 @@ def test_label_successor_retains_history_and_exact_equipment():
  b=next(b for b in c['authoring_batches'] if b['id']=='bst-ear-labels-2026-11-05')
  for f,history in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in history.items())
- assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[520,547,1331,231]
+ assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[530,557,1353,234]
 def test_exact_id_names_and_ear_side_reversal_from_original_grid():
  c=read('gear-guide-t7-candidate.json');p=read('gear-guide-t7-bst-ear-label-correction.json');resources={r['id']:r for r in read('gear-guide-t7-resource-evidence.json')['items']};new=next(r for r in c['revisions'] if r['id']==p['amendment']['successor_revision_id'])
  assert resources[27544]['en']=='Dedition Earring' and resources[26084]['en']=='Sherida Earring' and resources[27545]['en']=='Telos Earring'
@@ -22,6 +22,6 @@ def test_exact_id_names_and_ear_side_reversal_from_original_grid():
 def test_correction_changes_no_coverage_resources_hands_or_effective_count():
  c=read('gear-guide-t7-candidate.json');p=read('gear-guide-t7-bst-ear-label-correction.json')
  retired={x['retired_revision_id'] for b in c['authoring_amendments'] for x in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert p['new_hands']==p['new_resources']==p['new_requirements']==0
- assert len(read('gear-guide-t7-resource-evidence.json')['items'])==863 and len(c['coverage'])==231
+ assert len(read('gear-guide-t7-resource-evidence.json')['items'])==873 and len(c['coverage'])==234

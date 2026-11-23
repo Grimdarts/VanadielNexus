@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.0.12'
+    assert result[b'framework_version'] == b'1.0.13'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -475,6 +475,45 @@ def test_wave1_jobs_starters_destinations_and_options(lua, reader, options, sour
             for slot in definition[b'slots'].values()
         )
 
+
+
+def test_profile_loads_all_declared_destinations_for_all_jobs(lua, reader, sources):
+    job_modules = sorted((PAYLOAD / 'jobs').glob('*.lua'))
+    assert len(job_modules) == 22
+    sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(
+        b"'RDM'", ', '.join(json.dumps(module.stem) for module in job_modules).encode()
+    )
+
+    options = {}
+    expected_paths = {}
+    for module in job_modules:
+        job = module.stem
+        job_key = job.encode()
+        config = lua.execute(module.read_bytes())[b'options']
+        options[job_key] = config
+        paths = [tuple(destination[b'path'].values()) for destination in config[b'destinations'].values()]
+        assert paths and len(set(paths)) == len(paths), job
+        expected_paths[job_key] = set(paths)
+
+        definitions = []
+        for index, path in enumerate(paths, start=1):
+            segments = ', '.join(json.dumps(segment.decode(), ensure_ascii=False) for segment in path)
+            definitions.append(f'set_{index} = {{path = {{{segments}}}, slots = {{head = {{empty = true}}}}}}')
+        sources[f'Sets/{job}.lua'.encode()] = (
+            f"return {{schema = 1, kind = 'sets', job = '{job}', definitions = {{"
+            + ', '.join(definitions) + '}}'
+        ).encode()
+
+    result = read(lua, reader, lua.table_from(options), sources)
+    assert result[b'ok'], [dict(row.items()) for row in result[b'diagnostics'].values()]
+    assert set(result[b'jobs']) == set(expected_paths)
+    for job, paths in expected_paths.items():
+        loaded = {
+            tuple(destination[b'path'].values())
+            for destination in result[b'jobs'][job][b'destinations'].values()
+            if destination[b'definition_id'] is not None
+        }
+        assert loaded == paths, job
 
 
 @pytest.mark.parametrize(('file', 'sha'), [(b'../escape.lua', b'a' * 64), (b'core/COM1.txt', b'a' * 64),

@@ -27,16 +27,16 @@ def test_prior_history_withdrawals_and_effective_counts(batch):
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in history.items())
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
  assert len(retired)==27
- assert sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
- assert [len(c[f]) for f in ('sets','revisions','sources')]==[520,547,1331]
- assert len(p['items'])==863
+ assert [len(c[f]) for f in ('sets','revisions','sources')]==[530,557,1353]
+ assert len(p['items'])==873
  validate_catalog(c,items=items,hand_types=hands)
 
 @pytest.mark.parametrize('item_id', [20977,21922,21925])
 def test_exact_katana_hand_evidence_fails_closed_when_resource_changes(batch,item_id):
  c,p,items,hands=batch
- assert len(EVIDENCE)==55 and hands[item_id]=='one_handed'
+ assert len(EVIDENCE)==56 and hands[item_id]=='one_handed'
  changed=deepcopy(items);changed[item_id]=Item(**{**asdict(items[item_id]),'skill':10})
  assert item_id not in hand_types(changed)
  key='ku' if item_id==21922 else 'ten'
@@ -173,7 +173,7 @@ def test_public_card_evidence_does_not_claim_html_hashes_or_unconditional_effect
 def test_all_actual_nin_rows_are_bounded_and_remaining_jobs_stay_gaps(batch):
  c,_,_,_=batch;rows=[r for r in c['coverage'] if r['job']=='NIN'];assert len(rows)==11
  assert all(r['status']=='included' and r['set_ids'] for r in rows)
- assert sum(r['status']=='included' for r in c['coverage'])==231
+ assert sum(r['status']=='included' for r in c['coverage'])==234
  gaps=[r for r in c['coverage'] if r['status']=='gap']
  assert len(gaps)==0 and len({r['job'] for r in gaps})==0
  assert not any(r['status']=='not_applicable' for r in c['coverage'])

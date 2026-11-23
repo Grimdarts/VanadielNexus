@@ -24,10 +24,10 @@ def test_append_only_prior_batches_and_deferred_brd_drg(batch):
  for f,history in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in history.items())
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
- assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[520,547,1331,231] and len(p['items'])==863
- drg=[r for r in c['coverage'] if r['job']=='DRG'];assert len(drg)==8 and all(r['status']=='included' for r in drg)
+ assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[530,557,1353,234] and len(p['items'])==873
+ drg=[r for r in c['coverage'] if r['job']=='DRG'];assert len(drg)==9 and all(r['status']=='included' for r in drg)
  blu=[r for r in c['coverage'] if r['job']=='BLU'];assert len(blu)==11 and all(r['status']=='included' and r['set_ids'] for r in blu)
  assert sum(r['status']=='gap' for r in c['coverage'])==0 and not any(r['status']=='not_applicable' for r in c['coverage'])
  validate_catalog(c,items=items,hand_types=hands)
@@ -42,7 +42,7 @@ def test_composition_requires_real_usable_spell_set_dual_wield(batch,key):
  assert all('rank' not in s.get('requirements',{}) for s in r['slots'])
 def test_new_exact_hand_fails_closed_after_classification_change(batch):
  _,_,items,hands=batch
- assert len(EVIDENCE)==55 and EVIDENCE[32].item_id==22041 and hands[22041]=='one_handed'
+ assert len(EVIDENCE)==56 and EVIDENCE[32].item_id==22041 and hands[22041]=='one_handed'
  changed=deepcopy(items);changed[22041]=replace(items[22041],skill=12)
  assert 22041 not in hand_types(changed)
  assert composition_diagnostics(rev(batch[0],'magical-free')['slots'],changed,['BLU'],hand_types=hand_types(changed),context={'dual_wield':True})

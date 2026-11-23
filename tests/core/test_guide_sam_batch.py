@@ -31,15 +31,15 @@ def test_prior_immutable_records_amendments_and_withdrawals_survive(batch):
         assert all(digest(now[k])==v for k,v in history.items())
     retired={a['retired_revision_id'] for batch in c['authoring_amendments'] for a in batch['amendments']}
     assert len(retired)==27
-    assert sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+    assert sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
     assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
-    assert len(p['items'])==863
+    assert len(p['items'])==873
     validate_catalog(c,items=items,hand_types=hands)
 
 @pytest.mark.parametrize('item_id,kind',[(21956,'two_handed'),(21025,'two_handed'),(21883,'two_handed'),(22212,'grip')])
 def test_exact_hand_classification_and_same_name_stage_do_not_expand(batch,item_id,kind):
     c,p,items,hands=batch
-    assert len(EVIDENCE)==55 and hands[item_id]==kind
+    assert len(EVIDENCE)==56 and hands[item_id]==kind
     bad=deepcopy(items); bad[item_id]=Item(**{**asdict(items[item_id]),'skill':99})
     assert item_id not in hand_types(bad)
     chosen=slots(c,'leg-sweep' if item_id==21883 else 'fudo')
@@ -122,7 +122,7 @@ def test_all_sam_rows_reconciled_only_in_bounded_contexts(batch):
     c,_,_,_=batch; rows=[r for r in c['coverage'] if r['job']=='SAM']
     assert len(rows)==8 and all(r['status']=='included' and r['set_ids'] for r in rows)
     assert len([r for r in c['revisions'] if r['set_id'].startswith('nexus:sam:')])==28
-    assert len([r for r in c['coverage'] if r['status']=='included'])==231
+    assert len([r for r in c['coverage'] if r['status']=='included'])==234
     gaps=[r for r in c['coverage'] if r['status']=='gap']
     assert len(gaps)==0 and len({r['job'] for r in gaps})==0
     assert not any(r['status']=='not_applicable' for r in c['coverage'])

@@ -24,7 +24,7 @@ def test_prior_history_and_deferred_all_job_review(batch):
  for f,h in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in h.items())
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
- assert len([r for r in c['coverage'] if r['job']=='DRG' and r['status']=='included'])==8
+ assert len([r for r in c['coverage'] if r['job']=='DRG' and r['status']=='included'])==9
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
  assert len(retired)==27 and retired<={r['id'] for r in c['revisions']}
  assert 'all22jobs' in c['delivery_status']
@@ -82,4 +82,4 @@ def test_original_evidence_digests_and_bounded_coverage(batch):
  for r in cards:assert r['independent_public_card_verified'] and any(s['url']==r['url'] and r['observation_sha256'] in s['locator'] for s in c['sources'])
  rows=[r for r in c['coverage'] if r['job']=='PLD'];assert len(rows)==10 and all(r['status']=='included' and r['set_ids'] for r in rows)
  assert len([r for r in c['revisions'] if r['set_id'].startswith('nexus:pld:')])==27
- assert len(p['items'])==863 and len(EVIDENCE)==55
+ assert len(p['items'])==873 and len(EVIDENCE)==56

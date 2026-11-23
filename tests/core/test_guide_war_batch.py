@@ -24,9 +24,9 @@ def test_preserves_history_amendments_and_deferred_scope(batch):
  for f,h in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in h.items())
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
- assert len([r for r in c['coverage'] if r['job']=='DRG' and r['status']=='included'])==8
+ assert len([r for r in c['coverage'] if r['job']=='DRG' and r['status']=='included'])==9
  assert 'all22jobs' in c['delivery_status'];validate_catalog(c,items=items,hand_types=hands)
 @pytest.mark.parametrize('key',[d['key'] for d in read('gear-guide-t7-war-definitions.json')['definitions']])
 def test_legal_hands_and_changed_classification_fails_closed(batch,key):
@@ -89,4 +89,4 @@ def test_hashed_evidence_and_bounded_priority_reconciliation(batch):
  assert all(r['independent_public_card_verified'] and any(s['url']==r['url'] and r['observation_sha256'] in s['locator'] for s in c['sources']) for r in cards)
  assert len(d['coverage_reconciliation'])==7 and all(r['current_row']['status']=='included' and r['current_row']['set_ids'] for r in d['coverage_reconciliation'])
  assert len(d['definitions'])==25 and 'ALL22jobs' in d['sequencing'] and d['unclaimed']
- assert len(p['items'])==863 and len(EVIDENCE)==55
+ assert len(p['items'])==873 and len(EVIDENCE)==56

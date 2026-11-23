@@ -24,18 +24,18 @@ def test_history_and_explicit_gaps_survive(batch):
  for f,history in b['baseline_record_hashes'].items():
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in history.items())
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
- assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[520,547,1331,231]
- assert len(p['items'])==863
- drg=[r for r in c['coverage'] if r['job']=='DRG'];assert len(drg)==8 and all(r['status']=='included' for r in drg)
- smn=[r for r in c['coverage'] if r['job']=='SMN'];assert len(smn)==17 and all(r['status']=='included' and r['set_ids'] for r in smn)
+ assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[530,557,1353,234]
+ assert len(p['items'])==873
+ drg=[r for r in c['coverage'] if r['job']=='DRG'];assert len(drg)==9 and all(r['status']=='included' for r in drg)
+ smn=[r for r in c['coverage'] if r['job']=='SMN'];assert len(smn)==18 and all(r['status']=='included' and r['set_ids'] for r in smn)
  assert sum(r['status']=='gap' for r in c['coverage'])==0 and not any(r['status']=='not_applicable' for r in c['coverage'])
  validate_catalog(c,items=items,hand_types=hands)
 @pytest.mark.parametrize('item_id,kind',[(21149,'two_handed'),(21174,'two_handed'),(19058,'grip')])
 def test_exact_hand_registry_is_fail_closed(batch,item_id,kind):
  c,p,items,hands=batch
- assert len(EVIDENCE)==55 and hands[item_id]==kind
+ assert len(EVIDENCE)==56 and hands[item_id]==kind
  changed=deepcopy(items);changed[item_id]=replace(items[item_id],skill=10)
  assert item_id not in hand_types(changed)
  key='perpetuation' if item_id==21174 else 'ward-skill'

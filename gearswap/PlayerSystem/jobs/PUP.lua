@@ -44,12 +44,12 @@ M.options={
         {path={'pet_midcast','WS'},family='pet'},
         {path={'pet_midcast','Magic'},family='pet'},
         {path={'pet_midcast','Cure'},family='pet'},
-        {path={'idle','Head','Harlequin Head'},family='status'},
-        {path={'idle','Head','Valoredge Head'},family='status'},
-        {path={'idle','Head','Sharpshot Head'},family='status'},
-        {path={'idle','Head','Stormwaker Head'},family='status'},
-        {path={'idle','Head','Soulsoother Head'},family='status'},
-        {path={'idle','Head','Spiritreaver Head'},family='status'},
+        {path={'idle','AutomatonHead','Harlequin Head'},family='status'},
+        {path={'idle','AutomatonHead','Valoredge Head'},family='status'},
+        {path={'idle','AutomatonHead','Sharpshot Head'},family='status'},
+        {path={'idle','AutomatonHead','Stormwaker Head'},family='status'},
+        {path={'idle','AutomatonHead','Soulsoother Head'},family='status'},
+        {path={'idle','AutomatonHead','Spiritreaver Head'},family='status'},
         {path={'idle','Frame','Harlequin Frame'},family='status'},
         {path={'idle','Frame','Valoredge Frame'},family='status'},
         {path={'idle','Frame','Sharpshot Frame'},family='status'},
@@ -72,12 +72,12 @@ M.options={
         {path={'idle','Maneuver','Water'},family='status'},
         {path={'idle','Maneuver','Light'},family='status'},
         {path={'idle','Maneuver','Dark'},family='status'},
-        {path={'engaged','Head','Harlequin Head'},family='status'},
-        {path={'engaged','Head','Valoredge Head'},family='status'},
-        {path={'engaged','Head','Sharpshot Head'},family='status'},
-        {path={'engaged','Head','Stormwaker Head'},family='status'},
-        {path={'engaged','Head','Soulsoother Head'},family='status'},
-        {path={'engaged','Head','Spiritreaver Head'},family='status'},
+        {path={'engaged','AutomatonHead','Harlequin Head'},family='status'},
+        {path={'engaged','AutomatonHead','Valoredge Head'},family='status'},
+        {path={'engaged','AutomatonHead','Sharpshot Head'},family='status'},
+        {path={'engaged','AutomatonHead','Stormwaker Head'},family='status'},
+        {path={'engaged','AutomatonHead','Soulsoother Head'},family='status'},
+        {path={'engaged','AutomatonHead','Spiritreaver Head'},family='status'},
         {path={'engaged','Frame','Harlequin Frame'},family='status'},
         {path={'engaged','Frame','Valoredge Frame'},family='status'},
         {path={'engaged','Frame','Sharpshot Frame'},family='status'},
@@ -147,7 +147,7 @@ function M.status_paths(status,ctx)
     local paths={{base}}
     local pet=ctx.pet
     if not pet or not pet.isvalid then return paths end
-    if heads[pet.head] then paths[#paths+1]={base,'Head',pet.head} end
+    if heads[pet.head] then paths[#paths+1]={base,'AutomatonHead',pet.head} end
     if frames[pet.frame] then paths[#paths+1]={base,'Frame',pet.frame} end
     for _,name in ipairs(attachments) do
         if pet.attachments and pet.attachments[name] then paths[#paths+1]={base,'Attachment',name} end

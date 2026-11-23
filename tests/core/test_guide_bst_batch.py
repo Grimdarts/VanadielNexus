@@ -25,8 +25,8 @@ def test_history(batch):
   now={r['id']:r for r in c[f]};assert all(digest(now[k])==v for k,v in m.items())
  assert sum(r['verification']['status']=='unresolved' for r in c['revisions'])==8
  retired={a['retired_revision_id'] for b in c['authoring_amendments'] for a in b.get('amendments',[])}
- assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
- assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[520,547,1331,231]
+ assert len(retired)==27 and sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
+ assert [len(c[f]) for f in ('sets','revisions','sources','coverage')]==[530,557,1353,234]
  gaps=[r for r in c['coverage'] if r['status']=='gap'];assert len(gaps)==0 and {r['job'] for r in gaps}==set()
  assert 'all22jobs' in c['delivery_status'];validate_catalog(c,items=items,hand_types=h)
 @pytest.mark.parametrize('key',KEYS)
@@ -52,7 +52,7 @@ def test_empty_sub_still_needs_reviewed_main(batch):
  # The batch gate itself requires a reviewed exact main classification for every composition, empty sub or not.
  assert all(h.get(slots(c,k)['main']['item_id'])=='one_handed' for k in KEYS)
  stripped=dict(items);stripped[21730]=replace(items[21730],slots=1);assert 21730 not in hand_types(stripped)
- assert len(EVIDENCE)==55 and EVIDENCE_REVISION=='hands.2026-11-05.v19' and [e.item_id for e in EVIDENCE[43:48]]==[21730,21723,20793,21738,26488]
+ assert len(EVIDENCE)==56 and EVIDENCE_REVISION=='hands.2026-11-18.v20' and [e.item_id for e in EVIDENCE[43:48]]==[21730,21723,20793,21738,26488]
 @pytest.mark.parametrize('key,name',[('refresh-idle','Stikini Ring +1'),('engaged-accuracy','Chirich Ring +1')])
 def test_distinct_ring_allocation(batch,key,name):
  c,_,_,_=batch;r=[s for s in rev(c,key)['slots'] if s.get('name')==name];assert len(r)==2
@@ -91,4 +91,4 @@ def test_evidence_reconciliation(batch):
  assert all(r['independent_public_card_verified'] and any(s['url']==r['url'] and r['observation_sha256'] in s['locator'] for s in c['sources']) for r in cards)
  assert len(d['definitions'])==14 and len(d['coverage_reconciliation'])==11
  assert all(r['original_row']['status']=='gap' and r['current_row']['status']=='included' and r['current_row']['set_ids'] for r in d['coverage_reconciliation'])
- assert len(p['items'])==863 and len(EVIDENCE)==55
+ assert len(p['items'])==873 and len(EVIDENCE)==56

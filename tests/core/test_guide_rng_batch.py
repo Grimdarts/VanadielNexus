@@ -29,9 +29,9 @@ def test_rng_retains_all_prior_records_and_brd_withdrawals(batch):
  validate_catalog(c,items=items,hand_types=hands)
  retired={a['retired_revision_id'] for batch in c['authoring_amendments'] for a in batch['amendments']}
  assert len(retired)==27
- assert sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==512
+ assert sum(r['verification']['status']=='verified' and r['id'] not in retired for r in c['revisions'])==522
  assert len([r for r in c['revisions'] if r['set_id'].startswith('nexus:rng:')])==30
- assert len(p['items'])==863
+ assert len(p['items'])==873
 
 @pytest.mark.parametrize('key,weapon,ammo',[('ranged-tp',21485,21296),('trueflight',21266,21311),
  ('wildfire',21269,21325),('coronach',21267,21296),('jishnu',22116,21297),('namas',22115,21297),('apex-arrow',22117,21297)])
@@ -104,7 +104,7 @@ def test_abilities_aftermath_access_and_right_ear_are_explicit(batch):
 
 def test_three_new_exact_hand_records_fail_closed_and_no_dual_wield(batch):
  c,p,items,hands=batch
- assert len(EVIDENCE)==55 and [r.item_id for r in EVIDENCE[19:22]]==[20805,20595,26421]
+ assert len(EVIDENCE)==56 and [r.item_id for r in EVIDENCE[19:22]]==[20805,20595,26421]
  assert hands[20805]==hands[20595]=='one_handed' and hands[26421]=='shield'
  bad=deepcopy(items);bad[20805]=Item(**{**next(r for r in p['items'] if r['id']==20805),'skill':8})
  assert 20805 not in hand_types(bad)
@@ -150,5 +150,5 @@ def test_all_ten_rng_obligations_reconciled_without_all_job_completion(batch):
  assert len(rows)==10 and all(r['status']=='included' and r['set_ids'] for r in rows)
  gaps=[r for r in c['coverage'] if r['status']=='gap']
  assert len(gaps)==0 and len({r['job'] for r in gaps})==0
- assert sum(r['status']=='included' for r in c['coverage'])==231
+ assert sum(r['status']=='included' for r in c['coverage'])==234
  assert not any(r['status']=='not_applicable' for r in c['coverage'])
