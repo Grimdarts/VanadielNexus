@@ -17,12 +17,14 @@ the app what your character is carrying; everything else happens on your PC.
 5. [Pages](#pages): [Gear](#gear) · [Sets](#sets) · [Wishlist](#wishlist) · [Inventory](#inventory) ·
    [Addons](#addons) · [Layout](#layout) · [Hotkeys](#hotkeys) · [Guide upgrades](#guide-upgrades) ·
    [G13 controls](#g13-controls) · [Settings](#settings)
-6. [In-game commands](#in-game-commands)
-7. [Your data and backups](#your-data-and-backups)
-8. [Updates](#updates)
-9. [Troubleshooting](#troubleshooting)
-10. [Known issues and what's next](#known-issues-and-whats-next)
-11. [Uninstalling](#uninstalling)
+6. [The GearSwap framework](#the-gearswap-framework): [Fill from Guide](#fill-a-set-from-a-guide) ·
+   [Auto-Build](#auto-build-every-set-for-a-job) · [Weapons are never written](#weapons-are-never-written)
+7. [In-game commands](#in-game-commands)
+8. [Your data and backups](#your-data-and-backups)
+9. [Updates](#updates)
+10. [Troubleshooting](#troubleshooting)
+11. [Known issues and what's next](#known-issues-and-whats-next)
+12. [Uninstalling](#uninstalling)
 
 ---
 
@@ -30,7 +32,8 @@ the app what your character is carrying; everything else happens on your PC.
 
 - Windows 10 or 11
 - FFXI with [Windower 4](https://www.windower.net/)
-- GearSwap, if you want the Sets page (it ships with Windower; the app only reads your job files)
+- GearSwap, if you want the Sets page (it ships with Windower). The app reads the job files you wrote yourself
+  and never changes them. It can also set up GearSwap for you: see [The GearSwap framework](#the-gearswap-framework).
 
 You don't need Python or anything else. The app is a single `.exe`.
 
@@ -79,6 +82,7 @@ reopen the checklist.
 - **Right-click** an item on Gear, Wishlist, Inventory, Sets or Guide upgrades to open it on BG-Wiki, FFXIAH
   or FFXIclopedia.
 - **Text too small?** Settings → Appearance → **Text size** goes up to 130%.
+<!-- Gear popup (Vesper's redesign): add an "Item details" bullet here and a Settings line for "Show item popups on hover" once it is merged into next/app. -->
 - The app remembers the page you were on and the window's size and position.
 - Only one copy runs at a time. Opening the exe again brings the running copy to the front.
 
@@ -133,8 +137,11 @@ for each slot.
 
 ![Sets page](guide/sets.png)
 
-**This page only reads your files.** It runs your job file in a sandbox the same way GearSwap does, but it
-never changes your Lua. When it suggests a fix, it gives you a line to paste in yourself.
+**Two kinds of job file.** For a job file you wrote yourself, this page only reads it: it runs the file in a
+sandbox the same way GearSwap does, never changes your Lua, and gives you lines to paste in yourself. The list
+on the left is headed **From your Lua (read-only)**. For a job set up with the app's
+[GearSwap framework](#the-gearswap-framework), the list is headed **From your Nexus GearSwap profile**, and the
+app can save changes for you after showing you exactly what will change.
 
 **Choosing what to look at.** Use **Character**, **Main job** and **Sub job** at the top. When the game is
 connected, the page follows your current character and job. If you pick a job by hand, it stops following;
@@ -163,6 +170,23 @@ the items you own that fit the slot for this job and says where each one is. Pic
 replacement, then click **Copy slot line**. The panel tells you exactly where to paste it, including when
 the slot comes from a shared table or a `set_combine` and the fix belongs elsewhere. Paste it into your Lua
 with **Open job file**, save, and type `//gs reload` in game.
+
+**Swap and compare.** In a slot's panel, pick a replacement and click **Swap in**. The swap is only staged:
+nothing is saved yet. Stage as many as you like, across slots and sets. The bar under the grid counts them;
+**Undo** (Ctrl+Z) takes back the last one and **Discard staged swaps** clears a set.
+
+- The **Compare swaps** tab shows the set's stat totals now and with your swaps, and every stat you gain and
+  lose. It counts the gear only: no caps, buffs or food. **How stats were counted** explains each number.
+- **Plan with gear you don't own** lists every item that fits the slot, so you can see what a piece you're
+  chasing would change. Planned pieces can be compared but not saved.
+- **Review changes…** lists every staged swap. For a file you wrote yourself, **Copy** gives you each line to
+  paste (or **Copy full set**). For a Nexus profile, **Apply…** saves one slot after showing you the change, and
+  keeps a backup. Then type `//gs reload` in game.
+
+Staged swaps stay with their job while you look at other pages.
+
+**Fill from Guides ▾** (Nexus profiles only) fills sets from the gear guides: see
+[Fill a set from a guide](#fill-a-set-from-a-guide) and [Auto-Build](#auto-build-every-set-for-a-job).
 
 **Keys:** **F5** re-reads the files (also the **⟳ Reload files** button). **Esc** closes the slot panel.
 
@@ -311,7 +335,7 @@ itself.
 
 ### Guide upgrades
 
-Recommended gear sets for **all 22 jobs** (512 sets in 2.2.0), compared with what one of your characters
+Recommended gear sets for **all 22 jobs** (522 sets), compared with what one of your characters
 owns. Use it to see what you already have for a set and what you still need.
 
 1. **Pick a set.** Choose the job, what the set is for (Idle, TP, a weapon skill, Precast, Healing…), then the
@@ -334,26 +358,139 @@ owns. Use it to see what you already have for a set and what you still need.
 5. **When a guide set is corrected later,** your saved target shows an amber notice. Nothing changes until
    you click **Review update…** and save the new version. Your own edits are kept.
 
+6. **Fill GearSwap set…** takes this guide set to the Sets page and opens
+   [Fill from Guide](#fill-a-set-from-a-guide) on it, for a job set up with the GearSwap framework.
+
 The guides are a dated snapshot, not a promise of current best-in-slot gear. Owning a base item doesn't
-mean its augments are done. The app never changes your GearSwap files from this page.
-
-### World Map (deferred)
-
-World Map is excluded from 2.2.0 and remains a later project.
+mean its augments are done. This page never changes your GearSwap files itself.
 
 ### G13 controls
 
-**Optional, for Logitech G13 users with a matching GearSwap setup.** This page shows the key labels and
-mode selections that a compatible GearSwap job file exports (it reads a `Nova-controls-live.json` file the
-job file writes). Without that setup, the page just says it's waiting for controls, and you can ignore it.
+**Optional, for Logitech G13 owners.** A picture of the G13 keypad where you choose what each key does, per
+job. It works with characters set up with the [GearSwap framework](#the-gearswap-framework). Without one, you
+can still open the page and plan a layout, but nothing is saved.
+
+**One-time setup:**
+
+1. Your Logitech Gaming Software profile for FFXI sends `g13_m1g1` to `g13_m3g22` for the G-keys (the page
+   reminds you). The stick, G23 and G24 stay in Logitech Gaming Software.
+2. Click **Set up G13 keys…**. The app writes `scripts\nexus-g13.txt` in your Windower folder (the 66 G-key
+   commands and the M1–M3 page keys) and adds one `exec nexus-g13.txt` line to `init.txt`, backing up first.
+   The file is yours afterwards. If other files on your PC set the same keys, the app lists them: keep only one,
+   because whichever loads last wins.
+3. In game, type `//exec nexus-g13.txt` (or restart Windower), then `//gs c ps controls on`.
+   `//gs c ps controls off` turns Controls off again.
+
+If your character has no `Controls.lua` yet, click **Create Controls.lua** to start with a clean one.
+
+**Putting actions on keys:**
+
+1. Pick a bank (**M1 · Combat**, **M2 · Utility**, **M3 · Modes**), or tick **Follow live M-bank** to follow the
+   M-key you press on the G13.
+2. Pick **Main** and **Sub** job. In game, these follow your job until you pick one by hand.
+3. Click a key (G1–G22), choose a **Save scope**, then an action:
+   - **Shared (all jobs)**: every job, unless a job-specific entry says otherwise.
+   - **RDM (all subjobs)**: that main job with any subjob.
+   - **RDM/WHM**: only that job and subjob.
+
+   The most specific one wins. Only actions your job and subjob can use are listed. A key whose action your
+   current job can't use turns amber with the reason.
+4. Search or browse **Spells**, **Job Abilities**, **Weapon Skills**, **Items**, **Party**, **GearSwap
+   Controls**, **Addons** and **Typed Text**. Under **Addons**, actions such as **Load BLU Set** (AzureSets) or
+   **Warp to Home Point** (Homepoints) are picked from your saved spell sets and destinations; tick
+   **Installed addons only** to hide addons you don't have.
+5. Optionally change the **Keycap label** or the **In-game target**, then **Update key**. **Clear scope** removes
+   the key from that scope, and **Disable here** leaves the key empty for that job even if Shared has one.
+
+Changed keys show a gold dot until you save. **Save & Apply** backs up `Controls.lua` and updates your running
+game straight away, without a `//gs reload`, keeping your modes and locks. **Revert staged** throws the changes
+away. If the game is closed or you're on another job, the save waits on disk and the page tells you when it
+takes effect.
+
+The **FindAll** typed-text key is saved in your Logitech profile instead (backed up first). If Logitech Gaming
+Software was open, restart it from the system tray afterwards.
 
 ### Settings
 
 - **Game**: your Windower folder (**Change…** to pick another) and a link back to the Setup checklist.
+- **GearSwap framework**: whether it's installed and up to date, **Update**, and **Set up a character…**. See
+  [The GearSwap framework](#the-gearswap-framework).
 - **Appearance**: text size, and the wiki site that double-click and the Open wiki buttons use.
 - **Your data**: where your data folder is, with an **Open** button. If the app ever had to load a backup
   at startup, a note here says so and where the unreadable file was kept.
 - **About**: your version and **Check for updates**.
+
+---
+
+## The GearSwap framework
+
+The GearSwap framework lets the app build and edit GearSwap sets for you: **Fill from Guide**, **Auto-Build**,
+and saving swaps from the Sets page. It sits beside any GearSwap files you wrote yourself and **never changes,
+renames or deletes them**. A job that already has your own file is left alone.
+
+### Set up a character
+
+1. Check your Windower folder under **Settings → Game**.
+2. Log in on the character and type `//vn scan`, so the app knows the character, server and bags.
+3. **Settings → GearSwap framework → Set up a character…**. Pick the character and tick the jobs you want the app
+   to manage (**Select all** and **Clear** help). Jobs that already have your own GearSwap file are listed under
+   **Not offered**, with where that file is.
+4. Click **Install**. Each job starts with empty sets.
+5. In game, change to one of those jobs or type `//gs reload`, then fill its sets on the Sets page.
+
+**Adding jobs later:** open **Set up a character…** again and pick the same character. The window becomes
+**Add jobs**. Tick the new jobs and click **Add jobs**. Your existing sets and settings are kept, and the
+character's profile is backed up first.
+
+### Updating the framework
+
+When an app update includes a newer framework, Settings shows **Update available**. Click **Update**. The old
+framework folder is moved to `GearSwap\data\PlayerSystem.backups` first, your characters' sets are never
+touched, and if anything fails the old folder is put back. If Windows says the files are in use, type
+`//lua unload gearswap` in game, click **Update**, then `//lua load gearswap`. After any update, type
+`//gs reload`.
+
+### Fill a set from a guide
+
+Fills one set from the gear guides, using only pieces this character owns (from your latest `//vn scan`).
+
+- **From Sets:** open a framework job and choose **Fill from Guides ▾ → Fill GearSwap Set from Guide…**.
+- **From Guide upgrades:** pick a guide set and click **Fill GearSwap set…**.
+
+Nothing is saved while you look:
+
+1. Pick the set in **Set to fill**.
+2. Each slot says whether **You own** the piece: **Yes**, **Stand-in** (you own the piece from an older version
+   of this guide set) or **No**. In **Choice**, pick what to do: write the piece, use the stand-in,
+   **Keep current** or **Leave unset**. For a piece you're missing, tick **Add** to put it on your Wishlist.
+3. If the set already exists, tick **Replace the set already at…** to continue. Slots on **Keep current** stay as
+   they are.
+4. **Review and apply…** lists every change in plain words. **Cancel** is the default button, so Enter never
+   saves by accident. **Apply** saves it all at once, with backups. Then `//gs reload` in game.
+
+### Auto-Build every set for a job
+
+**Fill from Guides ▾ → Auto-Build Job Sets from My Inventory…** builds every set for the job in one pass.
+
+- Each row shows the set, the guide set it uses, how many pieces you own, and a note.
+- Empty sets where you own at least one piece start **ticked**. Sets you already have start **unticked**, so
+  nothing you built is overwritten unless you tick it. Optional sets start unticked too, with a note. Sets where
+  you own nothing can't be ticked.
+- Missing pieces are left unset. The app never writes a piece you don't own.
+- **Review and apply N sets…** shows every set (**Open all** / **Close all**). **Apply** saves them together, with
+  backups. Then `//gs reload` in game.
+
+### Weapons are never written
+
+Fill from Guide and Auto-Build leave your weapons alone:
+
+- **Main**, **Sub** and **Range** are never written. The Fill window shows them as **Not changed (weapon slot)**.
+- **Ammo** is left alone when the guide set uses a bow, gun or crossbow, so you never get arrows or bullets that
+  don't match the weapon you actually use. Other ammo (a stat tathlum, pet ammo) fills normally.
+- Replacing a set keeps the weapons that were already in it.
+
+**One exception:** Bard song sets write the **Range** slot, because songs depend on the instrument. The preview
+says so before you apply.
 
 ---
 
@@ -368,6 +505,9 @@ Type these in the FFXI chat line.
 | `//vn` | Show the command list. |
 | `//lua load vanadielnexus` | Load the addon (first time, or if it isn't in your startup). |
 | `//lua reload vanadielnexus` | Reload it, for example after the app installed a newer copy. |
+| `//gs reload` | Load GearSwap changes the app saved (after Fill, Auto-Build or Apply). |
+| `//exec nexus-g13.txt` | Load the G13 keys the app wrote, without restarting Windower. |
+| `//gs c ps controls on` / `off` | Turn G13 Controls on or off. |
 
 `//nexus` and `//vanadielnexus` work in place of `//vn`. The addon binds **no** keys, so your F-keys stay
 free for GearSwap.
@@ -390,6 +530,10 @@ app loads the `.bak` automatically and tells you on the Settings page.
 **Windower files the app changes** (`init.txt`, addon settings, GearSwap files when you change a bind) get a
 timestamped backup beside them first, named like `init.txt.20261104-213000.bak`.
 
+**GearSwap framework files** are backed up inside the character's profile (its `.backups` folder) before every
+Fill, Auto-Build or Apply, and the whole framework is kept in `GearSwap\data\PlayerSystem.backups` before every
+update.
+
 **Moving to a new PC:** copy the whole folder (exe and `data`) across.
 
 **Several characters:** log in once on each with the addon loaded. Each character's bags are kept
@@ -409,6 +553,9 @@ use Settings → **Check for updates**.
 
 **The Windower addon.** Some releases include a newer VanadielNexus addon. When yours is older, the top bar
 shows **Setup 2 of 3**. Open it, click **Install**, then type `//lua reload vanadielnexus` in game.
+
+**The GearSwap framework.** When an update includes a newer framework, Settings → GearSwap framework shows
+**Update available**. See [Updating the framework](#updating-the-framework).
 
 ## Troubleshooting
 
@@ -431,6 +578,14 @@ If the page says *Read incomplete*, click **Details** to see the Lua error, then
 **An item I own shows as Not owned on Sets.** Refresh your inventory, and check the spelling in your Lua
 matches the in-game name. **Unknown item** means the name matches nothing in the game's data.
 
+**Fill from Guides or Apply is missing on Sets.** They only appear for jobs set up with the
+[GearSwap framework](#the-gearswap-framework). For a file you wrote yourself, use **Review changes…** and
+**Copy**.
+
+**My G13 keys do nothing.** Check you ran **Set up G13 keys…** and then `//exec nexus-g13.txt` (or restarted
+Windower), and that `//gs c ps controls on` says Controls are on. If the page listed other files that set G13
+keys, keep only one of them.
+
 **Load, Unload or Reload does nothing.** Those buttons need the game running with the addon loaded. The
 app can't tell which addons are currently running, only which ones start with the game.
 
@@ -452,8 +607,8 @@ you did, what you expected, and what happened instead, and include a screenshot 
 - **Layout:** windows you drag in game aren't picked up automatically. Use **Capture current** or
   `//vn layout`. The boxes are close estimates of each window's size, and the real windows move when you
   save, not while you drag a box.
-- **Guide upgrades:** some text is small and technical, including internal IDs. This page is being
-  simplified.
+- **Sets:** long set names are shortened in the middle of the set list. Hover a set, or drag the divider to
+  widen the list, to see the full name.
 
 **Fixed since 2.2.0:**
 
@@ -467,12 +622,11 @@ you did, what you expected, and what happened instead, and include a screenshot 
 
 **Planned next:**
 
-- Plainer Guide upgrades: bigger, labelled text areas; Sources limited to the guide and the gear set it
-  came from; no internal IDs; a clearer **Review update…** window; the 4×4 gear grid instead of the list.
-- **Swap and compare:** swap pieces into a set, several at once, and see every stat you gain and lose
-  before you change your GearSwap file. The same view will come to Guide upgrades.
+- **G13 screen and in-game map:** the G13's screen shows your status, timers and the Vana'diel clock for every
+  job, and an in-game picture of your G13 keys shows full spell names, with cooldowns.
+- Plainer Guide upgrades: bigger, labelled text areas; no internal IDs; the 4×4 gear grid instead of the list.
 - Layout picks up windows you move in game, shows a live preview, and uses true window sizes.
-- A clean pass over names and formatting across the app (for example "DT Idle", not "Dt Idle").
+- World Map returns in a later release.
 
 Found something else? Open an issue on [GitHub](https://github.com/Grimdarts/VanadielNexus/issues).
 
@@ -483,6 +637,8 @@ Found something else? Open an issue on [GitHub](https://github.com/Grimdarts/Van
 2. Delete the `Windower4\addons\VanadielNexus` folder.
 3. Delete the app's folder (the exe and `data`). If the app ever used `%APPDATA%\VanadielNexus`, delete that
    too, along with `Documents\VanadielNexus` if you made your own addons and no longer want them.
+4. Jobs set up with the GearSwap framework need its files in `GearSwap\data`. Leave them if you still want
+   those sets.
 
 The app installs nothing else and leaves no registry entries.
 

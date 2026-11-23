@@ -33,6 +33,8 @@ Use `py -3`, not `python` (bare `python` is the Microsoft Store stub on this PC)
 - The post-commit hook (`tools/hooks/post-commit`) runs `build.ps1` in the background after any commit that
   touches `.py` or `.spec` files, so committing app code restarts Jason's running app. Mention that before
   committing if the app is open.
+- Enable the hook once per clone: `git config core.hooksPath tools/hooks`. Developer notes live here, not in
+  the public README (Jason, 2026-11-23: the README is for players).
 
 ## Addon changes
 
