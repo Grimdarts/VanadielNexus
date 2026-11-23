@@ -469,6 +469,140 @@ def install(windower_dir: str, app_data_dir: str, *, profile_id: str, character:
     return InstallResult(record, plans, reused)
 
 
+# ---- add jobs to an installed profile ---------------------------------------------------------------------------
+
+def add_jobs(windower_dir: str, app_data_dir: str, *, profile_id: str, jobs, journal_dir: str,
+             source_dir: str = None, appdata: str = None, payload: str = None, read_profile=None,
+             now: float = None) -> InstallResult:
+    """Add jobs to a profile this Nexus installed. Raises InstallError (everything put back).
+
+    Same entry rules as `install`. `Profile.lua` is rewritten through `framework_writer.commit_bytes` (lock, backup
+    in the profile's `.backups/`, journal, verified readback) and only while it still holds the bytes the install
+    record names. New `Sets/<JOB>.lua` and entries are created exclusively; Equipment, Settings, Hotkeys and the
+    existing Sets files are never touched."""
+    from . import framework_writer
+
+    jobs = [str(job).upper() for job in jobs]
+    if not jobs:
+        raise InstallError('Choose at least one job to add.')
+    if len(set(jobs)) != len(jobs):
+        raise InstallError('Choose each job once.')
+    problem = records_problem(app_data_dir)
+    if problem:
+        raise InstallError(problem)
+    root = data_root(windower_dir)
+    mine = os.path.normcase(os.path.abspath(root))
+    records = load_records(app_data_dir)
+    record = next((r for r in records if r.get('profile_id') == profile_id
+                   and os.path.normcase(os.path.abspath(r.get('data_root', ''))) == mine), None)
+    if record is None:
+        raise InstallError(f"Nexus did not set up a profile named {profile_id} here, so it can't add jobs to it.")
+    existing = [str(job).upper() for job in record.get('jobs') or []]
+    already = [job for job in jobs if job in existing]
+    if already:
+        raise InstallError(f'{", ".join(already)} {"is" if len(already) == 1 else "are"} already set up for '
+                           f'{record.get("character")}.')
+    payload = payload or payload_dir()
+    for job in jobs:
+        if not os.path.isfile(os.path.join(payload, 'jobs', f'{job}.lua')):
+            raise InstallError(f'The framework does not support {job} yet.')
+    manifest = verify_payload(payload)
+    if not os.path.isdir(root):
+        raise InstallError("GearSwap's data folder was not found. Install GearSwap in Windower first.")
+    _no_redirect(os.path.dirname(root), root)
+    if check_installed(root, manifest):
+        raise InstallError('The installed framework is not the one in this Nexus. Update the framework first '
+                           '(Settings, GearSwap framework, Update).')
+
+    profile_dir = os.path.join(root, 'PlayerProfiles', profile_id)
+    profile_lua = os.path.join(profile_dir, 'Profile.lua')
+    _no_redirect(root, profile_lua)
+    rel_profile = _rel(root, profile_lua)
+    expected_sha = next((f.get('sha256') for f in record.get('files', []) if f.get('path') == rel_profile), None)
+    try:
+        with open(profile_lua, 'rb') as handle:
+            preimage = handle.read()
+    except OSError as error:
+        raise InstallError(f'{rel_profile} could not be read ({error.strerror or error}).') from error
+    if expected_sha is None or _sha(preimage) != expected_sha:
+        raise InstallError(f"{rel_profile} was changed outside Nexus, so Nexus won't rewrite it. Put the file back "
+                           'as Nexus made it, or set up the new jobs yourself.')
+
+    plans = [plan_entry(windower_dir, record['character'], job, appdata) for job in jobs]
+    blocked = [plan for plan in plans if not plan.ok]
+    if blocked:
+        raise InstallError(' '.join(plan.reason for plan in blocked))
+    for job in jobs:
+        if os.path.lexists(os.path.join(profile_dir, 'Sets', f'{job}.lua')):
+            raise InstallError(f'Sets/{job}.lua already exists in this profile. Nexus never overwrites it.')
+
+    all_jobs = existing + jobs
+    new_profile = render_profile(profile_id, record['character'], record['server'], all_jobs,
+                                 record.get('framework_version') or manifest.framework_version)
+    if read_profile is None:
+        from .framework_read import read as read_profile
+    identity = {'profile_id': profile_id, 'character': record['character'], 'server': record['server']}
+    source_dir = source_dir or examples_dir()
+    created = _Created(root)
+    problems = []
+
+    def readback_ok(_bytes):
+        response = read_profile(profile_dir, identity).get('response') or {}
+        if not response.get('ok'):
+            diagnostic = (response.get('diagnostics') or [{}])[0]
+            where = diagnostic.get('file', '')
+            problems.append('The profile did not read back: ' + (f'{where}: ' if where else '') +
+                            str(diagnostic.get('message', 'unknown problem')) + '.')
+            return False
+        missing = [job for job in all_jobs if job not in (response.get('jobs') or {})]
+        if missing:
+            problems.append(f'The profile did not read back for {", ".join(missing)}.')
+            return False
+        return True
+
+    profile_written = False
+    try:
+        for job in jobs:
+            created.write(os.path.join(profile_dir, 'Sets', f'{job}.lua'),
+                          _source_bytes(source_dir, f'Sets/{job}.lua'))
+        try:
+            framework_writer.commit_bytes(root=root, destination=profile_lua, expected_preimage=preimage,
+                                          new_bytes=new_profile, backup_dir=os.path.join(profile_dir, '.backups'),
+                                          journal_dir=journal_dir, verify=readback_ok)
+        except framework_writer.WriteFailed as error:
+            raise InstallError(' '.join(problems + [str(error)])) from error
+        except framework_writer.WriterRefused as error:
+            raise InstallError(str(error)) from error
+        profile_written = True
+
+        for plan in plans:
+            created.write(plan.path, render_entry(profile_id, record['character'], record['server'], plan.job))
+            winner = gearswap_files.find_job_file(windower_dir, record['character'], plan.job, appdata).path
+            if winner is None or os.path.normcase(os.path.abspath(winner)) != os.path.normcase(
+                    os.path.abspath(plan.path)):
+                raise InstallError(f'After creating {os.path.basename(plan.path)}, GearSwap would load '
+                                   f'{winner} instead.')
+
+        files = [dict(item, sha256=_sha(new_profile)) if item.get('path') == rel_profile else item
+                 for item in record.get('files', [])]
+        files += [{'path': _rel(root, path), 'sha256': digest,
+                   'kind': 'entry' if os.path.dirname(path) == root else 'profile'}
+                  for path, digest in created.files]
+        updated = dict(record, jobs=all_jobs, files=files, updated_at=time.time() if now is None else now)
+        _save_records(app_data_dir, [updated if r is record else r for r in records])
+    except BaseException:
+        created.undo()
+        if profile_written:
+            try:
+                framework_writer.commit_bytes(root=root, destination=profile_lua, expected_preimage=new_profile,
+                                              new_bytes=preimage, backup_dir=os.path.join(profile_dir, '.backups'),
+                                              journal_dir=journal_dir)
+            except (framework_writer.WriteFailed, framework_writer.WriterRefused):
+                pass                # the backup in .backups/ still holds the old Profile.lua
+        raise
+    return InstallResult(updated, plans, True)
+
+
 # ---- update (contract §6) ---------------------------------------------------------------------------------------
 
 @dataclass

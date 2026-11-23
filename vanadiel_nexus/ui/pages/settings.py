@@ -1,12 +1,16 @@
 """Settings: Windower folder, text size, where your data lives, version and updates."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QSlider, QVBoxLayout
+from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QMessageBox, QSlider, QVBoxLayout
 
-from ...core import paths
+from ...core import framework_install, framework_setup, paths
 from ...core.wiki import SITES
 from .. import widgets
+from ..framework_setup import InstallDialog
 from ..item_links import default_site
 from .base import Page
+
+SUCCESS = "#34D399"
+WARNING = "#F59E0B"
 
 
 def _section(title: str) -> tuple:
@@ -39,6 +43,22 @@ class SettingsPage(Page):
         self.setup_label = widgets.label("")
         g.addWidget(self.setup_label, 1, 1)
         g.addWidget(widgets.button("Open checklist", on_click=self._open_setup), 1, 2)
+
+        gs_frame, g = _section("GearSwap framework")
+        g.addWidget(widgets.label("Status", "Caption"), 0, 0)
+        self.framework_label = widgets.label("", wrap=True)
+        g.addWidget(self.framework_label, 0, 1)
+        self.framework_update_btn = widgets.button("Update", on_click=self._update_framework)
+        g.addWidget(self.framework_update_btn, 0, 2)
+        g.addWidget(widgets.label("Characters", "Caption"), 1, 0)
+        self.framework_profiles = widgets.label("", wrap=True)
+        g.addWidget(self.framework_profiles, 1, 1)
+        self.framework_install_btn = widgets.button("Set up a character…", "primary", self._install_framework)
+        g.addWidget(self.framework_install_btn, 1, 2)
+        g.addWidget(widgets.label(
+            "The framework lets Nexus fill and edit your GearSwap sets for you (Fill from Guides, Auto-Build, "
+            "Apply in Sets). It sits next to your own GearSwap files and never changes, renames or deletes them.",
+            "Caption", wrap=True), 2, 0, 1, 3)
 
         look_frame, g = _section("Appearance")
         self.scale = QSlider(Qt.Horizontal)
@@ -90,7 +110,7 @@ class SettingsPage(Page):
                                    lambda: ctx.open_url("https://github.com/Grimdarts/VanadielNexus")), 1, 1,
                     Qt.AlignLeft)
 
-        for f in (win_frame, look_frame, data_frame, about_frame):
+        for f in (win_frame, gs_frame, look_frame, data_frame, about_frame):
             self.layout_.addWidget(f)
         self.layout_.addStretch(1)
         ctx.windower_changed.connect(lambda _p: self.on_shown())
@@ -102,6 +122,67 @@ class SettingsPage(Page):
         if hasattr(win, "setup_summary"):
             done, total = win.setup_summary()
             self.setup_label.setText("Complete" if done == total else f"{done} of {total} steps done")
+        self.refresh_framework()
+
+    # ---- GearSwap framework ------------------------------------------------------------------------------------
+
+    def refresh_framework(self) -> None:
+        windower_dir = self.ctx.windower_dir or ""
+        try:
+            status = framework_setup.read_status(windower_dir)
+        except framework_install.InstallError as error:
+            status, problem = None, str(error)
+        else:
+            problem = ""
+        view = framework_setup.describe_status(status)
+        self.framework_label.setText(problem or view.text)
+        colour = {"success": SUCCESS, "warning": WARNING}.get("warning" if problem else view.tone, "")
+        self.framework_label.setStyleSheet(f"color: {colour};" if colour else "")
+        self.framework_update_btn.setVisible(view.action == "update" and not problem)
+        self.framework_install_btn.setEnabled(view.action == "install" and not problem)
+        profiles = framework_setup.installed_profiles(self.ctx.data_dir, windower_dir) if status else []
+        self.framework_profiles.setText(
+            "\n".join(f"{p.character}: {', '.join(p.jobs)}" for p in profiles) if profiles
+            else "None set up yet")
+
+    def _install_framework(self) -> None:
+        dialog = InstallDialog(self.ctx, self)
+        if dialog.exec() and dialog.result is not None:
+            record = dialog.result.record
+            QMessageBox.information(
+                self, "GearSwap set up",
+                f"GearSwap is set up for {record.get('character')}: {', '.join(record.get('jobs', []))}.\n\n"
+                "In game, change to one of these jobs or type //gs reload to load it. Its sets start empty: use "
+                "Fill from Guides or Auto-Build on the Sets page to fill them.")
+        self.refresh_framework()
+
+    def _update_framework(self) -> None:
+        status = framework_setup.read_status(self.ctx.windower_dir or "")
+        if status is None:
+            return
+        old = status["installed"] or "the installed version"
+        answer = QMessageBox.question(
+            self, "Update the GearSwap framework",
+            f"Update the framework from {old} to {status['bundled']}?\n\n"
+            "The current one is moved to GearSwap\\data\\PlayerSystem.backups first. Your characters' gear "
+            "files are not changed.")
+        if answer != QMessageBox.Yes:
+            return
+        try:
+            result = framework_install.update(self.ctx.windower_dir, self.ctx.data_dir)
+        except framework_install.InstallError as error:
+            QMessageBox.warning(self, "Not updated", str(error))
+        else:
+            if result.up_to_date:
+                message = "The framework is already up to date."
+            else:
+                message = (f"Updated to {result.to_version}. In game, type //gs reload.\n\n"
+                           f"The previous framework is kept in {result.backup_dir}.")
+                if result.local_changes:
+                    message += ("\n\nThese files had been changed by hand. They are in the backup and were not "
+                                "carried over:\n" + "\n".join(result.local_changes[:10]))
+            QMessageBox.information(self, "Framework updated", message)
+        self.refresh_framework()
 
     def _choose_windower(self) -> None:
         win = self.window()

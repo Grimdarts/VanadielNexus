@@ -70,6 +70,10 @@ class ServerSnapshots:
             return None
         return ServerSnapshot(entry['character'], entry['server'], entry['updated'], deepcopy(entry['items']))
 
+    def scans(self) -> list:
+        """(character, server, updated) for every stored scan, without the items."""
+        return [(e['character'], e['server'], e['updated']) for e in self._snapshots.values()]
+
     def servers_for(self, character: str) -> list:
         name = character.casefold()
         return sorted(e['server'] for e in self._snapshots.values() if e['character'].casefold() == name)
