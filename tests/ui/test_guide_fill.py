@@ -94,3 +94,26 @@ def test_preview_values_read_as_plain_names():
         'Swiftspell Hood (MP+10, "Fast Cast"+3), exact copy'
     assert guide_fill.value_plain("{ref = 'other'}") == 'the saved copy "other"'
     assert guide_fill.value_plain('empty') == 'empty'
+
+
+def test_confirm_fill_keeps_apply_in_view_for_many_sets(qtbot):
+    # Live check (d) 2026-11-22: 30 sets in a message box grew past the screen and hid Yes/No.
+    from PySide6.QtCore import QPoint
+    sections = [(f'New set s{i} · 10 pieces', [f'Slot {j}: Item {j}' for j in range(10)]) for i in range(30)]
+    dialog = guide_fill.ConfirmFillDialog('Apply 30 sets?', '30 new sets', sections, 'Backups are kept.',
+                                          'Apply 30 sets')
+    qtbot.addWidget(dialog)
+    dialog.show()
+    assert dialog.height() <= dialog.screen().availableGeometry().height()
+    assert dialog.tree.topLevelItemCount() == 30 and not dialog.tree.topLevelItem(0).isExpanded()
+    assert dialog.tree.topLevelItem(0).childCount() == 10
+    bottom = dialog.apply_btn.mapTo(dialog, QPoint(0, dialog.apply_btn.height())).y()
+    assert dialog.apply_btn.isVisible() and bottom <= dialog.height()
+    assert dialog.apply_btn.text() == 'Apply 30 sets' and dialog.cancel_btn.isDefault()
+
+
+def test_confirm_fill_opens_a_short_list(qtbot):
+    dialog = guide_fill.ConfirmFillDialog('Apply 1 set?', '1 new set', [('New set a · 2 pieces', ['Head: H', 'Body: B'])],
+                                          'Backups are kept.')
+    qtbot.addWidget(dialog)
+    assert dialog.tree.topLevelItem(0).isExpanded()

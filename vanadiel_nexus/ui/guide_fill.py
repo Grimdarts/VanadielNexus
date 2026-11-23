@@ -20,8 +20,9 @@ what changes, and saves it in one transaction.
 import re
 
 from PySide6.QtCore import Qt
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QHBoxLayout, QHeaderView, QTableWidget,
-                               QTableWidgetItem, QVBoxLayout)
+                               QTableWidgetItem, QTreeWidget, QTreeWidgetItem, QVBoxLayout)
 
 from ..core import guide_destinations as gd, guide_seeding as gs
 from . import widgets
@@ -115,6 +116,15 @@ def _widths(table, spec):
             table.setColumnWidth(column, value)
         else:
             header.setSectionResizeMode(column, value)
+
+
+def fit_to_screen(dialog, width, height):
+    """Open at width x height, or at 90% of the screen when that is smaller (live check (d) 2026-11-22)."""
+    screen = dialog.screen() or QGuiApplication.primaryScreen()
+    if screen is not None:
+        area = screen.availableGeometry()
+        width, height = min(width, int(area.width() * 0.9)), min(height, int(area.height() * 0.9))
+    dialog.resize(width, height)
 
 
 def _cell(table, row, column, text):
@@ -255,6 +265,7 @@ class AutoBuildDialog(QDialog):
         super().__init__(parent)
         self.setWindowTitle(f'Auto-Build Job Sets from My Inventory · {job}')
         self.setMinimumSize(820, 560)
+        fit_to_screen(self, 1240, 760)   # wide enough for the Note column (live check (d) 2026-11-22)
         self.rows = list(rows)
         self.fills = []
         outer = QVBoxLayout(self)
@@ -304,3 +315,50 @@ class AutoBuildDialog(QDialog):
         self.fills = gd.fills(self.rows)
         if self.fills:
             self.accept()
+
+
+class ConfirmFillDialog(QDialog):
+    """The last step of Fill / Auto-Build: what will be saved, one openable row per set, in a list that scrolls,
+    with Apply and Cancel always in view (a message box grew taller than the screen for 30 sets; live check (d)).
+
+    `sections` is a list of (heading, lines); each heading is a row that opens to its lines.
+    """
+
+    def __init__(self, title, summary, sections, footer, apply_text='Apply', parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setMinimumSize(560, 360)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(16, 16, 16, 12)
+        outer.setSpacing(8)
+        outer.addWidget(widgets.label(summary, 'SectionTitle', wrap=True))
+        self.tree = QTreeWidget()
+        self.tree.setHeaderHidden(True)
+        self.tree.setColumnCount(1)
+        self.tree.setWordWrap(True)
+        self.tree.setUniformRowHeights(False)
+        self.tree.setSelectionMode(QTreeWidget.NoSelection)
+        for heading, lines in sections:
+            top = QTreeWidgetItem([heading])
+            top.setToolTip(0, heading)
+            font = top.font(0)
+            font.setBold(True)
+            top.setFont(0, font)
+            for line in lines:
+                child = QTreeWidgetItem([line])
+                child.setToolTip(0, line)
+                top.addChild(child)
+            self.tree.addTopLevelItem(top)
+        if len(sections) <= 3:
+            self.tree.expandAll()
+        outer.addWidget(self.tree, 1)
+        self.open_all = widgets.button('Open all', 'ghost', self.tree.expandAll)
+        self.close_all = widgets.button('Close all', 'ghost', self.tree.collapseAll)
+        outer.addLayout(widgets.hbox(self.open_all, self.close_all, None))
+        outer.addWidget(widgets.label(footer, 'Caption', wrap=True))
+        self.apply_btn = widgets.button(apply_text, 'primary', self.accept)
+        self.cancel_btn = widgets.button('Cancel', 'ghost', self.reject)
+        outer.addLayout(widgets.hbox(None, self.cancel_btn, self.apply_btn))
+        self.cancel_btn.setDefault(True)   # Enter never saves by accident
+        rows = len(sections) + (sum(len(lines) for _h, lines in sections) if len(sections) <= 3 else 0)
+        fit_to_screen(self, 760, min(220 + 30 * rows, 860))

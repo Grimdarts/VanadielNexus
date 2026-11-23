@@ -122,7 +122,12 @@ def test_reading_changes_no_file_under_windower():
     for job in JOBS:
         reader.read_job(str(WINDOWER), CHARACTER, job)
     after = {**_hash_tree(WINDOWER / 'addons' / 'GearSwap' / 'data'), **_hash_tree(WINDOWER / 'addons' / 'libs')}
-    assert before == after
+
+    def files(tree):
+        # A running framework rewrites PlayerProfiles/<id>/.live/state.json in game (live_state.lua); not the reader.
+        return {path: digest for path, digest in tree.items() if f'{os.sep}.live{os.sep}' not in str(path)}
+
+    assert files(before) == files(after)
 
 
 def test_blu_cold_read_within_5s_and_warm_within_0_2s():

@@ -1026,46 +1026,57 @@ class SetsPage(Page):
         return self._apply_fills(dialog.fills, raw, game)
 
     def fill_preview(self, fills, raw, game):
-        """(EditPlan or Refusal, preview title, preview text) for these fills. Nothing is written."""
+        """(EditPlan or Refusal, title, preview) for these fills; preview = (summary, sections, footer, apply text),
+        sections = [(heading, lines)], one per set. Nothing is written."""
         server = self.ctx.snapshot_server(self.read.character)
         plan = framework_edit.plan_destination_fills(self.read, fills, owned=raw, game=game,
                                                      install_dir=self.ctx.data_dir, windower_dir=self._windower(),
                                                      server=server)
         if isinstance(plan, framework_edit.Refusal):
-            return plan, '', ''
-        lines = []
+            return plan, '', None
+        sections = []
         new_records = dict(plan.new_records or ())
         for result in plan.fills:
-            verb = 'New set' if result.kind == 'new' else 'Replaces the set'
-            lines.append(f'{verb} {short_path(result.path)}:')
-            lines += [f'  • {SLOT_LABELS.get(slot, slot)}: {guide_fill.value_plain(text, new_records)}'
-                      for slot, text in result.slots]
+            verb = 'New set' if result.kind == 'new' else 'Replaces'
+            count = len(result.slots)
+            lines = [f'{SLOT_LABELS.get(slot, slot)}: {guide_fill.value_plain(text, new_records)}'
+                     for slot, text in result.slots]
             if result.stops_inheriting:
-                lines.append(f'  Stops inheriting from {", ".join(short_path(p) for p in result.stops_inheriting)}.')
+                lines.append(f'Stops inheriting from {", ".join(short_path(p) for p in result.stops_inheriting)}.')
             if result.shared_records:
-                lines.append(f'  Uses copies already saved in Equipment.lua: {", ".join(result.shared_records)}.')
+                lines.append(f'Uses copies already saved in Equipment.lua: {", ".join(result.shared_records)}.')
+            sections.append((f'{verb} {short_path(result.path)} · {count} piece{"" if count == 1 else "s"}', lines))
         heirs = sorted({short_path(c.path) for c in plan.changes} - {short_path(r.path) for r in plan.fills})
         if heirs:
-            lines += ['', 'Also changes, because they inherit from these sets: ' + ', '.join(heirs)]
+            sections.append((f'Also changes {len(heirs)} set{"" if len(heirs) == 1 else "s"} that inherit from '
+                             'these', heirs))
         files = plan.file
         if plan.two_file:
-            lines += ['', 'Equipment.lua gets new records for these exact copies, so GearSwap equips them and not '
-                          'other copies:']
-            lines += [f'  • {guide_fill.record_plain(text)}, saved as "{record_id}"'
-                      for record_id, text in plan.new_records]
+            sections.append((f'Equipment.lua gets {len(plan.new_records)} new record'
+                             f'{"" if len(plan.new_records) == 1 else "s"} for exact copies',
+                             [f'{guide_fill.record_plain(text)}, saved as "{record_id}"'
+                              for record_id, text in plan.new_records]))
             files = f'Equipment.lua and {plan.file}'
-        lines += ['', f"Backups of {files} are kept in the profile's .backups folder. Then //gs reload in game."]
+        new = sum(1 for r in plan.fills if r.kind == 'new')
+        replaced = len(plan.fills) - new
+        parts = [f'{new} new set{"" if new == 1 else "s"}'] if new else []
+        parts += [f'{replaced} replaced'] if replaced else []
+        parts += [f'{len(plan.new_records)} new Equipment.lua record{"" if len(plan.new_records) == 1 else "s"}']             if plan.two_file else []
+        summary = ' · '.join(parts) + ' · nothing is saved until you press Apply'
+        footer = f"Open a row to see its pieces. Backups of {files} are kept in the profile's .backups folder. "                  'Then //gs reload in game.'
         count = len(plan.fills)
-        return plan, f'Apply {count} set{"" if count == 1 else "s"} to {files}?', '\n'.join(lines)
+        title = f'Apply {count} set{"" if count == 1 else "s"} to {files}?'
+        return plan, title, (summary, sections, footer, f'Apply {count} set{"" if count == 1 else "s"}')
 
     def _apply_fills(self, fills, raw, game, wishlist=None) -> bool:
         """Plan every fill, show exactly what changes, then save it all in one transaction."""
         server = self.ctx.snapshot_server(self.read.character)
-        plan, title, text = self.fill_preview(fills, raw, game)
+        plan, title, preview = self.fill_preview(fills, raw, game)
         if isinstance(plan, framework_edit.Refusal):
             self.info("Can't fill these sets", plan.reason)
             return False
-        if QMessageBox.question(self, title, text) != QMessageBox.Yes:
+        summary, sections, footer, apply_text = preview
+        if guide_fill.ConfirmFillDialog(title, summary, sections, footer, apply_text, self).exec() != QDialog.Accepted:
             return False
         picked = [row for fill in fills for _slot, row in fill.picks]
 
