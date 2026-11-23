@@ -93,13 +93,15 @@ if not use_windows then
         end,
     }
 end
-local entry=assert(loadstring([[
+local entry_source=[[
 local data_root = lua_base_path .. 'data'
 local bootstrap = dofile(data_root .. '/PlayerSystem/core/bootstrap.lua')
 return bootstrap.install(_G, data_root, {
     profile_id = 'rdm_slice1', character = 'Fictionalred', server = 123, job = 'RDM',
-}, services)
-]]))
+})
+]]
+if not use_windows then entry_source=entry_source:gsub('}%)%s*$', '}, services)') end
+local entry=assert(loadstring(entry_source))
 host.session=setfenv(entry,env)()
 host.env=env
 return host
@@ -906,7 +908,7 @@ _WAVE1_SLOT_BITS = {
     'feet': 8, 'neck': 9, 'waist': 10, 'ear1': 11, 'ear2': 12, 'ring1': 13, 'ring2': 14, 'back': 15,
 }
 _WAVE1_HOST_SCRIPT = """
-local root, sources, job_name, job_id, sub_job, sub_job_id, items_res, character_name, extra_res, initial_controls, disk_root = ...
+local root, sources, job_name, job_id, sub_job, sub_job_id, items_res, character_name, extra_res, disk_root = ...
 local bitlib = bit or require('bit')
 local reader_mod = dofile(root .. '/PlayerSystem/core/managed_data.lua')
 local env = {
@@ -926,10 +928,6 @@ local player = {
 local info = { server = 123, day = 0, weather = 0 }
 local world, buffactive, pet, ability_recasts = {}, {}, { isvalid = false }, {}
 local sent, messages, equipped, events, live_log = {}, {}, {}, {}, {}
-local controls_map = {}
-if type(initial_controls) == 'table' then
-    for k, v in pairs(initial_controls) do controls_map[k] = v end
-end
 local send_state = { loaded = true }
 local now_time = 0
 
@@ -973,12 +971,6 @@ env.windower = {
     add_to_chat = function(_, message) messages[#messages + 1] = message end,
     send_command = function(command)
         sent[#sent + 1] = command
-        local verb, key, rest = command:match('^(%S+)%s+(%S+)%s*(.*)$')
-        if verb == 'bind' then controls_map['bind:' .. key] = rest
-        elseif verb == 'unbind' then controls_map['bind:' .. key] = nil
-        elseif verb == 'alias' then controls_map['alias:' .. key] = rest
-        elseif verb == 'unalias' then controls_map['alias:' .. key] = nil
-        end
     end,
     raw_register_event = function(name, callback) events[name] = callback; return name end,
     unregister_event = function(name) events[name] = nil end,
@@ -999,11 +991,9 @@ local services = {
     prepare_clock = function() return now_time end,
     read_profile = function(_, name) return sources[name] end,
     publish_live = function(state) live_log[#live_log + 1] = state end,
-    get_control = function(kind, key) return controls_map[kind .. ':' .. key] end,
     send_loaded = function() return send_state.loaded end,
 }
 local boot = env.dofile(root .. '/PlayerSystem/core/bootstrap.lua')
-if extra_res and extra_res.no_control_reader then services.get_control=nil end
 if disk_root then services.read_profile=nil end
 local session = boot.install(env, disk_root or root, {
     profile_id = 'wave1', character = character_name, server = 123, job = job_name,
@@ -1011,7 +1001,7 @@ local session = boot.install(env, disk_root or root, {
 return {
     env = env, player = player, info = info, world = world, buffactive = buffactive, pet = pet,
     ability_recasts = ability_recasts, sent = sent, messages = messages, equipped = equipped,
-    events = events, session = session, sources = sources, controls_map = controls_map,
+    events = events, session = session, sources = sources,
     live = live_log, send_state = send_state,
     revision = function() return reader_mod.revision(sources, job_name) end,
     set_time = function(t) now_time = t end,
@@ -1025,7 +1015,7 @@ def _lua_quote(value):
 
 def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
                 character='Fictional', settings_lua=None, controls_lua=None,
-                extra_res=None, initial_controls=None, disk_root=None):
+                extra_res=None, disk_root=None):
     from pathlib import Path
     gearswap_root = Path(__file__).resolve().parents[1]
     examples_dir = gearswap_root / 'examples'
@@ -1082,7 +1072,6 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
 
     sources = lua.table_from(sources_dict)
     extra_table = lua.table_from(extra_res) if extra_res is not None else None
-    init_controls_table = lua.table_from(initial_controls) if initial_controls is not None else None
 
     loader = lua.eval(f'function(...) {_WAVE1_HOST_SCRIPT} end')
     host = loader(
@@ -1095,7 +1084,6 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
         lua.table_from(items_res),
         character.encode(),
         extra_table,
-        init_controls_table,
         str(disk_root).encode() if disk_root else None,
     )
     host[b'env'][b'get_sets']()
@@ -1994,43 +1982,44 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
     assert _last_paths(host) == [(b'midcast', b'Elemental', b'Debuff'), (b'buff', b'Mana Wall')]
 
 
-def test_controls_opt_in_ownership_rollback_and_third_party_preservation(lua):
-    path_slots = {
-        ('idle',): {'head': 'RdmIdleHead'},
-        ('midcast', 'Cure'): {'head': 'RdmCureHead'},
-    }
-    off_host = _wave1_host(lua, 'RDM', path_slots)
-    assert off_host[b'live'][len(off_host[b'live'])][b'controls'] is None
-    assert not dict(off_host[b'controls_map'].items())
-
-    settings_on = "return { schema = 1, kind = 'settings', shared = { controls = true }, jobs = {} }"
-    conflict_host = _wave1_host(
-        lua, 'RDM', path_slots,
-        settings_lua=settings_on,
-        initial_controls={b'alias:g13_m1g4': b'third_party'},
+@pytest.mark.parametrize('profile_enabled', [False, True])
+def test_stock_entry_routes_player_owned_controls(sources, create_host, tmp_path, profile_enabled):
+    if profile_enabled:
+        settings = sources[b'Settings.lua']
+        sources[b'Settings.lua'] = settings.replace(b'shared = {', b'shared = { controls = true,', 1)
+    sources[b'Controls.lua'] = (
+        b"return {kind='controls',schema=1,shared={M2={[15]={command='follow',args={'Altbox'}}}}}"
     )
-    assert dict(conflict_host[b'controls_map'].items()) == {b'alias:g13_m1g4': b'third_party'}
-    assert conflict_host[b'live'][len(conflict_host[b'live'])][b'controls'] is None
-    assert any(b'already owned' in msg for msg in conflict_host[b'messages'].values())
-    conflict_host[b'env'][b'midcast'](_mk_spell(lua, 'Cure IV', id=4, skill='Healing Magic'))
-    assert _last_paths(conflict_host) == [(b'midcast', b'Cure')]
+    host = create_host(use_windows=True)
+    env, sent, messages = host[b'env'], host[b'sent'], host[b'messages']
+    command = env[b'self_command']
+    live_path = tmp_path / 'data' / 'PlayerProfiles' / 'rdm_slice1' / '.live' / 'state.json'
 
-    no_provider = _wave1_host(lua, 'RDM', path_slots, settings_lua=settings_on,
-                              extra_res={b'no_control_reader': True})
-    assert not dict(no_provider[b'controls_map'].items())
-    assert any(b'ownership could not be established' in msg for msg in no_provider[b'messages'].values())
+    env[b'get_sets']()
+    assert host[b'session'][b'state'] == b'ready'
+    live = json.loads(live_path.read_bytes())
+    if profile_enabled:
+        assert live['controls']['page'] == 'M1'
+    else:
+        assert 'controls' not in live
+        command(b'ps key M2 15')
+        assert b'Controls are disabled.' in messages[len(messages)]
+        command(b'ps controls on')
 
-    clean_host = _wave1_host(lua, 'RDM', path_slots, settings_lua=settings_on)
-    cmap = dict(clean_host[b'controls_map'].items())
-    assert len(cmap) == 69
-    assert cmap[b'bind:!^~f1'] == b'gs c ps page M1'
-    assert cmap[b'bind:!^~f3'] == b'gs c ps page M3'
-    assert cmap[b'alias:g13_m2g15'] == b'gs c ps key M2 15'
-
-    clean_host[b'controls_map'][b'alias:g13_m1g5'] = b'custom_addon_bind'
-    clean_host[b'env'][b'file_unload']()
-    after_unload = dict(clean_host[b'controls_map'].items())
-    assert after_unload == {b'alias:g13_m1g5': b'custom_addon_bind'}
+    assert not list(sent.values())
+    command(b'ps page M2')
+    assert json.loads(live_path.read_bytes())['controls'] == {
+        'page': 'M2',
+        'labels': {'15': 'Follow Altbox'},
+    }
+    command(b'ps key M2 15')
+    command(b'ps controls off')
+    assert 'controls' not in json.loads(live_path.read_bytes())
+    command(b'ps key M2 15')
+    command(b'ps controls on')
+    assert json.loads(live_path.read_bytes())['controls']['page'] == 'M2'
+    env[b'file_unload']()
+    assert list(sent.values()) == [b'input /follow Altbox']
 
 
 def test_controls_lookup_remove_eligibility_and_one_table_live_state(lua):
@@ -2780,4 +2769,4 @@ def test_controls_addon_respects_state_precedence_refresh_and_local_only(lua):
     assert len(sent) == start
 
     env[b'file_unload']()
-    assert not dict(host[b'controls_map'].items())
+    assert len(sent) == start
