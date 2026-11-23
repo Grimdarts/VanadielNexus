@@ -82,7 +82,12 @@ reopen the checklist.
 - **Right-click** an item on Gear, Wishlist, Inventory, Sets or Guide upgrades to open it on BG-Wiki, FFXIAH
   or FFXIclopedia.
 - **Text too small?** Settings → Appearance → **Text size** goes up to 130%.
-<!-- Gear popup (Vesper's redesign): add an "Item details" bullet here and a Settings line for "Show item popups on hover" once it is merged into next/app. -->
+- **Item details**: rest the mouse on an item on Gear, Guides or Sets and its details open right beside it, in
+  plain words, with your copies and their augments. Move onto the popup to read it; it closes when you move away.
+  Press **Alt+I** (or click **Pin**) to keep it open, and **Esc** to close it. On Sets, a staged swap or a
+  replacement opens side by side: **In the set now** and **Swapping in**, with the key stat changes underneath.
+  To stop popups opening on hover, untick Settings → Appearance → **Show item popups on hover**; Alt+I, the
+  **Item details** button and the right-click menu still open them.
 - The app remembers the page you were on and the window's size and position.
 - Only one copy runs at a time. Opening the exe again brings the running copy to the front.
 
@@ -415,7 +420,8 @@ Software was open, restart it from the system tray afterwards.
 - **Game**: your Windower folder (**Change…** to pick another) and a link back to the Setup checklist.
 - **GearSwap framework**: whether it's installed and up to date, **Update**, and **Set up a character…**. See
   [The GearSwap framework](#the-gearswap-framework).
-- **Appearance**: text size, and the wiki site that double-click and the Open wiki buttons use.
+- **Appearance**: text size, the wiki site that double-click and the Open wiki buttons use, and whether item
+  popups open on hover (**Show item popups on hover**).
 - **Your data**: where your data folder is, with an **Open** button. If the app ever had to load a backup
   at startup, a note here says so and where the unreadable file was kept.
 - **About**: your version and **Check for updates**.

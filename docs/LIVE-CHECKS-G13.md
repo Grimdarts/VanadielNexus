@@ -24,6 +24,13 @@ We go one check at a time: Claude says what each one checks, you report what you
    - [ ] The button disappears and keys `G1`–`G22` are editable with no warning banner.
 5. Make sure Logitech Gaming Software (LGS) is running with your FFXI G13 profile (`G1`–`G22` mapped to
    `g13_m1g1`..`g13_m3g22`, plus your `M1`/`M2`/`M3` page switches).
+6. **Set up the Windower keys.** Framework 1.0.14 never sets keys itself. On **G13 controls**, click
+   **Set up G13 keys…**. Read the list of other files that set G13 keys (on your PC: `Nova-Common.lua`,
+   `Someonesmall-SMN.lua`, `g13_smn_bridge`) and make sure none of them loads for the tested character. Click **Yes**.
+   Then in game type `//exec nexus-g13.txt` (or restart Windower).
+   - [ ] `Windower\scripts\nexus-g13.txt` exists, `init.txt` ends with `exec nexus-g13.txt`, and a dated `.bak` of
+     `init.txt` sits next to it.
+   - [ ] Clicking **Set up G13 keys…** again says the keys are already set up.
 
 ## (a) Enabling Controls
 

@@ -1,8 +1,8 @@
 # Release notes draft for the next release (Jason reviews before release)
 
 Paste the part under the line into the GitHub Release when `release.ps1` has run. The version number is assumed
-to be 2.3.0; change it if you pick another. The gear popup lines are marked **(if Vesper's popup ships)**:
-delete them if it doesn't make this release.
+to be 2.3.0; change it if you pick another. The gear popup line is in because the popup was merged on 2026-11-23;
+delete it if Jason's test sends the popup back.
 
 ---
 
@@ -23,7 +23,7 @@ delete them if it doesn't make this release.
   G1–G22 for each job, and **Save & Apply** updates the game without a `//gs reload`. **Set up G13 keys…** writes
   the Windower keys the G13 needs.
 - **Guide upgrades** grows to 522 recommended sets. Targets you saved carry over unchanged.
-- **(if Vesper's popup ships)** **A new item popup.** Item details open right beside the item, in plain words, with
+- **A new item popup.** Item details open right beside the item, in plain words, with
   your copies and augments. On Sets it shows the piece in the set and the one you're swapping in side by side.
   Settings → Appearance can turn hover popups off.
 - **Windower addon 1.7.0.** Open the Setup checklist in the top bar and click **Install**, then type
