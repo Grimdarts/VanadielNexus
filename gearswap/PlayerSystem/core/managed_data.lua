@@ -556,6 +556,10 @@ local action_targets={['<me>']=true,['<t>']=true,['<bt>']=true,['<st>']=true,
 -- Keep the registry with the trusted, self-contained reader so the app's
 -- Lua worker and GearSwap validate the same IDs without any file I/O.
 local addon_operations={
+    ['azuresets.load']={label='Load BLU Set',command='lua c azuresets set',
+        value_pattern="^[A-Za-z0-9#'_-]+$"},
+    ['homepoint.warp']={label='Warp to Home Point',command='lua c hp warp',addon='homepoints',
+        value_pattern="^[A-Za-z0-9 #'%[%]_-]+$"},
     ['checkparam.self']={label='Check Gear Stats',command='lua c checkparam'},
     ['gearswap.validate']={label='Check Sets vs Inventory',command='lua c gearswap validate'},
     ['hudtoggle.hide']={label='Hide HUD',command='lua c hudtoggle hide'},
@@ -585,11 +589,19 @@ local addon_operations={
 
 function M.addon_operation(args)
     if type(args)~='table' or type(args[1])~='string' then return nil end
-    if next(args)~=1 or next(args,1)~=nil then return nil end
     local operation=addon_operations[args[1]]
-    if operation then
-        return operation.command,operation.label,operation.command:match('^lua c (%S+)')
+    if not operation then return nil end
+    local value=args[2]
+    for key in pairs(args) do
+        if key~=1 and (key~=2 or not operation.value_pattern) then return nil end
     end
+    local command=operation.command
+    if operation.value_pattern then
+        if type(value)~='string' or #value>40 or value:find('[;"%c]')
+            or not value:match(operation.value_pattern) then return nil end
+        command=command..' '..value
+    end
+    return command,operation.label,operation.addon or operation.command:match('^lua c (%S+)')
 end
 
 local function validate_target_character(node,context)
@@ -611,7 +623,7 @@ local function validate_typed_args(node,args_node,command,context,arity)
     end
     if #args<arity[1] or #args>arity[2] then fail(args_node or node,context,'wrong number of action arguments') end
     if command=='follow' and not character_name(args[1]) then fail(args_node,context,'invalid follow character') end
-    if not command:find('.',1,true) and command~='follow' and #args==2
+    if not command:find('.',1,true) and command~='follow' and command~='addon' and #args==2
         and not action_targets[args[2]] and not character_name(args[2]) then
         fail(args_node,context,'invalid action target')
     end
@@ -1005,12 +1017,12 @@ local function control_action(node,context)
         return {remove=true}
     end
     local command=scalar(required(body,'command',node,context),'string',context..'.command',true)
-    local arity=command=='addon' and {1,1} or action_arity[command]
+    local arity=command=='addon' and {1,2} or action_arity[command]
     if not arity then fail(body.command,context,'unsupported action '..command) end
     local args=validate_typed_args(node,body.args,command,context,arity)
     if command=='addon' then
         if body.target_character then fail(body.target_character,context,'addon actions are local only') end
-        if not M.addon_operation(args) then fail(body.args,context,'unknown addon operation '..args[1]) end
+        if not M.addon_operation(args) then fail(body.args,context,'unknown or malformed addon operation '..args[1]) end
     end
     local target=validate_target_character(body.target_character,context)
     return {command=command,args=args,target_character=target,

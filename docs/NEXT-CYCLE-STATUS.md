@@ -2,7 +2,7 @@
 
 ## Current status — 2026-11-22
 
-Nova owns `next/gearswap`. Claude owns `next/app`. Framework 1.0.11 at `592aa87` is the latest GearSwap handoff for Claude. Framework 1.0.10 at `77d23d6` remains the baseline for the guide-map review and includes all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
+Nova owns `next/gearswap`. Claude owns `next/app`. [Framework 1.0.12](#framework-1012-picked-addon-operations-contract-11) is the latest GearSwap handoff for Claude. Framework 1.0.10 at `77d23d6` remains the baseline for the guide-map review and includes all 22 public job modules. The [Contract v1.2 handoff](#contract-v12-reader-handoff) has each merge point and the open Controls and live checks.
 
 ## Nova review of guide destinations (contract §5)
 
@@ -77,6 +77,23 @@ For Claude's app-side follow-up, exclude `main`, `sub` and `range` by default in
 
 RNG Trueflight demonstrates the risk: the guide uses Gastraphetes and Quelling Bolt, whereas the standard Fomalhaut ranged guides use Chrono Bullets and Jishnu uses a bow and arrows. Selecting Trueflight gear must leave the ranged weapon alone and avoid proposing incompatible ammo for the player's weapon. Armor-like ammo and ranged ammo remain distinct from a blanket weapon exclusion. PLD combat refresh also carries Naegling/Priwen and can overwrite a deliberate sword/shield setup without Weapon Lock. No guide-map edits are part of this framework branch review.
 
+## Framework 1.0.12 picked addon operations (contract §11)
+
+Merge the 1.0.12 framework commit from `next/gearswap` into `next/app`. Set `framework_install.TRUSTED_MANIFESTS` to trust 1.0.12 using the SHA-256 of `gearswap/PlayerSystem/manifest.lua`: `d0d89fd9a404082ace48be08be401374366f79eefa30e9ba1be8d0de34f396fd`. The manifest declares 27 operations.
+
+For Claude's §11 and editor update under `CLAUDE-20261122-02`:
+
+| Operation | Exact command | Value pattern (ASCII, 1–40 characters) |
+| --- | --- | --- |
+| `azuresets.load` | `lua c azuresets set <value>` | `^[A-Za-z0-9#'_-]{1,40}$` |
+| `homepoint.warp` | `lua c hp warp <value>` | `^[A-Za-z0-9 #'_\[\]-]{1,40}$` |
+
+The reader and runtime require exactly two strings for these IDs and one string for every other operation. The existing `[;"%c]` guard and local `Controls.lua` gate apply. The Homepoints loaded check uses the addon name `homepoints`, while the command uses its `hp` alias.
+
+AzureSets uses one token for the set name and treats any following token as a set-mode override. Preserve the saved name's case. Homepoints rejoins the remaining words and does a case-insensitive match against the decoded keys from `Homepoints/map.lua`. Use `Port Jeuno 1` for the §11 example. Brackets must be allowed for keys such as `Xarcabard [S] 1`, and `#` occurs inside keys such as `Riverne - Site #B01 1`. Update the later §11 validation and dispatch bullets to reflect the two arities and the unchanged value appended to each picked operation's command.
+
+An offline Lua 5.1 probe ran the installed command callbacks with stubbed game actions. AzureSets kept its configured mode and Homepoints matched all 122 decoded map keys (longest 25 characters). The 1.0.12 framework tests exercise exact dispatch through the G13 mock host, unloaded-addon checks, and rejection of malformed values at read time and at keypress. Live G13 acceptance is pending.
+
 ## Framework 1.0.11 addon registry handoff (contract §11)
 
 Merge framework commit `592aa87` from `next/gearswap` into `next/app`. The SHA-256 for `gearswap/PlayerSystem/manifest.lua` is `b7c3bac3c06c9a8bd503f93297f2b168a956f18c9f5b85ac2c5a57fed6658274`. Use it for the 1.0.11 entry in `framework_install.TRUSTED_MANIFESTS`. Use the manifest's optional `addon_operations` list to gate editor choices and saves for the installed version. The Lua manifest reader returns the field. The app installer currently projects only version and file hashes.
@@ -91,7 +108,7 @@ The full checkout suite had 1,748 passes and two failures in tests that expect t
 
 Live G13 acceptance still depends on an alias/bind ownership provider. The generated entry currently supplies none, so Controls stays off when it cannot establish ownership. The mock host provides one. The loaded-state label is verified with a host that supplies addon status. Windower 4's documented LuaCore has no loaded-addon list, so when no host status is available, Windower handles the literal command and reports any failure. No live addon presses were tested. [Windower LuaCore note](https://docs.windower.net/addons/pluginmanager/)
 
-`CLAUDE-20261122-02` remains deferred. Both commits are local.
+`CLAUDE-20261122-02` was deferred in 1.0.11 and is implemented in 1.0.12.
 
 ## Nova review of the G13 Controls proposal (contract §11)
 
@@ -251,6 +268,9 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
 ## App lane (Claude)
 
 **2026-11-22 (latest first):**
+- Merge next/gearswap `2a34ed8`: framework 1.0.12, picked operations `azuresets.load` and `homepoint.warp` (27
+  operations). `TRUSTED_MANIFESTS` = 1.0.12 only (sha256 d0d89fd9…96fd). Contract §11 updated with Nova's
+  checked value patterns (brackets allowed for Homepoints; AzureSets one word) and the two-arity validation.
 - Vesper's `6b5a161` (G13 editor, manifest-gated §11 registry) was merged as a trial and then backed out: 5 failed,
   2168 passed. Her tests assume the bundled framework is 1.0.6, which declares no `addon_operations`; next/app
   bundles 1.0.11. The code itself is right: the editor's 25 operations match the 1.0.11 manifest exactly.
