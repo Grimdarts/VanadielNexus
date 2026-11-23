@@ -131,7 +131,7 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 QMenu {{ background: {SURFACE_2}; border: 1px solid {BORDER}; padding: 4px; }}
 QMenu::item {{ padding: 6px 18px; border-radius: 4px; }}
 QMenu::item:selected {{ background: #1E2A46; color: {ACCENT}; }}
-QMessageBox QLabel {{ min-width: 320px; }}
+QMessageBox QPushButton {{ min-width: {px(72)}; }}
 """
 
 
