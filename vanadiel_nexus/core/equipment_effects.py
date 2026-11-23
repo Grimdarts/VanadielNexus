@@ -193,7 +193,8 @@ def prepare_source(root, cancelled=lambda: False):
                 items[item_id] = item_res.Item(item_id, row['en'], row.get('enl', ''), row.get('category', ''),
                                                row['slots'], row.get('jobs', 0), row.get('level', 0),
                                                row.get('races', 0), row.get('superior_level', 0), row.get('flags', 0),
-                                               row.get('skill', 0), row.get('shield_size', 0))
+                                               row.get('skill', 0), row.get('shield_size', 0),
+                                               item_level=row.get('item_level', 0))
             elif name == 'item_descriptions.lua':
                 descriptions[item_id] = row['en']
         if not count:

@@ -4,6 +4,7 @@ from PySide6.QtWidgets import QComboBox, QGridLayout, QMenu, QSplitter, QStacked
 
 from ...core import materials as mats
 from ...core.database import new_id
+from ...core.equipment_matching import identity
 from ...core.jobs import ALL_FFXI_JOBS
 from ...core.wiki import SITES
 from .. import theme, widgets
@@ -102,7 +103,8 @@ class GearPage(Page):
         self.plus_btn = widgets.button("+1", on_click=lambda: self._step_goal(1), tooltip="Goal progress +1")
         self.wiki_btn = widgets.button("Open wiki ↗", "ghost", lambda: self._open_wiki())
         self.remove_btn = widgets.button("Remove", "danger", self._remove)
-        self.item_details = TableItemDetails(self, ctx, (self.jse, self.weapons))
+        self.item_details = TableItemDetails(self, ctx, (self.jse, self.weapons),
+                                             payload_builder=self._item_payload)
         self.item_details_btn = widgets.button('Item details', on_click=lambda: self.item_details.show(self._table()))
 
         self.layout_.addLayout(widgets.hbox(self.tabs, None))
@@ -228,6 +230,78 @@ class GearPage(Page):
 
     def _table(self) -> DataTable:
         return self.stack.currentWidget()
+
+    def _item_payload(self, table, row):
+        if table is self.goals or not row or not (row.get("item_id") or row.get("name")):
+            return None
+        name = str(row.get("name") or "").strip()
+        item_id = row.get("item_id")
+        service = self.item_details.service
+        candidate_ids = set()
+        if isinstance(item_id, int):
+            candidate_ids.add(item_id)
+        if service.source and name:
+            candidate_ids.update(service.names.get(identity(name), ()))
+        name_key = identity(name)
+
+        def matches(inv_row):
+            if candidate_ids and inv_row.get("item_id") in candidate_ids:
+                return True
+            return bool(name_key) and identity(inv_row.get("name")) == name_key
+
+        snapshot = self.ctx.inventory_snapshot or {}
+        real_chars = {k: v for k, v in snapshot.items() if not k.startswith("Imported: ") and isinstance(v, list)}
+        snapshot_available = bool(real_chars)
+        active = self.ctx.bridge.state.get("player_name", "")
+        active_key = next((k for k in real_chars if active and k.casefold() == active.casefold()), "")
+
+        copies = []
+        other_char = None
+        if active_key:
+            copies = [r for r in real_chars[active_key] if matches(r)]
+            if not copies:
+                for ch, rows in real_chars.items():
+                    if ch == active_key:
+                        continue
+                    hit = next((r for r in rows if matches(r)), None)
+                    if hit is not None:
+                        other_char = (ch, hit.get("bag", ""))
+                        break
+        else:
+            for ch, rows in real_chars.items():
+                copies.extend(r for r in rows if matches(r))
+
+        notes = []
+        if table is self.weapons:
+            stage = str(row.get("stage") or "").strip()
+            pct = int(_pct(row))
+            if stage:
+                notes.append(("info", f"Stage: {stage} · {pct}%"))
+            detail = str(row.get("detail") or "").strip()
+            if detail:
+                notes.append(("info", f"Next: {detail}"))
+        elif table is self.jse:
+            tier = str(row.get("tier") or "").strip()
+            mats_text = str(row.get("mats") or "").strip()
+            parts = []
+            if tier:
+                parts.append(f"Tracker: {tier}")
+            if mats_text:
+                parts.append(f"Next: {mats_text}")
+            if parts:
+                notes.append(("info", " · ".join(parts)))
+
+        return {
+            "item_id": item_id,
+            "name": name,
+            "tier_hint": str(row.get("stage") or row.get("tier") or ""),
+            "wikiUrl": row.get("wikiUrl", ""),
+            "observed": copies[0] if copies else None,
+            "observations": copies,
+            "other_character": other_char,
+            "snapshot_available": snapshot_available,
+            "notes": notes,
+        }
 
     def _update_footer(self) -> None:
         t = self._table()

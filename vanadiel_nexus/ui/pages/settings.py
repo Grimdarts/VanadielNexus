@@ -1,6 +1,6 @@
 """Settings: Windower folder, text size, where your data lives, version and updates."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QFrame, QGridLayout, QMessageBox, QSlider, QVBoxLayout
+from PySide6.QtWidgets import QCheckBox, QComboBox, QFrame, QGridLayout, QMessageBox, QSlider, QVBoxLayout
 
 from ...core import framework_install, framework_setup, paths
 from ...core.wiki import SITES
@@ -80,6 +80,15 @@ class SettingsPage(Page):
             lambda _i: ctx.settings.set("wiki_site", self.wiki_site.currentData()))
         g.addWidget(widgets.label("Default wiki site", "Caption"), 1, 0)
         g.addWidget(self.wiki_site, 1, 1, Qt.AlignLeft)
+        self.hover_popups = QCheckBox("Show item popups on hover")
+        hover_val = ctx.settings.get("hover_item_popups")
+        self.hover_popups.setChecked(True if hover_val is None else bool(hover_val))
+        self.hover_popups.toggled.connect(lambda on: ctx.settings.set("hover_item_popups", bool(on)))
+        g.addWidget(widgets.label("Item popups", "Caption"), 2, 0)
+        g.addWidget(self.hover_popups, 2, 1, 1, 2, Qt.AlignLeft)
+        g.addWidget(widgets.label(
+            "When off, item details still open from the Item details button, right-click menu, or Alt+I.",
+            "Caption", wrap=True), 3, 1, 1, 2)
 
         data_frame, g = _section("Your data")
         g.addWidget(widgets.label("Data folder", "Caption"), 0, 0)

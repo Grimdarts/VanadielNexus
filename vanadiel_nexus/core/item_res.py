@@ -14,6 +14,7 @@ _PAIRS = {'ear1': ('ear1', 'ear2'), 'ear2': ('ear1', 'ear2'), 'ring1': ('ring1',
           'ring2': ('ring1', 'ring2')}
 ALL_RACES = 510  # races bitmask on items every race can wear
 RARE_FLAG = 0x8000  # resources.lua: flags bit 15 = Rare
+EX_FLAG = 0x4000  # resources.lua: flags bit 14 = Exclusive
 
 _ROW_RE = re.compile(r'^\s*\[\d+\]\s*=\s*\{(.*)\},?\s*$')
 _FIELD_RE = re.compile(r'([A-Za-z_]\w*)=("(?:[^"\\]|\\.)*"|-?\d+|true|false)')
@@ -34,10 +35,15 @@ class Item:
     flags: int = 0
     skill: int = 0
     shield_size: int = 0
+    item_level: int = 0
 
     @property
     def rare(self) -> bool:
         return bool(self.flags & RARE_FLAG)
+
+    @property
+    def ex(self) -> bool:
+        return bool(self.flags & EX_FLAG)
 
 
 def _unescape(text: str) -> str:
@@ -116,7 +122,8 @@ def all_items(windower_dir: str) -> dict[int, Item]:
             result[row['id']] = Item(
                 id=row['id'], en=row['en'], enl=row.get('enl', ''), category=row.get('category', ''),
                 slots=row.get('slots', 0), jobs=row.get('jobs', 0), level=row.get('level', 0),
-                races=row.get('races', 0), superior_level=row.get('superior_level', 0), flags=row.get('flags', 0),
+                races=row.get('races', 0), superior_level=row.get('superior_level', 0),
+                item_level=row.get('item_level', 0), flags=row.get('flags', 0),
                 skill=row.get('skill', 0), shield_size=row.get('shield_size', 0))
         return result
     return cached('all_items', windower_dir, 'items.lua', build)
