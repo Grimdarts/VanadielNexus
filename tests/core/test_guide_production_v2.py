@@ -9,17 +9,39 @@ from vanadiel_nexus.core.guide_catalog import CatalogError,resolve_reference,eff
 from vanadiel_nexus.core.equipment_matching import requirements_match,allocate_requirements
 
 F=ROOT/'docs/catalog';PROD=ROOT/'vanadiel_nexus/resources/gear_guides.json'
+PRIOR=F/'gear-guide-production-2.2.0-2026-11-05.json'
 def read(p):return json.loads(Path(p).read_text(encoding='utf-8'))
 
 @pytest.fixture
 def published(tmp_path):
     return gear_guides.load_catalog(windower_dir=str(public_resources(tmp_path)))
 
-def test_publication_is_a_lossless_verified_projection_and_keeps_the_full_candidate():
-    baseline=pre_closeout_candidate_bytes()
-    c=json.loads(baseline);p=read(PROD);proof=read(F/'gear-guide-t7-production-replacement.json')
+def test_current_publication_is_the_verified_projection_of_the_current_candidate():
     sha=lambda x:hashlib.sha256(Path(x).read_bytes()).hexdigest()
-    assert sha(PROD)==proof['production_sha256'] and sha(LEGACY)==proof['prior_production_sha256']
+    proof=read(F/'gear-guide-t7-production-update-2026-11-23.json')
+    p=read(PROD);c=read(F/'gear-guide-t7-candidate.json');prior=read(PRIOR)
+    assert sha(PROD)==proof['production_sha256'] and sha(PRIOR)==proof['prior_production_sha256']
+    assert sha(F/'gear-guide-t7-candidate.json')==proof['candidate_sha256']
+    assert [len(p[k]) for k in ('sets','revisions','sources')]==[522,549,1353]
+    excluded=set(proof['excluded_unresolved_set_ids']);assert len(excluded)==8
+    assert p['sets']==[s for s in c['sets'] if s['id'] not in excluded]
+    assert p['revisions']==[r for r in c['revisions'] if r['verification']['status']=='verified']
+    assert all(p[k]==v for k,v in c.items() if k not in ('sets','revisions','delivery_status'))
+    assert prior['delivery_status'] in p['delivery_status'] and c['delivery_status'] in p['delivery_status']
+    # Saved guide targets carry over: every 2.2.0 set, revision and source is unchanged.
+    for k in ('sets','revisions','sources'):
+        now={r['id']:r for r in p[k]}
+        assert all(now.get(r['id'])==r for r in prior[k])
+    added={s['id'] for s in p['sets']}-{s['id'] for s in prior['sets']}
+    assert added==set(proof['added_set_ids']) and len(added)==10
+    assert not any(k.startswith('_') for k in p)
+
+def test_publication_is_a_lossless_verified_projection_and_keeps_the_full_candidate():
+    """The 2.2.0 publication (kept as a snapshot) was the projection of the pre-closeout candidate."""
+    baseline=pre_closeout_candidate_bytes()
+    c=json.loads(baseline);p=read(PRIOR);proof=read(F/'gear-guide-t7-production-replacement.json')
+    sha=lambda x:hashlib.sha256(Path(x).read_bytes()).hexdigest()
+    assert sha(PRIOR)==proof['production_sha256'] and sha(LEGACY)==proof['prior_production_sha256']
     assert hashlib.sha256(baseline).hexdigest()==proof['baseline_candidate_sha256']
     assert [len(p[k]) for k in ('sets','revisions','sources')]==[512,539,1331]
     assert [len(c[k]) for k in ('sets','revisions','sources')]==[520,547,1331]
@@ -30,11 +52,11 @@ def test_publication_is_a_lossless_verified_projection_and_keeps_the_full_candid
     assert all(p[k]==v for k,v in c.items() if k not in ('sets','revisions','delivery_status'))
     assert not any(k.startswith('_') for k in p)
 
-def test_actual_loader_exposes_512_effective_sets_and_no_private_or_retired_picks(published):
+def test_actual_loader_exposes_522_effective_sets_and_no_private_or_retired_picks(published):
     jobs={j for s in published['sets'] for j in s['jobs']};assert len(jobs)==22
     retired=published['_retirements'];assert len(retired)==27
     picks={r['id']:r for job in jobs for targets in gear_guides.revision_tree(published,job).values() for versions in targets.values() for r in versions}
-    assert len(picks)==512 and not set(picks)&set(retired)
+    assert len(picks)==522 and not set(picks)&set(retired)
     assert all(r['verification']['status']=='verified' for r in picks.values())
     assert not set(read(F/'gear-guide-t7-production-replacement.json')['excluded_unresolved_revision_ids'])&set(picks)
 

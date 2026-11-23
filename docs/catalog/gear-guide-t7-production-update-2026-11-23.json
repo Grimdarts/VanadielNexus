@@ -1,0 +1,57 @@
+{
+  "checked_on": "2026-11-23",
+  "authorization": "Jason in chat (2026-11-23): publish the 10 new T7 guide sets in this release",
+  "candidate_path": "docs/catalog/gear-guide-t7-candidate.json",
+  "candidate_sha256": "47c85a0daeaa7dcf620580bc14a4f8efe8b6b5581093f87e1e7f57163805616d",
+  "prior_production_snapshot_path": "docs/catalog/gear-guide-production-2.2.0-2026-11-05.json",
+  "prior_production_sha256": "fa24c857b90cf6cf1db6a03b26fb99d2da9ec605e84d31219c76054945a586f1",
+  "production_sha256": "185436494d6c9493793fef4c12e5454fc845f690fdbaf4eca30940f1f8f1eeb7",
+  "production_bytes": 9384393,
+  "candidate_counts": {
+    "sets": 530,
+    "revisions": 557,
+    "sources": 1353,
+    "unresolved": 8
+  },
+  "publication_counts": {
+    "sets": 522,
+    "revisions": 549,
+    "sources": 1353,
+    "effective": 522,
+    "retired": 27,
+    "unresolved": 0
+  },
+  "added_set_ids": [
+    "nexus:dnc:curing-waltz-self",
+    "nexus:dnc:engaged-fencer",
+    "nexus:dnc:engaged-low-haste",
+    "nexus:drg:ancient-circle",
+    "nexus:drg:angon",
+    "nexus:drg:healing-breath-trigger",
+    "nexus:pup:howling-fist",
+    "nexus:pup:overdrive-valoredge",
+    "nexus:run:pflug",
+    "nexus:smn:healing-ruby-ii"
+  ],
+  "excluded_unresolved_set_ids": [
+    "ffxiah:333679:mnk",
+    "ffxiah:352991:pup",
+    "ffxiah:357015:cor",
+    "ffxiah:365416:sam",
+    "ffxiah:367871:dnc",
+    "ffxiah:371134:geo",
+    "ffxiah:373999:whm",
+    "ffxiah:378846:sch"
+  ],
+  "excluded_unresolved_revision_ids": [
+    "ffxiah:333679:mnk:2026-11-03:af506385d07d",
+    "ffxiah:352991:pup:2026-11-03:6372a729804e",
+    "ffxiah:357015:cor:2026-11-03:1892e4df5c54",
+    "ffxiah:365416:sam:2026-11-03:15ca7ef02669",
+    "ffxiah:367871:dnc:2026-11-03:65e7cdaa0ffe",
+    "ffxiah:371134:geo:2026-11-03:9f1b78de6cb0",
+    "ffxiah:373999:whm:2026-11-03:f9cd4cdb743d",
+    "ffxiah:378846:sch:2026-11-03:f1d5cd71ce84"
+  ],
+  "rules": "Same verified-only projection as the 2026-11-05 publication: only unresolved sets/revisions removed; every other field identical to the candidate except delivery_status, which retains the previous production note and the candidate note verbatim. Every set, revision and source in the 2.2.0 bundle is unchanged, so saved guide targets need no migration."
+}

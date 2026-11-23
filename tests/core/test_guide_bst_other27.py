@@ -53,7 +53,7 @@ def test_production_duplicate_copy_defects_recorded_then_fixed_by_authorized_suc
     publication=read('gear-guide-t7-production-replacement.json')
     assert publication['prior_production_sha256']==fix['sha256']
     assert hashlib.sha256((R / publication['legacy_snapshot_path']).read_bytes()).hexdigest()==fix['sha256']
-    assert hashlib.sha256((R / 'vanadiel_nexus/resources/gear_guides.json').read_bytes()).hexdigest()==publication['production_sha256']
+    assert hashlib.sha256((R / 'docs/catalog/gear-guide-production-2.2.0-2026-11-05.json').read_bytes()).hexdigest()==publication['production_sha256']
 
 
 def test_node_inventory_source_successor_is_append_only_and_uncited():

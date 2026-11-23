@@ -24,4 +24,4 @@ def test_startup_check_validates_real_production_bundle_with_fictional_resources
     payload=json.loads(result.read_text())
     assert payload['version']=='2.2.0' and payload['spawn']['ok']
     assert 'map' not in payload['pages']
-    assert payload['guide_catalog']=={'ok':True,'error':None,'schema':2,'sets':512,'revisions':539,'retired':27}
+    assert payload['guide_catalog']=={'ok':True,'error':None,'schema':2,'sets':522,'revisions':549,'retired':27}

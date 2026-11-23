@@ -48,7 +48,7 @@ def test_effective_accounting_and_production_untouched():
     retired = {x['retired_revision_id'] for a in c['authoring_amendments'] for x in a.get('amendments', [])}
     assert len(retired) == 27 and sum(r['verification']['status'] == 'verified' and r['id'] not in retired for r in c['revisions']) == 522
     assert sum(r['verification']['status'] == 'verified' for r in c['revisions']) == 549
-    prod = Path(__file__).resolve().parents[2] / 'vanadiel_nexus/resources/gear_guides.json'
+    prod = Path(__file__).resolve().parents[2] / 'docs/catalog/gear-guide-production-2.2.0-2026-11-05.json'
     fix = read('gear-guide-t7-production-duplicate-fix.json')
     assert p['production_sha256'] == fix['prior_sha256'] == '54b99040d197605a39a34876ad69ea65cf90902f5950771b7d4e6ffa35543f85'
     publication=read('gear-guide-t7-production-replacement.json')
