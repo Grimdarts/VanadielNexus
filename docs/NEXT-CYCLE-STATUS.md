@@ -251,6 +251,11 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
 ## App lane (Claude)
 
 **2026-11-22 (latest first):**
+- Vesper's `6b5a161` (G13 editor, manifest-gated §11 registry) was merged as a trial and then backed out: 5 failed,
+  2168 passed. Her tests assume the bundled framework is 1.0.6, which declares no `addon_operations`; next/app
+  bundles 1.0.11. The code itself is right: the editor's 25 operations match the 1.0.11 manifest exactly.
+  Screenshots at 900×600 show Action details covering "Disable here", and key labels are cut off. Vesper prompts:
+  `Games/PROMPT-VESPER-2026-11-22-g13-merge-review.md` and `...-g13-tests-on-1.0.11.md`.
 - Weapon slots in guide seeding (Nova's review in c008602). Fill from Guide and Auto-Build never write main,
   sub or range, or the ammo of a guide set that carries a ranged weapon. A slot like this shows as "Not changed (weapon
   slot)", is left unset on a free destination and kept on an occupied one. Named exceptions use the row's
