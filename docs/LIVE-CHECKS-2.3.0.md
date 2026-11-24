@@ -58,12 +58,15 @@ For each of BLM, WAR, THF: change job in game (GearSwap loads the new file), the
 
 | Job | Check |
 |---|---|
-| BLM | [ ] loads, "Ready." · [ ] idle ↔ engaged swap · [ ] one nuke (e.g. Stone) swaps to the nuke set · [ ] one weapon skill |
-| WAR | [ ] loads, "Ready." · [ ] idle ↔ engaged swap · [ ] Berserk (or another JA) · [ ] one weapon skill |
-| THF | [ ] loads, "Ready." · [ ] idle ↔ engaged swap · [ ] one JA (e.g. Sneak Attack) · [ ] one weapon skill |
+| BLM | [ ] loads, "Ready." · [ ] idle ↔ engaged swap · [ ] one nuke (e.g. Stone) swaps to the nuke set |
+| WAR | [ ] loads, "Ready." · [ ] idle ↔ engaged swap · [ ] Berserk (or another JA) |
+| THF | [ ] loads, "Ready." · [ ] idle ↔ engaged swap · [ ] one JA (e.g. Sneak Attack) |
+| Any one | [ ] one weapon skill on whichever job is easiest (WAR or THF on an easy mob near a home point) |
 
-New jobs start with empty starter sets, so "swaps" here means no errors and GearSwap reports the right set;
-there may be no gear in it yet. Optional: **Fill from Guide** one set on one of them.
+The jobs are about level 50 (sub jobs) and gear doesn't matter: new jobs start with empty starter sets, so "swaps"
+here means no errors and GearSwap reports the right set. One weapon skill in total is enough, because the weapon skill
+path is the same on every job. Grab a weapon from storage first if a job has none (WAR: axe or great axe; THF:
+dagger). Optional: **Fill from Guide** one set on one of them.
 
 ## F. G13 (back on RDM)
 
