@@ -19,6 +19,13 @@ Claude logs issues as we go (bottom table), fixes small ones on the spot and que
    - [ ] Side by side: **In the set now** | **Swapping in**, with key stat changes underneath and no red or green.
 5. Settings → Appearance: untick **Show item popups on hover**.
    - [ ] Hover no longer opens popups; Alt+I still does. Tick it again afterwards.
+6. Guides page: pick SMN, then DNC.
+   - [ ] The new sets are there: SMN **Healing Ruby II**; DNC **Curing Waltz (self)**, **Engaged (Fencer)**,
+     **Engaged (low haste)**. (Also new: DRG Ancient Circle, Angon, Healing Breath trigger; PUP Howling Fist,
+     Overdrive (Valoredge); RUN Pflug.)
+   - [ ] A guide target you saved before this build still opens, with no update banner.
+7. Sets page (RDM, your Nexus profile).
+   - [ ] The list heading no longer says "read-only" (fix L-1).
 
 ## B. Addon 1.7.0 (solo)
 
@@ -106,6 +113,15 @@ Added 2026-11-24: the World Map and Skillchain Calculator ship in this release t
 
 - [ ] Every file the test created or changed is in Review Before Deleting with an `_INDEX.md` row.
 - [ ] GearSwap `data`, `scripts`, the addon and the app's data match the snapshot's checksums.
+
+## J. Release (after A–I pass, on Jason's word)
+
+- [ ] Every issue in the table below is fixed or marked "after release" by Jason.
+- [ ] Jason reads `docs/RELEASE-NOTES-2.3.0-DRAFT.md` and the player guide and OKs them.
+- [ ] Claude merges `next/app` into `main`; full suite passes; frozen-build check passes (World Map and
+  Skillchain Calculator pages included).
+- [ ] Jason says "release"; Claude runs `.\release.ps1 2.3.0`, then checks the GitHub Release built and the app
+  offers the update.
 
 ## Issues
 
