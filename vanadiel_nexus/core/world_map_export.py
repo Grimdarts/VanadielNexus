@@ -8,6 +8,11 @@ from __future__ import annotations
 
 import json
 import os
+from html import escape
+
+from .world_map_objectives import (
+    ENDGAME_GUIDES, ENDGAME_MAP_TARGETS, FILTERS, SORTIE_COLUMNS, map_location_html,
+)
 
 ROUTE_JS = r"""
 const HP_WARP_COST = 25, SG_WARP_COST = 30, WARP_RING_COST = 35, OTHER_REGION_TIEBREAK = 1, HUB_ID = 246;
@@ -145,6 +150,31 @@ PAGE = r"""<!DOCTYPE html>
   .pill { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 999px;
           padding: 5px 12px; font-size: 13px; }
   .pill.active { background: rgba(34,211,238,.16); color: var(--accent); border-color: var(--accent); font-weight: 600; }
+  #endgameDialog { width: min(760px, calc(100% - 24px)); max-height: calc(100% - 24px);
+                   margin: auto; background: var(--surface); color: var(--text); border: 1px solid var(--border);
+                   border-radius: 12px; }
+  #endgameDialog::backdrop { background: rgba(5, 8, 16, .78); }
+  #endgameDialog form { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+                        background: var(--surface); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .endgame-guide { padding: 16px 24px 24px; overflow-wrap: anywhere; }
+  .endgame-guide h2 { color: var(--gold); font: 600 30px Cambria, Georgia, serif; }
+  .endgame-guide h3 { margin-top: 18px; scroll-margin-top: 60px; }
+  .endgame-guide p { margin: 6px 0 12px; line-height: 1.55; }
+  .endgame-guide a { color: var(--accent); }
+  .sector-overview { width: 100%; table-layout: fixed; background: var(--surface2); border-radius: 8px; }
+  .sector-overview th { text-align: left; }
+  .sector-overview td { text-align: center; }
+  .sector-overview td[aria-current="location"] { outline: 2px solid var(--gold); background: #332B1D; }
+  #objective-location { scroll-margin-top: 60px; }
+  .objective-grid { margin-bottom: 10px; text-align: center; }
+  .objective-grid td, .objective-grid th { min-width: 16px; }
+  #objective-location.has-detail-map .objective-grid { display: none; }
+  .map-reference-image { position: relative; }
+  .map-grid-highlight { position: absolute; width: 6.25%; height: 6.25%;
+                        border: 2px solid #ffe083; background: #de9c424d; box-shadow: 0 0 0 1px #241508;
+                        pointer-events: none; }
+  .objective-card { background: var(--surface2); padding: 8px 12px; border-left: 2px solid var(--gold); }
+  .objective-note { color: var(--muted); }
   .ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 5px 12px; }
   .ghost:hover, .pill:hover { border-color: var(--accent); color: var(--text); }
   .workspace { flex: 1; display: flex; overflow: hidden; }
@@ -152,6 +182,16 @@ PAGE = r"""<!DOCTYPE html>
             background: radial-gradient(circle at 50% 45%, #111A30 0%, #0B1020 75%); }
   .canvas.dragging { cursor: grabbing; }
   svg { width: 100%; height: 100%; display: block; user-select: none; }
+  .legend { position: absolute; left: 10px; top: 10px; background: rgba(18,26,46,.92); border: 1px solid var(--border);
+            border-radius: 8px; padding: 6px 10px; font-size: 12px; color: var(--text); cursor: default; max-width: 290px; }
+  .legend summary { font-weight: 600; font-size: 13px; cursor: pointer; }
+  .legend h4 { margin: 8px 0 3px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .legend .lrow { display: flex; align-items: center; gap: 8px; margin: 2px 0; }
+  .legend svg { width: 34px; height: 16px; flex: none; }
+  .legend .note { color: var(--muted); margin-top: 6px; }
+  .guide-badge { cursor: pointer; }
+  .guide-badge text { font-size: 10px; font-weight: 700; fill: #0B1020; }
+  svg.far .guide-badge text { display: none; }
   .hint { position: absolute; left: 12px; bottom: 10px; color: var(--muted); font-size: 12px; pointer-events: none; }
   .zone-label { font-size: 13px; fill: var(--text); pointer-events: none; }
   svg.far .zone-label { display: none; }
@@ -195,6 +235,7 @@ PAGE = r"""<!DOCTYPE html>
       </defs>
       <g id="viewport"><g id="halos"></g><g id="edges"></g><g id="arcs"></g><g id="nodes"></g><g id="regionLabels"></g></g>
     </svg>
+    __LEGEND__
     <div class="hint">Scroll to zoom · drag to pan · Esc clears</div>
   </div>
   <aside>
@@ -203,6 +244,7 @@ PAGE = r"""<!DOCTYPE html>
       <div class="muted" id="dMeta"></div>
       <div class="badges" id="dBadges"></div>
       <div class="muted" id="dNotes"></div>
+      <button class="ghost" id="openEndgame" hidden>Map &amp; Objectives</button>
       <a class="wiki" id="dWiki" target="_blank" rel="noopener">Open on BG-Wiki ↗</a>
     </div>
     <div class="card">
@@ -219,6 +261,13 @@ PAGE = r"""<!DOCTYPE html>
     </div>
   </aside>
 </div>
+<dialog id="endgameDialog" aria-label="Endgame Map and Objectives">
+  <form method="dialog">
+    <label>Objectives <select id="objectiveFilter">__FILTERS__</select></label>
+    <button class="ghost" autofocus>Close</button>
+  </form>
+  <div id="endgameContent"></div>
+</dialog>
 <script id="world-map-data" type="application/json">__DATA__</script>
 <script>
 __ROUTE_JS__
@@ -227,6 +276,76 @@ const ZONES = new Map(DATA.zones.map(z => [z.id, z]));
 const REGIONS = new Map(DATA.regions.map(r => [r.id, r]));
 const ADJ = buildAdjacency(DATA);
 const ERA_LABELS = __ERAS__;
+const ENDGAME_GUIDES = __GUIDES__;
+const MAP_TARGETS = __TARGETS__;
+const SORTIE_COLUMNS = __COLUMNS__;
+const endgameDialog = document.getElementById('endgameDialog');
+const openEndgame = document.getElementById('openEndgame');
+const endgameContent = document.getElementById('endgameContent');
+const objectiveFilter = document.getElementById('objectiveFilter');
+objectiveFilter.onchange = () => {
+  endgameContent.querySelectorAll('.objective-card').forEach(card => {
+    card.hidden = objectiveFilter.value !== 'All' && !card.dataset.categories.split(',').includes(objectiveFilter.value);
+  });
+  endgameContent.querySelector('#noMatchingObjectives').hidden =
+    Boolean(endgameContent.querySelector('.objective-card:not([hidden])'));
+  endgameContent.querySelector('#objectives').scrollIntoView();
+};
+
+function showObjectiveLocation(key) {
+  const target = MAP_TARGETS[selected][key];
+  const panel = endgameContent.querySelector('#objective-location');
+  panel.hidden = false;
+  panel.querySelector('#map-location-content').innerHTML = target.html;
+  endgameContent.querySelectorAll('[data-sector]').forEach(cell => {
+    cell.setAttribute('aria-current', cell.dataset.sector === target.sector ? 'location' : 'false');
+  });
+  endgameContent.querySelectorAll('.map-grid-highlight').forEach(marker => marker.remove());
+  const floor = Array.from(panel.querySelectorAll('[data-floor-map]')).find(map => map.dataset.floorMap === target.floor);
+  panel.classList.toggle('has-detail-map', Boolean(floor));
+  panel.querySelectorAll('[data-floor-map]').forEach(map => { map.open = map === floor; });
+  if (floor) {
+    const surface = floor.querySelector('.map-reference-image');
+    for (const cell of target.cells) {
+      const [column, row] = cell.split('-');
+      const marker = document.createElement('span');
+      marker.className = 'map-grid-highlight';
+      marker.style.left = (3.125 + SORTIE_COLUMNS.indexOf(column) * 6.25) + '%';
+      marker.style.top = (3.125 + (Number(row) - 1) * 6.25) + '%';
+      marker.title = cell;
+      surface.append(marker);
+    }
+  }
+  panel.scrollIntoView();
+}
+
+openEndgame.onclick = () => openGuideFor(selected);
+function openGuideFor(zoneId) {
+  if (!Object.hasOwn(ENDGAME_GUIDES, zoneId)) return;
+  objectiveFilter.value = 'All';
+  endgameContent.innerHTML = ENDGAME_GUIDES[zoneId];
+  const empty = document.createElement('p');
+  empty.id = 'noMatchingObjectives';
+  empty.hidden = true;
+  empty.textContent = 'No objectives in this category.';
+  endgameContent.querySelector('#objectives').after(empty);
+  endgameContent.querySelectorAll('a[href^="#"]').forEach(link => {
+    link.addEventListener('click', ev => {
+      ev.preventDefault();
+      const key = link.hash.slice(1);
+      if (key.startsWith('map-')) showObjectiveLocation(key.slice(4));
+      else endgameContent.querySelector('#' + CSS.escape(key))?.scrollIntoView();
+    });
+  });
+  endgameContent.querySelectorAll('a[href^="https:"]').forEach(link => {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  });
+  endgameDialog.showModal();
+  endgameDialog.scrollTop = 0;
+}
+const legendBox = document.getElementById('legend');
+['pointerdown', 'wheel'].forEach(name => legendBox.addEventListener(name, ev => ev.stopPropagation()));
 const SVGNS = 'http://www.w3.org/2000/svg';
 const NODE_W = 152, NODE_H = 32, LABEL_ZOOM = 0.62;
 const svg = document.getElementById('svg'), viewport = document.getElementById('viewport');
@@ -370,6 +489,20 @@ function render() {
     t.textContent = (live ? '★ ' : z.kind === 'endgame' ? '◆ ' : '') + z.short_name;
     if (live) t.setAttribute('style', 'fill:#22D3EE;font-weight:600');
     const tip = el('title', {}, g); tip.textContent = z.name;
+    if (Object.hasOwn(ENDGAME_GUIDES, z.id)) {
+      const b = el('g', { class: 'guide-badge' }, g);
+      el('rect', { x: z.x + NODE_W / 2 - 100, y: z.y - NODE_H / 2 - 10, width: 104, height: 16, rx: 4,
+                   fill: '#E0B04A', stroke: '#0B1020' }, b);
+      const bt = el('text', { x: z.x + NODE_W / 2 - 48, y: z.y - NODE_H / 2 + 1.5, 'text-anchor': 'middle' }, b);
+      bt.textContent = 'Map & Objectives';
+      const btip = el('title', {}, b); btip.textContent = 'Open the Map & Objectives guide';
+      b.addEventListener('click', ev => {
+        ev.stopPropagation();
+        if (drag && drag.moved) return;
+        select(z.id);
+        openGuideFor(z.id);
+      });
+    }
   }
   drawDetails(route);
 }
@@ -383,6 +516,7 @@ function drawDetails(route) {
   document.getElementById('dMeta').textContent = `${REGIONS.get(z.region_id)?.name || z.region_id} · ${ERA_LABELS[z.era] || z.era}`;
   document.getElementById('dNotes').textContent = z.notes || '';
   document.getElementById('dWiki').href = z.bgwiki_url;
+  openEndgame.hidden = !Object.hasOwn(ENDGAME_GUIDES, z.id);
   const badges = document.getElementById('dBadges'); badges.innerHTML = '';
   const badge = (text, cls) => { const s = document.createElement('span'); s.className = 'badge ' + cls; s.textContent = text; badges.appendChild(s); };
   badge(z.kind[0].toUpperCase() + z.kind.slice(1), '');
@@ -433,7 +567,7 @@ search.onkeydown = ev => {
   if (hit) { select(hit.id); centerOn(hit.id, Math.max(view.k, 0.9)); }
 };
 document.addEventListener('keydown', ev => {
-  if (ev.key !== 'Escape') return;
+  if (ev.key !== 'Escape' || endgameDialog.open) return;
   if (search.value) { search.value = ''; render(); }
   else { selected = Number(fromSel.value); render(); }
 });
@@ -447,10 +581,54 @@ centerOn(selected, 1);
 """
 
 
+_SWATCHES = {
+    "hub": '<rect x="2" y="3" width="30" height="10" rx="5" fill="#16223B" stroke="#9AA6BF" stroke-width="1.6"/>',
+    "field": '<rect x="2" y="3" width="30" height="10" rx="3" fill="#121A2E" stroke="#3B4B72" stroke-width="1.4"/>',
+    "dungeon": '<rect x="2" y="3" width="30" height="10" rx="3" fill="#121A2E" stroke="#3B4B72" stroke-width="1.4" '
+               'stroke-dasharray="4 2"/>',
+    "endgame": '<polygon points="7,3 27,3 32,8 27,13 7,13 2,8" fill="#1B192E" stroke="#E0B04A" stroke-width="1.6"/>',
+    "live": '<rect x="2" y="3" width="30" height="10" rx="3" fill="#1E2D4F" stroke="#22D3EE" stroke-width="2.2"/>',
+    "region": '<rect x="2" y="3" width="30" height="10" rx="2" fill="#12192D" stroke="#26324D" stroke-width="1.2" '
+              'stroke-dasharray="4 2"/>',
+    "guide": '<rect x="4" y="4" width="26" height="8" rx="3" fill="#E0B04A"/>',
+    "path": '<line x1="2" y1="8" x2="32" y2="8" stroke="#3B4B72" stroke-width="1.8"/>',
+    "one_way": '<line x1="2" y1="8" x2="26" y2="8" stroke="#9AA6BF" stroke-width="1.8"/>'
+               '<path d="M33 8L26 4L26 12z" fill="#9AA6BF"/>',
+    "transport": '<line x1="2" y1="8" x2="32" y2="8" stroke="#0EA5C6" stroke-width="1.8" stroke-dasharray="6 4"/>',
+    "gated": '<line x1="2" y1="8" x2="32" y2="8" stroke="#F59E0B" stroke-width="2" stroke-dasharray="3 3"/>',
+    "route": '<line x1="2" y1="8" x2="32" y2="8" stroke="#E0B04A" stroke-width="3"/>',
+    "warp": '<line x1="2" y1="8" x2="26" y2="8" stroke="#E0B04A" stroke-width="2" stroke-dasharray="5 3"/>'
+            '<path d="M33 8L26 4L26 12z" fill="#E0B04A"/>',
+}
+
+
+def legend_html() -> str:
+    """The canvas legend: a <details> box, open by default, that the player can fold away."""
+    from .world_map import LEGEND_LINES, LEGEND_NOTE, LEGEND_ZONES
+
+    parts = ['<details class="legend" id="legend" open><summary>Legend</summary>']
+    for heading, rows in (("Zones", LEGEND_ZONES), ("Lines", LEGEND_LINES)):
+        parts.append(f"<h4>{heading}</h4>")
+        for key, label in rows:
+            parts.append(f'<div class="lrow"><svg viewBox="0 0 34 16" aria-hidden="true">{_SWATCHES[key]}</svg>'
+                         f"<span>{escape(label)}</span></div>")
+    parts.append(f'<div class="note">{escape(LEGEND_NOTE)}</div></details>')
+    return "".join(parts)
+
+
 def write_page(data: dict, output_path: str, era_labels: dict[str, str]) -> str:
     os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
     doc = (PAGE.replace("__ROUTE_JS__", ROUTE_JS)
+               .replace("__LEGEND__", legend_html())
                .replace("__ERAS__", json.dumps(era_labels, ensure_ascii=False))
+               .replace("__FILTERS__", "".join(f"<option>{name}</option>" for name in FILTERS))
+               .replace("__COLUMNS__", json.dumps(SORTIE_COLUMNS))
+               .replace("__TARGETS__", safe_json({
+                   zone: {key: {**target, "html": map_location_html(target)}
+                          for key, target in targets.items()}
+                   for zone, targets in ENDGAME_MAP_TARGETS.items()
+               }))
+               .replace("__GUIDES__", safe_json({zone_id: render() for zone_id, render in ENDGAME_GUIDES.items()}))
                .replace("__DATA__", safe_json(data)))
     with open(output_path, "w", encoding="utf-8") as f:
         f.write(doc)

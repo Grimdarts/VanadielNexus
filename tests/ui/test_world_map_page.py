@@ -5,8 +5,9 @@ import os
 import sys
 
 import pytest
-from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import QApplication, QGraphicsItem
+from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QGraphicsItem, QLabel, QTextBrowser
 
 from vanadiel_nexus.ui.context import AppContext
 from vanadiel_nexus.ui.pages.world_map import WorldMapPage
@@ -207,3 +208,253 @@ def test_whole_map_and_escape(qapp, stub_ctx):
     page._clear_search_or_selection()  # Esc with an empty search box
     assert page.selected_zone_id == 246
     page.hide()
+
+
+def test_sortie_objectives_dialog_and_sector_anchor(qapp, stub_ctx):
+    page = WorldMapPage(stub_ctx)
+    page.ensure_loaded()
+    assert page.endgame_guide_btn.isHidden()
+    page.select_zone(275)
+    assert not page.endgame_guide_btn.isHidden()
+    # Qt reads a single & as a shortcut marker; the button must show the real ampersand
+    assert page.endgame_guide_btn.text() == "Map && Objectives"
+    observed = {}
+
+    def inspect_dialog():
+        dialog = page.findChild(QDialog)
+        try:
+            body = dialog.findChild(QTextBrowser)
+            observed["text"] = body.toPlainText()
+            body.anchorClicked.emit(QUrl("#sector-H"))
+            observed["scroll"] = body.verticalScrollBar().value()
+            dialog.findChild(QComboBox).setCurrentText("Casket")
+            observed["caskets"] = body.toPlainText()
+            body.anchorClicked.emit(QUrl("#map-A-D-4"))
+            observed["rest_location"] = body.toPlainText()
+            body.anchorClicked.emit(QUrl("#map-G"))
+            observed["bitzer_location"] = body.toPlainText()
+            body.anchorClicked.emit(QUrl("https://www.ffxiah.com/node/469"))
+        finally:
+            dialog.reject()
+
+    QTimer.singleShot(0, inspect_dialog)
+    page.endgame_guide_btn.click()
+
+    assert "Floor 01" in observed["text"]
+    assert "Use /heal" in observed["text"]
+    assert "Empyrean armor" in observed["text"]
+    assert observed["scroll"] > 0
+    assert "Use /heal" in observed["caskets"]
+    assert "Red coffer" not in observed["caskets"]
+    assert "Floor 01 · Sector A · D-4" in observed["rest_location"]
+    assert "◆" in observed["rest_location"]
+    assert "Basement · Sector G" in observed["bitzer_location"]
+    assert "◆" not in observed["bitzer_location"]
+    assert stub_ctx.opened_urls == ["https://www.ffxiah.com/node/469"]
+
+    page.select_zone(246)
+    assert page.endgame_guide_btn.isHidden()
+
+
+def test_sheol_a_uses_floor_targets_and_filter(qapp, stub_ctx):
+    page = WorldMapPage(stub_ctx)
+    page.ensure_loaded()
+    page.select_zone(298)
+    assert not page.endgame_guide_btn.isHidden()
+    observed = {}
+
+    def inspect_dialog():
+        dialog = page.findChild(QDialog)
+        try:
+            body = dialog.findChild(QTextBrowser)
+            filters = dialog.findChild(QComboBox)
+            filters.setCurrentText("Casket")
+            observed["empty"] = body.toPlainText()
+            filters.setCurrentText("Access")
+            body.anchorClicked.emit(QUrl("#map-7"))
+            observed["floor_seven"] = body.toPlainText()
+        finally:
+            dialog.reject()
+
+    QTimer.singleShot(0, inspect_dialog)
+    page.endgame_guide_btn.click()
+    assert "No objectives in this category." in observed["empty"]
+    assert "Sheol A · Floor 7" in observed["floor_seven"]
+    assert "Otherworldly Vortex" in observed["floor_seven"]
+    assert "Izzat treasure" not in observed["floor_seven"]
+
+
+def test_legend_shows_and_folds_away(qapp, stub_ctx):
+    from vanadiel_nexus.core import world_map
+
+    page = WorldMapPage(stub_ctx)
+    page.resize(1400, 900)
+    page.show()
+    page.ensure_loaded()
+    legend = page.legend
+    assert legend.isVisible()
+    assert legend.body.isVisible()
+    texts = " ".join(lbl.text() for lbl in legend.findChildren(QLabel))
+    for _, label in world_map.LEGEND_ZONES + world_map.LEGEND_LINES:
+        assert label in texts
+    assert world_map.LEGEND_NOTE in texts
+    # Sits in the canvas's top-left corner
+    assert legend.parent() is page.view
+    assert legend.x() < 40 and legend.y() < 40
+    # Panning the map leaves the legend where it is
+    page.view.centerOn(page.node_items[275])
+    qapp.processEvents()
+    assert legend.x() < 40 and legend.y() < 40
+
+    legend.toggle_btn.click()
+    assert not legend.body.isVisible()
+    assert legend.toggle_btn.text() == "Show"
+    legend.toggle_btn.click()
+    assert legend.body.isVisible()
+    assert legend.toggle_btn.text() == "Hide"
+    page.close()
+
+
+def test_guide_badge_on_sortie_box_opens_objectives(qapp, stub_ctx):
+    page = WorldMapPage(stub_ctx)
+    page.resize(1400, 900)
+    page.show()
+    page.ensure_loaded()
+    sortie = page.node_items[275]
+    assert sortie.has_guide is True
+    assert page.node_items[298].has_guide is True
+    assert page.node_items[246].has_guide is False
+    # Badge stays inside the item's paint area
+    assert sortie.boundingRect().contains(sortie.badge_rect())
+
+    page.view.centerOn(sortie)
+    qapp.processEvents()
+    scene_pt = sortie.mapToScene(sortie.badge_rect().center())
+    view_pt = page.view.mapFromScene(scene_pt)
+    opened = {}
+
+    def inspect_dialog():
+        dialog = page.findChild(QDialog)
+        opened["title"] = dialog.windowTitle() if dialog else None
+        if dialog:
+            dialog.reject()
+
+    QTimer.singleShot(0, inspect_dialog)
+    QTest.mouseClick(page.view.viewport(), Qt.LeftButton, Qt.NoModifier, view_pt)
+    assert page.selected_zone_id == 275
+    assert opened["title"] == "Endgame Map & Objectives"
+    page.close()
+
+
+def test_clicking_box_outside_badge_does_not_open_guide(qapp, stub_ctx):
+    page = WorldMapPage(stub_ctx)
+    page.resize(1400, 900)
+    page.show()
+    page.ensure_loaded()
+    sortie = page.node_items[275]
+    page.view.centerOn(sortie)
+    qapp.processEvents()
+    view_pt = page.view.mapFromScene(sortie.mapToScene(0, 0))
+    QTest.mouseClick(page.view.viewport(), Qt.LeftButton, Qt.NoModifier, view_pt)
+    qapp.processEvents()
+    assert page.selected_zone_id == 275
+    assert page.findChild(QDialog) is None
+    page.close()
+
+
+def _png_bytes(w=120, h=90) -> bytes:
+    from PySide6.QtCore import QBuffer, QByteArray, QIODevice
+    from PySide6.QtGui import QColor, QImage
+
+    img = QImage(w, h, QImage.Format_RGB32)
+    img.fill(QColor("#335577"))
+    data = QByteArray()
+    buf = QBuffer(data)
+    buf.open(QIODevice.WriteOnly)
+    img.save(buf, "PNG")
+    return bytes(data)
+
+
+def _page_with_garlaige_map(stub_ctx, tmp_path, calls):
+    from vanadiel_nexus.core import zone_maps
+
+    page = WorldMapPage(stub_ctx)
+    page.resize(1400, 900)
+    page.show()
+    page.ensure_loaded()
+    garlaige = next(z for z in page.graph.zones.values() if z.name == "Garlaige Citadel")
+    garlaige.maps = [zone_maps.ZoneMapRef("Map 1", "GarlaigeCitadel1.png", "ffxiclopedia")]
+    page.zone_map_cache = zone_maps.MapCache(str(tmp_path / "maps"),
+                                             fetcher=lambda url: calls.append(url) or _png_bytes())
+    return page, garlaige
+
+
+def test_zone_map_button_only_for_zones_with_maps(qapp, stub_ctx, tmp_path):
+    page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, [])
+    page.select_zone(246)
+    assert not page.zone_map_btn.isEnabled()
+    assert "No map for this zone yet" in page.zone_map_btn.toolTip()
+    page.select_zone(garlaige.id)
+    assert page.zone_map_btn.isEnabled()
+    page.close()
+
+
+def test_zone_map_button_opens_map_window(qapp, qtbot, stub_ctx, tmp_path):
+    from vanadiel_nexus.ui.zone_map_viewer import ZoneMapDialog
+
+    calls = []
+    page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, calls)
+    page.select_zone(garlaige.id)
+    page.zone_map_btn.click()
+    dlg = page.findChild(ZoneMapDialog)
+    assert dlg is not None and dlg.isVisible()
+    assert dlg.windowTitle() == "Garlaige Citadel map"
+    qtbot.waitUntil(lambda: dlg.pixmap_item is not None, timeout=3000)
+    dlg.close()
+    # Opening it again reuses the window's cache: no second download
+    page.zone_map_btn.click()
+    assert len(calls) == 1
+    page.close()
+
+
+def test_double_click_box_opens_map(qapp, stub_ctx, tmp_path):
+    from vanadiel_nexus.ui.zone_map_viewer import ZoneMapDialog
+
+    page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, [])
+    node = page.node_items[garlaige.id]
+    page.view.centerOn(node)
+    qapp.processEvents()
+    pt = page.view.mapFromScene(node.mapToScene(0, 0))
+    QTest.mouseDClick(page.view.viewport(), Qt.LeftButton, Qt.NoModifier, pt)
+    qapp.processEvents()
+    assert page.selected_zone_id == garlaige.id
+    assert page.findChild(ZoneMapDialog) is not None
+    page.close()
+
+
+def test_preview_shows_when_zoomed_in_on_a_cached_map(qapp, qtbot, stub_ctx, tmp_path):
+    calls = []
+    page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, calls)
+    page.select_zone(garlaige.id, center=True)
+    page.view.set_zoom(2.0)
+    # Not downloaded yet: zooming never starts a download
+    assert not page.map_preview.isVisible()
+    assert calls == []
+
+    page.zone_map_cache.get(garlaige.maps[0])
+    page.view.set_zoom(1.0)
+    assert not page.map_preview.isVisible()
+    page.view.set_zoom(2.0)
+    assert page.map_preview.isVisible()
+    node = page.node_items[garlaige.id]
+    assert page.map_preview.sceneBoundingRect().top() > node.sceneBoundingRect().top()
+
+    # Another zone without a map hides it; arrange mode hides it too
+    page.select_zone(246)
+    assert not page.map_preview.isVisible()
+    page.select_zone(garlaige.id)
+    assert page.map_preview.isVisible()
+    page.toggle_arrange_mode()
+    assert not page.map_preview.isVisible()
+    page.toggle_arrange_mode()
+    page.close()

@@ -1,0 +1,181 @@
+"""Full-size zone map window for the World Map: one tab per floor, wheel to zoom, drag to pan.
+
+Pictures come from core.zone_maps (downloaded on first open, then read from the player's cache), so the
+first open of a map loads in the background and later opens are instant.
+"""
+from __future__ import annotations
+
+from typing import Callable
+
+from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
+from PySide6.QtGui import QPainter, QPixmap
+from PySide6.QtWidgets import (
+    QDialog,
+    QGraphicsPixmapItem,
+    QGraphicsScene,
+    QGraphicsView,
+    QHBoxLayout,
+    QLabel,
+    QTabBar,
+    QVBoxLayout,
+)
+
+from ..core import zone_maps
+from . import widgets
+
+MIN_ZOOM, MAX_ZOOM = 0.1, 6.0
+
+
+class _LoadSignals(QObject):
+    done = Signal(object, str, str)  # ref, path, error message
+
+
+class _Load(QRunnable):
+    def __init__(self, cache: zone_maps.MapCache, ref: zone_maps.ZoneMapRef, signals: _LoadSignals):
+        super().__init__()
+        self.cache, self.ref, self.signals = cache, ref, signals
+
+    def run(self):
+        try:
+            path, error = self.cache.get(self.ref), ""
+        except zone_maps.MapUnavailable as exc:
+            path, error = "", str(exc)
+        except Exception:  # never let a worker thread take the app down
+            path, error = "", "Couldn't load the map."
+        self.signals.done.emit(self.ref, path, error)
+
+
+def load_pixmap(path: str) -> QPixmap | None:
+    pix = QPixmap(path)
+    return None if pix.isNull() else pix
+
+
+class _MapView(QGraphicsView):
+    def __init__(self, scene: QGraphicsScene, parent=None):
+        super().__init__(scene, parent)
+        self.setRenderHints(QPainter.Antialiasing | QPainter.SmoothPixmapTransform)
+        self.setDragMode(QGraphicsView.ScrollHandDrag)
+        self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
+        self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
+        # Drag to pan instead of scroll bars, so Fit always shows the whole map the same way
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+
+    def zoom(self) -> float:
+        return self.transform().m11()
+
+    def wheelEvent(self, event):
+        step = 1.15 if event.angleDelta().y() > 0 else 1 / 1.15
+        target = max(MIN_ZOOM, min(MAX_ZOOM, self.zoom() * step))
+        factor = target / self.zoom()
+        self.scale(factor, factor)
+        self.fitted = False
+        event.accept()
+
+    def fit(self) -> None:
+        rect = self.scene().itemsBoundingRect()
+        if rect.isValid() and not rect.isEmpty():
+            self.fitInView(rect, Qt.KeepAspectRatio)
+        self.fitted = True
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if getattr(self, "fitted", True):
+            self.fit()  # keep the whole map in view until the player zooms
+
+
+class ZoneMapDialog(QDialog):
+    def __init__(self, zone_name: str, refs: list[zone_maps.ZoneMapRef], cache: zone_maps.MapCache,
+                 open_url: Callable[[str], None], parent=None, pool: QThreadPool | None = None):
+        super().__init__(parent)
+        self.refs = list(refs)
+        self.cache = cache
+        self.open_url = open_url
+        self.pool = pool or QThreadPool.globalInstance()
+        self.current_index = -1
+        self._signals = _LoadSignals()
+        self._signals.done.connect(self._on_loaded)
+
+        self.setWindowTitle(f"{zone_name} map")
+        self.resize(900, 700)
+        layout = QVBoxLayout(self)
+
+        self.tabs = QTabBar(self)
+        for ref in self.refs:
+            self.tabs.addTab(ref.label)
+        self.tabs.setVisible(len(self.refs) > 1)
+        self.tabs.currentChanged.connect(self.show_map)
+        layout.addWidget(self.tabs)
+
+        self.scene = QGraphicsScene(self)
+        self.view = _MapView(self.scene, self)
+        self.pixmap_item: QGraphicsPixmapItem | None = None
+        layout.addWidget(self.view, 1)
+
+        self.message_label = widgets.label("", "Caption", wrap=True)
+        self.message_label.setAlignment(Qt.AlignCenter)
+        layout.addWidget(self.message_label)
+
+        bottom = QHBoxLayout()
+        self.credit_label = widgets.label("", "Caption")
+        bottom.addWidget(self.credit_label)
+        bottom.addStretch(1)
+        bottom.addWidget(QLabel("Scroll to zoom · drag to move"))
+        self.fit_btn = widgets.button("Fit", kind="ghost", on_click=self.view.fit, tooltip="Show the whole map")
+        bottom.addWidget(self.fit_btn)
+        self.source_btn = widgets.button("Open on wiki ↗", kind="ghost", on_click=self._open_source)
+        bottom.addWidget(self.source_btn)
+        layout.addLayout(bottom)
+
+        if self.refs:
+            self.show_map(0)
+
+    @property
+    def current_ref(self) -> zone_maps.ZoneMapRef | None:
+        return self.refs[self.current_index] if 0 <= self.current_index < len(self.refs) else None
+
+    def show_map(self, index: int) -> None:
+        if not 0 <= index < len(self.refs):
+            return
+        self.current_index = index
+        if self.tabs.currentIndex() != index:
+            self.tabs.setCurrentIndex(index)
+        ref = self.refs[index]
+        self.credit_label.setText(f"Map from {ref.source_name}")
+        self.source_btn.setText(f"Open on {ref.source_name} ↗")
+        self._set_pixmap(None)
+        cached = self.cache.cached_path(ref)
+        if cached:
+            self._on_loaded(ref, cached, "")
+            return
+        self.message_label.setText("Loading map…")
+        self.message_label.show()
+        self.pool.start(_Load(self.cache, ref, self._signals))
+
+    def _on_loaded(self, ref, path: str, error: str) -> None:
+        if ref != self.current_ref:
+            return  # the player switched floors while this one was loading
+        pix = load_pixmap(path) if path else None
+        if pix is None:
+            self.message_label.setText(error or f"Couldn't open this map. Open it on {ref.source_name} instead.")
+            self.message_label.show()
+            return
+        self.message_label.hide()
+        self._set_pixmap(pix)
+        self.view.fit()
+
+    def _set_pixmap(self, pix: QPixmap | None) -> None:
+        self.scene.clear()
+        self.pixmap_item = None
+        if pix is not None:
+            self.pixmap_item = self.scene.addPixmap(pix)
+            self.scene.setSceneRect(self.pixmap_item.boundingRect())
+
+    def _open_source(self) -> None:
+        ref = self.current_ref
+        if ref is not None:
+            self.open_url(ref.page_url)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        self.view.fit()

@@ -3,13 +3,15 @@ import importlib.util,json,os,subprocess,sys
 from pathlib import Path
 from tests.guide_bundle_fixtures import ROOT,public_resources
 
-def test_release_navigation_excludes_world_map_but_preserves_its_source():
+def test_release_navigation_includes_world_map_and_skillchains_and_packages_them():
+    # 2.3.0 ships the World Map (hidden in 2.2.0) and the Skillchain Calculator.
     from vanadiel_nexus.ui.main_window import NAV
-    assert 'WorldMapPage' not in {cls.__name__ for _,cls in NAV}
-    assert (ROOT/'vanadiel_nexus/ui/pages/world_map.py').exists()
+    names={cls.__name__ for _,cls in NAV}
+    assert {'WorldMapPage','SkillchainsPage'} <= names
     spec=(ROOT/'VanadielNexus.spec').read_text(encoding='utf-8')
-    assert "'world_map_data.json', 'Mote_Nexus_Hook.lua'" in spec
-    assert "'vanadiel_nexus.ui.pages.world_map'" in spec
+    assert 'world_map_data.json' not in spec
+    assert "'vanadiel_nexus.ui.pages.world_map'" not in spec
+    assert "'vanadiel_nexus.core.world_map'" not in spec
 
 def test_startup_check_validates_real_production_bundle_with_fictional_resources(tmp_path):
     # startup_check deliberately uses this temporary tree, never a player's data.
@@ -23,5 +25,5 @@ def test_startup_check_validates_real_production_bundle_with_fictional_resources
     assert run.returncode==0,run.stderr
     payload=json.loads(result.read_text())
     assert payload['version']=='2.2.0' and payload['spawn']['ok']
-    assert 'map' not in payload['pages']
+    assert 'map' in payload['pages']
     assert payload['guide_catalog']=={'ok':True,'error':None,'schema':2,'sets':522,'revisions':549,'retired':27}

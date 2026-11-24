@@ -1,6 +1,7 @@
 """Unit tests for vanadiel_nexus.core.world_map and bundled world_map_data.json."""
 from __future__ import annotations
 
+import html
 import json
 import os
 from collections import deque
@@ -333,3 +334,29 @@ def test_export_has_pan_zoom_and_reset():
     assert "addEventListener('wheel'" in page
     assert "pointerdown" in page
     assert "getElementById('resetView').onclick" in page
+
+
+def test_legend_covers_every_zone_and_line_kind():
+    graph = world_map.load_world_map()
+    zone_keys = {key for key, _ in world_map.LEGEND_ZONES}
+    line_keys = {key for key, _ in world_map.LEGEND_LINES}
+    assert {z.kind for z in graph.zones.values()} <= zone_keys
+    assert {"live", "region", "guide"} <= zone_keys
+    # walk, warp and endgame_entry share the plain line; the rest have their own style
+    drawn = {"walk": "path", "warp": "path", "endgame_entry": "path", "transport": "transport", "gated": "gated"}
+    assert {drawn[e.kind] for e in graph.edges} <= line_keys
+    assert {"one_way", "route", "warp"} <= line_keys
+
+
+def test_export_has_legend_and_guide_badges(tmp_path):
+    graph = world_map.load_world_map()
+    out_file = tmp_path / "map.html"
+    world_map.export_standalone_html(graph, str(out_file))
+    content = out_file.read_text(encoding="utf-8")
+    assert '<details class="legend" id="legend" open>' in content
+    for _, label in world_map.LEGEND_ZONES + world_map.LEGEND_LINES:
+        assert html.escape(label) in content
+    assert world_map.LEGEND_NOTE in content
+    # Badge drawn on zones that have a guide; clicking it opens the guide
+    assert "guide-badge" in content
+    assert "openGuideFor(" in content

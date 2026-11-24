@@ -14,6 +14,7 @@ from PySide6.QtGui import (
     QPainter,
     QPainterPath,
     QPen,
+    QPixmap,
     QPolygonF,
     QShortcut,
 )
@@ -21,31 +22,151 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QCheckBox,
     QComboBox,
+    QDialog,
+    QDialogButtonBox,
     QFrame,
     QGraphicsItem,
     QGraphicsObject,
+    QGraphicsPixmapItem,
     QGraphicsPathItem,
     QGraphicsRectItem,
     QGraphicsScene,
     QGraphicsSimpleTextItem,
     QGraphicsView,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QPushButton,
     QScrollArea,
+    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
 
-from ...core import world_map
+from ...core import world_map, zone_maps
+from ...core.world_map_objectives import ENDGAME_GUIDES, ENDGAME_MAP_TARGETS, FILTERS
 from .. import theme, widgets
+from ..zone_map_viewer import ZoneMapDialog, load_pixmap
 
 NODE_WIDTH = 152.0
 NODE_HEIGHT = 32.0
 MIN_ZOOM = 0.55    # floor for the mouse wheel at normal sizes; "Whole map" may go lower to fit everything
 MAX_ZOOM = 3.00
 LABEL_ZOOM = 0.62  # below this, zone names are hidden and region banners do the talking
+PREVIEW_ZOOM = 1.4  # at or past this zoom, the selected zone shows its map (if already downloaded)
+PREVIEW_WIDTH = 220.0
+GUIDE_BADGE_TEXT = "Map & Objectives"
+GUIDE_BADGE_RECT = QRectF(NODE_WIDTH / 2.0 - 100.0, -NODE_HEIGHT / 2.0 - 10.0, 104.0, 16.0)
+
+
+def paint_legend_swatch(painter: QPainter, key: str, rect: QRectF) -> None:
+    """Draw the small example shape or line for one legend row, matching how the map draws it."""
+    painter.setRenderHint(QPainter.Antialiasing, True)
+    box = rect.adjusted(2.0, 3.0, -2.0, -3.0)
+    mid = rect.center().y()
+    if key in ("hub", "field", "dungeon", "live", "region"):
+        fill, color, width, style, radius = {
+            "hub": ("#16223B", theme.MUTED, 1.6, Qt.SolidLine, box.height() / 2.0),
+            "field": (theme.SURFACE, "#3B4B72", 1.4, Qt.SolidLine, 3.0),
+            "dungeon": (theme.SURFACE, "#3B4B72", 1.4, Qt.DashLine, 3.0),
+            "live": ("#1E2D4F", theme.ACCENT, 2.2, Qt.SolidLine, 3.0),
+            "region": ("#12192D", theme.BORDER, 1.2, Qt.DashLine, 2.0),
+        }[key]
+        painter.setPen(QPen(QColor(color), width, style))
+        painter.setBrush(QBrush(QColor(fill)))
+        painter.drawRoundedRect(box, radius, radius)
+    elif key == "endgame":
+        cut = 5.0
+        painter.setPen(QPen(QColor(theme.GOLD), 1.6))
+        painter.setBrush(QBrush(QColor("#1B192E")))
+        painter.drawPolygon(QPolygonF([
+            QPointF(box.left() + cut, box.top()), QPointF(box.right() - cut, box.top()),
+            QPointF(box.right(), mid), QPointF(box.right() - cut, box.bottom()),
+            QPointF(box.left() + cut, box.bottom()), QPointF(box.left(), mid),
+        ]))
+    elif key == "guide":
+        painter.setPen(Qt.NoPen)
+        painter.setBrush(QBrush(QColor(theme.GOLD)))
+        painter.drawRoundedRect(box.adjusted(2.0, 1.0, -2.0, -1.0), 4.0, 4.0)
+    else:
+        color, width, style, arrow = {
+            "path": ("#3B4B72", 1.8, Qt.SolidLine, False),
+            "one_way": (theme.MUTED, 1.8, Qt.SolidLine, True),
+            "transport": (theme.ACCENT_STRONG, 1.8, Qt.DashLine, False),
+            "gated": (theme.WARNING, 2.0, Qt.DotLine, False),
+            "route": (theme.GOLD, 3.0, Qt.SolidLine, False),
+            "warp": (theme.GOLD, 2.0, Qt.DashLine, True),
+        }[key]
+        painter.setPen(QPen(QColor(color), width, style))
+        right = rect.right() - (6.0 if arrow else 2.0)
+        painter.drawLine(QPointF(rect.left() + 2.0, mid), QPointF(right, mid))
+        if arrow:
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QBrush(QColor(color)))
+            tip = rect.right() - 1.0
+            painter.drawPolygon(QPolygonF([QPointF(tip, mid), QPointF(tip - 7.0, mid - 4.0),
+                                           QPointF(tip - 7.0, mid + 4.0)]))
+
+
+class LegendSwatch(QWidget):
+    def __init__(self, key: str, parent=None):
+        super().__init__(parent)
+        self.key = key
+        self.setFixedSize(34, 16)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        paint_legend_swatch(painter, self.key, QRectF(self.rect()))
+
+
+class MapLegend(QFrame):
+    """Small legend in the canvas's top-left corner. Open by default; Hide folds it to its title."""
+
+    def __init__(self, parent: QWidget):
+        super().__init__(parent)
+        self.setObjectName("MapLegend")
+        self.setStyleSheet(
+            f"#MapLegend {{ background: rgba(18, 26, 46, 235); border: 1px solid {theme.BORDER}; border-radius: 8px; }}"
+            "#MapLegend QLabel { background: transparent; }"
+        )
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(10, 6, 8, 8)
+        outer.setSpacing(4)
+        header = QHBoxLayout()
+        title = QLabel("Legend")
+        title.setStyleSheet(f"font-weight: 600; color: {theme.TEXT};")
+        header.addWidget(title)
+        header.addStretch(1)
+        self.toggle_btn = widgets.button("Hide", kind="ghost", on_click=self.toggle,
+                                         tooltip="Fold the legend away")
+        header.addWidget(self.toggle_btn)
+        outer.addLayout(header)
+
+        self.body = QWidget(self)
+        grid = QGridLayout(self.body)
+        grid.setContentsMargins(0, 0, 0, 0)
+        grid.setHorizontalSpacing(8)
+        grid.setVerticalSpacing(3)
+        row = 0
+        for heading, rows in (("Zones", world_map.LEGEND_ZONES), ("Lines", world_map.LEGEND_LINES)):
+            grid.addWidget(widgets.label(heading, "Caption"), row, 0, 1, 2)
+            row += 1
+            for key, text in rows:
+                grid.addWidget(LegendSwatch(key), row, 0)
+                grid.addWidget(QLabel(text), row, 1)
+                row += 1
+        grid.addWidget(widgets.label(world_map.LEGEND_NOTE, "Caption"), row, 0, 1, 2)
+        outer.addWidget(self.body)
+        self.move(10, 10)
+        self.adjustSize()
+
+    def toggle(self) -> None:
+        open_now = not self.body.isVisible()
+        self.body.setVisible(open_now)
+        self.toggle_btn.setText("Hide" if open_now else "Show")
+        self.toggle_btn.setToolTip("Fold the legend away" if open_now else "Show what the shapes and lines mean")
+        self.adjustSize()
 
 
 class RegionBannerItem(QGraphicsRectItem):
@@ -236,10 +357,31 @@ class NodeItem(QGraphicsObject):
         self.setZValue(10)
         self.setCursor(Qt.PointingHandCursor)
         self.setFlag(QGraphicsItem.ItemSendsGeometryChanges, True)
-        self.setToolTip(f"{zone.name} (ID {zone.id})")
+        self.has_guide = zone.id in ENDGAME_GUIDES
+        tip = f"{zone.name} (ID {zone.id})"
+        if self.has_guide:
+            tip += "\nClick the gold Map & Objectives tag to open the guide."
+        self.setToolTip(tip)
+
+    def badge_rect(self) -> QRectF:
+        return QRectF(GUIDE_BADGE_RECT)
 
     def boundingRect(self) -> QRectF:
-        return QRectF(-NODE_WIDTH / 2.0 - 4.0, -NODE_HEIGHT / 2.0 - 4.0, NODE_WIDTH + 8.0, NODE_HEIGHT + 8.0)
+        top = (GUIDE_BADGE_RECT.top() if self.has_guide else -NODE_HEIGHT / 2.0) - 4.0
+        return QRectF(-NODE_WIDTH / 2.0 - 4.0, top, NODE_WIDTH + 8.0, NODE_HEIGHT / 2.0 + 4.0 - top)
+
+    def _paint_guide_badge(self, painter: QPainter, with_text: bool) -> None:
+        badge = self.badge_rect()
+        painter.setPen(QPen(QColor(theme.BG), 1.0))
+        painter.setBrush(QBrush(QColor(theme.GOLD)))
+        painter.drawRoundedRect(badge, 4.0, 4.0)
+        if with_text:
+            font = QFont(theme.UI_FONT)
+            font.setPixelSize(10)
+            font.setBold(True)
+            painter.setFont(font)
+            painter.setPen(QPen(QColor(theme.BG)))
+            painter.drawText(badge, Qt.AlignCenter, GUIDE_BADGE_TEXT)
 
     def paint(self, painter: QPainter, option, widget=None):
         painter.setRenderHint(QPainter.Antialiasing, True)
@@ -283,6 +425,8 @@ class NodeItem(QGraphicsObject):
             painter.setPen(QPen(border_color, 1.0))
             painter.setBrush(QBrush(border_color if self.zone.kind != "field" else QColor("#3B4B72")))
             painter.drawRoundedRect(QRectF(-NODE_WIDTH / 2.0 + 18, -6.0, NODE_WIDTH - 36, 12.0), 6.0, 6.0)
+            if self.has_guide:
+                self._paint_guide_badge(painter, with_text=False)
             return
         if self.zone.kind == "endgame":
             # Subtle elongated octagon/diamond badge
@@ -316,6 +460,16 @@ class NodeItem(QGraphicsObject):
         text_color = QColor(theme.ACCENT) if self.is_live_zone else QColor(theme.TEXT)
         painter.setPen(QPen(text_color))
         painter.drawText(rect.adjusted(6.0, 0.0, -6.0, 0.0), Qt.AlignCenter, elided)
+        if self.has_guide:
+            self._paint_guide_badge(painter, with_text=True)
+
+    def mouseDoubleClickEvent(self, event):
+        if event.button() == Qt.LeftButton and self.zone.maps and not self.page.arrange_mode:
+            event.accept()
+            self.clicked.emit(self.zone.id)
+            self.page.open_zone_map(self.zone.id)
+            return
+        super().mouseDoubleClickEvent(event)
 
     def itemChange(self, change, value):
         if change == QGraphicsItem.ItemPositionHasChanged:
@@ -331,6 +485,11 @@ class NodeItem(QGraphicsObject):
 
     def mousePressEvent(self, event):
         if event.button() == Qt.LeftButton:
+            if self.has_guide and not self.page.arrange_mode and self.badge_rect().contains(event.pos()):
+                self.clicked.emit(self.zone.id)
+                event.accept()
+                self.page._open_endgame_guide()
+                return
             self._drag_start_pos = QPointF(self.pos())
             self.clicked.emit(self.zone.id)
         super().mousePressEvent(event)
@@ -345,8 +504,43 @@ class NodeItem(QGraphicsObject):
             self.page.persist_current_layout()
 
 
+class MapPreviewItem(QGraphicsRectItem):
+    """Small picture of the selected zone's map, shown under its box when zoomed in. Click opens the full map."""
+
+    def __init__(self, page: WorldMapPage):
+        super().__init__()
+        self.page = page
+        self.setZValue(60)
+        self.setPen(QPen(QColor(theme.GOLD), 1.2))
+        self.setBrush(QBrush(QColor(theme.SURFACE)))
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip("Click to open the full map")
+        self.pixmap_item = QGraphicsPixmapItem(self)
+        self.pixmap_item.setTransformationMode(Qt.SmoothTransformation)
+        self.zone_id: int | None = None
+        self.hide()
+
+    def show_for(self, node: NodeItem, pix: QPixmap) -> None:
+        self.zone_id = node.zone.id
+        scaled = pix.scaledToWidth(int(PREVIEW_WIDTH), Qt.SmoothTransformation)
+        self.pixmap_item.setPixmap(scaled)
+        self.pixmap_item.setPos(4.0, 4.0)
+        self.setRect(0.0, 0.0, scaled.width() + 8.0, scaled.height() + 8.0)
+        self.setPos(node.pos().x() - self.rect().width() / 2.0, node.pos().y() + NODE_HEIGHT / 2.0 + 8.0)
+        self.show()
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton and self.zone_id is not None:
+            event.accept()
+            self.page.open_zone_map(self.zone_id)
+            return
+        super().mousePressEvent(event)
+
+
 class WorldMapCanvasView(QGraphicsView):
     """Cursor-anchored zoomable/pannable QGraphicsView with 0.55x minimum zoom floor."""
+
+    zoom_changed = Signal(float)
 
     def __init__(self, scene: QGraphicsScene, parent=None):
         super().__init__(scene, parent)
@@ -364,6 +558,7 @@ class WorldMapCanvasView(QGraphicsView):
         factor = clamped / self._zoom
         self._zoom = clamped
         self.scale(factor, factor)
+        self.zoom_changed.emit(clamped)
 
     def min_zoom(self) -> float:
         """Wheel floor: the 0.55x readability floor, or lower if that's what it takes to see the whole map."""
@@ -441,6 +636,9 @@ class WorldMapPage(QWidget):
         self.active_route: world_map.RouteResult | None = None
         self.arrange_mode = False
         self._scene_built = False
+        self._guide_view_state: dict[int, tuple[str, str, int]] = {}
+        self.zone_map_cache = zone_maps.MapCache(zone_maps.default_cache_dir(ctx.data_dir))
+        self._zone_map_dialog: ZoneMapDialog | None = None
 
         self._build_ui()
         self.ctx.zone_changed.connect(self._on_live_zone_changed)
@@ -463,7 +661,7 @@ class WorldMapPage(QWidget):
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText("Search zone (e.g. Sortie, Reisenjima, Sky, 246)…")
         self.search_input.setClearButtonEnabled(True)
-        self.search_input.setMinimumWidth(220)
+        self.search_input.setMinimumWidth(150)
         self.search_input.textChanged.connect(self._on_search_changed)
         self.search_input.returnPressed.connect(self._on_search_enter)
         row1.addWidget(self.search_input, 1)
@@ -526,9 +724,13 @@ class WorldMapPage(QWidget):
         self.scene = QGraphicsScene(0, 0, 3600, 2400, self)
         self.view = WorldMapCanvasView(self.scene, self)
         canvas_lay.addWidget(self.view, 1)
+        # Child of the view, not its viewport: the viewport scrolls its children when the map pans.
+        self.legend = MapLegend(self.view)
+        self.view.zoom_changed.connect(lambda _z: self._update_map_preview())
 
         # Bottom canvas utility bar
-        canvas_bar = QHBoxLayout()
+        canvas_tools = QWidget()
+        canvas_bar = widgets.FlowLayout(canvas_tools, spacing=6)
         canvas_bar.setContentsMargins(10, 6, 10, 6)
         self.live_status_label = widgets.label("Live Zone: Offline (routing from Port Jeuno)", "Caption")
         self.center_me_btn = widgets.button("Center on Origin", kind="ghost", on_click=self.center_on_origin)
@@ -536,17 +738,16 @@ class WorldMapPage(QWidget):
                                             tooltip="Zoom out to see every region")
         self.reset_zoom_btn = widgets.button("Reset Zoom", kind="ghost", on_click=self.reset_zoom)
         canvas_bar.addWidget(self.live_status_label)
-        canvas_bar.addStretch(1)
         canvas_bar.addWidget(self.center_me_btn)
         canvas_bar.addWidget(self.whole_map_btn)
         canvas_bar.addWidget(self.reset_zoom_btn)
-        canvas_lay.addLayout(canvas_bar)
+        canvas_lay.addWidget(canvas_tools)
         workspace.addWidget(canvas_frame, 1)
 
         # Right-hand Detail Panel (340px fixed width)
         self.detail_panel = QFrame()
         self.detail_panel.setObjectName("Card")
-        self.detail_panel.setFixedWidth(340)
+        self.detail_panel.setFixedWidth(300)
         dp_outer = QVBoxLayout(self.detail_panel)
         dp_outer.setContentsMargins(14, 14, 14, 14)
         dp_outer.setSpacing(10)
@@ -565,6 +766,11 @@ class WorldMapPage(QWidget):
 
         self.wiki_btn = widgets.button("Open on BG-Wiki ↗", on_click=self._open_selected_wiki)
         dp_outer.addWidget(self.wiki_btn)
+        self.zone_map_btn = widgets.button("Zone map", on_click=lambda: self.open_zone_map(self.selected_zone_id))
+        dp_outer.addWidget(self.zone_map_btn)
+        self.endgame_guide_btn = widgets.button("Map && Objectives", on_click=self._open_endgame_guide)
+        self.endgame_guide_btn.hide()
+        dp_outer.addWidget(self.endgame_guide_btn)
 
         sep1 = QFrame()
         sep1.setObjectName("NavSeparator")
@@ -652,6 +858,8 @@ class WorldMapPage(QWidget):
         self.edge_items.clear()
         self.halo_items.clear()
         self.warp_arc_items.clear()
+        self.map_preview = MapPreviewItem(self)
+        self.scene.addItem(self.map_preview)
 
         for region in self.graph.regions.values():
             halo = RegionHaloItem(region, self)
@@ -700,6 +908,7 @@ class WorldMapPage(QWidget):
             item.update()
         self._recompute_route()
         self._update_detail_panel()
+        self._update_map_preview()
         if center and node.id in self.node_items:
             self.view.centerOn(self.node_items[node.id])
 
@@ -899,6 +1108,10 @@ class WorldMapPage(QWidget):
             return
         reg = self.graph.regions.get(z.region_id)
         reg_name = reg.name if reg else z.region_id
+        self.endgame_guide_btn.setVisible(z.id in ENDGAME_GUIDES)
+        self.zone_map_btn.setEnabled(bool(z.maps))
+        self.zone_map_btn.setToolTip("Open this zone's map (double-click its box also works)" if z.maps
+                                     else "No map for this zone yet.")
         self.detail_title.setText(z.name)
         self.detail_meta.setText(f"{reg_name} · {world_map.ERA_LABELS.get(z.era, z.era)} · ID {z.id}")
         self.detail_notes.setText(z.notes or "Select any connected zone or route step below to pan the map.")
@@ -957,6 +1170,7 @@ class WorldMapPage(QWidget):
         self.arrange_mode = not self.arrange_mode
         self.arrange_btn.setText("Arrange Layout: On" if self.arrange_mode else "Arrange Layout: Off")
         self._apply_arrange_flags()
+        self._update_map_preview()
         if not self.arrange_mode:
             self.persist_current_layout()
 
@@ -996,6 +1210,85 @@ class WorldMapPage(QWidget):
         rect = self.scene.itemsBoundingRect()
         if rect.isValid():
             self.view.fit_rect(rect)
+
+    def open_zone_map(self, zone_id: int | None) -> None:
+        zone = self.graph.zones.get(zone_id) if (self.graph is not None and zone_id is not None) else None
+        if zone is None or not zone.maps:
+            return
+        if self._zone_map_dialog is not None:
+            self._zone_map_dialog.close()
+        dialog = ZoneMapDialog(zone.name, zone.maps, self.zone_map_cache, self.ctx.open_url, parent=self)
+        dialog.setAttribute(Qt.WA_DeleteOnClose, True)
+        dialog.destroyed.connect(lambda *_: setattr(self, "_zone_map_dialog", None))
+        self._zone_map_dialog = dialog
+        dialog.show()
+
+    def _update_map_preview(self) -> None:
+        preview = getattr(self, "map_preview", None)
+        if preview is None or self.graph is None:
+            return
+        zone = self.graph.zones.get(self.selected_zone_id)
+        node = self.node_items.get(self.selected_zone_id)
+        path = self.zone_map_cache.cached_path(zone.maps[0]) if (zone is not None and zone.maps) else None
+        pix = load_pixmap(path) if path else None
+        if pix is None or node is None or self.arrange_mode or self.view._zoom < PREVIEW_ZOOM:
+            preview.hide()
+            return
+        preview.show_for(node, pix)
+
+    def _open_endgame_guide(self) -> None:
+        zone_id = self.selected_zone_id
+        guide = ENDGAME_GUIDES.get(zone_id)
+        if guide is None:
+            return
+        dialog = QDialog(self)
+        dialog.setWindowTitle("Endgame Map & Objectives")
+        layout = QVBoxLayout(dialog)
+
+        body = QTextBrowser(dialog)
+        body.setOpenLinks(False)
+        controls = QHBoxLayout()
+        controls.addWidget(QLabel("Objectives"))
+        filters = QComboBox(dialog)
+        filters.addItems(FILTERS)
+        category, target, scroll = self._guide_view_state.get(zone_id, ("All", "", 0))
+        filters.setCurrentText(category)
+        controls.addWidget(filters)
+        controls.addStretch(1)
+        layout.addLayout(controls)
+
+        def render(anchor=""):
+            body.setHtml(guide(filters.currentText(), target))
+            if anchor:
+                body.scrollToAnchor(anchor)
+
+        def follow_link(url):
+            nonlocal target
+            if not url.isRelative():
+                self.ctx.open_url(url.toString())
+                return
+            anchor = url.fragment()
+            if anchor.startswith("map-") and anchor[4:] in ENDGAME_MAP_TARGETS[zone_id]:
+                target = anchor[4:]
+                render("objective-location")
+            else:
+                body.scrollToAnchor(anchor)
+
+        filters.currentTextChanged.connect(lambda: render("objectives"))
+        body.anchorClicked.connect(follow_link)
+        render()
+        layout.addWidget(body, 1)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
+        buttons.rejected.connect(dialog.reject)
+        layout.addWidget(buttons)
+        dialog.resize(min(710, self.window().width()), min(650, self.window().height()))
+        dialog.setModal(True)
+        dialog.show()
+        body.verticalScrollBar().setValue(scroll)
+        dialog.exec()
+        self._guide_view_state[zone_id] = (filters.currentText(), target, body.verticalScrollBar().value())
+        dialog.deleteLater()
 
     def open_in_browser(self) -> str:
         self.ensure_loaded()

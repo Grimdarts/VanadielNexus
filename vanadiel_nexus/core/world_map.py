@@ -6,7 +6,7 @@ import math
 import os
 from dataclasses import dataclass, field
 
-from . import jsonfile, paths, wiki
+from . import jsonfile, paths, wiki, zone_maps
 
 DEFAULT_HUB_ZONE_ID = 246  # Port Jeuno
 
@@ -20,6 +20,28 @@ ERA_LABELS: dict[str, str] = {
     "escha_abyssea": "Escha & Abyssea",
     "endgame": "Endgame",
 }
+
+
+# Map legend, shared by the app page and the browser export. Each row is (key, label);
+# the key picks the swatch each renderer draws.
+LEGEND_ZONES: tuple[tuple[str, str], ...] = (
+    ("hub", "Town or hub"),
+    ("field", "Outdoor area"),
+    ("dungeon", "Dungeon or indoor area"),
+    ("endgame", "Endgame area"),
+    ("live", "You are here"),
+    ("region", "Region (group of zones)"),
+    ("guide", "Has a Map & Objectives guide (click it)"),
+)
+LEGEND_LINES: tuple[tuple[str, str], ...] = (
+    ("path", "Connected: walk, entrance or teleport"),
+    ("one_way", "One way only"),
+    ("transport", "Boat, airship or ferry"),
+    ("gated", "Needs a mission, key item or pass"),
+    ("route", "Your route"),
+    ("warp", "Home Point or Survival Guide warp"),
+)
+LEGEND_NOTE = "Zoom in to see zone names."
 
 
 @dataclass
@@ -52,6 +74,7 @@ class ZoneNode:
     notes: str = ""
     default_x: float = 0.0
     default_y: float = 0.0
+    maps: list = field(default_factory=list)  # zone_maps.ZoneMapRef rows, empty until the map list is filled in
 
     @property
     def bgwiki_url(self) -> str:
@@ -196,6 +219,7 @@ def load_world_map(
             has_survival_guide=bool(z.get("has_survival_guide", False)),
             wiki_slug=z.get("wiki_slug"),
             notes=str(z.get("notes") or ""),
+            maps=zone_maps.refs_from_raw(z.get("maps")),
             default_x=x_val,
             default_y=y_val,
         )

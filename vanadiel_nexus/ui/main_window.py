@@ -29,12 +29,13 @@ from .pages.sets import SetsPage, staged_text
 from .pages.settings import SettingsPage
 from .pages.skillchains import SkillchainsPage
 from .pages.wishlist import WishlistPage
+from .pages.world_map import WorldMapPage
 from .layout_manager import LayoutManager
 from .party_roster import PartyRoster
 from .setup_dialog import SetupDialog
 
 NAV = [("⚔", GearPage), ("▣", SetsPage), ("✦", WishlistPage), ("☰", InventoryPage), ("⧉", AddonsPage), ("⊞", LayoutPage),
-       ("⌨", HotkeysPage), ("↗", GuidesPage), ("▦", G13Page), ("⇄", SkillchainsPage)]
+       ("⌨", HotkeysPage), ("↗", GuidesPage), ("◎", WorldMapPage), ("▦", G13Page), ("⇄", SkillchainsPage)]
 COLLAPSE_BELOW = 1100
 
 
