@@ -59,10 +59,10 @@ def check(executable, timeout=30, resource_evidence=None):
         if code or not result.exists():
             raise RuntimeError(f'Frozen startup failed: exit {code}, result exists={result.exists()}')
         payload = json.loads(result.read_text(encoding='utf-8'))
-        if not payload.get('ok') or not {'gear','sets','guides','g13'}.issubset(payload.get('pages',[])):
+        if not payload.get('ok') or not {'gear','sets','guides','g13','skillchains'}.issubset(payload.get('pages',[])):
             raise RuntimeError('Incomplete frozen startup: '+str(payload))
-        if 'map' in payload.get('pages',[]):
-            raise RuntimeError('World Map is excluded from this release')
+        if 'map' not in payload.get('pages',[]):
+            raise RuntimeError('World Map is missing from this build (it ships from 2.3.0)')
         if resource_evidence and not (payload.get('guide_catalog') or {}).get('ok'):
             raise RuntimeError('Frozen production catalog failed validation: '+str(payload))
         if not (payload.get('spawn') or {}).get('ok'):  # the Sets page's Lua child process (multiprocessing spawn)
