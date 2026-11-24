@@ -77,6 +77,8 @@ walks through each step.
   G13 keys shows full spell names, with cooldowns.
 - A simpler Guide upgrades page with the 4×4 gear grid.
 - Layout picks up windows you move in game.
+- Live skillchains: an in-game display shows what's open on your target, how long the window lasts, what you can
+  close it with and what to burst, and the Skillchain Calculator fills in your party for you.
 
 Full player guide: [docs/USER-GUIDE.md](https://github.com/Grimdarts/VanadielNexus/blob/main/docs/USER-GUIDE.md) ·
 Found a problem? [Open an issue](https://github.com/Grimdarts/VanadielNexus/issues).
