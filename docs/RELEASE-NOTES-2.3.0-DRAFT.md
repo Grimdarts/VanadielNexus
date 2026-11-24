@@ -26,6 +26,16 @@ delete it if Jason's test sends the popup back.
 - **A new item popup.** Item details open right beside the item, in plain words, with
   your copies and augments. On Sets it shows the piece in the set and the one you're swapping in side by side.
   Settings → Appearance can turn hover popups off.
+- **World Map.** Every zone on one map, grouped by region and era. Pick where you are, click where you're
+  going, and the map draws the route with each step listed. Click **Zone map** (or double-click a zone) for that
+  zone's maps: NM pop spots, elemental spots, gathering and fishing spots, and every floor, loaded from
+  FFXIclopedia the first time you open them and kept on your PC. Sortie and Odyssey have a **Map & Objectives**
+  button. About 190 zones have maps so far.
+- **Skillchain Calculator (preview).** Set up your party (one to six players, with their weapons, weapon skills,
+  and for SCH, BLU, SMN, BST and PUP their chain spells and pet moves), then see every skillchain you can make or
+  the shortest routes to the one you want, with the magic burst elements at each step. It knows Prime and Aeonic
+  weapon skills from your exact weapon, including Radiance and Umbra with Aeonic aftermath. You confirm which
+  weapon skills, spells and pet moves each player has unlocked, and it assumes the party can hit the timing.
 - **Windower addon 1.7.0.** Open the Setup checklist in the top bar and click **Install**, then type
   `//lua reload vanadielnexus` in game.
 
@@ -56,6 +66,10 @@ walks through each step.
 - **Layout:** windows you drag in game aren't picked up automatically. Use **Capture current** or `//vn layout`,
   then Save.
 - **Sets:** long set names are shortened in the middle of the set list. Hover the set to see the full name.
+- **World Map:** some zones (mostly battlefields and instanced areas) have no zone map yet, and a few maps may
+  be the wrong one. Tell us which zone and they'll be fixed.
+- **Skillchain Calculator:** it can't yet tell which weapon skills, spells or pet moves a player has unlocked, so
+  each player confirms their own. It doesn't plan aftermath gained during a chain.
 
 ## Coming next
 

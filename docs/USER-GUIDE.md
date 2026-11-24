@@ -369,6 +369,50 @@ owns. Use it to see what you already have for a set and what you still need.
 The guides are a dated snapshot, not a promise of current best-in-slot gear. Owning a base item doesn't
 mean its augments are done. This page never changes your GearSwap files itself.
 
+### World Map
+
+Every zone in one picture, grouped by region and era, with the connections between them.
+
+- **Find a route:** pick where you are in **From:**, then click where you're going (or type it in the search
+  box). The route is drawn in gold and its steps are listed beside the map. With the game connected, the map
+  marks the zone you're in.
+- **Zone maps:** select a zone and click **Zone map**, or double-click the zone's box. Each picture is a tab,
+  with the useful ones first: **NMs** (where notorious monsters pop), the zone **Map** with gates, ??? spots and
+  exits, then **Elementals**, gathering spots and **Fishing**. Zones with several floors have a tab per floor.
+  Scroll to zoom and drag to move around.
+- The pictures come from FFXIclopedia. Each one is downloaded the first time you open it and kept on your PC,
+  so it opens instantly after that and works offline. If one won't load, the window says why and links to it
+  on FFXIclopedia.
+- Zoom far in on a zone whose map you've opened and a small preview shows on its box.
+- **Legend** explains the lines and marks; **Hide** folds it away.
+- Sortie and Odyssey have a gold **Map & Objectives** tag that opens their floor maps and objectives.
+- **Arrange Layout** lets you drag zone boxes around; **Open in Browser ↗** opens the map as a page in your web
+  browser.
+
+Some zones, mostly battlefields and instanced areas, have no zone map yet.
+
+### Skillchain Calculator
+
+**Preview.** Plans skillchains for a party of one to six players.
+
+1. **Add member** for each player: a name, job and level, then their main-hand and ranged weapons (type to
+   find one). On **Weapon skills**, tick the ones they have. For SCH, BLU, SMN, BST and PUP, the **Spells and
+   pets** tab adds chain spells or pet moves: Scholar uses Immanence charges, Blue Mage one Chain Affinity spell
+   (more with Azure Lore), Summoner one avatar's pact (more with Astral Conduit), Beastmaster one pet's Ready
+   charges, Puppetmaster the moves your frame and head allow.
+2. Set **Maximum actions**, including the opener.
+3. **Explore all results** lists every skillchain the party can reach, grouped by result. Or pick a target
+   skillchain to see the shortest ways to reach it. Each route lists who acts, with what, the skillchain each
+   step makes and the magic burst elements.
+
+Prime and Aeonic weapon skills are recognised from your exact weapon. For Radiance or Umbra, choose the Aeonic
+aftermath level that will already be up before the opener. Tick **Plan for Sortie** to include Sortie-only
+weapon skills.
+
+The calculator can't see which weapon skills, spells or pet moves a player has unlocked, so each player confirms
+their own. It assumes the party can make the timing and has the TP, and it doesn't plan aftermath gained during
+the chain. Nothing is saved or sent to the game.
+
 ### G13 controls
 
 **Optional, for Logitech G13 owners.** A picture of the G13 keypad where you choose what each key does, per
