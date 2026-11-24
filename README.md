@@ -81,5 +81,11 @@ afterwards. Without a G13 the page simply waits, and every other page works norm
 
 ## Credits
 
+Made by Grimdarts with a team of AI coding assistants:
+
+- **Claude** (Anthropic, Claude Code): the app, integration and releases.
+- **Nova** (OpenAI Codex): the GearSwap framework, the job files and the Skillchain Calculator.
+- **Vesper** (Google Antigravity / Gemini): the gear popup, the G13 controls editor and the first version of the app.
+
 Title font: [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License). Final Fantasy XI is a
 trademark of Square Enix; this is an unofficial fan project and isn't affiliated with Square Enix or Windower.
