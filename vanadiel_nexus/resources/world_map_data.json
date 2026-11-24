@@ -224,7 +224,54 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Reached via Jugner Forest; barge via Phanauet Channel."
+      "notes": "Reached via Jugner Forest; barge via Phanauet Channel.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Carpenters-landing_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Carpenter's_Landing.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "CarpentersLanding1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "CarpentersLanding2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "CarpentersLandingElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "CarpentersLandingElementals2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "CarpentersLandingLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 1",
+          "file": "CarpentersLandingFishing1.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 2",
+          "file": "CarpentersLandingFishing2.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 4,
@@ -246,7 +293,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Reached via Buburimu Peninsula; Manaclipper to Purgonorgo Isle."
+      "notes": "Reached via Buburimu Peninsula; Manaclipper to Purgonorgo Isle.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Bibiki-bay_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs (Purgonorgo Isle)",
+          "file": "Bibiki-bay-Purgonorgo-Isle_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "BibikiBay.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "BibikiBayFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 5,
@@ -274,7 +343,24 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Frozen mountains off Xarcabard; Home Points #1-5."
+      "notes": "Frozen mountains off Xarcabard; Home Points #1-5.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Uleguerand-range_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Uleguerand-range.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "UleguerandRangeElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 6,
@@ -296,7 +382,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "BCNM peak at top of Uleguerand Range."
+      "notes": "BCNM peak at top of Uleguerand Range.",
+      "maps": []
     },
     {
       "id": 7,
@@ -321,7 +408,29 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Canyon reached via Maze of Shakhrami; Home Point #1."
+      "notes": "Canyon reached via Maze of Shakhrami; Home Point #1.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Attohwa_Chasm-NMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "AttohwaChasm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "AttohwaChasmElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Excavation",
+          "file": "AttohwaChasmExcavating.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 8,
@@ -343,7 +452,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Battlefield at end of Attohwa Chasm."
+      "notes": "Battlefield at end of Attohwa Chasm.",
+      "maps": []
     },
     {
       "id": 9,
@@ -367,7 +477,74 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Ancient towers beneath Beaucedine Glacier; Home Point #1 before Spire of Vahzl."
+      "notes": "Ancient towers beneath Beaucedine Glacier; Home Point #1 before Spire of Vahzl.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Pso'Xja.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "PsoXja1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "PsoXja2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "PsoXja3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "PsoXja4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "PsoXja5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "PsoXja6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "PsoXja7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "PsoXja8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "PsoXja9.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 10",
+          "file": "PsoXja10.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 11",
+          "file": "PsoXja11.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 12",
+          "file": "PsoXja12.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 10,
@@ -389,7 +566,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Diabolos battlefield in Pso'Xja."
+      "notes": "Diabolos battlefield in Pso'Xja.",
+      "maps": []
     },
     {
       "id": 11,
@@ -412,7 +590,34 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Goblin mines reached via North Gustaberg."
+      "notes": "Goblin mines reached via North Gustaberg.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Movalpolos-oldton_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Movalpolos-oldton.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "OldtonMovalpolosElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining",
+          "file": "OldtonMovalpolosMining.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "OldtonMovalpolosFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 12,
@@ -437,7 +642,29 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Deep Goblin mines; Home Point #1."
+      "notes": "Deep Goblin mines; Home Point #1.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "NewtonMovalpolosNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "NewtonMovalpolos.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "NewtonMovalpolosElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining",
+          "file": "NewtonMovalpolosMining.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 13,
@@ -459,7 +686,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Battlefield at end of Newton Movalpolos."
+      "notes": "Battlefield at end of Newton Movalpolos.",
+      "maps": []
     },
     {
       "id": 14,
@@ -481,7 +709,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Dimensional chambers inside the Crags of Holla, Dem, and Mea."
+      "notes": "Dimensional chambers inside the Crags of Holla, Dem, and Mea.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Hall-of-Transference-1.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 15,
@@ -503,7 +738,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Konschtat",
-      "notes": "Enter via Cavernous Maw in Konschtat Highlands (I-12)."
+      "notes": "Enter via Cavernous Maw in Konschtat Highlands (I-12).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Abyssea-Konschtat.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 16,
@@ -525,7 +767,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "PromyvionHolla.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 17,
@@ -547,7 +796,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 18,
@@ -569,7 +819,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "PromyvionDem.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 19,
@@ -591,7 +848,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 20,
@@ -613,7 +871,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "PromyvionMea.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 21,
@@ -635,7 +900,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 22,
@@ -657,7 +923,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "PromyvionVahzl.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 23,
@@ -679,7 +952,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 24,
@@ -702,7 +976,34 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Coastal meadows outside Tavnazian Safehold."
+      "notes": "Coastal meadows outside Tavnazian Safehold.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Lufaise-meadows_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Lufaise-meadows.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "LufaiseMeadowsElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "LufaiseMeadowsLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "LufaiseMeadowsFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 25,
@@ -726,7 +1027,34 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Cliffs outside Tavnazian Safehold; Home Point #1 & Escha - Ru'Aun portal."
+      "notes": "Cliffs outside Tavnazian Safehold; Home Point #1 & Escha - Ru'Aun portal.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Misareaux-coast_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Misareaux-coast.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "MisareauxCoastElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "MisareauxCoastLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "MisareauxCoastFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 26,
@@ -753,7 +1081,24 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "CoP hub city; Home Points #1-3 & Survival Guide."
+      "notes": "CoP hub city; Home Points #1-3 & Survival Guide.",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "Tavnazian-Safehold-1.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Tavnazian-Safehold-2.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Tavnazian-Safehold-3.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 27,
@@ -776,7 +1121,34 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Aqueducts beneath Tavnazia."
+      "notes": "Aqueducts beneath Tavnazia.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Phomiuna-aqueducts_2_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "PhomiunaAqueducts1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "PhomiunaAqueducts2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "PhomiunaAqueducts3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "PhomiunaAqueductsElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 28,
@@ -797,7 +1169,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Fomor cathedral off Misareaux Coast."
+      "notes": "Fomor cathedral off Misareaux Coast.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Sacrarium_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Sacrarium_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Sacrarium_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "SacrariumElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 29,
@@ -822,7 +1216,8 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Floating islands via Misareaux Coast (G-6); Home Point #1."
+      "notes": "Floating islands via Misareaux Coast (G-6); Home Point #1.",
+      "maps": []
     },
     {
       "id": 30,
@@ -847,7 +1242,8 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Floating islands via Misareaux Coast; Home Point #1."
+      "notes": "Floating islands via Misareaux Coast; Home Point #1.",
+      "maps": []
     },
     {
       "id": 31,
@@ -869,7 +1265,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Bahamut / CoP battlefield at the end of Riverne."
+      "notes": "Bahamut / CoP battlefield at the end of Riverne.",
+      "maps": []
     },
     {
       "id": 32,
@@ -891,7 +1288,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Airship dock inside Tavnazian Safehold leading to Al'Taieu (Sea)."
+      "notes": "Airship dock inside Tavnazian Safehold leading to Al'Taieu (Sea).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "SealionsDen.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 33,
@@ -919,7 +1323,19 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Submerged Zilart capital; Home Points #1-3 and Limbus Dimensional Portals."
+      "notes": "Submerged Zilart capital; Home Points #1-3 and Limbus Dimensional Portals.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Altaieu_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "AlTaieu.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 34,
@@ -944,7 +1360,8 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Palace in Al'Taieu; Home Point #1."
+      "notes": "Palace in Al'Taieu; Home Point #1.",
+      "maps": []
     },
     {
       "id": 35,
@@ -969,7 +1386,29 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Upper tower of Hu'Xzoi; Home Point #1."
+      "notes": "Upper tower of Hu'Xzoi; Home Point #1.",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "Garden-of-Ru-Hmet-1.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Garden-of-Ru-Hmet-2.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Ruhmet-garden_3_edited.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Garden-of-Ru-Hmet-4.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 36,
@@ -991,7 +1430,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Promathia / Dawn battlefield."
+      "notes": "Promathia / Dawn battlefield.",
+      "maps": []
     },
     {
       "id": 37,
@@ -1013,7 +1453,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Limbus",
-      "notes": "Enter via Dimensional Portal in Al'Taieu (H-4) with Cosmo-Cleanse."
+      "notes": "Enter via Dimensional Portal in Al'Taieu (H-4) with Cosmo-Cleanse.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Temenos.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 38,
@@ -1035,7 +1482,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Limbus",
-      "notes": "Enter via Swirling Vortex in Al'Taieu (E-6) or (K-6) with Cosmo-Cleanse."
+      "notes": "Enter via Swirling Vortex in Al'Taieu (E-6) or (K-6) with Cosmo-Cleanse.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Apollyon.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 39,
@@ -1057,7 +1511,19 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Dynamis-Valkurm-NMs.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Dynamis_Valkurm.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 40,
@@ -1079,7 +1545,19 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Dynamis-Buburimu-NMs.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Dynamis_Buburimu.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 41,
@@ -1101,7 +1579,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Dynamis-Qufim-Map.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 42,
@@ -1123,7 +1608,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Dynamis_Tavnazia.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 45,
@@ -1145,7 +1637,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Tahrongi",
-      "notes": "Enter via Cavernous Maw in Tahrongi Canyon (H-12)."
+      "notes": "Enter via Cavernous Maw in Tahrongi Canyon (H-12).",
+      "maps": []
     },
     {
       "id": 48,
@@ -1169,7 +1662,19 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Besieged district, Auction House, Home Point #1."
+      "notes": "Besieged district, Auction House, Home Point #1.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "AlZahbi.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "AlZahbiFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 50,
@@ -1196,7 +1701,19 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Imperial capital hub; Home Points #1-4, Runic Portal Chamber, Ferry to Mhaura & Nashmau."
+      "notes": "Imperial capital hub; Home Points #1-4, Runic Portal Chamber, Ferry to Mhaura & Nashmau.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "AhtUrhganWhitegate.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "AhtUrhganWhitegateFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 51,
@@ -1218,7 +1735,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Outside Al Zahbi; connects to Mamook, Halvung, and Aydeewa."
+      "notes": "Outside Al Zahbi; connects to Mamook, Halvung, and Aydeewa.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "WajaomWoodlandsNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "WajaomWoodlands.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Harvesting",
+          "file": "WajaomWoodlandsHarvesting.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "WajaomWoodlandsFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 52,
@@ -1243,7 +1782,39 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Outside Aht Urhgan Whitegate; Home Point #1 at Sea Dock to Nashmau."
+      "notes": "Outside Aht Urhgan Whitegate; Home Point #1 at Sea Dock to Nashmau.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "BhaflauThicketsNMs1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "BhaflauThicketsNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "BhaflauThickets1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "BhaflauThickets2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Harvesting",
+          "file": "BhaflauThicketsHarvesting.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "BhaflauThicketsFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 53,
@@ -1266,7 +1837,19 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Qiqirn port on Azouph Isle; Home Point #1."
+      "notes": "Qiqirn port on Azouph Isle; Home Point #1.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Nashmau.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "NashmauFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 54,
@@ -1289,7 +1872,79 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Shipwreck reef north of Caedarva Mire (Lamian Fang Key)."
+      "notes": "Shipwreck reef north of Caedarva Mire (Lamian Fang Key).",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "ArrapagoReefNMs1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "ArrapagoReefNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (Reefcutter)",
+          "file": "ArrapagoReefcutter.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "ArrapagoReef1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "ArrapagoReef2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "ArrapagoReef3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "ArrapagoReef4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "ArrapagoReef6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "ArrapagoReef7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "ArrapagoReef8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "ArrapagoReef9.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 10",
+          "file": "ArrapagoReef10.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 11",
+          "file": "ArrapagoReef11.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "ArrapagoReefElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 55,
@@ -1311,7 +1966,59 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "IlrusiAtoll1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "IlrusiAtoll2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "IlrusiAtoll3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "IlrusiAtoll4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "IlrusiAtoll5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "IlrusiAtoll6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "IlrusiAtoll7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "IlrusiAtoll8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "IlrusiAtoll9.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 10",
+          "file": "IlrusiAtoll10.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 56,
@@ -1332,7 +2039,59 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "Periqia1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Periqia2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Periqia3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Periqia4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "Periqia5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "Periqia6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "Periqia7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "Periqia8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "Periqia9.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 10",
+          "file": "Periqia10.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 57,
@@ -1354,7 +2113,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Rock cleave battlefield off Caedarva Mire / Arrapago Reef."
+      "notes": "Rock cleave battlefield off Caedarva Mire / Arrapago Reef.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "TalaccaCove.PNG",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 60,
@@ -1377,7 +2143,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Corsair ship battlefield anchored off Arrapago Reef."
+      "notes": "Corsair ship battlefield anchored off Arrapago Reef.",
+      "maps": []
     },
     {
       "id": 61,
@@ -1402,7 +2169,24 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Volcanic island; Home Point #1 at Halvung gate."
+      "notes": "Volcanic island; Home Point #1 at Halvung gate.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "MountZhayolmNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "MountZhayolm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining",
+          "file": "MountZhayolmMining.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 62,
@@ -1423,7 +2207,44 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Troll stronghold connecting Wajaom Woodlands and Mount Zhayolm."
+      "notes": "Troll stronghold connecting Wajaom Woodlands and Mount Zhayolm.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "HalvungNMs1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "HalvungNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Halvung1-2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Halvung2-3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Halvung3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Halvung4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining",
+          "file": "HalvungMining.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 63,
@@ -1445,7 +2266,59 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "LebrosCavern1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "LebrosCavern2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "LebrosCavern3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "LebrosCavern4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "LebrosCavern5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "LebrosCavern6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "LebrosCavern7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "LebrosCavern8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "LebrosCavern9.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 10",
+          "file": "LebrosCavern10.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 64,
@@ -1467,7 +2340,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Battlefield via Halvung."
+      "notes": "Battlefield via Halvung.",
+      "maps": []
     },
     {
       "id": 65,
@@ -1488,7 +2362,44 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Mamool Ja stronghold off Wajaom Woodlands."
+      "notes": "Mamool Ja stronghold off Wajaom Woodlands.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "MamookNMs1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "MamookNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Mamook1-2.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Mamook2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Mamook3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "MamookLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "MamookFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 66,
@@ -1510,7 +2421,64 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Mamool_Ja_Training_Grounds.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "MamoolJaTrainingGrounds1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "MamoolJaTrainingGrounds2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "MamoolJaTrainingGrounds3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "MamoolJaTrainingGrounds4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "MamoolJaTrainingGrounds5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "MamoolJaTrainingGrounds6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "MamoolJaTrainingGrounds7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "MamoolJaTrainingGrounds8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "MamoolJaTrainingGrounds9.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 10",
+          "file": "MamoolJaTrainingGrounds10.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 67,
@@ -1532,7 +2500,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Battlefield inside Mamook."
+      "notes": "Battlefield inside Mamook.",
+      "maps": []
     },
     {
       "id": 68,
@@ -1554,7 +2523,49 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Subterranean caverns beneath Wajaom and Bhaflau."
+      "notes": "Subterranean caverns beneath Wajaom and Bhaflau.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "AydeewaSubterraneNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "AydeewaSubterrane1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "AydeewaSubterrane2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "AydeewaSubterrane3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "AydeewaSubterrane4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "AydeewaSubterrane5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "AydeewaSubterrane6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "AydeewaSubterrane7.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 69,
@@ -1576,7 +2587,59 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "LeujaoamSanctum1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "LeujaoamSanctum2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "LeujaoamSanctum3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "LeujaoamSanctum4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "LeujaoamSanctum5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "LeujaoamSanctum6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "LeujaoamSanctum7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "LeujaoamSanctum8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "LeujaoamSanctum9.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 10",
+          "file": "LeujaoamSanctum10.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 72,
@@ -1600,7 +2663,69 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Hub for Nyzul Isle and Salvage Remnants (costs 1 Imperial Mythril/Silver Piece)."
+      "notes": "Hub for Nyzul Isle and Salvage Remnants (costs 1 Imperial Mythril/Silver Piece).",
+      "maps": [
+        {
+          "label": "Map (Arrapago)",
+          "file": "Alzadaal_Undersea_Ruins_Arrapago.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (Bhaflau)",
+          "file": "Alzadaal_Undersea_Ruins_Bhaflau.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (Nyzul)",
+          "file": "Alzadaal_Undersea_Ruins_Nyzul.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (Silver Sea)",
+          "file": "Alzadaal_Undersea_Ruins_Silver_Sea.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (Zhayolm)",
+          "file": "Alzadaal_Undersea_Ruins_Zhayolm.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Alzadaal_Undersea_Ruins1a.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Alzadaal_Undersea_Ruins2a.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Alzadaal_Undersea_Ruins3a.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Alzadaal_Undersea_Ruins4a.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "Alzadaal_Undersea_Ruins5a.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "Alzadaal_Undersea_Ruins6a.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "Alzadaal_Undersea_Ruins7a.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 73,
@@ -1632,7 +2757,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Salvage",
-      "notes": "Enter via Runic Seal in Alzadaal Undersea Ruins."
+      "notes": "Enter via Runic Seal in Alzadaal Undersea Ruins.",
+      "maps": []
     },
     {
       "id": 77,
@@ -1654,7 +2780,49 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Nyzul_Isle",
-      "notes": "Enter via Runic Seal in Alzadaal Undersea Ruins (G-8)."
+      "notes": "Enter via Runic Seal in Alzadaal Undersea Ruins (G-8).",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "Nyzul_Isle_1.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Nyzul_Isle_2.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Nyzul_Isle_3.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Nyzul_Isle_4.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "Nyzul_Isle_5.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "Nyzul_Isle_6.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "Nyzul_Isle_7.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "Nyzul_Isle_8.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 78,
@@ -1677,7 +2845,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Einherjar",
-      "notes": "Enter via Glowing Lamp in Caedarva Mire (F-8) near Nashmau."
+      "notes": "Enter via Glowing Lamp in Caedarva Mire (F-8) near Nashmau.",
+      "maps": []
     },
     {
       "id": 79,
@@ -1701,7 +2870,39 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Mire outside Nashmau and via Runic Portals; Home Point #1."
+      "notes": "Mire outside Nashmau and via Runic Portals; Home Point #1.",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "CaedarvaMire1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "CaedarvaMire2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "CaedarvaMire3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "CaedarvaMire4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging, map 1",
+          "file": "CaedarvaMireLogging1.PNG",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging, map 2",
+          "file": "CaedarvaMireLogging2.PNG",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 80,
@@ -1726,7 +2927,8 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": "Southern_San_d'Oria_(S)",
-      "notes": "Past San d'Oria hub; Home Point #1 & Survival Guide."
+      "notes": "Past San d'Oria hub; Home Point #1 & Survival Guide.",
+      "maps": []
     },
     {
       "id": 81,
@@ -1748,7 +2950,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "East_Ronfaure_(S)",
-      "notes": "Past Ronfaure; Cavernous Maw to present East Ronfaure."
+      "notes": "Past Ronfaure; Cavernous Maw to present East Ronfaure.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "EastRonfaure_S.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "East_Ronfaure_(S)_Logging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "EastRonfaure-S-Fishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 82,
@@ -1770,7 +2989,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Jugner_Forest_(S)",
-      "notes": "Past Jugner; Cavernous Maw to present Jugner Forest."
+      "notes": "Past Jugner; Cavernous Maw to present Jugner Forest.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Jugner_Forest_S.JPG",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "Jugner_Forest_S_logging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "JugnerForest-S-Fishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 83,
@@ -1793,7 +3029,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Vunkerl_Inlet_(S)",
-      "notes": "Reached via Jugner Forest [S] or Pashhow Marshlands [S]."
+      "notes": "Reached via Jugner Forest [S] or Pashhow Marshlands [S].",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Vunkerl_inlet_map.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "VunkerlInletFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 84,
@@ -1815,7 +3063,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Batallia_Downs_(S)",
-      "notes": "Past Batallia; Cavernous Maw to present Batallia Downs."
+      "notes": "Past Batallia; Cavernous Maw to present Batallia Downs.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Batallia_Downs_S.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "BatalliaDowns-S-Fishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 85,
@@ -1837,7 +3097,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "La_Vaule_(S)",
-      "notes": "Orcish stronghold in Jugner Forest [S]."
+      "notes": "Orcish stronghold in Jugner Forest [S].",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "La_Vaule_-S-.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 86,
@@ -1865,7 +3132,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Everbloom_Hollow",
-      "notes": "Entered from East Ronfaure [S], North Gustaberg [S], and West Sarutabaruta [S]."
+      "notes": "Entered from East Ronfaure [S], North Gustaberg [S], and West Sarutabaruta [S].",
+      "maps": []
     },
     {
       "id": 87,
@@ -1889,7 +3157,14 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": "Bastok_Markets_(S)",
-      "notes": "Past Bastok hub; Home Point #1 & Survival Guide."
+      "notes": "Past Bastok hub; Home Point #1 & Survival Guide.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Bastok-Markets-S.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 88,
@@ -1911,7 +3186,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "North_Gustaberg_(S)",
-      "notes": "Past Gustaberg; Cavernous Maw to present North Gustaberg."
+      "notes": "Past Gustaberg; Cavernous Maw to present North Gustaberg.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Gustaberg-North-S.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining",
+          "file": "NorthGustaberg-S-Mining.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "NorthGustaberg-S-Fishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 89,
@@ -1933,7 +3225,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Grauberg_(S)",
-      "notes": "Reached via North Gustaberg [S] or Pashhow Marshlands [S]."
+      "notes": "Reached via North Gustaberg [S] or Pashhow Marshlands [S].",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Grauberg_S.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Harvesting",
+          "file": "Grauberg-S-Harvesting.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "Grauberg-S-Fishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 90,
@@ -1955,7 +3264,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Pashhow_Marshlands_(S)",
-      "notes": "Past Pashhow; Cavernous Maw to present Pashhow."
+      "notes": "Past Pashhow; Cavernous Maw to present Pashhow.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Pashhow_Marshlands-S-.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (SFishing)",
+          "file": "PashhowMarshlandsSFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 91,
@@ -1977,7 +3298,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Rolanberry_Fields_(S)",
-      "notes": "Past Rolanberry; Cavernous Maw to present Rolanberry."
+      "notes": "Past Rolanberry; Cavernous Maw to present Rolanberry.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Rolanberry-Fields-S.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (SFishing)",
+          "file": "RolanberryFieldsSFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 92,
@@ -1999,7 +3332,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Beadeaux_(S)",
-      "notes": "Quadav stronghold in Pashhow Marshlands [S]."
+      "notes": "Quadav stronghold in Pashhow Marshlands [S].",
+      "maps": []
     },
     {
       "id": 94,
@@ -2023,7 +3357,19 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": "Windurst_Waters_(S)",
-      "notes": "Past Windurst hub; Home Point #1 & Survival Guide."
+      "notes": "Past Windurst hub; Home Point #1 & Survival Guide.",
+      "maps": [
+        {
+          "label": "Map (North)",
+          "file": "Windurst-Waters-North-S.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (South)",
+          "file": "Windurst-Waters-South-S.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 95,
@@ -2045,7 +3391,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "West_Sarutabaruta_(S)",
-      "notes": "Past Sarutabaruta; Cavernous Maw to present West Sarutabaruta."
+      "notes": "Past Sarutabaruta; Cavernous Maw to present West Sarutabaruta.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "West-Sarutabaruta-s.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Harvesting",
+          "file": "WestSarutabaruta(S)Harvesting.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "WestSarutabaruta-S-Fishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 96,
@@ -2068,7 +3431,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Fort_Karugo-Narugo_(S)",
-      "notes": "Reached via West Sarutabaruta [S] or Meriphataud Mountains [S]."
+      "notes": "Reached via West Sarutabaruta [S] or Meriphataud Mountains [S].",
+      "maps": [
+        {
+          "label": "NMs (Ratatoskr)",
+          "file": "FortKarugo-Narugo-S_Ratatoskr.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Fort-Karugo-Narugo-1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Fort-Karugo-Narugo-2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "FortKarugo-Narugo-S-Logging.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 97,
@@ -2090,7 +3475,14 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Meriphataud_Mountains_(S)",
-      "notes": "Past Meriphataud; Cavernous Maw to present Meriphataud."
+      "notes": "Past Meriphataud; Cavernous Maw to present Meriphataud.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Meriphataud-Mountains-S.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 98,
@@ -2112,7 +3504,14 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Sauromugue_Champaign_(S)",
-      "notes": "Past Sauromugue; Cavernous Maw to present Sauromugue."
+      "notes": "Past Sauromugue; Cavernous Maw to present Sauromugue.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Sauromugue-Champaign-S.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 99,
@@ -2134,7 +3533,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Castle_Oztroja_(S)",
-      "notes": "Yagudo stronghold in Meriphataud Mountains [S]."
+      "notes": "Yagudo stronghold in Meriphataud Mountains [S].",
+      "maps": []
     },
     {
       "id": 100,
@@ -2157,7 +3557,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Outside Southern/Port San d'Oria."
+      "notes": "Outside Southern/Port San d'Oria.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Ronfaure-west-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Ronfaure-west.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 101,
@@ -2180,7 +3592,29 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Outside Southern/Northern San d'Oria; Cavernous Maw to [S]."
+      "notes": "Outside Southern/Northern San d'Oria; Cavernous Maw to [S].",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Ronfaure-east-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "East_Ronfaure.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "EastRonfaureLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "EastRonfaureFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 102,
@@ -2204,7 +3638,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Crag of Holla (Teleport-Holla), Cavernous Maw to Abyssea - La Theine, Escha - Zi'Tah portal."
+      "notes": "Crag of Holla (Teleport-Holla), Cavernous Maw to Abyssea - La Theine, Escha - Zi'Tah portal.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Latheine-plateau_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "La_Theine_Plateau.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "LaTheinePlateauElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "LaTheinePlateauFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 103,
@@ -2227,7 +3683,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Classic leveling beach; connects to Selbina and Gustav Tunnel."
+      "notes": "Classic leveling beach; connects to Selbina and Gustav Tunnel.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Valkurm_Dunes.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "ValkurmDunesElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 104,
@@ -2249,7 +3717,34 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Forested road to Davoi and Batallia Downs; Cavernous Maw to [S]."
+      "notes": "Forested road to Davoi and Batallia Downs; Cavernous Maw to [S].",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Jugner-forest_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "JugnerForest.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "JugnerForestElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "JugnerForestLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "JugnerForestFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 105,
@@ -2271,7 +3766,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Outside Jeuno; Cavernous Maw to Batallia Downs [S]."
+      "notes": "Outside Jeuno; Cavernous Maw to Batallia Downs [S].",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Batallia-downs_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Batallia-downs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "BatalliaDownsElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "BatalliaDownsFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 106,
@@ -2294,7 +3811,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Outside Bastok Markets/Mines; Cavernous Maw to [S]."
+      "notes": "Outside Bastok Markets/Mines; Cavernous Maw to [S].",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "NorthGustabergNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "North_Gustaberg_Map.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "NorthGustabergFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 107,
@@ -2317,7 +3851,24 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Outside Bastok Markets/Port."
+      "notes": "Outside Bastok Markets/Port.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "SouthGustabergNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "South_Gustaberg.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "SouthGustabergFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 108,
@@ -2340,7 +3891,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Crag of Dem (Teleport-Dem), Abyssea - Konschtat Maw, Escha - Zi'Tah portal."
+      "notes": "Crag of Dem (Teleport-Dem), Abyssea - Konschtat Maw, Escha - Zi'Tah portal.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Konschtat_Highlands.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "KonschtatHighlandsElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 109,
@@ -2362,7 +3925,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Swampland linking Konschtat, Rolanberry, and Beadeaux; Cavernous Maw to [S]."
+      "notes": "Swampland linking Konschtat, Rolanberry, and Beadeaux; Cavernous Maw to [S].",
+      "maps": [
+        {
+          "label": "Elementals",
+          "file": "PashhowMarshlandsElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "PashhowMarshlandsFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 110,
@@ -2384,7 +3959,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Outside Lower Jeuno; Cavernous Maw to Rolanberry Fields [S]."
+      "notes": "Outside Lower Jeuno; Cavernous Maw to Rolanberry Fields [S].",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "RolanberryFieldsNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "RolanberryFields.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "RolanberryFieldsElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "RolanberryFieldsFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 111,
@@ -2407,7 +4004,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Frozen cliffs linking Ranguemont, Batallia, Fei'Yin, Pso'Xja, and Xarcabard."
+      "notes": "Frozen cliffs linking Ranguemont, Batallia, Fei'Yin, Pso'Xja, and Xarcabard.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Beaucedine-glacier_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Beaucedine_glacier.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "BeaucedineGlacierElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "BeaucedineGlacierFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 112,
@@ -2429,7 +4048,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Crag of Vahzl (Teleport-Vahzl); leads to Castle Zvahl and Uleguerand Range."
+      "notes": "Crag of Vahzl (Teleport-Vahzl); leads to Castle Zvahl and Uleguerand Range.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Xarcabard_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Xarcabard.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "XarcabardElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 113,
@@ -2453,7 +4089,29 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Windy coastline; Home Point #1 near Cloister of Gales and Valley of Sorrows."
+      "notes": "Windy coastline; Home Point #1 near Cloister of Gales and Valley of Sorrows.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Cape-teriggan_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "CapeTeriggan.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "CapeTerigganElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "CapeTerigganFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 114,
@@ -2477,7 +4135,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Teleport-Altep crag; connects Korroloka, Western Altepa, and Quicksand Caves."
+      "notes": "Teleport-Altep crag; connects Korroloka, Western Altepa, and Quicksand Caves.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Eastern_Altepa_Desert_Map.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "EasternAltepaDesertElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "EasternAltepaDesertFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 115,
@@ -2500,7 +4175,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Outside Windurst Waters/Port; Cavernous Maw to [S]."
+      "notes": "Outside Windurst Waters/Port; Cavernous Maw to [S].",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Sarutabaruta-west_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "WestSarutabaruta.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Harvesting",
+          "file": "SarutabarutaWestHarvesting.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "WestSarutabarutaFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 116,
@@ -2523,7 +4220,24 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Outside Windurst Woods/Port; Horutoto Ruins entrances."
+      "notes": "Outside Windurst Woods/Port; Horutoto Ruins entrances.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Sarutabaruta-east_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "East_Sarutabaruta.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "EastSarutabarutaFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 117,
@@ -2546,7 +4260,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Crag of Mea (Teleport-Mea), Abyssea - Tahrongi Maw, Escha - Zi'Tah portal."
+      "notes": "Crag of Mea (Teleport-Mea), Abyssea - Tahrongi Maw, Escha - Zi'Tah portal.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "TahrongiCanyonNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Tahrongi_Canyon.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "TahrongiCanyonElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Excavation",
+          "file": "TahrongiCanyonExcavation.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 118,
@@ -2568,7 +4304,34 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Peninsula leading to Mhaura and Bibiki Bay."
+      "notes": "Peninsula leading to Mhaura and Bibiki Bay.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Buburimu-peninsula_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Buburimu_Peninsula.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "BuburimuPeninsulaElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "BuburimuPeninsulaLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "BuburimuPeninsulaFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 119,
@@ -2590,7 +4353,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Connects Tahrongi, Sauromugue, and Castle Oztroja; Cavernous Maw to [S]."
+      "notes": "Connects Tahrongi, Sauromugue, and Castle Oztroja; Cavernous Maw to [S].",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "MeriphataudMountainsNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "MeriphataudMountains.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "Meriphataud_MountainsElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 120,
@@ -2612,7 +4392,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Outside Lower Jeuno; Cavernous Maw to [S]."
+      "notes": "Outside Lower Jeuno; Cavernous Maw to [S].",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "SauromugueChampaignNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "SauromugueChampaign.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "SauromugueChampaignElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "SauromugueChampaignFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 121,
@@ -2635,7 +4437,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Ancient forest reached via Meriphataud Mountains."
+      "notes": "Ancient forest reached via Meriphataud Mountains.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Zitah-sanctuary_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Zitah-sanctuary.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "TheSanctuaryofZiTahElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "TheSanctuaryofZiTahFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 122,
@@ -2657,7 +4481,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Moonlit ruins leading to Hall of the Gods and Tu'Lia (Sky)."
+      "notes": "Moonlit ruins leading to Hall of the Gods and Tu'Lia (Sky).",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Romaeve_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Romaeve.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "RoMaeveElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 123,
@@ -2680,7 +4521,39 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Lower jungle outside Kazham; leads to Sea Serpent Grotto and Ifrit's Cauldron."
+      "notes": "Lower jungle outside Kazham; leads to Sea Serpent Grotto and Ifrit's Cauldron.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Yuhtunga-jungle-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "YuhtungaJungle.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "YuhtungaJungleElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "YuhtungaJungleLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Harvesting",
+          "file": "YuhtungaJungleHarvesting.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "YuhtungaJungleFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 124,
@@ -2704,7 +4577,34 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Upper jungle (Teleport-Yhoat); leads to Temple of Uggalepih."
+      "notes": "Upper jungle (Teleport-Yhoat); leads to Temple of Uggalepih.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "YhoatorJungleNM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "YhoatorJungle.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "YhoatorJungleElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Logging",
+          "file": "YhoatorJungleLogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "YhoatorJungleFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 125,
@@ -2727,7 +4627,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Connects to Rabao, Kuftal Tunnel, and Quicksand Caves."
+      "notes": "Connects to Rabao, Kuftal Tunnel, and Quicksand Caves.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Western_Altepa_Desert.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "WesternAltepaDesertElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "WesternAltepaDesertFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 126,
@@ -2751,7 +4668,29 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Reached via Port Jeuno tunnel; Escha - Zi'Tah & Escha - Ru'Aun portals."
+      "notes": "Reached via Port Jeuno tunnel; Escha - Zi'Tah & Escha - Ru'Aun portals.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Qufim-island-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Qufim_Island.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "QufimIslandElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "QufimIslandFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 127,
@@ -2773,7 +4712,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "King Behemoth spawn area off Qufim Island."
+      "notes": "King Behemoth spawn area off Qufim Island.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Behemoths-dominion-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "BehemothsDominion.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "BehemothsDominionElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 128,
@@ -2795,7 +4751,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Adamantoise spawn valley off Gustav Tunnel."
+      "notes": "Adamantoise spawn valley off Gustav Tunnel.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "ValleyofSorrows.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "ValleyofSorrowsElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 130,
@@ -2825,7 +4793,29 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Floating Zilart islands; Home Points #1-5 covering all four God islands."
+      "notes": "Floating Zilart islands; Home Points #1-5 covering all four God islands.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "RuAun_Gardens_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Ru'Aun_Gardens.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (Main)",
+          "file": "RuAunGardensMain.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "RuAunGardensElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 132,
@@ -2847,7 +4837,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_La_Theine",
-      "notes": "Enter via Cavernous Maw in La Theine Plateau (E-4)."
+      "notes": "Enter via Cavernous Maw in La Theine Plateau (E-4).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Abyssea-LaTheine.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 134,
@@ -2869,7 +4866,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 135,
@@ -2891,7 +4889,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Dynamis-Xarcabard.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 136,
@@ -2913,7 +4918,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Beaucedine_Glacier_(S)",
-      "notes": "Reached via Batallia Downs [S]."
+      "notes": "Reached via Batallia Downs [S].",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Beaucedine-glacier-s.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Beaucedine-glacier-s-2.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 137,
@@ -2937,7 +4954,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": "Xarcabard_(S)",
-      "notes": "Past Xarcabard; Home Point #1 & Veridical Conflux to Walk of Echoes."
+      "notes": "Past Xarcabard; Home Point #1 & Veridical Conflux to Walk of Echoes.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Xarcabard-s.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 138,
@@ -2959,7 +4983,14 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Castle_Zvahl_Baileys_(S)",
-      "notes": "Outer past Zvahl."
+      "notes": "Outer past Zvahl.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Castle_Zvahl_Baileys_S.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 139,
@@ -2981,7 +5012,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "San d'Oria BCNM arena."
+      "notes": "San d'Oria BCNM arena.",
+      "maps": []
     },
     {
       "id": 140,
@@ -3003,7 +5035,34 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Orcish outpost northwest of West Ronfaure."
+      "notes": "Orcish outpost northwest of West Ronfaure.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Ghelsba-outpost_1-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (Outpostlogging)",
+          "file": "GhelsbaOutpostlogging.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Ghelsba-outpost_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Ghelsba-outpost_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "GhelsbaOutpostFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 141,
@@ -3025,7 +5084,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Leads to Horlais Peak BCNM."
+      "notes": "Leads to Horlais Peak BCNM.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Fort-ghelsba-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Fort-ghelsba.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 142,
@@ -3049,7 +5120,29 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Orcish stronghold with Home Point #1."
+      "notes": "Orcish stronghold with Home Point #1.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Yughott-grotto_1-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Yughott-grotto_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Yughott-grotto_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining",
+          "file": "YughottGrottoMining.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 143,
@@ -3073,7 +5166,34 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Quadav mine in North Gustaberg; Home Point #1."
+      "notes": "Quadav mine in North Gustaberg; Home Point #1.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "PalboroughMinesNMs1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "PalboroughMinesNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 1",
+          "file": "PalboroughMinesMining1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 2",
+          "file": "PalboroughMinesMining2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 3",
+          "file": "PalboroughMinesMining3.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 144,
@@ -3095,7 +5215,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Bastok BCNM arena."
+      "notes": "Bastok BCNM arena.",
+      "maps": []
     },
     {
       "id": 145,
@@ -3118,7 +5239,34 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Yagudo settlement in West Sarutabaruta; Home Point #1."
+      "notes": "Yagudo settlement in West Sarutabaruta; Home Point #1.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Giddeus_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Giddeus1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Giddeus2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Harvesting",
+          "file": "GiddeusHarvesting.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "GiddeusFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 146,
@@ -3140,7 +5288,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Windurst BCNM arena."
+      "notes": "Windurst BCNM arena.",
+      "maps": []
     },
     {
       "id": 147,
@@ -3161,7 +5310,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Quadav stronghold in Pashhow Marshlands."
+      "notes": "Quadav stronghold in Pashhow Marshlands.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Beadeaux-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Beadeaux1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Beadeaux2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "BeadeauxElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 148,
@@ -3183,7 +5354,19 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Inner sanctum of Beadeaux."
+      "notes": "Inner sanctum of Beadeaux.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Qulun-dome-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "QulunDome.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 149,
@@ -3204,7 +5387,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Orcish stronghold in Jugner Forest."
+      "notes": "Orcish stronghold in Jugner Forest.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "DavoiNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Davoi.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "DavoiElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "DavoiFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 150,
@@ -3226,7 +5431,19 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Inner sanctum of Davoi."
+      "notes": "Inner sanctum of Davoi.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Monastic-cavern_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Monastic-cavern.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 151,
@@ -3248,7 +5465,79 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Yagudo fortress in Meriphataud Mountains."
+      "notes": "Yagudo fortress in Meriphataud Mountains.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "CastleOztrojaNMs1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "CastleOztrojaNMs3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 5",
+          "file": "CastleOztrojaNMs5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 6",
+          "file": "CastleOztrojaNMs6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 7",
+          "file": "CastleOztrojaNMs7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "CastleOztroja1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "CastleOztroja2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "CastleOztroja3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "CastleOztroja4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "CastleOztroja5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "CastleOztroja6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "CastleOztroja7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "CastleOztrojaElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "CastleOztrojaElementals2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 152,
@@ -3270,7 +5559,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Inner sanctum of Castle Oztroja."
+      "notes": "Inner sanctum of Castle Oztroja.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "AltarRoom.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 153,
@@ -3294,7 +5590,69 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Giant tree dungeon; Home Point #1 near Cloister of Storms & Dragon's Aery."
+      "notes": "Giant tree dungeon; Home Point #1 near Cloister of Storms & Dragon's Aery.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "Boyahda-tree_1_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "Boyahda-tree_3_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 4",
+          "file": "Boyahda-tree_4_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Boyahda-tree_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Boyahda-tree_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Boyahda-tree_3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Boyahda-tree_4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "TheBoyahdaTreeElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "TheBoyahdaTreeElementals2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 3",
+          "file": "TheBoyahdaTreeElementals3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 1",
+          "file": "TheBoyahdaTreeFishing1.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 2",
+          "file": "TheBoyahdaTreeFishing2.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 154,
@@ -3317,7 +5675,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Fafnir / Nidhogg spawn arena."
+      "notes": "Fafnir / Nidhogg spawn arena.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Dragons-aery_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "DragonsAery.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "DragonsAeryFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 155,
@@ -3341,7 +5716,8 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": "Castle_Zvahl_Keep_(S)",
-      "notes": "Inner past Zvahl; Home Point #1."
+      "notes": "Inner past Zvahl; Home Point #1.",
+      "maps": []
     },
     {
       "id": 156,
@@ -3363,7 +5739,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Throne_Room_(S)",
-      "notes": "WotG final battlefield."
+      "notes": "WotG final battlefield.",
+      "maps": []
     },
     {
       "id": 157,
@@ -3386,7 +5763,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Middle floors of Delkfutt's Tower."
+      "notes": "Middle floors of Delkfutt's Tower.",
+      "maps": []
     },
     {
       "id": 158,
@@ -3411,7 +5789,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Top floors of Delkfutt's Tower; Home Point #1 before Stellar Fulcrum."
+      "notes": "Top floors of Delkfutt's Tower; Home Point #1 before Stellar Fulcrum.",
+      "maps": [
+        {
+          "label": "Elementals",
+          "file": "UpperDelkfuttsTowerElementals2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 159,
@@ -3433,7 +5818,44 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Tonberry temple in Yhoator Jungle."
+      "notes": "Tonberry temple in Yhoator Jungle.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "TempleofUggalepihNM1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "TempleofUggalepihNM2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "TempleofUggalepihNM3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "TempleofUggalepih1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "TempleofUggalepih2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "TempleofUggalepih3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "TempleofUggalepih4.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 160,
@@ -3459,7 +5881,94 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Caverns beneath Uggalepih; Home Points #1-2."
+      "notes": "Caverns beneath Uggalepih; Home Points #1-2.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "Rancor-den_1_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Rancor-den_2_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "Rancor-den_3_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 4",
+          "file": "Rancor-den_4_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 5",
+          "file": "Rancor-den_5_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "DenofRancor1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "DenofRancor2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "DenofRancor3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "DenofRancor4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "DenofRancor5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "DenofRancor6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "DenofRancor7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "DenofRancor8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "DenofRancor9.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "DenofRancorElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 1",
+          "file": "DenofRancorFishing1.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 2",
+          "file": "DenofRancorFishing2.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 161,
@@ -3482,7 +5991,44 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Outer demon fortress in Xarcabard."
+      "notes": "Outer demon fortress in Xarcabard.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Castle-zvahl-baileys_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Castle-zvahl-baileys_NM_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "CastleZvahlBaileys1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "CastleZvahlBaileys2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "CastleZvahlBaileys3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "CastleZvahlBaileys4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "CastleZvahlBaileysElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 162,
@@ -3507,7 +6053,34 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Inner demon fortress; Home Point #1 before Throne Room."
+      "notes": "Inner demon fortress; Home Point #1 before Throne Room.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Castle-zvahl-keep_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "CastleZvahlKeep1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "CastleZvahlKeep2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "CastleZvahlKeep3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "CastleZvahlKeep4.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 163,
@@ -3529,7 +6102,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Zilart mission battlefield via Den of Rancor."
+      "notes": "Zilart mission battlefield via Den of Rancor.",
+      "maps": []
     },
     {
       "id": 164,
@@ -3551,7 +6125,34 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Garlaige_Citadel_(S)",
-      "notes": "Past Garlaige via Sauromugue Champaign [S]."
+      "notes": "Past Garlaige via Sauromugue Champaign [S].",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Garlaige_citadel_S.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Garlaige-Citadel-S-1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Garlaige-Citadel-S-2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Garlaige-Citadel-S-3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Garlaige-Citadel-S-4.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 165,
@@ -3573,7 +6174,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Shadow Lord battlefield."
+      "notes": "Shadow Lord battlefield.",
+      "maps": []
     },
     {
       "id": 166,
@@ -3595,7 +6197,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Mountain pass linking East Ronfaure to Beaucedine Glacier."
+      "notes": "Mountain pass linking East Ronfaure to Beaucedine Glacier.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "RanguemontPass_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "RanguemontPass.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 167,
@@ -3618,7 +6232,34 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Dungeon beneath Chateau d'Oraguille; one-way drop to West Ronfaure."
+      "notes": "Dungeon beneath Chateau d'Oraguille; one-way drop to West Ronfaure.",
+      "maps": [
+        {
+          "label": "NMs, map 2",
+          "file": "Bostaunieux-oubliette_2_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "Bostaunieux-oubliette_3_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Bostaunieux-oubliette_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Bostaunieux-oubliette_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Bostaunieux-oubliette_3.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 168,
@@ -3640,7 +6281,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Zilart mission / BCNM arena via Quicksand Caves."
+      "notes": "Zilart mission / BCNM arena via Quicksand Caves.",
+      "maps": []
     },
     {
       "id": 169,
@@ -3664,7 +6306,19 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Underground canal linking Windurst Walls (Portal Charm), Inner Horutoto (Three Mage Gate), and Full Moon Fountain."
+      "notes": "Underground canal linking Windurst Walls (Portal Charm), Inner Horutoto (Three Mage Gate), and Full Moon Fountain.",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "ToraimaraiCanal1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "ToraimaraiCanal2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 170,
@@ -3686,7 +6340,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Fenrir / Windurst mission battlefield."
+      "notes": "Fenrir / Windurst mission battlefield.",
+      "maps": []
     },
     {
       "id": 171,
@@ -3708,7 +6363,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "Crawlers'_Nest_(S)",
-      "notes": "Past Nest via Rolanberry Fields [S]."
+      "notes": "Past Nest via Rolanberry Fields [S].",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "Crawlers-Nest-S-1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Crawlers-Nest-S-2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Crawlers-Nest-S-3.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 172,
@@ -3730,7 +6402,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Starter mine inside Bastok Mines; connects to Korroloka Tunnel."
+      "notes": "Starter mine inside Bastok Mines; connects to Korroloka Tunnel.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "ZeruhnMines.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining",
+          "file": "ZeruhnMinesMining.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "ZeruhnMinesFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 173,
@@ -3752,7 +6441,114 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Undersea tunnel connecting Zeruhn Mines (Bastok) to Eastern Altepa Desert."
+      "notes": "Undersea tunnel connecting Zeruhn Mines (Bastok) to Eastern Altepa Desert.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "KorrolokaTunnelNMs1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "KorrolokaTunnelNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "KorrolokaTunnelNMs3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 4",
+          "file": "KorrolokaTunnelNMs4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Korroloka_Tunnel_Map_1.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Korroloka_Tunnel_Map_2.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Korroloka_Tunnel_Map_3.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Korroloka_Tunnel_Map_4.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "Korroloka_Tunnel_Map_5.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "KorrolokaTunnelElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "KorrolokaTunnelElementals2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Excavation, map 1",
+          "file": "KorrolokaTunnelExcavation1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Excavation, map 2",
+          "file": "KorrolokaTunnelExcavation2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Excavation, map 3",
+          "file": "KorrolokaTunnelExcavation3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Excavation, map 4",
+          "file": "KorrolokaTunnelExcavation4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Excavation, map 5",
+          "file": "KorrolokaTunnelExcavation5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 1",
+          "file": "KorrolokaTunnelFishing1.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 2",
+          "file": "KorrolokaTunnelFishing2.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 3",
+          "file": "KorrolokaTunnelFishing3.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 4",
+          "file": "KorrolokaTunnelFishing4.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 5",
+          "file": "KorrolokaTunnelFishing5.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 174,
@@ -3774,7 +6570,59 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Connects Western Altepa Desert to Cape Teriggan."
+      "notes": "Connects Western Altepa Desert to Cape Teriggan.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "Kuftal-tunnel_1_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Kuftal-tunnel_2_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "Kuftal-tunnel_3_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 4",
+          "file": "Kuftal-tunnel_4_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Kuftal-tunnel_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Kuftal-tunnel_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Kuftal-tunnel_3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Kuftal-tunnel_4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "KuftalTunnelElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "KuftalTunnelFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 175,
@@ -3796,7 +6644,24 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": "The_Eldieme_Necropolis_(S)",
-      "notes": "Past Eldieme via Batallia Downs [S]."
+      "notes": "Past Eldieme via Batallia Downs [S].",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "Eldieme_Necropolis_S-1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Eldieme_Necropolis_S-2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Eldieme_Necropolis_S-3.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 176,
@@ -3819,7 +6684,79 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Sahagin caves connecting Yuhtunga Jungle to Norg."
+      "notes": "Sahagin caves connecting Yuhtunga Jungle to Norg.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "SeaSerpentGrottoNM1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "SeaSerpentGrottoNM2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "SeaSerpentGrottoNM3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 4",
+          "file": "SeaSerpentGrottoNM4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 5",
+          "file": "SeaSerpentGrottoNM5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "SeaSerpentGrotto1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "SeaSerpentGrotto2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "SeaSerpentGrotto3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "SeaSerpentGrotto4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "SeaSerpentGrotto5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "SeaSerpentGrottoElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 1",
+          "file": "SeaSerpentGrottoFishing1.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 2",
+          "file": "SeaSerpentGrottoFishing2.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 3",
+          "file": "SeaSerpentGrottoFishing3.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 177,
@@ -3842,7 +6779,54 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Palace walkways beneath Ru'Aun Gardens."
+      "notes": "Palace walkways beneath Ru'Aun Gardens.",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "VeLugannonPalace1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "VeLugannonPalace2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "VeLugannonPalace3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "VeLugannonPalace4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "VeLugannonPalace5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "VeLugannonPalace6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "VeLugannonPalace7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "VeLugannonPalace8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 9",
+          "file": "VeLugannonPalace9.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 178,
@@ -3867,7 +6851,19 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Central shrine of Sky; Home Point #1 near Kirin & Celestial Nexus."
+      "notes": "Central shrine of Sky; Home Point #1 near Kirin & Celestial Nexus.",
+      "maps": [
+        {
+          "label": "NMs, map 5",
+          "file": "Ruavitau-shrine_5_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 6",
+          "file": "Ruavitau-shrine_6_NM.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 179,
@@ -3889,7 +6885,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Kam'lanaut Zilart battlefield."
+      "notes": "Kam'lanaut Zilart battlefield.",
+      "maps": []
     },
     {
       "id": 180,
@@ -3912,7 +6909,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Ark Angel battlefield entrances."
+      "notes": "Ark Angel battlefield entrances.",
+      "maps": []
     },
     {
       "id": 181,
@@ -3935,7 +6933,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Eald'narche Zilart final battlefield."
+      "notes": "Eald'narche Zilart final battlefield.",
+      "maps": []
     },
     {
       "id": 182,
@@ -3958,7 +6957,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Walk_of_Echoes",
-      "notes": "Enter via Veridical Conflux in Xarcabard [S] (H-9) or Pashhow [S] / Grauberg [S]."
+      "notes": "Enter via Veridical Conflux in Xarcabard [S] (H-9) or Pashhow [S] / Grauberg [S].",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Walk_of_Echoes.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 184,
@@ -3981,7 +6987,14 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Tower on Qufim Island."
+      "notes": "Tower on Qufim Island.",
+      "maps": [
+        {
+          "label": "Elementals",
+          "file": "LowerDelkfuttsTowerElementals.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 185,
@@ -4003,7 +7016,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "New_dynamis_San_d'Oria.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 186,
@@ -4025,7 +7045,19 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "New_dynamis_bastok.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "DynamisBastok.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 187,
@@ -4047,7 +7079,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 188,
@@ -4069,7 +7102,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "New_dynamis_jeuno.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 190,
@@ -4092,7 +7132,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Connects East Ronfaure to South Ronfaure cliffside."
+      "notes": "Connects East Ronfaure to South Ronfaure cliffside.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "King-ranperres-tomb_1-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "King-ranperres-tomb_2-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "KingRanperresTomb1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "KingRanperresTomb2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 191,
@@ -4115,7 +7177,19 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Geyser valley west of South Gustaberg."
+      "notes": "Geyser valley west of South Gustaberg.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "DangrufWadiNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Dangruf_wadi.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 192,
@@ -4138,7 +7212,39 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Leads to Three Mage Gate and Toraimarai Canal."
+      "notes": "Leads to Three Mage Gate and Toraimarai Canal.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Horutoto-ruins-inner_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Horutoto-ruins-inner_NM_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "InnerHorutotoRuins1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "InnerHorutotoRuins2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "InnerHorutotoRuins3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "InnerHorutotoRuins4.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 193,
@@ -4160,7 +7266,44 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Connects La Theine Plateau pathways."
+      "notes": "Connects La Theine Plateau pathways.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Ordelles-caves_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Ordelles-caves_NM_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "OrdellesCaves1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "OrdellesCavesMap2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "OrdellesCaves3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "OrdellesCavesElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "OrdellesCavesElementals2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 194,
@@ -4183,7 +7326,49 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Ancient magic towers in Sarutabaruta."
+      "notes": "Ancient magic towers in Sarutabaruta.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Horutoto-ruins-outer_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Horutoto-ruins-outer_NM_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "Horutoto-ruins-outer_NM_3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "OuterHorutotoRuins1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "OuterHorutotoRuins2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "OuterHorutotoRuins3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "OuterHorutotoRuins4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "OuterHorutotoRuins5.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 195,
@@ -4205,7 +7390,54 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Ancient tomb entered from Batallia Downs."
+      "notes": "Ancient tomb entered from Batallia Downs.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "Eldieme-necropolis_1_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "Eldieme-necropolis_3_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "EldiemeNecropolis1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "EldiemeNecropolis2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "EldiemeNecropolis3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "TheEldiemeNecropolisElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "TheEldiemeNecropolisElementals2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Treasure, map 1",
+          "file": "TheEldiemeNecropolisTreasure1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Treasure, map 2",
+          "file": "TheEldiemeNecropolisTreasure2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 196,
@@ -4227,7 +7459,74 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Haunted mine in Konschtat Highlands."
+      "notes": "Haunted mine in Konschtat Highlands.",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "Gusgen-mines_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Gusgen-mines_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Gusgen-mines_3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Gusgen-mines_4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "GusgenMinesElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "GusgenMinesElementals2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 1",
+          "file": "GusgenMinesMining1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 2",
+          "file": "GusgenMinesMining2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 3",
+          "file": "GusgenMinesMining3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 4",
+          "file": "GusgenMinesMining4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 1",
+          "file": "GusgenMinesFishing1.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 2",
+          "file": "GusgenMinesFishing2.gif",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing, map 3",
+          "file": "GusgenMinesFishing3.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 197,
@@ -4250,7 +7549,59 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Dungeon in Rolanberry Fields."
+      "notes": "Dungeon in Rolanberry Fields.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "CrawlersNestNMs1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "CrawlersNestNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "CrawlersNestNMs3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "CrawlersNest1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "CrawlersNest2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "CrawlersNest3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "CrawlersNestElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "CrawlersNestElementals2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Treasure, map 1",
+          "file": "CrawlersNestTreasure1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Treasure, map 2",
+          "file": "CrawlersNestTreasure2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 198,
@@ -4272,7 +7623,44 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Fossil caves between Tahrongi Canyon and Buburimu Peninsula."
+      "notes": "Fossil caves between Tahrongi Canyon and Buburimu Peninsula.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "MazeofShakhramiNMs.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "MazeofShakhramiNM2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "MazeofShakhrami1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "MazeofShakhrami2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "MazeofShakhramiElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "MazeofShakhramiElementals2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Excavation",
+          "file": "MazeofShakhramiExcavation.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 200,
@@ -4294,7 +7682,49 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Fortress in Sauromugue Champaign with Banishing Gates."
+      "notes": "Fortress in Sauromugue Champaign with Banishing Gates.",
+      "maps": [
+        {
+          "label": "NMs, map 2",
+          "file": "GarlaigeCitadelNMs2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "GarlaigeCitadelNMs3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 4",
+          "file": "GarlaigeCitadelNMs4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "GarlaigeCitadel1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "GarlaigeCitadel2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 1",
+          "file": "GarlaigeCitadelElementals1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 2",
+          "file": "GarlaigeCitadelElementals2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals, map 3",
+          "file": "GarlaigeCitadelElementals3.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 201,
@@ -4316,7 +7746,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 202,
@@ -4338,7 +7769,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 203,
@@ -4360,7 +7792,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 204,
@@ -4385,7 +7818,34 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Ruins in NE Beaucedine Glacier; Home Points #1-2 & Qu'Bia Arena."
+      "notes": "Ruins in NE Beaucedine Glacier; Home Points #1-2 & Qu'Bia Arena.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "Feiyin_1-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Feiyin_2-NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "FeiYin1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "FeiYin2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "FeiYinElementals.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 205,
@@ -4410,7 +7870,84 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Volcanic labyrinth in Yuhtunga/Yhoator; Home Point #1 before Cloister of Flames."
+      "notes": "Volcanic labyrinth in Yuhtunga/Yhoator; Home Point #1 before Cloister of Flames.",
+      "maps": [
+        {
+          "label": "NMs, map 3",
+          "file": "IfritsCauldronNM3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 5",
+          "file": "IfritsCauldronNM5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 7",
+          "file": "IfritsCauldronNM7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 8",
+          "file": "IfritsCauldronNM8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "IfritsCauldron1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "IfritsCauldron2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "IfritsCauldron3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "IfritsCauldron4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "IfritsCauldron5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "IfritsCauldron6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "IfritsCauldron7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "IfritsCauldron8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 1",
+          "file": "IfritsCauldronMining1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 2",
+          "file": "IfritsCauldronMining2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining, map 3",
+          "file": "IfritsCauldronMining3.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 206,
@@ -4432,7 +7969,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "BCNM arena inside Fei'Yin."
+      "notes": "BCNM arena inside Fei'Yin.",
+      "maps": []
     },
     {
       "id": 207,
@@ -4454,7 +7992,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 208,
@@ -4480,7 +8019,94 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Antican caves with weight doors; Home Points #1-2."
+      "notes": "Antican caves with weight doors; Home Points #1-2.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "Quicksand-caves_1_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Quicksand-caves_2_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 3",
+          "file": "Quicksand-caves_3_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 4",
+          "file": "Quicksand-caves_4_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 5",
+          "file": "Quicksand-caves_5_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 6",
+          "file": "Quicksand-caves_6_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 7",
+          "file": "Quicksand-caves_7_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 8",
+          "file": "Quicksand-caves_8_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Quicksand-caves_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Quicksand-caves_2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "Quicksand-caves_3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "Quicksand-caves_4.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 5",
+          "file": "Quicksand-caves_5.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 6",
+          "file": "Quicksand-caves_6.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 7",
+          "file": "Quicksand-caves_7.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 8",
+          "file": "Quicksand-caves_8.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "QuicksandCavesFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 209,
@@ -4502,7 +8128,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 211,
@@ -4524,7 +8151,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": ""
+      "notes": "",
+      "maps": []
     },
     {
       "id": 212,
@@ -4546,7 +8174,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Connects Valkurm Dunes (H-7) to Cape Teriggan and Valley of Sorrows."
+      "notes": "Connects Valkurm Dunes (H-7) to Cape Teriggan and Valley of Sorrows.",
+      "maps": [
+        {
+          "label": "NMs, map 1",
+          "file": "Gustav-tunnel_1_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "NMs, map 2",
+          "file": "Gustav-tunnel_2_NM.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Gustav-tunnel_1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Gustav-tunnel_2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 213,
@@ -4568,7 +8218,29 @@
       "homepoints": [],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "High-level cave in Buburimu Peninsula."
+      "notes": "High-level cave in Buburimu Peninsula.",
+      "maps": [
+        {
+          "label": "NMs",
+          "file": "Onzozo-labyrinth_nm.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map",
+          "file": "Labyrinth_of_onzozo.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Elementals",
+          "file": "LabyrinthofOnzozoElementals.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "LabyrinthofOnzozoFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 215,
@@ -4590,7 +8262,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Attohwa",
-      "notes": "Enter via Cavernous Maw in Buburimu Peninsula (F-7)."
+      "notes": "Enter via Cavernous Maw in Buburimu Peninsula (F-7).",
+      "maps": []
     },
     {
       "id": 216,
@@ -4612,7 +8285,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Misareaux",
-      "notes": "Enter via Cavernous Maw in Valkurm Dunes (I-9)."
+      "notes": "Enter via Cavernous Maw in Valkurm Dunes (I-9).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Abyssea-Misareaux.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 217,
@@ -4634,7 +8314,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Vunkerl",
-      "notes": "Enter via Cavernous Maw in Jugner Forest (J-8)."
+      "notes": "Enter via Cavernous Maw in Jugner Forest (J-8).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Abyssea-Vunkerl.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 218,
@@ -4656,7 +8343,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Altepa",
-      "notes": "Enter via Cavernous Maw in South Gustaberg (J-10)."
+      "notes": "Enter via Cavernous Maw in South Gustaberg (J-10).",
+      "maps": []
     },
     {
       "id": 222,
@@ -4678,7 +8366,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Provenance",
-      "notes": "Final Voidwatch arena entered via Shimmeringdisplacement in Qufim / Walk of Echoes."
+      "notes": "Final Voidwatch arena entered via Shimmeringdisplacement in Qufim / Walk of Echoes.",
+      "maps": []
     },
     {
       "id": 230,
@@ -4707,7 +8396,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Starter kingdom hub; Home Points #1-4 & Survival Guide."
+      "notes": "Starter kingdom hub; Home Points #1-4 & Survival Guide.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "SouthernSandOria.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 231,
@@ -4735,7 +8431,14 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Cathedral, Guilds, and Chateau entrance."
+      "notes": "Cathedral, Guilds, and Chateau entrance.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "NorthernSandOria.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 232,
@@ -4762,7 +8465,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Airship dock to Jeuno."
+      "notes": "Airship dock to Jeuno.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "PortSandOria.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 233,
@@ -4785,7 +8495,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Royal palace of San d'Oria."
+      "notes": "Royal palace of San d'Oria.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "ChateauDOraguille.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 234,
@@ -4811,7 +8528,14 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Alchemy guild,Zeruhn Mines entrance, Dynamis [D] Bastok."
+      "notes": "Alchemy guild,Zeruhn Mines entrance, Dynamis [D] Bastok.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Bastok-mines.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 235,
@@ -4838,7 +8562,19 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Goldsmithing guild, Home Points #1-4."
+      "notes": "Goldsmithing guild, Home Points #1-4.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Bastok-markets.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Fishing",
+          "file": "BastokMarketsFishing.gif",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 236,
@@ -4864,7 +8600,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Airship to Jeuno, Tenshodo."
+      "notes": "Airship to Jeuno, Tenshodo.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Bastok-port.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 237,
@@ -4888,7 +8631,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "President's Office, Cid's Workshop, Home Points #1-2."
+      "notes": "President's Office, Cid's Workshop, Home Points #1-2.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Metalworks.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 238,
@@ -4915,7 +8665,19 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Culinary guild, Rhinostimulator, Home Points #1-4."
+      "notes": "Culinary guild, Rhinostimulator, Home Points #1-4.",
+      "maps": [
+        {
+          "label": "Map (North)",
+          "file": "Windurst-waters-north.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map (South)",
+          "file": "Windurst-waters-south.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 239,
@@ -4941,7 +8703,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Heavens Tower access, Toraimarai Canal entrance, Dynamis [D] Windurst."
+      "notes": "Heavens Tower access, Toraimarai Canal entrance, Dynamis [D] Windurst.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Windurst-walls.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 240,
@@ -4967,7 +8736,14 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Airship dock to Jeuno, Fishing guild."
+      "notes": "Airship dock to Jeuno, Fishing guild.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Windurst-port.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 241,
@@ -4995,7 +8771,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Weaver/Bonecraft guilds, East Sarutabaruta exit, Home Points #1-5."
+      "notes": "Weaver/Bonecraft guilds, East Sarutabaruta exit, Home Points #1-5.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Windurst-woods.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 242,
@@ -5017,7 +8800,29 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Star Sibyl's palace in Windurst Walls."
+      "notes": "Star Sibyl's palace in Windurst Walls.",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "HeavensTower1.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "HeavensTower2.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 3",
+          "file": "HeavensTower3.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 4",
+          "file": "HeavensTower4.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 243,
@@ -5044,7 +8849,14 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Grand Ducal Palace, Airship pass, Voidwatch & Dynamis [D] Jeuno."
+      "notes": "Grand Ducal Palace, Airship pass, Voidwatch & Dynamis [D] Jeuno.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Rulude-gardens.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 244,
@@ -5070,7 +8882,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Chocobo stables, Monberaux clinic, Home Points #1-4."
+      "notes": "Chocobo stables, Monberaux clinic, Home Points #1-4.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Jeuno-upper.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 245,
@@ -5095,7 +8914,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Auction House, Tenshodo, Gobbiebag; exits to Rolanberry/Batallia/Sauromugue."
+      "notes": "Auction House, Tenshodo, Gobbiebag; exits to Rolanberry/Batallia/Sauromugue.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Jeuno-lower.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 246,
@@ -5121,7 +8947,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Primary central hub: Airships to all 4 nations, Abyssea Joachim, Voidwatch."
+      "notes": "Primary central hub: Airships to all 4 nations, Abyssea Joachim, Voidwatch.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Jeuno-port.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 247,
@@ -5146,7 +8979,14 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Desert oasis town; Home Points #1-2 and Veridical Conflux to Odyssey."
+      "notes": "Desert oasis town; Home Points #1-2 and Veridical Conflux to Odyssey.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Rabao.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 248,
@@ -5169,7 +9009,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Ferry port to Mhaura; Home Point & Nomad Moogle."
+      "notes": "Ferry port to Mhaura; Home Point & Nomad Moogle.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Selbina.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 249,
@@ -5192,7 +9039,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Ferry port to Selbina and Al Zahbi (Aht Urhgan); Home Point & Nomad Moogle."
+      "notes": "Ferry port to Selbina and Al Zahbi (Aht Urhgan); Home Point & Nomad Moogle.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Mhaura.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 250,
@@ -5215,7 +9069,14 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Airship from Port Jeuno (requires Kazham Airship Pass); Home Point #1."
+      "notes": "Airship from Port Jeuno (requires Kazham Airship Pass); Home Point #1.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Kazham.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 251,
@@ -5237,7 +9098,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Gateway between Ro'Maeve and Tu'Lia (Sky)."
+      "notes": "Gateway between Ro'Maeve and Tu'Lia (Sky).",
+      "maps": []
     },
     {
       "id": 252,
@@ -5261,7 +9123,14 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Pirate cove reached via Sea Serpent Grotto; Samurai/Ninja quests, Home Points #1-2."
+      "notes": "Pirate cove reached via Sea Serpent Grotto; Samurai/Ninja quests, Home Points #1-2.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Norg.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 253,
@@ -5283,7 +9152,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Uleguerand",
-      "notes": "Enter via Cavernous Maw in Xarcabard (H-8)."
+      "notes": "Enter via Cavernous Maw in Xarcabard (H-8).",
+      "maps": []
     },
     {
       "id": 254,
@@ -5305,7 +9175,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Grauberg",
-      "notes": "Enter via Cavernous Maw in North Gustaberg (G-7)."
+      "notes": "Enter via Cavernous Maw in North Gustaberg (G-7).",
+      "maps": []
     },
     {
       "id": 255,
@@ -5328,7 +9199,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Abyssea_-_Empyreal_Paradox",
-      "notes": "Enter via Transcendental Radiance in Qufim Island (F-7)."
+      "notes": "Enter via Transcendental Radiance in Qufim Island (F-7).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Abyssea-EmpyrealParadox.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 256,
@@ -5354,7 +9232,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Adoulin port city; Pioneer's Coalition, Home Points #1-2, Waypoints."
+      "notes": "Adoulin port city; Pioneer's Coalition, Home Points #1-2, Waypoints.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Western_Adoulin.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 257,
@@ -5380,7 +9265,8 @@
       ],
       "has_survival_guide": true,
       "wiki_slug": null,
-      "notes": "Castle Adoulin, Peacekeepers, Oboro JSE weapons, Home Points #1-2."
+      "notes": "Castle Adoulin, Peacekeepers, Oboro JSE weapons, Home Points #1-2.",
+      "maps": []
     },
     {
       "id": 258,
@@ -5402,7 +9288,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Waterways beneath Western & Eastern Adoulin."
+      "notes": "Waterways beneath Western & Eastern Adoulin.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Rala_Waterways.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 259,
@@ -5434,7 +9327,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Vagary",
-      "notes": "Adoulin layered content entered via Augmented Erdverg / Odyssean Passage in Eastern Adoulin or Leafallia."
+      "notes": "Adoulin layered content entered via Augmented Erdverg / Odyssean Passage in Eastern Adoulin or Leafallia.",
+      "maps": []
     },
     {
       "id": 260,
@@ -5456,7 +9350,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "North exit from Western Adoulin."
+      "notes": "North exit from Western Adoulin.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Yahse_Hunting_Grounds_Map.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 261,
@@ -5480,7 +9381,19 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "South exit from Western Adoulin; Home Point #1 at Bivouac/Colkhab."
+      "notes": "South exit from Western Adoulin; Home Point #1 at Bivouac/Colkhab.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Ceizak_Battlegrounds_Map.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Gathering",
+          "file": "Ceizak_Battlegrounds_Gathering_Points.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 262,
@@ -5504,7 +9417,19 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Water forest via Sih Gates; Home Point #1 near Tchakka."
+      "notes": "Water forest via Sih Gates; Home Point #1 near Tchakka.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Foret_de_Hennetiel.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Gathering",
+          "file": "Foret_de_Hennetiel_Gathering_Points.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 263,
@@ -5528,7 +9453,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Misty forest via Cirdas Caverns; Home Point #1 near Yumcax."
+      "notes": "Misty forest via Cirdas Caverns; Home Point #1 near Yumcax.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Yorcia_Weald.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 265,
@@ -5552,7 +9484,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Volcanic cliffs via Moh Gates; Home Point #1 near Achuka."
+      "notes": "Volcanic cliffs via Moh Gates; Home Point #1 near Achuka.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Morimar_Basalt_Fields.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 266,
@@ -5576,7 +9515,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Canyon via Dho Gates; Home Point #1 near Hurkan."
+      "notes": "Canyon via Dho Gates; Home Point #1 near Hurkan.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Marjami_Ravine.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 267,
@@ -5600,7 +9546,19 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Snowy peaks via Woh Gates; Home Point #1 near Kumhau & Outer Ra'Kaznar entrance."
+      "notes": "Snowy peaks via Woh Gates; Home Point #1 near Kumhau & Outer Ra'Kaznar entrance.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Kamihr_Drifts.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Mining",
+          "file": "Kamihr_Drifts_Mining.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 268,
@@ -5622,7 +9580,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Cavern linking Ceizak, Yahse, Foret de Hennetiel, and Moh Gates."
+      "notes": "Cavern linking Ceizak, Yahse, Foret de Hennetiel, and Moh Gates.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "SihGatesMap.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 269,
@@ -5644,7 +9609,19 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Geothermal cavern linking Yahse, Ceizak, and Morimar Basalt Fields."
+      "notes": "Geothermal cavern linking Yahse, Ceizak, and Morimar Basalt Fields.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "MohGatesMap.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Moh_gates_map_2.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 270,
@@ -5666,7 +9643,19 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Central Ulbuka caverns linking Sih, Moh, Dho, and Woh Gates."
+      "notes": "Central Ulbuka caverns linking Sih, Moh, Dho, and Woh Gates.",
+      "maps": [
+        {
+          "label": "Map 1",
+          "file": "Cirdas_Caverns_Map_1_(base).png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Cirdas_caverns_map_2.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 272,
@@ -5688,7 +9677,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Caverns linking Foret de Hennetiel, Yorcia, and Marjami Ravine."
+      "notes": "Caverns linking Foret de Hennetiel, Yorcia, and Marjami Ravine.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Map_of_Dho_Gates.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 273,
@@ -5710,7 +9706,19 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Ice/rock caverns linking Morimar, Marjami, Cirdas, and Kamihr Drifts."
+      "notes": "Ice/rock caverns linking Morimar, Marjami, Cirdas, and Kamihr Drifts.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Woh_Gates.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Woh_Gates_2.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 274,
@@ -5733,7 +9741,24 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Entered from Kamihr Drifts (F-6); Home Point #1 at Sortie Transposer (G-8)."
+      "notes": "Entered from Kamihr Drifts (F-6); Home Point #1 at Sortie Transposer (G-8).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Outer_Ra'Kaznar.png",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 1",
+          "file": "Outer_Ra'Kaznar_Map_1.jpg",
+          "source": "ffxiclopedia"
+        },
+        {
+          "label": "Map 2",
+          "file": "Outer_Ra'Kaznar_Map_2.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 275,
@@ -5762,7 +9787,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Sortie",
-      "notes": "Enter via Diaphanous Transposer at Outer Ra'Kaznar (G-8) or Kamihr Drifts (F-6)."
+      "notes": "Enter via Diaphanous Transposer at Outer Ra'Kaznar (G-8) or Kamihr Drifts (F-6).",
+      "maps": []
     },
     {
       "id": 276,
@@ -5787,7 +9813,8 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Deep Ra'Kaznar; Home Point #1."
+      "notes": "Deep Ra'Kaznar; Home Point #1.",
+      "maps": []
     },
     {
       "id": 277,
@@ -5810,7 +9837,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "SoA final battlefield / Sinister Reign arena."
+      "notes": "SoA final battlefield / Sinister Reign arena.",
+      "maps": []
     },
     {
       "id": 281,
@@ -5833,7 +9861,14 @@
       ],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Yggdrasil sanctuary off Ceizak Battlegrounds; Home Point #1."
+      "notes": "Yggdrasil sanctuary off Ceizak Battlegrounds; Home Point #1.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Leafallia.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 284,
@@ -5856,7 +9891,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": null,
-      "notes": "Inside Eastern Adoulin; Aeonic/Ergon lore."
+      "notes": "Inside Eastern Adoulin; Aeonic/Ergon lore.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Celennia_Memorial_Library.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 288,
@@ -5879,7 +9921,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Escha_-_Zi'Tah",
-      "notes": "Enter via Undulating Confluence in Qufim (F-8), La Theine (J-7), Konschtat (I-6), or Tahrongi (H-11)."
+      "notes": "Enter via Undulating Confluence in Qufim (F-8), La Theine (J-7), Konschtat (I-6), or Tahrongi (H-11).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "EschaZi'Tah.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 289,
@@ -5902,7 +9951,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Escha_-_Ru'Aun",
-      "notes": "Enter via Undulating Confluence in Misareaux Coast (G-5) or Qufim (G-6)."
+      "notes": "Enter via Undulating Confluence in Misareaux Coast (G-5) or Qufim (G-6).",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Escha_Ru'Aun_Map.jpg",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 291,
@@ -5923,7 +9979,14 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Reisenjima",
-      "notes": "Enter via Dimensional Portal in La Theine, Konschtat, or Tahrongi; Home Points #1-9."
+      "notes": "Enter via Dimensional Portal in La Theine, Konschtat, or Tahrongi; Home Points #1-9.",
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Reisenjima.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 292,
@@ -5946,7 +10009,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Omen",
-      "notes": "Enter via Ethereal Ingress at Reisenjima (F-5)."
+      "notes": "Enter via Ethereal Ingress at Reisenjima (F-5).",
+      "maps": []
     },
     {
       "id": 293,
@@ -5969,7 +10033,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Reisenjima_Sanctorium",
-      "notes": "Rhapsodies of Vana'diel final battlefield."
+      "notes": "Rhapsodies of Vana'diel final battlefield.",
+      "maps": []
     },
     {
       "id": 294,
@@ -6002,7 +10067,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Dynamis_-_Divergence",
-      "notes": "Enter via Enigmatic Footprints in Southern San d'Oria, Bastok Mines, Windurst Walls, or Ru'Lude Gardens."
+      "notes": "Enter via Enigmatic Footprints in Southern San d'Oria, Bastok Mines, Windurst Walls, or Ru'Lude Gardens.",
+      "maps": []
     },
     {
       "id": 298,
@@ -6032,7 +10098,8 @@
       "homepoints": [],
       "has_survival_guide": false,
       "wiki_slug": "Category:Odyssey",
-      "notes": "Enter via Veridical Conflux in Rabao (G-6)."
+      "notes": "Enter via Veridical Conflux in Rabao (G-6).",
+      "maps": []
     }
   ],
   "edges": [

@@ -1546,6 +1546,13 @@ def build_world_map_dataset(report: list[str] | None = None) -> dict:
 def main() -> int:
     report: list[str] = []
     data = build_world_map_dataset(report)
+    # Keep each zone's map list (filled by tools/sort_zone_maps.py); seeding doesn't know about pictures
+    if os.path.exists(OUTPUT_PATH):
+        with open(OUTPUT_PATH, encoding="utf-8") as f:
+            old_maps = {z["id"]: z["maps"] for z in json.load(f).get("zones", []) if z.get("maps")}
+        for zone in data["zones"]:
+            if zone["id"] in old_maps:
+                zone["maps"] = old_maps[zone["id"]]
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)

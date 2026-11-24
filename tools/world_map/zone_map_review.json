@@ -1,0 +1,5700 @@
+{
+ "2": {
+  "name": "Carpenters' Landing",
+  "page": "Carpenters' Landing",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Carpenters-landing_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Carpenter's_Landing.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "CarpentersLanding1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "CarpentersLanding2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "CarpentersLandingElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "CarpentersLandingElementals2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "CarpentersLandingLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 1",
+    "file": "CarpentersLandingFishing1.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 2",
+    "file": "CarpentersLandingFishing2.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "4": {
+  "name": "Bibiki Bay",
+  "page": "Bibiki Bay",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Bibiki-bay_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs (Purgonorgo Isle)",
+    "file": "Bibiki-bay-Purgonorgo-Isle_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "BibikiBay.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "BibikiBayFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "5": {
+  "name": "Uleguerand Range",
+  "page": "Uleguerand Range",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Uleguerand-range_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Uleguerand-range.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "UleguerandRangeElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "6": {
+  "name": "Bearclaw Pinnacle",
+  "page": "Bearclaw Pinnacle",
+  "tabs": [],
+  "dropped": []
+ },
+ "7": {
+  "name": "Attohwa Chasm",
+  "page": "Attohwa Chasm",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Attohwa_Chasm-NMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "AttohwaChasm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "AttohwaChasmElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Excavation",
+    "file": "AttohwaChasmExcavating.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "8": {
+  "name": "Boneyard Gully",
+  "page": "Boneyard Gully",
+  "tabs": [],
+  "dropped": []
+ },
+ "9": {
+  "name": "Pso'Xja",
+  "page": "Pso'Xja",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Pso'Xja.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "PsoXja1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "PsoXja2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "PsoXja3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "PsoXja4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "PsoXja5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "PsoXja6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "PsoXja7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "PsoXja8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "PsoXja9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 10",
+    "file": "PsoXja10.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 11",
+    "file": "PsoXja11.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 12",
+    "file": "PsoXja12.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "10": {
+  "name": "The Shrouded Maw",
+  "page": "The Shrouded Maw",
+  "tabs": [],
+  "dropped": []
+ },
+ "11": {
+  "name": "Oldton Movalpolos",
+  "page": "Oldton Movalpolos",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Movalpolos-oldton_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Movalpolos-oldton.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "OldtonMovalpolosElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining",
+    "file": "OldtonMovalpolosMining.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "OldtonMovalpolosFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "12": {
+  "name": "Newton Movalpolos",
+  "page": "Newton Movalpolos",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "NewtonMovalpolosNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "NewtonMovalpolos.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "NewtonMovalpolosElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining",
+    "file": "NewtonMovalpolosMining.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "13": {
+  "name": "Mine Shaft #2716",
+  "page": "Mine Shaft 2716",
+  "tabs": [],
+  "dropped": []
+ },
+ "14": {
+  "name": "Hall of Transference",
+  "page": "Hall of Transference",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Hall-of-Transference-1.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "15": {
+  "name": "Abyssea - Konschtat",
+  "page": "Abyssea - Konschtat",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Abyssea-Konschtat.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "16": {
+  "name": "Promyvion - Holla",
+  "page": "Promyvion - Holla",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "PromyvionHolla.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "17": {
+  "name": "Spire of Holla",
+  "page": "Spire of Holla",
+  "tabs": [],
+  "dropped": []
+ },
+ "18": {
+  "name": "Promyvion - Dem",
+  "page": "Promyvion - Dem",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "PromyvionDem.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "19": {
+  "name": "Spire of Dem",
+  "page": "Spire of Dem",
+  "tabs": [],
+  "dropped": []
+ },
+ "20": {
+  "name": "Promyvion - Mea",
+  "page": "Promyvion - Mea",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "PromyvionMea.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "21": {
+  "name": "Spire of Mea",
+  "page": "Spire of Mea",
+  "tabs": [],
+  "dropped": []
+ },
+ "22": {
+  "name": "Promyvion - Vahzl",
+  "page": "Promyvion - Vahzl",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "PromyvionVahzl.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "23": {
+  "name": "Spire of Vahzl",
+  "page": "Spire of Vahzl",
+  "tabs": [],
+  "dropped": []
+ },
+ "24": {
+  "name": "Lufaise Meadows",
+  "page": "Lufaise Meadows",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Lufaise-meadows_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Lufaise-meadows.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "LufaiseMeadowsElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "LufaiseMeadowsLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "LufaiseMeadowsFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "25": {
+  "name": "Misareaux Coast",
+  "page": "Misareaux Coast",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Misareaux-coast_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Misareaux-coast.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "MisareauxCoastElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "MisareauxCoastLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "MisareauxCoastFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "26": {
+  "name": "Tavnazian Safehold",
+  "page": "Tavnazian Safehold",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "Tavnazian-Safehold-1.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Tavnazian-Safehold-2.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Tavnazian-Safehold-3.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "27": {
+  "name": "Phomiuna Aqueducts",
+  "page": "Phomiuna Aqueducts",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Phomiuna-aqueducts_2_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "PhomiunaAqueducts1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "PhomiunaAqueducts2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "PhomiunaAqueducts3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "PhomiunaAqueductsElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "28": {
+  "name": "Sacrarium",
+  "page": "Sacrarium",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Sacrarium_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Sacrarium_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Sacrarium_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "SacrariumElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "29": {
+  "name": "Riverne - Site #B01",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ },
+ "30": {
+  "name": "Riverne - Site #A01",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ },
+ "31": {
+  "name": "Monarch Linn",
+  "page": "Monarch Linn",
+  "tabs": [],
+  "dropped": []
+ },
+ "32": {
+  "name": "Sealion's Den",
+  "page": "Sealion's Den",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "SealionsDen.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "33": {
+  "name": "Al'Taieu",
+  "page": "Al'Taieu",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Altaieu_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "AlTaieu.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "34": {
+  "name": "Grand Palace of Hu'Xzoi",
+  "page": "Grand Palace of Hu'Xzoi",
+  "tabs": [],
+  "dropped": []
+ },
+ "35": {
+  "name": "The Garden of Ru'Hmet",
+  "page": "The Garden of Ru'Hmet",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "Garden-of-Ru-Hmet-1.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Garden-of-Ru-Hmet-2.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Ruhmet-garden_3_edited.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Garden-of-Ru-Hmet-4.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "36": {
+  "name": "Empyreal Paradox",
+  "page": "Empyreal Paradox",
+  "tabs": [],
+  "dropped": []
+ },
+ "37": {
+  "name": "Temenos",
+  "page": "Temenos",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Temenos.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "38": {
+  "name": "Apollyon",
+  "page": "Apollyon",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Apollyon.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "39": {
+  "name": "Dynamis - Valkurm",
+  "page": "Dynamis - Valkurm",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Dynamis-Valkurm-NMs.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Dynamis_Valkurm.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "40": {
+  "name": "Dynamis - Buburimu",
+  "page": "Dynamis - Buburimu",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Dynamis-Buburimu-NMs.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Dynamis_Buburimu.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Dynamis-Buburimu.jpg",
+    "why": "smaller copy of Dynamis_Buburimu.png"
+   }
+  ]
+ },
+ "41": {
+  "name": "Dynamis - Qufim",
+  "page": "Dynamis - Qufim",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Dynamis-Qufim-Map.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Dynamis_-_Qufim.jpg",
+    "why": "not a map shape (245x166)"
+   }
+  ]
+ },
+ "42": {
+  "name": "Dynamis - Tavnazia",
+  "page": "Dynamis - Tavnazia",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Dynamis_Tavnazia.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "45": {
+  "name": "Abyssea - Tahrongi",
+  "page": "Abyssea - Tahrongi",
+  "tabs": [],
+  "dropped": []
+ },
+ "48": {
+  "name": "Al Zahbi",
+  "page": "Al Zahbi",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "AlZahbi.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "AlZahbiFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "50": {
+  "name": "Aht Urhgan Whitegate",
+  "page": "Aht Urhgan Whitegate",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "AhtUrhganWhitegate.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "AhtUrhganWhitegateFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "51": {
+  "name": "Wajaom Woodlands",
+  "page": "Wajaom Woodlands",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "WajaomWoodlandsNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "WajaomWoodlands.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Harvesting",
+    "file": "WajaomWoodlandsHarvesting.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "WajaomWoodlandsFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "52": {
+  "name": "Bhaflau Thickets",
+  "page": "Bhaflau Thickets",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "BhaflauThicketsNMs1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "BhaflauThicketsNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "BhaflauThickets1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "BhaflauThickets2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Harvesting",
+    "file": "BhaflauThicketsHarvesting.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "BhaflauThicketsFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "53": {
+  "name": "Nashmau",
+  "page": "Nashmau",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Nashmau.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "NashmauFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "54": {
+  "name": "Arrapago Reef",
+  "page": "Arrapago Reef",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "ArrapagoReefNMs1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "ArrapagoReefNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (Reefcutter)",
+    "file": "ArrapagoReefcutter.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "ArrapagoReef1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "ArrapagoReef2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "ArrapagoReef3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "ArrapagoReef4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "ArrapagoReef6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "ArrapagoReef7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "ArrapagoReef8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "ArrapagoReef9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 10",
+    "file": "ArrapagoReef10.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 11",
+    "file": "ArrapagoReef11.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "ArrapagoReefElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "55": {
+  "name": "Ilrusi Atoll",
+  "page": "Ilrusi Atoll",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "IlrusiAtoll1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "IlrusiAtoll2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "IlrusiAtoll3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "IlrusiAtoll4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "IlrusiAtoll5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "IlrusiAtoll6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "IlrusiAtoll7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "IlrusiAtoll8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "IlrusiAtoll9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 10",
+    "file": "IlrusiAtoll10.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "56": {
+  "name": "Periqia",
+  "page": "Periqia",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "Periqia1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Periqia2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Periqia3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Periqia4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "Periqia5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "Periqia6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "Periqia7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "Periqia8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "Periqia9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 10",
+    "file": "Periqia10.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Periqia-front.JPG",
+    "why": "not a map (cover or photo)"
+   }
+  ]
+ },
+ "57": {
+  "name": "Talacca Cove",
+  "page": "Talacca Cove",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "TalaccaCove.PNG",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "60": {
+  "name": "The Ashu Talif",
+  "page": "The Ashu Talif",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "TheAshuTalif.JPG",
+    "why": "not a map shape (480x215)"
+   }
+  ]
+ },
+ "61": {
+  "name": "Mount Zhayolm",
+  "page": "Mount Zhayolm",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "MountZhayolmNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "MountZhayolm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining",
+    "file": "MountZhayolmMining.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "MountZhayolmElementals.png",
+    "why": "the wiki has no such picture"
+   }
+  ]
+ },
+ "62": {
+  "name": "Halvung",
+  "page": "Halvung",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "HalvungNMs1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "HalvungNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Halvung1-2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Halvung2-3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Halvung3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Halvung4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining",
+    "file": "HalvungMining.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "63": {
+  "name": "Lebros Cavern",
+  "page": "Lebros Cavern",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "LebrosCavern1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "LebrosCavern2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "LebrosCavern3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "LebrosCavern4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "LebrosCavern5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "LebrosCavern6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "LebrosCavern7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "LebrosCavern8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "LebrosCavern9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 10",
+    "file": "LebrosCavern10.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "64": {
+  "name": "Navukgo Execution Chamber",
+  "page": "Navukgo Execution Chamber",
+  "tabs": [],
+  "dropped": []
+ },
+ "65": {
+  "name": "Mamook",
+  "page": "Mamook",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "MamookNMs1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "MamookNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Mamook1-2.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Mamook2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Mamook3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "MamookLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "MamookFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Mamook3-2.jpg",
+    "why": "smaller copy of Mamook3.png"
+   }
+  ]
+ },
+ "66": {
+  "name": "Mamool Ja Training Grounds",
+  "page": "Mamool Ja Training Grounds",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Mamool_Ja_Training_Grounds.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "MamoolJaTrainingGrounds1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "MamoolJaTrainingGrounds2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "MamoolJaTrainingGrounds3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "MamoolJaTrainingGrounds4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "MamoolJaTrainingGrounds5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "MamoolJaTrainingGrounds6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "MamoolJaTrainingGrounds7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "MamoolJaTrainingGrounds8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "MamoolJaTrainingGrounds9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 10",
+    "file": "MamoolJaTrainingGrounds10.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "67": {
+  "name": "Jade Sepulcher",
+  "page": "Jade Sepulcher",
+  "tabs": [],
+  "dropped": []
+ },
+ "68": {
+  "name": "Aydeewa Subterrane",
+  "page": "Aydeewa Subterrane",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "AydeewaSubterraneNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "AydeewaSubterrane1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "AydeewaSubterrane2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "AydeewaSubterrane3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "AydeewaSubterrane4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "AydeewaSubterrane5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "AydeewaSubterrane6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "AydeewaSubterrane7.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "69": {
+  "name": "Leujaoam Sanctum",
+  "page": "Leujaoam Sanctum",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "LeujaoamSanctum1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "LeujaoamSanctum2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "LeujaoamSanctum3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "LeujaoamSanctum4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "LeujaoamSanctum5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "LeujaoamSanctum6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "LeujaoamSanctum7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "LeujaoamSanctum8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "LeujaoamSanctum9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 10",
+    "file": "LeujaoamSanctum10.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "72": {
+  "name": "Alzadaal Undersea Ruins",
+  "page": "Alzadaal Undersea Ruins",
+  "tabs": [
+   {
+    "label": "Map (Arrapago)",
+    "file": "Alzadaal_Undersea_Ruins_Arrapago.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (Bhaflau)",
+    "file": "Alzadaal_Undersea_Ruins_Bhaflau.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (Nyzul)",
+    "file": "Alzadaal_Undersea_Ruins_Nyzul.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (Silver Sea)",
+    "file": "Alzadaal_Undersea_Ruins_Silver_Sea.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (Zhayolm)",
+    "file": "Alzadaal_Undersea_Ruins_Zhayolm.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Alzadaal_Undersea_Ruins1a.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Alzadaal_Undersea_Ruins2a.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Alzadaal_Undersea_Ruins3a.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Alzadaal_Undersea_Ruins4a.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "Alzadaal_Undersea_Ruins5a.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "Alzadaal_Undersea_Ruins6a.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "Alzadaal_Undersea_Ruins7a.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "73": {
+  "name": "Salvage (Remnants: Zhayolm/Arrapago/Bhaflau/Silver Sea)",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ },
+ "77": {
+  "name": "Nyzul Isle",
+  "page": "Nyzul Isle",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "Nyzul_Isle_1.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Nyzul_Isle_2.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Nyzul_Isle_3.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Nyzul_Isle_4.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "Nyzul_Isle_5.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "Nyzul_Isle_6.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "Nyzul_Isle_7.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "Nyzul_Isle_8.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "78": {
+  "name": "Hazhalm Testing Grounds",
+  "page": "Hazhalm Testing Grounds",
+  "tabs": [],
+  "dropped": []
+ },
+ "79": {
+  "name": "Caedarva Mire",
+  "page": "Caedarva Mire",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "CaedarvaMire1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "CaedarvaMire2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "CaedarvaMire3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "CaedarvaMire4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging, map 1",
+    "file": "CaedarvaMireLogging1.PNG",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging, map 2",
+    "file": "CaedarvaMireLogging2.PNG",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "80": {
+  "name": "Southern San d'Oria [S]",
+  "page": "Southern San d'Oria (S)",
+  "tabs": [],
+  "dropped": []
+ },
+ "81": {
+  "name": "East Ronfaure [S]",
+  "page": "East Ronfaure (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "EastRonfaure_S.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "East_Ronfaure_(S)_Logging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "EastRonfaure-S-Fishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Eastronfaure_s.jpg",
+    "why": "not a map shape (512x220)"
+   }
+  ]
+ },
+ "82": {
+  "name": "Jugner Forest [S]",
+  "page": "Jugner Forest (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Jugner_Forest_S.JPG",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "Jugner_Forest_S_logging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "JugnerForest-S-Fishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "83": {
+  "name": "Vunkerl Inlet [S]",
+  "page": "Vunkerl Inlet (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Vunkerl_inlet_map.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "VunkerlInletFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "84": {
+  "name": "Batallia Downs [S]",
+  "page": "Batallia Downs (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Batallia_Downs_S.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "BatalliaDowns-S-Fishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "85": {
+  "name": "La Vaule [S]",
+  "page": "La Vaule (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "La_Vaule_-S-.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "La_Vaule_cover.jpg",
+    "why": "not a map (cover or photo)"
+   }
+  ]
+ },
+ "86": {
+  "name": "WotG Campaign Ops Instances (Everbloom/Ruhotz/Ghoyu)",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ },
+ "87": {
+  "name": "Bastok Markets [S]",
+  "page": "Bastok Markets (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Bastok-Markets-S.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "BastokMarketsFishing.gif",
+    "why": "present-day map on a past [S] zone page"
+   }
+  ]
+ },
+ "88": {
+  "name": "North Gustaberg [S]",
+  "page": "North Gustaberg (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Gustaberg-North-S.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining",
+    "file": "NorthGustaberg-S-Mining.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "NorthGustaberg-S-Fishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "North_Gustaberg_S.PNG",
+    "why": "not a map shape (512x229)"
+   }
+  ]
+ },
+ "89": {
+  "name": "Grauberg [S]",
+  "page": "Grauberg (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Grauberg_S.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Harvesting",
+    "file": "Grauberg-S-Harvesting.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "Grauberg-S-Fishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "90": {
+  "name": "Pashhow Marshlands [S]",
+  "page": "Pashhow Marshlands (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Pashhow_Marshlands-S-.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (SFishing)",
+    "file": "PashhowMarshlandsSFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "91": {
+  "name": "Rolanberry Fields [S]",
+  "page": "Rolanberry Fields (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Rolanberry-Fields-S.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (SFishing)",
+    "file": "RolanberryFieldsSFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "92": {
+  "name": "Beadeaux [S]",
+  "page": "Beadeaux (S)",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Beadeaux1.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "Beadeaux2.png",
+    "why": "present-day map on a past [S] zone page"
+   }
+  ]
+ },
+ "94": {
+  "name": "Windurst Waters [S]",
+  "page": "Windurst Waters (S)",
+  "tabs": [
+   {
+    "label": "Map (North)",
+    "file": "Windurst-Waters-North-S.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (South)",
+    "file": "Windurst-Waters-South-S.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Windurst_Waters_S_cover.jpg",
+    "why": "not a map (cover or photo)"
+   }
+  ]
+ },
+ "95": {
+  "name": "West Sarutabaruta [S]",
+  "page": "West Sarutabaruta (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "West-Sarutabaruta-s.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Harvesting",
+    "file": "WestSarutabaruta(S)Harvesting.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "WestSarutabaruta-S-Fishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Sarutabaruta-West-S.png",
+    "why": "smaller copy of West-Sarutabaruta-s.jpg"
+   }
+  ]
+ },
+ "96": {
+  "name": "Fort Karugo-Narugo [S]",
+  "page": "Fort Karugo-Narugo (S)",
+  "tabs": [
+   {
+    "label": "NMs (Ratatoskr)",
+    "file": "FortKarugo-Narugo-S_Ratatoskr.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Fort-Karugo-Narugo-1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Fort-Karugo-Narugo-2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "FortKarugo-Narugo-S-Logging.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "97": {
+  "name": "Meriphataud Mountains [S]",
+  "page": "Meriphataud Mountains (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Meriphataud-Mountains-S.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Meriphataud_Mountains_S.jpg",
+    "why": "not a map shape (512x217)"
+   }
+  ]
+ },
+ "98": {
+  "name": "Sauromugue Champaign [S]",
+  "page": "Sauromugue Champaign (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Sauromugue-Champaign-S.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Sauromugue_Champaign_S.jpg",
+    "why": "not a map shape (512x242)"
+   }
+  ]
+ },
+ "99": {
+  "name": "Castle Oztroja [S]",
+  "page": "Castle Oztroja (S)",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Castle_Oztroja_S_cover.jpg",
+    "why": "not a map (cover or photo)"
+   },
+   {
+    "file": "CastleOztroja1.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleOztroja2.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleOztroja3.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleOztroja4.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleOztroja5.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleOztroja6.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleOztroja7.png",
+    "why": "present-day map on a past [S] zone page"
+   }
+  ]
+ },
+ "100": {
+  "name": "West Ronfaure",
+  "page": "West Ronfaure",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Ronfaure-west-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Ronfaure-west.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "West_Ronfaure.png",
+    "why": "smaller copy of Ronfaure-west.png"
+   }
+  ]
+ },
+ "101": {
+  "name": "East Ronfaure",
+  "page": "East Ronfaure",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Ronfaure-east-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "East_Ronfaure.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "EastRonfaureLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "EastRonfaureFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "102": {
+  "name": "La Theine Plateau",
+  "page": "La Theine Plateau",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Latheine-plateau_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "La_Theine_Plateau.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "LaTheinePlateauElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "LaTheinePlateauFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "103": {
+  "name": "Valkurm Dunes",
+  "page": "Valkurm Dunes",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Valkurm_Dunes.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "ValkurmDunesElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "ValkurmDunes.png",
+    "why": "smaller copy of Valkurm_Dunes.png"
+   }
+  ]
+ },
+ "104": {
+  "name": "Jugner Forest",
+  "page": "Jugner Forest",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Jugner-forest_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "JugnerForest.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "JugnerForestElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "JugnerForestLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "JugnerForestFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "105": {
+  "name": "Batallia Downs",
+  "page": "Batallia Downs",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Batallia-downs_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Batallia-downs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "BatalliaDownsElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "BatalliaDownsFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "106": {
+  "name": "North Gustaberg",
+  "page": "North Gustaberg",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "NorthGustabergNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "North_Gustaberg_Map.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "NorthGustabergFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "107": {
+  "name": "South Gustaberg",
+  "page": "South Gustaberg",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "SouthGustabergNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "South_Gustaberg.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "SouthGustabergFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "108": {
+  "name": "Konschtat Highlands",
+  "page": "Konschtat Highlands",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Konschtat_Highlands.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "KonschtatHighlandsElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "KonschtatHighlands.png",
+    "why": "smaller copy of Konschtat_Highlands.png"
+   }
+  ]
+ },
+ "109": {
+  "name": "Pashhow Marshlands",
+  "page": "Pashhow Marshlands",
+  "tabs": [
+   {
+    "label": "Elementals",
+    "file": "PashhowMarshlandsElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "PashhowMarshlandsFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "110": {
+  "name": "Rolanberry Fields",
+  "page": "Rolanberry Fields",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "RolanberryFieldsNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "RolanberryFields.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "RolanberryFieldsElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "RolanberryFieldsFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "111": {
+  "name": "Beaucedine Glacier",
+  "page": "Beaucedine Glacier",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Beaucedine-glacier_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Beaucedine_glacier.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "BeaucedineGlacierElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "BeaucedineGlacierFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "112": {
+  "name": "Xarcabard",
+  "page": "Xarcabard",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Xarcabard_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Xarcabard.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "XarcabardElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "113": {
+  "name": "Cape Teriggan",
+  "page": "Cape Teriggan",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Cape-teriggan_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "CapeTeriggan.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "CapeTerigganElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "CapeTerigganFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "114": {
+  "name": "Eastern Altepa Desert",
+  "page": "Eastern Altepa Desert",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Eastern_Altepa_Desert_Map.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "EasternAltepaDesertElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "EasternAltepaDesertFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "115": {
+  "name": "West Sarutabaruta",
+  "page": "West Sarutabaruta",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Sarutabaruta-west_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "WestSarutabaruta.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Harvesting",
+    "file": "SarutabarutaWestHarvesting.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "WestSarutabarutaFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "116": {
+  "name": "East Sarutabaruta",
+  "page": "East Sarutabaruta",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Sarutabaruta-east_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "East_Sarutabaruta.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "EastSarutabarutaFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "117": {
+  "name": "Tahrongi Canyon",
+  "page": "Tahrongi Canyon",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "TahrongiCanyonNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Tahrongi_Canyon.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "TahrongiCanyonElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Excavation",
+    "file": "TahrongiCanyonExcavation.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "118": {
+  "name": "Buburimu Peninsula",
+  "page": "Buburimu Peninsula",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Buburimu-peninsula_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Buburimu_Peninsula.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "BuburimuPeninsulaElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "BuburimuPeninsulaLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "BuburimuPeninsulaFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "119": {
+  "name": "Meriphataud Mountains",
+  "page": "Meriphataud Mountains",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "MeriphataudMountainsNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "MeriphataudMountains.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "Meriphataud_MountainsElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "120": {
+  "name": "Sauromugue Champaign",
+  "page": "Sauromugue Champaign",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "SauromugueChampaignNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "SauromugueChampaign.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "SauromugueChampaignElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "SauromugueChampaignFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "121": {
+  "name": "The Sanctuary of Zi'Tah",
+  "page": "The Sanctuary of Zi'Tah",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Zitah-sanctuary_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Zitah-sanctuary.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "TheSanctuaryofZiTahElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "TheSanctuaryofZiTahFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "122": {
+  "name": "Ro'Maeve",
+  "page": "Ro'Maeve",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Romaeve_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Romaeve.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "RoMaeveElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "123": {
+  "name": "Yuhtunga Jungle",
+  "page": "Yuhtunga Jungle",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Yuhtunga-jungle-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "YuhtungaJungle.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "YuhtungaJungleElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "YuhtungaJungleLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Harvesting",
+    "file": "YuhtungaJungleHarvesting.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "YuhtungaJungleFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "124": {
+  "name": "Yhoator Jungle",
+  "page": "Yhoator Jungle",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "YhoatorJungleNM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "YhoatorJungle.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "YhoatorJungleElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Logging",
+    "file": "YhoatorJungleLogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "YhoatorJungleFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "125": {
+  "name": "Western Altepa Desert",
+  "page": "Western Altepa Desert",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Western_Altepa_Desert.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "WesternAltepaDesertElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "WesternAltepaDesertFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Western_Altepa_Desert_Map.jpg",
+    "why": "smaller copy of Western_Altepa_Desert.png"
+   }
+  ]
+ },
+ "126": {
+  "name": "Qufim Island",
+  "page": "Qufim Island",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Qufim-island-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Qufim_Island.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "QufimIslandElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "QufimIslandFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "127": {
+  "name": "Behemoth's Dominion",
+  "page": "Behemoth's Dominion",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Behemoths-dominion-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "BehemothsDominion.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "BehemothsDominionElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "128": {
+  "name": "Valley of Sorrows",
+  "page": "Valley of Sorrows",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "ValleyofSorrows.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "ValleyofSorrowsElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "130": {
+  "name": "Ru'Aun Gardens",
+  "page": "Ru'Aun Gardens",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "RuAun_Gardens_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Ru'Aun_Gardens.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (Main)",
+    "file": "RuAunGardensMain.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "RuAunGardensElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Ru'Aun_Gardens_Gods.jpg",
+    "why": "not a map (cover or photo)"
+   }
+  ]
+ },
+ "132": {
+  "name": "Abyssea - La Theine",
+  "page": "Abyssea - La Theine",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Abyssea-LaTheine.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "134": {
+  "name": "Dynamis - Beaucedine",
+  "page": "Dynamis - Beaucedine",
+  "tabs": [],
+  "dropped": []
+ },
+ "135": {
+  "name": "Dynamis - Xarcabard",
+  "page": "Dynamis - Xarcabard",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Dynamis-Xarcabard.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "136": {
+  "name": "Beaucedine Glacier [S]",
+  "page": "Beaucedine Glacier (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Beaucedine-glacier-s.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Beaucedine-glacier-s-2.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "BeaucedineGlacierElementals.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "BeaucedineGlacierFishing.gif",
+    "why": "present-day map on a past [S] zone page"
+   }
+  ]
+ },
+ "137": {
+  "name": "Xarcabard [S]",
+  "page": "Xarcabard (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Xarcabard-s.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Xarcabard_S.jpg",
+    "why": "not a map shape (512x249)"
+   },
+   {
+    "file": "XarcabardElementals.png",
+    "why": "present-day map on a past [S] zone page"
+   }
+  ]
+ },
+ "138": {
+  "name": "Castle Zvahl Baileys [S]",
+  "page": "Castle Zvahl Baileys (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Castle_Zvahl_Baileys_S.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "CastleZvahlBaileys1.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleZvahlBaileys2.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleZvahlBaileys3.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleZvahlBaileys4.png",
+    "why": "present-day map on a past [S] zone page"
+   }
+  ]
+ },
+ "139": {
+  "name": "Horlais Peak",
+  "page": "Horlais Peak",
+  "tabs": [],
+  "dropped": []
+ },
+ "140": {
+  "name": "Ghelsba Outpost",
+  "page": "Ghelsba Outpost",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Ghelsba-outpost_1-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (Outpostlogging)",
+    "file": "GhelsbaOutpostlogging.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Ghelsba-outpost_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Ghelsba-outpost_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "GhelsbaOutpostFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "141": {
+  "name": "Fort Ghelsba",
+  "page": "Fort Ghelsba",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Fort-ghelsba-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Fort-ghelsba.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "142": {
+  "name": "Yughott Grotto",
+  "page": "Yughott Grotto",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Yughott-grotto_1-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Yughott-grotto_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Yughott-grotto_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining",
+    "file": "YughottGrottoMining.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "143": {
+  "name": "Palborough Mines",
+  "page": "Palborough Mines",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "PalboroughMinesNMs1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "PalboroughMinesNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 1",
+    "file": "PalboroughMinesMining1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 2",
+    "file": "PalboroughMinesMining2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 3",
+    "file": "PalboroughMinesMining3.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "144": {
+  "name": "Waughroon Shrine",
+  "page": "Waughroon Shrine",
+  "tabs": [],
+  "dropped": []
+ },
+ "145": {
+  "name": "Giddeus",
+  "page": "Giddeus",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Giddeus_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Giddeus1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Giddeus2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Harvesting",
+    "file": "GiddeusHarvesting.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "GiddeusFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "146": {
+  "name": "Balga's Dais",
+  "page": "Balga's Dais",
+  "tabs": [],
+  "dropped": []
+ },
+ "147": {
+  "name": "Beadeaux",
+  "page": "Beadeaux",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Beadeaux-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Beadeaux1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Beadeaux2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "BeadeauxElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "148": {
+  "name": "Qulun Dome",
+  "page": "Qulun Dome",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Qulun-dome-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "QulunDome.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "149": {
+  "name": "Davoi",
+  "page": "Davoi",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "DavoiNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Davoi.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "DavoiElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "DavoiFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "150": {
+  "name": "Monastic Cavern",
+  "page": "Monastic Cavern",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Monastic-cavern_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Monastic-cavern.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "151": {
+  "name": "Castle Oztroja",
+  "page": "Castle Oztroja",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "CastleOztrojaNMs1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "CastleOztrojaNMs3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 5",
+    "file": "CastleOztrojaNMs5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 6",
+    "file": "CastleOztrojaNMs6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 7",
+    "file": "CastleOztrojaNMs7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "CastleOztroja1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "CastleOztroja2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "CastleOztroja3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "CastleOztroja4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "CastleOztroja5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "CastleOztroja6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "CastleOztroja7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "CastleOztrojaElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "CastleOztrojaElementals2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "152": {
+  "name": "Altar Room",
+  "page": "Altar Room",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "AltarRoom.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "153": {
+  "name": "The Boyahda Tree",
+  "page": "The Boyahda Tree",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "Boyahda-tree_1_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "Boyahda-tree_3_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 4",
+    "file": "Boyahda-tree_4_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Boyahda-tree_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Boyahda-tree_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Boyahda-tree_3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Boyahda-tree_4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "TheBoyahdaTreeElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "TheBoyahdaTreeElementals2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 3",
+    "file": "TheBoyahdaTreeElementals3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 1",
+    "file": "TheBoyahdaTreeFishing1.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 2",
+    "file": "TheBoyahdaTreeFishing2.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "154": {
+  "name": "Dragon's Aery",
+  "page": "Dragon's Aery",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Dragons-aery_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "DragonsAery.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "DragonsAeryFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "155": {
+  "name": "Castle Zvahl Keep [S]",
+  "page": "Castle Zvahl Keep (S)",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Castle_Zvahl_Keep_S.png",
+    "why": "not a map shape (1266x574)"
+   },
+   {
+    "file": "CastleZvahlKeep1.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleZvahlKeep2.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleZvahlKeep3.png",
+    "why": "present-day map on a past [S] zone page"
+   },
+   {
+    "file": "CastleZvahlKeep4.png",
+    "why": "present-day map on a past [S] zone page"
+   }
+  ]
+ },
+ "156": {
+  "name": "Throne Room [S]",
+  "page": "Throne Room (S)",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Throne_Room_S.png",
+    "why": "not a map shape (1273x624)"
+   }
+  ]
+ },
+ "157": {
+  "name": "Middle Delkfutt's Tower",
+  "page": "Middle Delkfutt's Tower",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Delkfutt's-Tower-middle.jpg",
+    "why": "not a map shape (512x190)"
+   }
+  ]
+ },
+ "158": {
+  "name": "Upper Delkfutt's Tower",
+  "page": "Upper Delkfutt's Tower",
+  "tabs": [
+   {
+    "label": "Elementals",
+    "file": "UpperDelkfuttsTowerElementals2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Delkfutt's-Tower-Upper.jpg",
+    "why": "not a map shape (512x190)"
+   }
+  ]
+ },
+ "159": {
+  "name": "Temple of Uggalepih",
+  "page": "Temple of Uggalepih",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "TempleofUggalepihNM1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "TempleofUggalepihNM2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "TempleofUggalepihNM3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "TempleofUggalepih1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "TempleofUggalepih2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "TempleofUggalepih3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "TempleofUggalepih4.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "160": {
+  "name": "Den of Rancor",
+  "page": "Den of Rancor",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "Rancor-den_1_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Rancor-den_2_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "Rancor-den_3_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 4",
+    "file": "Rancor-den_4_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 5",
+    "file": "Rancor-den_5_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "DenofRancor1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "DenofRancor2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "DenofRancor3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "DenofRancor4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "DenofRancor5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "DenofRancor6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "DenofRancor7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "DenofRancor8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "DenofRancor9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "DenofRancorElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 1",
+    "file": "DenofRancorFishing1.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 2",
+    "file": "DenofRancorFishing2.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "161": {
+  "name": "Castle Zvahl Baileys",
+  "page": "Castle Zvahl Baileys",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Castle-zvahl-baileys_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Castle-zvahl-baileys_NM_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "CastleZvahlBaileys1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "CastleZvahlBaileys2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "CastleZvahlBaileys3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "CastleZvahlBaileys4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "CastleZvahlBaileysElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "162": {
+  "name": "Castle Zvahl Keep",
+  "page": "Castle Zvahl Keep",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Castle-zvahl-keep_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "CastleZvahlKeep1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "CastleZvahlKeep2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "CastleZvahlKeep3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "CastleZvahlKeep4.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "163": {
+  "name": "Sacrificial Chamber",
+  "page": "Sacrificial Chamber",
+  "tabs": [],
+  "dropped": []
+ },
+ "164": {
+  "name": "Garlaige Citadel [S]",
+  "page": "Garlaige Citadel (S)",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Garlaige_citadel_S.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Garlaige-Citadel-S-1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Garlaige-Citadel-S-2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Garlaige-Citadel-S-3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Garlaige-Citadel-S-4.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "165": {
+  "name": "Throne Room",
+  "page": "Throne Room",
+  "tabs": [],
+  "dropped": []
+ },
+ "166": {
+  "name": "Ranguemont Pass",
+  "page": "Ranguemont Pass",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "RanguemontPass_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "RanguemontPass.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "RanguemontPassNMs.png",
+    "why": "smaller copy of RanguemontPass_NM.png"
+   }
+  ]
+ },
+ "167": {
+  "name": "Bostaunieux Oubliette",
+  "page": "Bostaunieux Oubliette",
+  "tabs": [
+   {
+    "label": "NMs, map 2",
+    "file": "Bostaunieux-oubliette_2_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "Bostaunieux-oubliette_3_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Bostaunieux-oubliette_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Bostaunieux-oubliette_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Bostaunieux-oubliette_3.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "168": {
+  "name": "Chamber of Oracles",
+  "page": "Chamber of Oracles",
+  "tabs": [],
+  "dropped": []
+ },
+ "169": {
+  "name": "Toraimarai Canal",
+  "page": "Toraimarai Canal",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "ToraimaraiCanal1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "ToraimaraiCanal2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "170": {
+  "name": "Full Moon Fountain",
+  "page": "Full Moon Fountain",
+  "tabs": [],
+  "dropped": []
+ },
+ "171": {
+  "name": "Crawlers' Nest [S]",
+  "page": "Crawlers' Nest (S)",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "Crawlers-Nest-S-1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Crawlers-Nest-S-2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Crawlers-Nest-S-3.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "172": {
+  "name": "Zeruhn Mines",
+  "page": "Zeruhn Mines",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "ZeruhnMines.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining",
+    "file": "ZeruhnMinesMining.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "ZeruhnMinesFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "173": {
+  "name": "Korroloka Tunnel",
+  "page": "Korroloka Tunnel",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "KorrolokaTunnelNMs1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "KorrolokaTunnelNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "KorrolokaTunnelNMs3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 4",
+    "file": "KorrolokaTunnelNMs4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Korroloka_Tunnel_Map_1.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Korroloka_Tunnel_Map_2.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Korroloka_Tunnel_Map_3.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Korroloka_Tunnel_Map_4.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "Korroloka_Tunnel_Map_5.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "KorrolokaTunnelElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "KorrolokaTunnelElementals2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Excavation, map 1",
+    "file": "KorrolokaTunnelExcavation1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Excavation, map 2",
+    "file": "KorrolokaTunnelExcavation2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Excavation, map 3",
+    "file": "KorrolokaTunnelExcavation3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Excavation, map 4",
+    "file": "KorrolokaTunnelExcavation4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Excavation, map 5",
+    "file": "KorrolokaTunnelExcavation5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 1",
+    "file": "KorrolokaTunnelFishing1.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 2",
+    "file": "KorrolokaTunnelFishing2.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 3",
+    "file": "KorrolokaTunnelFishing3.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 4",
+    "file": "KorrolokaTunnelFishing4.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 5",
+    "file": "KorrolokaTunnelFishing5.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "KorrolokaTunnel1.png",
+    "why": "smaller copy of Korroloka_Tunnel_Map_1.jpg"
+   },
+   {
+    "file": "KorrolokaTunnel2.png",
+    "why": "smaller copy of Korroloka_Tunnel_Map_2.jpg"
+   },
+   {
+    "file": "KorrolokaTunnel3.png",
+    "why": "smaller copy of Korroloka_Tunnel_Map_3.jpg"
+   }
+  ]
+ },
+ "174": {
+  "name": "Kuftal Tunnel",
+  "page": "Kuftal Tunnel",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "Kuftal-tunnel_1_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Kuftal-tunnel_2_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "Kuftal-tunnel_3_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 4",
+    "file": "Kuftal-tunnel_4_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Kuftal-tunnel_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Kuftal-tunnel_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Kuftal-tunnel_3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Kuftal-tunnel_4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "KuftalTunnelElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "KuftalTunnelFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "175": {
+  "name": "The Eldieme Necropolis [S]",
+  "page": "The Eldieme Necropolis (S)",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "Eldieme_Necropolis_S-1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Eldieme_Necropolis_S-2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Eldieme_Necropolis_S-3.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "176": {
+  "name": "Sea Serpent Grotto",
+  "page": "Sea Serpent Grotto",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "SeaSerpentGrottoNM1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "SeaSerpentGrottoNM2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "SeaSerpentGrottoNM3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 4",
+    "file": "SeaSerpentGrottoNM4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 5",
+    "file": "SeaSerpentGrottoNM5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "SeaSerpentGrotto1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "SeaSerpentGrotto2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "SeaSerpentGrotto3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "SeaSerpentGrotto4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "SeaSerpentGrotto5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "SeaSerpentGrottoElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 1",
+    "file": "SeaSerpentGrottoFishing1.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 2",
+    "file": "SeaSerpentGrottoFishing2.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 3",
+    "file": "SeaSerpentGrottoFishing3.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "177": {
+  "name": "Ve'Lugannon Palace",
+  "page": "Ve'Lugannon Palace",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "VeLugannonPalace1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "VeLugannonPalace2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "VeLugannonPalace3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "VeLugannonPalace4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "VeLugannonPalace5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "VeLugannonPalace6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "VeLugannonPalace7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "VeLugannonPalace8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "VeLugannonPalace9.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "178": {
+  "name": "The Shrine of Ru'Avitau",
+  "page": "The Shrine of Ru'Avitau",
+  "tabs": [
+   {
+    "label": "NMs, map 5",
+    "file": "Ruavitau-shrine_5_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 6",
+    "file": "Ruavitau-shrine_6_NM.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Shrine-of-ruavitau.jpg",
+    "why": "not a map shape (512x190)"
+   }
+  ]
+ },
+ "179": {
+  "name": "Stellar Fulcrum",
+  "page": "Stellar Fulcrum",
+  "tabs": [],
+  "dropped": []
+ },
+ "180": {
+  "name": "La'Loff Amphitheater",
+  "page": "La'Loff Amphitheater",
+  "tabs": [],
+  "dropped": []
+ },
+ "181": {
+  "name": "The Celestial Nexus",
+  "page": "The Celestial Nexus",
+  "tabs": [],
+  "dropped": []
+ },
+ "182": {
+  "name": "Walk of Echoes",
+  "page": "Walk of Echoes",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Walk_of_Echoes.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "184": {
+  "name": "Lower Delkfutt's Tower",
+  "page": "Lower Delkfutt's Tower",
+  "tabs": [
+   {
+    "label": "Elementals",
+    "file": "LowerDelkfuttsTowerElementals.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Delkfutt's-Tower-lower.jpg",
+    "why": "not a map shape (512x190)"
+   }
+  ]
+ },
+ "185": {
+  "name": "Dynamis - San d'Oria",
+  "page": "Dynamis - San d'Oria",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "New_dynamis_San_d'Oria.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "186": {
+  "name": "Dynamis - Bastok",
+  "page": "Dynamis - Bastok",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "New_dynamis_bastok.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "DynamisBastok.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Dynamis-Bastok-NMs.gif",
+    "why": "out of date (checked by eye)"
+   }
+  ]
+ },
+ "187": {
+  "name": "Dynamis - Windurst",
+  "page": "Dynamis - Windurst",
+  "tabs": [],
+  "dropped": []
+ },
+ "188": {
+  "name": "Dynamis - Jeuno",
+  "page": "Dynamis - Jeuno",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "New_dynamis_jeuno.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "190": {
+  "name": "King Ranperre's Tomb",
+  "page": "King Ranperre's Tomb",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "King-ranperres-tomb_1-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "King-ranperres-tomb_2-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "KingRanperresTomb1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "KingRanperresTomb2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "191": {
+  "name": "Dangruf Wadi",
+  "page": "Dangruf Wadi",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "DangrufWadiNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Dangruf_wadi.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "192": {
+  "name": "Inner Horutoto Ruins",
+  "page": "Inner Horutoto Ruins",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Horutoto-ruins-inner_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Horutoto-ruins-inner_NM_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "InnerHorutotoRuins1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "InnerHorutotoRuins2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "InnerHorutotoRuins3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "InnerHorutotoRuins4.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "193": {
+  "name": "Ordelle's Caves",
+  "page": "Ordelle's Caves",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Ordelles-caves_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Ordelles-caves_NM_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "OrdellesCaves1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "OrdellesCavesMap2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "OrdellesCaves3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "OrdellesCavesElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "OrdellesCavesElementals2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "194": {
+  "name": "Outer Horutoto Ruins",
+  "page": "Outer Horutoto Ruins",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Horutoto-ruins-outer_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Horutoto-ruins-outer_NM_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "Horutoto-ruins-outer_NM_3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "OuterHorutotoRuins1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "OuterHorutotoRuins2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "OuterHorutotoRuins3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "OuterHorutotoRuins4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "OuterHorutotoRuins5.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "195": {
+  "name": "The Eldieme Necropolis",
+  "page": "The Eldieme Necropolis",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "Eldieme-necropolis_1_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "Eldieme-necropolis_3_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "EldiemeNecropolis1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "EldiemeNecropolis2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "EldiemeNecropolis3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "TheEldiemeNecropolisElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "TheEldiemeNecropolisElementals2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Treasure, map 1",
+    "file": "TheEldiemeNecropolisTreasure1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Treasure, map 2",
+    "file": "TheEldiemeNecropolisTreasure2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "196": {
+  "name": "Gusgen Mines",
+  "page": "Gusgen Mines",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "Gusgen-mines_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Gusgen-mines_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Gusgen-mines_3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Gusgen-mines_4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "GusgenMinesElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "GusgenMinesElementals2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 1",
+    "file": "GusgenMinesMining1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 2",
+    "file": "GusgenMinesMining2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 3",
+    "file": "GusgenMinesMining3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 4",
+    "file": "GusgenMinesMining4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 1",
+    "file": "GusgenMinesFishing1.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 2",
+    "file": "GusgenMinesFishing2.gif",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing, map 3",
+    "file": "GusgenMinesFishing3.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "GusgenMines1.png",
+    "why": "smaller copy of Gusgen-mines_1.png"
+   },
+   {
+    "file": "GusgenMines2.png",
+    "why": "smaller copy of Gusgen-mines_2.png"
+   },
+   {
+    "file": "GusgenMines3.png",
+    "why": "smaller copy of Gusgen-mines_3.png"
+   },
+   {
+    "file": "GusgenMines4.png",
+    "why": "smaller copy of Gusgen-mines_4.png"
+   }
+  ]
+ },
+ "197": {
+  "name": "Crawlers' Nest",
+  "page": "Crawlers' Nest",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "CrawlersNestNMs1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "CrawlersNestNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "CrawlersNestNMs3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "CrawlersNest1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "CrawlersNest2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "CrawlersNest3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "CrawlersNestElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "CrawlersNestElementals2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Treasure, map 1",
+    "file": "CrawlersNestTreasure1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Treasure, map 2",
+    "file": "CrawlersNestTreasure2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "198": {
+  "name": "Maze of Shakhrami",
+  "page": "Maze of Shakhrami",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "MazeofShakhramiNMs.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "MazeofShakhramiNM2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "MazeofShakhrami1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "MazeofShakhrami2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "MazeofShakhramiElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "MazeofShakhramiElementals2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Excavation",
+    "file": "MazeofShakhramiExcavation.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "200": {
+  "name": "Garlaige Citadel",
+  "page": "Garlaige Citadel",
+  "tabs": [
+   {
+    "label": "NMs, map 2",
+    "file": "GarlaigeCitadelNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "GarlaigeCitadelNMs3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 4",
+    "file": "GarlaigeCitadelNMs4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "GarlaigeCitadel1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "GarlaigeCitadel2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 1",
+    "file": "GarlaigeCitadelElementals1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 2",
+    "file": "GarlaigeCitadelElementals2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals, map 3",
+    "file": "GarlaigeCitadelElementals3.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "201": {
+  "name": "Cloister of Gales",
+  "page": "Cloister of Gales",
+  "tabs": [],
+  "dropped": []
+ },
+ "202": {
+  "name": "Cloister of Storms",
+  "page": "Cloister of Storms",
+  "tabs": [],
+  "dropped": []
+ },
+ "203": {
+  "name": "Cloister of Frost",
+  "page": "Cloister of Frost",
+  "tabs": [],
+  "dropped": []
+ },
+ "204": {
+  "name": "Fei'Yin",
+  "page": "Fei'Yin",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "Feiyin_1-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Feiyin_2-NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "FeiYin1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "FeiYin2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "FeiYinElementals.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "205": {
+  "name": "Ifrit's Cauldron",
+  "page": "Ifrit's Cauldron",
+  "tabs": [
+   {
+    "label": "NMs, map 3",
+    "file": "IfritsCauldronNM3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 5",
+    "file": "IfritsCauldronNM5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 7",
+    "file": "IfritsCauldronNM7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 8",
+    "file": "IfritsCauldronNM8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "IfritsCauldron1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "IfritsCauldron2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "IfritsCauldron3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "IfritsCauldron4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "IfritsCauldron5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "IfritsCauldron6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "IfritsCauldron7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "IfritsCauldron8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 1",
+    "file": "IfritsCauldronMining1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 2",
+    "file": "IfritsCauldronMining2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining, map 3",
+    "file": "IfritsCauldronMining3.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "206": {
+  "name": "Qu'Bia Arena",
+  "page": "Qu'Bia Arena",
+  "tabs": [],
+  "dropped": []
+ },
+ "207": {
+  "name": "Cloister of Flames",
+  "page": "Cloister of Flames",
+  "tabs": [],
+  "dropped": []
+ },
+ "208": {
+  "name": "Quicksand Caves",
+  "page": "Quicksand Caves",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "Quicksand-caves_1_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Quicksand-caves_2_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 3",
+    "file": "Quicksand-caves_3_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 4",
+    "file": "Quicksand-caves_4_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 5",
+    "file": "Quicksand-caves_5_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 6",
+    "file": "Quicksand-caves_6_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 7",
+    "file": "Quicksand-caves_7_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 8",
+    "file": "Quicksand-caves_8_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Quicksand-caves_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Quicksand-caves_2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "Quicksand-caves_3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "Quicksand-caves_4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "Quicksand-caves_5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "Quicksand-caves_6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 7",
+    "file": "Quicksand-caves_7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "Quicksand-caves_8.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "QuicksandCavesFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "209": {
+  "name": "Cloister of Tremors",
+  "page": "Cloister of Tremors",
+  "tabs": [],
+  "dropped": []
+ },
+ "211": {
+  "name": "Cloister of Tides",
+  "page": "Cloister of Tides",
+  "tabs": [],
+  "dropped": []
+ },
+ "212": {
+  "name": "Gustav Tunnel",
+  "page": "Gustav Tunnel",
+  "tabs": [
+   {
+    "label": "NMs, map 1",
+    "file": "Gustav-tunnel_1_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 2",
+    "file": "Gustav-tunnel_2_NM.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Gustav-tunnel_1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Gustav-tunnel_2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "213": {
+  "name": "Labyrinth of Onzozo",
+  "page": "Labyrinth of Onzozo",
+  "tabs": [
+   {
+    "label": "NMs",
+    "file": "Onzozo-labyrinth_nm.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map",
+    "file": "Labyrinth_of_onzozo.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Elementals",
+    "file": "LabyrinthofOnzozoElementals.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "LabyrinthofOnzozoFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "215": {
+  "name": "Abyssea - Attohwa",
+  "page": "Abyssea - Attohwa",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Abyssea_-_Attohwa.PNG",
+    "why": "not a map shape (1262x619)"
+   }
+  ]
+ },
+ "216": {
+  "name": "Abyssea - Misareaux",
+  "page": "Abyssea - Misareaux",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Abyssea-Misareaux.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "217": {
+  "name": "Abyssea - Vunkerl",
+  "page": "Abyssea - Vunkerl",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Abyssea-Vunkerl.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "218": {
+  "name": "Abyssea - Altepa",
+  "page": "Abyssea - Altepa",
+  "tabs": [],
+  "dropped": []
+ },
+ "222": {
+  "name": "Provenance",
+  "page": "Provenance",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Provenance.jpg",
+    "why": "not a map shape (600x300)"
+   }
+  ]
+ },
+ "230": {
+  "name": "Southern San d'Oria",
+  "page": "Southern San d'Oria",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "SouthernSandOria.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "231": {
+  "name": "Northern San d'Oria",
+  "page": "Northern San d'Oria",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "NorthernSandOria.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "232": {
+  "name": "Port San d'Oria",
+  "page": "Port San d'Oria",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "PortSandOria.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "233": {
+  "name": "Chateau d'Oraguille",
+  "page": "Chateau d'Oraguille",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "ChateauDOraguille.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "234": {
+  "name": "Bastok Mines",
+  "page": "Bastok Mines",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Bastok-mines.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "235": {
+  "name": "Bastok Markets",
+  "page": "Bastok Markets",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Bastok-markets.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Fishing",
+    "file": "BastokMarketsFishing.gif",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "236": {
+  "name": "Port Bastok",
+  "page": "Port Bastok",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Bastok-port.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "237": {
+  "name": "Metalworks",
+  "page": "Metalworks",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Metalworks.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "238": {
+  "name": "Windurst Waters",
+  "page": "Windurst Waters",
+  "tabs": [
+   {
+    "label": "Map (North)",
+    "file": "Windurst-waters-north.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map (South)",
+    "file": "Windurst-waters-south.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "239": {
+  "name": "Windurst Walls",
+  "page": "Windurst Walls",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Windurst-walls.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "240": {
+  "name": "Port Windurst",
+  "page": "Port Windurst",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Windurst-port.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "241": {
+  "name": "Windurst Woods",
+  "page": "Windurst Woods",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Windurst-woods.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "242": {
+  "name": "Heavens Tower",
+  "page": "Heavens Tower",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "HeavensTower1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "HeavensTower2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 3",
+    "file": "HeavensTower3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 4",
+    "file": "HeavensTower4.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "243": {
+  "name": "Ru'Lude Gardens",
+  "page": "Ru'Lude Gardens",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Rulude-gardens.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "RuludeGardens.JPG",
+    "why": "not a map shape (734x335)"
+   }
+  ]
+ },
+ "244": {
+  "name": "Upper Jeuno",
+  "page": "Upper Jeuno",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Jeuno-upper.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "245": {
+  "name": "Lower Jeuno",
+  "page": "Lower Jeuno",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Jeuno-lower.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "246": {
+  "name": "Port Jeuno",
+  "page": "Port Jeuno",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Jeuno-port.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "247": {
+  "name": "Rabao",
+  "page": "Rabao",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Rabao.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Rabao.JPG",
+    "why": "not a map shape (512x213)"
+   }
+  ]
+ },
+ "248": {
+  "name": "Selbina",
+  "page": "Selbina",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Selbina.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "249": {
+  "name": "Mhaura",
+  "page": "Mhaura",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Mhaura.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "250": {
+  "name": "Kazham",
+  "page": "Kazham",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Kazham.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "251": {
+  "name": "Hall of the Gods",
+  "page": "Hall of the Gods",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Hall-of-gods.png",
+    "why": "not a map (cover or photo)"
+   }
+  ]
+ },
+ "252": {
+  "name": "Norg",
+  "page": "Norg",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Norg.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "253": {
+  "name": "Abyssea - Uleguerand",
+  "page": "Abyssea - Uleguerand",
+  "tabs": [],
+  "dropped": []
+ },
+ "254": {
+  "name": "Abyssea - Grauberg",
+  "page": "Abyssea - Grauberg",
+  "tabs": [],
+  "dropped": []
+ },
+ "255": {
+  "name": "Abyssea - Empyreal Paradox",
+  "page": "Abyssea - Empyreal Paradox",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Abyssea-EmpyrealParadox.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "256": {
+  "name": "Western Adoulin",
+  "page": "Western Adoulin",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Western_Adoulin.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "257": {
+  "name": "Eastern Adoulin",
+  "page": "Eastern Adoulin",
+  "tabs": [],
+  "dropped": []
+ },
+ "258": {
+  "name": "Rala Waterways",
+  "page": "Rala Waterways",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Rala_Waterways.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Rala_Waterways_Map.png",
+    "why": "smaller copy of Rala_Waterways.png"
+   }
+  ]
+ },
+ "259": {
+  "name": "Skirmish / Vagary / Incursion ([U] Layers)",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ },
+ "260": {
+  "name": "Yahse Hunting Grounds",
+  "page": "Yahse Hunting Grounds",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Yahse_Hunting_Grounds_Map.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "YahseHuntingGroundsFishing.gif",
+    "why": "the wiki has no such picture"
+   },
+   {
+    "file": "Yahse_Hunting_Grounds.png",
+    "why": "smaller copy of Yahse_Hunting_Grounds_Map.png"
+   }
+  ]
+ },
+ "261": {
+  "name": "Ceizak Battlegrounds",
+  "page": "Ceizak Battlegrounds",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Ceizak_Battlegrounds_Map.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Gathering",
+    "file": "Ceizak_Battlegrounds_Gathering_Points.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Ceizak_Battlegrounds.png",
+    "why": "smaller copy of Ceizak_Battlegrounds_Map.png"
+   }
+  ]
+ },
+ "262": {
+  "name": "Foret de Hennetiel",
+  "page": "Foret de Hennetiel",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Foret_de_Hennetiel.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Gathering",
+    "file": "Foret_de_Hennetiel_Gathering_Points.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Foret_de_Hennetiel_Map.png",
+    "why": "smaller copy of Foret_de_Hennetiel.jpg"
+   }
+  ]
+ },
+ "263": {
+  "name": "Yorcia Weald",
+  "page": "Yorcia Weald",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Yorcia_Weald.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Yorcia_Weald_Map.png",
+    "why": "smaller copy of Yorcia_Weald.png"
+   }
+  ]
+ },
+ "265": {
+  "name": "Morimar Basalt Fields",
+  "page": "Morimar Basalt Fields",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Morimar_Basalt_Fields.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Morimar_Basalt_Fields_Map.png",
+    "why": "smaller copy of Morimar_Basalt_Fields.png"
+   }
+  ]
+ },
+ "266": {
+  "name": "Marjami Ravine",
+  "page": "Marjami Ravine",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Marjami_Ravine.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "267": {
+  "name": "Kamihr Drifts",
+  "page": "Kamihr Drifts",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Kamihr_Drifts.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Mining",
+    "file": "Kamihr_Drifts_Mining.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Kamihr_Drifts_Map.png",
+    "why": "smaller copy of Kamihr_Drifts.png"
+   }
+  ]
+ },
+ "268": {
+  "name": "Sih Gates",
+  "page": "Sih Gates",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "SihGatesMap.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Sih_Gates.png",
+    "why": "smaller copy of SihGatesMap.png"
+   }
+  ]
+ },
+ "269": {
+  "name": "Moh Gates",
+  "page": "Moh Gates",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "MohGatesMap.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Moh_gates_map_2.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Moh_Gates.png",
+    "why": "smaller copy of MohGatesMap.png"
+   }
+  ]
+ },
+ "270": {
+  "name": "Cirdas Caverns",
+  "page": "Cirdas Caverns",
+  "tabs": [
+   {
+    "label": "Map 1",
+    "file": "Cirdas_Caverns_Map_1_(base).png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Cirdas_caverns_map_2.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "272": {
+  "name": "Dho Gates",
+  "page": "Dho Gates",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Map_of_Dho_Gates.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Dho_Gates.png",
+    "why": "smaller copy of Map_of_Dho_Gates.png"
+   }
+  ]
+ },
+ "273": {
+  "name": "Woh Gates",
+  "page": "Woh Gates",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Woh_Gates.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Woh_Gates_2.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Woh_Gates_Map.jpg",
+    "why": "smaller copy of Woh_Gates.png"
+   }
+  ]
+ },
+ "274": {
+  "name": "Outer Ra'Kaznar",
+  "page": "Outer Ra'Kaznar",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Outer_Ra'Kaznar.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 1",
+    "file": "Outer_Ra'Kaznar_Map_1.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 2",
+    "file": "Outer_Ra'Kaznar_Map_2.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Outer_Ra'Kaznar_Map_2.png",
+    "why": "smaller copy of Outer_Ra'Kaznar_Map_2.jpg"
+   },
+   {
+    "file": "Outer_Ra'Kaznar_Map_Edit1.jpg",
+    "why": "smaller copy of Outer_Ra'Kaznar_Map_1.jpg"
+   }
+  ]
+ },
+ "275": {
+  "name": "Sortie (Outer Ra'Kaznar [U1-U3])",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ },
+ "276": {
+  "name": "Ra'Kaznar Inner Court",
+  "page": "Ra'Kaznar Inner Court",
+  "tabs": [],
+  "dropped": []
+ },
+ "277": {
+  "name": "Ra'Kaznar Turris",
+  "page": "Ra'Kaznar Turris",
+  "tabs": [],
+  "dropped": [
+   {
+    "file": "Ra'Kaznar_Turris.png",
+    "why": "the wiki has no such picture"
+   }
+  ]
+ },
+ "281": {
+  "name": "Leafallia",
+  "page": "Leafallia",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Leafallia.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Leafallia.jpg",
+    "why": "smaller copy of Leafallia.png"
+   }
+  ]
+ },
+ "284": {
+  "name": "Celennia Memorial Library",
+  "page": "Celennia Memorial Library",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Celennia_Memorial_Library.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": []
+ },
+ "288": {
+  "name": "Escha - Zi'Tah",
+  "page": "Escha - Zi'Tah",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "EschaZi'Tah.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Escha_ZiTah.jpg",
+    "why": "not a map shape (1426x706)"
+   }
+  ]
+ },
+ "289": {
+  "name": "Escha - Ru'Aun",
+  "page": "Escha - Ru'Aun",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Escha_Ru'Aun_Map.jpg",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "Escha_RuAun.jpg",
+    "why": "not a map shape (1280x665)"
+   }
+  ]
+ },
+ "291": {
+  "name": "Reisenjima",
+  "page": "Reisenjima",
+  "tabs": [
+   {
+    "label": "Map",
+    "file": "Reisenjima.png",
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
+   {
+    "file": "ReisenjimaMap.png",
+    "why": "smaller copy of Reisenjima.png"
+   }
+  ]
+ },
+ "292": {
+  "name": "Omen (Reisenjima Henge)",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ },
+ "293": {
+  "name": "Reisenjima Sanctorium",
+  "page": "Reisenjima Sanctorium",
+  "tabs": [],
+  "dropped": []
+ },
+ "294": {
+  "name": "Dynamis Divergence ([D] Cities & Jeuno)",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ },
+ "298": {
+  "name": "Odyssey (Walk of Echoes [P1]/[P2])",
+  "page": null,
+  "tabs": [],
+  "dropped": []
+ }
+}

@@ -391,6 +391,7 @@ def _page_with_garlaige_map(stub_ctx, tmp_path, calls):
 
 def test_zone_map_button_only_for_zones_with_maps(qapp, stub_ctx, tmp_path):
     page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, [])
+    page.graph.zones[246].maps = []  # the shipped data has maps for most zones now
     page.select_zone(246)
     assert not page.zone_map_btn.isEnabled()
     assert "No map for this zone yet" in page.zone_map_btn.toolTip()
