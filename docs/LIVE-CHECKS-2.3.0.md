@@ -126,6 +126,17 @@ Added 2026-11-24: the World Map and Skillchain Calculator ship in this release t
 - [ ] Jason says "release"; Claude runs `.\release.ps1 2.3.0`, then checks the GitHub Release built and the app
   offers the update.
 
+## Where we stopped (2026-11-24, evening)
+
+Section A done: A1-A7 all pass. LC-1 to LC-7 found and fixed in `8951a97` (suite 2332 passed, 1 skipped);
+test app rebuilt and relaunched. Restore (section I) not done yet: the test continues.
+
+Next session:
+1. Re-test LC-1 to LC-7 (hover rest with no plain box; copies "showing 1 of 2" and ▾; Alt+I pins the hovered
+   popup; pinned popup survives clicking the window, F6 switches, Esc closes; Guides header and Ring 2 reason).
+2. Section B: start FFXI on Someonesmall (RDM), Setup -> Install the addon, `//lua reload vanadielnexus`.
+3. Then C-H, then I (Claude restores), J only on Jason's word.
+
 ## Issues
 
 | # | Step | What happened | Size | Status |
