@@ -190,6 +190,28 @@ def requirement_text(requirements):
     return '; '.join(parts) or 'No explicit augment requirement'
 
 
+SLOT_LABELS = {'ring1': 'Ring 1', 'ring2': 'Ring 2', 'ear1': 'Ear 1', 'ear2': 'Ear 2'}
+
+
+def _unmet_reason(slot, record, expanded, allocation):
+    """Why an item the player owns doesn't count for this slot, in plain words (LC-7)."""
+    item_id = record.get('item_id')
+    requirements = record.get('requirements', {})
+    copies = [r for r in expanded if r.get('item_id') == item_id]
+    fits = [r for r in copies if requirements_match(requirements, r)]
+    users = [SLOT_LABELS.get(other, other.title()) for other, m in allocation.items()
+             if other != slot and m['owned'] and expanded[m['unit']].get('item_id') == item_id]
+    own = 'You own one' if len(copies) == 1 else f'You own {len(copies)}'
+    if fits and users:
+        used = ' and '.join(users)
+        return (f"{own}; {used} already {'uses' if len(users) == 1 else 'use'} "
+                f"{'it' if len(copies) == 1 else 'them'}. This slot needs another copy.")
+    if not fits and requirements:
+        which = "it doesn't" if len(copies) == 1 else ('neither has' if len(copies) == 2 else 'none has')
+        return f'{own}, but {which} what this set asks for: {requirement_text(requirements)}.'
+    return f"{own}, but this slot can't use that copy."
+
+
 def revision_rows(revision, inventory, character, *, target=None, items=None, bags=(), snapshot_available=False):
     """Strict simultaneous comparison against one named snapshot; never name-match IDs.
 
@@ -230,23 +252,23 @@ def revision_rows(revision, inventory, character, *, target=None, items=None, ba
             name = resource.en if resource else f'Item #{item_id} (name unavailable)'
             match = allocation.get(slot)
             if match is None:
-                status, detail = 'Unverified', 'No inventory snapshot for this character.'
+                status, detail = 'Unverified', 'No inventory scan for this character yet.'
             elif match['owned']:
                 unit = expanded[match['unit']]
                 location = bag_names.get(unit.get('bag_id'), unit.get('bag') or 'unknown bag')
                 status = 'Ready in snapshot' if match['ready'] else 'Owned · check bag'
-                detail = f'Observed: {location}.'
+                detail = f'In {location}.'
                 if match['ambiguous']:
-                    detail += ' Multiple indistinguishable matching copies; exact copy unresolved.'
+                    detail += ' You have more than one copy that fits.'
             else:
                 base = any(r['item_id'] == item_id for r in observed)
                 status = 'Upgrade / verify' if base else 'Missing'
-                detail = ('Required copy/rank/path/augments unmet, unreported or allocated to another slot.'
-                          if base else 'No matching item ID in this character snapshot.')
+                detail = (_unmet_reason(slot, record, expanded, allocation) if base
+                          else "You don't have this (last inventory scan).")
         else:
             status = state.capitalize()
-            detail = {'empty': 'Explicitly empty; no item allocated.', 'unknown': 'Source selection is unresolved.',
-                      'omitted': 'Outside this source composition; no empty slot inferred.'}[state]
+            detail = {'empty': 'This set leaves the slot empty.', 'unknown': "The guide's pick for this slot isn't clear.",
+                      'omitted': "The guide doesn't say what goes here."}[state]
             if state == 'unknown' and record.get('diagnostic'):
                 detail += ' ' + record['diagnostic']
         requirement = requirement_text(record.get('requirements', {})) if state == 'selected' else ''
@@ -254,6 +276,6 @@ def revision_rows(revision, inventory, character, *, target=None, items=None, ba
             requirement += ' · Designated: ' + bag_names.get(binding_map[slot], f"bag #{binding_map[slot]} (unverified)")
         result.append({**record, 'id': slot, 'name': name, 'item_id': item_id, 'status': status,
                        'detail': detail, 'requirement': requirement,
-                       'slot': {'ring1': 'Ring 1', 'ring2': 'Ring 2', 'ear1': 'Ear 1', 'ear2': 'Ear 2'}.get(slot, slot.title()),
+                       'slot': SLOT_LABELS.get(slot, slot.title()),
                        'canonical_slot': slot})
     return result

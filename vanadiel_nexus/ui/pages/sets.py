@@ -658,6 +658,10 @@ class SetsPage(Page):
         ctx.inventory_changed.connect(self._inventory_changed)
         self.item_details_shortcut = QShortcut(QKeySequence('Alt+I'), self,
                                              activated=self._open_item_details)
+        self.card_focus_shortcut = QShortcut(QKeySequence(Qt.Key_F6), self,       # LC-4: into a pinned popup
+                                             activated=lambda: self._analyzer is not None
+                                             and self._analyzer.card.focus_card())
+        self.card_focus_shortcut.setContext(Qt.WidgetWithChildrenShortcut)
         ctx.windower_changed.connect(self._windower_changed)
         ctx.bridge.state_received.connect(self._game_state)
         self._clear_panel()
@@ -1211,6 +1215,12 @@ class SetsPage(Page):
         self.tree.blockSignals(False)
 
     # --- showing the page -------------------------------------------------
+    def hideEvent(self, event) -> None:
+        # Leaving the page closes its popup, pinned or not (a pinned one survives refreshes, LC-5).
+        if self._analyzer is not None:
+            self._analyzer.card.invalidate()
+        super().hideEvent(event)
+
     def on_shown(self) -> None:
         self.analyzer.activate()
         if not self._filter_installed and self.window() is not self:
@@ -1230,6 +1240,10 @@ class SetsPage(Page):
 
     def eventFilter(self, obj, event):
         if obj is self.replacement_list.viewport():
+            if event.type() == QEvent.ToolTip and hover_popups_enabled(self.ctx):
+                entry = self.replacement_list.itemAt(event.pos())     # LC-1: the item popup replaces it
+                if entry is not None and entry.data(0, Qt.UserRole):
+                    return True
             if event.type() == QEvent.MouseMove:
                 if not hover_popups_enabled(self.ctx):
                     self._rep_hover_timer.stop()
@@ -1251,7 +1265,7 @@ class SetsPage(Page):
                 self._rep_hover_timer.stop()
                 self._rep_hover_entry = None
                 if event.type() == QEvent.Hide and self._analyzer is not None:
-                    self._analyzer.card.invalidate()
+                    self._analyzer.card.close_if_unpinned()
             return False
         if obj is self.replacement_list and event.type() == QEvent.KeyPress and keys.is_enter(event):
             # Enter on a group heading folds it (I-36); on a candidate it is "Swap in" / "Replace staged
@@ -2123,6 +2137,9 @@ class SetsPage(Page):
                 group.setExpanded(True)
 
     def _open_item_details(self) -> None:
+        # LC-3: a popup already on screen is the one Alt+I keeps, not the slot with keyboard focus.
+        if self._analyzer is not None and self._analyzer.card.pin_if_showing():
+            return
         if self.replacement_list.hasFocus():
             entry = self.replacement_list.currentItem()
             row = entry.data(0, Qt.UserRole) if entry is not None else None

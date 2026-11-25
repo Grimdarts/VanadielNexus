@@ -76,3 +76,24 @@ def test_no_displayed_catalog_target_keeps_a_title_cased_abbreviation():
     leftovers = [t for t in map(display_set_name, targets)
                  if re.search(r'\b(Dt|Pdt|Mdt|Bdt|Ja|Ws|Wsd|Tp|Fc|Sird|Mab|Hp|Mp)\b', t)]
     assert targets and not leftovers
+
+
+def test_lc7_owned_but_unmet_rows_say_why_in_plain_words():
+    from vanadiel_nexus.core.gear_guides import revision_rows
+    bags = ({'id': 10, 'en': 'Wardrobe 6', 'equippable': True},)
+    stikini = {'slot': 'ring1', 'state': 'selected', 'item_id': 26184, 'requirements': {}}
+    revision = {'slots': [stikini, {**stikini, 'slot': 'ring2'},
+                          {'slot': 'back', 'state': 'selected', 'item_id': 26261,
+                           'requirements': {'augments': ['"Dbl.Atk."+10']}}]}
+    inventory = [{'character': 'Alice', 'item_id': 26184, 'bag_id': 10, 'count': 1},
+                 {'character': 'Alice', 'item_id': 26261, 'bag_id': 10, 'augments': ['DEX+20']},
+                 {'character': 'Alice', 'item_id': 26261, 'bag_id': 10, 'augments': ['INT+20']}]
+    rows = {r['canonical_slot']: r for r in revision_rows(revision, inventory, 'Alice', bags=bags,
+                                                          snapshot_available=True)}
+    assert rows['ring1']['status'] == 'Ready in snapshot' and rows['ring1']['detail'] == 'In Wardrobe 6.'
+    assert rows['ring2']['detail'] == 'You own one; Ring 1 already uses it. This slot needs another copy.'
+    assert rows['back']['detail'] == 'You own 2, but neither has what this set asks for: "Dbl.Atk."+10.'
+    assert rows['head']['detail'] == "The guide doesn't say what goes here."
+    text = ' '.join(r['detail'] for r in rows.values())
+    for jargon in ('unreported', 'item ID', 'snapshot', 'allocated', 'Explicitly'):
+        assert jargon not in text

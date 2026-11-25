@@ -678,3 +678,14 @@ def test_target_picker_shows_abbreviations_in_capitals_but_keeps_the_stored_key(
     page.purpose_combo.setCurrentIndex(page.purpose_combo.findData('Idle'))
     index = page.target_combo.findData('aug')
     assert page.target_combo.itemText(index) == 'DT Idle'
+
+
+def test_lc6_player_lines_carry_no_revision_codes_or_authoring_notes(guide):
+    page, _, catalog, store, *_ = guide
+    track(page)
+    revision_id = catalog['revisions'][0]['id']
+    visible = [page.provenance.text(), page.saved_state.text(), page.note.text(), page.saved_combo.currentText()]
+    for text in visible:
+        assert revision_id not in text and 'Revision:' not in text and 'snapshot' not in text.lower()
+    assert page.provenance.text().startswith(('Recommended by Nexus · checked', 'Adapted from a guide · checked'))
+    assert page.note.toolTip().startswith('Guide notes: ')

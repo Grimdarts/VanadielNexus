@@ -8,7 +8,7 @@ from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, Si
 from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton,
-    QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
 from ..core import equipment_effects as effects, item_res, item_text, set_manager
@@ -511,7 +511,19 @@ class _ItemColumn(QFrame):
         self.copies.setAccessibleName('Inspect one of your owned copies; does not change your set')
         self.copies.currentIndexChanged.connect(self._on_copy_changed)
         cp_lay.addWidget(self.copies_label)
-        cp_lay.addWidget(self.copies)
+        # LC-2: the picker scrolls with the wheel, but the app's combos draw no arrow; show the switch.
+        cp_row = QHBoxLayout()
+        cp_row.setContentsMargins(0, 0, 0, 0)
+        cp_row.setSpacing(6)
+        cp_row.addWidget(self.copies, 1)
+        self.copies_switch = QToolButton()
+        self.copies_switch.setText('▾')
+        self.copies_switch.setCursor(Qt.PointingHandCursor)
+        self.copies_switch.setToolTip('Show your other copies (or scroll the box)')
+        self.copies_switch.setAccessibleName('Show your other copies')
+        self.copies_switch.clicked.connect(self.copies.showPopup)
+        cp_row.addWidget(self.copies_switch)
+        cp_lay.addLayout(cp_row)
         self.copies_wrap.hide()
         own_lay.addWidget(self.copies_wrap)
 
@@ -556,6 +568,10 @@ class _ItemColumn(QFrame):
         self.own_label.setStyleSheet(f'font-size: {fs13}px; font-weight: 500; color: {theme.TEXT};')
         self.copies_label.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED};')
         self.copies.setStyleSheet(f'font-size: {fs13}px;')
+        self.copies_switch.setStyleSheet(
+            f'QToolButton {{ background: {theme.SURFACE_2}; border: 1px solid {theme.BORDER}; border-radius: 6px; '
+            f'color: {theme.ACCENT}; font-size: {fs13}px; padding: 4px 9px; }} '
+            f'QToolButton:hover {{ border-color: {theme.ACCENT}; }}')
         self.header_frame.setStyleSheet(f'#ItemCardHeader {{ border-bottom: 1px solid {theme.BORDER}; }}')
         self.wiki.apply_scale(scale)
 
@@ -639,14 +655,20 @@ class _ItemColumn(QFrame):
                 if observed and row == observed:
                     selected_idx = i
             self.copies.setCurrentIndex(selected_idx)
-            self.copies_label.setText(f'Your copies ({len(obs)})')
+            self._label_copies()
             self.copies_wrap.show()
         else:
             self.copies_wrap.hide()
         self.copies.blockSignals(False)
         self.render()
 
+    def _label_copies(self):
+        count = self.copies.count()
+        self.copies_label.setText(f'Your copies ({count}) · showing {self.copies.currentIndex() + 1} of {count}'
+                                  ' · scroll or ▾ to switch')
+
     def _on_copy_changed(self, *_args):
+        self._label_copies()
         self.render()
         self.copy_changed.emit()
 
@@ -994,6 +1016,8 @@ class ItemCard(QDialog):
         esc.setContext(Qt.WidgetWithChildrenShortcut)
         pin_sc = QShortcut(QKeySequence('Alt+I'), self, activated=self._pin_from_shortcut)
         pin_sc.setContext(Qt.WidgetWithChildrenShortcut)
+        page_sc = QShortcut(QKeySequence(Qt.Key_F6), self, activated=self.focus_page)
+        page_sc.setContext(Qt.WidgetWithChildrenShortcut)
         self._apply_chrome_style()
 
     def _apply_chrome_style(self):
@@ -1046,7 +1070,7 @@ class ItemCard(QDialog):
         self.pin.setChecked(self.pinned)
         self.pin.setText('Pinned' if self.pinned else 'Pin')
         self.pin.blockSignals(False)
-        self.hint.setText('Esc to close' if self.pinned else 'Alt+I to keep open')
+        self.hint.setText('Esc to close · F6 to switch' if self.pinned else 'Alt+I to keep open')
         self._style_controls()
         if self.pinned:
             self.leave_timer.stop()
@@ -1062,6 +1086,34 @@ class ItemCard(QDialog):
             self.raise_()
             self.activateWindow()
             self.pin.setFocus(Qt.OtherFocusReason)
+
+    def pin_if_showing(self) -> bool:
+        """Alt+I on a page pins the popup on screen, not the row or slot with keyboard focus (LC-3)."""
+        if self.isVisible() and not self.pinned:
+            self._pin_from_shortcut()
+            return True
+        return False
+
+    def focus_page(self):
+        """F6 in a pinned popup: back to the page, popup stays open (LC-4)."""
+        invoker = self.invoker
+        if invoker is not None and invoker.isVisible():
+            invoker.window().activateWindow()
+            invoker.setFocus(Qt.OtherFocusReason)
+
+    def focus_card(self) -> bool:
+        """F6 on a page: into the pinned popup, if there is one (LC-4)."""
+        if self.isVisible() and self.pinned:
+            self.raise_()
+            self.activateWindow()
+            self.pin.setFocus(Qt.OtherFocusReason)
+            return True
+        return False
+
+    def close_if_unpinned(self):
+        """Page refreshes close a hover popup; a pinned one stays until x or Esc (LC-5)."""
+        if not self.pinned:
+            self.invalidate()
 
     def _mount_controls(self, compare: bool):
         self._controls_wrap.setParent(None)
@@ -1353,10 +1405,12 @@ class TableItemDetails(QObject):
         for table in tables:
             table.setMouseTracking(True)
             table.viewport().installEventFilter(self)
-            table.model_.modelReset.connect(self.invalidate)
+            table.model_.modelReset.connect(self._refreshed)
             table.selectionModel().selectionChanged.connect(self._selection_changed)
-            QShortcut(QKeySequence('Alt+I'), table, activated=lambda t=table: self.show(t))
-        ctx.windower_changed.connect(self.invalidate)
+            QShortcut(QKeySequence('Alt+I'), table, activated=lambda t=table: self.alt_i(t))
+        f6 = QShortcut(QKeySequence(Qt.Key_F6), owner, activated=self.card.focus_card)
+        f6.setContext(Qt.WidgetWithChildrenShortcut)
+        ctx.windower_changed.connect(self._refreshed)
         ctx.inventory_changed.connect(self._inventory_changed)
 
     def _selection_changed(self, *_args):
@@ -1371,6 +1425,15 @@ class TableItemDetails(QObject):
         self.timer.stop()
         self.pending = None
         self.card.invalidate()
+
+    def _refreshed(self, *_args):
+        self.timer.stop()
+        self.pending = None
+        self.card.close_if_unpinned()
+
+    def alt_i(self, table):
+        if not self.card.pin_if_showing():
+            self.show(table)
 
     def activate(self):
         self.service.request()
@@ -1416,6 +1479,14 @@ class TableItemDetails(QObject):
             if event.type() == QEvent.Hide:
                 self.invalidate()
             return False
+        if event.type() == QEvent.ToolTip:
+            # LC-1: the plain tooltip opened on top of the item popup. With popups on, item rows skip it.
+            table = next((t for t in self.tables if t.viewport() is obj), None)
+            if table is None or not hover_popups_enabled(self.ctx):
+                return False
+            index = table.indexAt(event.pos())
+            row = table._row_at(index) if index.isValid() else None
+            return bool(row) and self._build_payload(table, row) is not None
         if event.type() == QEvent.MouseMove:
             if not hover_popups_enabled(self.ctx):
                 self.timer.stop()

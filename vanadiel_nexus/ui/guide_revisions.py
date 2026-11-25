@@ -134,7 +134,8 @@ class RevisionGuideMixin:
             if target['character_key'] == character:
                 jobs = '/'.join(target['set_snapshot']['jobs'])
                 outdated = ' · outdated' if self._retirement(target) else ''
-                choices.append((f"Saved: {jobs} · {gear_guides.display_set_name(target['set_snapshot']['target'])} · {target['revision_id']}{outdated}",
+                choices.append((f"Saved: {jobs} · {gear_guides.display_set_name(target['set_snapshot']['target'])}"
+                                f"{_checked_suffix(target['revision_id'])}{outdated}",
                                 target['id']))
         if self.view_target_id not in {key for _, key in choices}:
             self.view_target_id = None
@@ -237,23 +238,24 @@ class RevisionGuideMixin:
         available = any(not key.startswith('Imported: ') and key.casefold() == character.casefold()
                         for key in self.ctx.inventory_snapshot)
         evidence = revision['verification']
-        origin = 'Nexus recommendation' if revision['origin'] == 'nexus_recommendation' else 'Source adaptation'
-        self.provenance.setText(f"{origin} · {revision['currency']} · {evidence['status']} ({evidence['checked_on']}: {evidence['scope']})\n"
-                                f"Revision: {revision['id']} · {revision['equipment_version']} · {gear_guides.display_set_name(group['target'])}")
+        # LC-6: players see one plain line; how it was checked stays in the tooltip, never the revision code.
+        origin = 'Recommended by Nexus' if revision['origin'] == 'nexus_recommendation' else 'Adapted from a guide'
+        self.provenance.setText(f"{origin} · checked {_plain_date(evidence['checked_on'])}")
+        self.provenance.setToolTip(f"How it was checked: {evidence['scope']}")
         matched = target or self._matching_target()
         outdated = retired or self._retirement(matched)
         self.retired_banner.setText(self._retired_banner_text(matched, outdated) if outdated else '')
         self.retired_banner.setVisible(bool(outdated))
         update = self._revision_update(matched)
-        saved = f"Saved revision: {matched['revision_id']}." if matched else 'This revision is not tracked.'
+        saved = "You're tracking this set." if matched else 'Not tracked yet.'
         if target and not any(r['id'] == target['revision_id'] for r in self.catalog.get('revisions', [])):
-            saved += ' Source revision unavailable; retained snapshot shown.'
+            saved += ' This version is now unavailable in the guide; your saved copy is shown.'
         found = next((r for r in self.catalog.get('revisions', []) if r['id'] == revision['id']), None)
         conflict = target is not None and found is not None and found != target['snapshot']
         if conflict:
-            saved += ' Catalog revision conflicts with the retained snapshot; changes are disabled.'
+            saved += " Your saved copy conflicts with the guide's version, so editing is off."
         if update:
-            saved += f" Available revision: {update['id']}; review before adopting."
+            saved += f" A newer version{_checked_suffix(update['id'])} is available: review it before switching."
         self.saved_state.setText(saved)
         writable = self.workspace.result.status in ('ok', 'missing') and self.catalog_error is None and not conflict
         playable = revision['composition_kind'] != 'equipment_options'
@@ -263,7 +265,7 @@ class RevisionGuideMixin:
                                      and (not matched or bool(update)))
         self.edit_button.setEnabled(writable and target is not None and not retired)
         self.edit_button.setToolTip(EDIT_RETIRED_TIP if retired else '')
-        self.table.setToolTip('Ownership and bag readiness refer to a saved inventory snapshot, not current game state.')
+        self.table.setToolTip("Based on your last inventory scan, not what you're wearing now.")
         if playable:
             try:
                 rows = gear_guides.revision_rows(revision, self.ctx.all_inventory(), character, target=target,
@@ -281,8 +283,9 @@ class RevisionGuideMixin:
                      'detail': 'Alternative equipment; cannot track as a simultaneous loadout.'}
                     for r in revision['options']]
         self.table.set_rows(rows)
-        self.note.setText(' · '.join(revision['assumptions']) + '\n' + revision['rationale'] +
-                          '\nInventory comparison uses a saved snapshot. Partial, omitted and unknown slots remain explicit.')
+        # LC-6: the authoring notes are for guide writers; players get them on hover only.
+        self.note.setText('Based on your last inventory scan. Partial picks and open slots are marked in the table.')
+        self.note.setToolTip('Guide notes: ' + ' · '.join(revision['assumptions']) + '\n' + revision['rationale'])
         return True
 
     def _revision_update(self, target):
@@ -476,3 +479,28 @@ class RevisionGuideMixin:
         else:
             self.unsaved_message = ''
         self.refresh()
+
+
+_MONTHS = ('Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec')
+
+
+def _plain_date(value) -> str:
+    """'2026-11-04' -> '4 Nov 2026'; anything else comes back as it is."""
+    try:
+        year, month, day = (int(part) for part in str(value)[:10].split('-'))
+        return f'{day} {_MONTHS[month - 1]} {year}'
+    except (ValueError, IndexError):
+        return str(value or 'date unknown')
+
+
+def _revision_date(revision_id: str) -> str:
+    """Revision IDs read 'nexus:blu:refresh-idle:2026-11-04:<hash>'; the date is the only part players need."""
+    for part in str(revision_id).split(':'):
+        if len(part) == 10 and part[4] == '-' and part[7] == '-':
+            return part
+    return ''
+
+
+def _checked_suffix(revision_id: str) -> str:
+    date = _revision_date(revision_id)
+    return f' ({_plain_date(date)})' if date else ''

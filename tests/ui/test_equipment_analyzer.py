@@ -125,7 +125,7 @@ def test_request_invalidation_clears_hover_card_and_contributions(qtbot, setup):
     grid = EquipGrid()
     qtbot.addWidget(grid)
     widget.attach_grid(grid)
-    widget.show_item('ring1', widget.details_button)
+    widget.show_item('ring1', widget.details_button, transient=True)   # a pinned popup survives (LC-5)
     widget.invalidate()
     assert widget.result is None and widget.read is None and widget.card.payload is None
     assert widget.table.topLevelItemCount() == 0 and not widget.hover_timer.isActive()
@@ -155,3 +155,33 @@ def test_unrelated_material_stacks_do_not_expand_in_equipment_evaluation(setup, 
     widget.set_selection(read, 'sets.a')
     assert visited == [26184, 26184]
     assert widget.result.get('refresh').known == 1
+
+
+def test_lc5_pinned_card_survives_reread_set_change_and_source_change(qtbot, setup):
+    """Clicking back on the main window re-reads the files (D11); that closed even a pinned popup."""
+    ctx, service, widget, read = setup
+    widget.resize(900, 600)
+    widget.show()
+    widget.show_item('ring1', widget.details_button)            # explicit open = pinned
+    assert widget.card.pinned
+    for step in (widget.invalidate, lambda: widget.set_selection(read, 'sets.b'), widget._source_changed):
+        step()
+        assert widget.card.isVisible() and widget.card.payload is not None, step
+    widget.card.invalidate()
+    widget.show_item('ring1', widget.details_button, transient=True)
+    widget.invalidate()
+    assert not widget.card.isVisible()
+
+
+def test_lc1_slot_card_tooltip_skipped_while_item_popups_are_on(qtbot, setup):
+    from PySide6.QtCore import QEvent, QPoint
+    from PySide6.QtGui import QHelpEvent
+    ctx, service, widget, read = setup
+    grid = EquipGrid()
+    qtbot.addWidget(grid)
+    widget.attach_grid(grid)
+    cell = grid.cells['ring1']
+    event = QHelpEvent(QEvent.ToolTip, QPoint(5, 5), cell.mapToGlobal(QPoint(5, 5)))
+    assert widget.eventFilter(cell, event) is True
+    empty = grid.cells['main']
+    assert widget.eventFilter(empty, QHelpEvent(QEvent.ToolTip, QPoint(5, 5), empty.mapToGlobal(QPoint(5, 5)))) is False

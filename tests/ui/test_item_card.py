@@ -325,3 +325,93 @@ def test_gear_and_guides_payload_builders_skip_non_item_rows(qtbot, tmp_path, mo
     })
     assert gp is not None and gp['observed']['item_id'] == 21142
 
+
+
+# --- live checks 2026-11-24 (LC-1 to LC-5) -------------------------------------------------------
+
+def _nirvana_table(host):
+    table = DataTable([Column('Item', 'name', 200)], name='lc-popup')
+    table.setParent(host)
+    table.resize(400, 200)
+    table.set_rows([{'name': 'Nirvana'}, {'name': 'Herculean Boots'}])
+    table.show()
+    return table
+
+
+def _tooltip_event(table, row):
+    from PySide6.QtGui import QHelpEvent
+    rect = table.visualRect(table.model().index(row, 0))
+    return QHelpEvent(QEvent.ToolTip, rect.center(), table.viewport().mapToGlobal(rect.center()))
+
+
+def test_lc1_plain_tooltip_skipped_while_item_popups_are_on(qtbot, env):
+    """The plain Qt tooltip opened on top of the item popup; with popups on it must not fire on item rows."""
+    ctx, service, host = env
+    table = _nirvana_table(host)
+    details = TableItemDetails(host, ctx, (table,))
+    assert details.eventFilter(table.viewport(), _tooltip_event(table, 0)) is True
+    ctx.settings.set('hover_item_popups', False)
+    assert details.eventFilter(table.viewport(), _tooltip_event(table, 0)) is False
+
+
+def test_lc2_copy_picker_says_which_copy_and_has_a_visible_switch(qtbot, env):
+    ctx, service, host = env
+    card = ItemCard(host, service)
+    qtbot.addWidget(card)
+    btn = QPushButton('Open', host)
+    btn.show()
+    c1 = {'item_id': 27496, 'bag': 'Wardrobe 4', 'augments': 'STR+10'}
+    c2 = {'item_id': 27496, 'bag': 'Wardrobe 4', 'augments': 'Fast Cast+6%'}
+    card.present({'item_id': 27496, 'name': 'Herculean Boots', 'observed': c1, 'observations': [c1, c2]}, btn)
+    col = card.left_col
+    assert col.copies_switch.isVisible() and col.copies_switch.text() == '▾'
+    assert '1 of 2' in col.copies_label.text()
+    col.copies.setCurrentIndex(1)
+    assert '2 of 2' in col.copies_label.text()
+
+
+def test_lc3_alt_i_pins_the_popup_on_screen_not_the_selected_row(qtbot, env):
+    ctx, service, host = env
+    table = _nirvana_table(host)
+    details = TableItemDetails(host, ctx, (table,))
+    table.selectRow(1)                                   # keyboard selection: Herculean Boots
+    details.show(table, table._row_at(table.model().index(0, 0)), transient=True)   # hover: Nirvana
+    assert details.card.isVisible() and not details.card.pinned
+    details.alt_i(table)
+    assert details.card.pinned and details.card.name.text() == 'Nirvana'
+    details.card.invalidate()
+    details.alt_i(table)                                 # no popup showing: opens the selected row, as before
+    assert details.card.pinned and details.card.name.text() == 'Herculean Boots'
+
+
+def test_lc4_f6_switches_between_pinned_popup_and_page(qtbot, env):
+    ctx, service, host = env
+    btn = QPushButton('Invoker', host)
+    btn.show()
+    card = ItemCard(host, service)
+    qtbot.addWidget(card)
+    card.present({'item_id': 27496, 'name': 'Herculean Boots'}, btn)
+    assert card.pinned and 'F6' in card.hint.text()
+    card.focus_page()
+    assert card.isVisible() and btn.hasFocus()
+    assert card.focus_card() is True
+    card.invalidate()
+    assert card.focus_card() is False                    # nothing pinned: F6 on the page does nothing
+
+
+def test_lc5_pinned_popup_survives_page_refreshes_and_hover_one_does_not(qtbot, env):
+    ctx, service, host = env
+    table = _nirvana_table(host)
+    details = TableItemDetails(host, ctx, (table,))
+    table.selectRow(0)
+    details.show(table)
+    assert details.card.pinned
+    table.selectRow(1)
+    table.set_rows([{'name': 'Nirvana'}])                # model reset
+    ctx.inventory_changed.emit()
+    ctx.windower_changed.emit('x')
+    assert details.card.isVisible()
+    details.card.invalidate()
+    details.show(table, table._row_at(table.model().index(0, 0)), transient=True)
+    table.set_rows([{'name': 'Nirvana'}])
+    assert not details.card.isVisible()

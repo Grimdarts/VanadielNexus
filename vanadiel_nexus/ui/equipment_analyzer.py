@@ -174,6 +174,11 @@ class EquipmentAnalyzer(QWidget):
             cell.installEventFilter(self)
 
     def eventFilter(self, obj, event):
+        if event.type() == QEvent.ToolTip:
+            # LC-1: the slot card's plain tooltip opened on top of the item popup; with popups on, skip it.
+            slot = getattr(obj, 'slot', '')
+            return (hover_popups_enabled(self.ctx) and bool(slot)
+                    and (slot in self.swaps() or self.card_payload(slot) is not None))
         if event.type() == QEvent.Enter:
             if not hover_popups_enabled(self.ctx):
                 self.hover_timer.stop()
@@ -193,7 +198,7 @@ class EquipmentAnalyzer(QWidget):
             self.hover_timer.stop()
             self.hover_cell = None
             if event.type() == QEvent.Hide:
-                self.card.invalidate()
+                self.card.close_if_unpinned()
         return False
 
     def _hover(self):
@@ -229,13 +234,13 @@ class EquipmentAnalyzer(QWidget):
         self.selections = {}
         self.result = self.comparison = self.current = None
         self._clear_rows()
-        self.card.invalidate()
+        self.card.close_if_unpinned()   # a re-read (e.g. clicking back on the window) keeps a pinned popup (LC-5)
         self._show_problem()
         self.status.setText(message)
         self.details_button.setEnabled(False)
 
     def set_selection(self, read, path, session=None):
-        self.card.invalidate()
+        self.card.close_if_unpinned()
         old_key = self._context_key
         key = (read.character, read.job, read.sub_job)
         self._context_key = key
@@ -260,7 +265,7 @@ class EquipmentAnalyzer(QWidget):
         self.recalculate()
 
     def _source_changed(self):
-        self.card.invalidate()
+        self.card.close_if_unpinned()
         self.recalculate()
 
     # --- scenario -----------------------------------------------------------
@@ -392,7 +397,7 @@ class EquipmentAnalyzer(QWidget):
     def recalculate(self, *_args):
         self._show_problem()
         self.details_button.setEnabled(False)
-        self.card.invalidate()
+        self.card.close_if_unpinned()
         self.result = self.comparison = self.current = None
         self.selections = {}
         self.inventory = ()
@@ -825,4 +830,5 @@ class EquipmentAnalyzer(QWidget):
     def closeEvent(self, event):
         self._closed = True
         self.invalidate('Analysis closed')
+        self.card.invalidate()
         super().closeEvent(event)
