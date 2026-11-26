@@ -218,6 +218,16 @@ def test_snapshot_absent_and_empty_messages(qtbot, setup):
     assert page.grid.cell('head').state == 'missing'
 
 
+def test_set_with_no_gear_never_says_all_pieces_owned(qtbot, setup):
+    """LC-13 / I-15: a starter set with every slot open says so, not "All pieces owned"."""
+    ctx, fake = setup
+    fake.results['BLU'] = job_read(sets=[SetRead('sets.idle', ['idle'], {})])
+    page = make_page(qtbot, ctx)
+    page.tree.setCurrentItem(page.tree.topLevelItem(0).child(0))
+    assert page.current_path == 'sets.idle'
+    assert page.verdict.text() == 'No gear in this set yet'
+
+
 def test_inventory_change_recolours_without_running_lua(qtbot, setup):
     ctx, fake = setup
     page = make_page(qtbot, ctx)

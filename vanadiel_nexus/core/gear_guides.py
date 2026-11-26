@@ -187,7 +187,7 @@ def requirement_text(requirements):
     if requirements.get('path'):
         parts.append('Path ' + requirements['path'])
     parts.extend(requirements.get('augments', []))
-    return '; '.join(parts) or 'No explicit augment requirement'
+    return '; '.join(parts) or 'Any copy'
 
 
 SLOT_LABELS = {'ring1': 'Ring 1', 'ring2': 'Ring 2', 'ear1': 'Ear 1', 'ear2': 'Ear 2'}
@@ -221,7 +221,8 @@ def revision_rows(revision, inventory, character, *, target=None, items=None, ba
     from .equipment_matching import SLOTS, allocate_requirements, units
     from .item_res import bag_key
     items = items or {}
-    bag_names = {b['id']: b['en'] for b in bags}
+    # res/bags.lua calls the first wardrobe "Wardrobe"; players and the rest of the app say "Wardrobe 1" (I-17)
+    bag_names = {b['id']: 'Wardrobe 1' if b['en'] == 'Wardrobe' else b['en'] for b in bags}
     bag_ids = {bag_key(b['en']): b['id'] for b in bags}
     equippable = {b['id'] for b in bags if b.get('equippable') is True}
     observed = []
@@ -256,7 +257,8 @@ def revision_rows(revision, inventory, character, *, target=None, items=None, ba
             elif match['owned']:
                 unit = expanded[match['unit']]
                 location = bag_names.get(unit.get('bag_id'), unit.get('bag') or 'unknown bag')
-                status = 'Ready in snapshot' if match['ready'] else 'Owned · check bag'
+                status = ('Ready' if match['ready'] else 'Owned · in another wardrobe'
+                          if unit.get('bag_id') in equippable else 'Owned · not in a wardrobe')
                 detail = f'In {location}.'
                 if match['ambiguous']:
                     detail += ' You have more than one copy that fits.'

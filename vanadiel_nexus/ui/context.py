@@ -116,15 +116,15 @@ class AppContext(QObject):
         return servers.display_server(character) if servers is not None else None
 
     def tracked_names(self) -> dict:
-        """{lowercase item name: 'Wishlist' | 'Gear'} for everything you're tracking."""
+        """{lowercase item name: 'Wishlist' | 'JSE & PREMA'} for everything you're tracking."""
         names = {}
         for w in self.db.data["wishlist"]:
             names[str(w.get("name", "")).lower()] = "Wishlist"
         for items in self.db.data["jse_by_job"].values():
             for it in items:
-                names.setdefault(str(it.get("name", "")).lower(), "Gear")
+                names.setdefault(str(it.get("name", "")).lower(), "JSE & PREMA")
         for r in self.db.data["rema_weapons"]:
-            names.setdefault(str(r.get("name", "")).lower(), "Gear")
+            names.setdefault(str(r.get("name", "")).lower(), "JSE & PREMA")
         names.pop("", None)
         return names
 

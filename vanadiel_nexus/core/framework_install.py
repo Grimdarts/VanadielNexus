@@ -33,11 +33,15 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    '1.0.14': '76288f287a493a597f83bbbf8c209f4e7e186e6ad80139e090a8fa67af3cc867',
+    # 1.1.0 = Nova's Tier 1 build (her handoff SHA 69116c4b...) plus the app lane's LC-11 chat colours in
+    # core/bootstrap.lua, merged 2026-11-26; Nova ports LC-11 into next/gearswap so both lanes agree.
+    '1.1.0': '137c0ea43c1011176d5511fbc7419668482080625a923aaf0ba99e1cc1e8814b',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '2d920f18d2676fe897d2823c1a48e34239e064f5bed499fd7253e385ddade8ea': '1.0.15',
+    '76288f287a493a597f83bbbf8c209f4e7e186e6ad80139e090a8fa67af3cc867': '1.0.14',
     '24d78a8c35c2eeb466c749eb45af3db3673e3d6ce96d7eb272430887ade95b94': '1.0.13',
     'd0d89fd9a404082ace48be08be401374366f79eefa30e9ba1be8d0de34f396fd': '1.0.12',
     'b7c3bac3c06c9a8bd503f93297f2b168a956f18c9f5b85ac2c5a57fed6658274': '1.0.11',

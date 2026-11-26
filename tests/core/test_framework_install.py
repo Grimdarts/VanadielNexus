@@ -82,7 +82,7 @@ def test_install_creates_payload_profile_entry_and_record(windower, tmp_path, ap
 
     record = result.record
     assert record['profile_id'] == 'rdm_test' and record['server'] == 28 and record['jobs'] == ['RDM']
-    assert record['framework_version'] == '1.0.14' and not record['payload_reused']
+    assert record['framework_version'] == '1.1.0' and not record['payload_reused']
     kinds = {f['path']: f['kind'] for f in record['files']}
     assert kinds['Testchar_RDM.lua'] == 'entry'
     assert kinds['PlayerProfiles/rdm_test/Sets/RDM.lua'] == 'profile'
@@ -212,7 +212,7 @@ def _data(windower):
 def _make_older(windower, monkeypatch, version='1.0.11'):
     """Turn the installed tree into a known older framework: same files, manifest renamed to `version`."""
     manifest = _data(windower) / 'PlayerSystem' / 'manifest.lua'
-    raw = manifest.read_bytes().replace(b"framework_version = '1.0.14'", f"framework_version = '{version}'".encode())
+    raw = manifest.read_bytes().replace(b"framework_version = '1.1.0'", f"framework_version = '{version}'".encode())
     manifest.write_bytes(raw)
     monkeypatch.setitem(fi.PRIOR_MANIFESTS, hashlib.sha256(raw).hexdigest(), version)
 
@@ -234,7 +234,7 @@ def test_update_moves_the_old_framework_to_a_backup_and_installs_the_bundled_one
     assert fi.framework_status(str(windower))['state'] == 'update'
 
     result = fi.update(str(windower), str(tmp_path / 'app'), now=1700000000.0)
-    assert (result.from_version, result.to_version, result.up_to_date) == ('1.0.11', '1.0.14', False)
+    assert (result.from_version, result.to_version, result.up_to_date) == ('1.0.11', '1.1.0', False)
     assert result.local_changes == ['extra.lua', 'jobs/RDM.lua']
     backup = Path(result.backup_dir)
     assert backup.parent.name == 'PlayerSystem.backups' and backup.name.startswith('1.0.11-')
@@ -244,7 +244,7 @@ def test_update_moves_the_old_framework_to_a_backup_and_installs_the_bundled_one
     assert _player_files(windower) == players                     # player files byte-identical
     assert fi.framework_status(str(windower))['state'] == 'current'
     record = fi.load_records(str(tmp_path / 'app'))[0]
-    assert record['framework_version'] == '1.0.14' and record['updated_at'] == 1700000000.0
+    assert record['framework_version'] == '1.1.0' and record['updated_at'] == 1700000000.0
     for item in record['files']:
         assert hashlib.sha256((_data(windower) / item['path']).read_bytes()).hexdigest() == item['sha256']
 
@@ -252,8 +252,8 @@ def test_update_moves_the_old_framework_to_a_backup_and_installs_the_bundled_one
 def test_update_of_an_unknown_framework_keeps_all_of_it(windower, tmp_path, appdata):
     do_install(windower, tmp_path, appdata)
     manifest = _data(windower) / 'PlayerSystem' / 'manifest.lua'
-    manifest.write_bytes(manifest.read_bytes().replace(b"'1.0.14'", b"'1.0.4'"))
-    assert fi.framework_status(str(windower)) == {'state': 'unknown', 'installed': '1.0.4', 'bundled': '1.0.14'}
+    manifest.write_bytes(manifest.read_bytes().replace(b"'1.1.0'", b"'1.0.4'"))
+    assert fi.framework_status(str(windower)) == {'state': 'unknown', 'installed': '1.0.4', 'bundled': '1.1.0'}
     result = fi.update(str(windower), str(tmp_path / 'app'), now=5.0)
     assert result.from_version == '' and 'manifest.lua' in result.local_changes
     assert Path(result.backup_dir).name.startswith('1.0.4-')
@@ -267,7 +267,7 @@ def test_update_when_current_newer_or_missing(windower, tmp_path, appdata, monke
     do_install(windower, tmp_path, appdata)
     assert fi.update(str(windower), str(tmp_path / 'app')).up_to_date
     assert not (_data(windower) / 'PlayerSystem.backups').exists()
-    _make_older(windower, monkeypatch, version='1.0.99')
+    _make_older(windower, monkeypatch, version='1.9.99')
     before = tree(_data(windower))
     assert fi.framework_status(str(windower))['state'] == 'newer'
     with pytest.raises(fi.InstallError, match='newer than the one in this Nexus'):

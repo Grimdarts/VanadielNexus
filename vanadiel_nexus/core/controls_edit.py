@@ -1022,6 +1022,18 @@ def read_live_state(profile_dir: str, *, now: float | None = None, ttl: float = 
     )
 
 
+_last_request_no = 0
+
+
+def next_request_no() -> int:
+    """Apply Now request number shared by every page in this app run (contract §10: the runtime drops a request
+    whose number isn't above the last one it saw for the session). Clock seconds, bumped when needed, so a restarted
+    app never reuses a number an earlier run already sent to the same game session."""
+    global _last_request_no
+    _last_request_no = max(_last_request_no + 1, int(time.time()))
+    return _last_request_no
+
+
 def send_apply_now(bridge, live: LiveState, *, request_no: int, sub_id: int, revision: str) -> bool:
     """Send Contract §10 `GS|ps apply` strictly to the matching character/server session."""
     if bridge is None or live is None or not live.session_nonce or not revision:

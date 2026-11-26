@@ -39,6 +39,29 @@ def test_sidebar_collapses_in_narrow_window(window, qtbot):
     qtbot.waitUntil(lambda: window.sidebar.width() == 220, timeout=2000)
 
 
+def test_sidebar_labels_line_up(window, qtbot):
+    """LC-9: glyphs are drawn as same-size icons, so the label text starts at the same x on every entry."""
+    window.resize(1300, 800)
+    qtbot.waitUntil(lambda: window.sidebar.width() == 220, timeout=2000)
+    sizes = {(b.iconSize().width(), b.iconSize().height()) for b in window.nav_buttons}
+    assert len(sizes) == 1
+    for button, page in zip(window.nav_buttons, window.pages):
+        assert button.text().replace("&&", "&") == page.title   # no glyph in the text, so glyph widths can't shift it
+        assert not button.icon().isNull()
+    window.resize(950, 700)
+    qtbot.waitUntil(lambda: window.sidebar.width() == 64, timeout=2000)
+    assert all(b.text() == "" and not b.icon().isNull() for b in window.nav_buttons)
+
+
+def test_gear_page_is_named_jse_and_prema(window):
+    """LC-10: the page says what it tracks; the & shows as & on the button, not as a shortcut underline."""
+    window.resize(1300, 800)
+    gear = next(p for p in window.pages if p.key == "gear")
+    assert gear.title == "JSE & PREMA"
+    button = window.nav_buttons[window.pages.index(gear)]
+    assert button.text() == "JSE && PREMA"
+
+
 def test_gear_goal_step_saves(window):
     window.ctx.db.data["checkpoints"].append({"id": "step", "title": "Step goal", "job": "All",
                                               "current": 3, "target": 10})

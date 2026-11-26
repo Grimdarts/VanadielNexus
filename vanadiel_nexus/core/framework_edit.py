@@ -194,7 +194,7 @@ def _new_record(new_row: dict, owned: list, game, catalog: dict):
 
 def _insertion(raw: bytes, target: dict, key, value: str = None):
     """(offset, text) edits adding `key = value` (or every (key, value) in the list `key`) to a slots or items
-    table, in the table's own layout; Refusal when ambiguous."""
+    table, in the table's own layout; Refusal when ambiguous. A key of None adds the bare value (an array item)."""
     fields = list(key) if isinstance(key, (list, tuple)) else [(key, value)]
     span = target.get('table_span') or {}
     after = target.get('after')
@@ -209,7 +209,7 @@ def _insertion(raw: bytes, target: dict, key, value: str = None):
         return Refusal('The set\'s slots table has text the app can\'t place a new slot around.')
     needs_sep = not target.get('empty') and not target.get('trailing_separator')
     separator = target.get('separator') or ','
-    texts = [f'{k} = {v}' for k, v in fields]
+    texts = [v if k is None else f'{k} = {v}' for k, v in fields]
     field_text = f'{separator} '.join(texts)
     if '\n' in tail_text:
         first, _newline, _rest = tail_text.partition('\n')
@@ -498,11 +498,26 @@ class DestinationFill:
 
     `picks` are (slot, owned row) pairs to write. `keep` lists slots whose current value stays (only meaningful
     when replacing an occupied destination; it is copied flattened). Every other slot is left unset (no key).
-    `replace` must be True to write over an occupied destination (the D10 replace)."""
+    `replace` must be True to write over an occupied destination (the D10 replace).
+    `slots` names the only slots this fill may write (the guide row's list). Sparse destinations (contract v1.3
+    §7: overlays, Received sets, TH) require it; a replace there keeps every other slot the set already has."""
     path: tuple
     picks: list = field(default_factory=list)
     keep: tuple = ()
     replace: bool = False
+    slots: tuple = None
+
+
+# Contract v1.3 §7: effect sets laid over another route. Fills write only listed slots, never a full flatten.
+SPARSE_UTILITY = frozenset({'PhalanxReceived', 'RefreshReceived', 'CursnaReceived', 'CureReceived', 'Sheltered',
+                            'TH'})
+
+
+def sparse_destination(path, family: str = '') -> bool:
+    """True for an overlay, Received or TH destination (contract v1.3 §7)."""
+    keys = [str(p) for p in (path or [])]
+    return family == 'overlay' or (keys[:1] == ['overlay']) or (
+        len(keys) == 2 and keys[0] == 'utility' and keys[1] in SPARSE_UTILITY)
 
 
 @dataclass
@@ -630,6 +645,16 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
         seen_paths.add(target_key)
         if canonical is not None and not fill.replace:
             return Refusal(f'{label} already has a set. Tick it to replace that set, or leave it alone.')
+        sparse = sparse_destination(fill.path, row.get('family', ''))
+        allowed = None
+        if fill.slots is not None:
+            try:
+                allowed = {canonical_slot(s) for s in fill.slots}
+            except ValueError:
+                return Refusal(f'{label}: unknown slot in {list(fill.slots)}.')
+        if sparse and allowed is None:
+            return Refusal(f'{label} is an effect set laid over other gear, so the app only writes the slots its '
+                           'guide row names, and this fill names none.')
         slots_done, picks = set(), []
         for slot, new_row in fill.picks:
             result = _check_pick(slot, new_row, owned, game, job, f'{label} {slot}: ')
@@ -637,6 +662,8 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
                 return result
             if result[0] in slots_done:
                 return Refusal(f'{label}: {result[0]} is chosen twice.')
+            if allowed is not None and result[0] not in allowed:
+                return Refusal(f'{label}: {result[0]} is not one of the slots this set may fill.')
             slots_done.add(result[0])
             picks.append(result)
         keep = []
@@ -651,6 +678,13 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
                 return Refusal(f'{label} has no set yet, so there is nothing to keep in {slot}.')
             slots_done.add(slot)
             keep.append(slot)
+        if sparse and canonical is not None:
+            # An effect set's other slots are the player's: a replace keeps every slot it already specifies.
+            for slot in SLOT_ORDER:
+                state = (info.provenance.get((canonical, slot)) or {}).get('state')
+                if slot not in slots_done and slot not in (allowed or ()) and state not in (None, 'not_specified'):
+                    slots_done.add(slot)
+                    keep.append(slot)
         if not picks and not keep:
             return Refusal(f'{label}: nothing to write. Choose at least one owned piece.')
         plans.append({'fill': fill, 'label': label, 'path': list(fill.path), 'def_id': canonical,

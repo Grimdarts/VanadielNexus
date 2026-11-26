@@ -455,7 +455,7 @@ local function merge(n,schema,base,context)
     if kind=='map' then
         local out=copy(base or {})
         for k,v in pairs(map(n,context)) do
-            local child=(schema.fields or {})[k]
+            local child=(schema.fields or {})[k] or schema.values
             if not child then fail(v,context..'.'..k,'unknown setting') end
             out[k]=merge(v,child,out[k],context..'.'..k)
         end
@@ -469,6 +469,11 @@ local function merge(n,schema,base,context)
         return out
     end
     local v=kind=='integer' and integer(n,context) or scalar(n,kind,context)
+    if schema.positive and v<=0 then fail(n,context,'expected a positive number') end
+    if (schema.min and v<schema.min) or (schema.max and v>schema.max) then
+        local bounds=schema.max and (schema.min..'–'..schema.max) or ('at least '..schema.min)
+        fail(n,context,'expected value '..bounds)
+    end
     if schema.enum then
         local found=false; for _,allowed in ipairs(schema.enum) do if v==allowed then found=true end end
         if not found then fail(n,context,'unsupported value '..tostring(v)) end
@@ -483,7 +488,12 @@ local function complete(value,schema,n,context)
     end
     if schema.type=='map' then
         if type(value)~='table' then fail(n,context,'expected map') end
-        for k in pairs(value) do if not (schema.fields or {})[k] then fail(n,context..'.'..k,'unknown setting') end end
+        for k,v in pairs(value) do
+            if not (schema.fields or {})[k] then
+                if not schema.values then fail(n,context..'.'..k,'unknown setting') end
+                complete(v,schema.values,n,context..'.'..k)
+            end
+        end
         for k,child in pairs(schema.fields or {}) do complete(value[k],child,n,context..'.'..k) end
     elseif schema.type=='array' then
         if type(value)~='table' then fail(n,context,'expected array') end
@@ -502,12 +512,13 @@ local function groups(doc,kind,job)
     local t=root(doc,kind,{schema=true,kind=true,shared=true,jobs=true})
     local shared=required(t,'shared',doc.root,kind)
     map(shared,kind..'.shared')
-    local jobs=map(required(t,'jobs',doc.root,kind),kind..'.jobs')
+    local jobs=t.jobs and map(t.jobs,kind..'.jobs') or {}
+    if kind~='settings' then required(t,'jobs',doc.root,kind) end
     for k,n in pairs(jobs) do
         if not k:match('^[A-Z][A-Z][A-Z]?$') then fail(n,kind..'.jobs','invalid job '..k) end
         map(n,kind..'.jobs.'..k)
     end
-    return shared,jobs[job]
+    return shared,jobs[job],jobs
 end
 function M.settings(doc,job,schema,defaults)
     local shared,localjob=groups(doc,'settings',job)
@@ -517,13 +528,85 @@ function M.settings(doc,job,schema,defaults)
     return result
 end
 
+local job_names={}
+for job in ('WAR MNK WHM BLM RDM THF PLD DRK BST BRD RNG SAM NIN DRG SMN BLU COR PUP DNC SCH GEO RUN'):gmatch('%S+') do
+    job_names[job]=true
+end
+
 local protection_defaults={crisis_defense=true,doom_hold=true,buff_cancel=true,ammo_guard=true}
 local ammo_defaults={'Hauksbok Arrow','Hauksbok Bullet','Animikii Bullet'}
+
+local feature_defaults={
+    town_idle=true,
+    kiting={movement_detect=false,engaged=false},
+    sleep_wakeup={enabled=false,hp_floor=300,cancel_stoneskin=true},
+    received={enabled=true,timeout=6},
+    elemental_belt=true,
+    moonshade={enabled=true,threshold=2750,tp_bonus={}},
+    lugra={enabled=true,engaged=false},
+    th={enabled=true},
+    no_swap_gear={enabled=true,items={'Warp Ring','Dim. Ring (Holla)','Dim. Ring (Dem)',
+        'Dim. Ring (Mea)','Capacity Ring','Trizek Ring','Echad Ring','Facility Ring',
+        'Caliber Ring',"Emporox's Ring",'Nexus Cape','Mecistopins Mantle'}},
+    transport_lock={enabled=false,window=180},
+    lockstyle={enabled=false,delay=4},
+    macros={enabled=false},
+}
+
+local boolean={type='boolean'}
+local function int(min,max,required)
+    return {type='integer',min=min,max=max,required=required}
+end
+local function number(min)
+    return {type='number',min=min}
+end
+local function record(fields)
+    return {type='map',fields=fields}
+end
+local feature_schema=record({
+    town_idle=boolean,
+    kiting=record({movement_detect=boolean,engaged=boolean}),
+    sleep_wakeup=record({enabled=boolean,hp_floor={type='integer',min=1},cancel_stoneskin=boolean}),
+    received=record({enabled=boolean,timeout={type='number',positive=true}}),
+    elemental_belt=boolean,
+    moonshade=record({enabled=boolean,threshold=int(0,3000),tp_bonus={type='map',values=int(0,3000)}}),
+    lugra=record({enabled=boolean,engaged=boolean}),
+    th=record({enabled=boolean}),
+    no_swap_gear=record({enabled=boolean,items={type='array',item={type='string'}}}),
+    transport_lock=record({enabled=boolean,window={type='number',positive=true}}),
+    lockstyle=record({enabled=boolean,delay=number(0)}),
+    macros=record({enabled=boolean}),
+})
+local book_set=record({book=int(1,40,true),set=int(1,10,true)})
+local subjob_options={}
+for code in pairs(job_names) do subjob_options[code]=book_set end
+local macro_schema=record({book=book_set.fields.book,set=book_set.fields.set,subjobs=record(subjob_options)})
+local lockstyle_schema=int(1,200)
+
+local function validate_job_settings(doc,profile)
+    local _,_,jobs=groups(doc,'settings')
+    local profile_jobs={}
+    for _,job in ipairs(profile and profile.jobs or {}) do profile_jobs[job]=true end
+    for job,node in pairs(jobs) do
+        local entries=node.value
+        if entries.lockstyle or entries.macros then
+            local context='settings.jobs.'..job
+            if not job_names[job] or (profile and not profile_jobs[job]) then
+                fail(node,context,'lockstyle/macros require a job in Profile.lua')
+            end
+            if entries.lockstyle then merge(entries.lockstyle,lockstyle_schema,nil,context..'.lockstyle') end
+            if entries.macros then
+                local macros=merge(entries.macros,macro_schema,nil,context..'.macros')
+                complete(macros,macro_schema,entries.macros,context..'.macros')
+            end
+        end
+    end
+end
 
 local function framework_settings(doc,job,schema,defaults)
     schema=copy(schema)
     schema.fields=schema.fields or {}
-    local boolean={type='boolean'}
+    schema.fields.features=feature_schema
     schema.fields.protections={type='map',fields={
         crisis_defense=boolean,doom_hold=boolean,ammo_guard=boolean,
         buff_cancel={type='boolean_or_map',map={type='map',fields={monomi=boolean}}},
@@ -534,7 +617,18 @@ local function framework_settings(doc,job,schema,defaults)
     defaults.protections=copy(protection_defaults)
     defaults.protected_ammo=copy(ammo_defaults)
     defaults.controls=false
-    local result=M.settings(doc,job,schema,defaults)
+    defaults.features=copy(feature_defaults)
+    local shared,localjob=groups(doc,'settings',job)
+    local result=merge(shared,schema,defaults,'settings.shared')
+    if localjob then
+        local local_schema=copy(schema)
+        local_schema.fields.lockstyle=lockstyle_schema
+        local_schema.fields.macros=macro_schema
+        result=merge(localjob,local_schema,result,'settings.jobs.'..job)
+        complete(result,local_schema,localjob,'settings.jobs.'..job)
+    else
+        complete(result,schema,shared,'settings.shared')
+    end
     local effective=copy(protection_defaults)
     for key,value in pairs(result.protections or {}) do effective[key]=value end
     effective.protected_ammo=result.protected_ammo or copy(ammo_defaults)
@@ -692,11 +786,6 @@ function M.hotkeys(doc,job,commands,defaults)
     return out
 end
 
-local job_names={}
-for job in ('WAR MNK WHM BLM RDM THF PLD DRK BST BRD RNG SAM NIN DRG SMN BLU COR PUP DNC SCH GEO RUN'):gmatch('%S+') do
-    job_names[job]=true
-end
-
 function M.check_binding(binding)
     if type(binding)~='table' then return 'missing explicit profile binding' end
     if type(binding.profile_id)~='string' or not binding.profile_id:match('^[A-Za-z0-9_-]+$') then
@@ -770,7 +859,7 @@ end
 
 function M.manifest(doc)
     local t=root(doc,'framework_manifest',{schema=true,kind=true,framework_version=true,reads_schema=true,
-        files=true,addon_operations=true})
+        files=true,addon_operations=true,features=true})
     local context='framework_manifest'
     local result={schema=1,kind=context,files={},reads_schema={}}
     result.framework_version=version(required(t,'framework_version',doc.root,context),context..'.framework_version')
@@ -796,6 +885,19 @@ function M.manifest(doc)
             end
             declared[operation]=true
             result.addon_operations[i]=operation
+        end
+    end
+    if t.features then
+        result.features={}
+        local names=array(t.features,context..'.features')
+        local declared={}
+        for i,n in ipairs(names) do
+            local name=scalar(n,'string',context..'.features',true)
+            if not name:match('^[a-z][a-z0-9_]*$') or declared[name] then
+                fail(n,context..'.features','invalid or duplicate feature')
+            end
+            declared[name]=true
+            result.features[i]=name
         end
     end
     local files=required(t,'files',doc.root,context)
@@ -836,6 +938,7 @@ end
 function M.prepare_job(sources,job,options,catalog,shared)
     local settings=shared and shared.settings or document(sources,'Settings.lua',options.limits)
     local hotkeys=shared and shared.hotkeys or document(sources,'Hotkeys.lua',options.limits)
+    if not shared then validate_job_settings(settings,options.profile) end
     catalog=catalog or M.catalog(document(sources,'Equipment.lua',options.limits))
     local sets=document(sources,'Sets/'..job..'.lua',options.limits)
     local resolved=M.resolve(sets,catalog,{job=job,empty=options.empty,validate_item=options.validate_item})
@@ -858,6 +961,78 @@ local function insertion(node)
         separator=tail.separator,trailing_separator=tail.trailing or false,empty=not node.tail}
 end
 
+local function setting_targets(doc,profile)
+    local body=doc.root.value
+    local function scalars(node)
+        local out={}
+        for key,value in pairs(node and node.value or {}) do
+            if type(value.value)=='boolean' or type(value.value)=='number' then
+                out[key]=value.span
+            elseif type(value.value)=='table' and value.shape~='array' and key~='items' then
+                out[key]=scalars(value)
+            end
+        end
+        return out
+    end
+    local function group(node)
+        local values=node and node.value or {}
+        return {table=insertion(node),features=scalars(values.features),protections=scalars(values.protections)}
+    end
+    local shared=group(body.shared)
+    local features=body.shared.value.features
+    shared.features_table=insertion(features)
+    shared.feature_tables={}
+    if features then
+        for key,node in pairs(features.value) do
+            if feature_schema.fields[key].type=='map' then
+                shared.feature_tables[key]=insertion(node)
+            end
+        end
+        local no_swap=features.value.no_swap_gear
+        shared.no_swap_items_table=insertion(no_swap and no_swap.value.items)
+    end
+    local out={shared=shared,jobs={},jobs_table=insertion(body.jobs),root_table=insertion(doc.root)}
+    for _,job in ipairs(profile.jobs) do
+        local node=body.jobs and body.jobs.value[job]
+        local dto=group(node)
+        if node then
+            local values=node.value
+            local macros=values.macros
+            dto.lockstyle_span=values.lockstyle and values.lockstyle.span
+            dto.lockstyle_entry_span=node.entries.lockstyle
+            dto.macros_span=macros and macros.span
+            dto.macros_entry_span=node.entries.macros
+            dto.macros_table=insertion(macros)
+            if macros and macros.value.subjobs then
+                local subjobs=macros.value.subjobs
+                dto.subjobs_table=insertion(subjobs)
+                dto.subjobs={}
+                for sub,entry in pairs(subjobs.value) do
+                    dto.subjobs[sub]={value_span=entry.span,entry_span=subjobs.entries[sub]}
+                end
+            end
+        end
+        out.jobs[job]=dto
+    end
+    return out
+end
+
+local universal_destinations={
+    {path={'idle','Town'},family='status',variant='Town'},
+    {path={'utility','Kiting'},family='utility'},
+    {path={'utility','SleepWakeUp'},family='utility'},
+    {path={'utility','PhalanxReceived'},family='utility'},
+    {path={'utility','RefreshReceived'},family='utility'},
+    {path={'utility','CursnaReceived'},family='utility'},
+    {path={'utility','CureReceived'},family='utility'},
+    {path={'utility','Sheltered'},family='utility'},
+    {path={'utility','TH'},family='utility'},
+    {path={'overlay','Hachirin'},family='overlay'},
+    {path={'overlay','Orpheus'},family='overlay'},
+    {path={'overlay','MaxTP'},family='overlay'},
+    {path={'overlay','Lugra'},family='overlay'},
+}
+
 local function project_job(candidate,config)
     local resolved=candidate.resolved
     local out={definitions={},aliases={},edit_targets={},layers={},destinations={},
@@ -874,6 +1049,9 @@ local function project_job(candidate,config)
             definition_id=id,canonical_path=id and resolved.paths[id].path}
     end
     for _,route in ipairs(config.destinations or {}) do add_destination(route) end
+    for _,route in ipairs(universal_destinations) do
+        if not declared[pathkey(route.path)] then add_destination(route) end
+    end
     local weapons={}
     local function weapon(path)
         if #path==2 and path[1]=='weapons' and type(path[2])=='string' and not declared[pathkey(path)] then
@@ -1073,6 +1251,7 @@ function M.read_profile(sources,job_options,expected)
         local equipment=document(sources,'Equipment.lua')
         local catalog=M.catalog(equipment)
         local shared={settings=document(sources,'Settings.lua'),hotkeys=document(sources,'Hotkeys.lua')}
+        validate_job_settings(shared.settings,profile)
         local jobs={}
         local controls=sources['Controls.lua'] and M.controls(document(sources,'Controls.lua'))
         for _,job in ipairs(profile.jobs) do
@@ -1084,12 +1263,16 @@ function M.read_profile(sources,job_options,expected)
             jobs[job]=project_job(candidate,config)
             jobs[job].revision=M.revision(sources,job)
             jobs[job].protections=candidate.settings.protections
+            jobs[job].features=candidate.settings.features
+            jobs[job].lockstyle=candidate.settings.lockstyle
+            jobs[job].macros=candidate.settings.macros
         end
         local catalog_projection=project_catalog(equipment,catalog)
         local shared_options=job_options[profile.jobs[1]]
         local fallback=framework_settings(shared.settings,'',shared_options.settings_schema,shared_options.defaults)
         return {profile=profile,jobs=jobs,catalog=catalog_projection,equipment={items_table=catalog_projection.items_table},
-            protections=fallback.protections,controls=controls}
+            protections=fallback.protections,features=fallback.features,
+            settings_edit_targets=setting_targets(shared.settings,profile),controls=controls}
     end)
     if not ok then
         local message=tostring(result)

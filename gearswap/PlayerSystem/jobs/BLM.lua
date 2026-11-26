@@ -23,7 +23,7 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
-        Idle={'Normal','Defensive','Recovery','Refresh','ManaWall'},
+        Idle={'Normal','Defensive','Recovery','Refresh','ManaWall','Death'},
         Casting={'Normal','MagicAccuracy','Spaekona'},
         Burst={'Off','On'},
     },
@@ -34,7 +34,7 @@ M.options={
         {path={'idle','Recovery'},family='status',variant='Recovery'},
         {path={'idle','Refresh'},family='status',variant='Refresh'},
         {path={'idle','ManaWall'},family='status',variant='ManaWall'},
-        {path={'idle','Death'},family='status'},
+        {path={'idle','Death'},family='status',variant='Death'},
         {path={'engaged'},family='status'},
         {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
         {path={'engaged','Defensive'},family='status',variant='Defensive'},
@@ -153,14 +153,14 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         return append_mana_wall({base},buffs),'Casting'
     end
     if skill=='Elemental Magic' then
-        local paths={{'midcast','Elemental'}}
         local burst=modes and modes.Burst=='On'
         local casting=modes and modes.Casting or 'Normal'
+        local spaekona={'midcast','Elemental','Spaekona'}
+        local use_spaekona=casting=='Spaekona' and (not has_set or has_set(spaekona))
+        local paths={use_spaekona and spaekona or {'midcast','Elemental'}}
         if burst then
             paths[#paths+1]={'midcast','Elemental','MagicBurst'}
-            if casting=='Spaekona' and (not has_set or has_set({'midcast','Elemental','Spaekona'})) then
-                paths[#paths+1]={'midcast','Elemental','Spaekona'}
-            end
+            if use_spaekona then paths[#paths+1]=spaekona end
         end
         local elem=spell_element(spell,name)
         if elem and (day_element==elem or weather_element==elem) then
@@ -187,13 +187,15 @@ function M.status_paths(status,context)
         local buffs=context and context.buffs
         local mode=context and context.modes and context.modes.Idle or 'Normal'
         local has_set=context and context.has_set
-        if has_buff(buffs,437,'Mana Wall') then
-            if mode=='Normal' and has_set and has_set({'idle','ManaWall'}) then
-                return {{'idle','ManaWall'},{'buff','Mana Wall'}}
-            end
-            return {{'idle'},{'buff','Mana Wall'}}
+        local base={'idle'}
+        if mode=='Refresh' or mode=='Death' then
+            local variant={'idle',mode}
+            if not has_set or has_set(variant) then base=variant end
+        elseif mode=='Normal' and has_buff(buffs,437,'Mana Wall')
+            and has_set and has_set({'idle','ManaWall'}) then
+            base={'idle','ManaWall'}
         end
-        return {{'idle'}}
+        return append_mana_wall({base},buffs)
     end
     if status==1 or status=='Engaged' then
         return append_mana_wall({{'engaged'}},context and context.buffs)

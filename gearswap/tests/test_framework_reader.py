@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.0.14'
+    assert result[b'framework_version'] == b'1.1.0'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -595,16 +595,19 @@ def test_wave3_and_wave4_real_job_registries_and_starters(lua, reader, job, expe
     options = lua.execute((PAYLOAD / 'jobs' / f'{job}.lua').read_bytes())[b'options']
     result = projection(lua, reader, lua.table_from({job.encode(): options}), sources)
     data = json_value(result)['jobs'][job]
-    assert data['definitions'] == {}
+    # LC-12 (2026-11-26): starters hold empty idle/engaged sets and the job's Auto-Build sets, never nothing
+    defined = {tuple(d['path']) for d in data['definitions'].values()}
+    assert {('idle',), ('engaged',)} <= defined
     destinations = {tuple(row['path']): row for row in data['destinations']}
+    assert defined <= set(destinations)
     assert len(destinations) == len(data['destinations'])
     assert expected in destinations
     if job == 'DRG':
         assert destinations[expected]['family'] == 'pet'
-        assert data['revision'] == 'ps-rev-1:e2e857aa55d7786447b0a2aee5f3148f2e2a2c867e03e20eeb0145dfcb5a9df1'
+        assert data['revision'] == 'ps-rev-1:1aa862c332beae72d15e38fb0c50bb83aca19b92c075274df6357031e476fed1'
     if job == 'BST':
         assert destinations[expected]['family'] == 'pet'
-        assert data['revision'] == 'ps-rev-1:c292db194d3ebb87080bc4289e38c75372fae344b52db58df095aecdcf7925bc'
+        assert data['revision'] == 'ps-rev-1:6e4e335307649bff3400ddb827067e957ffbd0bddefd23f09aee19a40fcdb516'
 
 
 @pytest.mark.parametrize('fields', [
@@ -687,3 +690,192 @@ def test_manifest_accepts_older_payload_without_addon_capability(reader):
     fixture = (b"return {schema=1,kind='framework_manifest',framework_version='1.0.10',reads_schema={1},"
                b"files={['core/managed_data.lua']='" + b'a' * 64 + b"'}}")
     assert reader[b'manifest'](reader[b'parse'](fixture, b'manifest.lua'))[b'addon_operations'] is None
+
+
+@pytest.fixture
+def tier1_profile(lua):
+    folder = FRAMEWORK / 'tests' / 'fixtures' / 'tier1'
+    names = ('Profile.lua', 'Equipment.lua', 'Settings.lua', 'Hotkeys.lua', 'Sets/THF.lua', 'Sets/RDM.lua')
+    sources = {name.encode(): (folder / name).read_bytes() for name in names}
+    raw = sources[b'Settings.lua'].replace(b'\r\n', b'\n')
+    sources[b'Settings.lua'] = raw.replace(b'\n', b'\r\n')
+    configs = {}
+    for job in ('THF', 'RDM'):
+        configs[job.encode()] = lua.execute((PAYLOAD / 'jobs' / f'{job}.lua').read_bytes())[b'options']
+    return sources, lua.table_from(configs)
+
+
+def test_controls_key_range_diagnostic_uses_en_dash(lua, reader, options, sources):
+    sources[b'Controls.lua'] = (
+        b"return {schema=1, kind='controls', shared={M1={[23]={command='ps.help'}}}}"
+    )
+    result = read(lua, reader, options, sources)
+    assert not result[b'ok']
+    diagnostic = result[b'diagnostics'][1]
+    assert diagnostic[b'file'] == b'Controls.lua'
+    assert diagnostic[b'message'] == 'controls.shared.M1: key must be 1–22'.encode('utf-8')
+
+
+def test_tier1_fixture_declares_routes_and_preserves_thf_alias(lua, reader, tier1_profile):
+    sources, configs = tier1_profile
+    data = json_value(projection(lua, reader, configs, sources))
+    assert data['response_version'] == 2
+    thf = data['jobs']['THF']
+    destinations = {tuple(d['path']): d for d in thf['destinations']}
+    assert destinations['utility', 'TH']['definition_id'] == 'tagging'
+    assert destinations['utility', 'TH']['canonical_path'] == ['engaged', 'TH']
+    assert set(thf['definitions']) == {
+        row['definition_id'] for row in destinations.values() if 'definition_id' in row
+    }
+    assert {path[1] for path, row in destinations.items() if row['family'] == 'overlay'} == {
+        'Hachirin', 'Orpheus', 'MaxTP', 'Lugra',
+    }
+    assert not data['features']['kiting']['engaged']
+    assert thf['features']['kiting']['engaged']
+    assert thf['features']['moonshade']['tp_bonus'] == {'Dagger': 250}
+
+
+def test_tier1_settings_writer_spans_round_trip(lua, reader, tier1_profile):
+    sources, configs = tier1_profile
+    def targets():
+        return projection(lua, reader, configs, sources)[b'settings_edit_targets']
+
+    shared = targets()[b'shared']
+    floor = shared[b'features'][b'sleep_wakeup'][b'hp_floor']
+    assert at(sources, floor) == b'300'
+    sources = replace(sources, floor, b'450')
+    shared = targets()[b'shared']
+    monomi = shared[b'protections'][b'buff_cancel'][b'monomi']
+    assert at(sources, monomi) == b'false'
+    sources = replace(sources, monomi, b'true')
+    sources = insert(sources, targets()[b'shared'][b'no_swap_items_table'], b"'Fictional Keepsake',")
+    thf = targets()[b'jobs'][b'THF']
+    assert at(sources, thf[b'lockstyle_span']) == b'12'
+    assert at(sources, thf[b'lockstyle_entry_span']) == b'lockstyle = 12,'
+    sources = replace(sources, thf[b'lockstyle_entry_span'], b'')
+    thf = targets()[b'jobs'][b'THF']
+    assert at(sources, thf[b'subjobs'][b'NIN'][b'value_span']) == b'{book = 4, set = 2}'
+    sources = insert(sources, thf[b'subjobs_table'], b"WHM = {book = 3, set = 9}")
+    assert targets()[b'jobs'][b'RDM'][b'table'] is None
+    sources = insert(sources, targets()[b'jobs_table'], b"RDM = {lockstyle = 200, macros = {book = 40, set = 10}},")
+    dto = projection(lua, reader, configs, sources)
+    assert dto[b'features'][b'sleep_wakeup'][b'hp_floor'] == 450
+    assert dto[b'protections'][b'buff_cancel'][b'monomi'] is True
+    assert b'Fictional Keepsake' in dto[b'features'][b'no_swap_gear'][b'items'].values()
+    assert dto[b'jobs'][b'THF'][b'lockstyle'] is None
+    assert dto[b'jobs'][b'THF'][b'macros'][b'subjobs'][b'WHM'][b'set'] == 9
+    assert dto[b'jobs'][b'RDM'][b'lockstyle'] == 200
+    assert dto[b'jobs'][b'RDM'][b'macros'][b'book'] == 40
+
+
+def test_tier1_legacy_settings_get_defaults_without_phantom_spans(lua, reader, tier1_profile):
+    sources, configs = tier1_profile
+    legacy = FRAMEWORK / 'tests' / 'fixtures' / 'tier1' / 'Settings.legacy.lua'
+    sources[b'Settings.lua'] = legacy.read_bytes()
+    dto = projection(lua, reader, configs, sources)
+    assert dto[b'features'][b'macros'][b'enabled'] is False
+    edits = dto[b'settings_edit_targets']
+    assert edits[b'jobs_table'] is None
+    assert not dict(edits[b'shared'][b'features'])
+    assert edits[b'shared'][b'no_swap_items_table'] is None
+    updated = insert(sources, edits[b'root_table'], b'jobs = {RDM = {lockstyle = 9}}')
+    assert projection(lua, reader, configs, updated)[b'jobs'][b'RDM'][b'lockstyle'] == 9
+
+
+def test_d11_insert_canonical_features_into_legacy_settings(lua, reader, tier1_profile):
+    sources, configs = tier1_profile
+    folder = FRAMEWORK / 'tests' / 'fixtures' / 'tier1'
+    settings_name = b'Settings.lua'
+    sources[settings_name] = (folder / 'Settings.legacy.lua').read_bytes()
+    original = projection(lua, reader, configs, sources)
+    targets = original[b'settings_edit_targets'][b'shared']
+    assert targets[b'features_table'] is None
+    assert not dict(targets[b'feature_tables'])
+    assert targets[b'table'][b'empty']
+
+    example = (FRAMEWORK / 'examples' / 'Settings.lua').read_bytes()
+    doc = reader[b'parse'](example, settings_name)
+    entry_span = doc[b'root'][b'value'][b'shared'][b'entries'][b'features']
+    block = example[source_range(entry_span)]
+    assert block.startswith(b'features = {')
+    updated = insert(sources, targets[b'table'], b'\n        ' + block + b'\n    ')
+    result = projection(lua, reader, configs, updated)
+    assert json_value(result[b'features']) == json_value(original[b'features'])
+    shared = result[b'settings_edit_targets'][b'shared']
+    assert shared[b'features_table'] is not None
+    assert set(shared[b'feature_tables']) == {
+        b'kiting', b'sleep_wakeup', b'received', b'moonshade', b'lugra', b'th',
+        b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
+    }
+    assert shared[b'feature_tables'][b'tp_bonus'] is None
+
+
+def test_d11_insert_shared_missing_feature_and_leaf_without_rewriting_bytes(lua, reader, tier1_profile):
+    sources, configs = tier1_profile
+    partial = FRAMEWORK / 'tests' / 'fixtures' / 'tier1' / 'Settings.partial.lua'
+    original = partial.read_bytes()
+    assert b'\r\n' in original and b'\n' not in original.replace(b'\r\n', b'')
+    sources[b'Settings.lua'] = original
+    dto = projection(lua, reader, configs, sources)
+    shared = dto[b'settings_edit_targets'][b'shared']
+    assert shared[b'features'][b'transport_lock'] is None
+    assert shared[b'features'][b'kiting'][b'engaged'] is None
+    assert shared[b'features_table'][b'trailing_separator']
+    assert shared[b'features_table'][b'separator'] == b';'
+    assert set(shared[b'feature_tables']) == {b'kiting'}
+
+    feature = b'\r\n            transport_lock = {enabled = true, window = 120};'
+    updated = insert(sources, shared[b'features_table'], feature)
+    shared = projection(lua, reader, configs, updated)[b'settings_edit_targets'][b'shared']
+    kiting = shared[b'feature_tables'][b'kiting']
+    assert not kiting[b'trailing_separator']
+    leaf = b' engaged = true'
+    updated = insert(updated, kiting, leaf)
+    expected = original.replace(
+        b'kiting = { movement_detect = true };',
+        b'kiting = { movement_detect = true,' + leaf + b' };' + feature,
+        1,
+    )
+    assert updated[b'Settings.lua'] == expected
+    result = projection(lua, reader, configs, updated)
+    features = result[b'features']
+    assert not features[b'town_idle']
+    assert features[b'transport_lock'][b'enabled'] and features[b'transport_lock'][b'window'] == 120
+    assert features[b'kiting'][b'movement_detect'] and features[b'kiting'][b'engaged']
+    assert not result[b'jobs'][b'THF'][b'features'][b'kiting'][b'engaged']
+    job_targets = result[b'settings_edit_targets'][b'jobs'][b'THF']
+    for name in (b'features_table', b'feature_tables', b'no_swap_items_table'):
+        assert job_targets[name] is None
+
+
+@pytest.mark.parametrize(('entry', 'diagnostic'), [
+    ('THF = {lockstyle = 201}', b'THF.lockstyle'),
+    ('THF = {macros = {book = 3.5, set = 2}}', b'THF.macros.book'),
+    ('THF = {macros = {book = 3, set = 2, subjobs = {FOO = {book = 1, set = 2}}}}',
+     b'THF.macros.subjobs.FOO'),
+    ('THF = {macros = {book = 3, set = 2, subjobs = {NIN = {book = 1}}}}',
+     b'THF.macros.subjobs.NIN.set'),
+    ('WHM = {lockstyle = 1}', b'WHM'),
+])
+def test_tier1_settings_reject_invalid_fixed_job_fields(lua, reader, tier1_profile, entry, diagnostic):
+    sources, configs = tier1_profile
+    sources[b'Settings.lua'] = f"return {{schema=1,kind='settings',shared={{}},jobs={{{entry}}}}}".encode()
+    result = read(lua, reader, configs, sources)
+    assert not result[b'ok']
+    assert result[b'diagnostics'][1][b'file'] == b'Settings.lua'
+    assert diagnostic in result[b'diagnostics'][1][b'message']
+
+
+def test_tier1_manifest_gates_new_features_and_accepts_legacy_manifest(reader):
+    payload = (PAYLOAD / 'manifest.lua').read_bytes()
+    parsed = reader[b'manifest'](reader[b'parse'](payload, b'manifest.lua'))
+    assert set(parsed[b'features'].values()) == {
+        b'town_idle', b'kiting', b'sleep_wakeup', b'received', b'elemental_belt', b'moonshade',
+        b'lugra', b'th', b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
+    }
+    legacy = payload[:payload.index(b'    features = {')] + payload[payload.index(b'    addon_operations = {'):]
+    legacy = legacy.replace(b"'1.1.0'", b"'1.0.16'")
+    assert reader[b'manifest'](reader[b'parse'](legacy, b'manifest.lua'))[b'features'] is None
+    duplicate = payload.replace(b"'kiting'", b"'elemental_belt'")
+    with pytest.raises(LuaError, match='duplicate feature'):
+        reader[b'manifest'](reader[b'parse'](duplicate, b'manifest.lua'))

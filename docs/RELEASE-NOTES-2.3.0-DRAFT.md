@@ -17,6 +17,16 @@ delete it if Jason's test sends the popup back.
   unless you tick them.
 - **Your weapons stay yours.** Fill and Auto-Build never write Main, Sub or Range (Bard instruments are the one
   exception), and never put arrows or bullets with a weapon you don't use.
+- **GearSwap framework 1.1.0: smarter sets.** New sets worn on top of your normal gear when they matter: Kiting
+  (on a key, or whenever you move), Town idle, Sleep wake-up, sets for when a party member casts Phalanx, Refresh,
+  Cursna, Cure or Protect/Shell on you, and a Treasure Hunter mode for any job. One-piece overlays pick
+  Hachirin-no-Obi or Orpheus's Sash for each elemental action, swap Moonshade for a Max-TP earring at the TP cap,
+  and wear Lugra at night. Sets lists them under **Utility** and **Overlays**, and **Use an Owned Item for an
+  Overlay…** fills one in a click.
+- **GearSwap settings, lockstyle and macros.** **Sets → GearSwap settings…** turns each feature on or off, and sets
+  every job's lockstyle and macro book and set (with a different book and set per subjob if you like). Optional
+  safety switches: ask twice before Warp, Escape, Teleport and Recall, and keep warp, XP and CP rings where you put
+  them. Changes go live in a running game without a `//gs reload`.
 - **Swap and compare** on Sets: try pieces in a set and see every stat you gain and lose before anything is saved.
   For jobs set up with the framework, **Apply** saves the change for you, with a backup.
 - **G13 controls editor** for Logitech G13 owners: put spells, abilities, weapon skills and addon actions on
@@ -47,6 +57,10 @@ Your `data` folder is never touched by the update.
 2. Settings → GearSwap framework → **Set up a character…**, tick your jobs, **Install**.
 3. `//gs reload` in game, then **Fill from Guides ▾** on the Sets page.
 
+Already using the framework? Settings shows **Update available** (any earlier version goes straight to 1.1.0).
+Click **Update**, then `//gs reload` in game. Your sets and settings are kept; the new features start with their
+default values, and **GearSwap settings…** changes them.
+
 The [player guide](https://github.com/Grimdarts/VanadielNexus/blob/main/docs/USER-GUIDE.md#the-gearswap-framework)
 walks through each step.
 
@@ -60,12 +74,25 @@ walks through each step.
 - Every button shows a clear focus outline.
 - The Setup badge clears by itself after you update the addon.
 - Guide set names show abbreviations in capitals (DT, JA, SIRD).
+- The **Gear** page is now called **JSE & PREMA**, so it's clear that's where you track your AF, Relic and Empyrean
+  armour and your Relic, Mythic, Empyrean, Aeonic, Ergon and Prime weapons.
+- The sidebar labels line up.
+- Guide upgrades reads in plain words: pieces you have ready say **Ready**, the **Needs** column says **Any copy** when
+  no augments are needed, and Wardrobe 1 is called Wardrobe 1.
+- Every job you set up with the framework starts with its main sets (idle, engaged, weapon skills and abilities)
+  ready to fill, not an empty file.
+- GearSwap's "Ready." and status lines print in the normal chat colour; red is kept for problems.
+- Red Mage Enfeebling Duration and Immunobreak, Black Mage Spaekona and Death idle, White Mage Refresh idle, Scholar
+  idle modes, Blue Mage Cruel Joke and Puppetmaster pet actions now swap the sets they should (framework 1.0.16).
 
 ## Known issues
 
 - **Layout:** windows you drag in game aren't picked up automatically. Use **Capture current** or `//vn layout`,
   then Save.
 - **Sets:** long set names are shortened in the middle of the set list. Hover the set to see the full name.
+- **GearSwap framework 1.1.0:** Kiting, Town idle and most Received sets can only be filled from the guides where
+  a matching guide set exists (Paladin Phalanx Received, Thief Treasure Tag, Ninja movement feet). On other jobs,
+  add the set to your profile's `Sets` file by hand, then fill it from the Sets page.
 - **World Map:** some zones (mostly battlefields and instanced areas) have no zone map yet, and a few maps may
   be the wrong one. Tell us which zone and they'll be fixed.
 - **Skillchain Calculator:** it can't yet tell which weapon skills, spells or pet moves a player has unlocked, so

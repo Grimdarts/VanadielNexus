@@ -133,8 +133,29 @@ function M.new(env,routing,services,notify,addon_operation)
         table_data=nil,
         candidate=nil,
         identity=nil,
+        activity=0,
     }
     local windower=env.windower
+    local overlay_snapshot
+
+    local function overlay_label(action)
+        local command,args=action.command,action.args
+        local label
+        if command=='addon' then
+            local _,name=addon_operation(args)
+            label=action.label or (name or 'Addon')..(args[2] and (': '..args[2]) or '')
+        elseif action_arity[command] then
+            label=default_label(action)
+        else
+            label=action.label or default_label(action)
+        end
+        return label..(action.target_character and (' -> '..action.target_character) or '')
+    end
+
+    local function activity()
+        state.activity=state.activity+1
+        overlay_snapshot=nil
+    end
 
     local function addon_available(name)
         if windower and type(windower.addon_loaded)=='function' then
@@ -363,10 +384,13 @@ function M.new(env,routing,services,notify,addon_operation)
         state.user_enabled=nil
         state.candidate=nil
         state.identity=nil
+        state.activity,state.last=0,nil
+        overlay_snapshot=nil
     end
 
     function controller.sync(session,identity)
         local candidate=session and session.candidate
+        overlay_snapshot=nil
         state.active=should_enable(candidate)
         if state.active then
             rebuild_table(candidate,identity)
@@ -394,7 +418,10 @@ function M.new(env,routing,services,notify,addon_operation)
             notify('Unknown controls page "'..tostring(arguments)..'". Choose M1, M2, or M3.')
             return false
         end
-        state.page=target
+        if target~=state.page then
+            state.page=target
+            activity()
+        end
         return true
     end
 
@@ -418,58 +445,72 @@ function M.new(env,routing,services,notify,addon_operation)
         return true
     end
 
-    function controller.press(session,identity,arguments)
-        if not state.active then
-            notify('Controls are disabled.')
-            return false
-        end
-        local page,key_str=(arguments or ''):match('^(%S+)%s+(%d+)$')
-        page=page and page:upper()
-        local key=key_str and tonumber(key_str)
-        if not page or (page~='M1' and page~='M2' and page~='M3') or not key or key<1 or key>22 then
-            notify('Usage: gs c ps key <M1|M2|M3> <1-22>.')
-            return false
-        end
-        if not state.table_data then rebuild_table(session.candidate,identity) end
-        local slot=state.table_data[page] and state.table_data[page][key]
-        if not slot then
-            notify('No action assigned to '..page..' G'..key..'.')
-            return false
-        end
+    local function dispatch(session,slot)
         local action=slot.action
         if action.command=='addon' then
             -- Handle this before the Send path, even for an unvalidated entry.
             local literal,reason=resolve_addon(action)
-            if not literal then notify(reason); return false end
+            if not literal then return false,reason end
             windower.send_command(literal)
             return true
         end
         local target=action.target_character
         if not target then
             local ok,detail=check_eligibility(session.candidate,action)
-            if not ok then
-                notify(tostring(detail))
-                return false
-            end
+            if not ok then return false,tostring(detail) end
             return execute_local(action,type(detail)=='table' and detail or slot.row)
         end
 
         local remote_target=target=='@all' and '@others' or target
         if not send_available() then
-            notify('Send addon is not loaded; cannot dispatch to '..remote_target..'.')
-            return false
+            return false,'Send addon is not loaded; cannot dispatch to '..remote_target..'.'
         end
+        local local_problem
         if target=='@all' then
             local ok,detail=check_eligibility(session.candidate,action)
             if ok then
                 execute_local(action,type(detail)=='table' and detail or slot.row)
             else
+                local_problem='local action unavailable'
                 notify(tostring(detail))
             end
         end
         local remote_cmd=format_ps_command(action) or quote_act_tokens(action.command,action.args)
         windower.send_command('send '..remote_target..' '..remote_cmd)
-        return true
+        return true,local_problem
+    end
+
+    function controller.press(session,identity,arguments)
+        local page,key_str=(arguments or ''):match('^(%S+)%s+(%d+)$')
+        page=page and page:upper()
+        local key=key_str and tonumber(key_str)
+        local valid=(page=='M1' or page=='M2' or page=='M3') and key and key>=1 and key<=22
+        local function record(label,detail)
+            if not valid then return end
+            local prefix=(page~=state.page and (page..' ') or '')..'G'..key..' '
+            state.last=prefix..label..(detail and (' ('..detail..')') or '')
+            activity()
+        end
+        if not state.active then
+            record('Controls off')
+            notify('Controls are disabled.')
+            return false
+        end
+        if not valid then
+            notify('Usage: gs c ps key <M1|M2|M3> <1-22>.')
+            return false
+        end
+        if not state.table_data then rebuild_table(session.candidate,identity) end
+        local slot=state.table_data[page] and state.table_data[page][key]
+        if not slot then
+            record('Unassigned')
+            notify('No action assigned to '..page..' G'..key..'.')
+            return false
+        end
+        local ok,detail=dispatch(session,slot)
+        record(overlay_label(slot.action),detail)
+        if not ok then notify(detail) end
+        return ok
     end
 
     function controller.receive_act(session,identity,arguments)
@@ -494,6 +535,29 @@ function M.new(env,routing,services,notify,addon_operation)
             labels[tostring(key)]=slot.action.command=='addon' and addon_label(slot.action) or slot.label
         end
         return {page=state.page,labels=labels}
+    end
+
+    function controller.overlay_state(poll)
+        if overlay_snapshot and not poll then return overlay_snapshot end
+        local entries=state.table_data and state.table_data[state.page] or {}
+        if overlay_snapshot then
+            for key,slot in pairs(entries) do
+                if slot.action.command=='addon' and (resolve_addon(slot.action)~=nil)
+                    ~=overlay_snapshot.labels[key].available then
+                    overlay_snapshot=nil
+                    break
+                end
+            end
+            if overlay_snapshot then return overlay_snapshot end
+        end
+        local snapshot={page=state.page,activity=state.activity,last=state.last,labels={}}
+        for key,slot in pairs(entries) do
+            local available=slot.available
+            if slot.action.command=='addon' then available=resolve_addon(slot.action)~=nil end
+            snapshot.labels[key]={label=overlay_label(slot.action),available=available}
+        end
+        overlay_snapshot=snapshot
+        return snapshot
     end
 
     controller.parse_act_args=parse_act_args

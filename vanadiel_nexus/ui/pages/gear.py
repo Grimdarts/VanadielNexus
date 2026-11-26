@@ -34,7 +34,7 @@ def _goal_pct(cp) -> float:
 
 
 class GearPage(Page):
-    title = "Gear"
+    title = "JSE & PREMA"   # AF/Relic/Empyrean armour and Relic/Mythic/Empyrean/Aeonic weapons (LC-10)
     key = "gear"
 
     def __init__(self, ctx):

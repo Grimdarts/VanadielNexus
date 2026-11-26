@@ -188,7 +188,7 @@ def fill_for(destination, proposals):
     """The DestinationFill for one destination and the player's per-slot choices."""
     return DestinationFill(destination.path, guide_seeding.picks(proposals),
                            tuple(guide_seeding.keeps(proposals)) if destination.occupied else (),
-                           replace=destination.occupied)
+                           replace=destination.occupied, slots=getattr(destination, 'slots', None))
 
 
 def fills(rows):

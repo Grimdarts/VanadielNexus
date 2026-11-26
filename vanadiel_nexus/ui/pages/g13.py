@@ -485,6 +485,7 @@ class G13Page(Page):
         self._staged_lgs_edits: dict[tuple[str, int], str | None] = {}
         self._legacy_live: dict | None = None
         self._supported_addon_ops: set[str] = set()
+        self._supported_features: set[str] = set()   # contract v1.3: Tier 1 IDs the installed framework runs
         self._bank = 'M1'
         self._selected_key: int | None = 1
         self._manual_job_pick = False
@@ -1006,6 +1007,7 @@ class G13Page(Page):
 
     def _load_active_profile(self) -> None:
         self._supported_addon_ops = controls_edit.installed_addon_ops_support(self.ctx.windower_dir)
+        self._supported_features = framework_read.installed_features(self.ctx.windower_dir)
         self._committed_controls = {'shared': {}, 'jobs': {}}
         self._load_error = ''
         self.enable_controls_btn.hide()
@@ -1117,6 +1119,7 @@ class G13Page(Page):
             supported_addon_ops=self._supported_addon_ops,
             character_name=char,
             include_multibox=self._show_multibox,
+            supported_features=self._supported_features,
         )
         self._populate_tree()
 
@@ -2195,7 +2198,7 @@ class G13Page(Page):
         main = self._main_job()
         live = controls_edit.read_live_state(prof.profile_dir) if prof else None
         if live and live.fresh and live.main.upper() == main and self._last_saved_revision:
-            self._request_counter += 1
+            self._request_counter = controls_edit.next_request_no()
             sub_id = controls_edit.sub_job_id(live.sub)
             self._pending_apply = {
                 'nonce': live.session_nonce,

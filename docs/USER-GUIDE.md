@@ -500,6 +500,9 @@ touched, and if anything fails the old folder is put back. If Windows says the f
 `//lua unload gearswap` in game, click **Update**, then `//lua load gearswap`. After any update, type
 `//gs reload`.
 
+An update can skip versions: going from 1.0.14 straight to 1.1.0 is fine. Your existing `Settings.lua` keeps working
+as it is; the new features use their default values until you change them in **GearSwap settings…**.
+
 ### Fill a set from a guide
 
 Fills one set from the gear guides, using only pieces this character owns (from your latest `//vn scan`).
@@ -541,6 +544,51 @@ Fill from Guide and Auto-Build leave your weapons alone:
 
 **One exception:** Bard song sets write the **Range** slot, because songs depend on the instrument. The preview
 says so before you apply.
+
+### Utility and Overlays (framework 1.1.0)
+
+Framework 1.1.0 adds sets that are worn on top of your normal gear for a moment, then taken off again. On the Sets
+page they're listed under two groups. Hover a set to see when it applies.
+
+**Utility**
+- **Kiting:** movement-speed gear, on a key (`//gs c ps toggle kiting`) or, if you turn it on, whenever you move.
+- **Town idle:** worn while idle in a city, Mog House or Adoulin.
+- **Sleep wake-up:** worn while asleep, only if you aren't charmed or Doomed, your HP is above a floor you choose, and
+  no damage-over-time is on you. Stoneskin is cancelled first so the gear can wake you. Off until you turn it on.
+- **Received sets** (Phalanx, Refresh, Cursna, Cure, Protect/Shell): worn while a party member or Trust casts that
+  spell on you, or an area version near you.
+- **Treasure Hunter:** your TH piece while TH mode is **Tag** (until the target is tagged) or **Fulltime**.
+
+**Overlays** (one piece each)
+- **Hachirin-no-Obi / Orpheus's Sash:** GearSwap picks whichever gives the bigger bonus for each elemental
+  spell or magic weapon skill (day and weather, or distance). Helix never uses the Obi.
+- **Max-TP earring:** replaces Moonshade Earring when your TP is already at the cap.
+- **Lugra Earring:** worn for weapon skills at night (17:00–7:00 game time).
+
+**Use an owned item:** **Fill from Guides ▾ → Use an Owned Item for an Overlay…** puts one piece you own into an
+overlay. If the overlay already has a set, your pick replaces it.
+
+Utility sets with a matching guide set (for example Paladin **Phalanx Received** or Thief **Treasure Tag**) can be
+filled from the guides. They only write the slots that matter for that effect, and Auto-Build leaves them unticked.
+
+### GearSwap settings, lockstyle and macros (framework 1.1.0)
+
+**Sets → GearSwap settings…** turns the framework's features on or off for the whole profile, and sets each job's
+lockstyle and macros:
+
+- **Gear features:** a switch for each feature above, plus **Ask twice before Warp, Escape, Teleport and Recall**
+  (the first cast is cancelled; cast it again within 3 minutes to go) and **Keep warp, XP and CP rings where you put
+  them** (a ring or cape you equip by hand stays on until you take it off or zone).
+- **Lockstyle & Macros:** pick a job, then its **Lockstyle set** (your `/lockstyleset` number), **Macro book** and
+  **Set**. **Add subjob** sets a different book and set while that subjob is on. Turn on **Set your lockstyle when the
+  job loads** and **Switch macro book and set on job and subjob change** for them to take effect.
+- **Review and save…** shows every change; **Save** writes your profile's `Settings.lua` with a backup. If the game
+  is running on that job, the change goes live right away; otherwise it loads on your next `//gs reload`.
+- A profile made before 1.1.0 has no feature settings in its file yet. The first save adds the standard block, and
+  the preview says so.
+
+On the G13 page, **Kite** (toggle Kiting) and **TH Mode** (cycle Treasure Hunter) are offered under GearSwap Controls
+once framework 1.1.0 is installed.
 
 ---
 

@@ -356,7 +356,8 @@ def test_save_and_apply_writes_controls_lua_and_sends_apply_now(g13_env):
     assert "'Cure IV'" in saved_lua and "'<stpc>'" in saved_lua
     assert len(sent_packets) == 1
     char, srv, msg = sent_packets[0]
-    assert char == 'Testchar' and srv == 28 and msg.startswith('GS|ps apply live-nonce-1 1 3 ps-rev-1:')
+    assert char == 'Testchar' and srv == 28 and msg.startswith(f'GS|ps apply live-nonce-1 {page._request_counter} 3 ps-rev-1:')
+    assert page._request_counter > 1_000_000_000   # shared, clock-based number (review fix)
 
 
 def test_layout_no_overlap_at_900x600_and_1280x800_and_elided_keycaps(qtbot, tmp_path, monkeypatch):

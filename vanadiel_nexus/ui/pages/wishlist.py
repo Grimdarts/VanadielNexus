@@ -77,7 +77,7 @@ class WishlistPage(Page):
             self.count, None,
             widgets.button("Edit", on_click=self._edit),
             widgets.button("Track as goal", on_click=self._track_as_goal,
-                           tooltip="Add to Gear → Goals so its materials show up with your other progress"),
+                           tooltip="Add to JSE & PREMA → Goals so its materials show up with your other progress"),
             widgets.button("Open wiki ↗", "ghost", self._open_wiki),
             widgets.button("Got it!", on_click=self._obtained, tooltip="Remove from the wishlist because you have it"),
             widgets.button("Remove", "danger", self._remove),
@@ -168,7 +168,7 @@ class WishlistPage(Page):
                       "note": row.get("obtainHow", ""), "wikiUrl": row.get("wikiUrl", ""),
                       "materials": row.get("materials", []), "fromWishlist": row.get("id"), "pinned": True})
         self.ctx.save_db()
-        self.status(f"{row.get('name')} added to Gear → Goals.")
+        self.status(f"{row.get('name')} added to JSE & PREMA → Goals.")
 
     def _catalog_prefill(self, name: str) -> dict:
         """Your own catalog entry if you have one, else the slot from the game's item data."""

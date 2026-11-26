@@ -259,8 +259,7 @@ class RevisionGuideMixin:
         self.saved_state.setText(saved)
         writable = self.workspace.result.status in ('ok', 'missing') and self.catalog_error is None and not conflict
         playable = revision['composition_kind'] != 'equipment_options'
-        self.track_button.setText('Review update…' if outdated else
-                                  'Review available revision…' if matched else 'Track this revision')
+        self.track_button.setText('Review update…' if outdated or matched else 'Track this set')
         self.track_button.setEnabled(writable and playable and bool(character) and character != 'No inventory snapshot'
                                      and (not matched or bool(update)))
         self.edit_button.setEnabled(writable and target is not None and not retired)

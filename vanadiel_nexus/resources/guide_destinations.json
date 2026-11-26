@@ -30,7 +30,7 @@
      "Spaekona"
     ],
     "auto_build": false,
-    "note": "1.0.10 reapplies Spaekona after Magic Burst, so a full seed replaces burst head, hands, back and feet."
+    "note": "Framework 1.0.16+ still reapplies Spaekona after Magic Burst, so a full seed replaces burst head, hands, back and feet."
    },
    "nexus:blm:enfeebling": [
     "midcast",
@@ -1050,7 +1050,18 @@
     "midcast",
     "Ninjutsu",
     "Enhancing"
-   ]
+   ],
+   "nexus:nin:night-movement": {
+    "path": [
+     "utility",
+     "Kiting"
+    ],
+    "slots": [
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Kiting overlay: the night movement feet only (day/night switching is a later framework feature)."
+   }
   },
   "PLD": {
    "nexus:pld:dt-idle": [
@@ -1139,7 +1150,26 @@
     "precast",
     "WS",
     "Atonement"
-   ]
+   ],
+   "nexus:pld:town-refresh-idle": [
+    "idle",
+    "Town"
+   ],
+   "nexus:pld:phalanx-received": {
+    "path": [
+     "utility",
+     "PhalanxReceived"
+    ],
+    "slots": [
+     "head",
+     "body",
+     "hands",
+     "legs",
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Received set (contract v1.3): only the Phalanx-received pieces; the rest of your gear stays."
+   }
   },
   "PUP": {
    "nexus:pup:dt-idle": [
@@ -1882,10 +1912,17 @@
     ],
     "note": "Trick Attack pieces only: the overlay applies to every weapon skill."
    },
-   "nexus:thf:treasure-tag": [
-    "utility",
-    "TH"
-   ],
+   "nexus:thf:treasure-tag": {
+    "path": [
+     "utility",
+     "TH"
+    ],
+    "slots": [
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "TH set (contract v1.3): only the Treasure Hunter piece (feet); it is laid over your engaged gear while TH applies."
+   },
    "nexus:thf:sneak-hit": {
     "path": [
      "engaged",

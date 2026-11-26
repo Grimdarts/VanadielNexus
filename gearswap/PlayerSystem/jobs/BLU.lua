@@ -27,7 +27,7 @@ local physical_acc={['Heavy Strike']=true}
 
 local magical_dark={
     ['Blood Saber']=true,['Dark Orb']=true,['Death Ray']=true,['Eyes On Me']=true,
-    ['Evryone. Grudge']=true,['Palling Salvo']=true,['Tenebral Crush']=true,['Cruel Joke']=true,
+    ['Evryone. Grudge']=true,['Palling Salvo']=true,['Tenebral Crush']=true,
 }
 local magical_light={
     ['Blinding Fulgor']=true,['Diffusion Ray']=true,['Magic Hammer']=true,
@@ -68,7 +68,7 @@ local blue_enmity={
 local blue_macc={
     ['1000 Needles']=true,['Absolute Terror']=true,['Auroral Drape']=true,['Awful Eye']=true,
     ['Blastbomb']=true,['Blank Gaze']=true,['Blistering Roar']=true,['Blitzstrahl']=true,
-    ['Blood Drain']=true,['Chaotic Eye']=true,['Cimicine Discharge']=true,['Cold Wave']=true,
+    ['Blood Drain']=true,['Chaotic Eye']=true,['Cimicine Discharge']=true,['Cold Wave']=true,['Cruel Joke']=true,
     ['Digest']=true,['Corrosive Ooze']=true,['Demoralizing Roar']=true,['Dream Flower']=true,
     ['Enervation']=true,['Feather Tickle']=true,['Filamented Hold']=true,['Frightful Roar']=true,
     ['Geist Wall']=true,['Hecatomb Wave']=true,['Infrasonics']=true,['Light of Penance']=true,
@@ -143,13 +143,6 @@ local function has_buff(buffs,id,name)
     return buffs[id] or buffs[name] or buffs[name:lower()]
 end
 
-local function add_th(paths,context)
-    if context and context.modes and context.modes.TH=='On' then
-        paths[#paths+1]={'utility','TH'}
-    end
-    return paths
-end
-
 function M.action_paths(phase,spell,day_element,weather_element,context)
     if not spell then return end
     if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
@@ -167,6 +160,7 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     local name=spell.english or ''
     local skill=spell.skill
     local buffs=context and context.buffs
+    local accuracy=context and context.modes and context.modes.Casting=='Accuracy'
     local has_set=context and context.has_set
 
     if phase=='precast' then
@@ -184,7 +178,12 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         elseif physical_agi[name] then sub='AGI'
         elseif physical_acc[name] then sub='Accuracy' end
         local base={'midcast','BlueMagic','Physical',sub}
-        if has_set and not has_set(base) then base={'midcast','BlueMagic','Physical'} end
+        local accuracy_path={'midcast','BlueMagic','Physical','Accuracy'}
+        if accuracy and (not has_set or has_set(accuracy_path)) then
+            base=accuracy_path
+        elseif has_set and not has_set(base) then
+            base={'midcast','BlueMagic','Physical'}
+        end
         local paths={base}
         if has_buff(buffs,164,'Chain Affinity') then
             paths[#paths+1]={'midcast','BlueMagic','ChainAffinity'}
@@ -192,12 +191,15 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         if has_buff(buffs,457,'Efflux') then
             paths[#paths+1]={'midcast','BlueMagic','Efflux'}
         end
-        return add_th(paths,context),'Casting'
+        return paths,'Casting'
     end
 
     if magical_dark[name] or magical_light[name] or magical_earth[name] or magical_nuke[name] then
         local base={'midcast','BlueMagic','Magical'}
-        if magical_dark[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Dark'})) then
+        local accuracy_path={'midcast','BlueMagic','Magical','Accuracy'}
+        if accuracy and (not has_set or has_set(accuracy_path)) then
+            base=accuracy_path
+        elseif magical_dark[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Dark'})) then
             base={'midcast','BlueMagic','Magical','Dark'}
         elseif magical_light[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Light'})) then
             base={'midcast','BlueMagic','Magical','Light'}
@@ -208,7 +210,7 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         if has_buff(buffs,165,'Burst Affinity') then
             paths[#paths+1]={'midcast','BlueMagic','BurstAffinity'}
         end
-        return add_th(paths,context),'Casting'
+        return paths,'Casting'
     end
 
     if blue_skill[name] then return {{'midcast','BlueMagic','Skill'}},'Casting' end
@@ -220,10 +222,10 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         return paths,'Casting'
     end
     if blue_healing[name] then return {{'midcast','BlueMagic','Healing'}},'Casting' end
-    if blue_stun[name] then return add_th({{'midcast','BlueMagic','Stun'}},context),'Casting' end
-    if blue_enmity[name] then return add_th({{'midcast','BlueMagic','Enmity'}},context),'Casting' end
+    if blue_stun[name] then return {{'midcast','BlueMagic','Stun'}},'Casting' end
+    if blue_enmity[name] then return {{'midcast','BlueMagic','Enmity'}},'Casting' end
     if blue_macc[name] or skill=='Blue Magic' then
-        return add_th({{'midcast','BlueMagic','MagicAccuracy'}},context),'Casting'
+        return {{'midcast','BlueMagic','MagicAccuracy'}},'Casting'
     end
     if skill=='Healing Magic' then return {{'midcast','Cure'}},'Casting' end
     if skill=='Enhancing Magic' then return {{'midcast','Enhancing'}},'Casting' end

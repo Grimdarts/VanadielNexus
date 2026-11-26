@@ -1,10 +1,12 @@
 import json
 import re
 import shutil
+import struct
 import time
 from pathlib import Path
 
 import pytest
+from lupa.lua51 import LuaRuntime as Lua51Runtime
 
 
 FRAMEWORK = Path(__file__).resolve().parents[1]
@@ -20,9 +22,9 @@ HOST = b"""
 package.loaded.ffi=nil
 package.preload.ffi=nil
 assert(not pcall(require,'ffi'),'harness must run without ffi, like Windower 4')
-local root, sources, use_windows = ...
+local root, sources, use_windows, overlay_folder = ...
 local host={
-    time=0, swaps={}, messages={}, events={}, event_id=0, sent={}, injected={}, live={}, cancels=0,
+    time=0, swaps={}, messages={}, colours={}, events={}, event_id=0, sent={}, injected={}, live={}, cancels=0,
     sources=sources,
     player={name='Fictionalred',main_job_id=5,main_job_level=99,status=0,sub_job='NIN',sub_job_id=13},
     info={server=123,day=0,weather=0},
@@ -56,7 +58,10 @@ env.windower={
         get_info=function() return host.info end,
         get_items=function() return host.inventory end,
     },
-    add_to_chat=function(_,text) host.messages[#host.messages+1]=text end,
+    add_to_chat=function(colour,text)
+        host.messages[#host.messages+1]=text
+        host.colours[#host.messages]=colour
+    end,
     raw_register_event=function(name,fn)
         if host.fail_event==name then error('observer registration failed') end
         host.event_id=host.event_id+1
@@ -82,6 +87,7 @@ env._G=env
 if not use_windows then
     env.services={
         now=function() return host.time end,
+        overlay_folder=overlay_folder,
         publish_live=function(state) host.live[#host.live+1]=state end,
         read_profile=function(profile_id,name,limit)
             assert(profile_id=='rdm_slice1' and limit==2097152)
@@ -113,7 +119,7 @@ def create_host(lua, sources, tmp_path):
     data = tmp_path / 'data'
     shutil.copytree(PAYLOAD, data / 'PlayerSystem')
 
-    def create(use_windows=False):
+    def create(use_windows=False, overlay_folder=None):
         if use_windows:
             profile = data / 'PlayerProfiles' / 'rdm_slice1'
             (profile / '.live').mkdir(parents=True, exist_ok=True)
@@ -121,7 +127,8 @@ def create_host(lua, sources, tmp_path):
                 target = profile / filename.decode()
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(source)
-        return lua.execute(HOST, tmp_path.as_posix().encode(), lua.table_from(sources), use_windows)
+        return lua.execute(HOST, tmp_path.as_posix().encode(), lua.table_from(sources),
+                           use_windows, overlay_folder)
 
     return create
 
@@ -416,8 +423,10 @@ def test_native_entry_and_casts_through_checked_windows_reads(lua, create_host):
     env[b'get_sets']()
     assert host[b'session'][b'state'] == b'ready'
     assert len(swaps) == 0
+    observers = dict(host[b'events'].items())
     env[b'get_sets']()
-    assert host[b'event_id'] == 3
+    assert set(host[b'events'].keys()) == set(observers)
+    assert host[b'event_id'] == len(observers)
 
     env[b'precast'](cure)
     assert dict(swaps[1].items()) == {b'head': b'Swiftspell Hood'}
@@ -454,6 +463,7 @@ def test_native_entry_and_casts_through_checked_windows_reads(lua, create_host):
     assert len(swaps) == 5
     env[b'self_command'](b'ps status')
     assert b'midcast.Cure -> midcast.Cure.LightDayWeather' in host[b'messages'][1]
+    assert host[b'colours'][1] == 207        # LC-11: "Ready." is not printed in the error colour
     cure[b'interrupted'] = True
     env[b'aftercast'](cure)
     assert len(swaps) == 6
@@ -666,6 +676,8 @@ def test_status_explains_a_session_that_is_not_ready(create_host, setup, expecte
     env[b'self_command'](b'ps status')
     assert len(host[b'messages']) == before + 1
     assert expected in host[b'messages'][before + 1]
+    # LC-11: red is for problems only; "Starting" is an ordinary status line
+    assert host[b'colours'][before + 1] == (207 if setup == 'waiting' else 123)
 
 
 def test_missing_identity_times_out_once(create_host):
@@ -1116,6 +1128,63 @@ def _mk_spell(lua, english, action_type='Magic', **fields):
     return lua.table_from(raw)
 
 
+def test_phase1_job_routes_in_stock_lua51():
+    lua = Lua51Runtime(register_eval=False, register_builtins=False)
+    lua.execute(
+        '''
+        local root = ...
+        local function job(name) return dofile(root .. '/jobs/' .. name .. '.lua') end
+        local function path(paths, index) return table.concat(paths[index], '.') end
+        local ctx = {modes={}, has_set=function() return true end}
+        local rdm = job('RDM')
+        local distract = {english='Distract', action_type='Magic', skill='Enfeebling Magic'}
+        for _, mode in ipairs({'Duration','Immunobreak'}) do
+            ctx.modes.Enfeebling = mode
+            local paths = rdm.action_paths('midcast', distract, nil, nil, ctx)
+            assert(path(paths, 1) == 'midcast.Enfeebling.' .. mode)
+        end
+        ctx.modes.Enfeebling = 'Potency'
+        assert(path(rdm.action_paths('midcast', distract, nil, nil, ctx), 1) == 'midcast.Enfeebling.Skill')
+
+        local blm = job('BLM')
+        local fire = {english='Fire VI', action_type='Magic', skill='Elemental Magic'}
+        ctx.modes.Casting, ctx.modes.Burst = 'Spaekona', 'Off'
+        local paths = blm.action_paths('midcast', fire, nil, nil, ctx)
+        assert(#paths == 1 and path(paths, 1) == 'midcast.Elemental.Spaekona')
+        for _, mode in ipairs({'Death','Refresh'}) do
+            ctx.modes.Idle = mode
+            assert(path(blm.status_paths('Idle', ctx), 1) == 'idle.' .. mode)
+        end
+        assert(path(job('WHM').status_paths('Idle', ctx), 1) == 'idle.Refresh')
+        assert(table.concat(job('SCH').options.mode_order.Idle, '/') == 'Normal/Defensive/Recovery')
+
+        local blu = job('BLU')
+        local function blue(name)
+            return blu.action_paths('midcast', {english=name, action_type='Magic', skill='Blue Magic'},
+                nil, nil, ctx)
+        end
+        ctx.modes.Casting = 'Damage'
+        assert(path(blue('Cruel Joke'), 1) == 'midcast.BlueMagic.MagicAccuracy')
+        ctx.modes.Casting = 'Accuracy'
+        assert(path(blue('Tenebral Crush'), 1) == 'midcast.BlueMagic.Magical.Accuracy')
+        assert(path(blue('Thrashing Assault'), 1) == 'midcast.BlueMagic.Physical.Accuracy')
+
+        local pup = job('PUP')
+        assert(pup.pet_action({english='Bone Crusher', type='Monster'}))
+        assert(pup.pet_action({english='Cure IV', action_type='Pet'}))
+        assert(not pup.pet_action({english='Repair', type='JobAbility', action_type='Ability'}))
+
+        ctx.has_set = function() return false end
+        ctx.modes.Enfeebling, ctx.modes.Idle, ctx.modes.Casting = 'Duration', 'Refresh', 'Spaekona'
+        assert(path(rdm.action_paths('midcast', distract, nil, nil, ctx), 1) == 'midcast.Enfeebling')
+        assert(path(blm.action_paths('midcast', fire, nil, nil, ctx), 1) == 'midcast.Elemental')
+        assert(path(blm.status_paths('Idle', ctx), 1) == 'idle')
+        assert(path(job('WHM').status_paths('Idle', ctx), 1) == 'idle')
+        ''',
+        PAYLOAD.as_posix(),
+    )
+
+
 def test_wave1_rdm_routing_modes_and_overlays(lua):
     host = _wave1_host(lua, 'RDM', {
         ('idle',): {'head': 'RdmIdleHead'},
@@ -1140,6 +1209,8 @@ def test_wave1_rdm_routing_modes_and_overlays(lua):
         ('midcast', 'Enfeebling', 'MND'): {'head': 'RdmEnfMndHead'},
         ('midcast', 'Enfeebling', 'INT'): {'head': 'RdmEnfIntHead'},
         ('midcast', 'Enfeebling', 'Accuracy'): {'head': 'RdmEnfAccHead'},
+        ('midcast', 'Enfeebling', 'Duration'): {'head': 'RdmEnfDurationHead'},
+        ('midcast', 'Enfeebling', 'Immunobreak'): {'head': 'RdmEnfImmunobreakHead'},
         ('midcast', 'Enfeebling', 'Saboteur'): {'hands': 'RdmSabHands'},
         ('midcast', 'Elemental'): {'head': 'RdmNukeHead'},
         ('midcast', 'Elemental', 'MagicBurst'): {'ring1': 'RdmMbRing'},
@@ -1180,6 +1251,9 @@ def test_wave1_rdm_routing_modes_and_overlays(lua):
         ('Frazzle III', {}, [], [(b'midcast', b'Enfeebling', b'Skill')]),
         ('Paralyze II', {b'Saboteur': True}, [], [(b'midcast', b'Enfeebling', b'MND'), (b'midcast', b'Enfeebling', b'Saboteur')]),
         ('Paralyze II', {}, [b'ps mode enfeebling Skill'], [(b'midcast', b'Enfeebling', b'Skill')]),
+        ('Paralyze II', {b'Saboteur': True}, [b'ps mode enfeebling Duration'],
+         [(b'midcast', b'Enfeebling', b'Duration'), (b'midcast', b'Enfeebling', b'Saboteur')]),
+        ('Distract', {}, [b'ps mode enfeebling Immunobreak'], [(b'midcast', b'Enfeebling', b'Immunobreak')]),
         ('Paralyze II', {}, [b'ps mode enfeebling Potency', b'ps mode casting MagicAccuracy'], [(b'midcast', b'Enfeebling', b'Accuracy')]),
     ]
     for name, buffs, cmds, expected_paths in enfeeb_cases:
@@ -1302,6 +1376,7 @@ def test_wave1_sch_arts_commands_regen_helix_and_overlays(lua):
     host = _wave1_host(lua, 'SCH', {
         ('idle',): {'head': 'SchIdleHead'},
         ('idle', 'Sublimation'): {'body': 'SchSubBody'},
+        ('idle', 'Defensive'): {'head': 'SchDefHead'},
         ('engaged',): {'head': 'SchEngHead'},
         ('precast', 'FC'): {'head': 'SchFcHead'},
         ('precast', 'FC', 'Grimoire'): {'legs': 'SchGrimLegs'},
@@ -1355,6 +1430,10 @@ def test_wave1_sch_arts_commands_regen_helix_and_overlays(lua):
     _clear_lua_table(host[b'buffactive'])
     host[b'buffactive'][187] = True
     env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
+    env[b'self_command'](b'ps mode idle Defensive')
+    assert _last_paths(host) == [(b'idle', b'Defensive')]
+    env[b'self_command'](b'ps mode idle Normal')
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
 
     _clear_lua_table(host[b'buffactive'])
@@ -1418,6 +1497,7 @@ def test_wave1_blu_families_affinities_and_th(lua):
         ('midcast', 'BlueMagic', 'Magical'): {'head': 'BluMagHead'},
         ('midcast', 'BlueMagic', 'Magical', 'Accuracy'): {'head': 'BluMagAccHead'},
         ('midcast', 'BlueMagic', 'Magical', 'Dark'): {'head': 'BluMagDarkHead'},
+        ('midcast', 'BlueMagic', 'MagicAccuracy'): {'head': 'BluDebuffHead'},
         ('midcast', 'BlueMagic', 'BurstAffinity'): {'ring1': 'BluBaRing'},
         ('midcast', 'BlueMagic', 'Skill'): {'head': 'BluSkillHead'},
         ('midcast', 'BlueMagic', 'Buffs'): {'head': 'BluBuffsHead'},
@@ -1440,6 +1520,8 @@ def test_wave1_blu_families_affinities_and_th(lua):
     host[b'buffactive'][164] = True
     host[b'buffactive'][457] = True
     thrash = _mk_spell(lua, 'Thrashing Assault', skill='Blue Magic')
+    hostile = lua.table_from({b'id': 200, b'spawn_type': 16})
+    thrash[b'target'] = hostile
     env[b'midcast'](thrash)
     assert _last_paths(host) == [
         (b'midcast', b'BlueMagic', b'Physical', b'STR'),
@@ -1455,6 +1537,7 @@ def test_wave1_blu_families_affinities_and_th(lua):
     _clear_lua_table(host[b'buffactive'])
     env[b'self_command'](b'ps mode th Off')
     spectral = _mk_spell(lua, 'Spectral Floe', skill='Blue Magic')
+    spectral[b'target'] = hostile
     env[b'midcast'](spectral)
     assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Magical')]
     env[b'aftercast'](spectral)
@@ -1464,7 +1547,17 @@ def test_wave1_blu_families_affinities_and_th(lua):
     assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Magical', b'Dark')]
     env[b'aftercast'](tenebral)
 
+    cruel_joke = _mk_spell(lua, 'Cruel Joke', skill='Blue Magic')
+    env[b'midcast'](cruel_joke)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'MagicAccuracy')]
+    env[b'aftercast'](cruel_joke)
+
     env[b'self_command'](b'ps mode casting Accuracy')
+    for spell, family in ((thrash, b'Physical'), (tenebral, b'Magical')):
+        env[b'midcast'](spell)
+        assert _last_paths(host) == [(b'midcast', b'BlueMagic', family, b'Accuracy')]
+        env[b'aftercast'](spell)
+
     env[b'self_command'](b'ps mode th On')
     host[b'buffactive'][165] = True
     env[b'midcast'](spectral)
@@ -1816,6 +1909,7 @@ def test_wave2_whm_solace_cure_curaga_cursna_caress_and_bars(lua):
     host = _wave1_host(lua, 'WHM', {
         ('idle',): {'head': 'WhmIdleHead'},
         ('idle', 'Sublimation'): {'waist': 'WhmSubWaist'},
+        ('idle', 'Refresh'): {'head': 'WhmRefreshHead'},
         ('engaged',): {'head': 'WhmEngHead'},
         ('precast', 'FC'): {'head': 'WhmFcHead'},
         ('precast', 'FC', 'Cure'): {'head': 'WhmFcCureHead'},
@@ -1840,6 +1934,10 @@ def test_wave2_whm_solace_cure_curaga_cursna_caress_and_bars(lua):
 
     host[b'buffactive'][187] = True
     env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
+    env[b'self_command'](b'ps mode idle Refresh')
+    assert _last_paths(host) == [(b'idle', b'Refresh')]
+    env[b'self_command'](b'ps mode idle Normal')
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
 
     _clear_lua_table(host[b'buffactive'])
@@ -1906,6 +2004,8 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
     host = _wave1_host(lua, 'BLM', {
         ('idle',): {'head': 'BlmIdleHead'},
         ('idle', 'ManaWall'): {'head': 'BlmIdleMwHead'},
+        ('idle', 'Death'): {'head': 'BlmIdleDeathHead'},
+        ('idle', 'Refresh'): {'head': 'BlmIdleRefreshHead'},
         ('engaged',): {'head': 'BlmEngHead'},
         ('precast', 'FC'): {'head': 'BlmFcHead'},
         ('precast', 'FC', 'Elemental'): {'head': 'BlmFcElemHead'},
@@ -1926,8 +2026,14 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
     host[b'buffactive'][b'Mana Wall'] = True
     env[b'status_change'](b'Idle')
     assert _last_paths(host) == [(b'idle', b'ManaWall'), (b'buff', b'Mana Wall')]
+    env[b'self_command'](b'ps mode idle Refresh')
+    assert _last_paths(host) == [(b'idle', b'Refresh'), (b'buff', b'Mana Wall')]
+    env[b'self_command'](b'ps mode idle Death')
+    assert _last_paths(host) == [(b'idle', b'Death'), (b'buff', b'Mana Wall')]
 
     _clear_lua_table(host[b'buffactive'])
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle', b'Death')]
     fire6 = _mk_spell(lua, 'Fire VI', skill='Elemental Magic')
     host[b'info'][b'day'] = 1
     host[b'info'][b'weather'] = 1
@@ -2580,6 +2686,25 @@ def test_wave4_pup_automaton_profile_and_pet_callbacks(lua):
         b'head': b'Master', b'body': b'Head', b'hands': b'Frame',
         b'legs': b'Attachment', b'feet': b'Maneuver',
     }
+    session = host[b'session']
+    env[b'aftercast'](_mk_spell(lua, 'Repair', action_type='Ability', type='JobAbility'))
+    assert not session[b'in_pet_action']
+    action = _mk_spell(lua, 'Bone Crusher', action_type='Monster', type='Monster')
+    action[b'interrupted'] = True
+    env[b'aftercast'](action)
+    assert not session[b'in_pet_action']
+    action[b'interrupted'] = False
+    env[b'aftercast'](action)
+    assert session[b'in_pet_action'] and session[b'pet_deadline'] == 8
+    equipped_count = len(host[b'equipped'])
+    env[b'status_change'](b'Idle')
+    assert len(host[b'equipped']) == equipped_count
+    env[b'pet_midcast'](action)
+    assert _latest_gear(host)[b'body'] == b'Pet WS'
+    env[b'pet_aftercast']()
+    assert not session[b'in_pet_action'] and session[b'pet_deadline'] is None
+    assert _latest_gear(host)[b'body'] == b'Head'
+
     for name, action_type, expected in (
         ('Cure IV', 'Magic', b'Pet Cure'), ('Thunder IV', 'Magic', b'Pet Magic'),
         ('Bone Crusher', 'Monster', b'Pet WS'),
@@ -2589,6 +2714,17 @@ def test_wave4_pup_automaton_profile_and_pet_callbacks(lua):
         env[b'pet_aftercast']()
         assert _latest_gear(host)[b'body'] == b'Head'
     assert not list(host[b'sent'])
+
+    env[b'aftercast'](action)
+    host[b'set_time'](7)
+    host[b'events'][b'prerender']()
+    assert session[b'in_pet_action']
+    host[b'set_time'](8)
+    host[b'events'][b'prerender']()
+    assert not session[b'in_pet_action'] and session[b'pet_deadline'] is None
+    assert list(host[b'sent'].values()) == [b'gs c ps route-status']
+    env[b'self_command'](b'ps route-status')
+    assert _latest_gear(host)[b'body'] == b'Head'
 
 
 _ADDON_OPERATIONS = [
@@ -2770,3 +2906,436 @@ def test_controls_addon_respects_state_precedence_refresh_and_local_only(lua):
 
     env[b'file_unload']()
     assert len(sent) == start
+
+
+@pytest.fixture
+def overlay_host(lua, sources, tmp_path, create_host):
+    sources[b'Controls.lua'] = b'''return {
+        kind = "controls", schema = 1, shared = {
+            M1 = {
+                [1] = {command = "ma", args = {"Cure IV"}, label = "Cure4"},
+                [2] = {command = "ja", args = {"Elemental Siphon"}},
+                [3] = {command = "item", args = {"Distinctive Spectacular Festival Token"}},
+                [4] = {command = "ja", args = {"Elemental Siphon"}, target_character = "Othercharacter"},
+            },
+            M2 = {[8] = {command = "ps.help"}},
+        }, jobs = {},
+    }'''
+    setup = lua.eval(b'''function(host)
+        host.env.texts={new=function(settings)
+            local t={x=settings.pos.x,y=settings.pos.y,font_size=settings.text.size}
+            function t:text(value) self.body=value end
+            function t:alpha(value) self.opacity=value end
+            function t:bg_alpha(value) self.background_alpha=value end
+            function t:visible(value) self.shown=value end
+            function t:size(value) self.font_size=value end
+            function t:pos(x,y)
+                if not x then return self.x,self.y end
+                self.x,self.y=x,y
+            end
+            function t:hover(x,y)
+                return self.shown and x>=self.x and x<=self.x+200 and y>=self.y and y<=self.y+100
+            end
+            function t:destroy() self.destroyed=true end
+            host.overlay=t
+            return t
+        end}
+        host.env.get_sets()
+        host.env.self_command("ps controls on")
+        host.events.prerender.fn()
+    end''')
+
+    def make():
+        host = create_host(overlay_folder=tmp_path.as_posix().encode())
+        setup(host)
+        assert host[b'session'][b'state'] == b'ready'
+        return host, host[b'overlay']
+
+    return make
+
+
+def overlay_body(text):
+    return re.sub(rb'\\cs\([0-9,]+\)|\\cr', b'', text[b'body'])
+
+
+def advance_overlay(host, time):
+    host[b'time'] = time
+    fire(host, b'prerender')
+
+
+def alt_f12(host, alt=56):
+    fire(host, b'keyboard', alt, True, 0, False)
+    fire(host, b'keyboard', 88, True, 0, False)
+    fire(host, b'keyboard', 88, True, 0, False)  # OS repeat
+    fire(host, b'keyboard', 88, False, 0, False)
+    fire(host, b'keyboard', alt, False, 0, False)
+
+
+def test_overlay_shows_keypad_full_labels_modes_and_last_dispatch(overlay_host):
+    host, text = overlay_host()
+    body = overlay_body(text)
+    rows = [line for line in body.splitlines() if re.search(rb'\bG\d+\b', line)]
+    assert [len(re.findall(rb'\bG\d+\b', row)) for row in rows] == [7, 7, 5, 3]
+    assert re.findall(rb'\bG(\d+)\b', body) == [str(n).encode() for n in range(1, 23)]
+    assert body.splitlines()[0].split() == [b'NOVA', b'RDM/NIN', b'M1', b'Idle:Normal', b'Engaged:Normal']
+    labels = [row.split(b'|')[1:-1] for row in body.splitlines() if row.startswith(b'|')]
+    assert [row[0].strip() for row in labels[:3]] == [b'G1', b'Cure IV', b'']
+    assert [row[1].strip() for row in labels[:3]] == [b'G2', b'Elemental', b'Siphon']
+    assert b''.join(row[2].strip() for row in labels[1:3]).replace(b' ', b'') == (
+        b'DistinctiveSpectacularFestivalToken'
+    )
+    assert [row[3].strip() for row in labels[:3]] == [b'G4', b'E.Siphon ->', b'Othercharacter']
+    assert [row[4].strip() for row in labels[:3]] == [b'G5', b'', b'']
+    assert rb'\cs(104,117,135)G5' in text[b'body']
+    assert rb'\cs(208,180,119)NOVA' in text[b'body']
+    assert rb'\cs(106,180,191)M1' in text[b'body']
+    assert b'READY' not in body and b'~' not in body
+    assert not re.search(rb'\b(?:\d+:\d\d|\d+s)\b', body)
+    assert text[b'shown'] and text[b'font_size'] == 9
+    assert len(host[b'sent']) == 0
+
+    command = host[b'env'][b'self_command']
+    command(b'ps key M1 1')
+    command(b'ps mode Idle Defensive')
+    host[b'player'][b'sub_job'] = b'WHM'
+    host[b'player'][b'sub_job_id'] = 3
+    host[b'env'][b'sub_job_change']()
+    advance_overlay(host, 0.1)
+    assert b'RDM/WHM' in overlay_body(text)
+    assert b'Idle:Defensive' in overlay_body(text)
+    assert b'Last: G1 Cure IV' in overlay_body(text)
+    assert host[b'sent'][1] == b'input /ma "Cure IV" <t>'
+    command(b'ps key M1 5')
+    advance_overlay(host, 0.2)
+    assert b'Last: G5 Unassigned' in overlay_body(text)
+
+
+def test_overlay_popup_fade_pin_and_always_hide(overlay_host):
+    host, text = overlay_host()
+    command = host[b'env'][b'self_command']
+    alt_f12(host)
+    advance_overlay(host, 0.1)
+    assert not text[b'shown']
+    command(b'ps page M2')
+    advance_overlay(host, 0.2)
+    assert not text[b'shown']
+    alt_f12(host, alt=184)
+    advance_overlay(host, 0.3)
+    assert text[b'shown']
+
+    command(b'nova overlay popup')
+    assert not text[b'shown']
+    command(b'ps page M1')
+    advance_overlay(host, 1)
+    assert text[b'shown'] and text[b'opacity'] == 255
+    advance_overlay(host, 4.8)
+    assert 0 < text[b'opacity'] < 255
+    advance_overlay(host, 5)
+    assert not text[b'shown']
+    command(b'ps key M1 1')
+    advance_overlay(host, 5.1)
+    assert text[b'shown']
+    alt_f12(host)
+    advance_overlay(host, 10)
+    assert text[b'shown'] and text[b'opacity'] == 255
+    alt_f12(host)
+    advance_overlay(host, 10.1)
+    assert not text[b'shown']
+
+    host[b'info'][b'chat_open'] = True
+    alt_f12(host)
+    advance_overlay(host, 10.2)
+    assert not text[b'shown']
+    host[b'info'][b'chat_open'] = False
+    command(b'ps page M1')
+    advance_overlay(host, 10.3)
+    assert not text[b'shown']
+    assert list(host[b'sent'].values()) == [b'input /ma "Cure IV" <t>']
+
+
+def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, tmp_path):
+    host, text = overlay_host()
+    command = host[b'env'][b'self_command']
+    cfg = tmp_path / 'g13-overlay-123-fictionalred.cfg'
+    layout = tmp_path / 'g13-overlay-123-fictionalred.layout'
+    assert not cfg.exists() and not layout.exists()
+    assert (text[b'x'], text[b'y']) == (20, 220)
+    command(b'nova size 7')
+    assert text[b'font_size'] == 9 and layout.read_bytes() == b'20 220 7\n'
+    command(b'nova size 14')
+    mouse = host[b'events'][b'mouse'][b'fn']
+    assert mouse(1, 35, 235, 0, False)
+    assert mouse(0, 100, 295, 0, False)
+    assert mouse(2, 100, 295, 0, False)
+    assert layout.read_bytes() == b'85 280 14\n'
+
+    command(b'nova overlay popup')
+    assert cfg.read_bytes() == b'overlay=popup\n'
+    host[b'env'][b'file_unload']()
+    assert text[b'destroyed'] and not list(host[b'events'])
+    host, text = overlay_host()
+    assert (text[b'x'], text[b'y'], text[b'font_size']) == (85, 280, 14)
+    assert not text[b'shown']
+    cfg.write_bytes(b'overlay=')
+    advance_overlay(host, 1)
+    assert not text[b'shown']
+    cfg.write_bytes(b'overlay=always\n')
+    advance_overlay(host, 2)
+    assert text[b'shown']
+
+
+def _tier_settings(features='', jobs=''):
+    return f"return {{schema=1,kind='settings',shared={{features={{{features}}}}},jobs={{{jobs}}}}}"
+
+
+def _status_route(host):
+    host[b'env'][b'self_command'](b'ps route-status')
+
+
+def test_tier1_town_kiting_and_observe_only_movement(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'Town'): {'head': 'Town'},
+        ('idle', 'Defensive'): {'head': 'Defense'},
+        ('engaged',): {'head': 'Engaged'},
+        ('utility', 'Kiting'): {'feet': 'Kiting'},
+    }, settings_lua=_tier_settings('kiting={movement_detect=true}'))
+    env, events = host[b'env'], host[b'events']
+    host[b'world'][b'area'] = b"Port San d'Oria"
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host) == {b'head': b'Town'}
+    env[b'self_command'](b'ps mode idle Defensive')
+    env[b'self_command'](b'ps toggle kiting')
+    assert _latest_gear(host) == {b'head': b'Defense', b'feet': b'Kiting'}
+    env[b'self_command'](b'ps toggle kiting')
+    env[b'self_command'](b'ps mode idle Normal')
+    assert _latest_gear(host) == {b'head': b'Town'}
+
+    pulse = events[b'outgoing chunk']
+    for x in (0.0, 0.05, 0.25, 0.45):
+        assert pulse(0x015, bytes(4) + struct.pack('<fff', x, 100.0, 0.0)) is None
+    assert list(host[b'sent'].values()) == [b'gs c ps route-status']
+    _status_route(host)
+    assert _latest_gear(host)[b'feet'] == b'Kiting'
+    for _ in range(3):
+        pulse(0x015, bytes(4) + struct.pack('<fff', 0.45, 100.0, 0.0))
+    _status_route(host)
+    assert _latest_gear(host) == {b'head': b'Town'}
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    env[b'self_command'](b'ps toggle kiting')
+    assert _latest_gear(host) == {b'head': b'Engaged'}
+
+
+def test_tier1_sleep_guards_packet_and_slot_precedence(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'body': 'Idle', 'ring1': 'Idle Ring'},
+        ('idle', 'Defensive'): {'body': 'Crisis', 'ring1': 'Defense Ring'},
+        ('utility', 'SleepWakeUp'): {'body': 'Wake Up', 'ring1': 'Wake Up Ring'},
+        ('utility', 'Doom'): {'body': 'Doom'},
+    }, settings_lua=_tier_settings("sleep_wakeup={enabled=true},no_swap_gear={items={'Protected Ring'}}"))
+    env, player, buffs = host[b'env'], host[b'player'], host[b'buffactive']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(log) return function(id,data) log[#log+1]={id,data} end end'
+    )(packets)
+    player[b'hp'] = 300
+    player[b'equipment'][b'left_ring'] = b'Protected Ring'
+    buffs[2], buffs[37] = True, True
+    env[b'buff_change'](b'Sleep', True)
+    assert _latest_gear(host) == {b'body': b'Wake Up'}
+    assert [tuple(row.values()) for row in packets.values()] == [
+        (0x0F1, bytes([0xF1, 4, 0, 0, 37, 0, 0, 0])),
+    ]
+    env[b'status_change'](b'Idle')
+    assert len(packets) == 1
+    for danger in (14, 17, 3, 128, 186):
+        buffs[danger] = True
+        env[b'status_change'](b'Idle')
+        assert _latest_gear(host) == {b'body': b'Crisis'}
+        del buffs[danger]
+    buffs[15] = True
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host) == {b'body': b'Doom'}
+    del buffs[15]
+    player[b'hp'] = 299
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host) == {b'body': b'Crisis'}
+    del buffs[2]
+    del player[b'equipment'][b'left_ring']
+    env[b'buff_change'](b'Sleep', False)
+    assert _latest_gear(host) == {b'body': b'Idle', b'ring1': b'Idle Ring'}
+
+
+def test_tier1_received_party_aoe_accession_own_action_and_defense(lua):
+    spells = lua.table_from({n: lua.table_from({b'en': name}) for n, name in {
+        1: b'Phalanx II', 2: b'Curaga III', 3: b'Refresh III',
+    }.items()})
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'body': 'Idle', 'hands': 'Idle Hands'},
+        ('idle', 'Defensive'): {'body': 'Defense'},
+        ('midcast', 'Cure'): {'body': 'Own Cast'},
+        ('utility', 'PhalanxReceived'): {'body': 'Received Phalanx', 'hands': 'Phalanx Hands'},
+        ('utility', 'CureReceived'): {'body': 'Received Cure'},
+        ('utility', 'RefreshReceived'): {'body': 'Received Refresh'},
+    }, extra_res={b'spells': spells})
+    env, player, events = host[b'env'], host[b'player'], host[b'events']
+    player[b'id'] = 100
+    other = lua.table_from({b'id': 200, b'distance': 81.0})
+    player[b'target'] = other
+    party = lua.table_from({b'a10': lua.table_from({b'mob': other})})
+    env[b'windower'][b'ffxi'][b'get_party'] = lua.eval(b'function(p) return function() return p end end')(party)
+    env[b'windower'][b'ffxi'][b'get_mob_by_target'] = lua.eval(
+        b"function(p) return function(key) if key=='t' then return p.target end return p end end"
+    )(player)
+
+    def event(actor, category, target=None, spell_id=None, param=24931):
+        actions = lua.table_from([lua.table_from({b'param': spell_id})])
+        targets = lua.table_from([lua.table_from({b'id': target, b'actions': actions})])
+        events[b'action'](lua.table_from({
+            b'actor_id': actor, b'category': category, b'param': param, b'targets': targets,
+        }))
+        _status_route(host)
+
+    env[b'status_change'](b'Idle')
+    event(999, 8, 100, 1)
+    assert _latest_gear(host)[b'body'] == b'Idle'
+    env[b'self_command'](b'ps lock defense')
+    event(200, 8, 100, 1)
+    assert _latest_gear(host) == {b'body': b'Defense', b'hands': b'Phalanx Hands'}
+    event(200, 4)
+    assert _latest_gear(host) == {b'body': b'Defense', b'hands': b'Idle Hands'}
+    env[b'self_command'](b'ps lock defense')
+    own = _mk_spell(lua, 'Cure IV', skill='Healing Magic')
+    env[b'midcast'](own)
+    event(200, 8, 100, 1)
+    assert _latest_gear(host)[b'body'] == b'Own Cast'
+    env[b'aftercast'](own)
+    assert _latest_gear(host)[b'body'] == b'Idle'
+    event(200, 8, 200, 2)
+    assert _latest_gear(host)[b'body'] == b'Received Cure'
+    event(200, 8, param=28787)
+    assert _latest_gear(host)[b'body'] == b'Idle'
+
+    packet = bytearray(244)
+    struct.pack_into('<I', packet, 4, 200)
+    packet[12] = 1
+    packet[20] = 366 - 256
+    assert events[b'incoming chunk'](0x076, bytes(packet)) is None
+    event(200, 8, 200, 3)
+    assert _latest_gear(host)[b'body'] == b'Received Refresh'
+    host[b'set_time'](6)
+    events[b'prerender']()
+    _status_route(host)
+    assert _latest_gear(host)[b'body'] == b'Idle'
+
+
+def test_tier1_belts_helix_moonshade_lugra_and_shared_th(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('engaged',): {'hands': 'Engaged Hands'},
+        ('midcast', 'Elemental'): {'waist': 'Base Waist'},
+        ('overlay', 'Hachirin'): {'waist': 'Obi'},
+        ('overlay', 'Orpheus'): {'waist': 'Sash'},
+        ('precast', 'WS', 'Sanguine Blade'): {
+            'ear1': 'Moonshade Earring', 'ear2': 'Other Earring', 'hands': 'WS Hands',
+        },
+        ('precast', 'WS', 'Savage Blade'): {
+            'ear1': 'Focus Earring', 'ear2': 'Moonshade Earring',
+        },
+        ('overlay', 'MaxTP'): {'ear2': 'Focus Earring'},
+        ('overlay', 'Lugra'): {'ear2': 'Lugra Earring'},
+        ('utility', 'TH'): {'hands': 'Tag Hands'},
+    })
+    env, player, world = host[b'env'], host[b'player'], host[b'world']
+    player[b'id'] = 100
+    player[b'tp'] = 2750
+    player[b'status'] = b'Engaged'
+    player[b'model_size'] = 1
+    hostile = lua.table_from({b'id': 200, b'spawn_type': 16, b'distance': 25.0, b'model_size': 3})
+    player[b'target'] = hostile
+    env[b'windower'][b'ffxi'][b'get_mob_by_target'] = lua.eval(
+        b"function(p) return function(key) if key=='me' then return p end return p.target end end"
+    )(player)
+    host[b'info'][b'day'], host[b'info'][b'weather'] = 0, 1
+    fire = _mk_spell(lua, 'Fire V', skill='Elemental Magic', element='Fire')
+    fire[b'target'] = hostile
+    env[b'midcast'](fire)
+    # Fire day and opposing ice weather tie out at zero in this direction only if opposite.
+    # The edge-distance sash wins here with model sizes reducing 5 yalms to 1.
+    assert _latest_gear(host)[b'waist'] == b'Sash'
+    host[b'info'][b'weather'] = 0
+    env[b'midcast'](fire)
+    assert _latest_gear(host)[b'waist'] == b'Obi'
+    helix = _mk_spell(lua, 'Pyrohelix', skill='Elemental Magic', element='Fire')
+    helix[b'target'] = hostile
+    env[b'midcast'](helix)
+    assert _latest_gear(host)[b'waist'] == b'Sash'
+    hostile[b'distance'] = 400.0
+    env[b'midcast'](helix)
+    assert _latest_gear(host)[b'waist'] == b'Base Waist'
+    env[b'aftercast'](helix)
+
+    env[b'self_command'](b'ps mode TH Tag')
+    world[b'time'] = 1020
+    ws = _mk_spell(lua, 'Sanguine Blade', action_type='WeaponSkill', element='Dark')
+    ws[b'target'] = hostile
+    env[b'precast'](ws)
+    assert _latest_gear(host)[b'ear1'] == b'Focus Earring'
+    assert _latest_gear(host)[b'ear2'] == b'Lugra Earring'
+    assert _latest_gear(host)[b'hands'] == b'Tag Hands'
+    assert _last_paths(host)[-3:] == [
+        (b'overlay', b'MaxTP'), (b'overlay', b'Lugra'), (b'utility', b'TH'),
+    ]
+    host[b'events'][b'action'](lua.eval(
+        b"{actor_id=100,category=3,targets={{id=200,actions={{message=185}}}}}"
+    ))
+    env[b'aftercast'](ws)
+    assert _latest_gear(host)[b'hands'] == b'Engaged Hands'
+    world[b'time'] = 420
+    duplicate = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill')
+    duplicate[b'target'] = hostile
+    env[b'precast'](duplicate)
+    assert _latest_gear(host)[b'ear2'] == b'Moonshade Earring'
+    assert (b'overlay', b'MaxTP') not in _last_paths(host)
+
+
+def test_tier1_transport_lock_and_job_ui_commands(lua):
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'Idle'}, ('precast', 'FC'): {'head': 'FC'}},
+        sub_job='NIN', sub_job_id=13, settings_lua=_tier_settings(
+            'transport_lock={enabled=true,window=3},lockstyle={enabled=true,delay=4},macros={enabled=true}',
+            'RDM={lockstyle=12,macros={book=3,set=1,subjobs={NIN={book=4,set=2}}}}'))
+    env, player = host[b'env'], host[b'player']
+    cancelled = lua.table()
+    env[b'cancel_spell'] = lua.eval(b"function(t) return function() t[#t+1]=true end end")(cancelled)
+    warp = _mk_spell(lua, 'Warp', skill='Dark Magic')
+    escape = _mk_spell(lua, 'Escape', skill='Dark Magic')
+    env[b'precast'](warp)
+    assert len(cancelled) == 1 and not host[b'session'][b'in_action']
+    env[b'precast'](warp)
+    assert len(cancelled) == 1 and host[b'session'][b'in_action']
+    env[b'aftercast'](warp)
+    env[b'precast'](escape)
+    assert len(cancelled) == 2
+
+    tick = host[b'events'][b'prerender']
+    tick()
+    assert list(host[b'sent'].values()) == [b'input /macro book 4']
+    host[b'set_time'](1)
+    tick()
+    assert list(host[b'sent'].values())[-1] == b'input /macro set 2'
+    player[b'sub_job'] = b'WHM'
+    env[b'sub_job_change']()
+    tick()
+    assert list(host[b'sent'].values())[-1] == b'input /macro set 2'
+    host[b'set_time'](2)
+    tick()
+    assert list(host[b'sent'].values())[-1] == b'input /macro book 3'
+    host[b'set_time'](3)
+    tick()
+    assert list(host[b'sent'].values())[-1] == b'input /macro set 1'
+    env[b'precast'](escape)
+    assert len(cancelled) == 3
+    host[b'set_time'](4)
+    tick()
+    tick()
+    assert list(host[b'sent'].values()).count(b'input /lockstyleset 12') == 1

@@ -1,4 +1,22 @@
 return {
     schema = 1, kind = 'sets', job = 'NIN',
-    definitions = {},
+    definitions = {
+        idle = { path = {'idle'}, slots = {} },
+        engaged = { path = {'engaged'}, slots = {} },
+        idleDefensive = { path = {'idle', 'Defensive'}, slots = {} },
+        engagedDefensive = { path = {'engaged', 'Defensive'}, slots = {} },
+        engagedAccuracy = { path = {'engaged', 'Accuracy'}, slots = {} },
+        bladeTen = { path = {'precast', 'WS', 'Blade: Ten'}, slots = {} },
+        bladeShun = { path = {'precast', 'WS', 'Blade: Shun'}, slots = {} },
+        bladeChi = { path = {'precast', 'WS', 'Blade: Chi'}, slots = {} },
+        bladeChiAccuracy = { path = {'precast', 'WS', 'Blade: Chi', 'Accuracy'}, slots = {} },
+        bladeTo = { path = {'precast', 'WS', 'Blade: To'}, slots = {} },
+        fastCastUtsusemi = { path = {'precast', 'FC', 'Utsusemi'}, slots = {} },
+        utsusemi = { path = {'midcast', 'Utsusemi'}, slots = {} },
+        ninjutsuElemental = { path = {'midcast', 'Ninjutsu', 'Elemental'}, slots = {} },
+        ninjutsuElementalAccuracy = { path = {'midcast', 'Ninjutsu', 'Elemental', 'Accuracy'}, slots = {} },
+        ninjutsuElementalMagicBurst = { path = {'midcast', 'Ninjutsu', 'Elemental', 'MagicBurst'}, slots = {} },
+        ninjutsuEnfeebling = { path = {'midcast', 'Ninjutsu', 'Enfeebling'}, slots = {} },
+        ninjutsuEnhancing = { path = {'midcast', 'Ninjutsu', 'Enhancing'}, slots = {} },
+    },
 }

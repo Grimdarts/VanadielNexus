@@ -90,10 +90,28 @@ def test_lc7_owned_but_unmet_rows_say_why_in_plain_words():
                  {'character': 'Alice', 'item_id': 26261, 'bag_id': 10, 'augments': ['INT+20']}]
     rows = {r['canonical_slot']: r for r in revision_rows(revision, inventory, 'Alice', bags=bags,
                                                           snapshot_available=True)}
-    assert rows['ring1']['status'] == 'Ready in snapshot' and rows['ring1']['detail'] == 'In Wardrobe 6.'
+    assert rows['ring1']['status'] == 'Ready' and rows['ring1']['detail'] == 'In Wardrobe 6.'
     assert rows['ring2']['detail'] == 'You own one; Ring 1 already uses it. This slot needs another copy.'
     assert rows['back']['detail'] == 'You own 2, but neither has what this set asks for: "Dbl.Atk."+10.'
     assert rows['head']['detail'] == "The guide doesn't say what goes here."
     text = ' '.join(r['detail'] for r in rows.values())
     for jargon in ('unreported', 'item ID', 'snapshot', 'allocated', 'Explicitly'):
+        assert jargon not in text
+
+
+def test_lc8_rows_use_player_words():
+    """LC-8 / I-17: first wardrobe reads "Wardrobe 1", no "snapshot" status, no augment jargon on plain pieces."""
+    from vanadiel_nexus.core.gear_guides import revision_rows
+    bags = ({'id': 8, 'en': 'Wardrobe', 'equippable': True}, {'id': 5, 'en': 'Satchel', 'equippable': False})
+    naegling = {'slot': 'main', 'state': 'selected', 'item_id': 21621, 'requirements': {}}
+    sash = {'slot': 'waist', 'state': 'selected', 'item_id': 26335, 'requirements': {}}
+    inventory = [{'character': 'Alice', 'item_id': 21621, 'bag_id': 8, 'count': 1},
+                 {'character': 'Alice', 'item_id': 26335, 'bag_id': 5, 'count': 1}]
+    rows = {r['canonical_slot']: r for r in revision_rows({'slots': [naegling, sash]}, inventory, 'Alice',
+                                                          bags=bags, snapshot_available=True)}
+    assert rows['main']['status'] == 'Ready' and rows['main']['detail'] == 'In Wardrobe 1.'
+    assert rows['main']['requirement'] == 'Any copy'
+    assert rows['waist']['status'] == 'Owned · not in a wardrobe'
+    text = ' '.join(f"{r['status']} {r['detail']} {r['requirement']}" for r in rows.values())
+    for jargon in ('snapshot', 'explicit', 'check bag'):
         assert jargon not in text

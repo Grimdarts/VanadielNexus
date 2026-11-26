@@ -7,7 +7,7 @@ M.options={
     mode_order={
         Idle={'Normal','Defensive','Recovery'},
         Engaged={'Normal','Accuracy','Defensive'},
-        TH={'None','Tag','Fulltime'},
+        TH={'None','Tag','Fulltime','SATA'},
     },
     destinations={
         {path={'idle'},family='status'},
@@ -48,57 +48,6 @@ M.options={
     },
 }
 
-local tagged={}
-local result_categories={[1]=true,[2]=true,[3]=true,[4]=true,[6]=true,[14]=true}
-local function enemy(mob)
-    return mob and mob.id and (mob.type=='MONSTER' or mob.spawn_type==16)
-end
-local action_results={[1]=true,[2]=true,[67]=true,[77]=true,[157]=true,[185]=true,[197]=true,
-    [252]=true,[264]=true,[265]=true,[267]=true,[268]=true,[280]=true,[281]=true,[309]=true,
-    [317]=true,[352]=true,[353]=true,[576]=true,[577]=true}
-local defeat={[6]=true,[20]=true,[113]=true,[406]=true,[605]=true,[646]=true}
-
-function M.reset() tagged={} end
-
-local function on_action(ctx,action)
-    if not action or not ctx.player.id or action.actor_id~=ctx.player.id or ctx.modes.TH=='None'
-        or not ctx.has_set({'utility','TH'}) then return end
-    if not result_categories[action.category] then return end
-    local current=ctx.current_target
-    local changed=false
-    for _,target in ipairs(action.targets or {}) do
-        if target.id and not tagged[target.id] then
-            local mob=ctx.mob_by_id and ctx.mob_by_id(target.id)
-            if enemy(mob) or (enemy(current) and current.id==target.id) then
-                for _,result in ipairs(target.actions or {}) do
-                    if action_results[result.message] then
-                        tagged[target.id]=true
-                        if current and current.id==target.id then changed=true end
-                        break
-                    end
-                end
-            end
-        end
-    end
-    return changed
-end
-
-M.events={
-    ['action']=on_action,
-    ['action message']=function(_,_,target,_,_,message)
-        if defeat[message] then tagged[target]=nil end
-    end,
-    ['target change']=function(ctx) return ctx.modes.TH=='Tag' and ctx.has_set({'utility','TH'}) end,
-    ['zone change']=function() M.reset() end,
-}
-
-local function add_tag(paths,ctx,target)
-    if not enemy(target) then return paths end
-    local mode=ctx.modes.TH
-    if mode=='Fulltime' or mode=='Tag' and not tagged[target.id] then paths[#paths+1]={'utility','TH'} end
-    return paths
-end
-
 local function add_attack_buffs(paths,base,ctx)
     for _,buff in ipairs({'Sneak Attack','Trick Attack'}) do
         if ctx.buffs[buff] or ctx.buffs[buff:lower()] then
@@ -118,18 +67,19 @@ function M.action_paths(phase,spell,day,weather,ctx)
                 and ctx.has_set({'precast','WS',name,'Accuracy'}))) and named or {'precast','WS'}
             local paths={base}
             add_attack_buffs(paths,{'precast','WS'},ctx)
-            return add_tag(paths,ctx,ctx.target),'WS'
+            return paths,'WS'
         end
         if spell.action_type=='Ability' or spell.prefix=='/jobability' then
             local ja={'precast','JA',name}
-            return add_tag({ctx.has_set(ja) and ja or {'precast','JA'}},ctx,ctx.target)
+            return {ctx.has_set(ja) and ja or {'precast','JA'}}
         end
         if spell.action_type=='Magic' then return {{'precast','FC'}} end
         if spell.action_type=='Ranged Attack' or spell.type=='Ranged Attack' or spell.prefix=='/range' then
-            return add_tag({{'precast','RA'}},ctx,ctx.target)
+            return {{'precast','RA'}}
         end
-    elseif phase=='midcast' and spell.action_type=='Magic' and enemy(ctx.target) then
-        return add_tag({{'midcast','Enmity'}},ctx,ctx.target)
+    elseif phase=='midcast' and spell.action_type=='Magic' and ctx.target
+        and (ctx.target.type=='MONSTER' or ctx.target.spawn_type==16) then
+        return {{'midcast','Enmity'}}
     end
 end
 
@@ -138,8 +88,7 @@ function M.status_paths(status,ctx)
     if status~=1 and status~='Engaged' then return end
     local paths={{'engaged'}}
     add_attack_buffs(paths,{'engaged'},ctx)
-    if ctx.modes.TH=='Fulltime' then paths[#paths+1]={'utility','TH'}; return paths end
-    return add_tag(paths,ctx,ctx.current_target)
+    return paths
 end
 
 return M

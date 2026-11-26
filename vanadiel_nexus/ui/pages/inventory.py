@@ -54,7 +54,7 @@ class InventoryPage(Page):
         self.tracked = {}
         self.table = DataTable([
             Column("Item", "name", 230, tone=lambda r: theme.WARNING if r.get("scattered") else None),
-            Column("Tracked", lambda r: self.tracked.get(r["name"].lower(), ""), 90,
+            Column("Tracked", lambda r: self.tracked.get(r["name"].lower(), ""), 110,
                    tone=lambda r: theme.GOLD if r["name"].lower() in self.tracked else None),
             Column("Count", "total_count", 80, Qt.AlignRight),
             Column("Category", "category", 200),

@@ -109,6 +109,11 @@ local frames={['Harlequin Frame']=true,['Valoredge Frame']=true,['Sharpshot Fram
 local attachments={'Strobe','Strobe II','Damage Gauge','Damage Gauge II','Inhibitor','Inhibitor II','Turbo Charger','Turbo Charger II','Optic Fiber','Optic Fiber II'}
 local maneuvers={'Fire','Ice','Wind','Earth','Thunder','Water','Light','Dark'}
 
+function M.pet_action(spell)
+    return spell and (spell.type=='Monster' or spell.type=='Pet'
+        or spell.action_type=='Monster' or spell.action_type=='Pet')
+end
+
 function M.action_paths(phase,spell,day,weather,ctx)
     if not spell then return end
     local name=spell.english or ''

@@ -9,8 +9,8 @@
 """
 import os
 
-from PySide6.QtCore import QByteArray, QEvent, QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
-from PySide6.QtGui import QIcon
+from PySide6.QtCore import QByteArray, QEvent, QObject, QRect, QRunnable, QSize, Qt, QThreadPool, QTimer, Signal
+from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout, QMainWindow, QMessageBox, QPushButton,
     QStackedWidget, QVBoxLayout, QWidget,
@@ -37,6 +37,55 @@ from .setup_dialog import SetupDialog
 NAV = [("⚔", GearPage), ("▣", SetsPage), ("✦", WishlistPage), ("☰", InventoryPage), ("⧉", AddonsPage), ("⊞", LayoutPage),
        ("⌨", HotkeysPage), ("↗", GuidesPage), ("◎", WorldMapPage), ("▦", G13Page), ("⇄", SkillchainsPage)]
 COLLAPSE_BELOW = 1100
+NAV_ICON_PX = 20
+
+
+def _glyph_pixmap(glyph: str, color: str, size: int, ratio: float) -> QPixmap:
+    pixmap = QPixmap(round(size * ratio), round(size * ratio))
+    pixmap.setDevicePixelRatio(ratio)
+    pixmap.fill(Qt.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.TextAntialiasing)
+    font = QFont(theme.UI_FONT)
+    font.setPixelSize(round(size * 0.8))
+    painter.setFont(font)
+    painter.setPen(QColor(color))
+    painter.drawText(QRect(0, 0, size, size), Qt.AlignCenter, glyph)
+    painter.end()
+    return pixmap
+
+
+class NavButton(QPushButton):
+    """Sidebar entry: the glyph is drawn as a fixed-size icon, so every label starts at the same x (LC-9)."""
+
+    def __init__(self, glyph: str, title: str):
+        super().__init__(title.replace("&", "&&"))   # a lone & would be a shortcut marker on a button
+        self.setObjectName("NavButton")
+        self.setCheckable(True)
+        self.setCursor(Qt.PointingHandCursor)
+        self.setToolTip(title)
+        self.glyph, self.title, self._hover = glyph, title, False
+        self.setIconSize(QSize(NAV_ICON_PX, NAV_ICON_PX))
+        self.toggled.connect(lambda _on: self._refresh_icon())
+        self._refresh_icon()
+
+    def set_compact(self, compact: bool) -> None:
+        self.setText("" if compact else self.title.replace("&", "&&"))
+
+    def _refresh_icon(self) -> None:
+        color = theme.ACCENT if self.isChecked() else theme.TEXT if self._hover else theme.MUTED
+        ratio = self.devicePixelRatioF() or 1.0
+        self.setIcon(QIcon(_glyph_pixmap(self.glyph, color, NAV_ICON_PX, ratio)))
+
+    def enterEvent(self, event):
+        self._hover = True
+        self._refresh_icon()
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._hover = False
+        self._refresh_icon()
+        super().leaveEvent(event)
 
 
 class _UpdateSignals(QObject):
@@ -97,14 +146,7 @@ class MainWindow(QMainWindow):
             page = cls(ctx)
             self.pages.append(page)
             self.stack.addWidget(page)
-            btn = QPushButton()
-            btn.setObjectName("NavButton")
-            btn.setCheckable(True)
-            btn.setCursor(Qt.PointingHandCursor)
-            btn.setProperty("icon_text", icon)
-            btn.setProperty("full_text", f"{icon}   {page.title}")
-            btn.setText(btn.property("full_text"))
-            btn.setToolTip(page.title)
+            btn = NavButton(icon, page.title)
             btn.clicked.connect(lambda _c=False, p=page: self.show_page(p.key))
             self.nav_group.addButton(btn)
             self.nav_buttons.append(btn)
@@ -179,7 +221,7 @@ class MainWindow(QMainWindow):
         self.brand.setVisible(not compact)
         self.sidebar.setFixedWidth(64 if compact else 220)
         for b in self.nav_buttons:
-            b.setText(b.property("icon_text") if compact else b.property("full_text"))
+            b.set_compact(compact)
         super().resizeEvent(event)
 
     def _sets_page(self):

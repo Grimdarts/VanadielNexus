@@ -249,7 +249,44 @@ def classify(path_keys, ws_names=frozenset(), ja_names=frozenset()) -> str:
     return OTHER
 
 
-PURPOSE_ORDER = [p for p in PURPOSES if p != 'Gear reference'] + [OTHER]
+UTILITY = 'Utility'
+OVERLAYS = 'Overlays'
+PURPOSE_ORDER = [p for p in PURPOSES if p != 'Gear reference'] + [UTILITY, OVERLAYS, OTHER]
+
+# Contract v1.3 §2: when each framework utility/overlay set applies, in player words (Sets page tooltips).
+APPLIES_WHEN = {
+    ('idle', 'Town'): 'Idle in a town, Mog House or Adoulin while your Idle mode is at its default.',
+    ('utility', 'Doom'): 'While you are Doomed; holds its slots until Doom wears off.',
+    ('utility', 'Kiting'): 'Kiting toggle on, or (if movement detection is on) while you move. Idle only unless '
+                           'Kiting on engaged is on.',
+    ('utility', 'SleepWakeUp'): 'While asleep, if you are not charmed or Doomed, your HP is above the floor and no '
+                                'damage-over-time is on you. Off unless you turn Sleep wake-up on.',
+    ('utility', 'PhalanxReceived'): 'While a party member casts Phalanx on you (or Accession Phalanx near you).',
+    ('utility', 'RefreshReceived'): 'While a party member casts Refresh on you (or Accession Refresh near you).',
+    ('utility', 'CursnaReceived'): 'While a party member casts Cursna on you.',
+    ('utility', 'CureReceived'): 'While a party member casts a Cure on you, or Curaga/Cura near you.',
+    ('utility', 'Sheltered'): 'While a party member casts Protect/Shell on you, or Protectra/Shellra near you.',
+    ('utility', 'TH'): 'Treasure Hunter mode Tag (until the target is tagged) or Fulltime.',
+    ('overlay', 'Hachirin'): 'Elemental actions when the day/weather bonus beats Orpheus (never on Helix).',
+    ('overlay', 'Orpheus'): 'Elemental actions when the distance bonus is at least the Obi bonus.',
+    ('overlay', 'MaxTP'): 'Weapon skills at high TP: its earring replaces Moonshade Earring in that ear.',
+    ('overlay', 'Lugra'): 'Weapon skills between 17:00 and 7:00 game time.',
+}
+
+
+def framework_group(path_keys):
+    """'Utility' / 'Overlays' for framework utility and overlay sets (contract v1.3 §2), else None."""
+    keys = [str(k) for k in path_keys or []]
+    if keys[:1] == ['utility']:
+        return UTILITY
+    if keys[:1] == ['overlay']:
+        return OVERLAYS
+    return None
+
+
+def applies_when(path_keys) -> str:
+    keys = tuple(str(k) for k in path_keys or [])
+    return APPLIES_WHEN.get(keys[:2], '')
 
 
 # ---------------------------------------------------------------- the page's view of a read
@@ -309,7 +346,7 @@ def build_views(job_read: JobRead, snapshot: dict, windower_dir: str, ws_names=N
     views = []
     for s in job_read.sets:
         statuses = allocate(s, rows_char, rows_all, game, job_read.job, state, job_read.character)
-        views.append(SetView(s, classify(s.keys, ws_names, ja_names), statuses,
+        views.append(SetView(s, framework_group(s.keys) or classify(s.keys, ws_names, ja_names), statuses,
                              {slot: free_upgrades(slot, piece, statuses)
                               for slot, piece in s.pieces.items() if not piece.empty}))
     return views

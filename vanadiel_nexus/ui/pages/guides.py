@@ -66,8 +66,8 @@ class GuidesPage(RevisionGuideMixin, Page):
         self.purpose_help.setWordWrap(True)
         self.table = DataTable([
             Column('Item', 'name', 220), Column('Status', 'status', 150,
-                tone=lambda r: theme.SUCCESS if r['status'] in ('Owned', 'Ready in snapshot') else theme.WARNING),
-            Column('Slot', 'slot', 75), Column('Target / assumptions', 'requirement', stretch=True),
+                tone=lambda r: theme.SUCCESS if r['status'] in ('Owned', 'Ready') else theme.WARNING),
+            Column('Slot', 'slot', 75), Column('Needs', 'requirement', stretch=True),
             Column('Inventory check', 'detail', 280)], name='guide_upgrades')
         self.toolbar.text_changed.connect(self.table.proxy.set_needle)
         self.table.row_activated.connect(lambda row: open_item(self.ctx, row) if row.get('item_id') else None)
@@ -325,7 +325,7 @@ class GuidesPage(RevisionGuideMixin, Page):
         notes = []
         status = str(row.get('status') or '')
         detail = str(row.get('detail') or '').strip()
-        if status not in ('Owned', 'Ready in snapshot', 'Missing') and detail:
+        if status not in ('Owned', 'Ready', 'Missing') and detail:
             notes.append(('warning', detail))
         elif status == 'Missing' and detail and not detail.casefold().startswith('not found'):
             notes.append(('info', detail))

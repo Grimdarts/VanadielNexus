@@ -520,7 +520,7 @@ def _spec(command: str, args: tuple[str, ...], label: str, title: str, descripti
     )
 
 
-def _build_gearswap_controls(active: list[tuple[str, int, int, bool]]) -> ActionCategory:
+def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset()) -> ActionCategory:
     modes = ActionSubgroup(
         id='gs:modes',
         title='Modes',
@@ -554,6 +554,13 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]]) -> Action
             _spec('ps.toggle', ('reactions',), 'Item React', 'Toggle Item Reactions',
                   'Turns automatic debuff remedies (Holy Water, Remedy, Echo Drops) on or off for this session.',
                   'ps.toggle'),
+            # Contract v1.3 Tier 1, offered only when the installed framework's manifest declares the feature.
+            *((_spec('ps.toggle', ('kiting',), 'Kite', 'Toggle Kiting',
+                     'Turns your movement-speed Kiting set on or off for this session (utility.Kiting).',
+                     'ps.toggle'),) if 'kiting' in features else ()),
+            *((_spec('ps.mode', ('TH',), 'TH Mode', 'Cycle Treasure Hunter Mode',
+                     'Cycles Treasure Hunter gear: None, Tag (until the target is tagged) or Fulltime '
+                     '(utility.TH).', 'ps.mode'),) if 'th' in features else ()),
             _spec('ps.status', (), 'PS Status', 'Show PlayerSystem Status',
                   'Prints your current modes, locks, and profile status in chat.', 'ps.status'),
             _spec('ps.help', (), 'PS Help', 'Show PlayerSystem Help',
@@ -599,6 +606,7 @@ def build_action_tree(
     supported_addon_ops: set[str] | None = None,
     character_name: str = '',
     include_multibox: bool = True,
+    supported_features: set[str] | None = None,
 ) -> list[ActionCategory]:
     """Build the collapsed-by-default nested action tree filtered strictly to the active job & scope."""
     rules = load_rules()
@@ -610,7 +618,7 @@ def build_action_tree(
         sub_level=sub_level,
         scope=scope,
     )
-    categories: list[ActionCategory] = [_build_gearswap_controls(active)]
+    categories: list[ActionCategory] = [_build_gearswap_controls(active, frozenset(supported_features or ()))]
 
     if scope != 'shared' and active:
         # 2. Spells

@@ -1,0 +1,59 @@
+"""Contract v1.3 dialogs: GearSwap settings (Tier 1 switches + Lockstyle & Macros) and Use owned item."""
+from types import SimpleNamespace
+
+from vanadiel_nexus.core import settings_edit as se
+from vanadiel_nexus.ui.framework_dialogs import FrameworkSettingsDialog, OverlayItemDialog
+
+FEATURES = {'town_idle': True, 'kiting': {'movement_detect': False, 'engaged': False},
+            'sleep_wakeup': {'enabled': False, 'hp_floor': 300, 'cancel_stoneskin': True},
+            'transport_lock': {'enabled': False, 'window': 180}, 'moonshade': {'enabled': True, 'threshold': 2750}}
+
+
+def test_settings_dialog_shows_only_installed_features_and_reports_changes(qtbot):
+    dialog = FrameworkSettingsDialog('Fictional', FEATURES, {'kiting', 'sleep_wakeup', 'lockstyle', 'macros'},
+                                     ['THF', 'RDM'], {'THF': {'lockstyle': 12, 'macros': {'book': 3, 'set': 1}}},
+                                     current_job='THF')
+    qtbot.addWidget(dialog)
+    assert ('town_idle',) not in dialog.switches and ('moonshade', 'threshold') not in dialog.numbers
+    assert dialog.edits() == []
+    dialog.switches[('kiting', 'engaged')].setChecked(True)
+    dialog.numbers[('sleep_wakeup', 'hp_floor')].setValue(500)
+    dialog.lockstyle_spin.setValue(0)                      # clear THF lockstyle
+    dialog._add_subjob_row('NIN', 4, 2)
+    dialog.job_combo.setCurrentText('RDM')
+    dialog.lockstyle_spin.setValue(7)
+    dialog.book_spin.setValue(5)
+    dialog.set_spin.setValue(2)
+    edits = dialog.edits()
+    assert se.SettingsEdit('feature', ('kiting', 'engaged'), True) in edits
+    assert se.SettingsEdit('feature', ('sleep_wakeup', 'hp_floor'), 500) in edits
+    assert se.SettingsEdit('lockstyle', job='THF', value=None) in edits
+    assert se.SettingsEdit('macros', job='THF', value={'book': 3, 'set': 1,
+                                                       'subjobs': {'NIN': {'book': 4, 'set': 2}}}) in edits
+    assert se.SettingsEdit('lockstyle', job='RDM', value=7) in edits
+    assert se.SettingsEdit('macros', job='RDM', value={'book': 5, 'set': 2}) in edits
+
+
+def test_a_hand_written_main_job_subjob_entry_is_kept_unchanged(qtbot):
+    macros = {'book': 3, 'set': 1, 'subjobs': {'THF': {'book': 4, 'set': 2}}}
+    dialog = FrameworkSettingsDialog('Fictional', FEATURES, {'kiting', 'macros'}, ['THF'],
+                                     {'THF': {'macros': macros}}, current_job='THF')
+    qtbot.addWidget(dialog)
+    dialog.switches[('kiting', 'engaged')].setChecked(True)
+    assert dialog.edits() == [se.SettingsEdit('feature', ('kiting', 'engaged'), True)]
+
+
+def test_settings_dialog_without_tier1_features_says_so(qtbot):
+    dialog = FrameworkSettingsDialog('Fictional', FEATURES, set(), ['RDM'], {})
+    qtbot.addWidget(dialog)
+    assert not dialog.switches and dialog.macro_box.isHidden()
+
+
+def test_overlay_dialog_offers_slots_and_owned_pieces(qtbot):
+    destination = SimpleNamespace(label='Lugra Earring (night weapon skills)', occupied=False, slots=('ear1', 'ear2'))
+    rows = {'ear1': [{'name': 'Lugra Earring +1'}], 'ear2': []}
+    dialog = OverlayItemDialog('NIN', [destination], lambda d, slot: rows[slot])
+    qtbot.addWidget(dialog)
+    assert dialog.choice() == (destination, 'ear1', rows['ear1'][0])
+    dialog.slot_combo.setCurrentIndex(1)
+    assert dialog.choice() is None and not dialog.apply_btn.isEnabled()

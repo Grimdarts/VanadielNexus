@@ -1,0 +1,20 @@
+return {
+    schema = 1, kind = 'sets', job = 'THF',
+    definitions = {
+        idle = {path = {'idle'}, slots = {head = 'Fictional Idle Helm'}},
+        town = {path = {'idle', 'Town'}, slots = {head = 'Fictional Town Helm'}},
+        engaged = {path = {'engaged'}, slots = {head = 'Fictional Melee Helm'}},
+        kite = {path = {'utility', 'Kiting'}, slots = {feet = 'Fictional Running Boots'}},
+        sleep = {path = {'utility', 'SleepWakeUp'}, slots = {body = 'Fictional Wake Up Coat'}},
+        phalanx = {path = {'utility', 'PhalanxReceived'}, slots = {hands = 'Fictional Phalanx Gloves'}},
+        refresh = {path = {'utility', 'RefreshReceived'}, slots = {hands = 'Fictional Refresh Gloves'}},
+        cursna = {path = {'utility', 'CursnaReceived'}, slots = {hands = 'Fictional Cursna Gloves'}},
+        cure = {path = {'utility', 'CureReceived'}, slots = {hands = 'Fictional Cure Gloves'}},
+        sheltered = {path = {'utility', 'Sheltered'}, slots = {hands = 'Fictional Shelter Gloves'}},
+        tagging = {path = {'engaged', 'TH'}, aliases = {{'utility', 'TH'}}, slots = {hands = 'Fictional Tagging Gloves'}},
+        obi = {path = {'overlay', 'Hachirin'}, slots = {waist = 'Fictional Obi'}},
+        sash = {path = {'overlay', 'Orpheus'}, slots = {waist = 'Fictional Sash'}},
+        lugra = {path = {'overlay', 'Lugra'}, slots = {ear2 = 'Fictional Lugra Earring'}},
+        maxTP = {path = {'overlay', 'MaxTP'}, slots = {ear2 = {ref = 'focus'}}},
+    },
+}

@@ -28,7 +28,7 @@ local enfeeb_mnd={
 local enfeeb_int={
     ['Blind']=true,['Blind II']=true,['Gravity']=true,['Gravity II']=true,
     ['Sleep']=true,['Sleep II']=true,['Sleepga']=true,['Bind']=true,['Break']=true,
-    ['Poison']=true,['Poison II']=true,['Dispel']=true,['Distract']=false,
+    ['Poison']=true,['Poison II']=true,['Dispel']=true,
 }
 local enfeeb_skill={
     ['Frazzle']=true,['Frazzle II']=true,['Frazzle III']=true,
@@ -200,6 +200,9 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
             else
                 chosen_mode='Casting'
             end
+        elseif enf_mode=='Duration' or enf_mode=='Immunobreak' then
+            local variant={'midcast','Enfeebling',enf_mode}
+            if not has_set or has_set(variant) then base=variant end
         elseif enf_mode=='Potency' then
             if enfeeb_skill[name] and (not has_set or has_set({'midcast','Enfeebling','Skill'})) then
                 base={'midcast','Enfeebling','Skill'}

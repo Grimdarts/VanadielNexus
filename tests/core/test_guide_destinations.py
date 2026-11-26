@@ -45,6 +45,38 @@ def test_every_mapped_path_is_a_destination_the_bundled_framework_declares(tmp_p
         assert not missing, (job, missing)
 
 
+def test_every_starter_file_has_idle_engaged_and_its_auto_build_sets(tmp_path):
+    """LC-12: a job added to a profile starts with real sets, never an empty Sets file.
+
+    Every starter has idle and engaged, every path is one the framework declares, and every full set
+    Auto-Build fills for that job is there to fill.
+    """
+    pytest.importorskip('lupa')
+    from vanadiel_nexus.core import framework_read
+    shutil.copytree(ROOT / 'gearswap' / 'examples', tmp_path / 'p')
+    mapping = gd.load()
+    jobs = ','.join(f"'{j}'" for j in sorted(mapping))
+    (tmp_path / 'p' / 'Profile.lua').write_text(
+        "return {kind='profile',schema=1,profile_id='starter_check',character='Testchar',server=28,"
+        f"created_by='nexus',framework_version='1.0.10',jobs={{{jobs}}}}}", encoding='utf-8')
+    response = framework_read.run({'profile_dir': str(tmp_path / 'p')})['response']
+    assert response['ok'], response['diagnostics']
+    for job in mapping:
+        read = response['jobs'][job]
+        defined = {tuple(d['path']) for d in read['definitions'].values()}
+        declared = {tuple(d['path']) for d in read['destinations']}
+        assert {('idle',), ('engaged',)} <= defined, job
+        assert defined <= declared, (job, defined - declared)
+    wave_one_two = {'BLM', 'BLU', 'BRD', 'COR', 'GEO', 'RDM', 'RUN', 'SCH', 'SMN', 'WHM'}   # hand-picked starters
+    for job, routes in gd.load_routes().items():
+        if job in wave_one_two:
+            continue
+        defined = {tuple(d['path']) for d in response['jobs'][job]['definitions'].values()}
+        for route in routes.values():
+            if route.auto_build and route.slots is None:
+                assert tuple(route.path) in defined, (job, route.path)
+
+
 def _slot(name, item_id, label):
     return {'slot': name, 'state': 'selected', 'item_id': item_id, 'name': label, 'requirements': {}}
 

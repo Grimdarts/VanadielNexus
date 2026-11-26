@@ -77,8 +77,8 @@ def test_navigation_read_only_and_slot_states(guide):
     page.refresh()
     assert not store.path.exists()
     assert ctx.db.data == original
-    assert rows(page)['ring1']['status'] == 'Ready in snapshot'
-    assert rows(page)['ring2']['status'] == 'Ready in snapshot'
+    assert rows(page)['ring1']['status'] == 'Ready'
+    assert rows(page)['ring2']['status'] == 'Ready'
     assert rows(page)['head']['status'] == 'Empty'
     assert rows(page)['body']['status'] == 'Unknown'
     assert rows(page)['feet']['status'] == 'Omitted'
@@ -120,13 +120,13 @@ def test_distinct_copies_bags_and_character_never_rebound(guide):
     store.save(proposal)
     ctx.inventory_snapshot['Alice'][1]['bag'] = 'Wardrobe 3'
     page.refresh()
-    assert rows(page)['ring1']['status'] == 'Ready in snapshot'
-    assert rows(page)['ring2']['status'] == 'Owned · check bag'
+    assert rows(page)['ring1']['status'] == 'Ready'
+    assert rows(page)['ring2']['status'] == 'Owned · in another wardrobe'   # bound to Wardrobe 2 (bag 10), copy in Wardrobe 3
     assert 'Wardrobe 3' in rows(page)['ring2']['detail']
     assert store.data['targets'][0]['bindings'][1]['bag_id'] == 10
     ctx.inventory_snapshot['Alice'].pop()
     page.refresh()
-    assert sum(r['status'] == 'Ready in snapshot' for r in rows(page).values()) == 1
+    assert sum(r['status'] == 'Ready' for r in rows(page).values()) == 1
     page.character_combo.setCurrentText('Bob')
     assert page._target() is None
     assert rows(page)['ring1']['status'] == 'Missing'
@@ -141,7 +141,7 @@ def test_adoption_cancel_navigation_and_explicit_save(guide, monkeypatch):
     initial = store.path.read_bytes()
     add_revision(page, catalog)
     assert page._target()['revision_id'] == 'r1'
-    assert 'available' in page.track_button.text().lower()
+    assert page.track_button.text() == 'Review update…'
     page._version_picked(0)
     assert page.current_set['id'] == 'r2'
     assert store.path.read_bytes() == initial
@@ -298,7 +298,7 @@ def test_saved_target_survives_return_to_legacy_catalog(guide, qtbot):
     qtbot.addWidget(legacy)
     legacy.saved_combo.setCurrentIndex(legacy.saved_combo.findData(target['id']))
     assert legacy._target()['revision_id'] == 'r1'
-    assert rows(legacy)['ring1']['status'] == 'Ready in snapshot'
+    assert rows(legacy)['ring1']['status'] == 'Ready'
     assert not legacy.track_button.isEnabled()
 
 
@@ -307,9 +307,9 @@ def test_unverified_bag_and_name_only_inventory_cannot_establish_readiness(guide
     ctx.inventory_snapshot['Alice'][0]['bag'] = 'Invented equippable bag'
     ctx.inventory_snapshot['Alice'][1].pop('item_id')
     page.refresh()
-    owned = [r for r in rows(page).values() if r['status'] == 'Owned · check bag']
+    owned = [r for r in rows(page).values() if r['status'] == 'Owned · not in a wardrobe']
     assert len(owned) == 1
-    assert not any(r['status'] == 'Ready in snapshot' for r in rows(page).values())
+    assert not any(r['status'] == 'Ready' for r in rows(page).values())
 
 
 def test_catalog_error_retains_inspectable_snapshot_and_blocks_mutation(guide, qtbot, monkeypatch):
@@ -568,13 +568,13 @@ def test_changed_requirement_slot_is_outdated_never_graded(retired):
     show_set(page, 'aug')
     ring1, ring2 = rows(page)['ring1'], rows(page)['ring2']
     assert ring1['status'] == 'Outdated requirement'
-    assert ring1['status'] not in ('Missing', 'Upgrade / verify', 'Owned · check bag', 'Ready in snapshot')
+    assert ring1['status'] not in ('Missing', 'Upgrade / verify', 'Owned · not in a wardrobe', 'Ready')
     assert ring1['requirement'].startswith('DEX+30')
     assert ring1['detail'] == 'Requirement changed in the current revision; review the update to compare correctly.'
-    assert ring2['status'] == 'Ready in snapshot'
+    assert ring2['status'] == 'Ready'
     show_set(page, 'cite')
     assert page._target()['revision_id'] == 'cite:v1'
-    assert {r['status'] for k, r in rows(page).items() if k in ('ring1', 'ring2')} == {'Ready in snapshot'}
+    assert {r['status'] for k, r in rows(page).items() if k in ('ring1', 'ring2')} == {'Ready'}
     assert 'citations corrected; the gear and requirements are the same.' in page.retired_banner.text()
 
 

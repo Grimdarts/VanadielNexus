@@ -1,6 +1,10 @@
-# Packaged GearSwap framework contract (v1.2)
+# Packaged GearSwap framework contract (v1.3)
 
-Status: **v1.2 APPROVED by Jason on 2026-11-22**, with Nova's review notes folded in. v1.2 implements the
+Status: **v1.3 FINAL, approved by Jason on 2026-11-26** (decision `CLAUDE-20261126-01`, D1–D10, resolved; v1.3's D1–D10 are separate from v1.1's D1–D12). It adds the
+Tier 1 Universal Core from Vesper's 22-job comparison. Sections marked *(v1.3)* are new. The approved proposal
+`docs/GEARSWAP-CONTRACT-V1.3-PROPOSAL.md` §2–§6 is part of this contract by reference: paths, `features`
+keys, feature rules, file placement and app changes. v1.2 was **APPROVED by Jason on 2026-11-22**, with
+Nova's review notes folded in. v1.2 implements the
 approved direction in `docs/ALL-JOBS-GEARSWAP-SYSTEM-PLAN.md` (Vesper, 2026-11-22); where it narrows that
 plan, this document wins. Sections marked *(v1.2)* are new. v1.1 was approved on 2026-11-10 (`8b60773`),
 v1.0 on 2026-11-08. Any change needs Jason's OK.
@@ -93,6 +97,8 @@ There are two independent version numbers:
 - `framework_version`
 - `reads_schema = {1}`
 - `files` = map of relative path → SHA-256 of each maintained payload file
+- *(v1.3)* `features` = the Tier 1 feature IDs this framework runs. The app offers a Tier 1 toggle,
+  destination or command only when the installed manifest declares that ID (same gate as `addon_operations`)
 
 The manifest is not trusted on its own. The app verifies it against trusted package metadata it ships
 (outside the manifest itself) for that framework version. The app uses the verified manifest to detect the
@@ -145,12 +151,17 @@ Highest first, per slot:
 | # | Rule | Slots |
 |---|---|---|
 | 1 | The player's own native `gs disable` / `enable`. The framework never calls native disable/enable for its locks, and honors native disables (GearSwap queues an equip to a disabled slot until enable) | Any the player disabled |
+| 1a | *(v1.3)* **No-swap hold:** an item from `features.no_swap_gear.items` that is currently worn keeps its slot until it's unequipped or you zone. The framework never equips these items itself | The slot holding the item |
 | 2 | **Weapon Lock:** automatic swaps never write these slots. A deliberate Weapon Set selection writes them for that swap and leaves the lock on | `main`, `sub`, `range`; `ammo` only when the selected Weapon Set specifies ammo (D4) |
 | 2a | *(v1.2)* **Doom hold:** while Doom is active, `utility.Doom` wins in the slots it specifies | Slots `utility.Doom` specifies, excluding Weapon Lock slots |
+| 2b′ | *(v1.3)* **Sleep wake-up:** while asleep and every guard passes (not charmed, HP ≥ floor, no damage-over-time, no Doom), `utility.SleepWakeUp` wins in the slots it specifies. Stoneskin is cancelled first (0x0F1). Off by default (D1) | Slots it specifies, excluding Weapon Lock and Doom-hold slots |
 | 2b | *(v1.2)* **Crisis defense:** while terror, petrification, sleep or stun is active, the crisis set wins in the slots it specifies | Slots the crisis set specifies, excluding Weapon Lock and Doom-hold slots |
 | 3 | **Defense Lock:** the selected defensive set is applied after the route and wins only in the slots it specifies (D5). Fast Cast and other action gear still apply in slots it leaves unspecified | Slots the defensive set specifies, excluding Weapon Lock slots |
-| 4 | Action route (steps 1–3 above) | Any not blocked above |
-| 5 | Status route, re-equipped after the action and whenever a mode or lock changes out of action | Any not blocked above |
+| 3a | *(v1.3)* **Received sets:** during a party member's cast on you (or an AoE cast in range), the matching `utility.*Received` / `utility.Sheltered`. Only out of your own action; Defense Lock wins (D6) | Slots it specifies, excluding all rows above |
+| 4 | Action route (steps 1–3 above). *(v1.3)* Overlay order in step 3: elemental belt → `overlay.MaxTP` → `overlay.Lugra` → `utility.TH` | Any not blocked above |
+| 5 | Status route, re-equipped after the action and whenever a mode or lock changes out of action. *(v1.3)* `idle.Town` replaces `idle` like a mode variant; `utility.Kiting` is the last status overlay (idle only unless `kiting.engaged`, D7) | Any not blocked above |
+
+Rows 1a, 2b′ and 3a are new in v1.3. Like 2a/2b they come from live state, so Apply Now keeps them.
 
 Rows 2a and 2b are new in v1.2 (see "Built-in protections" below). Like the other locks they are filters in
 the framework's own apply step and never call native `disable`.
@@ -248,6 +259,34 @@ Self-debuff item reactions are the one public feature that starts an action for 
 - Excluded from public `PlayerSystem`: buff upkeep timers, rune loops, auto-attack/auto-WS and any other
   loop that plays the character. Those stay in the private repository.
 
+### Tier 1 Universal Core (v1.3)
+
+Framework **1.0.16** first fixes the six routing bugs Vesper found (D8). Framework **1.1.0** adds Tier 1.
+Data `schema` stays 1 and `response_version` stays 2 (additive only).
+
+- **Paths** (`Sets/<JOB>.lua`, all optional): `idle.Town`, `utility.Kiting`, `utility.SleepWakeUp`,
+  `utility.PhalanxReceived`, `utility.RefreshReceived`, `utility.CursnaReceived`, `utility.CureReceived`,
+  `utility.Sheltered`, `utility.TH` (THF's current TH paths become its aliases), and the new **`overlay`**
+  family: `overlay.Hachirin`, `overlay.Orpheus`, `overlay.MaxTP`, `overlay.Lugra`.
+- **`Settings.lua` `features` block:** flags and numbers for each feature, per-job `lockstyle`/`macros`
+  numbers, `no_swap_gear.items` and `moonshade.tp_bonus`. **`Profile.lua` gains nothing.**
+- **Session toggle:** `gs c ps toggle kiting`. It starts off on every load, like reactions. TH is a profile
+  mode for any job that declares `utility.TH`.
+- **Opt-in, default off:** sleep wake-up (D1), observe-only `0x015` movement detection (D2), lockstyle and
+  subjob macro switching (D3; these move out of v1.2's "personal content" list as empty-by-default public
+  options), and TransportLock (D4; it cancels the first Warp/Escape/Retrace/Teleport/Recall cast, same shape
+  as `ammo_guard`).
+- **Packets are observe-only.** Tier 1 reads the `action` (0x028), 0x076 and outgoing 0x015 events and
+  never blocks, modifies or re-injects a packet. 0x0F1 buff cancel stays the only injected packet.
+- **Vesper's fixes (approved with D1–D9):**
+  - Helix never gets `overlay.Hachirin`.
+  - Orpheus uses edge-to-edge distance (minus both model sizes; Nova confirms live).
+  - Received sets also fire for AoE (`-ra`, Curaga, Cura) or Accession casts within 10′ of the target.
+  - `overlay.MaxTP`'s earring goes into whichever ear held Moonshade, and is skipped if it's already in the
+    other ear.
+- **Still excluded:** AutoWS, AutoStun, AutoNuke, AutoDefense, AutoAcceptRaise, AutoSave/High Jump,
+  `0x015` position freeze, MoveCastWindow, disarm auto-rearm, Auto-Presto and the warp/XP ring sequencer.
+
 ## 5. Write access (app edits)
 
 ### Eligibility
@@ -319,6 +358,57 @@ Not writable this cycle: `path` of existing sets, `bases` (except removal in an 
 sets, `Settings.lua` and `Hotkeys.lua` (later, by their own editors under the same rules). ~~Deferred: an edit
 that needs a new record **and** a reference to it wired up across two files.~~ *(v1.2: now the two-file
 transaction below.)* The app's existing Hotkeys page editor (`core/hotkeys.py`) never writes `Controls.lua`.
+
+*(v1.3, D5)* **`Settings.lua`, narrow writer.** `Settings.lua` becomes an eligible one-file target for
+scalar leaf values only: booleans and numbers under `features.*` and `protections.*`, plus inserting a
+name into `features.no_swap_gear.items`. No other keys and no new tables, with two exceptions: the v1.3 D10
+lockstyle/macro entries below, and the D11 missing-feature inserts.
+
+*(v1.3 D11, decision `CLAUDE-20261126-02`)* **Missing feature settings.** Profiles created before 1.1.0 have
+no `features` block. When a switch the app edits has no value in the file:
+- **No `shared.features` table:** insert the complete standard block into `shared`. It is the
+  `examples/Settings.lua` `features` block with the current effective values, indented like the file.
+- **A table exists but a key is missing:** insert only that key, in the documented §3 shape, inside its
+  existing table (`features` or one of its record sub-tables).
+- Only keys from the §3 schema are added, never `tp_bonus` weapon names or any other key. Edits are at the
+  shared level only; per-job `features` overrides stay read-only in the app.
+- Same transaction, preview, backup, undo and Apply Now as other edits.
+
+Every §5
+eligibility rule except the gear-ownership check (5) applies. Apply Now works unchanged: `Settings.lua` is
+already in the `ps-rev-1` digest. `Hotkeys.lua` stays unwritable.
+
+*(v1.3 D10)* **Per-job lockstyle and macros.** The writer may insert, replace or remove exactly this shape
+inside `Settings.lua`'s `jobs` table, for a job in `Profile.lua`'s `jobs`:
+
+```lua
+jobs = {
+  RDM = {
+    lockstyle = 12,                                  -- /lockstyleset, 1–200
+    macros = { book = 3, set = 1,                    -- book 1–40, set 1–10
+               subjobs = { WHM = { book = 3, set = 2 },
+                           NIN = { book = 4, set = 1 } } },
+  },
+}
+```
+
+- Integers only, range-checked as commented. Subjob keys must be valid job codes. `macros.subjobs` is
+  optional, and a subjob entry needs both `book` and `set`.
+- The writer creates `jobs`, `jobs.<JOB>`, `lockstyle`, `macros` or `macros.subjobs` only when missing. It
+  never touches any other key under `jobs.<JOB>`. "Clear" removes only `lockstyle` or `macros`.
+- `managed_data.lua` validates the same shape and ranges, so a hand-edited file that breaks them fails
+  with file, job and key named.
+- Runtime behaviour (§4 Tier 1): `/lockstyleset` is issued once `features.lockstyle.delay` s after
+  readiness and after a main-job change. The macro book is applied on main or subjob change: the subjob
+  entry if present, else the job's `book`/`set`. Nothing happens unless `features.lockstyle.enabled` /
+  `features.macros.enabled` is true, or when the job has no entry.
+- **In-app setup (required, Jason 2026-11-26).** The app gives each profile job a **Lockstyle & Macros**
+  editor:
+  - lockstyle number, macro book and set, and a per-subjob book/set list (add/remove rows)
+  - the two `features` on/off switches
+  - shown only when the installed manifest declares the `lockstyle` / `macros` features
+  - each save is a normal one-file `Settings.lua` edit (preview, backup, journal, readback, Apply Now)
+  - a player with no entries sees empty fields, not an error
 
 ### Two-file transaction (v1.2)
 
@@ -524,6 +614,13 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
     the edit targets carry an insertion span inside that definition's table (same insertion-target shape and
     separator rules), so the writer can insert `slots = { … }` there. A definition that already has a
     `slots` table keeps the existing `slots` target and never gets a creation span.
+- *(v1.3)* **Additions, still `response_version = 2`:**
+  - `destinations[]` family `overlay`, plus the new `utility` paths.
+  - `features`: the effective `Settings.lua` feature values, plus edit targets for the scalar spans the D5
+    writer may change.
+  - When `features` is absent (framework < 1.1.0), the app hides every Tier 1 control.
+  - Guide fills and duplicates into `overlay` / Received / TH destinations write only the slots the guide
+    row lists, never a full flatten.
 - `managed_data.lua`'s public functions and the response shape are part of this contract. Nova changes them
   only with a note in `docs/NEXT-CYCLE-STATUS.md`; the app adapts in the same integration.
 - Arbitrary player Lua (not framework files) keeps today's sandboxed Sets reader and copy-and-paste. When a
@@ -902,6 +999,35 @@ A job ships when its module, starter `examples/Sets/<JOB>.lua`, destination list
 its fixture tests pass. Job-specific automatic behaviour beyond §4 (BRD dummy songs, THF TH tagging, DRG
 breath trigger, PUP maneuvers) is gear routing only; anything that starts an action follows the item-reaction
 rules or stays private.
+
+## Decisions for v1.3 (Jason, 2026-11-26, `CLAUDE-20261126-01`)
+
+All recommendations approved:
+- **D1** Sleep wake-up off by default, with mandatory guards and the Stoneskin cancel.
+- **D2** Observe-only 0x015 movement detection, opt-in.
+- **D3** Lockstyle and subjob macros become public opt-in features.
+- **D4** TransportLock ships in 1.1.0, off by default.
+- **D5** Narrow `Settings.lua` writer.
+- **D6** Defense Lock beats Received sets.
+- **D7** Kiting on idle only, with an engaged opt-in.
+- **D8** 1.0.16 bugfix release before 1.1.0.
+- **D9** Weakness and CP sets deferred.
+
+Vesper's four technical fixes were accepted with the answer.
+- **D10** Yes: the `Settings.lua` writer inserts fixed-shape per-job lockstyle and macro book/set (with
+  per-subjob book/set), and the app gives players an in-app editor for them (§5).
+- **D11** (`CLAUDE-20261126-02`, after the 1.1.0 cross-check) Yes: the app may add the standard `features`
+  block, or a single missing documented key, to older `Settings.lua` files (§5).
+
+## Changes in v1.3 (2026-11-26)
+
+- Status: v1.3, approved by Jason on 2026-11-26; proposal §2–§6 incorporated by reference.
+- §3: manifest `features` gate.
+- §4: slot precedence rows 1a no-swap hold, 2b′ sleep wake-up, 3a Received sets; overlay order; Town
+  variant and Kiting; Tier 1 Universal Core section; exclusions extended.
+- §5: narrow `Settings.lua` writer (D5); per-job lockstyle/macro entries and the in-app Lockstyle & Macros
+  editor (v1.3 D10); missing-feature inserts for pre-1.1.0 profiles (D11).
+- §7: `overlay` family, `features` echo with edit targets, slot-limited fills.
 
 ## Decisions for v1.2 (Jason, 2026-11-22)
 

@@ -1,4 +1,14 @@
 return {
     schema = 1, kind = 'sets', job = 'THF',
-    definitions = {},
+    definitions = {
+        idle = { path = {'idle'}, slots = {} },
+        engaged = { path = {'engaged'}, slots = {} },
+        idleDefensive = { path = {'idle', 'Defensive'}, slots = {} },
+        engagedDefensive = { path = {'engaged', 'Defensive'}, slots = {} },
+        engagedAccuracy = { path = {'engaged', 'Accuracy'}, slots = {} },
+        evisceration = { path = {'precast', 'WS', 'Evisceration'}, slots = {} },
+        rudrasStorm = { path = {'precast', 'WS', "Rudra's Storm"}, slots = {} },
+        aeolianEdge = { path = {'precast', 'WS', 'Aeolian Edge'}, slots = {} },
+        utilityTH = { path = {'utility', 'TH'}, slots = {} },
+    },
 }

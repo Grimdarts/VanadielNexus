@@ -11,7 +11,10 @@ reader v2 from framework 1.0.6, VN-gearswap NEXT-CYCLE-STATUS.md "Contract v1.2 
 Responses v1 and v2 come back as JSON-shaped Python: declared arrays stay lists (also when empty), maps stay dicts
 with string keys (G-key maps are keyed '1'..'n', as after the JSON hop), Lua strings are decoded as UTF-8. An absent
 `augments` stays absent; an explicit empty one is []. v2 adds fields only (`revision`, `sets_table`, `destinations`,
-`equipment.items_table`, `protections`, optional `controls`).
+`equipment.items_table`, `protections`, optional `controls`). Framework 1.1.0 (contract v1.3) adds, still v2:
+`features` (shared effective values) and `settings_edit_targets` at the top, and `features`, `lockstyle`, `macros`
+per job. `features.no_swap_gear.items` is a list (normalized here). The bundled reader always returns these, so
+whether the *installed* framework runs a feature is read from its manifest (`installed_features`).
 """
 import hashlib
 import os
@@ -145,7 +148,36 @@ def run(args: dict) -> dict:
     except lupa.LuaError as error:
         text = str(error)
         return {'response': failure(text.splitlines()[0] if text else 'Lua error'), 'files': hashes}
-    return {'response': to_json(result), 'files': hashes}
+    return {'response': normalize_response(to_json(result)), 'files': hashes}
+
+
+def _list_of(value) -> list:
+    """A Lua array that came back as a '1'..'n' keyed map (an undeclared key), as a list."""
+    if isinstance(value, dict):
+        return [value[k] for k in sorted(value, key=lambda k: int(k) if str(k).isdigit() else 0)]
+    return list(value or [])
+
+
+def normalize_features(features):
+    """Fix the declared shapes of a `features` map in place (no_swap_gear.items is an array); returns it."""
+    if isinstance(features, dict):
+        no_swap = features.get('no_swap_gear')
+        if isinstance(no_swap, dict) and 'items' in no_swap:
+            no_swap['items'] = _list_of(no_swap['items'])
+        moonshade = features.get('moonshade')
+        if isinstance(moonshade, dict) and isinstance(moonshade.get('tp_bonus'), list):
+            moonshade['tp_bonus'] = {}
+    return features
+
+
+def normalize_response(response: dict) -> dict:
+    """The v1.1.0 additions with their declared shapes (see module docstring)."""
+    if isinstance(response, dict):
+        normalize_features(response.get('features'))
+        for data in (response.get('jobs') or {}).values():
+            if isinstance(data, dict):
+                normalize_features(data.get('features'))
+    return response
 
 
 def read(profile_dir: str, expected: dict = None, timeout: float = READ_TIMEOUT) -> dict:
@@ -155,6 +187,7 @@ def read(profile_dir: str, expected: dict = None, timeout: float = READ_TIMEOUT)
                      'payload': payload_dir()}, timeout)
     if 'response' not in result:   # the child failed to answer (timeout, crash)
         return {'response': failure(result.get('error') or 'The framework read did not answer'), 'files': {}}
+    normalize_response(result.get('response'))
     return result
 
 
@@ -164,3 +197,47 @@ def check_version(response: dict) -> str:
     if version not in SUPPORTED_RESPONSE_VERSIONS:
         return f'Framework version not supported (reader response {version}). Copy and paste still works.'
     return ''
+
+
+def manifest_features(raw: bytes) -> set:
+    """The `features` a framework manifest declares (contract v1.3 §3), read as literal data by the bundled strict
+    manifest validator. An older manifest without `features`, or one that doesn't validate, declares none."""
+    try:
+        from lupa import luajit21 as lupa
+    except ImportError:
+        return set()
+    try:
+        with open(os.path.join(payload_dir(), 'core', 'managed_data.lua'), 'rb') as handle:
+            managed = handle.read()
+        lua = lupa.LuaRuntime(encoding=None, unpack_returned_tuples=True, register_eval=False, register_builtins=False)
+        reader = lua.execute(managed)
+        result = reader[b'manifest'](reader[b'parse'](raw, b'manifest.lua'))
+    except (OSError, lupa.LuaError):
+        return set()
+    features = result[b'features']
+    if features is None:
+        return set()
+    return {features[i].decode('utf-8') for i in range(1, len(features) + 1) if isinstance(features[i], bytes)}
+
+
+def installed_features(windower_dir: str) -> set:
+    """Tier 1 feature IDs the framework installed under `windower_dir` runs: the app offers a Tier 1 toggle,
+    destination or command only when this names it (contract v1.3 §3 gate)."""
+    if not windower_dir:
+        return set()
+    from . import framework_install, framework_writer
+    root = framework_install.data_root(windower_dir)
+    path = os.path.join(root, 'PlayerSystem', 'manifest.lua')
+    try:
+        framework_writer._check_no_redirect(root, path)
+        if os.path.getsize(path) > MAX_FILE_BYTES:
+            return set()
+        with open(path, 'rb') as handle:
+            raw = handle.read(MAX_FILE_BYTES + 1)
+    except (OSError, framework_writer.WriterRefused):
+        return set()
+    # Only an installed manifest the app trusts unlocks features: a hand-edited or other-lane manifest gets none.
+    trusted = set(framework_install.TRUSTED_MANIFESTS.values()) | set(framework_install.PRIOR_MANIFESTS)
+    if hashlib.sha256(raw).hexdigest() not in trusted:
+        return set()
+    return manifest_features(raw)

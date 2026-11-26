@@ -9,9 +9,10 @@ local default_mode_order={
 }
 local default_mode_labels={idle='Idle',engaged='Engaged',casting='Casting',ws='WS',defense='Defense'}
 
-function M.new(env,reader,job,notify)
+function M.new(env,reader,job,notify,tier)
     local state={}
     local order=reader.copy(default_mode_order)
+    local th_choices=job.id==6 and {'None','Tag','Fulltime','SATA'} or {'None','Tag','Fulltime'}
     local pairing_modes=job.options and job.options.pairing_modes or {}
     local pairing_values,current_subjob
     local labels=reader.copy(default_mode_labels)
@@ -86,6 +87,11 @@ function M.new(env,reader,job,notify)
         end
     end
 
+    local function lower_name(item)
+        local name=type(item)=='table' and item.name or item
+        return type(name)=='string' and name:lower() or nil
+    end
+
     function state.apply(candidate,paths,context)
         local gear,applied={},{}
         local weapon=selected_weapon(candidate)
@@ -100,18 +106,70 @@ function M.new(env,reader,job,notify)
             applied[#applied+1]=path
         end
         local base=paths and paths[1]
+        local engaged=status_base(context.status)=='engaged'
+        local function optional(path)
+            if not path then return end
+            if definition(candidate,path) then layer(path)
+            elseif not context.inspect then warning(table.concat(path,'.'),
+                table.concat(path,'.')..' has no declared set.') end
+        end
         if base then
             local family=context.mode or mode_names[base[1]] or 'Casting'
             local variant=state.modes[family]
-            if variant and variant~='Normal' then
+            local idle_default=(job.options and job.options.mode_defaults or {}).Idle or 'Normal'
+            local town={'idle','Town'}
+            local town_default=#base==1 and base[1]=='idle' and variant==idle_default and tier.town(candidate,context)
+            if town_default and definition(candidate,town) then
+                base=town
+            elseif variant and variant~='Normal' then
                 local qualified=reader.copy(base)
                 qualified[#qualified+1]=variant
                 if definition(candidate,qualified) then base=qualified end
             end
             layer(base)
+            if town_default and not definition(candidate,town) then optional(town) end
             for i=2,#paths do layer(paths[i]) end
         end
-        if context.restore and state.weapon then layer({'weapons',state.weapon},true) end
+        if not context.restore then
+            optional(tier.belt(candidate,context))
+            local moonshade=lower_name(gear.ear1)=='moonshade earring' and 'ear1'
+                or lower_name(gear.ear2)=='moonshade earring' and 'ear2'
+            if moonshade and tier.max_tp(candidate,state.weapon,context.spell) then
+                local path={'overlay','MaxTP'}
+                local overlay=definition(candidate,path)
+                if overlay then
+                    local replacement=overlay.equipment.ear1 or overlay.equipment.ear2
+                    local other=moonshade=='ear1' and 'ear2' or 'ear1'
+                    local equipped=env.player and env.player.equipment or {}
+                    local other_item=gear[other] or equipped[other]
+                        or equipped[other=='ear1' and 'left_ear' or 'right_ear']
+                    local name=lower_name(replacement)
+                    if name and name~=lower_name(other_item) and name~='moonshade earring' then
+                        gear[moonshade]=reader.copy(replacement)
+                        applied[#applied+1]=path
+                    end
+                else
+                    optional(path)
+                end
+            end
+        end
+        if tier.lugra(candidate,context,engaged) then optional({'overlay','Lugra'}) end
+        local info=context.tier or {}
+        local th_target=context.restore and info.current_target or nil
+        if not context.restore and context.spell then th_target=context.spell.target end
+        local action_th=not context.restore and context.spell and
+            (context.phase=='midcast' or context.phase=='precast' and context.spell.action_type~='Magic')
+        if (context.restore and engaged or action_th)
+            and tier.th(candidate,state.modes.TH,th_target,env.buffactive or {},context.restore and engaged) then
+            layer({'utility','TH'})
+        end
+        if context.restore then
+            if tier.kite(candidate,engaged) then optional({'utility','Kiting'}) end
+            if state.weapon then layer({'weapons',state.weapon},true) end
+            if not (env.midaction and env.midaction()) and not (env.pet_midaction and env.pet_midaction()) then
+                optional(tier.received(candidate))
+            end
+        end
         if state.defense_lock then layer(state.defense_lock) end
         local protections=candidate.settings.protections
         if protections.crisis_defense then
@@ -124,12 +182,16 @@ function M.new(env,reader,job,notify)
                 end
             end
         end
+        if tier.sleep(candidate,context,state.cancel_buff) then optional({'utility','SleepWakeUp'}) end
         if protections.doom_hold and active('doom',15) then layer({'utility','Doom'}) end
         if state.weapon_lock then
             gear.main,gear.sub,gear.range=nil,nil,nil
             if weapon and weapon.provenance.ammo and not weapon.provenance.ammo.omitted then gear.ammo=nil end
         end
         if context.deliberate_weapon and state.weapon then layer({'weapons',state.weapon},true) end
+        for slot in pairs(gear) do
+            if tier.no_swap(candidate,slot) then gear[slot]=nil end
+        end
         if context.inspect then return gear end
         if protections.ammo_guard and state.is_ranged(context.spell) then
             local name=protected(candidate,gear.ammo)
@@ -168,6 +230,10 @@ function M.new(env,reader,job,notify)
             end
         end
         if not id then return end
+        if state.cancel_buff(id) and spell.english=='Spectral Jig' and env.cast_delay then env.cast_delay(0.2) end
+    end
+
+    function state.cancel_buff(id)
         local packets=env.windower and env.windower.packets
         if not packets or type(packets.inject_outgoing)~='function' then
             warning('cancel','Buff cancellation requires Windower packet injection.')
@@ -179,7 +245,20 @@ function M.new(env,reader,job,notify)
             warning('cancel','Buff cancellation could not inject the Windower packet.')
             return
         end
-        if spell.english=='Spectral Jig' and env.cast_delay then env.cast_delay(0.2) end
+        return true
+    end
+
+    local function choices(candidate,family)
+        if family=='TH' then
+            if candidate.settings.features.th.enabled and definition(candidate,{'utility','TH'}) then return th_choices end
+            return
+        end
+        return order[family]
+    end
+
+    function state.ready(candidate)
+        labels.th='TH'
+        state.modes.TH=choices(candidate,'TH') and 'None' or nil
     end
 
     function state.refresh_safe(candidate)
@@ -189,14 +268,22 @@ function M.new(env,reader,job,notify)
     end
 
     function state.command(candidate,name,args,status,in_action,action_spell,status_context)
-        local restore={restore=not in_action,status=status,spell=action_spell}
+        local restore={restore=not in_action,status=status,spell=action_spell,tier=status_context}
         if name=='mode' then
             local family,value=args:match('^(%S+)%s+(.+)$')
+            if not family and args:lower()=='th' then
+                return state.command(candidate,'cycle',args,status,in_action,action_spell,status_context)
+            end
             family=family and labels[family:lower()]
             local selected
-            if family and order[family] then
-                for _,option in ipairs(order[family]) do
-                    if option:lower()==value:lower() then selected=option; break end
+            local available=choices(candidate,family)
+            if available then
+                value=value:lower()
+                if family=='TH' and job.id==16 then
+                    value=({on='fulltime',off='none'})[value] or value
+                end
+                for _,option in ipairs(available) do
+                    if option:lower()==value then selected=option; break end
                 end
             end
             if family=='Defense' and (value:lower()=='idle' or value:lower()=='engaged') then
@@ -211,7 +298,7 @@ function M.new(env,reader,job,notify)
             end
         elseif name=='cycle' then
             local family=labels[args:lower()]
-            local choices=family and order[family]
+            local available=family and choices(candidate,family)
             if args:lower()=='weapon' then
                 local weapons={}
                 for _,entry in pairs(candidate.resolved.paths) do
@@ -227,10 +314,12 @@ function M.new(env,reader,job,notify)
                 end
                 return state.command(candidate,'weapon',next_weapon,status,in_action,action_spell,status_context)
             end
-            if not choices then return nil,'Unsupported cycle mode.' end
-            for i,value in ipairs(choices) do
-                if value==state.modes[family] then state.modes[family]=choices[i%#choices+1]; break end
+            if not available then return nil,'Unsupported cycle mode.' end
+            local next_value=available[1]
+            for i,value in ipairs(available) do
+                if value==state.modes[family] then next_value=available[i%#available+1]; break end
             end
+            state.modes[family]=next_value
         elseif name=='weapon' then
             if not definition(candidate,{'weapons',args}) then return nil,'Unknown Weapon Set '..args..'.' end
             state.weapon=args
@@ -269,11 +358,13 @@ function M.new(env,reader,job,notify)
                 end
                 return true
             end
-            local choices=order[family]
-            if not choices then return false,'Unsupported mode '..tostring(args[1])..'.' end
+            local available=choices(candidate,family)
+            if not available then return false,'Unsupported mode '..tostring(args[1])..'.' end
             if #args==2 then
-                for _,option in ipairs(choices) do
-                    if option:lower()==tostring(args[2]):lower() then return true end
+                local choice=tostring(args[2]):lower()
+                if family=='TH' and job.id==16 then choice=({on='fulltime',off='none'})[choice] or choice end
+                for _,option in ipairs(available) do
+                    if option:lower()==choice then return true end
                 end
                 return false,'Unsupported mode value '..tostring(args[2])..'.'
             end
@@ -287,14 +378,15 @@ function M.new(env,reader,job,notify)
                 return false,'No Weapon Sets are declared.'
             end
             local family=labels[raw]
-            if not (family and order[family]) then return false,'Unsupported cycle mode '..tostring(args[1])..'.' end
+            if not (family and choices(candidate,family)) then return false,'Unsupported cycle mode '..tostring(args[1])..'.' end
             return true
         elseif command=='ps.weapon' then
             if not definition(candidate,{'weapons',args[1]}) then return false,'Unknown Weapon Set '..tostring(args[1])..'.' end
             return true
         elseif command=='ps.lock' or command=='ps.toggle' then
             local target=tostring(args[1] or ''):lower()
-            if target=='weapon' or target=='reactions' or target=='controls' then return true end
+            if target=='weapon' or target=='reactions' or target=='controls'
+                or command=='ps.toggle' and target=='kiting' then return true end
             if target=='defense' then
                 if state.defense_selection or definition(candidate,{'idle','Defensive'}) or definition(candidate,{'engaged','Defensive'}) then
                     return true

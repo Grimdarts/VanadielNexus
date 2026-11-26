@@ -22,10 +22,11 @@ M.options={
         ['ps.scholar']={args={type='string',required=true}},
     },
     mode_order={
+        Idle={'Normal','Defensive','Recovery'},
         Regen={'Duration','Potency'},
         Burst={'Off','On'},
     },
-    mode_defaults={Regen='Duration',Burst='Off'},
+    mode_defaults={Idle='Normal',Regen='Duration',Burst='Off'},
     help='Use gs c ps status, mode, cycle, weapon, lock, toggle reactions, or scholar <shortcut>.',
     destinations={
         {path={'idle'},family='status'},
