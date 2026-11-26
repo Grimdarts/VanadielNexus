@@ -23,13 +23,48 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
-        Ranged={'Normal','Accuracy','Crit'},
-        QD={'Damage','Accuracy','StoreTP'},
+        Engaged={'Normal','Accuracy','Defensive','Safe','SubtleBlow','PDL'},
+        Idle={'Normal','Defensive','Recovery','Regen','Refresh','TPGun'},
+        RollMode={'Adaptive','PreserveTP','AllowSwap'},
+        MainQD={'Light','Dark','Fire','Ice','Wind','Earth','Thunder','Water'},
+        AltQD={'Dark','Light','Fire','Ice','Wind','Earth','Thunder','Water'},
+        Ranged={'Normal','Accuracy','Crit','StoreTP','HighAccuracy'},
+        QD={'Damage','Accuracy','StoreTP','Enhance','TH'},
         Luzaf={'On','Off'},
         Flurry={'Flurry0','Flurry1','Flurry2'},
     },
     mode_defaults={Ranged='Normal',QD='Damage',Luzaf='On',Flurry='Flurry0'},
     destinations={
+        {path={'midcast','RA','Ammo','Normal'},family='action',sparse=true},
+        {path={'midcast','RA','Ammo','Accuracy'},family='action',sparse=true},
+        {path={'precast','WS','Ammo','Ranged'},family='ws',sparse=true},
+        {path={'precast','WS','Ammo','Magic'},family='ws',sparse=true},
+        {path={'precast','WS','Ammo','Melee'},family='ws',sparse=true},
+        {path={'precast','JA','Quick Draw','Ammo'},family='action',sparse=true},
+        {path={'idle','Regen'},family='status',sparse=true},
+        {path={'idle','Refresh'},family='status',sparse=true},
+        {path={'idle','TPGun'},family='status',sparse=true},
+        {path={'engaged','Safe'},family='status',sparse=true},
+        {path={'engaged','SubtleBlow'},family='status',sparse=true},
+        {path={'engaged','PDL'},family='status',sparse=true},
+        {path={'precast','JA','Double-Up','LowEnmity'},family='action',sparse=true},
+        {path={'precast','JA','Fold','DoubleBust'},family='action',sparse=true},
+        {path={'precast','JA','Quick Draw','Enhance'},family='action',sparse=true},
+        {path={'precast','JA','Quick Draw','TH'},family='action',sparse=true},
+        {path={'precast','JA','Quick Draw','Elemental'},family='action',sparse=true},
+        {path={'precast','JA','Waltz','Self'},family='action',sparse=true},
+        {path={'precast','JA','Waltz','Other'},family='action',sparse=true},
+        {path={'precast','JA','Step'},family='action',sparse=true},
+        {path={'precast','JA','Phantom Roll','Duration'},family='action',sparse=true},
+        {path={'precast','JA','Phantom Roll','Recast'},family='action',sparse=true},
+        {path={'midcast','RA','TripleShot','Critical'},family='action',sparse=true},
+        {path={'midcast','RA','TrueShot'},family='action',sparse=true},
+        {path={'midcast','RA','StoreTP'},family='action',sparse=true},
+        {path={'midcast','RA','HighAccuracy'},family='action',sparse=true},
+        {path={'precast','WS','MaxTP'},family='ws',sparse=true},
+        {path={'precast','WS','HighBuff'},family='ws',sparse=true},
+        {path={'precast','WS','PDL'},family='ws',sparse=true},
+        {path={'precast','JA','Phantom Roll','Weapon'},family='action',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -194,6 +229,20 @@ function M.status_paths(status,context)
             return {{'engaged','DW'}}
         end
         return {{'engaged'}}
+    end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    if phase=='precast' and name=='Double-Up' then add('precast','JA','Double-Up','LowEnmity')
+    elseif phase=='precast' and name:match('Waltz') then
+        add('precast','JA','Waltz',spell.target and spell.target.type=='SELF' and 'Self' or 'Other')
+    elseif phase=='precast' and (name:match('Step$') or name=='Quickstep') then add('precast','JA','Step')
+    elseif phase=='precast' and shot_elements[name] and name~='Light Shot' and name~='Dark Shot' then
+        add('precast','JA','Quick Draw','Elemental')
+    elseif phase=='midcast' and (spell.action_type=='Ranged Attack' or spell.prefix=='/range') then
+        if ctx.equipment.range=='Armageddon' and has_buff(buffs,272,'Aftermath: Lv.3')
+            and has_buff(buffs,467,'Triple Shot') then add('midcast','RA','TripleShot','Critical') end
     end
 end
 

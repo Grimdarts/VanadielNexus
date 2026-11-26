@@ -10,10 +10,32 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
+        BattleMode={'PreserveTP','Normal'},
+        SongDWDuration={'Off','IdleOnly'},
+        LullabyMode={'Horn','Harp'},
         Song={'Potency','Dummy'},
     },
     mode_defaults={Song='Potency'},
     destinations={
+        {path={'precast','FC','Song','Dummy'},family='action',sparse=true},
+        {path={'midcast','Song','Lullaby','Harp'},family='action',sparse=true},
+        {path={'midcast','Song','Lullaby','Horn'},family='action',sparse=true},
+        {path={'midcast','Song','Lullaby','Troubadour'},family='action',sparse=true},
+        {path={'midcast','Song','DWDuration'},family='action',sparse=true},
+        {path={'midcast','Song','Ballad','MiracleCheer'},family='action',sparse=true},
+        {path={'midcast','Song','Pianissimo'},family='action',sparse=true},
+        {path={'midcast','Song','ClarionCall'},family='action',sparse=true},
+        {path={'midcast','StatusRemoval'},family='action',sparse=true},
+        {path={'midcast','SIRD'},family='action',sparse=true},
+        {path={'midcast','Regen'},family='action',sparse=true},
+        {path={'midcast','Refresh'},family='action',sparse=true},
+        {path={'midcast','Haste'},family='action',sparse=true},
+        {path={'midcast','ProtectShell'},family='action',sparse=true},
+        {path={'precast','JA','Pianissimo'},family='action'},
+        {path={'precast','JA','Clarion Call'},family='action'},
+        {path={'precast','FC','Aria of Passion'},family='action',sparse=true},
+        {path={'midcast','Song','Aria of Passion'},family='action',sparse=true},
+
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -191,6 +213,31 @@ function M.status_paths(status,context)
             return {{'engaged','DW'}}
         end
         return {{'engaged'}}
+    end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if phase=='precast' and spell.type=='BardSong' and ctx.modes.Song=='Dummy'
+        and name~='Honor March' and name~='Aria of Passion' then add('precast','FC','Song','Dummy') end
+    if phase~='midcast' then return end
+    if spell.type=='BardSong' then
+        if name:match('Lullaby') then
+            add('midcast','Song','Lullaby',ctx.modes.LullabyMode)
+            if ctx.settings.features.brd.troubadour_duration and buffs.troubadour then
+                add('midcast','Song','Lullaby','Troubadour')
+            end
+        end
+        if ctx.modes.Song~='Dummy' and ctx.modes.SongDWDuration=='IdleOnly' and (ctx.status==0 or ctx.status=='Idle') then
+            add('midcast','Song','DWDuration')
+        end
+        if ctx.settings.features.brd.miracle_cheer and name:match('Ballad') then add('midcast','Song','Ballad','MiracleCheer') end
+        if buffs.pianissimo then add('midcast','Song','Pianissimo') end
+        if buffs['clarion call'] then add('midcast','Song','ClarionCall') end
+    elseif spell.skill=='Enhancing Magic' then
+        local stem=name:match('^%S+')
+        if stem=='Regen' or stem=='Refresh' or stem=='Haste' then add('midcast',stem)
+        elseif name:match('^Protect') or name:match('^Shell') then add('midcast','ProtectShell') end
     end
 end
 

@@ -5,12 +5,40 @@ M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     mode_order={
+        Elemental={'Katon','Hyoton','Huton','Doton','Raiton','Suiton'},
+        Proc={'Off','On'},
         Idle={'Normal','Defensive','Recovery'},
         Engaged={'Normal','Balanced','Damage','Accuracy','Tank','Haste0','Haste15','Haste30','Haste35','HasteCap','Defensive'},
         Casting={'Normal','Damage','Accuracy','MagicBurst'},
         Futae={'Auto','Off'},
     },
     destinations={
+        {path={'precast','WS','Blade: Rin'},family='ws'},
+        {path={'precast','WS','Blade: Retsu'},family='ws'},
+        {path={'precast','WS','Zesho Meppo'},family='ws'},
+        {path={'precast','WS','Sanguine Blade'},family='ws'},
+        {path={'precast','WS','Evisceration'},family='ws'},
+        {path={'precast','WS','Aeolian Edge'},family='ws'},
+        {path={'midcast','RA','Ammo','Normal'},family='action',sparse=true},
+        {path={'midcast','RA','Ammo','Accuracy'},family='action',sparse=true},
+        {path={'precast','WS','Ammo','Ranged'},family='ws',sparse=true},
+        {path={'precast','WS','Ammo','Magic'},family='ws',sparse=true},
+        {path={'precast','WS','Ammo','Melee'},family='ws',sparse=true},
+        {path={'idle','DayMovement'},family='status',sparse=true},
+        {path={'idle','NightMovement'},family='status',sparse=true},
+        {path={'midcast','Utsusemi','Yonin'},family='action',sparse=true},
+        {path={'midcast','RA'},family='action',sparse=true},
+        {path={'midcast','RA','Sange'},family='action',sparse=true},
+        {path={'utility','Migawari'},family='utility',sparse=true},
+        {path={'utility','Sange'},family='utility',sparse=true},
+        {path={'precast','JA','Issekigan'},family='action',sparse=true},
+        {path={'precast','JA','Mijin Gakure','Nagi'},family='action',sparse=true},
+        {path={'precast','JA','Provoke'},family='action',sparse=true},
+        {path={'precast','WS','Blade: Teki'},family='ws'},
+        {path={'precast','WS','Blade: Kamu'},family='ws'},
+        {path={'precast','WS','Savage Blade'},family='ws'},
+        {path={'precast','WS','Blade: Jin'},family='ws'},
+        {path={'precast','WS','Blade: Ku'},family='ws'},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -153,6 +181,26 @@ end
 function M.status_paths(status)
     if status==0 or status=='Idle' then return {{'idle'}} end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    if phase=='midcast' and name:match('^Utsusemi') and (buffs[420] or buffs.yonin) then
+        add('midcast','Utsusemi','Yonin')
+    elseif phase=='midcast' and (spell.action_type=='Ranged Attack' or spell.prefix=='/range') then
+        add('midcast','RA')
+        if buffs.sange then add('midcast','RA','Sange') end
+    elseif phase=='precast' and name=='Mijin Gakure' and ctx.settings.features.nin.nagi_swap then
+        add('precast','JA',name,'Nagi')
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if ctx.buffs[471] or ctx.buffs.migawari then add('utility','Migawari') end
+    if ctx.buffs.sange then add('utility','Sange') end
+    if phase=='idle' and ctx.settings.features.nin.day_movement and ctx.world and type(ctx.world.time)=='number' then
+        add('idle',ctx.world.time>=360 and ctx.world.time<1080 and 'DayMovement' or 'NightMovement')
+    end
 end
 
 return M

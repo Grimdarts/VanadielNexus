@@ -43,6 +43,9 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
+        Idle={'Normal','Defensive','Recovery','Refresh'},
+        EnspellMode={'Normal','Fencer','ZeroDamage','DualZeroDamage'},
+        SleepMode={'Normal','Duration'},
         Enfeebling={'Potency','Skill','Duration','Accuracy','Immunobreak'},
         Burst={'Off','On'},
         SIRD={'Off','On'},
@@ -50,6 +53,41 @@ M.options={
     mode_defaults={Enfeebling='Potency',Burst='Off',SIRD='Off'},
     layered_actions={{action='cure_light_day_weather',paths=cure_light}},
     destinations={
+        {path={'precast','FC','Cure'},family='action',sparse=true},
+        {path={'precast','FC','Enhancing'},family='action',sparse=true},
+        {path={'precast','FC','Elemental'},family='action',sparse=true},
+        {path={'precast','FC','Storm'},family='action',sparse=true},
+        {path={'precast','FC','QuickMagic'},family='action',sparse=true},
+        {path={'midcast','Dark'},family='action',sparse=true},
+        {path={'midcast','Drain'},family='action',sparse=true},
+        {path={'midcast','Aspir'},family='action',sparse=true},
+        {path={'midcast','Stun'},family='action',sparse=true},
+        {path={'midcast','Absorb-TP'},family='action',sparse=true},
+        {path={'midcast','Cure','Self'},family='action',sparse=true},
+        {path={'midcast','Curaga'},family='action',sparse=true},
+        {path={'midcast','StatusRemoval'},family='action',sparse=true},
+        {path={'midcast','Enfeebling','Stymie'},family='action',sparse=true},
+        {path={'midcast','Enfeebling','SleepDuration'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Duration'},family='action',sparse=true},
+        {path={'midcast','Enhancing','ComposureOther'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Spikes'},family='action',sparse=true},
+        {path={'midcast','Regen'},family='action',sparse=true},
+        {path={'midcast','ProtectShell'},family='action',sparse=true},
+        {path={'midcast','BarElement'},family='action',sparse=true},
+        {path={'midcast','BarStatus'},family='action',sparse=true},
+        {path={'midcast','Storm'},family='action',sparse=true},
+        {path={'midcast','Elemental','ObservedBurst'},family='action',sparse=true},
+        {path={'idle','Refresh'},family='status',sparse=true},
+        {path={'idle','LatentRefresh'},family='status',sparse=true},
+        {path={'idle','Sublimation'},family='status',sparse=true},
+        {path={'engaged','Enspell','Fencer'},family='status',sparse=true},
+        {path={'engaged','Enspell','ZeroDamage'},family='status',sparse=true},
+        {path={'engaged','Enspell','DualZeroDamage'},family='status',sparse=true},
+        {path={'precast','JA','Convert','Murgleis'},family='action',sparse=true},
+        {path={'precast','FC','Impact'},family='action',sparse=true},
+        {path={'midcast','Impact'},family='action',sparse=true},
+        {path={'precast','FC','Dispelga'},family='action',sparse=true},
+        {path={'midcast','Dispelga'},family='action',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -245,6 +283,63 @@ function M.status_paths(status,context)
             end
         end
         return paths
+    end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    if phase=='precast' and spell.action_type=='Magic' then
+        if name:match('^Cure') or name:match('^Curaga') then add('precast','FC','Cure')
+        elseif name:match('storm') then add('precast','FC','Storm')
+        elseif skill=='Enhancing Magic' then add('precast','FC','Enhancing')
+        elseif skill=='Elemental Magic' then add('precast','FC','Elemental') end
+        if buffs['quick magic'] then add('precast','FC','QuickMagic') end
+    elseif phase=='precast' and name=='Convert' then
+        add('precast','JA','Convert','Murgleis')
+    elseif phase=='midcast' then
+        local self=spell.target and spell.target.type=='SELF'
+        if name:match('^Cure') and self then add('midcast','Cure','Self') end
+        if name:match('^Curaga') then add('midcast','Curaga') end
+        if skill=='Enfeebling Magic' then
+            if buffs[494] or buffs.stymie then add('midcast','Enfeebling','Stymie') end
+            if ctx.modes.SleepMode=='Duration' and (name:match('^Sleep') or name=='Break') then
+                add('midcast','Enfeebling','SleepDuration')
+            end
+        elseif skill=='Dark Magic' then
+            add('midcast','Dark')
+            for _,family in ipairs({'Drain','Aspir','Stun','Absorb-TP'}) do
+                if name==family or name:sub(1,#family+1)==family..' ' then add('midcast',family) end
+            end
+        elseif skill=='Enhancing Magic' then
+            add('midcast','Enhancing','Duration')
+            if not self and (buffs[419] or buffs.composure) then add('midcast','Enhancing','ComposureOther') end
+            if name:match('Spikes$') then add('midcast','Enhancing','Spikes') end
+            if name:match('^Regen') then add('midcast','Regen')
+            elseif name:match('^Protect') or name:match('^Shell') then add('midcast','ProtectShell')
+            elseif name:match('storm') then add('midcast','Storm')
+            elseif name:match('^Bar') then
+                local normalized=name:gsub('ra$','')
+                local elements={Barfire=true,Barblizzard=true,Baraero=true,Barstone=true,Barthunder=true,Barwater=true,
+                    Barfira=true,Barblizzara=true,Baraera=true,Barstonra=true,Barthundra=true,Barwatera=true}
+                add('midcast',(elements[name] or elements[normalized]) and 'BarElement' or 'BarStatus')
+            end
+        end
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase=='idle' then
+        local mpp=ctx.player.mpp
+        if type(mpp)=='number' and mpp<=ctx.settings.features.rdm.latent_refresh_mpp then add('idle','LatentRefresh') end
+        if ctx.buffs[187] then add('idle','Sublimation') end
+    elseif ctx.modes.EnspellMode~='Normal' and ctx.modes.EnspellMode and ctx.buffs then
+        local enspell=false
+        for id,name in pairs(enspell_buffs) do
+            if has_buff(ctx.buffs,id,name) then enspell=true; break end
+        end
+        if enspell then
+            add('engaged','Enspell',ctx.modes.EnspellMode)
+        end
     end
 end
 

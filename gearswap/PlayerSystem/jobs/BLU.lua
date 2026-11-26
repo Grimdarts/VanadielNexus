@@ -85,11 +85,54 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
-        Casting={'Damage','Accuracy'},
+        Burst={'Off','On'},
+        Learning={'Off','On'},
+        Idle={'Normal','Defensive','Recovery','Evasion','Refresh'},
+        Casting={'Damage','Accuracy','SIRD'},
         TH={'Off','On'},
     },
     mode_defaults={Casting='Damage',TH='Off'},
     destinations={
+        {path={'precast','FC','RDM'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','WhiteWind'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','HealingSelf'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Occultation'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Breath'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','CarcharianVerve'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','BatteryCharge'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','FastRecast'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Magical','MagicBurst'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Magical','MagicHammer'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Magical','ObservedBurst'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Phalanx'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Stoneskin'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Aquaveil'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Refresh'},family='action',sparse=true},
+        {path={'midcast','Enhancing','ProtectShell'},family='action',sparse=true},
+        {path={'midcast','SIRD'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Physical','INT'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Physical','MND'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Physical','CHR'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Physical','HP'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Magical','MND'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Magical','CHR'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Magical','VIT'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Magical','DEX'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Stun','Physical'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Stun','Magical'},family='action',sparse=true},
+        {path={'idle','Evasion'},family='status',sparse=true},
+        {path={'idle','Refresh'},family='status',sparse=true},
+        {path={'idle','LatentRefresh'},family='status',sparse=true},
+        {path={'utility','Learning'},family='utility',sparse=true},
+        {path={'precast','JA','Azure Lore'},family='action',sparse=true},
+        {path={'precast','JA','Chain Affinity'},family='action',sparse=true},
+        {path={'precast','JA','Convergence'},family='action',sparse=true},
+        {path={'precast','JA','Enchainment'},family='action',sparse=true},
+        {path={'precast','JA','Provoke'},family='action',sparse=true},
+        {path={'precast','WS','Black Halo'},family='ws'},
+        {path={'precast','WS','Judgment'},family='ws'},
+        {path={'precast','WS','Flash Nova'},family='ws'},
+        {path={'precast','WS','Realmrazer'},family='ws'},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -235,6 +278,56 @@ end
 function M.status_paths(status)
     if status==0 or status=='Idle' then return {{'idle'}} end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+local unbridled_spells={
+    Thunderbolt=true,['Harden Shell']=true,['Absolute Terror']=true,['Gates of Hades']=true,
+    Tourbillion=true,['Pyric Bulwark']=true,Bilgestorm=true,Bloodrake=true,['Blistering Roar']=true,
+    ['Droning Whirlwind']=true,['Carcharian Verve']=true,Uproot=true,['Crashing Thunder']=true,
+    ['Polar Roar']=true,['Mighty Guard']=true,['Cruel Joke']=true,['Tearing Gust']=true,Cesspool=true,
+}
+
+function M.warn_unbridled(spell,ctx,notify)
+    if spell and spell.action_type=='Magic' and unbridled_spells[spell.english]
+        and ctx.settings.features.blu.unbridled_notice
+        and not has_buff(ctx.buffs,485,'Unbridled Learning') and not has_buff(ctx.buffs,505,'Unbridled Wisdom') then
+        notify(spell.english..' requires Unbridled Learning or Unbridled Wisdom.')
+    end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    if phase=='precast' then
+        if (spell.type=='BlueMagic' or skill=='Blue Magic') and ctx.sub=='RDM' then add('precast','FC','RDM') end
+    elseif phase=='midcast' then
+        local specific={['White Wind']='WhiteWind',Occultation='Occultation',
+            ['Carcharian Verve']='CarcharianVerve',['Battery Charge']='BatteryCharge'}
+        if specific[name] then add('midcast','BlueMagic',specific[name]) end
+        if name=='Magic Hammer' then add('midcast','BlueMagic','Magical','MagicHammer') end
+        if blue_healing[name] and spell.target and spell.target.type=='SELF' then add('midcast','BlueMagic','HealingSelf') end
+        if name=='Heat Breath' or name=='Frost Breath' or name=='Poison Breath' or name=='Radiant Breath'
+            or name=='Magnetite Cloud' or name=='Flying Hip Press' or name=='Bad Breath' then
+            add('midcast','BlueMagic','Breath')
+        end
+        if ctx.modes.Burst=='On' and (magical_nuke[name] or magical_dark[name] or magical_light[name] or magical_earth[name]) and has_buff(buffs,165,'Burst Affinity') then
+            add('midcast','BlueMagic','Magical','MagicBurst')
+        end
+        if name=='Head Butt' or name=='Sudden Lunge' then add('midcast','BlueMagic','Stun','Physical')
+        elseif name=='Temporal Shift' or name=='Blitzstrahl' then add('midcast','BlueMagic','Stun','Magical') end
+        if skill=='Enhancing Magic' then
+            local stem=name:match('^%S+')
+            if stem=='Phalanx' or stem=='Stoneskin' or stem=='Aquaveil' or stem=='Refresh' then
+                add('midcast','Enhancing',stem)
+            elseif name:match('^Protect') or name:match('^Shell') then add('midcast','Enhancing','ProtectShell') end
+        end
+        if ctx.modes.Casting=='SIRD' then add('midcast','SIRD') end
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase=='idle' and type(ctx.player.mpp)=='number'
+        and ctx.player.mpp<=ctx.settings.features.blu.latent_refresh_mpp then add('idle','LatentRefresh') end
+    if ctx.modes.Learning=='On' then add('utility','Learning') end
 end
 
 return M

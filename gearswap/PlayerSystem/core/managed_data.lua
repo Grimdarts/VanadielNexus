@@ -409,7 +409,11 @@ function M.resolve(doc,catalog,options)
         for i,key in ipairs(entry.path) do
             prefix[i]=key; local pk=pathkey(prefix)
             local slot=type(key)=='string' and slots[key:lower()]
-            if canonical_tables[current] and slot then
+            -- Tier 2 mounts this exact case-sensitive namespace alongside the lowercase ammo slot.
+            local ammo_namespace=key=='Ammo' and ((i==3 and
+                (prefix[1]=='midcast' and prefix[2]=='RA' or prefix[1]=='precast' and prefix[2]=='WS'))
+                or (i==4 and prefix[1]=='precast' and prefix[2]=='JA' and prefix[3]=='Quick Draw'))
+            if canonical_tables[current] and slot and not ammo_namespace then
                 fail(entry.node,job..' set '..entry.id,'path collides with equipment slot '..key)
             end
             if i==#entry.path then
@@ -544,7 +548,17 @@ local feature_defaults={
     elemental_belt=true,
     moonshade={enabled=true,threshold=2750,tp_bonus={}},
     lugra={enabled=true,engaged=false},
-    th={enabled=true},
+    th={enabled=true,tag_ttl=180},
+    weakness={enabled=true},
+    cp={enabled=false},
+    aftermath={enabled=true},
+    dw_receiver={source='Off',timeout=5},
+    utsu_guard={enabled=false,min_shadows=3},
+    ammo_tp_guard={enabled=true},
+    skillchain_observer={enabled=false},
+    required_gear={enabled=true,allow_weapon_swap=true},
+    enchantment={enabled=false,timeout=45,allowed_items={}},
+    ammo_warning={enabled=false,threshold=15},
     no_swap_gear={enabled=true,items={'Warp Ring','Dim. Ring (Holla)','Dim. Ring (Dem)',
         'Dim. Ring (Mea)','Capacity Ring','Trizek Ring','Echad Ring','Facility Ring',
         'Caliber Ring',"Emporox's Ring",'Nexus Cape','Mecistopins Mantle'}},
@@ -563,6 +577,8 @@ end
 local function record(fields)
     return {type='map',fields=fields}
 end
+local runtime_features={'weakness','cp','aftermath','dw_receiver','utsu_guard','ammo_tp_guard',
+    'skillchain_observer','required_gear','enchantment','ammo_warning'}
 local feature_schema=record({
     town_idle=boolean,
     kiting=record({movement_detect=boolean,engaged=boolean}),
@@ -571,7 +587,17 @@ local feature_schema=record({
     elemental_belt=boolean,
     moonshade=record({enabled=boolean,threshold=int(0,3000),tp_bonus={type='map',values=int(0,3000)}}),
     lugra=record({enabled=boolean,engaged=boolean}),
-    th=record({enabled=boolean}),
+    th=record({enabled=boolean,tag_ttl=int(1,3600)}),
+    weakness=record({enabled=boolean}),
+    cp=record({enabled=boolean}),
+    aftermath=record({enabled=boolean}),
+    dw_receiver=record({source={type='string',enum={'Off','GearInfo','HasteInfo'}},timeout=int(1,60)}),
+    utsu_guard=record({enabled=boolean,min_shadows=int(1,4)}),
+    ammo_tp_guard=record({enabled=boolean}),
+    skillchain_observer=record({enabled=boolean}),
+    required_gear=record({enabled=boolean,allow_weapon_swap=boolean}),
+    enchantment=record({enabled=boolean,timeout=int(1,120),allowed_items={type='array',item=int(1,65535)}}),
+    ammo_warning=record({enabled=boolean,threshold=int(1,9999)}),
     no_swap_gear=record({enabled=boolean,items={type='array',item={type='string'}}}),
     transport_lock=record({enabled=boolean,window={type='number',positive=true}}),
     lockstyle=record({enabled=boolean,delay=number(0)}),
@@ -583,52 +609,203 @@ for code in pairs(job_names) do subjob_options[code]=book_set end
 local macro_schema=record({book=book_set.fields.book,set=book_set.fields.set,subjobs=record(subjob_options)})
 local lockstyle_schema=int(1,200)
 
-local function validate_job_settings(doc,profile)
-    local _,_,jobs=groups(doc,'settings')
-    local profile_jobs={}
-    for _,job in ipairs(profile and profile.jobs or {}) do profile_jobs[job]=true end
-    for job,node in pairs(jobs) do
-        local entries=node.value
-        if entries.lockstyle or entries.macros then
-            local context='settings.jobs.'..job
-            if not job_names[job] or (profile and not profile_jobs[job]) then
-                fail(node,context,'lockstyle/macros require a job in Profile.lua')
-            end
-            if entries.lockstyle then merge(entries.lockstyle,lockstyle_schema,nil,context..'.lockstyle') end
-            if entries.macros then
-                local macros=merge(entries.macros,macro_schema,nil,context..'.macros')
-                complete(macros,macro_schema,entries.macros,context..'.macros')
-            end
-        end
+local job_feature_defaults={
+    pld={max_hp_floor=0,latch_seconds=8,rampart_sird_merits=false,duban_fallback_hp=0},
+    run={ignore_sird={'Phalanx','Temper','Refresh','Regen'},embolden_hold=false,ward_cancel=false,
+        rune_hud=false,rayke_gambit_timers=false},
+    war={stance_cancel=false,mighty_strikes_timer=false},
+    drk={spikes_hold=false},
+    sam={meikyo_hold=false,proc_weapon_ids={}},
+    drg={dismiss_guard=true,high_tp=2000,breath_hpp={mage=50,hybrid=33,mage_armet=65,hybrid_armet=45}},
+    mnk={impetus_hits=6,impetus_accuracy_hits=9,boost_grace=3,boost_warcry_guard=false},
+    thf={sata_feint=false},
+    dnc={stance_cancel=false,waltz_full_hp_guard=false,closed_position=false},
+    nin={migawari_notice=false,ni_cancel=false,nagi_swap=false,day_movement=false,tool_warning=10},
+    rng={camouflage_hold=false,true_shot=false,shadowbind_timer=false,snapshot_merits=0},
+    cor={roll_tp_ceiling=300,roll_restore_timeout=3,light_shot_timer=false,roll_hud=false,true_shot=false},
+    rdm={instant_precise_gear=true,latent_refresh_mpp=50,enspell_tp_ceiling=0,buff_weapon_tp_ceiling=0,
+        enfeeble_timers=false},
+    blm={spaekona_auto=false,spaekona_mpp=40,latent_dt_hpp=25,latent_refresh_mpp=50,mana_wall_hold=false},
+    whm={paralyna_no_swap=false,latent_refresh_mpp=50,devotion_min_hpp=0},
+    sch={seidr_mpp=0,latent_refresh_mpp=50,klimaform_weather_only=true},
+    blu={unbridled_notice=true,replace_stoneskin=false,latent_refresh_mpp=50,crowd_control_timers=false,
+        spellset_macros={}},
+    brd={nightingale_instant=true,troubadour_duration=false,miracle_cheer=false,song_timers=false,party_song_hud=false},
+    geo={pet_hpp_floor=73,pet_max_distance=50,blaze_hold=false,seidr_mpp=0,entrust_self_guard=true,
+        active_luopan_notice=true,cardinal_hud=false},
+    smn={enticer_merit_tp=749,enticer_rage_tp=2350,pet_gear_timeout=3,lag_retry=false,siphon_zodiac=false,
+        avatar_macros={},pact_hud=false},
+    bst={jug_item_id=0,jug_prefer_hq=false,ready_tp_bonus_below=1900,always_swap_moves={},
+        ready_charge_hud=false,single_fallback_shield=false},
+    pup={pet_ws_tp=1000,strobe_seconds=23,flashbulb_seconds=38,overdrive_hold=false,oil_item_id=0,maneuver_hud=false},
+}
+local string_list={type='array',item={type='string'}}
+local id_list={type='array',item=int(1,65535)}
+local job_feature_fields={
+    ignore_sird=string_list,always_swap_moves=string_list,proc_weapon_ids=id_list,
+    avatar_macros={type='map',values=book_set},spellset_macros={type='map',values=book_set},
+    breath_hpp=record({mage=int(0,100),hybrid=int(0,100),mage_armet=int(0,100),hybrid_armet=int(0,100)}),
+    roll_tp_ceiling=int(0,3000),roll_restore_timeout=int(1,30),tool_warning=int(0,99),
+    snapshot_merits=int(0,5),enticer_merit_tp=int(0,3000),enticer_rage_tp=int(0,3000),
+    ready_tp_bonus_below=int(0,3000),buff_weapon_tp_ceiling=int(0,3000),enspell_tp_ceiling=int(0,3000),
+}
+local ammo_options={ranged_id=0,accuracy_id=0,ws_id=0,magic_id=0,qd_id=0,melee_ws_id=0,reserve=0}
+
+local function job_features(job)
+    local schema,defaults={},{}
+    local key=job:lower()
+    local values=job_feature_defaults[key]
+    if not values then return schema,defaults end
+    local fields={}
+    for field,value in pairs(values) do
+        fields[field]=job_feature_fields[field] or (type(value)=='boolean' and boolean)
+            or int(0,field:match('_id$') and 65535 or (field:match('_[hm]pp$') and 100 or 99999))
     end
+    schema[key],defaults[key]=record(fields),values
+    schema.aftermath=record({enabled=boolean,weapon_ids=id_list})
+    defaults.aftermath={enabled=feature_defaults.aftermath.enabled,weapon_ids={}}
+    if job=='COR' or job=='NIN' or job=='RNG' then
+        local ammo_fields={}
+        for name in pairs(ammo_options) do ammo_fields[name]=int(0,65535) end
+        schema.ammo,defaults.ammo=record(ammo_fields),ammo_options
+    end
+    return schema,defaults
 end
 
-local function framework_settings(doc,job,schema,defaults)
-    schema=copy(schema)
+local base_modes={
+    Idle={'Normal','Defensive','Recovery'}, Engaged={'Normal','Accuracy','Defensive'},
+    Casting={'Normal','MagicAccuracy'}, WS={'Normal','Accuracy'}, CP={'Off','On'},
+}
+local dw_jobs={WAR=true,THF=true,NIN=true,DNC=true,RNG=true,COR=true,RDM=true,WHM=true,BLU=true,
+    BRD=true,GEO=true,BST=true}
+function M.modes(job,options)
+    local order,defaults=copy(base_modes),{}
+    order.TH=job=='THF' and {'None','Tag','Fulltime','SATA'} or {'None','Tag','Fulltime'}
+    if dw_jobs[job] then order.DWTier={'Manual','Auto','DW0','DW15','DW30','DW35','DWCap'} end
+    for family,values in pairs(options.mode_order or {}) do order[family]=copy(values) end
+    for family,values in pairs(order) do defaults[family]=values[1] end
+    for family,value in pairs(options.mode_defaults or {}) do
+        if family~='TH' then defaults[family]=value end
+    end
+    return order,defaults
+end
+
+local protection_schema=record({crisis_defense=boolean,doom_hold=boolean,ammo_guard=boolean,
+    buff_cancel={type='boolean_or_map',map=record({monomi=boolean})}})
+-- Keep accepting existing draft settings, but expose only job fields with a runtime consumer.
+local live_job_settings={
+    run='ignore_sird embolden_hold ward_cancel',
+    drk='spikes_hold',
+    drg='high_tp',
+    nin='migawari_notice nagi_swap day_movement tool_warning',
+    rng='camouflage_hold',
+    cor='roll_tp_ceiling roll_restore_timeout',
+    rdm='instant_precise_gear latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling',
+    blm='spaekona_auto spaekona_mpp latent_dt_hpp latent_refresh_mpp',
+    whm='latent_refresh_mpp',
+    sch='seidr_mpp latent_refresh_mpp klimaform_weather_only',
+    blu='unbridled_notice latent_refresh_mpp',
+    brd='nightingale_instant troubadour_duration miracle_cheer',
+    geo='pet_hpp_floor seidr_mpp',
+    smn='enticer_merit_tp enticer_rage_tp pet_gear_timeout siphon_zodiac',
+    bst='ready_tp_bonus_below always_swap_moves',
+    pup='overdrive_hold',
+}
+for job,fields in pairs(live_job_settings) do
+    local live={}
+    for field in fields:gmatch('%S+') do live[field]=true end
+    live_job_settings[job]=live
+end
+
+local function describe(schema,defaults,prefix,job)
+    local rows={}
+    local kinds={boolean='bool',integer='int',number='num',string='enum',map='map',boolean_or_map='bool'}
+    local function visit(field,value,path,key)
+        if job and path[2]==job:lower() and path[3] then
+            local live=live_job_settings[job:lower()]
+            if not (live and live[path[3]]) then return end
+        end
+        if job=='NIN' and path[2]=='ammo' and path[3]=='accuracy_id' then return end
+        if field.type=='map' and not field.values then
+            for name,child in pairs(field.fields) do
+                local next_path=copy(path)
+                next_path[#next_path+1]=name
+                visit(child,(value or {})[name],next_path,key or name)
+            end
+            return
+        end
+        local kind=kinds[field.type]
+        if field.type=='array' then kind=field.item.type=='string' and 'string_list' or 'id_list' end
+        local feature=job and (key=='aftermath' and 'aftermath' or job:lower())
+            or prefix=='features' and key or nil
+        rows[#rows+1]={path=path,kind=kind,min=field.min or (field.positive and 0 or nil),max=field.max,
+            values=field.enum,default=value,feature=feature}
+    end
+    visit(schema,defaults,{prefix})
+    table.sort(rows,function(a,b) return pathkey(a.path)<pathkey(b.path) end)
+    return rows
+end
+
+
+local function validate_job_settings(doc,profile)
+    local _,_,jobs=groups(doc,'settings')
+    local profile_jobs,stale={},{}
+    for _,job in ipairs(profile and profile.jobs or {}) do profile_jobs[job]=true end
+    for job,node in pairs(jobs) do
+        if not job_names[job] then fail(node,'settings.jobs','invalid job '..job) end
+        if profile and not profile_jobs[job] then stale[#stale+1]=job end
+    end
+    table.sort(stale)
+    return stale
+end
+
+local function framework_settings(doc,job,options)
+    local schema=copy(options.settings_schema)
     schema.fields=schema.fields or {}
     schema.fields.features=feature_schema
-    schema.fields.protections={type='map',fields={
-        crisis_defense=boolean,doom_hold=boolean,ammo_guard=boolean,
-        buff_cancel={type='boolean_or_map',map={type='map',fields={monomi=boolean}}},
-    }}
+    schema.fields.protections=protection_schema
     schema.fields.protected_ammo={type='array',item={type='string'}}
     schema.fields.controls={type='boolean_or_map',map={type='map',fields={enabled=boolean}}}
-    defaults=copy(defaults)
+    local defaults=copy(options.defaults)
     defaults.protections=copy(protection_defaults)
     defaults.protected_ammo=copy(ammo_defaults)
     defaults.controls=false
     defaults.features=copy(feature_defaults)
     local shared,localjob=groups(doc,'settings',job)
     local result=merge(shared,schema,defaults,'settings.shared')
-    if localjob then
-        local local_schema=copy(schema)
-        local_schema.fields.lockstyle=lockstyle_schema
-        local_schema.fields.macros=macro_schema
-        result=merge(localjob,local_schema,result,'settings.jobs.'..job)
-        complete(result,local_schema,localjob,'settings.jobs.'..job)
-    else
-        complete(result,schema,shared,'settings.shared')
+    local local_schema=copy(schema)
+    local local_features,local_defaults=job_features(job)
+    for key,value in pairs(local_features) do local_schema.fields.features.fields[key]=value end
+    result.features=result.features or {}
+    for key,value in pairs(local_defaults) do
+        local record_value=result.features[key] or {}
+        result.features[key]=record_value
+        for field,default in pairs(value) do
+            if record_value[field]==nil then record_value[field]=copy(default) end
+        end
     end
+    local_schema.fields.lockstyle=lockstyle_schema
+    local_schema.fields.macros=macro_schema
+    local order=M.modes(job,options)
+    local mode_fields={}
+    for mode,values in pairs(order) do mode_fields[mode]={type='string',enum=values} end
+    local_schema.fields.default_modes=record(mode_fields)
+    if localjob then result=merge(localjob,local_schema,result,'settings.jobs.'..job) end
+    -- A removed Tier 2 override inherits the maintained default. Existing Tier 1 removal semantics remain intact.
+    result.features=result.features or {}
+    for _,key in ipairs(runtime_features) do
+        result.features[key]=result.features[key] or {}
+        for field,value in pairs(feature_defaults[key]) do
+            if result.features[key][field]==nil then result.features[key][field]=copy(value) end
+        end
+    end
+    for key,values in pairs(local_defaults) do
+        result.features[key]=result.features[key] or {}
+        for field,value in pairs(values) do
+            if result.features[key][field]==nil then result.features[key][field]=copy(value) end
+        end
+    end
+    complete(result,local_schema,localjob or shared,localjob and 'settings.jobs.'..job or 'settings.shared')
     local effective=copy(protection_defaults)
     for key,value in pairs(result.protections or {}) do effective[key]=value end
     effective.protected_ammo=result.protected_ammo or copy(ammo_defaults)
@@ -643,7 +820,8 @@ end
 local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
     ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},
-    ['ps.help']={0,0},['ps.status']={0,0}}
+    ['ps.enchant']={1,1},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
+    ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
 local action_targets={['<me>']=true,['<t>']=true,['<bt>']=true,['<st>']=true,
     ['<stpc>']=true,['<stnpc>']=true,['<stpt>']=true,['<stal>']=true}
 
@@ -938,11 +1116,17 @@ end
 function M.prepare_job(sources,job,options,catalog,shared)
     local settings=shared and shared.settings or document(sources,'Settings.lua',options.limits)
     local hotkeys=shared and shared.hotkeys or document(sources,'Hotkeys.lua',options.limits)
-    if not shared then validate_job_settings(settings,options.profile) end
+    local stale=not shared and validate_job_settings(settings,options.profile) or nil
+    if not shared and options.profile and options.job_options then
+        local _,_,entries=groups(settings,'settings')
+        for _,code in ipairs(options.profile.jobs) do
+            if code~=job and entries[code] then framework_settings(settings,code,options.job_options(code)) end
+        end
+    end
     catalog=catalog or M.catalog(document(sources,'Equipment.lua',options.limits))
     local sets=document(sources,'Sets/'..job..'.lua',options.limits)
     local resolved=M.resolve(sets,catalog,{job=job,empty=options.empty,validate_item=options.validate_item})
-    return {resolved=resolved,settings=framework_settings(settings,job,options.settings_schema,options.defaults),
+    return {resolved=resolved,settings=framework_settings(settings,job,options),stale_settings_jobs=stale,
         hotkeys=M.hotkeys(hotkeys,job,options.commands,options.hotkeys)}
 end
 
@@ -966,9 +1150,9 @@ local function setting_targets(doc,profile)
     local function scalars(node)
         local out={}
         for key,value in pairs(node and node.value or {}) do
-            if type(value.value)=='boolean' or type(value.value)=='number' then
+            if type(value.value)~='table' or value.shape=='array' or key=='items' then
                 out[key]=value.span
-            elseif type(value.value)=='table' and value.shape~='array' and key~='items' then
+            else
                 out[key]=scalars(value)
             end
         end
@@ -976,27 +1160,37 @@ local function setting_targets(doc,profile)
     end
     local function group(node)
         local values=node and node.value or {}
-        return {table=insertion(node),features=scalars(values.features),protections=scalars(values.protections)}
-    end
-    local shared=group(body.shared)
-    local features=body.shared.value.features
-    shared.features_table=insertion(features)
-    shared.feature_tables={}
-    if features then
-        for key,node in pairs(features.value) do
-            if feature_schema.fields[key].type=='map' then
-                shared.feature_tables[key]=insertion(node)
+        local result={table=insertion(node),features=scalars(values.features),protections=scalars(values.protections),
+            features_table=insertion(values.features),feature_tables={},feature_list_tables={}}
+        for key,feature in pairs(type(values.features and values.features.value)=='table' and values.features.value or {}) do
+            if type(feature.value)=='table' then
+                result.feature_tables[key]=insertion(feature)
+                local lists={no_swap_gear='items',enchantment='allowed_items',aftermath='weapon_ids',
+                    sam='proc_weapon_ids',run='ignore_sird',bst='always_swap_moves'}
+                local name=lists[key]
+                local list=name and feature.value[name]
+                if list then
+                    result.features[key][name]=list.span
+                    result.feature_list_tables[key]={[name]=insertion(list)}
+                    if key=='no_swap_gear' then result.no_swap_items_table=insertion(list) end
+                end
             end
         end
-        local no_swap=features.value.no_swap_gear
-        shared.no_swap_items_table=insertion(no_swap and no_swap.value.items)
+        return result
     end
+    local shared=group(body.shared)
     local out={shared=shared,jobs={},jobs_table=insertion(body.jobs),root_table=insertion(doc.root)}
     for _,job in ipairs(profile.jobs) do
         local node=body.jobs and body.jobs.value[job]
         local dto=group(node)
         if node then
             local values=node.value
+            local modes=values.default_modes
+            dto.default_modes_table=insertion(modes)
+            dto.default_modes={}
+            for mode,value in pairs(modes and modes.value or {}) do
+                dto.default_modes[mode]={value_span=value.span,entry_span=modes.entries[mode]}
+            end
             local macros=values.macros
             dto.lockstyle_span=values.lockstyle and values.lockstyle.span
             dto.lockstyle_entry_span=node.entries.lockstyle
@@ -1026,17 +1220,22 @@ local universal_destinations={
     {path={'utility','CursnaReceived'},family='utility'},
     {path={'utility','CureReceived'},family='utility'},
     {path={'utility','Sheltered'},family='utility'},
-    {path={'utility','TH'},family='utility'},
+    {path={'utility','TH'},family='utility',sparse=true},
+    {path={'utility','Weakness'},family='utility',sparse=true},
+    {path={'utility','CP'},family='utility',sparse=true},
     {path={'overlay','Hachirin'},family='overlay'},
     {path={'overlay','Orpheus'},family='overlay'},
     {path={'overlay','MaxTP'},family='overlay'},
     {path={'overlay','Lugra'},family='overlay'},
 }
 
-local function project_job(candidate,config)
+local function project_job(candidate,config,job)
+    local order,defaults=M.modes(job,config)
+    local schema,settings=job_features(job)
     local resolved=candidate.resolved
     local out={definitions={},aliases={},edit_targets={},layers={},destinations={},
-        sets_table=insertion(resolved.definitions_node)}
+        sets_table=insertion(resolved.definitions_node),mode_order=order,mode_defaults=defaults,
+        default_modes=candidate.settings.default_modes or {},settings_schema=describe(record(schema),settings,'features',job)}
     local layered_actions=config.layered_actions
     local lookup=M.path_index(resolved)
     local declared={}
@@ -1046,11 +1245,26 @@ local function project_job(candidate,config)
         declared[key]=true
         local id=lookup(route.path)
         out.destinations[#out.destinations+1]={path=route.path,family=route.family,variant=route.variant,
-            definition_id=id,canonical_path=id and resolved.paths[id].path}
+            definition_id=id,canonical_path=id and resolved.paths[id].path,
+            sparse=(route.sparse or route.family=='overlay' or route.family=='utility' or route.path[1]=='buff') or nil}
     end
     for _,route in ipairs(config.destinations or {}) do add_destination(route) end
     for _,route in ipairs(universal_destinations) do
         if not declared[pathkey(route.path)] then add_destination(route) end
+    end
+    local function variant(path,family)
+        if not declared[pathkey(path)] then add_destination({path=path,family=family,sparse=true}) end
+    end
+    for _,phase in ipairs({'engaged','idle'}) do
+        for _,level in ipairs({'AM1','AM2','AM3'}) do
+            variant({phase,'Aftermath',level},'status')
+        end
+    end
+    if job=='RNG' or job=='COR' then
+        for _,level in ipairs({'AM1','AM2','AM3'}) do variant({'midcast','RA','Aftermath',level},'action') end
+    end
+    if dw_jobs[job] then
+        for _,tier in ipairs({'DW0','DW15','DW30','DW35','DWCap'}) do variant({'engaged','DW',tier},'status') end
     end
     local weapons={}
     local function weapon(path)
@@ -1251,16 +1465,16 @@ function M.read_profile(sources,job_options,expected)
         local equipment=document(sources,'Equipment.lua')
         local catalog=M.catalog(equipment)
         local shared={settings=document(sources,'Settings.lua'),hotkeys=document(sources,'Hotkeys.lua')}
-        validate_job_settings(shared.settings,profile)
+        local stale=validate_job_settings(shared.settings,profile)
         local jobs={}
         local controls=sources['Controls.lua'] and M.controls(document(sources,'Controls.lua'))
         for _,job in ipairs(profile.jobs) do
             local config=job_options[job]
             if not config then error('Profile.lua: unsupported profile job '..job,0) end
             local options={settings_schema=config.settings_schema,defaults=config.defaults,commands=config.commands,
-                hotkeys=config.hotkeys,validate_item=config.validate_item,empty={}}
+                hotkeys=config.hotkeys,validate_item=config.validate_item,empty={},mode_order=config.mode_order}
             local candidate=M.prepare_job(sources,job,options,catalog,shared)
-            jobs[job]=project_job(candidate,config)
+            jobs[job]=project_job(candidate,config,job)
             jobs[job].revision=M.revision(sources,job)
             jobs[job].protections=candidate.settings.protections
             jobs[job].features=candidate.settings.features
@@ -1269,9 +1483,13 @@ function M.read_profile(sources,job_options,expected)
         end
         local catalog_projection=project_catalog(equipment,catalog)
         local shared_options=job_options[profile.jobs[1]]
-        local fallback=framework_settings(shared.settings,'',shared_options.settings_schema,shared_options.defaults)
+        local fallback=framework_settings(shared.settings,'',shared_options)
+        local schema=describe(feature_schema,feature_defaults,'features')
+        for _,entry in ipairs(describe(protection_schema,protection_defaults,'protections')) do schema[#schema+1]=entry end
+        schema[#schema+1]={path={'protections','buff_cancel','monomi'},kind='bool',default=false}
         return {profile=profile,jobs=jobs,catalog=catalog_projection,equipment={items_table=catalog_projection.items_table},
-            protections=fallback.protections,features=fallback.features,
+            protections=fallback.protections,features=fallback.features,settings_schema=schema,
+            stale_settings_jobs=#stale>0 and stale or nil,
             settings_edit_targets=setting_targets(shared.settings,profile),controls=controls}
     end)
     if not ok then

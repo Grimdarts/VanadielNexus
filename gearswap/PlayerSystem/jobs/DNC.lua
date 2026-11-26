@@ -5,10 +5,33 @@ M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     mode_order={
+        AltStep={'Box Step','Quickstep','Stutter Step','Feather Step'},
+        MainStep={'Quickstep','Box Step','Stutter Step','Feather Step'},
         Idle={'Normal','Defensive','Recovery'},
         Engaged={'Normal','Accuracy','Defensive','LowHaste'},
     },
     destinations={
+        {path={'utility','SaberDance'},family='utility',sparse=true},
+        {path={'utility','FanDance'},family='utility',sparse=true},
+        {path={'utility','ClosedPosition'},family='utility',sparse=true},
+        {path={'utility','ClimacticFlourish'},family='utility',sparse=true},
+        {path={'precast','JA','Contradance'},family='action'},
+        {path={'precast','JA','Grand Pas'},family='action'},
+        {path={'precast','JA','No Foot Rise'},family='action'},
+        {path={'precast','JA','Trance'},family='action'},
+        {path={'precast','JA','Reverse Flourish'},family='action'},
+        {path={'precast','JA','Animated Flourish'},family='action'},
+        {path={'precast','JA','Violent Flourish'},family='action'},
+        {path={'precast','JA','Desperate Flourish'},family='action'},
+        {path={'precast','JA','Wild Flourish'},family='action'},
+        {path={'precast','JA','Feather Step'},family='action'},
+        {path={'precast','JA','Presto'},family='action'},
+        {path={'precast','JA','Waltz','Safe'},family='action',sparse=true},
+        {path={'precast','JA','Healing Waltz','Self'},family='action',sparse=true},
+        {path={'precast','WS','Skillchain'},family='ws'},
+        {path={'precast','WS','Aeolian Edge'},family='ws'},
+        {path={'precast','WS','Shark Bite'},family='ws'},
+        {path={'precast','WS','Dancing Edge'},family='ws'},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -86,6 +109,20 @@ end
 function M.status_paths(status)
     if status==0 or status=='Idle' then return {{'idle'}} end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if phase=='precast' and name=='Healing Waltz' and spell.target and spell.target.type=='SELF' then
+        add('precast','JA','Healing Waltz','Self')
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    for _,buff in ipairs({{'saber dance','SaberDance'},{'fan dance','FanDance'},
+        {'climactic flourish','ClimacticFlourish'}}) do
+        if ctx.buffs[buff[1]] then add('utility',buff[2]) end
+    end
 end
 
 return M

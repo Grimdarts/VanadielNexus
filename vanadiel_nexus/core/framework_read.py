@@ -15,6 +15,12 @@ with string keys (G-key maps are keyed '1'..'n', as after the JSON hop), Lua str
 `features` (shared effective values) and `settings_edit_targets` at the top, and `features`, `lockstyle`, `macros`
 per job. `features.no_swap_gear.items` is a list (normalized here). The bundled reader always returns these, so
 whether the *installed* framework runs a feature is read from its manifest (`installed_features`).
+
+Framework 1.2.0 (contract v1.4) adds, still v2: a top-level `settings_schema` and per-job `settings_schema`,
+`mode_order`, `mode_defaults`, `default_modes`, a `sparse` flag on `destinations[]` rows and optional
+`stale_settings_jobs`. Schema row paths start with their table (`features` or `protections`; see `schema_table`).
+`normalize_response` gives every schema-declared list/map leaf its declared shape, so a 1.1.0 response (no schema)
+and a 1.2.0 one read the same way.
 """
 import hashlib
 import os
@@ -26,10 +32,19 @@ SUPPORTED_RESPONSE_VERSIONS = (1, 2)
 READ_TIMEOUT = 15.0
 # Keys whose values are arrays (v1 interface note, plus the v2 handoff); everything else that is a table is a map.
 _ARRAYS = {'diagnostics', 'path', 'bases', 'aliases', 'chain', 'augments', 'layers', 'definition_ids',
-           'destinations', 'canonical_path', 'protected_ammo', 'args'}
-# Maps whose keys are names the player or the reader chose (set IDs, record IDs, record field names). A key in
-# one of these is never an array marker: a set called `chain` or a record called `augments` is still a map.
-_KEYED_BY_NAME = {'definitions', 'edit_targets', 'records', 'fields'}
+           'destinations', 'canonical_path', 'protected_ammo', 'args',
+           'settings_schema', 'values', 'stale_settings_jobs'}           # v1.4
+# Maps whose keys are names the player or the reader chose (set IDs, record IDs, record field names, mode names).
+# A key in one of these is never an array marker: a set called `chain` or a mode called `values` is still a map.
+_KEYED_BY_NAME = {'definitions', 'edit_targets', 'records', 'fields', 'mode_order', 'mode_defaults',
+                  'default_modes', 'features'}
+# v1.4 setting kinds (contract §7) and the list/map leaves 1.2.0 declares, used when a response has no schema.
+SETTING_KINDS = ('bool', 'int', 'num', 'enum', 'string_list', 'id_list', 'map')
+LIST_KINDS = ('string_list', 'id_list')
+_KNOWN_LISTS = {('no_swap_gear', 'items'), ('run', 'ignore_sird'), ('aftermath', 'weapon_ids'),
+                ('enchantment', 'allowed_items'), ('sam', 'proc_weapon_ids'), ('bst', 'always_swap_moves')}
+_KNOWN_MAPS = {('moonshade', 'tp_bonus'), ('drg', 'breath_hpp'), ('smn', 'avatar_macros'),
+               ('blu', 'spellset_macros')}
 
 
 def payload_dir() -> str:
@@ -158,25 +173,123 @@ def _list_of(value) -> list:
     return list(value or [])
 
 
-def normalize_features(features):
-    """Fix the declared shapes of a `features` map in place (no_swap_gear.items is an array); returns it."""
+def schema_path(value) -> tuple:
+    """A schema `path` (array of segments, or a dotted string) as a tuple of strings."""
+    if isinstance(value, str):
+        return tuple(p for p in value.split('.') if p)
+    if isinstance(value, dict):
+        value = _list_of(value)
+    return tuple(str(p) for p in (value or ()))
+
+
+SCHEMA_TABLES = ('features', 'protections')
+
+
+def schema_table(path: tuple):
+    """('features' | 'protections', path inside that table) for a schema row path.
+
+    Framework 1.2.0 writes the table first (`{'features','dw_receiver','source'}`, `{'protections','doom_hold'}`;
+    a job's rows are `{'features','cor','roll_tp_ceiling'}` inside its Settings.lua job block). A path without
+    a table prefix (early v1.4 drafts) is read as relative to `features`."""
+    path = tuple(path)
+    if len(path) > 1 and path[0] in SCHEMA_TABLES:
+        return path[0], path[1:]
+    return 'features', path
+
+
+def normalize_schema(rows, table: str = 'features') -> dict:
+    """{path tuple: spec} for the rows of a v1.4 `settings_schema` array that belong to `table` ('features' or
+    'protections'), keyed by the path *inside* that table (so `('dw_receiver', 'source')`, `('doom_hold',)`).
+    `spec['full_path']` keeps the reader's own path. Rows with an unknown kind or no path are dropped; `values`
+    and list defaults become lists."""
+    out = {}
+    for row in _list_of(rows):
+        if not isinstance(row, dict):
+            continue
+        full, kind = schema_path(row.get('path')), row.get('kind')
+        if not full or kind not in SETTING_KINDS:
+            continue
+        where, path = schema_table(full)
+        if where != table or not path:
+            continue
+        spec = dict(row)
+        spec['path'] = path
+        spec['full_path'] = full
+        spec['table'] = where
+        if 'values' in spec:
+            spec['values'] = _list_of(spec['values'])
+        if kind in LIST_KINDS:
+            spec['default'] = _list_of(spec.get('default'))
+        elif kind == 'map' and not isinstance(spec.get('default'), dict):
+            spec['default'] = {}
+        out[path] = spec
+    return out
+
+
+def _shape(features, path, kind) -> None:
+    node = features
+    for key in path[:-1]:
+        node = node.get(key) if isinstance(node, dict) else None
+    if not isinstance(node, dict) or path[-1] not in node:
+        return
+    if kind in LIST_KINDS:
+        node[path[-1]] = _list_of(node[path[-1]])
+    elif kind == 'map' and not isinstance(node[path[-1]], dict):
+        node[path[-1]] = {}            # an empty Lua table came back as []
+
+
+def normalize_features(features, schema=None):
+    """Fix the declared shapes of a `features` map in place; returns it. `schema` is a normalized
+    `settings_schema` ({path: spec}); the 1.1.0/1.2.0 list and map leaves are always fixed."""
     if isinstance(features, dict):
-        no_swap = features.get('no_swap_gear')
-        if isinstance(no_swap, dict) and 'items' in no_swap:
-            no_swap['items'] = _list_of(no_swap['items'])
-        moonshade = features.get('moonshade')
-        if isinstance(moonshade, dict) and isinstance(moonshade.get('tp_bonus'), list):
-            moonshade['tp_bonus'] = {}
+        for path in _KNOWN_LISTS:
+            _shape(features, path, 'string_list')
+        for path in _KNOWN_MAPS:
+            _shape(features, path, 'map')
+        for path, spec in (schema or {}).items():
+            if spec.get('kind') in LIST_KINDS or spec.get('kind') == 'map':
+                _shape(features, path, spec['kind'])
     return features
 
 
 def normalize_response(response: dict) -> dict:
-    """The v1.1.0 additions with their declared shapes (see module docstring)."""
-    if isinstance(response, dict):
-        normalize_features(response.get('features'))
-        for data in (response.get('jobs') or {}).values():
-            if isinstance(data, dict):
-                normalize_features(data.get('features'))
+    """The v1.1.0 and v1.4 additions with their declared shapes (see module docstring)."""
+    if not isinstance(response, dict):
+        return response
+    shared_schema = None
+    if 'settings_schema' in response:
+        response['settings_schema'] = _list_of(response['settings_schema'])
+        shared_schema = normalize_schema(response['settings_schema'])
+        for row in response['settings_schema']:
+            if isinstance(row, dict):
+                if 'values' in row:
+                    row['values'] = _list_of(row['values'])
+                if row.get('kind') in LIST_KINDS:
+                    row['default'] = _list_of(row.get('default'))
+    if 'stale_settings_jobs' in response:
+        response['stale_settings_jobs'] = [str(j) for j in _list_of(response['stale_settings_jobs'])]
+    normalize_features(response.get('features'), shared_schema)
+    for data in (response.get('jobs') or {}).values():
+        if not isinstance(data, dict):
+            continue
+        job_schema = None
+        if 'settings_schema' in data:
+            data['settings_schema'] = _list_of(data['settings_schema'])
+            job_schema = normalize_schema(data['settings_schema'])
+        merged = dict(shared_schema or {})
+        merged.update(job_schema or {})
+        normalize_features(data.get('features'), merged)
+        if isinstance(data.get('mode_order'), dict):
+            data['mode_order'] = {str(mode): [str(v) for v in _list_of(values)]
+                                  for mode, values in data['mode_order'].items()}
+        elif 'mode_order' in data:
+            data['mode_order'] = {}                    # an empty table came back as []
+        for key in ('mode_defaults', 'default_modes'):
+            if key in data and not isinstance(data[key], dict):
+                data[key] = {}
+        for row in data.get('destinations') or ():
+            if isinstance(row, dict) and 'sparse' in row:
+                row['sparse'] = row['sparse'] is True
     return response
 
 

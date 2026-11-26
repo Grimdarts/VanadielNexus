@@ -10,11 +10,30 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
+        Luopan={'Normal','HoldHP'},
         Idle={'Normal','Defensive','Recovery','PetDT'},
         Burst={'Off','On'},
     },
     mode_defaults={Idle='Normal',Burst='Off'},
     destinations={
+        {path={'idle','Defensive','Pet'},family='status',sparse=true},
+        {path={'idle','Pet','Indi'},family='status',sparse=true},
+        {path={'idle','Indi'},family='status',sparse=true},
+        {path={'idle','Pet','Refresh'},family='status',sparse=true},
+        {path={'engaged','Pet'},family='status',sparse=true},
+        {path={'utility','PetHP'},family='utility',sparse=true},
+        {path={'utility','LockedEnfeebles'},family='utility',sparse=true},
+        {path={'midcast','Elemental','Seidr'},family='action',sparse=true},
+        {path={'midcast','Geomancy','BlazeOfGlory'},family='action',sparse=true},
+        {path={'precast','FC','Cure'},family='action',sparse=true},
+        {path={'precast','JA','Collimated Fervor'},family='action'},
+        {path={'precast','JA','Theurgic Focus'},family='action'},
+        {path={'precast','JA','Widened Compass'},family='action'},
+        {path={'precast','JA','Lasting Emanation'},family='action'},
+        {path={'precast','JA','Dematerialize'},family='action'},
+        {path={'midcast','Elemental','ObservedBurst'},family='action',sparse=true},
+
+
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -179,6 +198,29 @@ function M.status_paths(status,context)
         return {{'idle'}}
     end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if phase=='precast' and name:match('^Cure') then add('precast','FC','Cure') end
+    if phase~='midcast' then return end
+    if name:match('^Geo%-') and buffs['blaze of glory'] then add('midcast','Geomancy','BlazeOfGlory') end
+    local mpp=ctx.player.mpp
+    local threshold=ctx.settings.features.geo.seidr_mpp
+    if spell.skill=='Elemental Magic' and threshold>0 and type(mpp)=='number' and mpp<=threshold then
+        add('midcast','Elemental','Seidr')
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if not (ctx.pet and ctx.pet.isvalid) then return end
+    if phase=='engaged' then add('engaged','Pet')
+    elseif ctx.modes.Idle=='Defensive' then add('idle','Defensive','Pet')
+    elseif ctx.modes.Idle=='Refresh' then add('idle','Pet','Refresh') end
+    local hpp=ctx.pet.hpp
+    if ctx.modes.Luopan=='HoldHP' and type(hpp)=='number' and hpp<=ctx.settings.features.geo.pet_hpp_floor then
+        add('utility','PetHP')
+    end
 end
 
 return M

@@ -6,10 +6,37 @@ M.options={
     defaults={},
     mode_order={
         Idle={'Normal','Defensive','Recovery'},
-        Engaged={'Normal','Accuracy','Defensive'},
+        Engaged={'Normal','Accuracy','Defensive','SubtleDD','SubtleTank','PDL','Crit'},
         Weapon={'Unset','Greataxe','Sword','Polearm','Club'},
     },
     destinations={
+        {path={'precast','JA','Defender'},family='action'},
+        {path={'precast','JA','Retaliation'},family='action'},
+        {path={'precast','JA','Restraint'},family='action'},
+        {path={'precast','JA',"Warrior's Charge"},family='action'},
+        {path={'precast','JA','Brazen Rush'},family='action'},
+        {path={'precast','WS','Mighty Strikes'},family='ws'},
+        {path={'precast','WS',"Warrior's Charge"},family='ws'},
+        {path={'precast','WS','Brazen Rush'},family='ws'},
+        {path={'precast','WS','Mighty Charge'},family='ws'},
+        {path={'precast','WS','Fimbulvetr'},family='ws'},
+        {path={'precast','WS','Disaster'},family='ws'},
+        {path={'precast','WS','Steel Cyclone'},family='ws'},
+        {path={'precast','WS','Full Break'},family='ws'},
+        {path={'precast','WS','Armor Break'},family='ws'},
+        {path={'precast','WS','Cloudsplitter'},family='ws'},
+        {path={'precast','WS','Decimation'},family='ws'},
+        {path={'precast','WS','Black Halo'},family='ws'},
+        {path={'precast','WS','Stardiver'},family='ws'},
+        {path={'engaged','DualWield'},family='status',sparse=true},
+        {path={'engaged','TwoHanded'},family='status',sparse=true},
+        {path={'engaged','Fencer'},family='status',sparse=true},
+        {path={'engaged','SubtleDD'},family='status',sparse=true},
+        {path={'engaged','SubtleTank'},family='status',sparse=true},
+        {path={'engaged','PDL'},family='status',sparse=true},
+        {path={'engaged','Crit'},family='status',sparse=true},
+        {path={'engaged',"Warrior's Charge"},family='status',sparse=true},
+        {path={'engaged','Mighty Strikes'},family='status',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -91,6 +118,21 @@ function M.status_paths(status,ctx)
     if (ctx.buffs['Restraint'] or ctx.buffs['restraint']) then paths[#paths+1]={'engaged','Restraint'} end
     if (ctx.buffs['Retaliation'] or ctx.buffs['retaliation']) then paths[#paths+1]={'engaged','Retaliation'} end
     return paths
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if phase~='precast' or (spell.type~='WeaponSkill' and spell.prefix~='/weaponskill') then return end
+    if buffs["warrior's charge"] then add('precast','WS',"Warrior's Charge") end
+    if buffs['brazen rush'] then add('precast','WS','Brazen Rush') end
+    if buffs['mighty strikes'] then add('precast','WS','Mighty Strikes') end
+    if buffs["warrior's charge"] and buffs['mighty strikes'] then add('precast','WS','Mighty Charge') end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase~='engaged' then return end
+    if ctx.buffs["warrior's charge"] then add('engaged',"Warrior's Charge") end
+    if ctx.buffs['mighty strikes'] then add('engaged','Mighty Strikes') end
 end
 
 return M

@@ -271,22 +271,122 @@ APPLIES_WHEN = {
     ('overlay', 'Orpheus'): 'Elemental actions when the distance bonus is at least the Obi bonus.',
     ('overlay', 'MaxTP'): 'Weapon skills at high TP: its earring replaces Moonshade Earring in that ear.',
     ('overlay', 'Lugra'): 'Weapon skills between 17:00 and 7:00 game time.',
+    # Contract v1.4 (framework 1.2.0): shared and Tier 2 routes.
+    ('utility', 'Weakness'): 'While you are weakened after a raise, if the Weakness setting is on. Doom, crisis '
+                             'defense and your locks still come first.',
+    ('utility', 'CP'): 'While CP mode is on (//gs c ps mode CP) and the Capacity Points setting is on. Usually '
+                       'just a Capacity Point cape in the back slot, laid over your other gear.',
+    ('engaged', 'Aftermath'): "Engaged while your weapon's Aftermath is up (AM1, AM2 or AM3), laid over your "
+                              'engaged set.',
+    ('idle', 'Aftermath'): "Idle while your weapon's Aftermath is up (AM1, AM2 or AM3).",
+    ('midcast', 'RA', 'Aftermath'): "Ranged attacks while your weapon's Aftermath is up.",
+    ('engaged', 'DW'): 'Engaged with the Dual Wield tier your haste needs: the DW tier mode, or GearInfo/HasteInfo '
+                       'when that source is on in GearSwap settings.',
+    ('utility', 'Cover'): 'While Cover is up (PLD), laid over your other gear.',
+    ('utility', 'Rampart'): 'While Rampart is up (PLD), laid over your other gear.',
+    ('utility', 'FallbackShield'): 'When your chosen shield is not available (PLD).',
+    ('utility', 'Embolden'): 'While Embolden is up, for the enhancing spell it boosts (RUN).',
+    ('utility', 'Encumbrance'): 'While you have Encumbrance (RUN).',
+    ('utility', 'DeathResist'): 'Run defense mode Death Resist (RUN).',
+    ('utility', 'MagicEvasion'): 'Run defense mode Magic Evasion (RUN).',
+    ('utility', 'DreadSpikes'): 'While Dread Spikes is up, if you choose to hold it (DRK).',
+    ('utility', 'Camouflage'): 'While Camouflage is up, if you choose to hold it (RNG).',
+    ('utility', 'Migawari'): 'While Migawari is up (NIN).',
+    ('utility', 'Sange'): 'While Sange is up (NIN).',
+    ('utility', 'SaberDance'): 'While Saber Dance is up (DNC).',
+    ('utility', 'FanDance'): 'While Fan Dance is up (DNC).',
+    ('utility', 'ClosedPosition'): 'While Closed Position is up, if that setting is on (DNC).',
+    ('utility', 'ClimacticFlourish'): 'While Climactic Flourish is up (DNC).',
+    ('utility', 'Counterstance'): 'While Counterstance is up (MNK).',
+    ('utility', 'HundredFists'): 'While Hundred Fists is up (MNK).',
+    ('utility', 'PerfectCounter'): 'While Perfect Counter is up (MNK).',
+    ('utility', 'FormlessStrikes'): 'While Formless Strikes is up (MNK).',
+    ('utility', 'CaitSith'): 'Special defense mode Cait Sith (MNK).',
+    ('utility', 'Overdrive'): 'While Overdrive is up (PUP).',
+    ('utility', 'Learning'): 'Learning mode on, to learn new blue magic (BLU).',
+    ('utility', 'PetHP'): 'While your luopan needs its HP held (GEO).',
+    ('utility', 'LockedEnfeebles'): 'Enfeebling while your head slot is held for the luopan (GEO).',
+    ('utility', 'Killer'): 'Killer mode (BST).',
+    ('utility', 'SubtleBlow'): 'Subtle Blow mode, laid over your engaged set.',
+    ('utility', 'PDL'): 'Physical damage limit mode, laid over your weapon skill or engaged set.',
+    ('utility', 'Knockback'): 'Extra defense mode Knockback (PLD).',
+    ('utility', 'MP'): 'Extra defense mode MP (PLD).',
+    ('utility', 'MPKnockback'): 'Extra defense mode MP + Knockback (PLD).',
 }
+# v1.4: Aftermath sets are laid over the engaged/idle/ranged set (sparse), so they list with the overlays.
+_AFTERMATH_PREFIXES = (('engaged', 'Aftermath'), ('idle', 'Aftermath'), ('midcast', 'RA', 'Aftermath'))
+
+# "New set…" groups (contract v1.4): the order the dialog lists free destinations in.
+NEW_SET_GROUPS = ('Idle', 'Engaged', 'Utility', 'Overlays', 'Fast Cast', 'Job abilities', 'Weapon skills',
+                  'Midcast', 'Ranged', 'Pet', 'Weapons', 'Other')
+_PRECAST_GROUPS = {'WS': 'Weapon skills', 'JA': 'Job abilities', 'FC': 'Fast Cast', 'RA': 'Ranged',
+                   'BP': 'Pet'}
+_TOP_GROUPS = {'idle': 'Idle', 'engaged': 'Engaged', 'utility': 'Utility', 'overlay': 'Overlays',
+               'midcast': 'Midcast', 'pet_midcast': 'Pet', 'weapon': 'Weapons', 'weapons': 'Weapons'}
 
 
 def framework_group(path_keys):
-    """'Utility' / 'Overlays' for framework utility and overlay sets (contract v1.3 §2), else None."""
+    """'Utility' / 'Overlays' for framework utility and overlay sets (contract v1.3 §2; v1.4 Aftermath), else
+    None."""
     keys = [str(k) for k in path_keys or []]
     if keys[:1] == ['utility']:
         return UTILITY
-    if keys[:1] == ['overlay']:
+    if keys[:1] == ['overlay'] or any(tuple(keys[:len(p)]) == p and len(keys) > len(p)
+                                      for p in _AFTERMATH_PREFIXES):
         return OVERLAYS
     return None
 
 
 def applies_when(path_keys) -> str:
     keys = tuple(str(k) for k in path_keys or [])
-    return APPLIES_WHEN.get(keys[:2], '')
+    return APPLIES_WHEN.get(keys[:3]) or APPLIES_WHEN.get(keys[:2], '')
+
+
+def destination_group(path_keys) -> str:
+    """The "New set…" group for a declared destination path."""
+    keys = [str(k) for k in path_keys or []]
+    if not keys:
+        return 'Other'
+    if framework_group(keys) == OVERLAYS:
+        return 'Overlays'
+    if keys[0] == 'precast':
+        return _PRECAST_GROUPS.get(keys[1] if len(keys) > 1 else '', 'Fast Cast')
+    if keys[0] == 'midcast' and len(keys) > 1 and keys[1] == 'RA':
+        return 'Ranged'
+    return _TOP_GROUPS.get(keys[0], 'Other')
+
+
+def new_set_applies(path_keys) -> str:
+    """When a destination's set is used, in player words; a generic line for action sets without an entry."""
+    keys = [str(k) for k in path_keys or []]
+    text = applies_when(keys)
+    if text:
+        return text
+    if keys[:2] == ['precast', 'WS'] and len(keys) > 2:
+        return f'When you use the weapon skill {keys[2]}.'
+    if keys[:2] == ['precast', 'JA'] and len(keys) > 2:
+        return f'When you use {keys[2]}.'
+    if keys[:2] == ['precast', 'FC']:
+        return 'While you start casting' + (f' {keys[2]}.' if len(keys) > 2 else ' a spell.')
+    if keys[:1] == ['midcast'] and len(keys) > 1:
+        return f'While {" ".join(keys[1:])} is being cast or fired.'
+    if keys[:1] == ['idle']:
+        return 'While idle' + (f' in {" ".join(keys[1:])} mode.' if len(keys) > 1 else '.')
+    if keys[:1] == ['engaged']:
+        return 'While engaged' + (f' in {" ".join(keys[1:])} mode.' if len(keys) > 1 else '.')
+    return ''
+
+
+def new_set_choices(rows) -> list:
+    """[(group, path tuple, shown name, applies-when)] for free destinations[] rows, grouped in dialog order."""
+    out = []
+    for row in rows or ():
+        path = tuple(row.get('path') or ())
+        if not path:
+            continue
+        out.append((destination_group(path), path, '.'.join(str(p) for p in path), new_set_applies(path)))
+    rank = {g: i for i, g in enumerate(NEW_SET_GROUPS)}
+    return sorted(out, key=lambda c: (rank.get(c[0], len(rank)), c[2].casefold()))
 
 
 # ---------------------------------------------------------------- the page's view of a read

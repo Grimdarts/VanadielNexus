@@ -145,7 +145,7 @@ end
 function M.new(env,binding,controls,routing,observe,now,notify,folder)
     local overlay={}
     local text,mode,mode_path,layout_path,size,sub,idle,engaged,th,kiting
-    local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read
+    local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read,enabled
     local disposers={}
     local windower=env.windower
 
@@ -186,7 +186,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder)
         end
         if dik~=88 then return end
         if not pressed then held=false; return end
-        if held or blocked or not (modifiers[56] or modifiers[184])
+        if not enabled or held or blocked or not (modifiers[56] or modifiers[184])
             or modifiers[29] or modifiers[157] or modifiers[42] or modifiers[54] then return end
         held=true
         local info=windower.ffxi.get_info()
@@ -196,6 +196,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder)
     end
 
     local function mouse(kind,x,y,_,blocked)
+        if not enabled then return end
         if kind==2 and drag then
             local moved=drag.moved
             drag=nil
@@ -222,12 +223,17 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder)
             next_read=time+0.5
         end
         local state=controls.overlay_state(poll)
+        enabled=state.enabled
+        if not enabled then
+            if drag and drag.moved then save_layout() end
+            drag,deadline,pinned=nil,nil,false
+        end
         if last_activity~=state.activity then
             last_activity=state.activity
-            deadline=time+popup_seconds
+            if enabled then deadline=time+popup_seconds end
         end
         local opacity=0
-        if not hidden then
+        if enabled and not hidden then
             if mode=='always' or pinned or drag then opacity=255
             elseif deadline then opacity=math.floor(255*math.max(0,math.min(1,(deadline-time)/fade_seconds))) end
         end

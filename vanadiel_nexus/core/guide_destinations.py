@@ -19,6 +19,7 @@ A map row is either the destination path (a list) or an object `{"path": [...], 
 """
 import json
 import os
+import re
 from dataclasses import dataclass, field
 
 from . import guide_seeding
@@ -29,6 +30,8 @@ from .gearswap_reader import render_path
 
 MAP_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'resources',
                         'guide_destinations.json')
+# Rows for framework 1.2.0 destinations (contract v1.4, Step 3), merged by `load_routes` once it is bundled.
+STAGED_FILE = os.path.join(os.path.dirname(MAP_FILE), 'guide_destinations_120.json')
 
 
 WEAPON_SLOTS = ('main', 'sub', 'range')
@@ -103,11 +106,56 @@ class AutoBuildRow:
     fallbacks: list = field(default_factory=list)
 
 
-def load_routes(path: str = MAP_FILE) -> dict:
-    """job -> {guide set ID: Route}."""
+def _version_key(version: str) -> tuple:
+    return tuple(int(p) if p.isdigit() else 0 for p in str(version or '').split('.'))
+
+
+def bundled_framework_version() -> str:
+    """`framework_version` of the bundled `gearswap/PlayerSystem/manifest.lua` ('' when unreadable)."""
+    from .framework_read import payload_dir
+    try:
+        with open(os.path.join(payload_dir(), 'manifest.lua'), encoding='utf-8', errors='replace') as handle:
+            match = re.search(r"framework_version\s*=\s*['\"]([0-9][0-9.]*)['\"]", handle.read(65536))
+    except OSError:
+        return ''
+    return match.group(1) if match else ''
+
+
+def staged_active(path: str = STAGED_FILE) -> bool:
+    """True when the bundled framework is at least the staged map's `requires_framework` (contract v1.4, Step 3:
+    the 1.2.0 Tier 2 and weapon/variant rows switch on by themselves once PlayerSystem 1.2.0 is bundled)."""
+    try:
+        with open(path, encoding='utf-8') as handle:
+            needed = json.load(handle).get('requires_framework') or ''
+    except (OSError, ValueError):
+        return False
+    bundled = bundled_framework_version()
+    return bool(needed and bundled) and _version_key(bundled) >= _version_key(needed)
+
+
+def load_routes(path: str = MAP_FILE, staged=None) -> dict:
+    """job -> {guide set ID: Route}. For the shipped map, the staged 1.2.0 rows (`guide_destinations_120.json`)
+    are merged when `staged` is true, or by default when the bundled framework is new enough (`staged_active`).
+    A staged row never replaces a shipped one: one guide set per destination, and the shipped row wins."""
     with open(path, encoding='utf-8') as handle:
         doc = json.load(handle)
-    return {job: {gid: route(v) for gid, v in rows.items()} for job, rows in (doc.get('jobs') or {}).items()}
+    out = {job: {gid: route(v) for gid, v in rows.items()} for job, rows in (doc.get('jobs') or {}).items()}
+    if path != MAP_FILE:
+        return out
+    if staged is None:
+        staged = staged_active()
+    if staged:
+        with open(STAGED_FILE, encoding='utf-8') as handle:
+            extra = json.load(handle)
+        for job, rows in (extra.get('jobs') or {}).items():
+            have = out.setdefault(job, {})
+            taken = {r.path for r in have.values()}
+            for gid, value in rows.items():
+                r = route(value)
+                if gid not in have and r.path not in taken:
+                    have[gid] = r
+                    taken.add(r.path)
+    return out
 
 
 def load(path: str = MAP_FILE) -> dict:

@@ -27,6 +27,13 @@ _PS_COMMAND_ARITY = {
     'ps.lock': (1, 1),
     'ps.weapon': (1, 1),
     'ps.scholar': (1, 1),
+    'ps.enchant': (1, 1),      # contract v1.4 (framework 1.2.0)
+    'ps.step': (1, 1),         # contract v1.4 Step 3: one-shot job commands, one string argument each
+    'ps.rune': (1, 1),
+    'ps.qd': (1, 1),
+    'ps.ready': (1, 1),
+    'ps.pact': (1, 1),
+    'ps.ninjutsu': (1, 1),
     'run.rune.use': (1, 1),
     'run.rune.select': (1, 1),
     'run.rune.apply': (0, 0),

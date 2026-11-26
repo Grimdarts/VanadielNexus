@@ -289,10 +289,13 @@ function M.new(env,routing,services,notify,addon_operation)
         if cmd=='ps.mode' then
             if #args==1 then
                 if args[1]:lower()=='defense' then return 'gs c ps lock defense' end
+                if args[1]:lower()=='weapon' then return 'gs c ps cycle weaponstyle' end
                 return 'gs c ps cycle '..args[1]
             end
             return 'gs c ps mode '..args[1]..' '..args[2]
-        elseif cmd=='ps.cycle' or cmd=='ps.toggle' or cmd=='ps.lock' or cmd=='ps.weapon' or cmd=='ps.scholar' then
+        elseif cmd=='ps.cycle' or cmd=='ps.toggle' or cmd=='ps.lock' or cmd=='ps.weapon' or cmd=='ps.scholar'
+            or cmd=='ps.enchant' or cmd=='ps.step' or cmd=='ps.rune' or cmd=='ps.qd'
+            or cmd=='ps.ready' or cmd=='ps.pact' or cmd=='ps.ninjutsu' then
             return 'gs c ps '..cmd:sub(4)..' '..tostring(args[1] or '')
         elseif cmd=='ps.help' or cmd=='ps.status' then
             return 'gs c ps '..cmd:sub(4)
@@ -550,7 +553,7 @@ function M.new(env,routing,services,notify,addon_operation)
             end
             if overlay_snapshot then return overlay_snapshot end
         end
-        local snapshot={page=state.page,activity=state.activity,last=state.last,labels={}}
+        local snapshot={enabled=state.active,page=state.page,activity=state.activity,last=state.last,labels={}}
         for key,slot in pairs(entries) do
             local available=slot.available
             if slot.action.command=='addon' then available=resolve_addon(slot.action)~=nil end

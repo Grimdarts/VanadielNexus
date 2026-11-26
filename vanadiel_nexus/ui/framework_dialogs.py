@@ -1,21 +1,33 @@
-"""Framework 1.1.0 dialogs (contract v1.3): GearSwap settings (Tier 1 switches + Lockstyle & Macros) and
-"Use owned item" for the single-item overlays. Neither writes anything: the Sets page plans the result, shows
-exactly what changes and saves it in one transaction.
+"""Framework dialogs (contract v1.3, extended by v1.4 for framework 1.2.0): GearSwap settings (Shared and per-job
+tabs, Lockstyle & Macros), "Use owned item" for single-item sets, and "New set…" for an empty declared set. None
+of them writes anything: the Sets page plans the result, shows exactly what changes and saves it in one
+transaction.
 
     GearSwap settings · Fictional
-    Gear features            [x] Town idle set   [x] Kiting set while engaged too ...
-    Lockstyle & Macros       Job [RDM ▾]  Lockstyle [12]  Macro book [3] set [1]
-                             Subjob | Book | Set        [Add subjob] [Remove]
+    [ Shared ][ RDM ]
+    Shared   Kiting      [x] Kiting set while engaged too ...
+             Dual Wield  Haste source [Off ▾]  Wait for an update [5] s
+    RDM      Job [RDM ▾]
+             RDM settings     Enspell TP limit [0]
+             Default modes    Sleep mode [Framework default (Normal) ▾]
+             Lockstyle & Macros  Lockstyle [12]  Macro book [3] set [1] ...
                                                    [Cancel]  [Review and save…]
+
+The forms are generated from the reader's `settings_schema` (v1.4) plus the plain-language labels below; with a
+1.1.0 reader (no schema) the Shared tab shows the 1.1.0 switches as before.
 """
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
-                               QSpinBox, QTableWidget, QVBoxLayout)
+import re
+
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout,
+                               QHeaderView, QLineEdit, QListWidget, QListWidgetItem, QScrollArea, QSpinBox,
+                               QTableWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ..core import settings_edit
 from . import widgets
 from .equip_grid import SLOT_LABELS
 
-# (feature path, label, gate) for the switches and numbers shown, in examples/Settings.lua order.
+# (feature path, label, gate) for the 1.1.0 switches and numbers shown, in examples/Settings.lua order.
 SWITCHES = (
     (('town_idle',), 'Town idle set in towns', 'town_idle'),
     (('kiting', 'engaged'), 'Kiting set while engaged too', 'kiting'),
@@ -39,63 +51,286 @@ NUMBERS = (
 )
 UI_MAX = 99999      # spin box cap where the schema has no upper bound (raised to fit a larger saved value)
 
+# Plain-language labels and help for schema keys (v1.4). The schema says what a key is; these say it in player
+# words. A key without an entry gets a readable version of its name.
+LABELS = {path: (text, '') for path, text, _gate in SWITCHES + NUMBERS}
+LABELS.update({
+    ('received', 'timeout'): ('Give up waiting for a party cast after (seconds)', ''),
+    ('transport_lock', 'window'): ('Second press counts within (seconds)', ''),
+    ('lockstyle', 'delay'): ('Wait before setting lockstyle (seconds)', ''),
+    ('th', 'tag_ttl'): ('Forget a Treasure Hunter tag after (seconds)', ''),
+    ('weakness', 'enabled'): ('Weakness set while you are weakened', 'Uses your utility.Weakness set after a '
+                              'raise. Doom, crisis defense and your locks still come first.'),
+    ('cp', 'enabled'): ('Capacity Point set when CP mode is on', 'Uses your utility.CP set (usually a CP cape) '
+                        'while you turn CP mode on with //gs c ps mode CP.'),
+    ('aftermath', 'enabled'): ('Aftermath sets while your weapon\'s Aftermath is up', ''),
+    ('dw_receiver', 'source'): ('Dual Wield tier from', 'Off uses your manual DW tier. GearInfo or HasteInfo '
+                                'lets that addon tell GearSwap how much Dual Wield you need.'),
+    ('dw_receiver', 'timeout'): ('Ignore the Dual Wield update after (seconds)', ''),
+    ('utsu_guard', 'enabled'): ('Don\'t let a weaker Utsusemi replace your shadows', ''),
+    ('utsu_guard', 'min_shadows'): ('Keep shadows when you have at least', ''),
+    ('ammo_tp_guard', 'enabled'): ('Protect TP when ammo changes', ''),
+    ('skillchain_observer', 'enabled'): ('Magic Burst set for your own cast in an open skillchain window', ''),
+    ('required_gear', 'enabled'): ('Equip the item a spell needs (Daybreak for Dispelga, a cloak for Impact)', ''),
+    ('required_gear', 'allow_weapon_swap'): ('Swap weapons for those spells when Weapon Lock is off',
+                                             'With Weapon Lock on, the spell is stopped with a warning instead.'),
+    ('enchantment', 'enabled'): ('Use enchanted rings with //gs c ps enchant', ''),
+    ('enchantment', 'timeout'): ('Give up on a ring after (seconds)', ''),
+    ('enchantment', 'allowed_items'): ('Rings //gs c ps enchant may use', ''),
+    ('ammo_warning', 'enabled'): ('Warn when ammo runs low', ''),
+    ('ammo_warning', 'threshold'): ('Warn at this many left', ''),
+    ('aftermath', 'weapon_ids'): ('Weapons that use the Aftermath sets (empty: the built-in list)', ''),
+    ('cor', 'roll_tp_ceiling'): ('Swap roll weapons only at or below this TP', 'Adaptive roll mode, idle only.'),
+    ('cor', 'roll_restore_timeout'): ('Put weapons back after a roll within (seconds)', ''),
+    ('ammo', 'ranged_id'): ('Ammo for normal ranged attacks (item ID, 0: none)', ''),
+    ('ammo', 'accuracy_id'): ('Ammo for ranged accuracy mode (item ID, 0: none)', ''),
+    ('ammo', 'ws_id'): ('Ammo for ranged weapon skills (item ID, 0: none)', ''),
+    ('ammo', 'magic_id'): ('Ammo for magic weapon skills (item ID, 0: none)', 'Leaden Salute, Wildfire, '
+                           'Trueflight, Aeolian Edge, Blade: Ei and Blade: Yu.'),
+    ('ammo', 'qd_id'): ('Ammo for Quick Draw (item ID, 0: none)', ''),
+    ('ammo', 'melee_ws_id'): ('Ammo for melee weapon skills (item ID, 0: none)', ''),
+    ('ammo', 'reserve'): ('Stop choosing ranged ammo at this many left', 'At or below this count the ranged '
+                          'ammo above is no longer picked for you.'),
+})
+# Base protections (`protections.*`, framework 1.2.0 schema). No manifest gate: they are always available.
+PROTECTION_LABELS = {
+    ('crisis_defense',): ('Defensive set while you can\'t act (crisis defense)',
+                          'Uses your Defensive set while you are asleep, stunned, petrified or terrified.'),
+    ('doom_hold',): ('Hold your Doom set while doomed', 'Uses your utility.Doom set until Doom wears off.'),
+    ('ammo_guard',): ('Keep rare ammo from being shot', 'Stops a ranged attack that would fire protected ammo '
+                      '(Hauksbok, Animikii).'),
+    ('buff_cancel',): ('Cancel the old buff when you recast it', 'Removes Sneak before Spectral Jig and old '
+                       'shadows before Utsusemi: Ichi, so the new one lands.'),
+    ('buff_cancel', 'monomi'): ('Also cancel Sneak before Monomi: Ichi', ''),
+}
+RECORD_TITLES = {
+    'town_idle': 'Town', 'kiting': 'Kiting', 'sleep_wakeup': 'Sleep wake-up', 'received': 'Received sets',
+    'elemental_belt': 'Elemental belt', 'moonshade': 'Moonshade / Max TP', 'lugra': 'Lugra Earring',
+    'th': 'Treasure Hunter', 'no_swap_gear': 'Items kept in place', 'transport_lock': 'Teleport safety',
+    'lockstyle': 'Lockstyle', 'macros': 'Macros', 'weakness': 'Weakness', 'cp': 'Capacity Points',
+    'aftermath': 'Aftermath', 'dw_receiver': 'Dual Wield', 'utsu_guard': 'Utsusemi', 'ammo_tp_guard': 'Ammo',
+    'skillchain_observer': 'Magic Burst', 'required_gear': 'Spells that need an item',
+    'enchantment': 'Enchanted rings', 'ammo_warning': 'Ammo warning', 'ammo': 'Ammo',
+}
+_WORDS = {'hp': 'HP', 'mp': 'MP', 'tp': 'TP', 'hpp': 'HP %', 'mpp': 'MP %', 'sird': 'SIRD', 'ws': 'WS',
+          'hud': 'HUD', 'id': 'ID', 'ids': 'IDs', 'dw': 'DW', 'qd': 'QD', 'ja': 'JA', 'cp': 'CP', 'th': 'TH',
+          'sata': 'SA/TA', 'am': 'AM'}
+_SCROLL_ENTRIES = 10           # shared rows before the Shared tab scrolls
+
+
+def plain_words(key: str) -> str:
+    words = [w for w in re.split(r'[_\s]+', str(key)) if w]
+    text = ' '.join(_WORDS.get(w.casefold(), w) for w in words)
+    return text[:1].upper() + text[1:] if text else str(key)
+
+
+def label_for(path) -> str:
+    entry = LABELS.get(tuple(path))
+    return entry[0] if entry else plain_words(path[-1])
+
+
+def help_for(path) -> str:
+    entry = LABELS.get(tuple(path))
+    return entry[1] if entry else ''
+
+
+def record_title(key: str) -> str:
+    return RECORD_TITLES.get(key) or plain_words(key)
+
 
 _get = settings_edit._get     # walk a nested dict by path; None when a key is missing
 
 
+def change_label(label: str) -> str:
+    """A SettingsChange label ('features.kiting.engaged', 'PLD features.pld.max_hp_floor', 'COR default RollMode')
+    in player words for the save preview."""
+    head, _, rest = str(label).partition(' ')
+    if label.startswith('features.') and label != 'features.no_swap_gear.items':
+        return label_for(tuple(label.split('.')[1:]))
+    if head in settings_edit.JOB_CODES and rest.startswith('features.'):
+        return f'{head}: {label_for(tuple(rest.split(".")[1:]))}'
+    if head in settings_edit.JOB_CODES and rest.startswith('default '):
+        mode = rest[len('default '):]
+        return f'{head}: default {plain_words(re.sub(r"(?<=[a-z])(?=[A-Z])", " ", mode)).lower()}'
+    if label == 'features.no_swap_gear.items':
+        return 'Items kept in place'
+    if label.startswith('protections.'):
+        path = tuple(label.split('.')[1:])
+        return PROTECTION_LABELS.get(path, (plain_words(path[-1]), ''))[0]
+    return label
+
+
+# --- schema-driven fields ------------------------------------------------------------------------------------
+
+def make_field(spec, value):
+    """A widget for one schema leaf showing `value`; None for a kind the app doesn't edit (map)."""
+    kind = spec.get('kind')
+    low, high = spec.get('min'), spec.get('max')
+    if kind == 'bool':
+        widget = QCheckBox()
+        widget.setChecked(bool(value))
+    elif kind == 'int':
+        widget = QSpinBox()
+        current = int(value if isinstance(value, (int, float)) and not isinstance(value, bool) else (low or 0))
+        top = high if high is not None else max(UI_MAX, current)
+        widget.setRange(int(low if low is not None else min(0, current)), int(top))
+        widget.setValue(current)
+    elif kind == 'num':
+        widget = QDoubleSpinBox()
+        widget.setDecimals(2)
+        current = float(value if isinstance(value, (int, float)) and not isinstance(value, bool) else (low or 0))
+        widget.setRange(float(low if low is not None else min(0.0, current)),
+                        float(high if high is not None else max(UI_MAX, current)))
+        widget.setValue(current)
+    elif kind == 'enum':
+        widget = QComboBox()
+        values = [str(v) for v in spec.get('values') or ()]
+        widget.addItems(values)
+        if value is not None and str(value) not in values:
+            widget.addItem(str(value))      # a hand-written value stays visible and unchanged
+        if value is not None:
+            widget.setCurrentText(str(value))
+    elif kind in ('string_list', 'id_list') and spec.get('values'):
+        widget = QListWidget()
+        chosen = set(value or ())
+        for option in spec['values']:
+            item = QListWidgetItem(str(option))
+            item.setData(Qt.UserRole, option)
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(Qt.Checked if option in chosen else Qt.Unchecked)
+            widget.addItem(item)
+        widget.setMaximumHeight(22 * min(6, max(2, len(spec['values']))) + 6)
+    elif kind in ('string_list', 'id_list'):
+        widget = QLineEdit(', '.join(str(v) for v in value or ()))
+        widget.setPlaceholderText('Comma separated' + (' item IDs' if kind == 'id_list' else ' names'))
+    else:
+        return None
+    tip = help_for(spec.get('path') or ())
+    if tip:
+        widget.setToolTip(tip)
+    return widget
+
+
+def field_value(spec, widget):
+    kind = spec.get('kind')
+    if kind == 'bool':
+        return widget.isChecked()
+    if kind == 'int':
+        return widget.value()
+    if kind == 'num':
+        number = widget.value()
+        return int(number) if float(number).is_integer() else number
+    if kind == 'enum':
+        return widget.currentText()
+    if isinstance(widget, QListWidget):
+        return [widget.item(i).data(Qt.UserRole) for i in range(widget.count())
+                if widget.item(i).checkState() == Qt.Checked]
+    out = []
+    for token in (t.strip() for t in widget.text().split(',')):
+        if token:
+            out.append(int(token) if kind == 'id_list' and token.isdigit() else token)
+    return out
+
+
+def changed(spec, before, after) -> bool:
+    kind = spec.get('kind')
+    if kind == 'bool':
+        return bool(before) != bool(after)
+    if kind in ('string_list', 'id_list'):
+        before = list(before or ())
+        if spec.get('values'):
+            return set(before) != set(after)
+        return before != list(after)
+    return before != after
+
+
+def _value_or_default(spec, value):
+    """The effective value, or the schema default when the reader returned none for this key."""
+    return spec.get('default') if value is None else value
+
+
+def _field_row(form, spec, widget, text=None) -> None:
+    if spec.get('kind') == 'bool':
+        widget.setText(text or label_for(spec['path']))
+        form.addRow(widget)
+    else:
+        form.addRow(text or label_for(spec['path']), widget)
+
+
 class FrameworkSettingsDialog(QDialog):
     """`features`: shared effective values; `gate`: installed manifest features; `jobs`: profile jobs;
-    `job_values`: {JOB: {'lockstyle': n or None, 'macros': {...} or None}}."""
+    `job_values`: {JOB: {'lockstyle': n or None, 'macros': {...} or None}}; `view`: a
+    `settings_edit.SettingsView` from the reader response (None: the 1.1.0 form)."""
 
     def __init__(self, character, features, gate, jobs, job_values, current_job='', parent=None,
-                 kiting_now=None):
+                 kiting_now=None, view=None):
         super().__init__(parent)
         self.setWindowTitle(f'GearSwap settings · {character}')
-        self.setMinimumWidth(560)
+        self.setMinimumWidth(600)
         self._features = features or {}
         self._gate = set(gate or ())
         self._jobs = list(jobs or [])
+        self._view = view or settings_edit.settings_view({'features': self._features})
         self._initial_jobs = {j: dict(job_values.get(j) or {}) for j in self._jobs}
         self._job_state = {j: {'lockstyle': (job_values.get(j) or {}).get('lockstyle'),
                                'macros': _copy_macros((job_values.get(j) or {}).get('macros'))} for j in self._jobs}
+        self._feature_state = {}      # {JOB: {path: value}} per-job settings as last shown
+        self._mode_state = {}         # {JOB: {Mode: value or None}}
         self._shown_job = None
-        self.switches, self.numbers = {}, {}
+        self.switches, self.numbers, self.fields = {}, {}, {}
+        self.job_fields, self.mode_combos, self.override_notes = {}, {}, {}
+        self.protection_fields = {}
         lay = QVBoxLayout(self)
+        self.tabs = QTabWidget()
+        lay.addWidget(self.tabs)
 
-        features_box = QGroupBox('Gear features')
-        flay = QVBoxLayout(features_box)
-        for path, text, gate_id in SWITCHES:
-            if gate_id not in self._gate:
-                continue
-            check = QCheckBox(text)
-            check.setChecked(bool(_get(self._features, path)))
-            flay.addWidget(check)
-            self.switches[path] = check
-        form = QFormLayout()
-        for path, text, gate_id in NUMBERS:
-            if gate_id not in self._gate:
-                continue
-            _kind, low, high = settings_edit._leaf_schema(path)
-            current = int(_get(self._features, path) or low)
-            spin = QSpinBox()
-            spin.setRange(low, high if high is not None else max(UI_MAX, current))
-            spin.setValue(current)
-            form.addRow(text, spin)
-            self.numbers[path] = spin
-        flay.addLayout(form)
+        # --- Shared tab
+        shared_page = QWidget()
+        shared_lay = QVBoxLayout(shared_page)
+        shared_lay.setContentsMargins(0, 0, 0, 0)
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        inner = QWidget()
+        self.features_box = inner
+        flay = QVBoxLayout(inner)
+        shown = self._build_shared(flay)
         if kiting_now is not None and 'kiting' in self._gate:
             flay.addWidget(widgets.button('Toggle Kiting now (this session)', 'ghost', kiting_now,
                                           'Sends //gs c ps toggle kiting to the running game. Not saved.'))
-        if not self.switches and not self.numbers:
+        if not shown:
             flay.addWidget(widgets.label('The installed GearSwap framework has no Tier 1 features. Update it from '
                                          'Settings first.', 'Caption', wrap=True))
-        lay.addWidget(features_box)
+        if self._view.stale_jobs:
+            flay.addWidget(widgets.label(
+                f'Settings.lua also has settings for {", ".join(self._view.stale_jobs)}, which this profile '
+                "doesn't use. GearSwap skips them.", 'Caption', wrap=True))
+        flay.addStretch(1)
+        scroll.setWidget(inner)
+        shared_lay.addWidget(scroll)
+        self.tabs.addTab(shared_page, 'Shared')
+        if shown > _SCROLL_ENTRIES:
+            self.setMinimumHeight(560)
 
-        self.macro_box = QGroupBox('Lockstyle & Macros')
-        mlay = QVBoxLayout(self.macro_box)
+        # --- Job tab
+        job_page = QWidget()
+        jlay = QVBoxLayout(job_page)
         top = QHBoxLayout()
         self.job_combo = QComboBox()
         self.job_combo.addItems(self._jobs)
+        top.addWidget(widgets.label('Job', 'Caption'))
+        top.addWidget(self.job_combo)
+        top.addStretch(1)
+        jlay.addLayout(top)
+        self.job_box = QGroupBox('Job settings')
+        self.job_form = QFormLayout(self.job_box)
+        jlay.addWidget(self.job_box)
+        self.modes_box = QGroupBox('Default modes')
+        self.modes_form = QFormLayout(self.modes_box)
+        jlay.addWidget(self.modes_box)
+
+        self.macro_box = QGroupBox('Lockstyle & Macros')
+        mlay = QVBoxLayout(self.macro_box)
+        mtop = QHBoxLayout()
         self.lockstyle_spin = QSpinBox()
         self.lockstyle_spin.setRange(0, settings_edit.LOCKSTYLE_RANGE[1])
         self.lockstyle_spin.setSpecialValueText('None')
@@ -105,12 +340,12 @@ class FrameworkSettingsDialog(QDialog):
         self.set_spin = QSpinBox()
         self.set_spin.setRange(0, settings_edit.SET_RANGE[1])
         self.set_spin.setSpecialValueText('None')
-        for caption, widget in (('Job', self.job_combo), ('Lockstyle set', self.lockstyle_spin),
-                                ('Macro book', self.book_spin), ('Set', self.set_spin)):
-            top.addWidget(widgets.label(caption, 'Caption'))
-            top.addWidget(widget)
-        top.addStretch(1)
-        mlay.addLayout(top)
+        for caption, widget in (('Lockstyle set', self.lockstyle_spin), ('Macro book', self.book_spin),
+                                ('Set', self.set_spin)):
+            mtop.addWidget(widgets.label(caption, 'Caption'))
+            mtop.addWidget(widget)
+        mtop.addStretch(1)
+        mlay.addLayout(mtop)
         self.subjob_table = QTableWidget(0, 3)
         self.subjob_table.setHorizontalHeaderLabels(['Subjob', 'Macro book', 'Set'])
         self.subjob_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
@@ -128,18 +363,116 @@ class FrameworkSettingsDialog(QDialog):
         for widget in (self.book_spin, self.set_spin, self.subjob_table, self.add_sub_btn, self.remove_sub_btn):
             widget.setEnabled(show_macros)
         self.macro_box.setVisible(bool(self._jobs) and (show_lock or show_macros))
-        lay.addWidget(self.macro_box)
+        jlay.addWidget(self.macro_box)
+        jlay.addStretch(1)
+        self.job_tab_index = self.tabs.addTab(job_page, 'Job')
+        self.tabs.setTabVisible(self.job_tab_index, bool(self._jobs))
 
         self.job_combo.currentTextChanged.connect(self._job_changed)
         if current_job in self._jobs:
             self.job_combo.setCurrentText(current_job)
         self._job_changed(self.job_combo.currentText())
+        if current_job in self._jobs and not shown:
+            self.tabs.setCurrentIndex(self.job_tab_index)
 
         self.cancel_btn = widgets.button('Cancel', 'ghost', self.reject)
         self.save_btn = widgets.button('Review and save…', 'primary', self.accept)
         lay.addLayout(widgets.hbox(None, self.cancel_btn, self.save_btn))
 
-    # --- per-job editing -------------------------------------------------
+    # --- shared tab ------------------------------------------------------
+    def _shared_specs(self) -> list:
+        """(spec, label) rows to show, in order. 1.1.0: the original switches then numbers."""
+        schema = self._view.shared_schema
+        if self._view.legacy:
+            rows = [(schema[path], text) for path, text, gate in SWITCHES if gate in self._gate and path in schema]
+            rows += [(schema[path], text) for path, text, gate in NUMBERS if gate in self._gate and path in schema]
+            return rows
+        out = []
+        for path, spec in schema.items():
+            if spec.get('source') != 'reader':
+                continue                     # only what the installed reader declares
+            if spec.get('kind') == 'map' or (spec.get('feature') or path[0]) not in self._gate:
+                continue
+            if (spec.get('legacy') or ('',))[0] in ('map', 'list'):
+                continue
+            out.append((spec, None))
+        return out
+
+    def _build_shared(self, flay) -> int:
+        groups = {}
+        for spec, text in self._shared_specs():
+            path = spec['path']
+            widget = make_field(spec, _value_or_default(spec, _get(self._features, path)))
+            if widget is None:
+                continue
+            key = 'Gear features' if self._view.legacy else record_title(path[0])
+            if key not in groups:
+                box = QGroupBox(key)
+                groups[key] = QFormLayout(box)
+                flay.addWidget(box)
+            form = groups[key]
+            _field_row(form, spec, widget, text)
+            note = widgets.label('', 'Caption')
+            note.hide()
+            form.addRow(note)
+            self.override_notes[path] = note
+            self.fields[path] = (spec, widget)
+            if spec.get('kind') == 'bool':
+                self.switches[path] = widget
+            elif spec.get('kind') == 'int':
+                self.numbers[path] = widget
+        self._build_protections(flay)
+        return len(self.fields) + len(self.protection_fields)
+
+    def _build_protections(self, flay) -> None:
+        """Base protections the reader declares (always available). Only a switch written in Settings.lua can be
+        changed here; the others show their current value."""
+        schema = self._view.protection_schema or {}
+        if self._view.legacy or not schema:
+            return
+        box = QGroupBox('Protections')
+        form = QFormLayout(box)
+        unwritten = False
+        for path, spec in schema.items():
+            value = _get(self._view.protections, path)
+            if isinstance(value, dict):          # buff_cancel written as {monomi = ...}: the switch itself is on
+                value = True
+            widget = QCheckBox(PROTECTION_LABELS.get(path, (plain_words(path[-1]), ''))[0])
+            widget.setChecked(bool(spec.get('default') if value is None else value))
+            tip = PROTECTION_LABELS.get(path, ('', ''))[1]
+            if tip:
+                widget.setToolTip(tip)
+            if path not in self._view.protection_written:
+                widget.setEnabled(False)
+                unwritten = True
+            form.addRow(widget)
+            self.protection_fields[path] = widget
+        if unwritten:
+            form.addRow(widgets.label('Greyed switches aren\'t written in your Settings.lua yet, so the app leaves '
+                                      'them as they are.', 'Caption', wrap=True))
+        flay.addWidget(box)
+
+    def _show_overrides(self, job) -> None:
+        own = (self._view.overrides or {}).get(job) or set()
+        for path, note in self.override_notes.items():
+            if path in own:
+                note.setText(f'{job} sets its own value in Settings.lua, so this doesn\'t change {job}.')
+                note.show()
+            else:
+                note.hide()
+
+    # --- job tab ---------------------------------------------------------
+    def _job_specs(self, job) -> list:
+        return [spec for path, spec in (self._view.job_schemas.get(job) or {}).items()
+                if spec.get('kind') != 'map' and (spec.get('feature') or path[0]) in self._gate]
+
+    def _job_feature_value(self, job, path):
+        state = self._feature_state.get(job)
+        if state is not None and path in state:
+            return state[path]
+        spec = (self._view.job_schemas.get(job) or {}).get(path) or {}
+        return _value_or_default(spec, _get(self._view.job_features.get(job) or {}, path))
+
     def _store_job(self) -> None:
         job = self._shown_job
         if not job:
@@ -159,10 +492,17 @@ class FrameworkSettingsDialog(QDialog):
             if subjobs:
                 macros['subjobs'] = subjobs
         self._job_state[job] = {'lockstyle': lock, 'macros': macros}
+        self._feature_state[job] = {path: field_value(spec, widget) for path, (spec, widget) in self.job_fields.items()}
+        self._mode_state[job] = {mode: combo.currentData() for mode, combo in self.mode_combos.items()}
+
+    def _clear_form(self, form) -> None:
+        while form.rowCount():
+            form.removeRow(0)
 
     def _job_changed(self, job) -> None:
         self._store_job()
         self._shown_job = job
+        self.tabs.setTabText(self.job_tab_index, job or 'Job')
         state = self._job_state.get(job) or {}
         self.lockstyle_spin.setValue(int(state.get('lockstyle') or 0))
         macros = state.get('macros') or {}
@@ -172,6 +512,41 @@ class FrameworkSettingsDialog(QDialog):
         for sub, pair in sorted((macros.get('subjobs') or {}).items()):
             self._add_subjob_row(sub, pair.get('book'), pair.get('set'))
         self.macro_note.setText('A subjob entry needs the job\'s own macro book and set too.')
+
+        self._clear_form(self.job_form)
+        self.job_fields = {}
+        current_record = None
+        for spec in self._job_specs(job):
+            path = spec['path']
+            widget = make_field(spec, self._job_feature_value(job, path))
+            if widget is None:
+                continue
+            if path[0] != current_record and len(path) > 1:
+                current_record = path[0]
+                self.job_form.addRow(widgets.label(record_title(path[0]), 'Caption'))
+            _field_row(self.job_form, spec, widget)
+            self.job_fields[path] = (spec, widget)
+        self.job_box.setTitle(f'{job} settings')
+        self.job_box.setVisible(bool(self.job_fields))
+
+        self._clear_form(self.modes_form)
+        self.mode_combos = {}
+        order = (self._view.mode_order.get(job) or {}) if not self._view.legacy and (
+            (job or '').lower() in self._gate) else {}
+        saved = self._mode_state.get(job)
+        for mode, values in order.items():
+            combo = QComboBox()
+            fallback = (self._view.mode_defaults.get(job) or {}).get(mode) or (values[0] if values else '')
+            combo.addItem(f'Framework default ({fallback})', None)
+            for value in values:
+                combo.addItem(value, value)
+            current = saved.get(mode) if saved is not None else (self._view.default_modes.get(job) or {}).get(mode)
+            index = combo.findData(current) if current is not None else 0
+            combo.setCurrentIndex(max(0, index))
+            self.modes_form.addRow(plain_words(re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', mode)), combo)
+            self.mode_combos[mode] = combo
+        self.modes_box.setVisible(bool(self.mode_combos))
+        self._show_overrides(job)
 
     def _add_subjob_row(self, sub='', book=None, set_no=None) -> None:
         row = self.subjob_table.rowCount()
@@ -204,12 +579,27 @@ class FrameworkSettingsDialog(QDialog):
         """SettingsEdits for every value the player changed (nothing when unchanged)."""
         self._store_job()
         out = []
-        for path, check in self.switches.items():
-            if bool(_get(self._features, path)) != check.isChecked():
-                out.append(settings_edit.SettingsEdit('feature', path, check.isChecked()))
-        for path, spin in self.numbers.items():
-            if _get(self._features, path) != spin.value():
-                out.append(settings_edit.SettingsEdit('feature', path, spin.value()))
+        for path, (spec, widget) in self.fields.items():
+            value = field_value(spec, widget)
+            if changed(spec, _value_or_default(spec, _get(self._features, path)), value):
+                out.append(settings_edit.SettingsEdit('feature', path, value))
+        for path, widget in self.protection_fields.items():
+            before = _get(self._view.protections, path)
+            if isinstance(before, dict):
+                before = True
+            spec = (self._view.protection_schema or {}).get(path) or {}
+            before = bool(spec.get('default') if before is None else before)
+            if widget.isEnabled() and widget.isChecked() != before:
+                out.append(settings_edit.SettingsEdit('protection', path, widget.isChecked()))
+        for job in self._jobs:
+            for path, value in (self._feature_state.get(job) or {}).items():
+                spec = (self._view.job_schemas.get(job) or {}).get(path) or {}
+                if changed(spec, _value_or_default(spec, _get(self._view.job_features.get(job) or {}, path)), value):
+                    out.append(settings_edit.SettingsEdit('job_feature', path, value, job))
+            saved = self._view.default_modes.get(job) or {}
+            for mode, value in (self._mode_state.get(job) or {}).items():
+                if saved.get(mode) != value:
+                    out.append(settings_edit.SettingsEdit('default_mode', (mode,), value, job))
         for job in self._jobs:
             before, after = self._initial_jobs.get(job) or {}, self._job_state.get(job) or {}
             if 'lockstyle' in self._gate and (before.get('lockstyle') or None) != after.get('lockstyle'):
@@ -227,6 +617,85 @@ def _copy_macros(value):
     if subs:
         out['subjobs'] = {s: {'book': int(v.get('book')), 'set': int(v.get('set'))} for s, v in subs.items()}
     return out
+
+
+class NewSetDialog(QDialog):
+    """"New set…" (contract v1.4): pick one free declared destination, grouped by category, to create as an empty
+    set. `choices` = [(group, path tuple, shown name, applies-when text)]."""
+
+    def __init__(self, job, choices, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(f'New empty set · {job}')
+        self.setMinimumSize(520, 460)
+        self._choices = list(choices)
+        lay = QVBoxLayout(self)
+        lay.addWidget(widgets.label('Sets this job can use that you haven\'t made yet. The new set starts empty: '
+                                    'add pieces to it on the Sets page afterwards.', 'Caption', wrap=True))
+        self.search = QLineEdit()
+        self.search.setPlaceholderText('Filter…')
+        lay.addWidget(self.search)
+        self.tree = QTreeWidget()
+        self.tree.setHeaderHidden(True)
+        self.tree.setColumnCount(1)
+        groups = {}
+        for index, (group, _path, name, applies) in enumerate(self._choices):
+            parent_item = groups.get(group)
+            if parent_item is None:
+                parent_item = QTreeWidgetItem([group])
+                parent_item.setFlags(parent_item.flags() & ~Qt.ItemIsSelectable)
+                self.tree.addTopLevelItem(parent_item)
+                groups[group] = parent_item
+            item = QTreeWidgetItem([name])
+            item.setData(0, Qt.UserRole, index)
+            if applies:
+                item.setToolTip(0, applies)
+            parent_item.addChild(item)
+        self.tree.expandAll()
+        lay.addWidget(self.tree, 1)
+        self.applies = widgets.label('', 'Caption', wrap=True)
+        lay.addWidget(self.applies)
+        self.cancel_btn = widgets.button('Cancel', 'ghost', self.reject)
+        self.create_btn = widgets.button('Review and create…', 'primary', self.accept)
+        self.create_btn.setEnabled(False)
+        lay.addLayout(widgets.hbox(None, self.cancel_btn, self.create_btn))
+        self.tree.currentItemChanged.connect(self._picked)
+        self.tree.itemDoubleClicked.connect(lambda item, _c: self.accept() if self.choice() else None)
+        self.search.textChanged.connect(self._filter)
+
+    def _picked(self, item, _previous=None) -> None:
+        index = item.data(0, Qt.UserRole) if item is not None else None
+        self.create_btn.setEnabled(index is not None)
+        applies = self._choices[index][3] if index is not None else ''
+        self.applies.setText(f'Used: {applies}' if applies else '')
+
+    def _filter(self, text) -> None:
+        needle = text.strip().casefold()
+        for i in range(self.tree.topLevelItemCount()):
+            group = self.tree.topLevelItem(i)
+            visible = 0
+            for j in range(group.childCount()):
+                child = group.child(j)
+                hit = not needle or needle in child.text(0).casefold() or needle in group.text(0).casefold()
+                child.setHidden(not hit)
+                visible += hit
+            group.setHidden(not visible)
+
+    def select_path(self, path) -> bool:
+        """Select the row for `path` (tests and callers that pre-pick a destination)."""
+        for i in range(self.tree.topLevelItemCount()):
+            group = self.tree.topLevelItem(i)
+            for j in range(group.childCount()):
+                child = group.child(j)
+                if tuple(self._choices[child.data(0, Qt.UserRole)][1]) == tuple(path):
+                    self.tree.setCurrentItem(child)
+                    return True
+        return False
+
+    def choice(self):
+        """The chosen destination path, or None."""
+        item = self.tree.currentItem()
+        index = item.data(0, Qt.UserRole) if item is not None else None
+        return tuple(self._choices[index][1]) if index is not None else None
 
 
 class OverlayItemDialog(QDialog):
@@ -247,7 +716,7 @@ class OverlayItemDialog(QDialog):
             self.overlay_combo.addItem(text)
         self.slot_combo = QComboBox()
         self.item_combo = QComboBox()
-        form.addRow('Overlay', self.overlay_combo)
+        form.addRow('Set', self.overlay_combo)
         form.addRow('Slot', self.slot_combo)
         form.addRow('Owned piece', self.item_combo)
         lay.addLayout(form)
@@ -271,9 +740,14 @@ class OverlayItemDialog(QDialog):
         for slot in (destination.slots if destination else ()):
             self.slot_combo.addItem(SLOT_LABELS.get(slot, slot), slot)
         self.slot_combo.blockSignals(False)
-        self.note.setText('Replaces the set with just this one piece.'
-                          if destination and destination.occupied else
-                          'Creates the set with just this one piece.')
+        if destination and destination.occupied and not getattr(destination, 'sparse', True):
+            text = 'Puts this piece in the set and keeps its other slots.'
+        elif destination and destination.occupied:
+            text = 'Replaces the set with just this one piece.'
+        else:
+            text = 'Creates the set with just this one piece.'
+        extra = getattr(destination, 'note', '') if destination else ''
+        self.note.setText(f'{text} {extra}'.strip())
         self._slot_changed(0)
 
     def _slot_changed(self, _index) -> None:
@@ -284,7 +758,9 @@ class OverlayItemDialog(QDialog):
             self.item_combo.addItem(row.get('name', ''))
         self.apply_btn.setEnabled(bool(self._rows))
         if not self._rows:
-            self.note.setText('You don\'t own a piece for this slot that this job can wear.')
+            known = getattr(destination, 'known', ()) if getattr(destination, 'strict', False) else ()
+            self.note.setText(f'This needs {" or ".join(known)}, and you don\'t own one this job can wear.' if known
+                              else 'You don\'t own a piece for this slot that this job can wear.')
 
     def choice(self):
         """(OverlayDestination, slot, owned row) or None."""

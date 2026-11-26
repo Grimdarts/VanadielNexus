@@ -174,6 +174,16 @@ function M.new(env,job,now,notify)
         return false
     end
 
+    function state.consumes_action(candidate,modes)
+        if candidate.settings.features.th.enabled and modes.TH and modes.TH~='None' and modes.TH~='Off'
+            and candidate.lookup({'utility','TH'}) then return true end
+        if not candidate.settings.features.received.enabled then return false end
+        for _,path in ipairs({'PhalanxReceived','RefreshReceived','CursnaReceived','CureReceived','Sheltered'}) do
+            if candidate.lookup({'utility',path}) then return true end
+        end
+        return false
+    end
+
     function state.action(candidate,ctx,action,in_action)
         if not action or not action.actor_id then return end
         local player=ctx.player
@@ -184,10 +194,10 @@ function M.new(env,job,now,notify)
             for _,target in ipairs(action.targets or {}) do
                 local mob=ctx.mob_by_id and ctx.mob_by_id(target.id)
                 local current=ctx.current_target
-                if not tagged[target.id] and (enemy(mob) or enemy(current) and current.id==target.id) then
+                if (not tagged[target.id] or tagged[target.id]<=now()) and (enemy(mob) or enemy(current) and current.id==target.id) then
                     for _,result in ipairs(target.actions or {}) do
                         if hit[result.message] then
-                            tagged[target.id]=true
+                            tagged[target.id]=now()+(candidate.settings.features.th.tag_ttl or 180)
                             changed=changed or current and current.id==target.id
                             break
                         end
@@ -253,7 +263,7 @@ function M.new(env,job,now,notify)
         if mode=='SATA' then
             return enemy(target) and (active(buffs,65,'Sneak Attack') or active(buffs,87,'Trick Attack'))
         end
-        return mode=='Tag' and enemy(target) and not tagged[target.id]
+        return mode=='Tag' and enemy(target) and (not tagged[target.id] or tagged[target.id]<=now())
     end
 
     function state.sleep(candidate,context,cancel)

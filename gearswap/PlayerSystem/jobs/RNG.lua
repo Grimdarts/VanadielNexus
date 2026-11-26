@@ -6,11 +6,41 @@ M.options={
     defaults={},
     mode_order={
         Idle={'Normal','Defensive','Recovery'},
-        Engaged={'Normal','Accuracy','Defensive'},
-        Ranged={'Normal','Accuracy','Crit'},
+        Engaged={'Normal','Accuracy','Defensive','SubtleBlow','PDL'},
+        Ranged={'Normal','Accuracy','Crit','StoreTP','HighAccuracy'},
         Flurry={'Auto','Flurry0','Flurry1','Flurry2'},
     },
     destinations={
+        {path={'midcast','RA','Ammo','Normal'},family='action',sparse=true},
+        {path={'midcast','RA','Ammo','Accuracy'},family='action',sparse=true},
+        {path={'precast','WS','Ammo','Ranged'},family='ws',sparse=true},
+        {path={'precast','WS','Ammo','Magic'},family='ws',sparse=true},
+        {path={'precast','WS','Ammo','Melee'},family='ws',sparse=true},
+        {path={'precast','RA','Flurry0'},family='action',sparse=true},
+        {path={'precast','RA','Velocity'},family='action',sparse=true},
+        {path={'precast','RA','Gastraphetes'},family='action',sparse=true},
+        {path={'precast','RA','Perun'},family='action',sparse=true},
+        {path={'midcast','RA','TrueShot'},family='action',sparse=true},
+        {path={'midcast','RA','VelocityShot'},family='action',sparse=true},
+        {path={'midcast','RA','DoubleShot','Critical'},family='action',sparse=true},
+        {path={'midcast','RA','Camouflage'},family='action',sparse=true},
+        {path={'midcast','RA','UnlimitedShot'},family='action',sparse=true},
+        {path={'midcast','RA','Overkill'},family='action',sparse=true},
+        {path={'midcast','RA','StoreTP'},family='action',sparse=true},
+        {path={'midcast','RA','HighAccuracy'},family='action',sparse=true},
+        {path={'utility','Camouflage'},family='utility',sparse=true},
+        {path={'precast','JA','Eagle Eye Shot'},family='action'},
+        {path={'precast','JA','Bounty Shot'},family='action'},
+        {path={'engaged','SubtleBlow'},family='status',sparse=true},
+        {path={'engaged','PDL'},family='status',sparse=true},
+        {path={'precast','WS','MaxTP'},family='ws'},
+        {path={'precast','WS','Critical'},family='ws'},
+        {path={'precast','WS','Apex Arrow'},family='ws'},
+        {path={'precast','WS','Evisceration'},family='ws'},
+        {path={'precast','WS','Rampage'},family='ws'},
+        {path={'precast','RA','Gastraphetes','Flurry0'},family='action',sparse=true},
+        {path={'precast','RA','Gastraphetes','Flurry1'},family='action',sparse=true},
+        {path={'precast','RA','Gastraphetes','Flurry2'},family='action',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -62,14 +92,18 @@ function M.action_paths(phase,spell,day,weather,ctx)
     local buffs=ctx.buffs
     if spell.action_type=='Ranged Attack' or spell.type=='Ranged Attack' or spell.prefix=='/range' then
         if phase=='precast' then
-            local flurry=ctx.modes.Flurry
+            local flurry=ctx.modes.Flurry or 'Auto'
             if flurry=='Auto' then
-                local tier=(buffs[581] or buffs['Flurry II'] or buffs['flurry ii']) and 'Flurry2'
-                    or (buffs[265] or buffs.Flurry or buffs.flurry) and 'Flurry1'
-                if tier and ctx.has_set({'precast','RA',tier}) then return {{'precast','RA',tier}} end
-                return {{'precast','RA'}}
+                flurry=(buffs[581] or buffs['Flurry II'] or buffs['flurry ii']) and 'Flurry2'
+                    or (buffs[265] or buffs.Flurry or buffs.flurry) and 'Flurry1' or 'Flurry0'
             end
-            return {{'precast','RA'}},'Flurry'
+            local paths={{'precast','RA'}}
+            if ctx.has_set({'precast','RA',flurry}) then paths[1]={'precast','RA',flurry} end
+            if ctx.equipment and ctx.equipment.range=='Gastraphetes' then
+                if ctx.has_set({'precast','RA','Gastraphetes'}) then paths[#paths+1]={'precast','RA','Gastraphetes'} end
+                paths[#paths+1]={'precast','RA','Gastraphetes',flurry}
+            end
+            return paths
         end
         if phase=='midcast' then
             local paths={{'midcast','RA'}}
@@ -107,6 +141,25 @@ end
 function M.status_paths(status)
     if status==0 or status=='Idle' then return {{'idle'}} end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if spell.action_type~='Ranged Attack' and spell.prefix~='/range' then return end
+    if phase=='precast' then
+        if ctx.equipment.range=='Perun' or ctx.equipment.range=='Perun +1' then add('precast','RA','Perun') end
+    elseif phase=='midcast' then
+        for _,entry in ipairs({{'velocity shot','VelocityShot'},{'camouflage','Camouflage'},
+            {'unlimited shot','UnlimitedShot'},{'overkill','Overkill'}}) do
+            if buffs[entry[1]] then add('midcast','RA',entry[2]) end
+        end
+        if buffs['double shot'] and ctx.equipment.range=='Armageddon'
+            and (buffs[272] or buffs['aftermath: lv.3']) then add('midcast','RA','DoubleShot','Critical') end
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if ctx.settings.features.rng.camouflage_hold and ctx.buffs.camouflage then add('utility','Camouflage') end
 end
 
 return M

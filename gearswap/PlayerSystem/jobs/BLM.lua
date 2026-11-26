@@ -23,12 +23,42 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
+        DeathMode={'Off','Single','Lock'},
         Idle={'Normal','Defensive','Recovery','Refresh','ManaWall','Death'},
-        Casting={'Normal','MagicAccuracy','Spaekona'},
+        Casting={'Normal','MagicAccuracy','Spaekona','Occult','Proc'},
         Burst={'Off','On'},
     },
     mode_defaults={Idle='Normal',Casting='Normal',Burst='Off'},
     destinations={
+        {path={'precast','FC','DeathReserve'},family='action',sparse=true},
+        {path={'precast','FC','QuickMagic'},family='action',sparse=true},
+        {path={'precast','FC','Cure'},family='action',sparse=true},
+        {path={'precast','FC','Enhancing'},family='action',sparse=true},
+        {path={'precast','FC','Storm'},family='action',sparse=true},
+        {path={'precast','FC','Impact','DeathReserve'},family='action',sparse=true},
+        {path={'midcast','Elemental','DeathReserve'},family='action',sparse=true},
+        {path={'midcast','Elemental','Occult'},family='action',sparse=true},
+        {path={'midcast','Elemental','Proc'},family='action',sparse=true},
+        {path={'midcast','Elemental','Ja'},family='action',sparse=true},
+        {path={'midcast','Elemental','Seidr'},family='action',sparse=true},
+        {path={'midcast','Helix'},family='action',sparse=true},
+        {path={'midcast','Refresh'},family='action',sparse=true},
+        {path={'midcast','ProtectShell'},family='action',sparse=true},
+        {path={'midcast','Cure','LightDayWeather'},family='action',sparse=true},
+        {path={'midcast','Cursna'},family='action',sparse=true},
+        {path={'midcast','Curaga'},family='action',sparse=true},
+        {path={'midcast','StatusRemoval'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Duration'},family='action',sparse=true},
+        {path={'midcast','Regen'},family='action',sparse=true},
+        {path={'midcast','Impact','MagicAccuracy'},family='action',sparse=true},
+        {path={'idle','LatentRefresh'},family='status',sparse=true},
+        {path={'idle','LatentDT'},family='status',sparse=true},
+        {path={'idle','Sublimation'},family='status',sparse=true},
+        {path={'midcast','Elemental','ObservedBurst'},family='action',sparse=true},
+
+
+        {path={'midcast','Elemental','Comet'},family='action',sparse=true},
+        {path={'midcast','Elemental','Comet','MagicBurst'},family='action',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -156,11 +186,19 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         local burst=modes and modes.Burst=='On'
         local casting=modes and modes.Casting or 'Normal'
         local spaekona={'midcast','Elemental','Spaekona'}
-        local use_spaekona=casting=='Spaekona' and (not has_set or has_set(spaekona))
+        local policy=context and context.settings and context.settings.features.blm
+        local mpp=context and context.player and context.player.mpp
+        local auto=casting=='Normal' and policy and policy.spaekona_auto and type(mpp)=='number'
+            and mpp<=policy.spaekona_mpp and not (modes and modes.DeathMode and modes.DeathMode~='Off')
+        local use_spaekona=(casting=='Spaekona' or auto) and (not has_set or has_set(spaekona))
         local paths={use_spaekona and spaekona or {'midcast','Elemental'}}
         if burst then
             paths[#paths+1]={'midcast','Elemental','MagicBurst'}
             if use_spaekona then paths[#paths+1]=spaekona end
+        end
+        if name=='Comet' then
+            paths[#paths+1]={'midcast','Elemental','Comet'}
+            if burst then paths[#paths+1]={'midcast','Elemental','Comet','MagicBurst'} end
         end
         local elem=spell_element(spell,name)
         if elem and (day_element==elem or weather_element==elem) then
@@ -200,6 +238,43 @@ function M.status_paths(status,context)
     if status==1 or status=='Engaged' then
         return append_mana_wall({{'engaged'}},context and context.buffs)
     end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if spell.action_type~='Magic' then return end
+    local reserve=ctx.modes.DeathMode and ctx.modes.DeathMode~='Off'
+    if phase=='precast' then
+        if reserve then add('precast','FC','DeathReserve') end
+        if reserve and name=='Impact' then add('precast','FC','Impact','DeathReserve') end
+        if name:match('^Cure') or name:match('^Curaga') then add('precast','FC','Cure')
+        elseif name:match('storm') then add('precast','FC','Storm')
+        elseif spell.skill=='Enhancing Magic' then add('precast','FC','Enhancing') end
+    elseif phase=='midcast' then
+        if name:match('helix') then add('midcast','Helix')
+        elseif spell.skill=='Elemental Magic' then
+            if reserve then add('midcast','Elemental','DeathReserve') end
+            if name:match('ja$') then add('midcast','Elemental','Ja') end
+        elseif spell.skill=='Enhancing Magic' then
+            add('midcast','Enhancing','Duration')
+            if name:match('^Refresh') then add('midcast','Refresh')
+            elseif name:match('^Regen') then add('midcast','Regen')
+            elseif name:match('^Protect') or name:match('^Shell') then add('midcast','ProtectShell') end
+        end
+        if name=='Impact' and ctx.modes.Casting=='MagicAccuracy' then add('midcast','Impact','MagicAccuracy') end
+        if name=='Cursna' then add('midcast','Cursna')
+        elseif name:match('^Curaga') then add('midcast','Curaga')
+        elseif name:match('^Cure') and (ctx.day==6 or ctx.weather==6) then add('midcast','Cure','LightDayWeather') end
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase~='idle' or ctx.modes.Idle=='Death' then return end
+    local hpp,mpp=ctx.player.hpp,ctx.player.mpp
+    local policy=ctx.settings.features.blm
+    if type(hpp)=='number' and hpp<=policy.latent_dt_hpp and ctx.has_set({'idle','LatentDT'}) then add('idle','LatentDT')
+    elseif type(mpp)=='number' and mpp<=policy.latent_refresh_mpp then add('idle','LatentRefresh') end
+    if ctx.buffs[187] then add('idle','Sublimation') end
 end
 
 return M

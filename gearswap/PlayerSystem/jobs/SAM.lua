@@ -5,10 +5,39 @@ M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     mode_order={
+        Proc={'Off','On'},
+        Weapon={'Masamune','Dojikiri'},
         Idle={'Normal','Defensive','Recovery'},
-        Engaged={'Normal','Accuracy','Defensive'},
+        Engaged={'Normal','Accuracy','Defensive','SubtleBlow'},
     },
     destinations={
+        {path={'engaged','SubtleBlow'},family='status',sparse=true},
+        {path={'engaged','Ionis'},family='status',sparse=true},
+        {path={'precast','RA','Flurry0'},family='action',sparse=true},
+        {path={'midcast','RA'},family='action',sparse=true},
+        {path={'precast','JA','Hagakure'},family='action'},
+        {path={'precast','JA','Konzen-ittai'},family='action'},
+        {path={'precast','JA','Shikikoyo'},family='action'},
+        {path={'precast','JA','Hamanoha'},family='action'},
+        {path={'precast','JA','Blade Bash'},family='action'},
+        {path={'precast','WS','Meikyo Shisui'},family='ws'},
+        {path={'precast','WS','Tachi: Kagero'},family='ws'},
+        {path={'precast','WS','Tachi: Goten'},family='ws'},
+        {path={'precast','WS','Tachi: Koki'},family='ws'},
+        {path={'precast','WS','Tachi: Ageha'},family='ws'},
+        {path={'precast','WS','Tachi: Rana'},family='ws'},
+        {path={'precast','WS','Tachi: Kaiten'},family='ws'},
+        {path={'precast','WS','Tachi: Mumei'},family='ws'},
+        {path={'precast','WS','Impulse Drive'},family='ws'},
+        {path={'precast','WS','Stardiver'},family='ws'},
+        {path={'precast','WS','Sonic Thrust'},family='ws'},
+        {path={'precast','WS','Apex Arrow'},family='ws'},
+        {path={'engaged','Weapon','Masamune'},family='status',sparse=true},
+        {path={'engaged','Weapon','Masamune','Accuracy'},family='status',sparse=true},
+        {path={'engaged','Weapon','Masamune','Defensive'},family='status',sparse=true},
+        {path={'engaged','Weapon','Dojikiri'},family='status',sparse=true},
+        {path={'engaged','Weapon','Dojikiri','Accuracy'},family='status',sparse=true},
+        {path={'engaged','Weapon','Dojikiri','Defensive'},family='status',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -84,7 +113,27 @@ function M.status_paths(status,ctx)
     for _,buff in ipairs({'Hasso','Seigan','Third Eye'}) do
         if ctx.buffs[buff] or ctx.buffs[buff:lower()] then paths[#paths+1]={base,buff} end
     end
+    if ctx.modes.Weapon and (status==1 or status=='Engaged') then
+        local path={'engaged','Weapon',ctx.modes.Weapon}
+        paths[#paths+1]=path
+        local mode=ctx.modes.Engaged
+        if mode=='Accuracy' or mode=='Defensive' then
+            paths[#paths+1]={'engaged','Weapon',ctx.modes.Weapon,mode}
+        end
+    end
     return paths
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if spell.action_type=='Ranged Attack' or spell.prefix=='/range' then
+        if phase=='precast' then add('precast','RA') elseif phase=='midcast' then add('midcast','RA') end
+    elseif phase=='precast' and (spell.type=='WeaponSkill' or spell.prefix=='/weaponskill')
+        and buffs['meikyo shisui'] then add('precast','WS','Meikyo Shisui') end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase=='engaged' and ctx.buffs.ionis then add('engaged','Ionis') end
 end
 
 return M

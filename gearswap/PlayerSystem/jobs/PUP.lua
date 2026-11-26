@@ -5,11 +5,30 @@ M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     mode_order={
+        MasterStyle={'Normal','Haste','SubtleBlow'},
+        PetEnmityGear={'Off','Observe'},
+        PetWSGear={'Off','Auto'},
         Idle={'Master','Pet','Hybrid','PetTank','Defensive'},
         Engaged={'Master','Pet','Hybrid','Overdrive','Defensive'},
     },
     mode_defaults={Idle='Master',Engaged='Master'},
     destinations={
+        {path={'idle','PetWSGear'},family='status',sparse=true},
+        {path={'idle','PetEnmityGear'},family='status',sparse=true},
+        {path={'idle','Pet','Engaged','Ranged'},family='status',sparse=true},
+        {path={'idle','Pet','Engaged','Magic'},family='status',sparse=true},
+        {path={'idle','Pet','Engaged','Nuke'},family='status',sparse=true},
+        {path={'engaged','PetWSGear'},family='status',sparse=true},
+        {path={'engaged','PetEnmityGear'},family='status',sparse=true},
+        {path={'engaged','Master','Haste'},family='status',sparse=true},
+        {path={'engaged','Master','SubtleBlow'},family='status',sparse=true},
+        {path={'utility','Overdrive'},family='utility',sparse=true},
+        {path={'precast','JA','Activate','Overload'},family='action',sparse=true},
+        {path={'precast','JA','Deus Ex Automata','Overload'},family='action',sparse=true},
+        {path={'precast','JA','Repair','Oil'},family='action',sparse=true},
+        {path={'precast','JA','Maintenance','Oil'},family='action',sparse=true},
+        {path={'precast','JA','Tactical Switch'},family='action'},
+        {path={'precast','WS','Raging Fists'},family='ws'},
         {path={'idle'},family='status'},
         {path={'idle','Master'},family='status',variant='Master'},
         {path={'idle','Pet'},family='status',variant='Pet'},
@@ -162,6 +181,13 @@ function M.status_paths(status,ctx)
         if ctx.buffs[name] or ctx.buffs[name:lower()] then paths[#paths+1]={base,'Maneuver',element} end
     end
     return paths
+end
+
+function M.status_overlays(phase,ctx,add)
+    if ctx.buffs.overdrive and ctx.settings.features.pup.overdrive_hold then add('utility','Overdrive') end
+    if phase=='engaged' and ctx.modes.MasterStyle and ctx.modes.MasterStyle~='Normal' then
+        add('engaged','Master',ctx.modes.MasterStyle)
+    end
 end
 
 return M

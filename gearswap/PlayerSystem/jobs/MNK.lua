@@ -5,10 +5,34 @@ M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     mode_order={
+        SpecialDefense={'Off','CaitSith'},
+        Weapon={'Unset','Verethragna','Godhands','Staff','Proc'},
         Idle={'Normal','Defensive','Recovery'},
         Engaged={'Normal','Accuracy','Defensive','SubtleBlow'},
     },
     destinations={
+        {path={'idle','Boost'},family='status',sparse=true},
+        {path={'engaged','Boost'},family='status',sparse=true},
+        {path={'engaged','Weapon','Verethragna'},family='status',sparse=true},
+        {path={'engaged','Weapon','Godhands'},family='status',sparse=true},
+        {path={'engaged','Weapon','Staff'},family='status',sparse=true},
+        {path={'engaged','Weapon','Proc'},family='status',sparse=true},
+        {path={'precast','JA','Boost','Idle'},family='action',sparse=true},
+        {path={'precast','JA','Counterstance'},family='action'},
+        {path={'precast','JA','Hundred Fists'},family='action'},
+        {path={'precast','JA','Perfect Counter'},family='action'},
+        {path={'precast','JA','Formless Strikes'},family='action'},
+        {path={'utility','Counterstance'},family='utility',sparse=true},
+        {path={'utility','HundredFists'},family='utility',sparse=true},
+        {path={'utility','PerfectCounter'},family='utility',sparse=true},
+        {path={'utility','FormlessStrikes'},family='utility',sparse=true},
+        {path={'utility','CaitSith'},family='utility',sparse=true},
+        {path={'precast','WS','Raging Fists'},family='ws'},
+        {path={'precast','WS','Asuran Fists'},family='ws'},
+        {path={'precast','WS',"Ascetic's Fury"},family='ws'},
+        {path={'precast','WS','Maru Kala'},family='ws'},
+        {path={'precast','WS','Shell Crusher'},family='ws'},
+        {path={'precast','WS','Cataclysm'},family='ws'},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -78,6 +102,25 @@ function M.status_paths(status,ctx)
     if (ctx.buffs['Impetus'] or ctx.buffs['impetus']) then paths[#paths+1]={'engaged','Impetus'} end
     if (ctx.buffs['Footwork'] or ctx.buffs['footwork']) then paths[#paths+1]={'engaged','Footwork'} end
     return paths
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if phase=='precast' and name=='Boost' and (ctx.status==0 or ctx.status=='Idle') then
+        add('precast','JA','Boost','Idle')
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase=='engaged' and ctx.modes.Weapon and ctx.modes.Weapon~='Unset' then
+        add('engaged','Weapon',ctx.modes.Weapon)
+    end
+    if ctx.buffs.boost then add(phase,'Boost') end
+    for _,buff in ipairs({{'counterstance','Counterstance'},{'hundred fists','HundredFists'},
+        {'perfect counter','PerfectCounter'},{'formless strikes','FormlessStrikes'}}) do
+        if ctx.buffs[buff[1]] then add('utility',buff[2]) end
+    end
+    if ctx.modes.SpecialDefense=='CaitSith' then add('utility','CaitSith') end
 end
 
 return M

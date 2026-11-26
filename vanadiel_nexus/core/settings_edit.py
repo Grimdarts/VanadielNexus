@@ -1,20 +1,26 @@
-"""Narrow `Settings.lua` writer for framework 1.1.0 (contract v1.3 §5: D5, D10, D11). Qt-free.
+"""Narrow `Settings.lua` writer (contract v1.3 §5 D5/D10/D11, extended by v1.4 for framework 1.2.0). Qt-free.
 
 What it may change, and nothing else:
 
-- **D5** existing boolean/number leaves under `shared.features.*` and `shared.protections.*`, and adding a name to
-  `features.no_swap_gear.items`;
+- **D5** existing leaves under `shared.features.*` and `shared.protections.*`, and adding a name to
+  `features.no_swap_gear.items`. *(v1.4)* A leaf is any `bool`/`int`/`num`/`enum` key, or a closed
+  `string_list`/`id_list`, that the reader's `settings_schema` declares (the 1.1.0 schema below when the reader
+  returns none). `map` leaves stay read-only;
 - **D10** per-job `jobs.<JOB>.lockstyle` (1–200) and `jobs.<JOB>.macros = {book, set, subjobs = {<SUB> = {book,
   set}}}` (book 1–40, set 1–10): set, replace or clear, creating `jobs` / `jobs.<JOB>` only when missing;
 - **D11** when a feature value has no bytes in the file (profiles made before 1.1.0): the whole standard `features`
   block (the `examples/Settings.lua` block, current effective values) when `shared.features` is missing, else just
-  the missing key in its documented shape inside its existing table.
+  the missing key in its documented shape inside its existing table;
+- *(v1.4)* per-job `jobs.<JOB>.features.<path>` leaves declared by that job's `settings_schema` (or a shared
+  leaf the job overrides): replace, or insert the leaf / record / `features` table when missing;
+- *(v1.4)* per-job `jobs.<JOB>.default_modes.<Mode>`: set, replace or clear, validated against the job's
+  `mode_order` from the reader.
 
 Edits are spliced into the original bytes at the reader's `settings_edit_targets` (comments, BOM, line endings and
 every unrelated byte kept), the candidate is re-read through the trusted reader in a temp copy of the profile, and
 the requested values must come back as the effective values. `commit_settings_edit` writes through
-`framework_writer.commit_bytes` (held handles, backup, journal, readback). Per-job `features` overrides and
-`moonshade.tp_bonus` weapon names stay read-only here.
+`framework_writer.commit_bytes` (held handles, backup, journal, readback). `map` values (e.g.
+`moonshade.tp_bonus` weapon names) stay read-only here.
 """
 import copy
 import hashlib
@@ -33,9 +39,13 @@ JOB_CODES = ('WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD
 LOCKSTYLE_RANGE = (1, 200)
 BOOK_RANGE = (1, 40)
 SET_RANGE = (1, 10)
+LIST_MAX = 64                 # entries in one string_list / id_list value
+NAME_MAX = 60                 # characters in one string_list entry
+ID_RANGE = (1, 65535)         # an item / resource ID in an id_list
 
-# The §3 schema, in the order of examples/Settings.lua. A leaf is ('bool',), ('int', min, max), ('num', min,
-# positive) or ('list',); a record is a dict. `tp_bonus` is a weapon-name map the app never writes.
+# The 1.1.0 §3 schema, in the order of examples/Settings.lua, used when the reader returns no `settings_schema`.
+# A leaf is ('bool',), ('int', min, max), ('num', min, positive) or ('list',); a record is a dict. `tp_bonus` is a
+# weapon-name map the app never writes.
 FEATURE_SCHEMA = {
     'town_idle': ('bool',),
     'kiting': {'movement_detect': ('bool',), 'engaged': ('bool',)},
@@ -51,18 +61,23 @@ FEATURE_SCHEMA = {
     'macros': {'enabled': ('bool',)},
 }
 PROTECTION_KEYS = ('crisis_defense', 'doom_hold', 'ammo_guard', 'buff_cancel')
-# The manifest feature ID that gates a feature is its top-level key (contract v1.3 §3).
+# The manifest feature ID that gates a feature is its top-level key (contract v1.3 §3), or the schema row's
+# `feature` (v1.4). A job's own record (`jobs.PLD.features.pld`) and its default modes are gated by the lowercase
+# job ID (`pld`).
 
 
 @dataclass(frozen=True)
 class SettingsEdit:
     """One requested change.
 
-    kind 'feature'     path = ('kiting', 'engaged') or ('town_idle',), value = bool/number
-    kind 'protection'  path = ('doom_hold',), value = bool (existing leaves only)
-    kind 'no_swap_add' value = item name
-    kind 'lockstyle'   job, value = int, or None to clear
-    kind 'macros'      job, value = {'book', 'set', 'subjobs': {SUB: {'book', 'set'}}}, or None to clear
+    kind 'feature'      path = ('kiting', 'engaged') or ('town_idle',), value = bool/number/str/list
+    kind 'protection'   path = ('doom_hold',) or ('buff_cancel', 'monomi'), value = bool (existing leaves only;
+                        any `protections.*` bool the reader's schema declares, always available: no manifest gate)
+    kind 'no_swap_add'  value = item name
+    kind 'lockstyle'    job, value = int, or None to clear
+    kind 'macros'       job, value = {'book', 'set', 'subjobs': {SUB: {'book', 'set'}}}, or None to clear
+    kind 'job_feature'  job, path = ('pld', 'max_hp_floor'), value = bool/number/str/list   (v1.4)
+    kind 'default_mode' job, path = ('RollMode',), value = one of mode_order, or None to clear   (v1.4)
     """
     kind: str
     path: tuple = ()
@@ -88,9 +103,26 @@ class SettingsEditPlan:
     dependencies: list
     expected: dict
     revisions_after: dict
-    effective_after: dict = field(default_factory=dict)   # {'features', 'jobs': {JOB: {lockstyle, macros}}}
+    effective_after: dict = field(default_factory=dict)   # {'features', 'jobs': {JOB: {lockstyle, macros}}, ...}
     inserted_block: bool = False
     overridden: dict = field(default_factory=dict)  # {'kiting.engaged': ['THF']}: jobs whose own value still wins
+
+
+@dataclass
+class SettingsView:
+    """What the settings dialog needs from one reader response (v1.4, with 1.1.0 fallbacks)."""
+    shared_schema: dict                 # {path: spec} for shared.features; built from FEATURE_SCHEMA when legacy
+    job_schemas: dict                   # {JOB: {path: spec}} for jobs.<JOB>.features (job-only records)
+    job_features: dict                  # {JOB: effective jobs.<JOB>.features}
+    mode_order: dict                    # {JOB: {Mode: [values]}}
+    mode_defaults: dict                 # {JOB: {Mode: value}} framework defaults
+    default_modes: dict                 # {JOB: {Mode: value}} saved in Settings.lua
+    overrides: dict                     # {JOB: {path}} shared leaves the job sets itself
+    stale_jobs: list                    # Settings.lua jobs the profile doesn't use (skipped by the reader)
+    legacy: bool                        # True when the reader returned no settings_schema (framework 1.1.0)
+    protection_schema: dict = field(default_factory=dict)   # {path: spec} for shared.protections (v1.4; no gate)
+    protections: dict = field(default_factory=dict)         # effective protections
+    protection_written: set = field(default_factory=set)    # protection paths with bytes in Settings.lua
 
 
 def _sha(data: bytes) -> str:
@@ -101,7 +133,7 @@ def _default_reader(profile_dir: str, expected: dict = None) -> dict:
     return framework_read.read(profile_dir, expected)
 
 
-# ---- values -------------------------------------------------------------------------------------------------
+# ---- schema -------------------------------------------------------------------------------------------------
 
 def _leaf_schema(path):
     node = FEATURE_SCHEMA
@@ -111,6 +143,121 @@ def _leaf_schema(path):
         node = node[key]
     return node
 
+
+def _legacy_spec(path, leaf) -> dict:
+    kind = {'list': 'string_list'}.get(leaf[0], leaf[0])
+    spec = {'path': tuple(path), 'kind': kind, 'feature': path[0], 'legacy': leaf}
+    if leaf[0] == 'int':
+        spec['min'] = leaf[1]
+        if leaf[2] is not None:
+            spec['max'] = leaf[2]
+    elif leaf[0] == 'num':
+        spec['min'] = leaf[1]
+    return spec
+
+
+def legacy_schema() -> dict:
+    """FEATURE_SCHEMA as {path: spec}, in examples/Settings.lua order."""
+    out = {}
+    for key, node in FEATURE_SCHEMA.items():
+        if isinstance(node, dict):
+            for leaf, spec in node.items():
+                out[(key, leaf)] = _legacy_spec((key, leaf), spec)
+        else:
+            out[(key,)] = _legacy_spec((key,), node)
+    return out
+
+
+def schema_specs(response: dict):
+    """(shared {path: spec}, {JOB: {path: spec}}) from a reader response. The 1.1.0 schema fills in any 1.1.0 key
+    the reader's schema leaves out, and is the whole shared schema when the reader returns none."""
+    response = response or {}
+    shared = legacy_schema()
+    if 'settings_schema' in response:
+        for path, spec in framework_read.normalize_schema(response.get('settings_schema')).items():
+            spec = dict(spec, source='reader')
+            if path in shared:
+                spec['legacy'] = shared[path]['legacy']
+            shared[path] = spec
+    jobs = {}
+    for job, data in (response.get('jobs') or {}).items():
+        if isinstance(data, dict) and 'settings_schema' in data:
+            jobs[job] = framework_read.normalize_schema(data.get('settings_schema'))
+    return shared, jobs
+
+
+def protection_specs(response: dict) -> dict:
+    """{path: spec} for the `protections.*` rows of the reader's top-level `settings_schema` (v1.4). These have no
+    manifest `feature`: base protections are always available. Empty for a 1.1.0 reader."""
+    response = response or {}
+    if 'settings_schema' not in response:
+        return {}
+    return {path: dict(spec, source='reader')
+            for path, spec in framework_read.normalize_schema(response.get('settings_schema'), 'protections').items()
+            if spec.get('kind') == 'bool'}
+
+
+def _span_paths(node, prefix=()) -> set:
+    out = set()
+    for key, value in (node or {}).items():
+        if _is_span(value):
+            out.add(prefix + (key,))
+        elif isinstance(value, dict):
+            out |= _span_paths(value, prefix + (key,))
+    return out
+
+
+def list_table(dto: dict, path: tuple):
+    """Insertion metadata for the list at feature `path` (`(record, list)`) in one `settings_edit_targets` group:
+    `feature_list_tables.<record>.<list>` (framework 1.2.0), or the legacy shared `no_swap_items_table`."""
+    if len(path) != 2:
+        return None
+    found = ((dto or {}).get('feature_list_tables') or {}).get(path[0]) or {}
+    if isinstance(found, dict) and found.get(path[1]) is not None:
+        return found[path[1]]
+    if tuple(path) == ('no_swap_gear', 'items'):
+        return (dto or {}).get('no_swap_items_table')
+    return None
+
+
+def job_overrides(response: dict) -> dict:
+    """{JOB: {path}}: shared feature leaves a job's own `jobs.<JOB>.features` sets (its value wins)."""
+    out = {}
+    targets = (response or {}).get('settings_edit_targets') or {}
+    for job, dto in (targets.get('jobs') or {}).items():
+        paths = set()
+
+        def walk(node, prefix):
+            for key, value in (node or {}).items():
+                if isinstance(value, dict) and 'start' in value and 'finish' in value:
+                    paths.add(prefix + (key,))
+                elif isinstance(value, dict):
+                    walk(value, prefix + (key,))
+        walk((dto or {}).get('features'), ())
+        if paths:
+            out[job] = paths
+    return out
+
+
+def settings_view(response: dict) -> SettingsView:
+    response = response or {}
+    shared, jobs_schema = schema_specs(response)
+    jobs = response.get('jobs') or {}
+    return SettingsView(
+        shared, jobs_schema,
+        {j: (d or {}).get('features') or {} for j, d in jobs.items()},
+        {j: dict((d or {}).get('mode_order') or {}) for j, d in jobs.items()},
+        {j: dict((d or {}).get('mode_defaults') or {}) for j, d in jobs.items()},
+        {j: dict((d or {}).get('default_modes') or {}) for j, d in jobs.items()},
+        {j: paths & set(shared) for j, paths in job_overrides(response).items() if paths & set(shared)},
+        list(response.get('stale_settings_jobs') or []),
+        'settings_schema' not in response,
+        protection_specs(response),
+        dict(response.get('protections') or {}),
+        _span_paths(((response.get('settings_edit_targets') or {}).get('shared') or {}).get('protections')))
+
+
+# ---- values -------------------------------------------------------------------------------------------------
 
 def _check_value(spec, value, label):
     kind = spec[0]
@@ -128,6 +275,64 @@ def _check_value(spec, value, label):
             return Refusal(f'{label} must be a number.')
         if value < spec[1] or (spec[2] and value <= 0):
             return Refusal(f'{label} must be more than 0.' if spec[2] else f'{label} must be 0 or more.')
+    else:
+        return Refusal(f'{label} is not something the app edits.')
+    return None
+
+
+def _range_text(low, high) -> str:
+    if low is not None and high is not None:
+        return f'{low}–{high}'
+    return f'at least {low}' if low is not None else f'at most {high}'
+
+
+def _check_spec(spec, value, label):
+    """Refusal or None for `value` against a v1.4 schema spec (dict). A 1.1.0 key is also held to its old rule."""
+    legacy = spec.get('legacy')
+    if legacy is not None and legacy[0] in ('bool', 'int', 'num'):
+        problem = _check_value(legacy, value, label)
+        if problem:
+            return problem
+    kind = spec.get('kind')
+    low, high = spec.get('min'), spec.get('max')
+    if kind == 'bool':
+        if not isinstance(value, bool):
+            return Refusal(f'{label} must be on or off.')
+    elif kind in ('int', 'num'):
+        if kind == 'int' and (isinstance(value, bool) or not isinstance(value, int)):
+            return Refusal(f'{label} must be a whole number.')
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+            return Refusal(f'{label} must be a number.')
+        if (low is not None and value < low) or (high is not None and value > high):
+            return Refusal(f'{label} must be {_range_text(low, high)}.')
+    elif kind == 'enum':
+        values = [str(v) for v in spec.get('values') or ()]
+        if not values:
+            return Refusal(f'{label} is not something the app edits.')
+        if not isinstance(value, str) or value not in values:
+            return Refusal(f'{label} must be one of {", ".join(values)}.')
+    elif kind in ('string_list', 'id_list'):
+        if not isinstance(value, (list, tuple)):
+            return Refusal(f'{label} must be a list.')
+        if len(value) > LIST_MAX:
+            return Refusal(f'{label} can hold at most {LIST_MAX} entries.')
+        allowed = spec.get('values')
+        seen = set()
+        for entry in value:
+            if kind == 'id_list':
+                if isinstance(entry, bool) or not isinstance(entry, int) or not ID_RANGE[0] <= entry <= ID_RANGE[1]:
+                    return Refusal(f'{label} takes item IDs (whole numbers {ID_RANGE[0]}–{ID_RANGE[1]}).')
+                key = entry
+            else:
+                if (not isinstance(entry, str) or not entry.strip() or len(entry) > NAME_MAX
+                        or re.search(r'[\x00-\x1f\x7f]', entry)):
+                    return Refusal(f'{label} takes plain names of up to {NAME_MAX} characters.')
+                key = entry.casefold()
+            if allowed is not None and entry not in allowed:
+                return Refusal(f'{entry} is not one of the choices for {label}.')
+            if key in seen:
+                return Refusal(f'{label} lists {entry} twice.')
+            seen.add(key)
     else:
         return Refusal(f'{label} is not something the app edits.')
     return None
@@ -153,7 +358,7 @@ def _key_text(key) -> str:
 
 
 def _inline(value) -> str:
-    """A small Lua table or scalar on one line (records, tp_bonus maps, macros)."""
+    """A small Lua table or scalar on one line (records, tp_bonus maps, macros, lists)."""
     if isinstance(value, dict):
         return '{' + ', '.join(f'{_key_text(k)} = {_inline(v)}' for k, v in value.items()) + '}'
     if isinstance(value, (list, tuple)):
@@ -161,12 +366,21 @@ def _inline(value) -> str:
     return lua_value(value)
 
 
-def _record_value(record_key, values) -> str:
+def _ordered(record_key, values, specs=None):
+    """`values` (a record dict) with its keys in schema order, then any others by name."""
+    order = [p[1] for p in (specs or {}) if len(p) == 2 and p[0] == record_key]
+    rank = {k: i for i, k in enumerate(order)}
+    return {k: values[k] for k in sorted(values, key=lambda k: (rank.get(k, len(rank)), str(k)))}
+
+
+def _record_value(record_key, values, specs=None) -> str:
     """One feature value as written in the standard block (records inline; no_swap items on their own lines are
     handled by `features_block`)."""
-    schema = FEATURE_SCHEMA[record_key]
+    schema = FEATURE_SCHEMA.get(record_key)
+    if not isinstance(values, dict):
+        return _inline(values)
     if not isinstance(schema, dict):
-        return lua_value(values)
+        return _inline(_ordered(record_key, values, specs))
     parts = []
     for leaf in schema:
         if leaf not in values:
@@ -175,9 +389,10 @@ def _record_value(record_key, values) -> str:
     return '{' + ', '.join(parts) + '}'
 
 
-def features_block(effective: dict, indent: str, eol: str) -> str:
+def features_block(effective: dict, indent: str, eol: str, extra=(), specs=None) -> str:
     """The standard `features = {...}` value (examples/Settings.lua layout) for `effective` values. `indent` is the
-    indentation of the `features` key; the result's first line has no indentation."""
+    indentation of the `features` key; the result's first line has no indentation. `extra` names v1.4 records
+    beyond the 1.1.0 block to write too (only the ones a save asks for)."""
     inner = indent + '    '
     lines = ['{']
     for key in FEATURE_SCHEMA:
@@ -202,6 +417,9 @@ def features_block(effective: dict, indent: str, eol: str) -> str:
                 lines.append(head + '}},')
             continue
         lines.append(f'{inner}{key} = {_record_value(key, value)},')
+    for key in extra:
+        if key not in FEATURE_SCHEMA and key in effective:
+            lines.append(f'{inner}{_key_text(key)} = {_record_value(key, effective[key], specs)},')
     lines.append(f'{indent}}}')
     return eol.join(lines)
 
@@ -219,6 +437,10 @@ def _line_indent(raw: bytes, offset0: int) -> str:
 
 def _replace_span(span):
     return span['start'] - 1, span['finish'] - 1
+
+
+def _is_span(value) -> bool:
+    return isinstance(value, dict) and 'start' in value and 'finish' in value
 
 
 def _get(tree, path):
@@ -242,6 +464,8 @@ def _describe(value) -> str:
         return 'Not set'
     if isinstance(value, bool):
         return 'On' if value else 'Off'
+    if isinstance(value, (list, tuple)):
+        return ', '.join(str(v) for v in value) if value else 'None'
     if isinstance(value, dict):
         text = f'book {value.get("book")}, set {value.get("set")}'
         subs = value.get('subjobs') or {}
@@ -299,6 +523,23 @@ def _insert(raw, target, fields, what):
     return [(offset, offset, text) for offset, text in edits]
 
 
+def _appended(spec, before, after):
+    """The entries `after` adds at the end of the list `before`, or None when it is not a pure append."""
+    if spec.get('kind') not in framework_read.LIST_KINDS or not isinstance(before, list):
+        return None
+    after = list(after)
+    if len(after) <= len(before) or after[:len(before)] != before:
+        return None
+    return after[len(before):]
+
+
+def _clean(spec, value):
+    """The value as written and compared: lists as lists (tuples from the UI), everything else unchanged."""
+    if spec.get('kind') in framework_read.LIST_KINDS:
+        return list(value)
+    return value
+
+
 def plan_settings_edits(profile, edits, *, install_dir: str, windower_dir: str, server, features: set = None,
                         reader=None):
     """See `_plan`; an unexpected file or value problem comes back as a Refusal, never an exception."""
@@ -351,45 +592,83 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
     if files.get(SETTINGS_FILE) != _sha(preimage):
         return Refusal(f'{SETTINGS_FILE} changed while planning. Try again.')
 
+    v14 = 'settings_schema' in response
+    shared_specs, job_specs = schema_specs(response)
+    protection_schema = protection_specs(response)
     profile_jobs = list((response.get('profile') or {}).get('jobs') or [])
     effective = framework_read.normalize_features(copy.deepcopy(response.get('features') or {}))
+    jobs_before = response.get('jobs') or {}
     shared = targets.get('shared') or {}
     raw = preimage
     eol = _eol(raw)
 
+    def gated(spec, path) -> bool:
+        return features is None or (spec.get('feature') or path[0]) in features
+
     # 1. Validate and collect what is wanted.
     feature_wants, protection_wants, no_swap_adds = {}, {}, []
-    job_wants = {}
+    job_wants, job_feature_wants, mode_wants = {}, {}, {}
     for edit in edits:
         if edit.kind == 'feature':
             path = tuple(edit.path)
-            spec = _leaf_schema(path)
-            if not path or spec is None or isinstance(spec, dict) or spec[0] in ('map', 'list'):
+            spec = shared_specs.get(path)
+            if not path or spec is None or spec.get('kind') == 'map' or (
+                    spec.get('legacy') or ('',))[0] in ('map', 'list'):
                 return Refusal(f'features.{".".join(path)} is not a setting the app edits.')
-            if features is not None and path[0] not in features:
-                return Refusal(f'The installed GearSwap framework does not run {path[0]}. Update it first.')
-            problem = _check_value(spec, edit.value, '.'.join(path))
+            if not gated(spec, path):
+                return Refusal(f'The installed GearSwap framework does not run {spec.get("feature") or path[0]}. '
+                               'Update it first.')
+            problem = _check_spec(spec, edit.value, '.'.join(path))
             if problem:
                 return problem
-            feature_wants[path] = edit.value
+            feature_wants[path] = _clean(spec, edit.value)
         elif edit.kind == 'protection':
             key = tuple(edit.path)
-            if len(key) != 1 or key[0] not in PROTECTION_KEYS or not isinstance(edit.value, bool):
+            declared = key in protection_schema or (len(key) == 1 and key[0] in PROTECTION_KEYS)
+            if not key or not declared or not isinstance(edit.value, bool):
                 return Refusal('Only the on/off protection switches can be edited.')
             protection_wants[key] = edit.value
         elif edit.kind == 'no_swap_add':
             name = str(edit.value or '').strip()
-            if not name or len(name) > 60 or re.search(r'[\x00-\x1f\x7f]', name):
+            if not name or len(name) > NAME_MAX or re.search(r'[\x00-\x1f\x7f]', name):
                 return Refusal('Give a plain item name to keep in its slot.')
             if features is not None and 'no_swap_gear' not in features:
                 return Refusal('The installed GearSwap framework does not run the no-swap hold. Update it first.')
             current = [str(i).casefold() for i in ((effective.get('no_swap_gear') or {}).get('items') or [])]
             if name.casefold() not in current and name.casefold() not in [n.casefold() for n in no_swap_adds]:
                 no_swap_adds.append(name)
-        elif edit.kind in ('lockstyle', 'macros'):
+        elif edit.kind in ('lockstyle', 'macros', 'job_feature', 'default_mode'):
             job = (edit.job or '').upper()
             if job not in profile_jobs:
                 return Refusal(f'{job or "That job"} is not in this profile\'s jobs.')
+            if edit.kind == 'job_feature':
+                path = tuple(edit.path)
+                spec = (job_specs.get(job) or {}).get(path) or shared_specs.get(path)
+                if not path or spec is None or spec.get('kind') == 'map' or (
+                        spec.get('legacy') or ('',))[0] in ('map', 'list'):
+                    return Refusal(f'{job} features.{".".join(path)} is not a setting the app edits.')
+                if not gated(spec, path):
+                    return Refusal(f'The installed GearSwap framework does not run {spec.get("feature") or path[0]}'
+                                   '. Update it first.')
+                problem = _check_spec(spec, edit.value, f'{job} {".".join(path)}')
+                if problem:
+                    return problem
+                job_feature_wants.setdefault(job, {})[path] = _clean(spec, edit.value)
+                continue
+            if edit.kind == 'default_mode':
+                path = tuple(edit.path)
+                order = ((jobs_before.get(job) or {}).get('mode_order') or {})
+                if not v14:
+                    return Refusal('The bundled framework reader cannot save default modes. Update the app.')
+                if features is not None and job.lower() not in features:
+                    return Refusal(f'The installed GearSwap framework does not save {job} default modes. '
+                                   'Update it first.')
+                if len(path) != 1 or path[0] not in order:
+                    return Refusal(f'{".".join(path) or "That mode"} is not a {job} mode.')
+                if edit.value is not None and edit.value not in order[path[0]]:
+                    return Refusal(f'{job} {path[0]} must be one of {", ".join(order[path[0]])}.')
+                mode_wants.setdefault(job, {})[path[0]] = edit.value
+                continue
             if features is not None and edit.kind not in features:
                 return Refusal(f'The installed GearSwap framework does not run {edit.kind}. Update it first.')
             if edit.kind == 'lockstyle' and edit.value is not None:
@@ -407,6 +686,10 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
 
     splices, inserted_block = [], False
 
+    def leaf_text(specs, path, value) -> str:
+        spec = specs.get(path) or {}
+        return _lua_string(value) if spec.get('kind') == 'enum' else _inline(value)
+
     # 2. Features (shared). Replace existing leaves; insert what has no bytes (D11).
     feature_spans = shared.get('features') or {}
     if feature_wants or no_swap_adds:
@@ -423,7 +706,9 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
             if not span:
                 return Refusal('Settings.lua has no shared table the app can add features to.')
             indent = _line_indent(raw, span['start'] - 1) + '    '
-            made = _insert(raw, table, [('features', features_block(wanted, indent, eol))], 'shared')
+            extra = list(dict.fromkeys(p[0] for p in feature_wants))
+            made = _insert(raw, table, [('features', features_block(wanted, indent, eol, extra, shared_specs))],
+                           'shared')
             if isinstance(made, Refusal):
                 return made
             splices.extend(made)
@@ -432,22 +717,33 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
             top_inserts, leaf_inserts = {}, {}
             for path, value in feature_wants.items():
                 span = _get(feature_spans, path)
-                if isinstance(span, dict) and 'start' in span:
+                added = _appended(shared_specs.get(path) or {}, _get(effective, path), value)
+                table = list_table(shared, path)
+                if _is_span(span) and added and table is not None:
+                    # Adding to the end of a list: insert the new entries, keeping the list's own layout.
+                    made = _insert(raw, table, [(None, _inline(v)) for v in added], f'features.{".".join(path)}')
+                    if isinstance(made, Refusal):
+                        return made
+                    splices.extend(made)
+                    continue
+                if _is_span(span):
                     start, end = _replace_span(span)
-                    splices.append((start, end, lua_value(value)))
+                    splices.append((start, end, leaf_text(shared_specs, path, value)))
                     continue
                 record_key = path[0]
                 if len(path) == 1:
-                    top_inserts[record_key] = lua_value(value)
+                    top_inserts[record_key] = leaf_text(shared_specs, path, value)
+                elif len(path) > 2:
+                    return Refusal(f'features.{".".join(path)} has no value in Settings.lua the app can change.')
                 elif (shared.get('feature_tables') or {}).get(record_key) is not None:
-                    leaf_inserts.setdefault(record_key, []).append((path[1], lua_value(value)))
+                    leaf_inserts.setdefault(record_key, []).append((path[1], leaf_text(shared_specs, path, value)))
                 else:
                     # The record_key is missing: add it whole, documented shape, with the effective values.
                     values = dict(_get(effective, (record_key,)) or {})
                     values.update({p[1]: v for p, v in feature_wants.items() if p[0] == record_key and len(p) == 2})
-                    top_inserts[record_key] = _record_value(record_key, values)
+                    top_inserts[record_key] = _record_value(record_key, values, shared_specs)
             if no_swap_adds:
-                items_table = shared.get('no_swap_items_table')
+                items_table = list_table(shared, ('no_swap_gear', 'items'))
                 if items_table is not None:
                     made = _insert(raw, items_table, [(None, _lua_string(n)) for n in no_swap_adds],
                                    'no_swap_gear.items')
@@ -464,6 +760,7 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
                     top_inserts['no_swap_gear'] = _record_value('no_swap_gear', values)
             if top_inserts:
                 ordered = [(k, top_inserts[k]) for k in FEATURE_SCHEMA if k in top_inserts]
+                ordered += [(_key_text(k), v) for k, v in top_inserts.items() if k not in FEATURE_SCHEMA]
                 made = _insert(raw, shared.get('features_table'), ordered, 'features')
                 if isinstance(made, Refusal):
                     return made
@@ -478,15 +775,17 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
     # 3. Protections: existing leaves only (D5).
     for path, value in protection_wants.items():
         span = _get(shared.get('protections') or {}, path)
-        if not (isinstance(span, dict) and 'start' in span):
-            return Refusal(f'protections.{path[0]} is not written in Settings.lua, so the app leaves it to you.')
+        if not _is_span(span):
+            return Refusal(f'protections.{".".join(path)} is not written in Settings.lua, so the app leaves it '
+                           'to you.')
         start, end = _replace_span(span)
         splices.append((start, end, lua_value(value)))
 
-    # 4. Per-job lockstyle and macros (D10).
+    # 4. Per-job lockstyle and macros (D10), features and default modes (v1.4).
     jobs_targets = targets.get('jobs') or {}
     new_jobs = {}
-    for job, wants in job_wants.items():
+    for job in sorted(set(job_wants) | set(job_feature_wants) | set(mode_wants)):
+        wants = job_wants.get(job) or {}
         dto = jobs_targets.get(job) or {}
         job_fields, cleared = [], []
         for kind in ('lockstyle', 'macros'):
@@ -505,6 +804,88 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
                 splices.append((start, end, text))
             else:
                 job_fields.append((kind, text))
+
+        # Per-job features: replace a leaf with bytes; else insert into its record, the features table, or a new
+        # `features` table in the job's table. Only a v1.4 reader says where those tables are.
+        specs = dict(shared_specs)
+        specs.update(job_specs.get(job) or {})
+        record_inserts, table_inserts = {}, {}
+        own_before = (jobs_before.get(job) or {}).get('features') or {}
+        for path, value in (job_feature_wants.get(job) or {}).items():
+            span = _get(dto.get('features') or {}, path)
+            text = leaf_text(specs, path, value)
+            added = _appended(specs.get(path) or {}, _get(own_before, path), value)
+            table = list_table(dto, path)
+            if _is_span(span) and added and table is not None:
+                made = _insert(raw, table, [(None, _inline(v)) for v in added], f'jobs.{job}.features.{path[0]}')
+                if isinstance(made, Refusal):
+                    return made
+                splices.extend(made)
+                continue
+            if _is_span(span):
+                start, end = _replace_span(span)
+                splices.append((start, end, text))
+                continue
+            if not v14 or len(path) > 2:
+                return Refusal(f'{job} features.{".".join(path)} has no value in Settings.lua the app can change.')
+            if len(path) == 2 and (dto.get('feature_tables') or {}).get(path[0]) is not None:
+                record_inserts.setdefault(path[0], []).append((path[1], text))
+            elif len(path) == 1:
+                table_inserts[path[0]] = text
+            else:
+                table_inserts.setdefault(path[0], {})[path[1]] = text
+        for record_key, fields in record_inserts.items():
+            made = _insert(raw, dto['feature_tables'][record_key], fields, f'jobs.{job}.features.{record_key}')
+            if isinstance(made, Refusal):
+                return made
+            splices.extend(made)
+        if table_inserts:
+            fields = [(_key_text(k), v if isinstance(v, str) else
+                       '{' + ', '.join(f'{_key_text(leaf)} = {t}' for leaf, t in v.items()) + '}')
+                      for k, v in table_inserts.items()]
+            if dto.get('features_table') is not None:
+                made = _insert(raw, dto['features_table'], fields, f'jobs.{job}.features')
+                if isinstance(made, Refusal):
+                    return made
+                splices.extend(made)
+            elif dto.get('features'):
+                return Refusal(f'{job} has a features table the app can\'t extend safely.')
+            else:
+                job_fields.append(('features', '{' + ', '.join(f'{k} = {t}' for k, t in fields) + '}'))
+
+        # Default modes: replace, clear or insert `Mode = 'Value'`.
+        modes = mode_wants.get(job) or {}
+        mode_spans = dto.get('default_modes') or {}
+        mode_inserts, mode_cleared = [], []
+        for mode, value in modes.items():
+            spans = mode_spans.get(mode) or {}
+            if value is None:
+                if spans.get('entry_span'):
+                    mode_cleared.append(spans['entry_span'])
+                continue
+            if spans.get('value_span'):
+                start, end = _replace_span(spans['value_span'])
+                splices.append((start, end, _lua_string(value)))
+            else:
+                mode_inserts.append((_key_text(mode), _lua_string(value)))
+        while mode_cleared and mode_inserts:   # same rule as lockstyle/macros: never meet at one offset
+            entry_span, (key, text) = mode_cleared.pop(0), mode_inserts.pop(0)
+            start, end = _replace_span(entry_span)
+            splices.append((start, end, f'{key} = {text}'))
+        for entry_span in mode_cleared:
+            start, end = _remove_entry(raw, entry_span)
+            splices.append((start, end, ''))
+        if mode_inserts:
+            if dto.get('default_modes_table') is not None:
+                made = _insert(raw, dto['default_modes_table'], mode_inserts, f'jobs.{job}.default_modes')
+                if isinstance(made, Refusal):
+                    return made
+                splices.extend(made)
+            elif mode_spans:
+                return Refusal(f'{job} has default modes the app can\'t extend safely.')
+            else:
+                job_fields.append(('default_modes', '{' + ', '.join(f'{k} = {t}' for k, t in mode_inserts) + '}'))
+
         # A cleared entry and a new one in the same table: write the new entry where the cleared one was, so the
         # removal and the insertion never meet at one offset (that splice would leave `{, macros = ...}`).
         while cleared and job_fields:
@@ -553,7 +934,7 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
     if not after_resp.get('ok'):
         diagnostic = (after_resp.get('diagnostics') or [{}])[0]
         return Refusal(f'The edited Settings.lua did not validate ({diagnostic.get("message", "unknown problem")}).')
-    features_after = framework_read.normalize_features(after_resp.get('features') or {})
+    features_after = framework_read.normalize_features(after_resp.get('features') or {}, shared_specs)
     changes = []
     for path, value in feature_wants.items():
         if _get(features_after, path) != value:
@@ -567,13 +948,13 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
     protections_after = after_resp.get('protections') or {}
     protections_before = response.get('protections') or {}
     for path, value in protection_wants.items():
-        landed = protections_after.get(path[0])
+        landed = _get(protections_after, path)
         if (landed if isinstance(landed, bool) else bool(landed)) != value:
-            return Refusal(f'Could not verify protections.{path[0]}.')
-        changes.append(SettingsChange(f'protections.{path[0]}', _describe(protections_before.get(path[0])),
-                                      _describe(value)))
+            return Refusal(f'Could not verify protections.{".".join(path)}.')
+        was = _get(protections_before, path)
+        changes.append(SettingsChange('protections.' + '.'.join(path),
+                                      _describe(was if not isinstance(was, dict) else True), _describe(value)))
     jobs_after = after_resp.get('jobs') or {}
-    jobs_before = response.get('jobs') or {}
     for job, wants in job_wants.items():
         for kind, value in wants.items():
             landed = (jobs_after.get(job) or {}).get(kind)
@@ -584,11 +965,27 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
                 return Refusal(f'Could not verify {job} {kind}.')
             changes.append(SettingsChange(f'{job} {kind}', _describe((jobs_before.get(job) or {}).get(kind)),
                                           _describe(value)))
+    for job, wants in job_feature_wants.items():
+        landed_features = (jobs_after.get(job) or {}).get('features') or {}
+        was_features = (jobs_before.get(job) or {}).get('features') or {}
+        for path, value in wants.items():
+            if _get(landed_features, path) != value:
+                return Refusal(f'Could not verify {job} features.{".".join(path)}.')
+            changes.append(SettingsChange(f'{job} features.{".".join(path)}', _describe(_get(was_features, path)),
+                                          _describe(value)))
+    for job, wants in mode_wants.items():
+        landed_modes = (jobs_after.get(job) or {}).get('default_modes') or {}
+        was_modes = (jobs_before.get(job) or {}).get('default_modes') or {}
+        for mode, value in wants.items():
+            if landed_modes.get(mode) != value:
+                return Refusal(f'Could not verify the {job} {mode} default.')
+            changes.append(SettingsChange(f'{job} default {mode}', _describe(was_modes.get(mode)), _describe(value)))
     # A job's own `jobs.<JOB>.features` value beats the shared one, so the shared change doesn't reach that job.
     overridden = {}
+    owners_by_path = job_overrides(response)
     for path in feature_wants:
-        owners = sorted(job for job, dto in (targets.get('jobs') or {}).items()
-                        if isinstance(_get((dto or {}).get('features') or {}, path), dict))
+        owners = sorted(job for job, paths in owners_by_path.items() if path in paths
+                        and path not in (job_feature_wants.get(job) or {}))
         if owners:
             overridden['.'.join(path)] = owners
     revisions_after = {job: str(d.get('revision') or '') for job, d in jobs_after.items()}
@@ -596,10 +993,18 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
                     for name, digest in sorted(files.items()) if name != SETTINGS_FILE]
     return SettingsEditPlan(profile.profile_dir, record['data_root'], destination, preimage, candidate, changes,
                             dependencies, expected, revisions_after,
-                            {'features': features_after, 'protections': after_resp.get('protections') or {},
-                             'jobs': {j: {'lockstyle': (d or {}).get('lockstyle'),
-                                          'macros': (d or {}).get('macros')} for j, d in jobs_after.items()}},
-                            inserted_block, overridden)
+                            _effective(after_resp, features_after), inserted_block, overridden)
+
+
+def _effective(response, features) -> dict:
+    """What the readback must show: shared features and protections, and per job lockstyle/macros, features and
+    default modes."""
+    jobs = response.get('jobs') or {}
+    return {'features': features, 'protections': response.get('protections') or {},
+            'jobs': {j: {'lockstyle': (d or {}).get('lockstyle'), 'macros': (d or {}).get('macros')}
+                     for j, d in jobs.items()},
+            'job_features': {j: (d or {}).get('features') for j, d in jobs.items()},
+            'default_modes': {j: (d or {}).get('default_modes') for j, d in jobs.items()}}
 
 
 def _normal_macros(value):
@@ -610,7 +1015,6 @@ def _normal_macros(value):
     if subs:
         out['subjobs'] = {s: {'book': v.get('book'), 'set': v.get('set')} for s, v in subs.items()}
     return out
-
 
 
 def commit_settings_edit(plan: SettingsEditPlan, journal_dir: str, *, reader=None) -> framework_writer.CommitResult:
@@ -624,12 +1028,13 @@ def commit_settings_edit(plan: SettingsEditPlan, journal_dir: str, *, reader=Non
             return False
         jobs = response.get('jobs') or {}
         revisions = {job: str(d.get('revision') or '') for job, d in jobs.items()}
-        features = framework_read.normalize_features(response.get('features') or {})
-        per_job = {j: {'lockstyle': (d or {}).get('lockstyle'), 'macros': (d or {}).get('macros')}
-                   for j, d in jobs.items()}
-        return (revisions == plan.revisions_after and features == plan.effective_after.get('features')
-                and per_job == plan.effective_after.get('jobs')
-                and (response.get('protections') or {}) == plan.effective_after.get('protections'))
+        shared_specs, _jobs = schema_specs(response)
+        features = framework_read.normalize_features(response.get('features') or {}, shared_specs)
+        now = _effective(response, features)
+        wanted = plan.effective_after
+        return (revisions == plan.revisions_after and features == wanted.get('features')
+                and now['jobs'] == wanted.get('jobs') and now['protections'] == wanted.get('protections')
+                and all(now[key] == wanted[key] for key in ('job_features', 'default_modes') if key in wanted))
 
     return framework_writer.commit_bytes(
         root=plan.data_root, destination=plan.destination, expected_preimage=plan.preimage,

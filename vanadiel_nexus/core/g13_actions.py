@@ -520,7 +520,167 @@ def _spec(command: str, args: tuple[str, ...], label: str, title: str, descripti
     )
 
 
-def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset()) -> ActionCategory:
+# Modes the fixed Modes / Protections rows already cover; a job's other mode axes come from the reader (v1.4).
+_FIXED_MODES = frozenset({'Idle', 'Offense', 'WS', 'Casting', 'TH'})
+_MODE_LABEL_MAX = 12
+_ITEM_NAME_RE = re.compile(r"^[A-Za-z0-9 #'.()+:_-]{1,40}$")     # e.g. "Dim. Ring (Holla)"; never ; or "
+
+
+def _mode_words(mode: str) -> str:
+    return re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', str(mode))
+
+
+def _job_mode_specs(mode_order) -> tuple:
+    """Contract v1.4: a cycle key per mode in the job's `mode_order`, plus a key per value (`ps mode <Mode> <Value>`)."""
+    items = []
+    for mode, values in (mode_order or {}).items():
+        mode = str(mode)
+        if mode in _FIXED_MODES or not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{0,31}', mode):
+            continue
+        values = [str(v) for v in values or () if PICKED_VALUE_RE.match(str(v))]
+        words = _mode_words(mode)
+        if mode == 'Weapon':
+            # Framework 1.2.0: one-argument `ps.mode Weapon` cycles the weapon style (`ps cycle WeaponStyle`);
+            # Weapon Sets keep their own "Next Weapon Set" key.
+            words = 'Weapon Style'
+            items.append(_spec('ps.mode', (mode,), 'Weapon Style', 'Cycle Weapon Style',
+                               f'Cycles your weapon style: {", ".join(values)}. Your Weapon Sets cycle separately.'
+                               if values else 'Cycles your weapon style.', 'ps.mode', extra_search='weapon'))
+            for value in values:
+                items.append(_spec('ps.mode', (mode, value), value[:_MODE_LABEL_MAX], f'Weapon Style: {value}',
+                                   f'Sets your weapon style to {value}.', 'ps.mode', extra_search='weapon style'))
+            continue
+        items.append(_spec('ps.mode', (mode,), f'{mode}'[:_MODE_LABEL_MAX], f'Cycle {words}',
+                           f'Cycles {words}: {", ".join(values)}.' if values else f'Cycles {words}.', 'ps.mode'))
+        for value in values:
+            items.append(_spec('ps.mode', (mode, value), value[:_MODE_LABEL_MAX], f'{words}: {value}',
+                               f'Sets {words} to {value}.', 'ps.mode', extra_search=words))
+    return tuple(items)
+
+
+def _enchant_specs(items) -> tuple:
+    """Contract v1.4: one `ps enchant <item>` key per item in the closed `enchantment.allowed_items` list."""
+    out = []
+    for name in items or ():
+        name = str(name)
+        if not _ITEM_NAME_RE.match(name):
+            continue
+        out.append(_spec('ps.enchant', (name,), name[:_MODE_LABEL_MAX], f'Use {name}',
+                         f'Equips {name}, waits until it can be used, uses it once and puts your ring back.',
+                         'ps.enchant', extra_search='enchant ring warp'))
+    return tuple(out)
+
+
+# Contract v1.4 (Step 3): framework 1.2.0's one-shot job commands, arity {1,1}. Each is offered only when the
+# installed manifest declares the job's lowercase ID and the job is active the way the runtime allows it
+# (routing.lua: DNC main or sub for steps, main job for the rest).
+ONE_SHOT_COMMANDS = {
+    'ps.step': ('DNC', True), 'ps.rune': ('RUN', False), 'ps.qd': ('COR', False),
+    'ps.ready': ('BST', False), 'ps.pact': ('SMN', False), 'ps.ninjutsu': ('NIN', False),
+}   # command -> (job, also as subjob)
+_RUNES = ('Ignis', 'Gelus', 'Flabra', 'Tellus', 'Sulpor', 'Unda', 'Lux', 'Tenebrae')
+_RUNE_ELEMENTS = dict(zip(_RUNES, ('fire', 'ice', 'wind', 'earth', 'thunder', 'water', 'light', 'dark')))
+_STEPS = ('Quickstep', 'Box Step', 'Stutter Step', 'Feather Step')
+_QD_SHOTS = ('Fire', 'Ice', 'Wind', 'Earth', 'Thunder', 'Water', 'Light', 'Dark')
+# (argument, key label, plain name). The runtime reads the magic accuracy family as `Debuff` (tier2.lua
+# `ready_families`), so that key sends `Debuff`.
+_READY_FAMILIES = (('Physical', 'Physical', 'physical'), ('MultiHit', 'Multi-hit', 'multi-hit'),
+                   ('Magic', 'Magic', 'magic damage'), ('Debuff', 'Magic Acc.', 'magic accuracy (debuff)'),
+                   ('PhysicalDebuff', 'Phys Debuff', 'physical debuff'), ('Support', 'Support', 'support'))
+_NINJUTSU = ('Katon', 'Hyoton', 'Huton', 'Doton', 'Raiton', 'Suiton')
+_PACT_NAME_RE = re.compile(r"^[A-Za-z0-9 .()?'_-]{1,40}$")     # the runtime's own pact/ready name rule
+
+
+def _blood_pacts(windower_dir: str, active, rules) -> tuple:
+    """Blood pact names (Rage, then Ward) the active SMN can use, from Windower's job ability resources."""
+    try:
+        abilities = load_job_abilities(windower_dir)
+    except (OSError, ValueError):
+        return ()
+    out = {'BloodPactRage': [], 'BloodPactWard': []}
+    for ab in abilities:
+        if ab.ability_type not in out:
+            continue
+        rule = _ability_rule(ab, rules)
+        if rule and _ability_eligible(rule, active):
+            out[ab.ability_type].append(ab.name)
+    return tuple(out['BloodPactRage'] + out['BloodPactWard'])
+
+
+def one_shot_available(command: str, active, features) -> bool:
+    """True when the installed framework runs this one-shot command for the active main/subjob."""
+    job, as_sub = ONE_SHOT_COMMANDS[command]
+    if job.lower() not in (features or ()):
+        return False
+    return any(code == job and (is_main or as_sub) for code, _jid, _lvl, is_main in active or ())
+
+
+def _one_shot_subgroups(active, features, pacts=()) -> list:
+    """G13 choices for the six one-shot job commands (framework 1.2.0)."""
+    out = []
+    if one_shot_available('ps.step', active, features):
+        out.append(ActionSubgroup(id='gs:step', title='Steps (DNC)', items=(
+            _spec('ps.step', ('main',), 'Main Step', 'Main Step (DNC)',
+                  'Uses your Main Step (the MainStep mode) on your target.', 'ps.step', extra_search='step dnc'),
+            _spec('ps.step', ('alt',), 'Alt Step', 'Alt Step (DNC)',
+                  'Uses your Alt Step (the AltStep mode) on your target.', 'ps.step', extra_search='step dnc'),
+            *(_spec('ps.step', (step,), step[:_MODE_LABEL_MAX], f'{step} (DNC)', f'Uses {step} on your target.',
+                    'ps.step', extra_search='step dnc') for step in _STEPS),
+        )))
+    if one_shot_available('ps.rune', active, features):
+        out.append(ActionSubgroup(id='gs:rune', title='Runes (RUN)', items=(
+            _spec('ps.rune', ('apply',), 'Use Rune', 'Use Selected Rune (RUN)',
+                  'Uses the rune you have selected.', 'ps.rune', extra_search='rune run'),
+            *(_spec('ps.rune', (f'use {rune}',), rune, f'{rune} Rune (RUN)',
+                    f'Uses the {rune} rune ({_RUNE_ELEMENTS[rune]}) now.', 'ps.rune', extra_search='rune run')
+              for rune in _RUNES),
+            *(_spec('ps.rune', (f'select {rune}',), f'Pick {rune}'[:_MODE_LABEL_MAX], f'Select {rune} (RUN)',
+                    f'Selects the {rune} rune ({_RUNE_ELEMENTS[rune]}) for "Use Rune" without using it.',
+                    'ps.rune', extra_search='rune run select') for rune in _RUNES),
+        )))
+    if one_shot_available('ps.qd', active, features):
+        out.append(ActionSubgroup(id='gs:qd', title='Quick Draw (COR)', items=(
+            _spec('ps.qd', ('main',), 'Main Shot', 'Main Quick Draw (COR)',
+                  'Uses your main Quick Draw element (the MainQD mode) on your target.', 'ps.qd',
+                  extra_search='quick draw shot cor'),
+            _spec('ps.qd', ('alt',), 'Alt Shot', 'Alt Quick Draw (COR)',
+                  'Uses your alternate Quick Draw element (the AltQD mode) on your target.', 'ps.qd',
+                  extra_search='quick draw shot cor'),
+            *(_spec('ps.qd', (shot,), f'{shot} Shot'[:_MODE_LABEL_MAX], f'{shot} Shot (COR)',
+                    f'Uses {shot} Shot on your target.', 'ps.qd', extra_search='quick draw shot cor')
+              for shot in _QD_SHOTS),
+        )))
+    if one_shot_available('ps.ready', active, features):
+        out.append(ActionSubgroup(id='gs:ready', title='Ready (BST)', items=(
+            *(_spec('ps.ready', (arg,), label, f'Ready: {label} (BST)',
+                    f'Uses your pet\'s first ready {words} move.', 'ps.ready', extra_search='ready pet bst')
+              for arg, label, words in _READY_FAMILIES),
+            *(_spec('ps.ready', (str(n),), f'Ready {n}', f'Ready move {n} (BST)',
+                    f'Uses the move in place {n} of your pet\'s Ready menu.', 'ps.ready', extra_search='ready pet bst')
+              for n in range(1, 6)),
+        )))
+    if one_shot_available('ps.pact', active, features):
+        names = [str(p) for p in pacts if _PACT_NAME_RE.match(str(p))]
+        if names:
+            out.append(ActionSubgroup(id='gs:pact', title='Blood Pacts (SMN)', items=tuple(
+                _spec('ps.pact', (name,), name[:_MODE_LABEL_MAX], f'{name} (SMN)',
+                      f'Uses {name} if your avatar can, once its recast and your MP allow.', 'ps.pact',
+                      extra_search='blood pact smn avatar') for name in dict.fromkeys(names))))
+    if one_shot_available('ps.ninjutsu', active, features):
+        out.append(ActionSubgroup(id='gs:ninjutsu', title='Ninjutsu (NIN)', items=(
+            _spec('ps.ninjutsu', ('selected',), 'Elemental', 'Selected Elemental Ninjutsu (NIN)',
+                  'Casts the best ready tier of the element in your Elemental mode.', 'ps.ninjutsu',
+                  extra_search='ninjutsu nin nuke'),
+            _spec('ps.ninjutsu', ('shadows',), 'Shadows', 'Utsusemi (NIN)',
+                  'Casts the best ready Utsusemi you know.', 'ps.ninjutsu', extra_search='ninjutsu nin utsusemi'),
+            *(_spec('ps.ninjutsu', (name,), name, f'{name} (NIN)', f'Casts the best ready {name} you know.',
+                    'ps.ninjutsu', extra_search='ninjutsu nin nuke') for name in _NINJUTSU),
+        )))
+    return out
+
+
+def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset(), mode_order=None,
+                             enchant_items=(), pacts=()) -> ActionCategory:
     modes = ActionSubgroup(
         id='gs:modes',
         title='Modes',
@@ -568,19 +728,30 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
         ),
     )
     subgroups = [modes, locks, protections]
+    job_modes = _job_mode_specs(mode_order)
+    if job_modes:
+        subgroups.append(ActionSubgroup(id='gs:job_modes', title='Job Modes', items=job_modes))
+    enchant = _enchant_specs(enchant_items) if 'enchantment' in features else ()
+    if enchant:
+        subgroups.append(ActionSubgroup(id='gs:enchant', title='Enchanted Items', items=enchant))
     active_codes = {code for code, _jid, _lvl, _m in active}
+    one_shots = _one_shot_subgroups(active, features, pacts)
+    subgroups.extend(one_shots)
     special_items = []
     if 'RUN' in active_codes:
+        # Framework 1.2.0's `ps.rune` keys (above) replace apply/use; "Next Rune" has no `ps.rune` form, so it stays.
+        has_ps_rune = any(sub.id == 'gs:rune' for sub in one_shots)
         special_items.extend([
-            _spec('run.rune.apply', (), 'Use Rune', 'Use Selected Rune (RUN)',
-                  'Applies the elemental rune you currently have queued.', 'run.rune.apply'),
+            *(() if has_ps_rune else (_spec('run.rune.apply', (), 'Use Rune', 'Use Selected Rune (RUN)',
+                                            'Applies the elemental rune you currently have queued.',
+                                            'run.rune.apply'),)),
             _spec('run.rune.select', ('next',), 'Next Rune', 'Cycle Rune Element (RUN)',
                   'Cycles through the eight elemental runes (Ignis to Tenebrae).', 'run.rune.select'),
-            *(
+            *(() if has_ps_rune else (
                 _spec('run.rune.use', (rune,), rune, f'{rune} Rune (RUN)',
                       f'Uses the {rune} elemental rune directly.', 'run.rune.use')
-                for rune in ('Ignis', 'Gelus', 'Flabra', 'Tellus', 'Sulpor', 'Unda', 'Lux', 'Tenebrae')
-            ),
+                for rune in _RUNES
+            )),
         ])
     if 'SCH' in active_codes:
         special_items.extend([
@@ -607,6 +778,8 @@ def build_action_tree(
     character_name: str = '',
     include_multibox: bool = True,
     supported_features: set[str] | None = None,
+    mode_order: dict | None = None,
+    enchant_items: tuple = (),
 ) -> list[ActionCategory]:
     """Build the collapsed-by-default nested action tree filtered strictly to the active job & scope."""
     rules = load_rules()
@@ -618,7 +791,10 @@ def build_action_tree(
         sub_level=sub_level,
         scope=scope,
     )
-    categories: list[ActionCategory] = [_build_gearswap_controls(active, frozenset(supported_features or ()))]
+    features = frozenset(supported_features or ())
+    pacts = _blood_pacts(windower_dir, active, rules) if one_shot_available('ps.pact', active, features) else ()
+    categories: list[ActionCategory] = [_build_gearswap_controls(active, features, mode_order, enchant_items,
+                                                                 pacts)]
 
     if scope != 'shared' and active:
         # 2. Spells
@@ -1019,6 +1195,10 @@ def check_action_eligibility(
         return False, 'Rune controls require RUN.'
     if cmd == 'ps.scholar' and 'SCH' not in active_codes:
         return False, 'Scholar controls require SCH.'
+    if cmd in ONE_SHOT_COMMANDS:
+        job, as_sub = ONE_SHOT_COMMANDS[cmd]
+        if not any(code == job and (is_main or as_sub) for code, _jid, _lvl, is_main in active):
+            return False, f'This key needs {job} or /{job}.' if as_sub else f'This key needs {job} as your main job.'
     if cmd == 'addon':
         if target_char:
             return False, 'Addon keys run on this character only.'

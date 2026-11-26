@@ -27,10 +27,33 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
+        CursnaMode={'Normal','Gambanteinn'},
+        CureMode={'Normal','Melee'},
+        RegenMode={'Duration','Potency'},
         Idle={'Normal','Defensive','Recovery','Refresh'},
     },
     mode_defaults={Idle='Normal'},
     destinations={
+        {path={'precast','FC','Stoneskin'},family='action',sparse=true},
+        {path={'precast','FC','Enhancing'},family='action',sparse=true},
+        {path={'precast','FC','QuickStatusRemoval'},family='action',sparse=true},
+        {path={'midcast','Regen','Duration'},family='action',sparse=true},
+        {path={'midcast','Regen','Potency'},family='action',sparse=true},
+        {path={'midcast','BoostStat'},family='action',sparse=true},
+        {path={'midcast','Cure','Self'},family='action',sparse=true},
+        {path={'midcast','Cure','Melee'},family='action',sparse=true},
+        {path={'midcast','Cure','Melee','Solace'},family='action',sparse=true},
+        {path={'midcast','Cure','Melee','LightDayWeather'},family='action',sparse=true},
+        {path={'midcast','Banish','LightDayWeather'},family='action',sparse=true},
+        {path={'midcast','Holy','LightDayWeather'},family='action',sparse=true},
+        {path={'midcast','Cursna','Gambanteinn'},family='action',sparse=true},
+        {path={'midcast','Curaga','Misery'},family='action',sparse=true},
+        {path={'midcast','Dark'},family='action',sparse=true},
+        {path={'precast','JA','Sublimation'},family='action'},
+        {path={'idle','LatentRefresh'},family='status',sparse=true},
+        {path={'precast','FC','Impact'},family='action',sparse=true},
+        {path={'midcast','Impact'},family='action',sparse=true},
+
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -217,6 +240,40 @@ function M.status_paths(status,context)
         return {{'idle'}}
     end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if spell.action_type~='Magic' then return end
+    if phase=='precast' then
+        if spell.skill=='Enhancing Magic' then add('precast','FC','Enhancing') end
+        if name=='Stoneskin' then add('precast','FC','Stoneskin') end
+    elseif phase=='midcast' then
+        if name:match('^Regen') then add('midcast','Regen',ctx.modes.RegenMode)
+        elseif name:match('^Boost%-') then add('midcast','BoostStat')
+        elseif name:match('^Cure') then
+            if spell.target and spell.target.type=='SELF' then add('midcast','Cure','Self') end
+            if ctx.modes.CureMode=='Melee' then
+                add('midcast','Cure','Melee')
+                if buffs['afflatus solace'] then add('midcast','Cure','Melee','Solace') end
+                if ctx.day==6 or ctx.weather==6 then add('midcast','Cure','Melee','LightDayWeather') end
+            end
+        elseif name=='Cursna' and ctx.modes.CursnaMode=='Gambanteinn' then add('midcast','Cursna','Gambanteinn')
+        elseif name:match('^Curaga') and buffs['afflatus misery'] then add('midcast','Curaga','Misery')
+        elseif spell.skill=='Divine Magic' then
+            add('midcast','Divine')
+            if ctx.day==6 or ctx.weather==6 then
+                if name:match('^Banish') then add('midcast','Banish','LightDayWeather')
+                elseif name:match('^Holy') then add('midcast','Holy','LightDayWeather') end
+            end
+        elseif spell.skill=='Dark Magic' then add('midcast','Dark')
+        elseif spell.skill=='Enhancing Magic' then add('midcast','Enhancing','Duration') end
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase=='idle' and type(ctx.player.mpp)=='number'
+        and ctx.player.mpp<=ctx.settings.features.whm.latent_refresh_mpp then add('idle','LatentRefresh') end
 end
 
 return M

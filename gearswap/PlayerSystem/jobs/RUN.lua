@@ -31,12 +31,34 @@ M.options={
         ['run.rune.apply']={},
     },
     mode_order={
+        Idle={'Normal','Defensive','Recovery','Refresh','Regen'},
+        RunDefense={'Normal','DeathResist','MagicEvasion'},
         Engaged={'Tank','Damage','Accuracy'},
         Casting={'Normal','SIRD'},
     },
     mode_defaults={Engaged='Tank',Casting='Normal'},
     help='Use gs c ps status, mode, cycle, weapon, lock, toggle reactions, or rune <use|select|apply> <element>.',
     destinations={
+        {path={'precast','FC','HP'},family='action',sparse=true},
+        {path={'precast','FC','Inspiration'},family='action',sparse=true},
+        {path={'precast','FC','Enhancing'},family='action',sparse=true},
+        {path={'precast','FC','Utsusemi'},family='action',sparse=true},
+        {path={'midcast','Phalanx','SIRD'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Embolden'},family='action',sparse=true},
+        {path={'midcast','FastRecast'},family='action',sparse=true},
+        {path={'midcast','Stoneskin'},family='action',sparse=true},
+        {path={'midcast','Utsusemi'},family='action',sparse=true},
+        {path={'engaged','Battuta'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Epeolatry'},family='status',sparse=true},
+        {path={'utility','Embolden'},family='utility',sparse=true},
+        {path={'utility','Encumbrance'},family='utility',sparse=true},
+        {path={'utility','DeathResist'},family='utility',sparse=true},
+        {path={'utility','MagicEvasion'},family='utility',sparse=true},
+        {path={'precast','JA','Lunge','Tenebrae'},family='action',sparse=true},
+        {path={'precast','JA','Swipe','Tenebrae'},family='action',sparse=true},
+        {path={'precast','JA','Vivacious Pulse','Status'},family='action',sparse=true},
+        {path={'idle','Refresh'},family='status',sparse=true},
+        {path={'idle','Regen'},family='status',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -117,11 +139,21 @@ function M.command(verb,arguments,env,notify)
     return true
 end
 
-local function append_sird(paths,context)
-    if context and context.modes and context.modes.Casting=='SIRD' then
-        paths[#paths+1]={'midcast','SIRD'}
+local function use_sird(context,name)
+    if not (context and context.modes and context.modes.Casting=='SIRD') then return end
+    for _,ignored in ipairs(context.settings and context.settings.features.run.ignore_sird or {}) do
+        if name==ignored or name:sub(1,#ignored+1)==ignored..' ' then return end
     end
-    return paths
+    return true
+end
+
+local function append_sird(paths,context,name)
+    if use_sird(context,name) then
+        paths[#paths+1]={'midcast','SIRD'}
+    elseif context and context.modes and context.modes.Casting=='SIRD' then
+        return paths,false
+    end
+    return paths,'Casting'
 end
 
 function M.action_paths(phase,spell,day_element,weather_element,context)
@@ -162,10 +194,10 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     local has_set=context and context.has_set
 
     if enmity_spells[name] then
-        return append_sird({{'midcast','Enmity'}},context),'Casting'
+        return append_sird({{'midcast','Enmity'}},context,name)
     end
     if name:match('^Cure') or name=='Wild Carrot' or name=='Healing Breeze' or name=='Pollen' then
-        return append_sird({{'midcast','Cure'}},context),'Casting'
+        return append_sird({{'midcast','Cure'}},context,name)
     end
     if skill=='Enhancing Magic' or name=='Phalanx' or name=='Temper' or name:match('^Refresh') or name:match('^Regen') then
         local base={'midcast','Enhancing'}
@@ -178,17 +210,48 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         elseif name:match('^Regen') and (not has_set or has_set({'midcast','Regen'})) then
             base={'midcast','Regen'}
         end
-        local paths=append_sird({base},context)
+        local paths,mode=append_sird({base},context,name)
         if buffs and (buffs[534] or buffs['embolden'] or buffs['Embolden']) then
             paths[#paths+1]={'buff','Embolden'}
         end
-        return paths,'Casting'
+        return paths,mode
     end
 end
 
 function M.status_paths(status)
     if status==0 or status=='Idle' then return {{'idle'}} end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    if spell.action_type=='Magic' then
+        if phase=='precast' then
+            if skill=='Enhancing Magic' then add('precast','FC','Enhancing') end
+            if (buffs[531] or buffs[535]) then add('precast','FC','Inspiration') end
+            if name:match('^Utsusemi') then add('precast','FC','Utsusemi') end
+        elseif phase=='midcast' then
+            if name=='Stoneskin' then add('midcast','Stoneskin') end
+            if name:match('^Utsusemi') then add('midcast','Utsusemi') end
+            if name=='Phalanx' and use_sird(ctx,name) then add('midcast','Phalanx','SIRD') end
+            if skill=='Enhancing Magic' and (buffs[534] or buffs.embolden) then
+                add('midcast','Enhancing','Embolden')
+            end
+        end
+    elseif phase=='precast' and (name=='Lunge' or name=='Swipe') and (buffs[530] or buffs.tenebrae) then
+        add('precast','JA',name,'Tenebrae')
+    elseif phase=='precast' and name=='Vivacious Pulse'
+        and (buffs[3] or buffs[4] or buffs[5] or buffs[6] or buffs[15]) then
+        add('precast','JA',name,'Status')
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    local buffs=ctx.buffs
+    if phase=='engaged' and (buffs[570] or buffs.battuta) then add('engaged','Battuta') end
+    if buffs.encumbrance then add('utility','Encumbrance') end
+    if ctx.modes.RunDefense~='Normal' and ctx.modes.RunDefense then add('utility',ctx.modes.RunDefense) end
+    if ctx.settings.features.run.embolden_hold and (buffs[534] or buffs.embolden) then add('utility','Embolden') end
 end
 
 return M

@@ -486,6 +486,8 @@ class G13Page(Page):
         self._legacy_live: dict | None = None
         self._supported_addon_ops: set[str] = set()
         self._supported_features: set[str] = set()   # contract v1.3: Tier 1 IDs the installed framework runs
+        self._mode_orders: dict = {}                 # contract v1.4: {JOB: {Mode: [values]}} from the reader
+        self._enchant_items: tuple = ()              # contract v1.4: names from enchantment.allowed_items
         self._bank = 'M1'
         self._selected_key: int | None = 1
         self._manual_job_pick = False
@@ -1010,6 +1012,7 @@ class G13Page(Page):
         self._supported_features = framework_read.installed_features(self.ctx.windower_dir)
         self._committed_controls = {'shared': {}, 'jobs': {}}
         self._load_error = ''
+        self._mode_orders, self._enchant_items = {}, ()
         self.enable_controls_btn.hide()
 
         prof = self._active_profile
@@ -1020,6 +1023,10 @@ class G13Page(Page):
                 expected = {'profile_id': prof.profile_id, 'character': prof.character, 'server': prof.server}
                 result = self._reader(prof.profile_dir, expected)
                 resp = result.get('response') or {}
+                if resp.get('ok'):
+                    self._mode_orders = {job: dict((data or {}).get('mode_order') or {})
+                                         for job, data in (resp.get('jobs') or {}).items()}
+                    self._enchant_items = self._enchant_names(resp)
                 if resp.get('ok') and 'controls' in resp:
                     self._committed_controls = controls_edit.controls_from_response(resp)
                     self._supported_addon_ops = controls_edit.installed_addon_ops_support(self.ctx.windower_dir, resp)
@@ -1120,8 +1127,30 @@ class G13Page(Page):
             character_name=char,
             include_multibox=self._show_multibox,
             supported_features=self._supported_features,
+            mode_order=self._mode_orders.get((self._main_job() or '').upper()),
+            enchant_items=self._enchant_items,
         )
         self._populate_tree()
+
+    def _enchant_names(self, response) -> tuple:
+        """Item names for the closed `enchantment.allowed_items` list (IDs resolved through the item res)."""
+        allowed = ((response.get('features') or {}).get('enchantment') or {}).get('allowed_items') or ()
+        names = []
+        items = None
+        for entry in allowed:
+            if isinstance(entry, str):
+                names.append(entry)
+                continue
+            if items is None:
+                try:
+                    from ...core import item_res
+                    items = item_res.items(self.ctx.windower_dir) or {}
+                except (OSError, ValueError):
+                    items = {}
+            item = items.get(entry)
+            if item is not None and getattr(item, 'en', ''):
+                names.append(item.en)
+        return tuple(dict.fromkeys(names))
 
     def _populate_tree(self) -> None:
         query = self.search_input.text().strip()

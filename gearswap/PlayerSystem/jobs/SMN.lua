@@ -13,7 +13,7 @@ local magical_pacts={
     ['Heavenly Strike']=true,['Thunderstorm']=true,['Holy Mist']=true,['Lunar Bay']=true,
     ['Night Terror']=true,['Nether Blast']=true,['Level ? Holy']=true,['Impact']=true,
     ['Conflag Strike']=true,['Tornado II']=true,['Zantetsuken']=true,['Thunderspark']=true,
-    ['Sonic Buffet']=true,['Meteorite']=true,['Ruinous Omen']=true,
+    ['Sonic Buffet']=true,['Clarsach Call']=true,['Meteorite']=true,['Ruinous Omen']=true,
     ['Fire II']=true,['Fire IV']=true,['Stone II']=true,['Stone IV']=true,
     ['Water II']=true,['Water IV']=true,['Aero II']=true,['Aero IV']=true,
     ['Blizzard II']=true,['Blizzard IV']=true,['Thunder II']=true,['Thunder IV']=true,
@@ -36,11 +36,40 @@ M.options={
         ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
     },
     mode_order={
+        Favor={'Normal','MPSaver','AllOut'},
+        Conduit={'Normal','Hold'},
         Idle={'Normal','Defensive','Perpetuation','PetDT'},
-        Pact={'Normal','Accuracy'},
+        Pact={'Normal','Accuracy','ImpactDebuff'},
     },
     mode_defaults={Idle='Normal',Pact='Normal'},
     destinations={
+        {path={'precast','BP','Rage'},family='action',sparse=true},
+        {path={'precast','BP','Ward'},family='action',sparse=true},
+        {path={'idle','Spirit'},family='status',sparse=true},
+        {path={'idle','Avatar','Engaged'},family='status',sparse=true},
+        {path={'idle','Perpetuation','Day'},family='status',sparse=true},
+        {path={'idle','Perpetuation','Weather'},family='status',sparse=true},
+        {path={'idle','Perpetuation','Carbuncle'},family='status',sparse=true},
+        {path={'idle','Perpetuation','Cait Sith'},family='status',sparse=true},
+        {path={'idle','Perpetuation','Diabolos'},family='status',sparse=true},
+        {path={'idle','Perpetuation','Alexander'},family='status',sparse=true},
+        {path={'idle','AvatarFavor','MPSaver'},family='status',sparse=true},
+        {path={'idle','AvatarFavor','AllOut'},family='status',sparse=true},
+        {path={'pet_midcast','Spirit','WhiteMagic'},family='pet',sparse=true},
+        {path={'pet_midcast','Spirit','Elemental'},family='pet',sparse=true},
+        {path={'pet_midcast','Magical','Ifrit'},family='pet',sparse=true},
+        {path={'pet_midcast','Magical','Merit'},family='pet',sparse=true},
+        {path={'pet_midcast','Magical','TPBonus'},family='pet',sparse=true},
+        {path={'pet_midcast','Physical','TPBonus'},family='pet',sparse=true},
+        {path={'pet_midcast','Physical','AM3'},family='pet',sparse=true},
+        {path={'pet_midcast','Ward','Attributes'},family='pet',sparse=true},
+        {path={'pet_midcast','Ward','ImpactDebuff'},family='pet',sparse=true},
+        {path={'pet_midcast','Hybrid','FlamingCrush'},family='pet',sparse=true},
+        {path={'pet_midcast','Rage','AstralFlow'},family='pet',sparse=true},
+        {path={'midcast','Summon'},family='action',sparse=true},
+        {path={'precast','JA','Astral Flow'},family='action',sparse=true},
+        {path={'precast','JA','Apogee'},family='action',sparse=true},
+        {path={'precast','JA','Elemental Siphon','Zodiac'},family='action',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -122,7 +151,11 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     end
 
     if spell.type=='BloodPactRage' or spell.type=='BloodPactWard' then
-        if phase=='precast' then return {{'precast','BP'}} end
+        if phase=='precast' then
+            local buffs=context and context.buffs or {}
+            if buffs[504] or buffs['astral conduit'] then return end
+            return {{'precast','BP'}}
+        end
         return
     end
 
@@ -171,6 +204,50 @@ function M.status_paths(status,context)
         return {{'idle'}}
     end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    local pet=ctx.pet or {}
+    if phase=='precast' and M.pet_action(spell) and not (buffs[504] or buffs['astral conduit']) then
+        add('precast','BP',spell.type=='BloodPactWard' and 'Ward' or 'Rage')
+    elseif phase=='precast' and name=='Elemental Siphon' and ctx.settings.features.smn.siphon_zodiac then
+        add('precast','JA','Elemental Siphon','Zodiac')
+    elseif phase=='midcast' and skill=='Summoning Magic' then add('midcast','Summon')
+    elseif phase=='pet_midcast' then
+        if pet.name and pet.name:match('Spirit$') and skill then
+            add('pet_midcast','Spirit',skill=='Elemental Magic' and 'Elemental' or 'WhiteMagic')
+        elseif spell.type=='BloodPactRage' then
+            if name=='Flaming Crush' then add('pet_midcast','Hybrid','FlamingCrush') end
+            if magical_pacts[name] and pet.name=='Ifrit' then add('pet_midcast','Magical','Ifrit') end
+            local tp=pet.tp
+            local merit={['Meteor Strike']=true,Geocrush=true,['Grand Fall']=true,['Wind Blade']=true,
+                ['Heavenly Strike']=true,Thunderstorm=true}
+            if merit[name] then add('pet_midcast','Magical','Merit') end
+            if type(tp)=='number' and tp>=0
+                and tp<=(merit[name] and ctx.settings.features.smn.enticer_merit_tp or ctx.settings.features.smn.enticer_rage_tp) then
+                add('pet_midcast',magical_pacts[name] and 'Magical' or 'Physical','TPBonus')
+            end
+            if name=='Impact' and ctx.modes.Pact=='ImpactDebuff' then add('pet_midcast','Ward','ImpactDebuff') end
+        elseif spell.type=='BloodPactWard' and name=="Wind's Blessing" then add('pet_midcast','Ward','Attributes') end
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase~='idle' or (ctx.modes.Idle~='Normal' and ctx.modes.Idle~='Perpetuation')
+        or not (ctx.pet and ctx.pet.isvalid) then return end
+    local pet=ctx.pet
+    if pet.name and pet.name:match('Spirit$') then add('idle','Spirit'); return end
+    if pet.status=='Engaged' or pet.status==1 then add('idle','Avatar','Engaged') end
+    local elements={Ifrit=0,Shiva=1,Garuda=2,Titan=3,Ramuh=4,Leviathan=5,Carbuncle=6,
+        ['Cait Sith']=6,Alexander=6,Diabolos=7,Fenrir=7}
+    local element=elements[pet.name]
+    if element and element==ctx.day then add('idle','Perpetuation','Day') end
+    if element and element==ctx.weather then add('idle','Perpetuation','Weather') end
+    if pet.name then add('idle','Perpetuation',pet.name) end
+    if (ctx.buffs[431] or ctx.buffs["avatar's favor"]) and ctx.modes.Favor~='Normal' and ctx.modes.Favor then
+        add('idle','AvatarFavor',ctx.modes.Favor)
+    end
 end
 
 return M

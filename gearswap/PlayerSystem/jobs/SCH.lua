@@ -22,13 +22,59 @@ M.options={
         ['ps.scholar']={args={type='string',required=true}},
     },
     mode_order={
-        Idle={'Normal','Defensive','Recovery'},
+        ImmanenceMode={'Normal','SIRD','LowDamage'},
+        HelixMode={'Potency','Duration'},
+        Idle={'Normal','Defensive','Recovery','Refresh'},
         Regen={'Duration','Potency'},
         Burst={'Off','On'},
     },
     mode_defaults={Idle='Normal',Regen='Duration',Burst='Off'},
     help='Use gs c ps status, mode, cycle, weapon, lock, toggle reactions, or scholar <shortcut>.',
     destinations={
+        {path={'idle','Refresh'},family='status',sparse=true},
+        {path={'idle','LatentRefresh'},family='status',sparse=true},
+        {path={'idle','SublimationFull'},family='status',sparse=true},
+        {path={'precast','FC','Cure'},family='action',sparse=true},
+        {path={'precast','FC','Enhancing'},family='action',sparse=true},
+        {path={'precast','FC','Elemental'},family='action',sparse=true},
+        {path={'precast','FC','Storm'},family='action',sparse=true},
+        {path={'midcast','Elemental','Weather'},family='action',sparse=true},
+        {path={'midcast','Elemental','Seidr'},family='action',sparse=true},
+        {path={'midcast','Elemental','ObservedBurst'},family='action',sparse=true},
+        {path={'midcast','Helix','Potency'},family='action',sparse=true},
+        {path={'midcast','Helix','Duration'},family='action',sparse=true},
+        {path={'midcast','Helix','Light'},family='action',sparse=true},
+        {path={'midcast','Helix','Dark'},family='action',sparse=true},
+        {path={'midcast','Helix','Klimaform'},family='action',sparse=true},
+        {path={'midcast','Kaustra','Klimaform'},family='action',sparse=true},
+        {path={'midcast','Elemental','Immanence','SIRD'},family='action',sparse=true},
+        {path={'midcast','Elemental','Immanence','LowDamage'},family='action',sparse=true},
+        {path={'midcast','Helix','Immanence','SIRD'},family='action',sparse=true},
+        {path={'midcast','Helix','Immanence','LowDamage'},family='action',sparse=true},
+        {path={'midcast','Grimoire','LightArts'},family='action',sparse=true},
+        {path={'midcast','Grimoire','DarkArts'},family='action',sparse=true},
+        {path={'midcast','Grimoire','Penury'},family='action',sparse=true},
+        {path={'midcast','Grimoire','Parsimony'},family='action',sparse=true},
+        {path={'midcast','Grimoire','Celerity'},family='action',sparse=true},
+        {path={'midcast','Grimoire','Alacrity'},family='action',sparse=true},
+        {path={'midcast','Enhancing','Duration'},family='action',sparse=true},
+        {path={'midcast','Storm'},family='action',sparse=true},
+        {path={'midcast','Storm','Stormsurge'},family='action',sparse=true},
+        {path={'midcast','Refresh'},family='action',sparse=true},
+        {path={'midcast','Phalanx'},family='action',sparse=true},
+        {path={'midcast','ProtectShell'},family='action',sparse=true},
+        {path={'midcast','Haste'},family='action',sparse=true},
+        {path={'midcast','Curaga'},family='action',sparse=true},
+        {path={'midcast','StatusRemoval'},family='action',sparse=true},
+        {path={'precast','JA','Tabula Rasa'},family='action',sparse=true},
+        {path={'precast','JA','Enlightenment'},family='action',sparse=true},
+        {path={'precast','JA','Sublimation'},family='action',sparse=true},
+        {path={'precast','WS','Omniscience'},family='ws'},
+        {path={'precast','WS','Cataclysm'},family='ws'},
+        {path={'precast','FC','Impact'},family='action',sparse=true},
+        {path={'midcast','Impact'},family='action',sparse=true},
+        {path={'precast','FC','Dispelga'},family='action',sparse=true},
+        {path={'midcast','Dispelga'},family='action',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -248,9 +294,6 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         if active_buff(buffs,365,'Ebullience') then
             paths[#paths+1]={'midcast','Elemental','Ebullience'}
         end
-        if active_buff(buffs,405,'Klimaform') then
-            paths[#paths+1]={'midcast','Elemental','Klimaform'}
-        end
         return paths,'Casting'
     end
     if skill=='Enfeebling Magic' then
@@ -268,6 +311,69 @@ function M.status_paths(status,context)
         return {{'idle'}}
     end
     if status==1 or status=='Engaged' then return {{'engaged'}} end
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    if spell.action_type~='Magic' then return end
+    if phase=='precast' then
+        if name:match('^Cure') or name:match('^Curaga') then add('precast','FC','Cure')
+        elseif name:match('storm') then add('precast','FC','Storm')
+        elseif skill=='Enhancing Magic' then add('precast','FC','Enhancing')
+        elseif skill=='Elemental Magic' and not name:match('helix') then add('precast','FC','Elemental') end
+        return
+    end
+    if phase~='midcast' then return end
+    if skill=='Elemental Magic' or name=='Kaustra' then
+        local helix=name:match('helix')
+        local policy=ctx.settings.features.sch
+        local element=name=='Kaustra' and 7 or spell.element
+        local weather_match=(ctx.intensity or 0)>0 and ctx.weather==element
+        local klimaform=active_buff(buffs,407,'Klimaform') and (not policy.klimaform_weather_only or weather_match)
+        if helix then
+            if ctx.modes.HelixMode then add('midcast','Helix',ctx.modes.HelixMode) end
+            if name:match('^Lumino') then add('midcast','Helix','Light')
+            elseif name:match('^Nocto') then add('midcast','Helix','Dark') end
+            if klimaform then add('midcast','Helix','Klimaform') end
+        elseif name=='Kaustra' then
+            if klimaform then add('midcast','Kaustra','Klimaform') end
+        else
+            if weather_match then add('midcast','Elemental','Weather') end
+            if klimaform then add('midcast','Elemental','Klimaform') end
+        end
+        local mpp=ctx.player.mpp
+        if not helix and name~='Kaustra' and policy.seidr_mpp>0 and type(mpp)=='number' and mpp<=policy.seidr_mpp then
+            add('midcast','Elemental','Seidr')
+        end
+        if (buffs[470] or buffs.immanence) and ctx.modes.ImmanenceMode~='Normal' and ctx.modes.ImmanenceMode then
+            add('midcast',helix and 'Helix' or 'Elemental','Immanence',ctx.modes.ImmanenceMode)
+        end
+    elseif skill=='Enhancing Magic' then
+        add('midcast','Enhancing','Duration')
+        if name:match('storm') then add('midcast','Storm'); add('midcast','Storm','Stormsurge')
+        elseif name:match('^Refresh') then add('midcast','Refresh')
+        elseif name:match('^Phalanx') then add('midcast','Phalanx')
+        elseif name:match('^Protect') or name:match('^Shell') then add('midcast','ProtectShell')
+        elseif name:match('^Haste') then add('midcast','Haste') end
+    end
+    if active_buff(buffs,358,'Light Arts') or active_buff(buffs,401,'Addendum: White') then
+        add('midcast','Grimoire','LightArts')
+    elseif active_buff(buffs,359,'Dark Arts') or active_buff(buffs,402,'Addendum: Black') then
+        add('midcast','Grimoire','DarkArts')
+    end
+    for _,entry in ipairs({{360,'Penury'},{361,'Parsimony'},{362,'Celerity'},{363,'Alacrity'}}) do
+        if active_buff(buffs,entry[1],entry[2]) then add('midcast','Grimoire',entry[2]) end
+    end
+    if name:match('^Curaga') then add('midcast','Curaga') end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase~='idle' then return end
+    local mpp=ctx.player.mpp
+    if type(mpp)=='number' and mpp<=ctx.settings.features.sch.latent_refresh_mpp then
+        add('idle','LatentRefresh')
+    end
+    if ctx.buffs[188] then add('idle','SublimationFull') end
 end
 
 return M

@@ -967,7 +967,9 @@ env.gearswap = {
             [10] = { id = 10, en = 'Wardrobe 2', equippable = true },
         },
         days = { [0] = { element = 0 }, [1] = { element = 1 }, [6] = { element = 6 }, [7] = { element = 7 } },
-        weather = { [0] = { element = 0 }, [1] = { element = 1 }, [16] = { element = 6 }, [18] = { element = 7 } },
+        weather = { [0] = { element = 0, intensity = 0 }, [1] = { element = 1, intensity = 1 },
+            [4] = { element = 0, intensity = 1 },
+            [16] = { element = 6, intensity = 1 }, [18] = { element = 7, intensity = 1 } },
         weapon_skills = (extra_res and extra_res.weapon_skills) or {
             [1] = { id = 1, en = 'Fast Blade', skill = 3 },
             [42] = { id = 42, en = 'Savage Blade', skill = 3 },
@@ -1027,7 +1029,7 @@ def _lua_quote(value):
 
 def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
                 character='Fictional', settings_lua=None, controls_lua=None,
-                extra_res=None, disk_root=None):
+                extra_res=None, disk_root=None, profile_jobs=None):
     from pathlib import Path
     gearswap_root = Path(__file__).resolve().parents[1]
     examples_dir = gearswap_root / 'examples'
@@ -1060,7 +1062,7 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
         "return {\n"
         "    schema = 1, kind = 'profile', framework_version = '1.0.6',\n"
         f"    profile_id = 'wave1', character = '{character}', server = 123,\n"
-        "    created_by = 'nexus', jobs = {" + ', '.join(_lua_quote(job) for job in _WAVE1_JOB_IDS) + "},\n"
+        "    created_by = 'nexus', jobs = {" + ', '.join(_lua_quote(code) for code in (profile_jobs or _WAVE1_JOB_IDS)) + "},\n"
         "}\n"
     )
     equipment_lua = "return {\n    schema = 1, kind = 'equipment',\n    items = {\n" + "\n".join(equip_entries) + "\n    },\n}\n"
@@ -1156,7 +1158,7 @@ def test_phase1_job_routes_in_stock_lua51():
             assert(path(blm.status_paths('Idle', ctx), 1) == 'idle.' .. mode)
         end
         assert(path(job('WHM').status_paths('Idle', ctx), 1) == 'idle.Refresh')
-        assert(table.concat(job('SCH').options.mode_order.Idle, '/') == 'Normal/Defensive/Recovery')
+        assert(table.concat(job('SCH').options.mode_order.Idle, '/') == 'Normal/Defensive/Recovery/Refresh')
 
         local blu = job('BLU')
         local function blue(name)
@@ -1356,9 +1358,9 @@ def test_wave1_run_modes_runes_enmity_sird_embolden_and_ws(lua):
     host[b'buffactive'][b'Embolden'] = True
     phalanx = _mk_spell(lua, 'Phalanx', skill='Enhancing Magic')
     env[b'midcast'](phalanx)
-    assert _last_paths(host) == [(b'midcast', b'Phalanx'), (b'midcast', b'SIRD'), (b'buff', b'Embolden')]
+    assert _last_paths(host) == [(b'midcast', b'Phalanx'), (b'buff', b'Embolden')]
     latest = _latest_gear(host)
-    assert latest[b'head'] == b'RunPhaHead' and latest[b'waist'] == b'RunSirdWaist' and latest[b'hands'] == b'RunEmbHands'
+    assert latest[b'head'] == b'RunPhaHead' and b'waist' not in latest and latest[b'hands'] == b'RunEmbHands'
     env[b'aftercast'](phalanx)
 
     dimi = _mk_spell(lua, 'Dimidiation', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill', id=225)
@@ -1473,6 +1475,8 @@ def test_wave1_sch_arts_commands_regen_helix_and_overlays(lua):
     env[b'aftercast'](pyro)
 
     host[b'buffactive'][b'Klimaform'] = True
+    host[b'info'][b'weather'] = 4
+    fire5[b'element'] = 0
     env[b'midcast'](fire5)
     assert _last_paths(host) == [
         (b'midcast', b'Elemental'), (b'midcast', b'Elemental', b'MagicBurst'),
@@ -1690,7 +1694,7 @@ def test_wave2_geo_luopan_idle_geomancy_entrust_and_bolster(lua):
         ('buff', 'Bolster'): {'body': 'GeoBolsterBody'},
         ('buff', 'Blaze of Glory'): {'hands': 'GeoBogHands'},
         ('buff', 'Ecliptic Attrition'): {'legs': 'GeoEclipLegs'},
-    })
+    }, settings_lua="return {schema=1,kind='settings',shared={features={required_gear={enabled=false}}}}")
     env = host[b'env']
 
     env[b'status_change'](b'Idle')
@@ -1767,7 +1771,7 @@ def test_wave2_brd_dummy_vs_potency_songs_debuffs_and_ja_overlays(lua):
         ('buff', 'Nightingale'): {'feet': 'BrdNightFeet'},
         ('buff', 'Troubadour'): {'body': 'BrdTroubBody'},
         ('buff', 'Marcato'): {'neck': 'BrdMarcatoNeck'},
-    }, sub_job='NIN', sub_job_id=13)
+    }, sub_job='NIN', sub_job_id=13, settings_lua="return {schema=1,kind='settings',shared={features={required_gear={enabled=false}}}}")
     env = host[b'env']
 
     env[b'status_change'](b'Engaged')
@@ -3339,3 +3343,717 @@ def test_tier1_transport_lock_and_job_ui_commands(lua):
     tick()
     tick()
     assert list(host[b'sent'].values()).count(b'input /lockstyleset 12') == 1
+
+
+def _tier2_gear(host):
+    gear = host[b'equipped'][len(host[b'equipped'])]
+    return {slot: value if isinstance(value, bytes) else value[b'name'] for slot, value in gear.items()}
+
+
+@pytest.mark.parametrize(('lock', 'cancelled'), [
+    ('weapon', True), ('native', True), (None, False),
+])
+def test_tier2_dispelga_requires_daybreak_and_reconciles_weapon(lua, lock, cancelled):
+    bag = lua.table_from([lua.table_from({b'id': 10002, b'count': 1})])
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'Idle'},
+        ('precast', 'FC', 'Dispelga'): {'main': 'Daybreak'},
+        ('weapons', 'Melee'): {'main': 'Naegling'},
+    }, extra_res={b'items_bag': bag})
+    env = host[b'env']
+    env[b'cancel_spell'] = lua.eval(b'function(e) return function() e.cancelled = true end end')(env)
+    env[b'self_command'](b'ps weapon Melee')
+    host[b'player'][b'equipment'][b'main'] = b'Naegling'
+    if lock == 'weapon':
+        env[b'self_command'](b'ps lock weapon')
+    elif lock == 'native':
+        env[b'gearswap'][b'disable_table'][0] = True
+    dispelga = _mk_spell(lua, 'Dispelga', skill='Enfeebling Magic')
+    env[b'precast'](dispelga)
+    assert bool(env[b'cancelled']) == cancelled
+    if cancelled:
+        assert any(b'Dispelga cancelled: main is locked' in msg for msg in host[b'messages'].values())
+        assert b'main' not in _tier2_gear(host)
+    else:
+        assert _tier2_gear(host)[b'main'] == b'Daybreak'
+        host[b'player'][b'equipment'][b'main'] = b'Daybreak'
+        env[b'midcast'](dispelga)
+        env[b'aftercast'](dispelga)
+        assert _tier2_gear(host)[b'main'] == b'Naegling'
+
+
+@pytest.mark.parametrize(('mode', 'status', 'tp', 'finish', 'swap'), [
+    ('Adaptive', 'Idle', 300, '429', True),
+    ('Adaptive', 'Idle', 301, '429', False),
+    ('Adaptive', 'Engaged', 0, '429', False),
+    ('PreserveTP', 'Idle', 0, '429', False),
+    ('AllowSwap', 'Engaged', 3000, 'timeout', True),
+    ('AllowSwap', 'Idle', 3000, 'interrupt', True),
+    ('AllowSwap', 'Idle', 3000, 'result', True),
+    ('AllowSwap', 'Idle', 3000, 'new_weapon', True),
+    ('AllowSwap', 'Idle', 3000, 'locked', False),
+])
+def test_tier2_cor_roll_swap_and_restore(lua, mode, status, tp, finish, swap):
+    host = _wave1_host(lua, 'COR', {
+        ('idle',): {'head': 'Idle'},
+        ('engaged',): {'head': 'Engaged'},
+        ('weapons', 'Melee'): {'main': 'Naegling'},
+        ('weapons', 'Next'): {'main': 'Next Sword'},
+        ('precast', 'JA', 'Phantom Roll'): {'head': 'Roll'},
+        ('precast', 'JA', 'Phantom Roll', 'Weapon'): {'main': 'Rostam'},
+    }, settings_lua=f"return {{schema=1,kind='settings',shared={{}},jobs={{COR={{default_modes={{RollMode='{mode}'}}}}}}}}")
+    env, player, events = host[b'env'], host[b'player'], host[b'events']
+    player[b'id'], player[b'status'] = 301, status.encode()
+    player[b'vitals'] = lua.table_from({b'tp': tp})
+    player[b'equipment'][b'main'] = b'Naegling'
+    env[b'self_command'](b'ps weapon Melee')
+    if finish == 'locked':
+        env[b'self_command'](b'ps lock weapon')
+    roll = _mk_spell(lua, 'Chaos Roll', type='CorsairRoll', action_type='Ability', prefix='/jobability')
+    roll[b'id'] = 100
+    env[b'precast'](roll)
+    assert (_tier2_gear(host).get(b'main') == b'Rostam') == swap
+    if not swap:
+        return
+    player[b'equipment'][b'main'] = b'Rostam'
+    if finish != 'interrupt':
+        env[b'aftercast'](roll)
+        assert _tier2_gear(host)[b'main'] == b'Rostam'
+    for actor, action in ((302, 100), (301, 101)):
+        events[b'action message'](actor, actor, 0, 0, 429, action)
+        assert not any(x == b'gs c ps route-status' for x in host[b'sent'].values())
+    if finish == 'timeout':
+        host[b'set_time'](2.99)
+        events[b'prerender']()
+        assert _tier2_gear(host)[b'main'] == b'Rostam'
+        host[b'set_time'](3)
+        events[b'prerender']()
+    elif finish == 'interrupt':
+        roll[b'interrupted'] = True
+        env[b'aftercast'](roll)
+    elif finish == 'result':
+        act = lua.eval(b"{actor_id=301,category=6,param=100,targets={{id=301,actions={{message=420}}}}}")
+        events[b'action'](act)
+    elif finish == 'new_weapon':
+        env[b'self_command'](b'ps weapon Next')
+    else:
+        events[b'action message'](301, 301, 0, 0, 429, 100)
+    if finish not in ('interrupt', 'new_weapon'):
+        assert host[b'sent'][len(host[b'sent'])] == b'gs c ps route-status'
+        _status_route(host)
+    expected = b'Next Sword' if finish == 'new_weapon' else b'Naegling'
+    assert _tier2_gear(host)[b'main'] == expected
+
+
+def test_tier2_dw_source_freshness_and_native_disable(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('engaged',): {'head': 'Base'},
+        ('engaged', 'DW', 'DW15'): {'head': 'Fifteen'},
+        ('engaged', 'DW', 'DW30'): {'head': 'Thirty'},
+    }, sub_job='NIN', sub_job_id=13, settings_lua="""
+        return {schema=1,kind='settings',shared={features={dw_receiver={source='HasteInfo',timeout=5}}},
+            jobs={RDM={default_modes={DWTier='Auto'}}}}
+    """)
+    env, player = host[b'env'], host[b'player']
+    player[b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'head'] == b'Base'
+    env[b'self_command'](b'gearinfo 15 30 false')
+    env[b'self_command'](b'hasteinfo 15 extra')
+    assert _latest_gear(host)[b'head'] == b'Base'
+    env[b'self_command'](b'hasteinfo 15')
+    assert _latest_gear(host)[b'head'] == b'Fifteen'
+    env[b'self_command'](b'hasteinfo 15.01')
+    assert _latest_gear(host)[b'head'] == b'Thirty'
+    host[b'set_time'](5)
+    host[b'events'][b'prerender']()
+    _status_route(host)
+    assert _latest_gear(host)[b'head'] == b'Base'
+    env[b'self_command'](b'ps mode DWTier DW15')
+    env[b'gearswap'][b'disable_table'][4] = True
+    size = len(host[b'equipped'])
+    env[b'status_change'](b'Engaged')
+    assert len(host[b'equipped']) == size
+
+
+def test_tier2_aftermath_requires_equipped_id_and_clears_on_loss(lua):
+    host = _wave1_host(lua, 'BLU', {
+        ('engaged',): {'head': 'Base'},
+        ('engaged', 'Aftermath', 'AM3'): {'head': 'Aftermath'},
+    }, settings_lua="""
+        return {schema=1,kind='settings',shared={},jobs={BLU={features={aftermath={weapon_ids={22112}}}}}}
+    """)
+    env, player, buffs = host[b'env'], host[b'player'], host[b'buffactive']
+    env[b'gearswap'][b'res'][b'items'][22112] = lua.table_from({b'en': b'Custom', b'level': 99})
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(b'''function()
+        local gear={main=1,main_bag=0}
+        return function(bag,index)
+            if bag==nil then return {equipment=gear} end
+            return {id=gear.main==1 and 22112 or 9999}
+        end,gear
+    end''')()[0]
+    player[b'status'] = b'Engaged'
+    buffs[272] = True
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'head'] == b'Aftermath'
+    buffs[272] = None
+    env[b'buff_change'](b'Aftermath: Lv.3', False)
+    assert _latest_gear(host)[b'head'] == b'Base'
+
+
+def test_tier2_action_skips_rich_context_without_consumers(lua):
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'Idle'}})
+    ffxi = host[b'env'][b'windower'][b'ffxi']
+    ffxi[b'get_mob_by_target'] = lua.eval(b'function() error("unused action context") end')
+    host[b'events'][b'action'](lua.eval(b'{actor_id=2,category=1,targets={}}'))
+
+
+def test_tier2_controls_off_hides_overlay_even_with_alt_f12(overlay_host):
+    host, text = overlay_host()
+    command = host[b'env'][b'self_command']
+    assert text[b'shown']
+    command(b'ps controls off')
+    assert not text[b'shown']
+    alt_f12(host)
+    advance_overlay(host, 0.1)
+    assert not text[b'shown']
+    command(b'ps controls on')
+    assert text[b'shown']
+    alt_f12(host)
+    advance_overlay(host, 0.2)
+    assert not text[b'shown']
+
+
+@pytest.mark.parametrize(('job', 'mode', 'variant'), [
+    ('DRK', 'Greatsword', 'Accuracy'), ('SAM', 'Dojikiri', 'Defensive'),
+])
+def test_tier2_t7_weapon_style_routes(lua, job, mode, variant):
+    host = _wave1_host(lua, job, {
+        ('engaged',): {'head': 'Base'},
+        ('engaged', 'Weapon', mode): {'head': 'Weapon'},
+        ('engaged', 'Weapon', mode, variant): {'head': 'Exact Variant'},
+    })
+    env = host[b'env']
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'self_command'](f'ps mode Weapon {mode}'.encode())
+    assert _latest_gear(host)[b'head'] == b'Weapon'
+    env[b'self_command'](f'ps mode Engaged {variant}'.encode())
+    assert _latest_gear(host)[b'head'] == b'Exact Variant'
+
+
+@pytest.mark.parametrize(('mode', 'buff', 'tier'), [
+    ('Flurry0', None, 'Flurry0'), ('Auto', 265, 'Flurry1'), ('Auto', 581, 'Flurry2'),
+])
+def test_tier2_gastraphetes_flurry_overrides_generic_snapshot(lua, mode, buff, tier):
+    host = _wave1_host(lua, 'RNG', {
+        ('precast', 'RA'): {'head': 'Snapshot'},
+        ('precast', 'RA', 'Gastraphetes'): {'head': 'Gun'},
+        ('precast', 'RA', 'Gastraphetes', tier): {'head': tier},
+    })
+    host[b'player'][b'equipment'][b'range'] = b'Gastraphetes'
+    if buff:
+        host[b'buffactive'][buff] = True
+    env = host[b'env']
+    env[b'self_command'](f'ps mode Flurry {mode}'.encode())
+    env[b'precast'](_mk_spell(lua, 'Ranged', action_type='Ranged Attack', prefix='/range'))
+    assert _latest_gear(host)[b'head'] == tier.encode()
+
+
+@pytest.mark.parametrize(('job', 'name', 'slot', 'item', 'skill'), [
+    ('RDM', 'Impact', 'body', 'Crepuscular Cloak', 'Elemental Magic'),
+    ('BRD', 'Honor March', 'range', 'Marsyas', 'Singing'),
+    ('BRD', 'Aria of Passion', 'range', 'Loughnashade', 'Singing'),
+])
+def test_tier2_required_items_apply_atomically(lua, job, name, slot, item, skill):
+    route = ('precast', 'FC', name)
+    bag = lua.table_from([lua.table_from({b'id': 10002, b'count': 1})])
+    host = _wave1_host(lua, job, {
+        ('idle',): {'head': 'Idle'},
+        route: {slot: item},
+    }, extra_res={b'items_bag': bag})
+    env = host[b'env']
+    env[b'cancel_spell'] = lua.eval(b'function(e) return function() e.cancelled = true end end')(env)
+    spell = _mk_spell(lua, name, skill=skill, type='BardSong' if job=='BRD' else 'BlackMagic')
+    host[b'player'][b'equipment'][b'head'] = b'Idle'
+    env[b'precast'](spell)
+    assert _tier2_gear(host)[slot.encode()] == item.encode()
+    if name == 'Impact':
+        assert _tier2_gear(host)[b'head'] == b'empty'
+        env[b'aftercast'](spell)
+        env[b'gearswap'][b'disable_table'][4] = True
+        size = len(host[b'equipped'])
+        env[b'precast'](spell)
+        assert env[b'cancelled']
+        assert all(b'body' not in host[b'equipped'][i] for i in range(size+1,len(host[b'equipped'])+1))
+
+
+def test_tier2_comet_burst_variant(lua):
+    host = _wave1_host(lua, 'BLM', {
+        ('midcast', 'Elemental'): {'head': 'Base'},
+        ('midcast', 'Elemental', 'Comet'): {'head': 'Comet'},
+        ('midcast', 'Elemental', 'Comet', 'MagicBurst'): {'head': 'Comet Burst'},
+    })
+    spell = _mk_spell(lua, 'Comet', skill='Elemental Magic')
+    env = host[b'env']
+    env[b'midcast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Comet'
+    env[b'aftercast'](spell)
+    env[b'self_command'](b'ps mode Burst On')
+    env[b'midcast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Comet Burst'
+
+
+def test_tier2_enchant_waits_for_confirmed_slot_and_dispatches_once(lua):
+    host = _wave1_host(lua, 'RDM', {('idle',): {'ring1': 'Idle Ring'},
+        ('idle','Recovery'): {'ring1': 'Warp Ring'}}, settings_lua="""
+        return {schema=1,kind='settings',shared={features={enchantment={enabled=true}}}}
+    """)
+    env, events = host[b'env'], host[b'events']
+    host[b'player'][b'id'] = 301
+    reader, equipment = lua.eval(b'''function()
+        local equipment={}
+        local extdata=string.char(0,255,0,64)..string.rep(string.char(0),8)
+        return function(bag,index)
+            if bag=='equipment' then return equipment end
+            if bag==0 and index==2 then return {id=10002,count=1,extdata=extdata} end
+            if bag==0 then return {{id=10002,count=1}} end
+            return {}
+        end,equipment
+    end''')()
+    env[b'windower'][b'ffxi'][b'get_items'] = reader
+    host[b'player'][b'equipment'][b'left_ring'] = b'Idle Ring'
+    env[b'self_command'](b'ps enchant Warp Ring')
+    assert _tier2_gear(host)[b'ring1'] == b'Warp Ring'
+    events[b'prerender']()
+    assert len(host[b'sent']) == 0
+    equipment[b'left_ring_bag'], equipment[b'left_ring'] = 0, 2
+    host[b'set_time'](0.25)
+    events[b'prerender']()
+    host[b'set_time'](0.5)
+    events[b'prerender']()
+    assert list(host[b'sent'].values()) == [b'input /item "Warp Ring" <me>']
+    host[b'player'][b'equipment'][b'left_ring'] = b'Warp Ring'
+    env[b'aftercast'](_mk_spell(lua, 'Warp Ring', action_type='Item', type='Item', prefix='/item'))
+    assert _tier2_gear(host)[b'ring1'] == b'Idle Ring'
+
+
+def test_tier2_smn_conduit_holds_confirmed_pact_and_releases_on_pet_change(lua):
+    host = _wave1_host(lua, 'SMN', {
+        ('idle',): {'head': 'Idle'},
+        ('precast', 'BP'): {'head': 'Delay'},
+        ('pet_midcast','Magical'): {'head': 'Pact'},
+    }, settings_lua="""
+        return {schema=1,kind='settings',shared={},jobs={SMN={default_modes={Conduit='Hold'}}}}
+    """)
+    env, pet = host[b'env'], host[b'pet']
+    pet[b'isvalid'], pet[b'name'], pet[b'id'] = True, b'Ifrit', 700
+    host[b'buffactive'][504] = True
+    spell = _mk_spell(lua, 'Meteor Strike', action_type='Ability', type='BloodPactRage', prefix='/pet', id=551)
+    env[b'precast'](spell)
+    assert (b'precast',b'BP') not in _last_paths(host)
+    env[b'aftercast'](spell)
+    env[b'pet_midcast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Pact'
+    env[b'pet_aftercast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Pact'
+    pet[b'id'] = 701
+    env[b'pet_change']()
+    assert _latest_gear(host)[b'head'] == b'Idle'
+
+
+def test_tier2_skillchain_observer_checks_target_element_and_expiry(lua):
+    host = _wave1_host(lua,'RDM',{
+        ('midcast','Elemental'): {'head':'Normal'},
+        ('midcast','Elemental','ObservedBurst'): {'head':'Burst'},
+    }, settings_lua="""
+        return {schema=1,kind='settings',shared={features={skillchain_observer={enabled=true}}}}
+    """)
+    env = host[b'env']
+    spell = _mk_spell(lua,'Fire V',skill='Elemental Magic',element=0)
+    spell[b'target'] = lua.table_from({b'id':101})
+    action = lua.eval(b'{actor_id=123,category=3,targets={{id=101,actions={{add_effect_message=288}}}}}')
+    host[b'events'][b'action'](action)
+    env[b'midcast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Burst'
+    spell[b'target'][b'id'] = 102
+    env[b'midcast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Normal'
+    spell[b'target'][b'id'] = 101
+    spell[b'element'] = 5
+    env[b'midcast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Normal'
+    spell[b'element'] = 0
+    host[b'set_time'](8)
+    env[b'midcast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Normal'
+
+
+def test_tier2_runtime_skips_inactive_settings_and_warns_once(lua):
+    settings = (Path(__file__).resolve().parent / 'fixtures' / 'tier2' / 'Settings.lua').read_text()
+    host = _wave1_host(lua,'COR',{('idle',): {'head':'Idle'}},
+        settings_lua=settings,profile_jobs=('COR',))
+    expected = b'Settings for inactive jobs skipped: RDM, SMN.'
+    assert sum(expected in message for message in host[b'messages'].values()) == 1
+    host[b'env'][b'get_sets']()
+    host[b'events'][b'prerender']()
+    assert sum(expected in message for message in host[b'messages'].values()) == 1
+    assert host[b'session'][b'state'] == b'ready'
+
+
+def test_tier2_nin_selector_respects_learned_spell_recast_and_proc_mode(lua):
+    spells = lua.eval(b"{[320]={en='Katon: Ichi',levels={[13]=15}},"
+                      b"[321]={en='Katon: Ni',levels={[13]=40}},"
+                      b"[322]={en='Katon: San',levels={[13]=75}}}")
+    learned = lua.eval(b'{[320]=true,[321]=true,[322]=true}')
+    host = _wave1_host(lua,'NIN',{('idle',): {'head':'Idle'}},
+        extra_res={b'spells':spells,b'learned_spells':learned})
+    host[b'env'][b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[320]=0,[321]=0,[322]=60} end')
+    command = host[b'env'][b'self_command']
+    command(b'ps ninjutsu selected')
+    assert list(host[b'sent'].values()) == [b'input /ma "Katon: Ni" <t>']
+    command(b'ps mode Proc On')
+    command(b'ps ninjutsu Katon')
+    assert list(host[b'sent'].values())[-1] == b'input /ma "Katon: Ni" <t>'
+    learned[321] = False
+    command(b'ps ninjutsu Katon')
+    assert len(host[b'sent']) == 2
+
+
+@pytest.mark.parametrize(('job', 'weapon', 'item_id', 'slot', 'buff', 'level', 'eligible'), [
+    ('SMN', 'Nirvana', 21142, 'main', 272, 'AM3', True),
+    ('RDM', 'Murgleis', 20648, 'main', 272, 'AM3', True),
+    ('COR', 'Death Penalty', 21263, 'range', 272, 'AM3', True),
+    ('BST', 'Aymur', 20793, 'main', 272, 'AM3', True),
+    ('SAM', 'Dojikiri Yasutsuna', 21025, 'main', 271, 'AM2', True),
+    ('DRK', 'Foenaria', 21835, 'main', 272, 'AM3', True),
+    ('DRK', 'Foenaria', 21834, 'main', 272, 'AM3', False),
+    ('DRK', 'Helheim', 21649, 'main', 272, 'AM3', True),
+    ('DRK', 'Helheim', 21651, 'main', 272, 'AM3', False),
+    ('RNG', 'Pinaka', 22163, 'range', 272, 'AM3', True),
+    ('RNG', 'Annihilator', 21261, 'range', 273, 'AM1', True),
+    ('RNG', 'Annihilator', 21261, 'range', 272, 'AM3', False),
+    ('PLD', 'Duban', 26495, 'sub', 272, 'AM3', False),
+    ('BRD', 'Loughnashade', 22307, 'range', 272, 'AM3', False),
+])
+def test_tier2_builtin_aftermath_sources(lua, job, weapon, item_id, slot, buff, level, eligible):
+    host = _wave1_host(lua, job, {
+        ('engaged',): {'head': 'Base'},
+        ('engaged', 'Aftermath', level): {'head': 'Aftermath'},
+        ('midcast', 'RA'): {'head': 'Ranged'},
+        ('midcast', 'RA', 'Aftermath', level): {'head': 'Ranged Aftermath'},
+    })
+    env = host[b'env']
+    env[b'gearswap'][b'res'][b'items'][item_id] = lua.table_from({b'en': weapon.encode(), b'level': 99})
+    inventory, equipment = lua.eval(b"""function(slot,id)
+        local equipment={[slot]=1,[slot..'_bag']=0}
+        return function(bag,index)
+            if bag==nil then return {equipment=equipment} end
+            return {id=id}
+        end,equipment
+    end""")(slot.encode(), item_id)
+    env[b'windower'][b'ffxi'][b'get_items'] = inventory
+    host[b'player'][b'status'] = b'Engaged'
+    host[b'buffactive'][buff] = True
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'head'] == (b'Aftermath' if eligible else b'Base')
+    if slot == 'range' and eligible:
+        env[b'midcast'](_mk_spell(lua, 'Ranged', action_type='Ranged Attack', prefix='/range'))
+        assert _latest_gear(host)[b'head'] == b'Ranged Aftermath'
+        env[b'aftercast'](_mk_spell(lua, 'Ranged', action_type='Ranged Attack'))
+    if eligible:
+        equipment[slot.encode()] = 0
+        env[b'status_change'](b'Engaged')
+        equipment[slot.encode()] = 1
+        env[b'status_change'](b'Engaged')
+        assert _latest_gear(host)[b'head'] == b'Base'
+        host[b'buffactive'][buff] = None
+        env[b'buff_change'](b'Aftermath', False)
+        host[b'buffactive'][buff] = True
+        env[b'buff_change'](b'Aftermath', True)
+        assert _latest_gear(host)[b'head'] == b'Aftermath'
+
+
+@pytest.mark.parametrize(('buff', 'enabled', 'expected'), [(48, True, b'Midcast'), (230, True, b'Midcast'),
+                                                           (40, True, b'Fast Cast'), (48, False, b'Fast Cast')])
+def test_tier2_rdm_instant_precise_gear(lua, buff, enabled, expected):
+    host = _wave1_host(lua, 'RDM', {
+        ('precast', 'FC'): {'head': 'Fast Cast'},
+        ('midcast', 'Cure'): {'head': 'Midcast'},
+    }, settings_lua="""return {schema=1,kind='settings',shared={},jobs={RDM={features={rdm={
+        instant_precise_gear=ENABLED
+    }}}}}""".replace('ENABLED', str(enabled).lower()))
+    host[b'buffactive'][buff] = True
+    host[b'env'][b'precast'](_mk_spell(lua, 'Cure IV', skill='Healing Magic'))
+    assert _latest_gear(host)[b'head'] == expected
+
+
+def test_tier2_rdm_tp_ceilings_preserve_weapons_only(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('engaged',): {'head': 'Melee'},
+        ('engaged', 'Enspell'): {'main': 'Generic Sword', 'body': 'Enspell Body'},
+        ('engaged', 'Enspell', 'Fencer'): {'main': 'Fencer Sword', 'head': 'Fencer Head'},
+        ('precast', 'JA', 'Convert', 'Murgleis'): {'main': 'Murgleis', 'head': 'Convert Head'},
+        ('midcast', 'Enhancing'): {'main': 'Buff Sword', 'head': 'Buff Head'},
+    }, settings_lua="""
+        return {schema=1,kind='settings',shared={},jobs={RDM={default_modes={EnspellMode='Fencer'},
+            features={rdm={enspell_tp_ceiling=400,buff_weapon_tp_ceiling=200}}}}}
+    """)
+    env, player = host[b'env'], host[b'player']
+    player[b'status'], player[b'tp'] = b'Engaged', 401
+    host[b'buffactive'][277] = True
+    env[b'status_change'](b'Engaged')
+    assert _tier2_gear(host).get(b'main') is None
+    assert _latest_gear(host)[b'head'] == b'Fencer Head'
+    player[b'tp'] = 400
+    env[b'status_change'](b'Engaged')
+    assert _tier2_gear(host)[b'main'] == b'Fencer Sword'
+    for callback, spell, weapon in [
+        ('precast', _mk_spell(lua, 'Convert', action_type='Ability'), b'Murgleis'),
+        ('midcast', _mk_spell(lua, 'Blink', skill='Enhancing Magic'), b'Buff Sword'),
+    ]:
+        player[b'tp'] = 201
+        env[callback.encode()](spell)
+        assert b'main' not in _tier2_gear(host)
+        player[b'tp'] = 200
+        env[callback.encode()](spell)
+        assert _tier2_gear(host)[b'main'] == weapon
+
+
+@pytest.mark.parametrize('job', ['RDM', 'SCH', 'BLU', 'WHM', 'BLM'])
+def test_tier2_latent_refresh_at_threshold_and_reacts_on_tick(lua, job):
+    host = _wave1_host(lua, job, {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'LatentRefresh'): {'head': 'Refresh'},
+    })
+    env = host[b'env']
+    vitals = lua.table_from({b'mpp': 50, b'hpp': 100})
+    host[b'player'][b'vitals'] = vitals
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host)[b'head'] == b'Refresh'
+    host[b'events'][b'prerender']()
+    env[b'self_command'](b'ps route-status')
+    vitals[b'mpp'] = 51
+    host[b'set_time'](1)
+    host[b'events'][b'prerender']()
+    assert host[b'sent'][len(host[b'sent'])] == b'gs c ps route-status'
+    env[b'self_command'](b'ps route-status')
+    assert _latest_gear(host)[b'head'] == b'Idle'
+
+
+@pytest.mark.parametrize('protection', [True, False])
+def test_tier2_run_sird_embolden_and_native_ward_cancel(lua, protection):
+    enabled = str(protection).lower()
+    host = _wave1_host(lua, 'RUN', {
+        ('idle',): {'head': 'Idle'},
+        ('utility', 'Embolden'): {'head': 'Embolden Gear'},
+        ('midcast', 'Phalanx'): {'head': 'Phalanx Gear'},
+        ('midcast', 'Phalanx', 'SIRD'): {'waist': 'Phalanx SIRD'},
+        ('midcast', 'Enmity'): {'head': 'Enmity Gear'},
+        ('midcast', 'SIRD'): {'head': 'SIRD Gear'},
+    }, settings_lua="""return {schema=1,kind='settings',
+        shared={protections={buff_cancel=ENABLED}},jobs={RUN={default_modes={Casting='SIRD'},
+        features={run={embolden_hold=true,ward_cancel=true}}}}}""".replace('ENABLED', enabled))
+    env, buffs = host[b'env'], host[b'buffactive']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end')(packets)
+    buffs[477] = True
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host)[b'head'] == b'Idle'
+    buffs[534] = True
+    env[b'buff_change'](b'Embolden', True)
+    assert _latest_gear(host)[b'head'] == b'Embolden Gear'
+    env[b'midcast'](_mk_spell(lua, 'Phalanx', skill='Enhancing Magic'))
+    assert _latest_gear(host) == {b'head': b'Phalanx Gear'}
+    env[b'midcast'](_mk_spell(lua, 'Flash', skill='Divine Magic'))
+    assert _latest_gear(host)[b'head'] == b'SIRD Gear'
+    buffs[531], buffs[535] = True, True
+    env[b'precast'](_mk_spell(lua, 'Valiance', action_type='Ability'))
+    assert len(packets) == int(protection)
+    if protection:
+        assert packets[1][1] == 0x0F1
+        assert struct.unpack_from('<H', packets[1][2], 4)[0] == 531
+    env[b'precast'](_mk_spell(lua, 'Swordplay', action_type='Ability'))
+    assert len(packets) == int(protection)
+    env[b'precast'](_mk_spell(lua, 'Liement', action_type='Ability'))
+    assert len(packets) == 3 * int(protection)
+
+
+def test_tier2_nin_movement_tools_migawari_and_nagi(lua):
+    host = _wave1_host(lua, 'NIN', {
+        ('idle',): {'head': 'Idle'}, ('idle', 'DayMovement'): {'feet': 'Day'},
+        ('idle', 'NightMovement'): {'feet': 'Night'},
+        ('precast', 'JA', 'Mijin Gakure', 'Nagi'): {'main': 'Nagi'},
+    }, settings_lua="""return {schema=1,kind='settings',shared={},jobs={NIN={features={nin={
+        migawari_notice=true,nagi_swap=true,day_movement=true,tool_warning=5
+    }}}}}""")
+    env = host[b'env']
+    for minute, feet in [(359, b'Night'), (360, b'Day'), (1079, b'Day'), (1080, b'Night')]:
+        host[b'world'][b'time'] = minute
+        env[b'status_change'](b'Idle')
+        assert _tier2_gear(host)[b'feet'] == feet
+    env[b'precast'](_mk_spell(lua, 'Mijin Gakure', action_type='Ability'))
+    assert _tier2_gear(host)[b'main'] == b'Nagi'
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(
+        b'function(bag) if bag==0 then return {{id=1179,count=2},{id=2973,count=3}} end end')
+    shadows = _mk_spell(lua, 'Utsusemi: San', type='Ninjutsu')
+    for _ in range(2):
+        env[b'precast'](shadows)
+    assert sum(b'2 Shihei, 3 Chonofuda' in msg for msg in host[b'messages'].values()) == 1
+    host[b'set_time'](31)
+    env[b'precast'](shadows)
+    assert sum(b'2 Shihei, 3 Chonofuda' in msg for msg in host[b'messages'].values()) == 2
+    env[b'buff_change'](b'Migawari', False, lua.table_from({b'id': 471}))
+    assert b'Migawari wore off' in host[b'messages'][len(host[b'messages'])]
+
+
+def test_tier2_blu_unbridled_notice_only_when_required(lua):
+    host = _wave1_host(lua, 'BLU', {('precast', 'FC'): {'head': 'Fast Cast'}})
+    env, buffs = host[b'env'], host[b'buffactive']
+    spell = _mk_spell(lua, 'Mighty Guard', skill='Blue Magic')
+    env[b'precast'](spell)
+    assert b'requires Unbridled Learning' in host[b'messages'][len(host[b'messages'])]
+    count = len(host[b'messages'])
+    for buff in (485, 505):
+        buffs[buff] = True
+        env[b'precast'](spell)
+        buffs[buff] = None
+    env[b'precast'](_mk_spell(lua, 'Battery Charge', skill='Blue Magic'))
+    assert len(host[b'messages']) == count
+
+
+def test_tier2_blm_spaekona_threshold_and_latent_dt(lua):
+    host = _wave1_host(lua, 'BLM', {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'LatentDT'): {'head': 'DT'},
+        ('idle', 'LatentRefresh'): {'head': 'Refresh'},
+        ('midcast', 'Elemental'): {'body': 'Nuke'},
+        ('midcast', 'Elemental', 'Spaekona'): {'body': 'Spaekona'},
+    }, settings_lua="""return {schema=1,kind='settings',shared={},jobs={BLM={features={blm={
+        spaekona_auto=true,spaekona_mpp=40,latent_dt_hpp=25
+    }}}}}""")
+    env, player = host[b'env'], host[b'player']
+    player[b'hpp'], player[b'mpp'] = 25, 40
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host)[b'head'] == b'DT'
+    nuke = _mk_spell(lua, 'Fire V', skill='Elemental Magic', element=0)
+    env[b'midcast'](nuke)
+    assert _latest_gear(host)[b'body'] == b'Spaekona'
+    player[b'hpp'], player[b'mpp'] = 26, 41
+    env[b'aftercast'](nuke)
+    assert _latest_gear(host)[b'head'] == b'Refresh'
+    env[b'midcast'](nuke)
+    assert _latest_gear(host)[b'body'] == b'Nuke'
+
+
+@pytest.mark.parametrize(('job', 'weather_only'), [('SCH', True), ('SCH', False), ('GEO', True)])
+def test_tier2_seidr_threshold_and_sch_weather(lua, job, weather_only):
+    weather = ',klimaform_weather_only=' + str(weather_only).lower() if job == 'SCH' else ''
+    host = _wave1_host(lua, job, {
+        ('midcast', 'Elemental'): {'head': 'Nuke'},
+        ('midcast', 'Elemental', 'Seidr'): {'body': 'Seidr'},
+        ('midcast', 'Elemental', 'Klimaform'): {'feet': 'Klimaform'},
+        ('midcast', 'Kaustra'): {'head': 'Kaustra'},
+        ('midcast', 'Kaustra', 'Klimaform'): {'feet': 'Klimaform'},
+    }, settings_lua="""return {schema=1,kind='settings',shared={},jobs={JOB={features={job_policy={
+        seidr_mpp=30WEATHER
+    }}}}}""".replace('JOB', job).replace('job_policy', job.lower()).replace('WEATHER', weather))
+    env = host[b'env']
+    host[b'player'][b'mpp'] = 30
+    host[b'buffactive'][407] = True
+    nuke = _mk_spell(lua, 'Blizzard V', skill='Elemental Magic', element=1)
+    env[b'midcast'](nuke)
+    gear = _latest_gear(host)
+    assert gear[b'body'] == b'Seidr'
+    assert (b'feet' in gear) == (job == 'SCH' and not weather_only)
+    host[b'info'][b'weather'], host[b'player'][b'mpp'] = 1, 31
+    env[b'midcast'](nuke)
+    gear = _latest_gear(host)
+    assert b'body' not in gear
+    assert (b'feet' in gear) == (job == 'SCH')
+    if job == 'SCH':
+        host[b'info'][b'weather'] = 18
+        env[b'midcast'](_mk_spell(lua, 'Kaustra', skill='Dark Magic', element=7))
+        assert _latest_gear(host)[b'feet'] == b'Klimaform'
+
+
+@pytest.mark.parametrize(('job', 'hold_mode', 'buff', 'name', 'type_', 'path'), [
+    ('SMN', 'Conduit', 504, 'Meteor Strike', 'BloodPactRage', ('pet_midcast', 'Magical')),
+    ('BST', 'Unleash', 498, 'Foot Kick', 'Monster', ('pet_midcast', 'Ready', 'Physical')),
+])
+def test_tier2_pet_hold_lifecycle(lua, job, hold_mode, buff, name, type_, path):
+    host = _wave1_host(lua, job, {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'Defensive'): {'head': 'Defense'},
+        ('utility', 'Doom'): {'head': 'Doom'},
+        path: {'head': 'Pet'},
+    })
+    env, pet, buffs = host[b'env'], host[b'pet'], host[b'buffactive']
+    pet[b'isvalid'], pet[b'id'] = True, 700
+    buffs[buff] = True
+    env[b'self_command'](f'ps mode {hold_mode} Hold'.encode())
+    spell = _mk_spell(lua, name, action_type='Ability', type=type_, prefix='/pet', id=551)
+    env[b'pet_midcast'](spell)
+    env[b'pet_aftercast'](spell)
+    host[b'set_time'](30)
+    host[b'events'][b'prerender']()
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host)[b'head'] == b'Pet'
+    env[b'self_command'](b'ps lock defense')
+    assert _latest_gear(host)[b'head'] == b'Defense'
+    env[b'self_command'](b'ps lock defense')
+    buffs[15] = True
+    env[b'buff_change'](b'Doom', True)
+    assert _latest_gear(host)[b'head'] == b'Doom'
+    buffs[15], buffs[10] = None, True
+    env[b'buff_change'](b'Stun', True)
+    assert _latest_gear(host)[b'head'] == b'Defense'
+    buffs[10] = None
+    env[b'buff_change'](b'Stun', False)
+    assert _latest_gear(host)[b'head'] == b'Pet'
+    buffs[buff] = None
+    env[b'buff_change'](hold_mode.encode(), False, lua.table_from({b'id': buff}))
+    assert _latest_gear(host)[b'head'] == b'Idle'
+    buffs[buff] = True
+    env[b'pet_midcast'](spell)
+    env[b'pet_aftercast'](spell)
+    env[b'precast'](spell)
+    assert host[b'session'][b'pet_hold'] is None
+    env[b'file_unload']()
+    env[b'get_sets']()
+    assert host[b'session'][b'pet_hold'] is None
+
+
+def test_tier2_bst_preserve_master_ready_swaps_only_for_exceptions(lua):
+    host = _wave1_host(lua, 'BST', {
+        ('precast', 'Ready'): {'main': 'Delay Axe', 'head': 'Delay'},
+        ('pet_midcast', 'Ready', 'Physical'): {'main': 'Ready Axe', 'head': 'Ready'},
+    }, settings_lua="""return {schema=1,kind='settings',shared={},jobs={BST={default_modes={ReadyGear='PreserveMaster'},
+        features={bst={always_swap_moves={'Special Move'}}}}}}""")
+    env = host[b'env']
+    for name, allow in [('Foot Kick', False), ('Special Move', True)]:
+        spell = _mk_spell(lua, name, action_type='Ability', type='Monster', prefix='/pet')
+        env[b'precast'](spell)
+        assert (_tier2_gear(host).get(b'main') == b'Delay Axe') == allow
+        env[b'pet_midcast'](spell)
+        assert (_tier2_gear(host).get(b'main') == b'Ready Axe') == allow
+        assert _latest_gear(host)[b'head'] == b'Ready'
+        env[b'pet_aftercast'](spell)
+
+
+def test_tier2_smn_pet_gear_timeout_outside_conduit(lua):
+    host = _wave1_host(lua, 'SMN', {
+        ('idle',): {'head': 'Idle'}, ('pet_midcast', 'Magical'): {'head': 'Pet'},
+    }, settings_lua="""return {schema=1,kind='settings',shared={},
+        jobs={SMN={features={smn={pet_gear_timeout=2}}}}}""")
+    env = host[b'env']
+    spell = _mk_spell(lua, 'Meteor Strike', action_type='Ability', type='BloodPactRage', prefix='/pet')
+    env[b'pet_midcast'](spell)
+    host[b'set_time'](1)
+    host[b'events'][b'prerender']()
+    assert _latest_gear(host)[b'head'] == b'Pet'
+    host[b'set_time'](2)
+    host[b'events'][b'prerender']()
+    env[b'self_command'](b'ps route-status')
+    assert _latest_gear(host)[b'head'] == b'Idle'

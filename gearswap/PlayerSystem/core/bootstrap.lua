@@ -41,7 +41,7 @@ function M.install(env,data_root,binding,services)
         local info=windower.ffxi.get_info() or {}
         return {name=player and player.name,job_id=player and player.main_job_id,server=info.server,
             status=player and player.status,sub=player and player.sub_job,sub_id=player and player.sub_job_id,
-            info=info}
+            info=info,player=player}
     end
     local now=services and services.now or windows.clock()
     local host={now=now,notify=notify,identity=read_identity,
@@ -80,10 +80,12 @@ function M.install(env,data_root,binding,services)
         local profile=reader.profile_document(sources,binding)
         local options=reader.copy(job.options)
         options.profile=profile
+        options.job_options=function(code) return maintained('jobs/'..code..'.lua').options end
         assert(env.empty~=nil,'GearSwap empty sentinel unavailable')
         options.empty=env.empty
         options.validate_item=eligibility.validator(res.items,res.bags,env.bit.band,job.id)
         local candidate=reader.prepare_job(sources,binding.job,options)
+        candidate.validate_item=options.validate_item
         candidate.lookup=reader.path_index(candidate.resolved)
         candidate.last_paths={}
         candidate.revision=revision
@@ -121,7 +123,8 @@ function M.install(env,data_root,binding,services)
     end
 
     local tier=maintained('core/tier1.lua').new(env,job,now,notify)
-    local routing=route_module.new(env,reader,job,notify,tier)
+    local tier2=maintained('core/tier2.lua').new(env,binding.job,now,notify)
+    local routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job)
     routing.tier=tier
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
     local controls=controls_module.new(env,routing,services,notify,reader.addon_operation)
@@ -139,23 +142,56 @@ function M.install(env,data_root,binding,services)
     end
     local function finish_pet_action(session)
         session.in_pet_action,session.pet_paths,session.pet_mode,session.pet_spell=false,nil,nil,nil
-        session.pet_deadline=nil
+        session.pet_deadline,session.pet_actor,session.pet_gear=nil,nil,nil
     end
     local function track_action(session,paths,mode,spell,phase)
         session.in_action,session.action_paths,session.action_mode,session.action_spell=true,paths,mode,spell
         session.action_phase=phase
         session.action_deadline=host.now()+12
     end
-    local request_status_restore
+    local request_status_restore,observe_status_thresholds
+    local function conduit()
+        local buffs=env.buffactive or {}
+        return buffs[504] or buffs['astral conduit']
+    end
+    local function pet_hold_mode()
+        if binding.job=='SMN' and conduit() and routing.modes.Conduit=='Hold' then return 'Conduit' end
+        local buffs=env.buffactive or {}
+        if binding.job=='BST' and (buffs[498] or buffs.unleash)
+            and routing.modes.Unleash=='Hold' then return 'Unleash' end
+    end
+    local function pet_timeout(candidate)
+        if binding.job=='SMN' and not conduit() then return candidate.settings.features.smn.pet_gear_timeout end
+        return 8
+    end
+    local function current_pet_key()
+        local pet=env.pet
+        if pet and pet.isvalid then return pet.id or pet.index or pet.name end
+    end
+    local function pet_hold(session)
+        local hold=session.pet_hold
+        if not hold then return end
+        if hold.pet~=current_pet_key() or hold.mode~=pet_hold_mode() then
+            session.pet_hold=nil
+            return
+        end
+        return hold
+    end
+
     function host.ready(session,identity)
         finish_action(session)
         finish_pet_action(session)
+        session.pet_hold=nil
         routing.reset()
         routing.ready(session.candidate)
         routing.select_subjob(identity.sub)
         tier.reset()
+        tier2.reset()
+        local stale=session.candidate.stale_settings_jobs or {}
+        if #stale>0 then inform('Settings for inactive jobs skipped: '..table.concat(stale,', ')..'.') end
         tier.ready(session.candidate,identity)
         session.status_restore_pending=false
+        session.threshold_state,session.threshold_sample=nil,nil
         if job.reset then job.reset() end
         controls.ready(session,identity)
         refresh.ready(session,identity)
@@ -167,6 +203,7 @@ function M.install(env,data_root,binding,services)
         refresh.stop(session)
         reactions.reset()
         tier.reset()
+        tier2.reset()
     end
     function host.tick(session,identity)
         if session.action_deadline and host.now()>=session.action_deadline
@@ -180,7 +217,13 @@ function M.install(env,data_root,binding,services)
             refresh.cancelled(session)
             request_status_restore(session)
         end
-        if tier.tick(session.candidate,identity) then request_status_restore(session) end
+        local tier2_changed=tier2.tick(session.in_action or session.in_pet_action or (env.midaction and env.midaction()))
+        if tier2_changed=='roll' and session.action_spell==tier2.finished_roll then finish_action(session) end
+        local released=session.pet_hold and not pet_hold(session)
+        local threshold_changed=observe_status_thresholds(session,identity)
+        if tier.tick(session.candidate,identity) or tier2_changed or (routing.restore_pending and not tier2.roll and not tier2.enchant) or released or threshold_changed then
+            request_status_restore(session)
+        end
         refresh.tick(session,identity)
         reactions.tick(session.in_action or session.in_pet_action)
         overlay.tick(identity)
@@ -217,23 +260,120 @@ function M.install(env,data_root,binding,services)
         local day,weather,intensity=context_elements(identity.info)
         routing.select_subjob(identity.sub)
         local ffxi=windower.ffxi
+        local player=identity.player or env.player or {}
+        if player.vitals then
+            -- The Windower player record keeps vitals nested; GearSwap's user player flattens them.
+            local live=player
+            player=setmetatable({}, {__index=function(_,key) return live.vitals[key] or live[key] end})
+        end
         return day,weather,{
             day=day,weather=weather,intensity=intensity,buffs=env.buffactive or {},
             target=spell and spell.target,pet=env.pet,modes=routing.modes,
             current_target=ffxi.get_mob_by_target and ffxi.get_mob_by_target('t'),
             mob_by_id=ffxi.get_mob_by_id,
             sub=identity.sub,sub_id=identity.sub_id,
-            player=windower.ffxi.get_player() or env.player or {},
+            player=player,
             equipment=env.player and env.player.equipment or {},
             equipped_resource=equipped_resource,
+            status=identity.status,settings=candidate.settings,world=env.world,
             has_set=function(path) return candidate.lookup(path)~=nil end,
         }
+    end
+
+    local latent_jobs={RDM=true,BLM=true,BLU=true,SCH=true,WHM=true}
+    local observed_job=binding.job:lower()
+    observe_status_thresholds=function(session,identity)
+        if not latent_jobs[binding.job] and binding.job~='NIN' then return end
+        local now=host.now()
+        if session.threshold_sample and now<session.threshold_sample then return end
+        if session.in_action or session.in_pet_action or (env.midaction and env.midaction())
+            or (env.pet_midaction and env.pet_midaction()) then return end
+        session.threshold_sample=now+1
+        local candidate=session.candidate
+        local policy=candidate.settings.features[observed_job]
+        local previous=session.threshold_state
+        local current
+        if identity.status==0 or identity.status=='Idle' then
+            if binding.job=='NIN' then
+                local clock=env.world and env.world.time
+                if policy.day_movement and type(clock)=='number' then
+                    local route=clock>=360 and clock<1080 and 'DayMovement' or 'NightMovement'
+                    if candidate.lookup({'idle',route}) then current=route end
+                end
+            else
+                local player=identity.player or env.player or {}
+                local vitals=player.vitals or player
+                if binding.job=='BLM' and routing.modes.Idle~='Death' and type(vitals.hpp)=='number'
+                    and vitals.hpp<=policy.latent_dt_hpp and candidate.lookup({'idle','LatentDT'}) then
+                    current='LatentDT'
+                elseif (binding.job~='BLM' or routing.modes.Idle~='Death') and type(vitals.mpp)=='number'
+                    and vitals.mpp<=policy.latent_refresh_mpp and candidate.lookup({'idle','LatentRefresh'}) then
+                    current='LatentRefresh'
+                end
+            end
+        end
+        session.threshold_state=current
+        return current~=previous
+    end
+
+    local function extend_paths(paths,ctx,extend)
+        local added
+        local function add(...)
+            local path={...}
+            if #path~=select('#',...) or #path==0 then return end
+            if not ctx.has_set(path) then return end
+            local key=table.concat(path,'\0')
+            for _,entry in ipairs(paths or {}) do if table.concat(entry,'\0')==key then return end end
+            if not added then
+                paths={unpack(paths or {})}
+                added=true
+            end
+            paths[#paths+1]=path
+        end
+        extend(add)
+        return paths
+    end
+
+    local function action_paths(phase,spell,day,weather,ctx)
+        local paths,mode=job.action_paths(phase,spell,day,weather,ctx)
+        local required_path=tier2.required_path(phase,spell,ctx)
+        if required_path then
+            paths={unpack(paths or {})}
+            local found=false
+            for _,path in ipairs(paths) do
+                if table.concat(path,'\\0')==table.concat(required_path,'\\0') then found=true; break end
+            end
+            if not found then paths[#paths+1]=required_path end
+        end
+        if phase=='midcast' and spell then
+            local burst=tier2.burst(ctx.settings,paths,spell,ctx)
+            if burst and ctx.has_set(burst) then
+                paths={unpack(paths)}
+                paths[#paths+1]=burst
+            end
+        end
+        if spell then
+            paths=extend_paths(paths,ctx,function(add)
+                if phase=='precast' and (spell.action_type=='Ability' or spell.prefix=='/jobability')
+                    and spell.english then add('precast','JA',spell.english) end
+                if job.action_overlays then job.action_overlays(phase,spell,ctx,add) end
+            end)
+        end
+        return paths,mode
+    end
+
+    function routing.status_paths(status,ctx)
+        local paths=job.status_paths(status,ctx)
+        if not (paths and job.status_overlays and ctx) then return paths end
+        local phase=(status==1 or status=='Engaged') and 'engaged' or 'idle'
+        return extend_paths(paths,ctx,function(add) job.status_overlays(phase,ctx,add) end)
     end
 
     local function restore(candidate,identity,status)
         status=status or identity.status
         local _,_,ctx=action_context(candidate,identity)
-        routing.apply(candidate,job.status_paths(status,ctx),{restore=true,status=status,tier=ctx})
+        ctx.pet_hold=pet_hold(session)
+        routing.apply(candidate,routing.status_paths(status,ctx),{restore=true,status=status,tier=ctx})
     end
 
     request_status_restore=function(session)
@@ -268,10 +408,23 @@ function M.install(env,data_root,binding,services)
         ['incoming chunk']=function(candidate,_,id,data,_,injected,blocked)
             if not injected and not blocked then tier.party_buffs(candidate,id,data) end
         end,
-        ['action']=function(candidate,ctx,action) return tier.action(candidate,ctx,action,busy(session)) end,
-        ['action message']=function(_,_,actor,target,_,_,message) return tier.action_message(actor,target,message) end,
+        ['action']=function(candidate,ctx,action)
+            local completed=tier2.action(candidate,action)
+            if completed and session.action_spell==tier2.finished_roll then finish_action(session) end
+            local changed=tier.action(candidate,ctx,action,busy(session))
+            return completed or changed
+        end,
+        ['action message']=function(_,_,actor,target,_,_,message,param)
+            local completed=tier2.action_message(actor,target,param,message)
+            if completed and session.action_spell==tier2.finished_roll then finish_action(session) end
+            local changed=tier.action_message(actor,target,message)
+            return completed or changed
+        end,
         ['zone change']=function(_,ctx)
             local changed=tier.zone()
+            tier2.reset()
+            session.pet_hold=nil
+            routing.clear_temporary()
             return changed or ctx.has_set({'idle','Town'})
         end,
         ['target change']=function(candidate,ctx)
@@ -283,6 +436,7 @@ function M.install(env,data_root,binding,services)
         local existing=host.owned_events[event]
         host.owned_events[event]=function(candidate,identity,...)
             if existing then existing(candidate,identity,...) end
+            if event=='action' and not tier2.observes(candidate) and not tier.consumes_action(candidate,routing.modes) then return end
             local ctx
             if event~='outgoing chunk' and event~='incoming chunk' and event~='action message' then
                 local _,_,action_state=action_context(candidate,identity)
@@ -302,32 +456,73 @@ function M.install(env,data_root,binding,services)
     env.file_unload=session.stop
     env.precast=function(spell)
         session.use(function(candidate,identity)
-            if tier.transport(candidate,spell) then
+            if tier2.roll then
+                tier2.end_roll()
+                finish_action(session)
+                restore(candidate,identity)
+            end
+            if tier2.guard(candidate,spell) or tier.transport(candidate,spell) then
                 finish_action(session)
                 reactions.manual_command()
                 if not session.in_pet_action then restore(candidate,identity) end
                 return
             end
+            if job.pet_action and job.pet_action(spell) then session.pet_hold=nil end
             reactions.precast(spell)
+            if binding.job=='NIN' then tier2.warn_shihei(candidate,spell) end
             local day,weather,ctx=action_context(candidate,identity,spell)
-            local paths,mode=job.action_paths('precast',spell,day,weather,ctx)
-            track_action(session,paths,mode,spell,'precast')
+            if job.warn_unbridled then job.warn_unbridled(spell,ctx,notify) end
+            local paths,mode=action_paths('precast',spell,day,weather,ctx)
+            local instant_gear
+            if spell and spell.action_type=='Magic' then
+                local buffs=ctx.buffs
+                local instant=binding.job=='RDM' and candidate.settings.features.rdm.instant_precise_gear
+                    and (buffs[48] or buffs.chainspell or buffs[230] or buffs.spontaneity)
+                    or binding.job=='BRD' and spell.type=='BardSong'
+                    and candidate.settings.features.brd.nightingale_instant and (buffs[347] or buffs.nightingale)
+                if instant then
+                    local instant_paths,instant_mode=action_paths('midcast',spell,day,weather,ctx)
+                    if instant_paths and #instant_paths>0 then
+                        paths,mode,instant_gear=instant_paths,instant_mode,true
+                    end
+                end
+            end
+            local gear_phase='precast'
+            if instant_gear then gear_phase='midcast' end
+            track_action(session,paths,mode,spell,gear_phase)
             local followup
             if routing.is_ranged(spell) then
-                local mid_paths,mid_mode=job.action_paths('midcast',spell,day,weather,ctx)
+                local mid_paths,mid_mode=action_paths('midcast',spell,day,weather,ctx)
                 followup=routing.apply(candidate,mid_paths,{status=identity.status,mode=mid_mode,inspect=true,
                     spell=spell,phase='midcast',tier=ctx})
             end
             local ok=routing.apply(candidate,paths,{status=identity.status,mode=mode,spell=spell,
-                precast=true,followup=followup,phase='precast',tier=ctx})
+                precast=true,followup=followup,phase=gear_phase,tier=ctx})
             if ok then routing.buff_cancel(candidate,'precast',spell)
-            else finish_action(session) end
+            else
+                finish_action(session)
+                restore(candidate,identity)
+            end
+        end)
+    end
+    env.filtered_action=function(spell)
+        -- Stock GearSwap can reject these spells on a native slot disable before precast.
+        session.use(function(candidate,identity)
+            if binding.job=='NIN' then tier2.warn_shihei(candidate,spell) end
+            if job.warn_unbridled then
+                local _,_,ctx=action_context(candidate,identity,spell)
+                job.warn_unbridled(spell,ctx,notify)
+            end
+            if routing.required_slot_disabled(candidate,spell) then
+                env.cancel_spell()
+                notify(spell.english..' cancelled: a required equipment slot is disabled.')
+            end
         end)
     end
     env.midcast=function(spell)
         session.use(function(candidate,identity)
             local day,weather,ctx=action_context(candidate,identity,spell)
-            local paths,mode=job.action_paths('midcast',spell,day,weather,ctx)
+            local paths,mode=action_paths('midcast',spell,day,weather,ctx)
             track_action(session,paths,mode,spell,'midcast')
             routing.buff_cancel(candidate,'midcast',spell)
             routing.apply(candidate,paths,{status=identity.status,mode=mode,spell=spell,phase='midcast',tier=ctx})
@@ -337,16 +532,25 @@ function M.install(env,data_root,binding,services)
         session.use(function(candidate,identity)
             finish_action(session)
             reactions.aftercast(spell)
+            if tier2.enchant and spell and spell.english==tier2.enchant.name
+                and (spell.type=='Item' or spell.action_type=='Item' or spell.prefix=='/item') then
+                tier2.enchant=nil
+            end
+            if tier2.matches_roll(spell) then
+                if not spell.interrupted then return end
+                tier2.end_roll()
+            end
             if session.in_pet_action then
                 if session.pet_paths then
+                    local _,_,ctx=action_context(candidate,identity,session.pet_spell)
                     routing.apply(candidate,session.pet_paths,{status=identity.status,mode=session.pet_mode,
-                        spell=session.pet_spell})
+                        spell=session.pet_spell,phase='pet_midcast',tier=ctx})
                 end
                 return
             end
             if job.pet_action and job.pet_action(spell) and not (spell and spell.interrupted) then
                 session.in_pet_action=true
-                session.pet_deadline=host.now()+8
+                session.pet_deadline=host.now()+pet_timeout(candidate)
                 return
             end
             refresh.activate(session,identity,true)
@@ -356,14 +560,27 @@ function M.install(env,data_root,binding,services)
     env.pet_midcast=function(spell)
         session.use(function(candidate,identity)
             local day,weather,ctx=action_context(candidate,identity,spell)
-            local paths,mode=job.action_paths('pet_midcast',spell,day,weather,ctx)
+            local paths,mode=action_paths('pet_midcast',spell,day,weather,ctx)
+            session.pet_hold=nil
             session.in_pet_action,session.pet_paths,session.pet_mode,session.pet_spell=true,paths,mode,spell
-            session.pet_deadline=host.now()+8
-            routing.apply(candidate,paths,{status=identity.status,mode=mode,spell=spell})
+            session.pet_actor=current_pet_key()
+            session.pet_deadline=host.now()+pet_timeout(candidate)
+            local context={status=identity.status,mode=mode,spell=spell,phase='pet_midcast',tier=ctx,
+                capture_pet=pet_hold_mode()~=nil}
+            routing.apply(candidate,paths,context)
+            session.pet_gear=context.pet_gear
         end)
     end
-    env.pet_aftercast=function()
+    env.pet_aftercast=function(spell)
         session.use(function(candidate,identity)
+            local current=session.pet_spell
+            if current and spell and (current.english~=spell.english or current.id~=spell.id) then return end
+            local mode=pet_hold_mode()
+            if mode and current and spell and not spell.interrupted and session.pet_actor
+                and session.pet_actor==current_pet_key() and session.pet_gear then
+                session.pet_hold={pet=session.pet_actor,mode=mode,gear=session.pet_gear.gear,
+                    paths=session.pet_gear.paths}
+            end
             finish_pet_action(session)
             if not session.in_action then
                 refresh.activate(session,identity,true)
@@ -373,6 +590,7 @@ function M.install(env,data_root,binding,services)
     end
     env.pet_change=function()
         session.use(function(candidate,identity)
+            session.pet_hold=nil
             finish_pet_action(session)
             if not session.in_action then restore(candidate,identity) end
         end)
@@ -383,6 +601,7 @@ function M.install(env,data_root,binding,services)
         end)
     end
     env.status_change=state_changed
+    env.pet_status_change=function() state_changed() end
     local crisis_buff={terror=true,petrification=true,sleep=true,stun=true}
     local buff_names={[2]='sleep',[3]='poison',[4]='paralysis',[5]='blindness',[6]='silence',
         [7]='petrification',[10]='stun',[15]='doom',[19]='sleep',[28]='terror'}
@@ -390,6 +609,16 @@ function M.install(env,data_root,binding,services)
         local name=(details and buff_names[details.id]) or (type(buff)=='string' and buff:lower()) or ''
         session.use(function(candidate,identity)
             reactions.buff_change(name,gain)
+            local id=details and details.id or buff
+            if not gain then
+                if binding.job=='SMN' and (id==504 or name=='astral conduit')
+                    or binding.job=='BST' and (id==498 or name=='unleash') then
+                    session.pet_hold,session.pet_gear=nil,nil
+                elseif binding.job=='NIN' and (id==471 or name=='migawari')
+                    and candidate.settings.features.nin.migawari_notice then
+                    notify('Migawari wore off.')
+                end
+            end
             if gain and crisis_buff[name] and session.in_action and env.midaction and not env.midaction() then
                 finish_action(session)
                 refresh.cancelled(session)
@@ -397,8 +626,9 @@ function M.install(env,data_root,binding,services)
             if not session.in_action and not session.in_pet_action then restore(candidate,identity)
             elseif name=='doom' or crisis_buff[name] then
                 if session.in_pet_action then
+                    local _,_,ctx=action_context(candidate,identity,session.pet_spell)
                     routing.apply(candidate,session.pet_paths,{status=identity.status,mode=session.pet_mode,
-                        spell=session.pet_spell})
+                        spell=session.pet_spell,phase='pet_midcast',tier=ctx})
                 else
                     local _,_,ctx=action_context(candidate,identity,session.action_spell)
                     routing.apply(candidate,session.action_paths,{status=identity.status,mode=session.action_mode,
@@ -426,6 +656,14 @@ function M.install(env,data_root,binding,services)
                 session.use(function(_,identity) overlay.command(verb,arguments,identity) end)
                 return
             end
+        end
+        if prefix and (prefix:lower()=='gearinfo' or prefix:lower()=='hasteinfo') then
+            session.use(function(candidate,identity)
+                if tier2.receive_dw(candidate,identity,prefix:lower(),args) and not busy(session) then
+                    restore(candidate,identity)
+                end
+            end)
+            return
         end
         if not prefix or prefix:lower()~='ps' then
             reactions.manual_command()
@@ -466,6 +704,26 @@ function M.install(env,data_root,binding,services)
                 if verb=='apply' then activated=refresh.request(session,identity,arguments)
                 else activated=refresh.ready_command(session,identity,arguments) end
                 if activated then restore(session.candidate,identity) end
+            elseif verb=='enchant' then
+                if arguments:lower()=='cancel' then
+                    tier2.enchant=nil
+                    if not busy(session) then restore(candidate,identity) end
+                elseif busy(session) then
+                    notify('Wait until the current action finishes before enchanting.')
+                else
+                    local _,_,ctx=action_context(candidate,identity)
+                    local ok,reason=routing.enchant(candidate,arguments,ctx)
+                    if not ok then notify(reason) end
+                end
+            elseif verb=='step' or verb=='qd' or verb=='ready' or verb=='pact' or verb=='ninjutsu' then
+                reactions.manual_command()
+                if busy(session) then notify('Wait until the current action finishes.')
+                else
+                    local next_action,reason
+                    if verb=='ninjutsu' then next_action,reason=tier2.select_ninjutsu(arguments,identity,routing.modes)
+                    else next_action,reason=tier2.select_action(verb,arguments,identity,routing.modes,job.ready_family) end
+                    if next_action then windower.send_command(next_action) else notify(reason) end
+                end
             elseif verb=='toggle' and arguments:lower()=='reactions' then
                 inform('Item reactions '..(reactions.toggle() and 'on.' or 'off.'))
             elseif verb=='toggle' and arguments:lower()=='kiting' then
@@ -479,6 +737,7 @@ function M.install(env,data_root,binding,services)
                 else
                     controls.toggle(session,identity,mode~='toggle' and mode or nil)
                     refresh.publish(session)
+                    overlay.tick(identity)
                 end
             elseif verb=='page' then
                 if controls.set_page(arguments) then refresh.publish(session) end
@@ -492,8 +751,15 @@ function M.install(env,data_root,binding,services)
                 or (verb=='toggle' and (arguments:lower()=='weapon' or arguments:lower()=='defense')) then
                 reactions.manual_command()
                 local _,_,ctx=action_context(candidate,identity)
+                ctx.pet_hold=pet_hold(session)
+                local is_weapon=verb=='weapon' or verb=='cycle' and arguments:lower()=='weapon'
+                local valid_weapon=is_weapon and routing.supports_command(candidate,'ps.'..verb,{arguments},binding.job,identity.sub)
+                if valid_weapon and tier2.roll then
+                    if tier2.end_roll() and session.action_spell==tier2.finished_roll then finish_action(session) end
+                end
                 local ok,reason=routing.command(candidate,verb=='toggle' and 'lock' or verb,
                     arguments,identity.status,session.in_action or session.in_pet_action,session.action_spell,ctx)
+                pet_hold(session)
                 if not ok then notify(reason) end
             elseif job.command and job.command(verb,arguments,env,notify,identity) then
                 reactions.manual_command()

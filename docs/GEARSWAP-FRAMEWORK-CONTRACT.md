@@ -1,6 +1,6 @@
-# Packaged GearSwap framework contract (v1.3)
+# Packaged GearSwap framework contract (v1.4)
 
-Status: **v1.3 FINAL, approved by Jason on 2026-11-26** (decision `CLAUDE-20261126-01`, D1–D10, resolved; v1.3's D1–D10 are separate from v1.1's D1–D12). It adds the
+Status: **v1.4, agreed 2026-11-26** in the Step 1 Q&A (Jason and Vesper's answers to Claude's Q1–Q4; Nova builds the framework side as Public Framework **1.2.0**). Sections marked *(v1.4)* are new; see "Decisions for v1.4" at the end. v1.3 was **FINAL, approved by Jason on 2026-11-26** (decision `CLAUDE-20261126-01`, D1–D10, resolved; v1.3's D1–D10 are separate from v1.1's D1–D12). It adds the
 Tier 1 Universal Core from Vesper's 22-job comparison. Sections marked *(v1.3)* are new. The approved proposal
 `docs/GEARSWAP-CONTRACT-V1.3-PROPOSAL.md` §2–§6 is part of this contract by reference: paths, `features`
 keys, feature rules, file placement and app changes. v1.2 was **APPROVED by Jason on 2026-11-22**, with
@@ -99,6 +99,17 @@ There are two independent version numbers:
 - `files` = map of relative path → SHA-256 of each maintained payload file
 - *(v1.3)* `features` = the Tier 1 feature IDs this framework runs. The app offers a Tier 1 toggle,
   destination or command only when the installed manifest declares that ID (same gate as `addon_operations`)
+- *(v1.4)* Framework **1.2.0** declares 44 IDs in `features`:
+  - the 12 v1.1.0 IDs (`elemental_belt`, `kiting`, `lockstyle`, `lugra`, `macros`, `moonshade`, `no_swap_gear`,
+    `received`, `sleep_wakeup`, `th`, `town_idle`, `transport_lock`);
+  - 10 shared IDs: `aftermath`, `ammo_tp_guard`, `ammo_warning`, `cp`, `dw_receiver`, `enchantment`,
+    `required_gear`, `skillchain_observer`, `utsu_guard`, `weakness`;
+  - 22 lowercase job IDs, `blm` … `whm`. A job ID gates that job's own record (`jobs.PLD.features.pld`), its
+    `jobs.<JOB>.default_modes` and any job-only route the app offers.
+
+  A `settings_schema` row (§7) names its gating ID in `feature`; without one, the ID is the leaf's top-level
+  key. Done at integration Step 4 (2026-11-26): the app merged Nova's `d139d72` payload, ships
+  `'1.2.0': '77e8eeea…7b23'` in `TRUSTED_MANIFESTS` and moved 1.1.0's hash (`137c0ea…`) into `PRIOR_MANIFESTS`.
 
 The manifest is not trusted on its own. The app verifies it against trusted package metadata it ships
 (outside the manifest itself) for that framework version. The app uses the verified manifest to detect the
@@ -287,6 +298,33 @@ Data `schema` stays 1 and `response_version` stays 2 (additive only).
 - **Still excluded:** AutoWS, AutoStun, AutoNuke, AutoDefense, AutoAcceptRaise, AutoSave/High Jump,
   `0x015` position freeze, MoveCastWindow, disarm auto-rearm, Auto-Presto and the warp/XP ring sequencer.
 
+### Framework 1.2.0 public scope (v1.4)
+
+Nova's `VN-gearswap/docs/GEARSWAP-1.2.0-PUBLIC-PLAN.md` is the route, mode and settings list for 1.2.0 and is part
+of this contract by reference, with the answers below. Data `schema` stays 1 and `response_version` stays 2
+(additive only). New records are typed, closed and optional; a profile without them reads exactly as before.
+
+- **Weapon and variant routes (Q2).** 1.2.0 adds `DRK` `Weapon = {Scythe, Greatsword}`, `SAM`
+  `Weapon = {Masamune, Dojikiri}`, `RNG` `precast.RA.Gastraphetes.{Flurry0, Flurry1, Flurry2}`, `BLM`
+  `midcast.Elemental.Comet.MagicBurst`, and `NIN` `precast.WS.Blade: Jin` and `precast.WS.Blade: Ku`, so the
+  T7 guide groups that vary by weapon or stance map to their own destination (`guide_destinations.json`, Step 3).
+- **Dispelga and Weapon Lock.** `FC/MC.Dispelga` equips Daybreak automatically whenever Weapon Lock is **off**
+  (`shared.features.required_gear.allow_weapon_swap = true`, the default). With Weapon Lock **on**, the cast is
+  stopped with a chat warning instead. The same rule covers the other required-item routes (Impact cloak, BRD
+  Marsyas/Loughnashade). With `allow_weapon_swap = false` the route never swaps a weapon.
+- **COR `RollMode`** defaults to `Adaptive`: `cor.roll_tp_ceiling = 300`, idle only, and the temporary weapon
+  is restored on message `429` or after `roll_restore_timeout`. `PreserveTP` never swaps; `AllowSwap` swaps
+  regardless of TP but still respects explicit slot locks.
+- **G13 overlay (Q1).** `modules/g13_overlay.lua` shows the keypad only while Controls is enabled. The mode
+  default stays `always`, and `Alt+F12` still cycles it once Controls is on.
+- **Stale jobs in `Settings.lua`.** A `jobs.<JOB>` entry for a job that is not in `Profile.lua`'s `jobs` is
+  skipped (not validated, not applied) instead of failing startup, and the reader lists it in
+  `stale_settings_jobs` (§7). The app tells the player plainly and never writes to such an entry.
+- **New commands.** `gs c ps enchant <item>` (one bounded use of an item in the closed
+  `enchantment.allowed_items` list) and the per-job mode axes (`gs c ps mode <Mode> [<Value>]`). The command
+  arity table gains `['ps.enchant'] = {1,1}` and the one-shot job commands `ps.step`, `ps.rune`, `ps.qd`,
+  `ps.ready`, `ps.pact` and `ps.ninjutsu`, each `{1,1}` (§11).
+
 ## 5. Write access (app edits)
 
 ### Eligibility
@@ -409,6 +447,45 @@ jobs = {
   - shown only when the installed manifest declares the `lockstyle` / `macros` features
   - each save is a normal one-file `Settings.lua` edit (preview, backup, journal, readback, Apply Now)
   - a player with no entries sees empty fields, not an error
+
+*(v1.4)* **`Settings.lua` writer, extended for 1.2.0.** Same eligibility, splice, preview, backup, journal,
+readback and Apply Now as v1.3 D5/D10/D11. The writer's rules come from the reader's `settings_schema` (§7)
+instead of an app-side copy; with a 1.1.0 reader (no schema) the v1.3 schema applies unchanged.
+
+| Leaf | The writer may | Value rules |
+|---|---|---|
+| `bool`, `int`, `num` | replace; insert when missing (D11 rules) | `min`/`max` inclusive when given; numbers finite |
+| `enum` | replace; insert when missing | one of `values`, written as a Lua string |
+| `string_list` | replace the whole list, or insert only the new entries at `feature_list_tables` when the save adds to the end; insert when missing | plain names of up to 60 characters, no control characters, no duplicates; only `values` entries when the row has `values` (closed) |
+| `id_list` | as `string_list` | whole numbers 1–65535, no duplicates; only `values` entries when the row has `values` (closed) |
+| `map` | nothing (read-only) | |
+
+- **Shared leaves** live under `shared.features.<path>`. A requested 1.2.0 record that is missing is inserted
+  whole, with its current effective values, inside the existing `features` table. When `shared.features` is
+  missing entirely, the D11 standard block is inserted and carries only the 1.2.0 records the save asks for.
+- **Per-job leaves** live under `jobs.<JOB>.features.<path>`, for any path in that job's `settings_schema` or a
+  shared path the job overrides. The writer replaces a leaf with bytes; else inserts the leaf into its record
+  table, the record into the job's `features` table, or a new `features = { … }` entry into the job's table
+  (creating `jobs.<JOB>` when missing). Only the requested leaves are written: a per-job record is an override,
+  so the reader fills the rest from defaults. Gate: the row's `feature` (for job records, the lowercase job ID).
+- **Default modes** live under `jobs.<JOB>.default_modes.<Mode> = '<Value>'`. Set, replace or clear; the value
+  must be in that job's `mode_order[<Mode>]`. The writer creates `default_modes` only when missing and never
+  touches another mode's entry. Gate: the lowercase job ID. Same-session player selection still wins over a
+  saved default until a job or session reset (Nova's plan).
+- A clear and an insert in the same one-line table never meet at one offset: the new entry is written where
+  the cleared one was (the v1.3 lockstyle/macros rule, applied to `default_modes` too).
+- Readback checks every requested value, plus the effective shared features, protections, per-job
+  lockstyle/macros, per-job `features` and `default_modes`.
+- A job listed in `stale_settings_jobs` is not in `Profile.lua`'s `jobs`, so the writer refuses edits to it.
+- **Protections** (`shared.protections.<path>`, any `bool` row of the `protections` schema): replace a written
+  leaf only (there is no protections insertion target). No manifest gate. The settings dialog shows every
+  declared protection and greys out the ones not written in the file.
+
+*(v1.4)* **New empty set.** One more `Sets/<JOB>.lua` span: a new definition `{ path = <declared path>, slots =
+{} }` inside `jobs.<JOB>.sets_table`, at a **free** `destinations[]` path, with a new stable ID (§7 rule). It needs
+no owned gear (rule 5 does not apply: nothing is equipped). Same one-file transaction, backup, journal and Apply
+Now; the readback must show the new definition at that destination. This lets a player start `idle.Town`,
+`utility.Kiting`, `utility.Weakness`, `utility.*Received` and other declared sets with no guide row.
 
 ### Two-file transaction (v1.2)
 
@@ -621,6 +698,49 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - When `features` is absent (framework < 1.1.0), the app hides every Tier 1 control.
   - Guide fills and duplicates into `overlay` / Received / TH destinations write only the slots the guide
     row lists, never a full flatten.
+- *(v1.4)* **Additions, still `response_version = 2`** (all optional; a 1.1.0 response without them reads as
+  before):
+  - `settings_schema`: an array of rows `{path, kind, min?, max?, values?, default, feature?}` for the shared
+    `features` and `protections` tables. **`path` starts with its table** (as Nova's `managed_data.lua`
+    `describe()` writes it): `{'features','dw_receiver','source'}`, `{'features','town_idle'}`,
+    `{'protections','crisis_defense'}`, `{'protections','buff_cancel','monomi'}`. `kind` is `'bool' | 'int' |
+    'num' | 'enum' | 'string_list' | 'id_list' | 'map'`. `min`/`max` are inclusive. `values` lists the allowed
+    values of an `enum`, or closes a list. `default` is the effective default (a list for list kinds, a map for
+    `map`). `feature` is the gating manifest ID (§3): the record's top-level key for `features.*` rows.
+    **`protections.*` rows have no `feature`** and are always available. `buff_cancel` (boolean-or-record) is a
+    `bool` row plus a `buff_cancel.monomi` row. The rows cover the 1.1.0 keys too.
+  - `jobs.<JOB>.settings_schema`: the same rows, with paths inside that job's `Settings.lua` block, so they
+    also start with `'features'`: the job's own record (`{'features','cor','roll_tp_ceiling'}`, gate `cor`),
+    `{'features','aftermath','weapon_ids'}` (gate `aftermath`) and, for COR/NIN/RNG,
+    `{'features','ammo','ranged_id'}` (gate: the job ID). Only job fields with a runtime consumer are listed.
+  - The app reads a row's path as (table, path inside the table). A path without a table prefix (early v1.4
+    drafts) is read as relative to `features`. Internally the writer keeps paths relative to their table.
+  - `jobs.<JOB>.mode_order` (`{<Mode> = {<values>…}}`), `jobs.<JOB>.mode_defaults` (`{<Mode> = <value>}`, the
+    framework defaults) and `jobs.<JOB>.default_modes` (the player's saved defaults from `Settings.lua`; empty
+    when none).
+  - `stale_settings_jobs`: an array of job codes skipped in `Settings.lua` (§4).
+  - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
+    Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
+    slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **Declared shapes.** Every list-kind leaf is returned as a JSON array and every `map` leaf as an object,
+    also when empty. The app also normalizes against `settings_schema`, so an empty Lua table never reads as
+    the wrong shape.
+  - `settings_edit_targets` additions:
+    - `shared.features.<path>` spans now also cover `enum` and list leaves (the whole value: the string, or the
+      list's table).
+    - `jobs.<JOB>.features.<path>`: spans for every per-job leaf, as for shared ones.
+    - `{shared,jobs.<JOB>}.features.<record>.<list>`: the whole-value span of a list field.
+    - `{shared,jobs.<JOB>}.features_table`: insertion target for the `features` table.
+    - `{shared,jobs.<JOB>}.feature_tables.<record>`: insertion target for each record table inside it.
+    - `{shared,jobs.<JOB>}.feature_list_tables.<record>.<list>`: insertion target inside a list, for
+      `no_swap_gear.items`, `enchantment.allowed_items`, `aftermath.weapon_ids`, `sam.proc_weapon_ids`,
+      `run.ignore_sird` and `bst.always_swap_moves`. The legacy `shared.no_swap_items_table` stays (the same
+      target as `feature_list_tables.no_swap_gear.items`).
+    - `{shared,jobs.<JOB>}.protections.<path>`: spans of the written protection leaves (no insertion target).
+    - `jobs.<JOB>.default_modes_table`: insertion target for `default_modes`.
+    - `jobs.<JOB>.default_modes.<Mode>`: `{value_span, entry_span}`.
+
+    Absent keys mean "no such table in the file" (Lua `nil`), like the v1.3 targets.
 - `managed_data.lua`'s public functions and the response shape are part of this contract. Nova changes them
   only with a note in `docs/NEXT-CYCLE-STATUS.md`; the app adapts in the same integration.
 - Arbitrary player Lua (not framework files) keeps today's sandboxed Sets reader and copy-and-paste. When a
@@ -768,6 +888,23 @@ return {
   validation. Live eligibility (level, subjob, learned) is checked at dispatch using the same resolved entry
   that supplies the label. An unavailable action is labelled "(unavailable)", does nothing when pressed, and
   says why in chat.
+  *(v1.4)* `ps.enchant` joins the framework commands with arity `{1,1}` (one item name from the closed
+  `enchantment.allowed_items` list); the app offers it only when the installed manifest declares
+  `enchantment`. Per-job mode keys reuse `ps.mode` (`<Mode>` to cycle, `<Mode> <Value>` to set) with the modes
+  and values the reader's `mode_order` lists. For a job whose `mode_order` has a `Weapon` style enum, the
+  one-argument `ps.mode Weapon` cycles the weapon style (`WeaponStyle`); `ps cycle Weapon` still cycles the
+  declared Weapon Sets.
+  *(v1.4, Step 3)* Six one-shot job commands join with arity `{1,1}` (one string argument; a multiword name is
+  one argument), each offered only when the installed manifest declares the job's lowercase ID:
+
+  | Command | Argument | Job (gate) |
+  |---|---|---|
+  | `ps.step` | `main`, `alt` or a step name | DNC or /DNC (`dnc`) |
+  | `ps.rune` | `apply`, `select <element>` or `use <element>` | RUN (`run`) |
+  | `ps.qd` | `main`, `alt` or an element/shot name | COR (`cor`) |
+  | `ps.ready` | `Physical`, `MultiHit`, `Magic`, `MagicAccuracy`, `PhysicalDebuff`, `Support`, `1`–`5` or a move name | BST (`bst`) |
+  | `ps.pact` | a blood pact name | SMN (`smn`) |
+  | `ps.ninjutsu` | `selected`, `shadows`, or `Katon`/`Hyoton`/`Huton`/`Doton`/`Raiton`/`Suiton` | NIN (`nin`) |
 - **"All subjobs"** writes `all`. Its preview lists subjob overrides that will keep winning, with an optional
   explicit "also clear N overrides" (D6).
 
@@ -999,6 +1136,33 @@ A job ships when its module, starter `examples/Sets/<JOB>.lua`, destination list
 its fixture tests pass. Job-specific automatic behaviour beyond §4 (BRD dummy songs, THF TH tagging, DRG
 breath trigger, PUP maneuvers) is gear routing only; anything that starts an action follows the item-reaction
 rules or stays private.
+
+## Decisions for v1.4 (Jason and Vesper, 2026-11-26)
+
+Answers to Claude's Step 1 questions (`2026-11-26_Claude_Step1_110_Locked_and_Tier2_App_Scope.md`):
+- **Q1** The G13 overlay shows only while Controls is enabled; default `always`, `Alt+F12` once Controls is on.
+- **Q2** Yes to weapon/variant routes: DRK and SAM `Weapon` axes, RNG Gastraphetes × Flurry, BLM Comet Magic
+  Burst, NIN Blade: Jin and Blade: Ku (§4).
+- **Q3/Q4** The reader returns `settings_schema`, `mode_order` / `mode_defaults` / `default_modes`, the `sparse`
+  flag and the extended edit targets (§7); the manifest declares 12 + 10 + 22 feature IDs, and a job's own
+  record is gated by its lowercase job ID (§3).
+- Gameplay rules: Dispelga/Daybreak swaps automatically whenever Weapon Lock is off and warns when it's on
+  (`required_gear.allow_weapon_swap = true` default); COR `RollMode` defaults to `Adaptive`
+  (`roll_tp_ceiling = 300`, idle only, restore on `429` or timeout).
+
+## Changes in v1.4 (2026-11-26)
+
+- §3: 1.2.0 manifest feature IDs and the job-ID gate; trusted-hash handover at integration.
+- §4: Framework 1.2.0 public scope by reference to Nova's plan, plus the weapon/variant routes, Dispelga and
+  Weapon Lock, COR `RollMode`, G13 overlay and stale-job rules, and the new commands.
+- §5: the schema-driven `Settings.lua` writer (`enum`, closed `string_list`/`id_list`, per-job features,
+  default modes); the "New empty set" span.
+- §7: `settings_schema`, per-job schema and modes, `stale_settings_jobs`, `sparse`, declared shapes and the
+  extended `settings_edit_targets`.
+- §11: `ps.enchant` arity.
+- Step 3 (2026-11-26, aligned with Nova's real `managed_data.lua`): schema paths start with `features` /
+  `protections`; `protections.*` rows are ungated; `feature_list_tables.<record>.<list>` and whole-list spans
+  for shared and per-job lists; the six one-shot `ps.*` commands (§11).
 
 ## Decisions for v1.3 (Jason, 2026-11-26, `CLAUDE-20261126-01`)
 

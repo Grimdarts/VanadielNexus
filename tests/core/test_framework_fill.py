@@ -71,19 +71,19 @@ def set_at(profile, path):
 def test_free_destination_gets_a_new_flat_definition_and_commits(setup, game, tmp_path):
     _, _, profile = setup
     hood, boots = row(1), row(4)
-    plan = fill(setup, game, [fe.DestinationFill(('utility', 'Doom'), [('head', hood), ('feet', boots)])],
+    plan = fill(setup, game, [fe.DestinationFill(('midcast', 'Aquaveil'), [('head', hood), ('feet', boots)])],
                 [hood, boots])
     assert isinstance(plan, fe.EditPlan), plan
     assert not plan.two_file
     [result] = plan.fills
-    assert (result.kind, result.definition_id, result.path) == ('new', 'utilityDoom', 'sets.utility.Doom')
+    assert (result.kind, result.definition_id, result.path) == ('new', 'midcastAquaveil', 'sets.midcast.Aquaveil')
     assert result.slots == [('head', "'Duskweave Hood'"), ('feet', "'Duskweave Boots'")]
-    assert ("utilityDoom = { path = {'utility', 'Doom'}, slots = {head = 'Duskweave Hood', feet = "
+    assert ("midcastAquaveil = { path = {'midcast', 'Aquaveil'}, slots = {head = 'Duskweave Hood', feet = "
             "'Duskweave Boots'} },").encode() in plan.candidate
     assert plan.candidate.startswith(plan.preimage[:200])   # the comment header and BOM/CRLF stay
     fe.commit(plan, str(tmp_path / 'journal'), reader=reader)
-    doom = set_at(profile, 'sets.utility.Doom')
-    assert doom.pieces['head'].name == 'Duskweave Hood' and doom.pieces['feet'].name == 'Duskweave Boots'
+    aquaveil = set_at(profile, 'sets.midcast.Aquaveil')
+    assert aquaveil.pieces['head'].name == 'Duskweave Hood' and aquaveil.pieces['feet'].name == 'Duskweave Boots'
 
 
 def test_an_occupied_destination_needs_an_explicit_replace(setup, game):
@@ -96,7 +96,7 @@ def test_undeclared_paths_and_empty_fills_are_refused(setup, game):
     hood = row(1)
     result = fill(setup, game, [fe.DestinationFill(('made', 'Up'), [('head', hood)])], [hood])
     assert isinstance(result, fe.Refusal) and 'not a destination' in result.reason
-    result = fill(setup, game, [fe.DestinationFill(('utility', 'Doom'), [])], [hood])
+    result = fill(setup, game, [fe.DestinationFill(('midcast', 'Aquaveil'), [])], [hood])
     assert isinstance(result, fe.Refusal) and 'nothing to write' in result.reason
 
 
@@ -143,7 +143,7 @@ def test_one_plan_fills_several_destinations_and_shares_one_new_record(setup, ga
     ring = row(3, augments='Fast Cast +2%')
     hood = row(1)
     plan = fill(setup, game, [
-        fe.DestinationFill(('utility', 'Doom'), [('ring1', ring)]),
+        fe.DestinationFill(('midcast', 'Aquaveil'), [('ring1', ring)]),
         fe.DestinationFill(('engaged', 'Defensive'), [('head', hood), ('ring1', ring)], replace=True),
     ], [ring, hood])
     assert isinstance(plan, fe.EditPlan), plan
@@ -152,17 +152,26 @@ def test_one_plan_fills_several_destinations_and_shares_one_new_record(setup, ga
     assert plan.candidate.count(b"ring1 = {ref = 'emberglassRing'}") == 2
     committed = fe.commit(plan, str(tmp_path / 'journal'), reader=reader)
     assert len(committed.results) == 2
-    assert set_at(profile, 'sets.utility.Doom').pieces['ring1'].name == 'Emberglass Ring'
+    assert set_at(profile, 'sets.midcast.Aquaveil').pieces['ring1'].name == 'Emberglass Ring'
     assert set_at(profile, 'sets.engaged.Defensive').pieces['ring1'].name == 'Emberglass Ring'
 
 
 def test_unusable_pieces_and_duplicate_destinations_are_refused(setup, game):
     hood = row(1)
-    result = fill(setup, game, [fe.DestinationFill(('utility', 'Doom'), [('body', hood)])], [hood])
+    result = fill(setup, game, [fe.DestinationFill(('midcast', 'Aquaveil'), [('body', hood)])], [hood])
     assert isinstance(result, fe.Refusal) and 'not usable in body on RDM' in result.reason
-    result = fill(setup, game, [fe.DestinationFill(('utility', 'Doom'), [('head', hood)]),
-                                fe.DestinationFill(('utility', 'Doom'), [('head', hood)])], [hood])
+    result = fill(setup, game, [fe.DestinationFill(('midcast', 'Aquaveil'), [('head', hood)]),
+                                fe.DestinationFill(('midcast', 'Aquaveil'), [('head', hood)])], [hood])
     assert isinstance(result, fe.Refusal) and 'chosen twice' in result.reason
+
+
+def test_framework_120_marks_utility_doom_sparse_so_a_fill_must_name_its_slots(setup, game):
+    hood = row(1)
+    refused = fill(setup, game, [fe.DestinationFill(('utility', 'Doom'), [('head', hood)])], [hood])
+    assert isinstance(refused, fe.Refusal) and 'names none' in refused.reason
+    plan = fill(setup, game, [fe.DestinationFill(('utility', 'Doom'), [('head', hood)], slots=('head',))], [hood])
+    assert isinstance(plan, fe.EditPlan), plan
+    assert plan.fills[0].path == 'sets.utility.Doom'
 
 
 def test_stable_ids_are_identifiers_and_never_collide():

@@ -1,0 +1,201 @@
+"""Framework 1.2.0 (contract v1.4) against the real bundled reader, beside the mock-reader tests in
+`test_settings_edit_v14.py`: trusted manifest, schema shapes, per-job modes, stale jobs, staged guide rows, and a
+schema-driven Settings.lua save that the real reader validates and reads back."""
+import hashlib
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+pytest.importorskip('lupa')
+
+from vanadiel_nexus.core import (framework_install, framework_read, guide_destinations as gd,  # noqa: E402
+                                 settings_edit as se)
+
+ROOT = Path(__file__).resolve().parents[2]
+PAYLOAD = ROOT / 'gearswap' / 'PlayerSystem'
+TIER2 = ROOT / 'gearswap' / 'tests' / 'fixtures' / 'tier2'
+E = se.SettingsEdit
+ALL_JOBS = ('WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG',
+            'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN')
+SHA_120 = '77e8eeea0069b32af4c8059260410b0ff37ffd0316fc29665e8be0e376917b23'
+SHA_110 = '137c0ea43c1011176d5511fbc7419668482080625a923aaf0ba99e1cc1e8814b'
+MANIFEST_FEATURES = framework_read.manifest_features((PAYLOAD / 'manifest.lua').read_bytes())
+
+
+def real_reader(profile_dir, expected=None):
+    return framework_read.run({'profile_dir': profile_dir, 'expected': expected})
+
+
+@pytest.fixture(scope='module')
+def examples_response(tmp_path_factory):
+    """The real reader over the bundled starter files with every job in the profile."""
+    profile = tmp_path_factory.mktemp('examples') / 'p'
+    shutil.copytree(ROOT / 'gearswap' / 'examples', profile)
+    (profile / 'Profile.lua').write_text(
+        "return {kind='profile',schema=1,profile_id='examples_120',character='Testchar',server=28,"
+        f"created_by='nexus',framework_version='1.2.0',jobs={{{','.join(repr(j) for j in ALL_JOBS)}}}}}",
+        encoding='utf-8')
+    response = real_reader(str(profile))['response']
+    assert response['ok'], response['diagnostics']
+    return response
+
+
+@pytest.fixture
+def tier2(tmp_path):
+    """Nova's 1.2.0 tier2 fixture (COR, RDM, a stale SMN entry) installed the way the app installs a profile."""
+    source = tmp_path / 'source'
+    (source / 'Sets').mkdir(parents=True)
+    for name in ('Equipment.lua', 'Hotkeys.lua', 'Settings.lua', 'Sets/COR.lua', 'Sets/RDM.lua'):
+        shutil.copyfile(TIER2 / name, source / name)
+    windower = tmp_path / 'Windower4'
+    (windower / 'addons' / 'GearSwap' / 'data').mkdir(parents=True)
+    roaming, app = tmp_path / 'roaming', tmp_path / 'app'
+    roaming.mkdir()
+    framework_install.install(str(windower), str(app), profile_id='tier2', character='Fictional', server=123,
+                              jobs=('COR', 'RDM'), source_dir=str(source), appdata=str(roaming),
+                              read_profile=real_reader)
+    profile_dir = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerProfiles' / 'tier2'
+    shutil.copyfile(TIER2 / 'Settings.lua', profile_dir / 'Settings.lua')       # keeps the stale SMN entry
+    profile = SimpleNamespace(profile_id='tier2', character='Fictional', profile_dir=str(profile_dir),
+                              jobs=('COR', 'RDM'))
+    return SimpleNamespace(windower=windower, app=app, profile=profile, path=profile_dir / 'Settings.lua',
+                           journal=str(tmp_path / 'journal'))
+
+
+# ---- the bundled payload is the trusted 1.2.0 ---------------------------------------------------------------
+
+def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
+    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_120
+    assert framework_install.TRUSTED_MANIFESTS == {'1.2.0': SHA_120}
+    assert framework_install.PRIOR_MANIFESTS[SHA_110] == '1.1.0'
+    manifest = framework_install.verify_payload()
+    assert manifest.framework_version == '1.2.0'
+    assert (PAYLOAD / 'core' / 'tier2.lua').is_file()
+
+
+def test_the_120_manifest_declares_44_features_with_the_job_gates():
+    features = MANIFEST_FEATURES
+    assert len(features) == 44, sorted(features)
+    for job in ALL_JOBS:
+        assert job.lower() in features, job                     # each job's own record is gated by its lowercase ID
+    assert {'enchantment', 'dw_receiver', 'required_gear', 'aftermath', 'weakness', 'cp'} <= features
+
+
+# ---- real reader shapes (Nova's Step 3 handoff numbers) ------------------------------------------------------
+
+def test_the_real_reader_projects_44_shared_and_102_job_rows(examples_response):
+    response = examples_response
+    assert response['response_version'] == 2
+    assert len(response['settings_schema']) == 44
+    assert sum(len(response['jobs'][job].get('settings_schema', ())) for job in ALL_JOBS) == 102
+    for job in ALL_JOBS:
+        paths = {tuple(row['path']) for row in response['jobs'][job]['settings_schema']}
+        assert {('features', 'aftermath', 'enabled'), ('features', 'aftermath', 'weapon_ids')} <= paths, job
+
+
+def test_the_app_reads_the_real_schema_as_a_v14_view(examples_response):
+    view = se.settings_view(examples_response)
+    assert not view.legacy
+    shared = view.shared_schema
+    assert shared[('dw_receiver', 'source')]['values'] == ['Off', 'GearInfo', 'HasteInfo']
+    assert shared[('dw_receiver', 'source')]['source'] == 'reader'
+    assert shared[('enchantment', 'allowed_items')]['kind'] == 'id_list'
+    assert shared[('required_gear', 'allow_weapon_swap')]['kind'] == 'bool'
+    assert set(view.protection_schema) == {('ammo_guard',), ('buff_cancel',), ('buff_cancel', 'monomi'),
+                                           ('crisis_defense',), ('doom_hold',)}
+    assert len(shared) + len(view.protection_schema) == 44
+    assert set(view.job_schemas['RDM']) == {('aftermath', 'enabled'), ('aftermath', 'weapon_ids'),
+                                            ('rdm', 'buff_weapon_tp_ceiling'), ('rdm', 'enspell_tp_ceiling'),
+                                            ('rdm', 'instant_precise_gear'), ('rdm', 'latent_refresh_mpp')}
+    assert ('cor', 'roll_tp_ceiling') in view.job_schemas['COR']
+    assert ('run', 'embolden_hold') in view.job_schemas['RUN']
+    assert ('nin', 'day_movement') in view.job_schemas['NIN']
+    assert ('smn', 'pet_gear_timeout') in view.job_schemas['SMN']
+    assert ('bst', 'ready_tp_bonus_below') in view.job_schemas['BST']
+    assert ('sch', 'klimaform_weather_only') in view.job_schemas['SCH']
+    assert ('blu', 'unbridled_notice') in view.job_schemas['BLU']
+
+
+def test_real_mode_axes_cover_cor_rolls_and_weapon_styles(examples_response):
+    jobs = examples_response['jobs']
+    assert jobs['COR']['mode_order']['RollMode'] == ['Adaptive', 'PreserveTP', 'AllowSwap']
+    assert jobs['COR']['mode_defaults']['RollMode'] == 'Adaptive'
+    assert jobs['DRK']['mode_order']['Weapon'] == ['Scythe', 'Greatsword']
+    assert jobs['SAM']['mode_order']['Weapon'] == ['Masamune', 'Dojikiri']
+    view = se.settings_view(examples_response)
+    assert view.mode_order['COR']['RollMode'][0] == 'Adaptive'
+
+
+def test_the_real_reader_marks_effect_sets_sparse(examples_response):
+    jobs = examples_response['jobs']
+    sparse = {tuple(d['path']) for d in jobs['RDM']['destinations'] if d.get('sparse')}
+    full = {tuple(d['path']) for d in jobs['RDM']['destinations'] if not d.get('sparse')}
+    assert ('utility', 'Doom') in sparse
+    assert ('idle',) in full or any(p[0] == 'idle' for p in full)
+
+
+# ---- staged guide rows activate with 1.2.0 -------------------------------------------------------------------
+
+def test_the_staged_120_guide_rows_are_active_with_the_bundled_framework():
+    assert gd.bundled_framework_version() == '1.2.0'
+    assert gd.staged_active()
+    routes = gd.load_routes()
+    assert routes['RNG']['nexus:rng:preshot-gastraphetes-f1'].path == ('precast', 'RA', 'Gastraphetes', 'Flurry1')
+    assert routes == gd.load_routes(staged=True)
+
+
+# ---- real Settings.lua save on Nova's tier2 fixture ----------------------------------------------------------
+
+def test_tier2_reads_its_values_and_reports_the_stale_smn_entry(tier2):
+    response = real_reader(tier2.profile.profile_dir)['response']
+    assert response['ok'], response['diagnostics']
+    assert response['stale_settings_jobs'] == ['SMN']
+    assert response['features']['dw_receiver']['source'] == 'HasteInfo'
+    assert response['jobs']['COR']['default_modes'] == {'RollMode': 'Adaptive', 'DWTier': 'Auto'}
+    view = se.settings_view(response)
+    assert view.stale_jobs == ['SMN']
+    assert view.default_modes['COR'] == {'RollMode': 'Adaptive', 'DWTier': 'Auto'}
+
+
+def test_a_schema_driven_save_is_validated_and_read_back_by_the_real_reader(tier2):
+    before = tier2.path.read_bytes()
+    features = MANIFEST_FEATURES
+    result = se.plan_settings_edits(
+        tier2.profile,
+        [E('feature', ('dw_receiver', 'source'), 'GearInfo'),
+         E('job_feature', ('rdm', 'enspell_tp_ceiling'), 800, 'RDM'),
+         E('job_feature', ('cor', 'roll_tp_ceiling'), 500, 'COR'),
+         E('default_mode', ('RollMode',), 'PreserveTP', 'COR')],
+        install_dir=str(tier2.app), windower_dir=str(tier2.windower), server=123, features=features,
+        reader=real_reader)
+    assert isinstance(result, se.SettingsEditPlan), result
+    labels = {c.label: (c.before, c.after) for c in result.changes}
+    assert labels['features.dw_receiver.source'] == ('HasteInfo', 'GearInfo')
+    assert labels['RDM features.rdm.enspell_tp_ceiling'] == ('500', '800')
+    assert labels['COR default RollMode'] == ('Adaptive', 'PreserveTP')
+    assert b'SMN = {lockstyle = 999' in result.candidate          # the stale entry is never written to
+    se.commit_settings_edit(result, tier2.journal, reader=real_reader)
+    after = real_reader(tier2.profile.profile_dir)['response']
+    assert after['ok'], after['diagnostics']
+    assert after['features']['dw_receiver']['source'] == 'GearInfo'
+    assert after['jobs']['RDM']['features']['rdm']['enspell_tp_ceiling'] == 800
+    assert after['jobs']['COR']['features']['cor']['roll_tp_ceiling'] == 500
+    assert after['jobs']['COR']['default_modes']['RollMode'] == 'PreserveTP'
+    assert after['stale_settings_jobs'] == ['SMN']
+    assert tier2.path.read_bytes() != before
+
+
+def test_a_value_outside_the_real_schema_is_refused(tier2):
+    features = MANIFEST_FEATURES
+    before = tier2.path.read_bytes()
+    result = se.plan_settings_edits(tier2.profile, [E('default_mode', ('RollMode',), 'Forever', 'COR')],
+                                    install_dir=str(tier2.app), windower_dir=str(tier2.windower), server=123,
+                                    features=features, reader=real_reader)
+    assert isinstance(result, se.Refusal) and 'Adaptive' in result.reason, result
+    stale = se.plan_settings_edits(tier2.profile, [E('job_feature', ('smn', 'pet_gear_timeout'), 5, 'SMN')],
+                                   install_dir=str(tier2.app), windower_dir=str(tier2.windower), server=123,
+                                   features=features, reader=real_reader)
+    assert isinstance(stale, se.Refusal), stale
+    assert tier2.path.read_bytes() == before

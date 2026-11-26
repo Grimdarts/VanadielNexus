@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.1.0'
+    assert result[b'framework_version'] == b'1.2.0'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -604,10 +604,10 @@ def test_wave3_and_wave4_real_job_registries_and_starters(lua, reader, job, expe
     assert expected in destinations
     if job == 'DRG':
         assert destinations[expected]['family'] == 'pet'
-        assert data['revision'] == 'ps-rev-1:1aa862c332beae72d15e38fb0c50bb83aca19b92c075274df6357031e476fed1'
+        assert data['revision'] == 'ps-rev-1:7ad922de0409be2741d8b105996e828693e8c57baeea5dfb9103e57d612736cc'
     if job == 'BST':
         assert destinations[expected]['family'] == 'pet'
-        assert data['revision'] == 'ps-rev-1:6e4e335307649bff3400ddb827067e957ffbd0bddefd23f09aee19a40fcdb516'
+        assert data['revision'] == 'ps-rev-1:901d73a5f0a445a60163b143acffaa5044fef2c29711cef95068aab72af1dd1a'
 
 
 @pytest.mark.parametrize('fields', [
@@ -806,6 +806,8 @@ def test_d11_insert_canonical_features_into_legacy_settings(lua, reader, tier1_p
     assert set(shared[b'feature_tables']) == {
         b'kiting', b'sleep_wakeup', b'received', b'moonshade', b'lugra', b'th',
         b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
+        b'aftermath', b'ammo_tp_guard', b'ammo_warning', b'cp', b'dw_receiver', b'enchantment',
+        b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness',
     }
     assert shared[b'feature_tables'][b'tp_bonus'] is None
 
@@ -844,8 +846,9 @@ def test_d11_insert_shared_missing_feature_and_leaf_without_rewriting_bytes(lua,
     assert features[b'kiting'][b'movement_detect'] and features[b'kiting'][b'engaged']
     assert not result[b'jobs'][b'THF'][b'features'][b'kiting'][b'engaged']
     job_targets = result[b'settings_edit_targets'][b'jobs'][b'THF']
-    for name in (b'features_table', b'feature_tables', b'no_swap_items_table'):
-        assert job_targets[name] is None
+    assert job_targets[b'features_table'] is not None
+    assert job_targets[b'feature_tables'][b'kiting'] is not None
+    assert job_targets[b'no_swap_items_table'] is not None
 
 
 @pytest.mark.parametrize(('entry', 'diagnostic'), [
@@ -855,7 +858,6 @@ def test_d11_insert_shared_missing_feature_and_leaf_without_rewriting_bytes(lua,
      b'THF.macros.subjobs.FOO'),
     ('THF = {macros = {book = 3, set = 2, subjobs = {NIN = {book = 1}}}}',
      b'THF.macros.subjobs.NIN.set'),
-    ('WHM = {lockstyle = 1}', b'WHM'),
 ])
 def test_tier1_settings_reject_invalid_fixed_job_fields(lua, reader, tier1_profile, entry, diagnostic):
     sources, configs = tier1_profile
@@ -872,10 +874,157 @@ def test_tier1_manifest_gates_new_features_and_accepts_legacy_manifest(reader):
     assert set(parsed[b'features'].values()) == {
         b'town_idle', b'kiting', b'sleep_wakeup', b'received', b'elemental_belt', b'moonshade',
         b'lugra', b'th', b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
-    }
+        b'aftermath', b'ammo_tp_guard', b'ammo_warning', b'cp', b'dw_receiver', b'enchantment',
+        b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness',
+    } | {p.stem.lower().encode() for p in (PAYLOAD / 'jobs').glob('*.lua')}
     legacy = payload[:payload.index(b'    features = {')] + payload[payload.index(b'    addon_operations = {'):]
-    legacy = legacy.replace(b"'1.1.0'", b"'1.0.16'")
+    legacy = legacy.replace(b"'1.2.0'", b"'1.0.16'")
     assert reader[b'manifest'](reader[b'parse'](legacy, b'manifest.lua'))[b'features'] is None
     duplicate = payload.replace(b"'kiting'", b"'elemental_belt'")
     with pytest.raises(LuaError, match='duplicate feature'):
         reader[b'manifest'](reader[b'parse'](duplicate, b'manifest.lua'))
+
+
+@pytest.fixture
+def tier2_profile(lua):
+    folder = FRAMEWORK / 'tests' / 'fixtures' / 'tier2'
+    sources = {p.relative_to(folder).as_posix().encode(): p.read_bytes() for p in folder.rglob('*.lua')}
+    configs = {code: lua.execute((PAYLOAD / 'jobs' / (code.decode() + '.lua')).read_bytes())[b'options']
+               for code in (b'COR', b'RDM')}
+    return sources, lua.table_from(configs)
+
+
+def test_tier2_settings_schema_spans_and_stale_jobs(lua, reader, tier2_profile):
+    sources, configs = tier2_profile
+    result = projection(lua, reader, configs, sources)
+    assert result[b'response_version'] == 2
+    assert list(result[b'stale_settings_jobs'].values()) == [b'SMN']
+    cor = result[b'jobs'][b'COR']
+    assert cor[b'mode_defaults'][b'RollMode'] == b'Adaptive'
+    assert list(cor[b'mode_order'][b'RollMode'].values()) == [b'Adaptive', b'PreserveTP', b'AllowSwap']
+    assert cor[b'default_modes'][b'DWTier'] == b'Auto'
+    descriptor = {tuple(x[b'path'].values()): x for x in cor[b'settings_schema'].values()}
+    ceiling = descriptor[(b'features', b'cor', b'roll_tp_ceiling')]
+    assert (ceiling[b'kind'], ceiling[b'min'], ceiling[b'max'], ceiling[b'default'], ceiling[b'feature']) == (
+        b'int', 0, 3000, 300, b'cor',
+    )
+    descriptor = {tuple(x[b'path'].values()): x for x in result[b'settings_schema'].values()}
+    ring_ids = descriptor[(b'features', b'enchantment', b'allowed_items')]
+    assert ring_ids[b'kind'] == b'id_list'
+    assert descriptor[(b'features', b'moonshade', b'tp_bonus')][b'kind'] == b'map'
+    target = result[b'settings_edit_targets']
+    cor_targets = target[b'jobs'][b'COR']
+    settings = sources[b'Settings.lua']
+    def span_text(span):
+        return settings[source_range(span)]
+    assert span_text(cor_targets[b'features'][b'cor'][b'roll_tp_ceiling']) == b'300'
+    assert span_text(cor_targets[b'features'][b'aftermath'][b'weapon_ids']) == b'{22112}'
+    assert span_text(cor_targets[b'default_modes'][b'RollMode'][b'value_span']) == b"'Adaptive'"
+    assert span_text(cor_targets[b'default_modes'][b'RollMode'][b'entry_span']) == b"RollMode = 'Adaptive',"
+    assert target[b'shared'][b'feature_list_tables'][b'enchantment'][b'allowed_items']
+    assert cor_targets[b'features_table'] and cor_targets[b'feature_tables'][b'cor']
+    assert cor_targets[b'default_modes_table'] and target[b'jobs'][b'SMN'] is None
+    routes = {tuple(x[b'path'].values()): x for x in cor[b'destinations'].values()}
+    assert routes[(b'precast', b'JA', b'Phantom Roll', b'Weapon')][b'sparse']
+    assert routes[(b'engaged', b'DW', b'DW15')][b'sparse']
+    assert routes[(b'idle', b'Aftermath', b'AM3')][b'sparse']
+    assert routes[(b'idle',)][b'sparse'] is None
+
+
+@pytest.mark.parametrize(('old', 'new', 'diagnostic'), [
+    (b"'Adaptive'", b"'Legacy'", b'default_modes.RollMode'),
+    (b'roll_tp_ceiling = 300', b'roll_tp_ceiling = 3001', b'features.cor.roll_tp_ceiling'),
+    (b'weapon_ids = {22112}', b"weapon_ids = {'bad'}", b'features.aftermath.weapon_ids'),
+])
+def test_tier2_rejects_invalid_active_settings(lua, reader, tier2_profile, old, new, diagnostic):
+    sources, configs = tier2_profile
+    sources[b'Settings.lua'] = sources[b'Settings.lua'].replace(old, new, 1)
+    result = read(lua, reader, configs, sources)
+    assert not result[b'ok']
+    assert diagnostic in result[b'diagnostics'][1][b'message']
+
+
+def _all_jobs_settings_projection(lua, reader):
+    examples = FRAMEWORK / 'examples'
+    sources = {path.relative_to(examples).as_posix().encode(): path.read_bytes()
+               for path in examples.rglob('*.lua')}
+    jobs = [path.stem for path in sorted((PAYLOAD / 'jobs').glob('*.lua'))]
+    sources[b'Profile.lua'] = ('''return {schema=1,kind='profile',framework_version='1.2.0',
+        profile_id='alljobs',character='Fictional',server=123,created_by='nexus',jobs={'''
+        + ','.join(repr(job) for job in jobs) + '}}').encode()
+    sources[b'Settings.lua'] = b'''return {schema=1,kind='settings',shared={},jobs={
+        RDM={features={rdm={enfeeble_timers=true}}},
+        SMN={features={smn={pact_hud=true}}},
+    }}'''
+    configs = {job.encode(): lua.execute((PAYLOAD / 'jobs' / f'{job}.lua').read_bytes())[b'options']
+               for job in jobs}
+    return projection(lua, reader, lua.table_from(configs), sources)
+
+
+def _schema_paths(node):
+    return {'.'.join(part.decode() for part in row[b'path'].values())
+            for row in node[b'settings_schema'].values()}
+
+
+def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, reader):
+    result = _all_jobs_settings_projection(lua, reader)
+    shared_features = {
+        'town_idle': '', 'elemental_belt': '',
+        'kiting': 'movement_detect engaged',
+        'sleep_wakeup': 'enabled hp_floor cancel_stoneskin',
+        'received': 'enabled timeout',
+        'moonshade': 'enabled threshold tp_bonus',
+        'lugra': 'enabled engaged',
+        'th': 'enabled tag_ttl',
+        'weakness': 'enabled',
+        'cp': 'enabled',
+        'aftermath': 'enabled',
+        'dw_receiver': 'source timeout',
+        'utsu_guard': 'enabled min_shadows',
+        'ammo_tp_guard': 'enabled',
+        'skillchain_observer': 'enabled',
+        'required_gear': 'enabled allow_weapon_swap',
+        'enchantment': 'enabled timeout allowed_items',
+        'ammo_warning': 'enabled threshold',
+        'no_swap_gear': 'enabled items',
+        'transport_lock': 'enabled window',
+        'lockstyle': 'enabled delay',
+        'macros': 'enabled',
+    }
+    expected = {f'features.{name}.{field}' if field else f'features.{name}'
+                for name, fields in shared_features.items() for field in fields.split() or ['']}
+    expected |= {'protections.ammo_guard', 'protections.buff_cancel', 'protections.buff_cancel.monomi',
+                 'protections.crisis_defense', 'protections.doom_hold'}
+    assert _schema_paths(result) == expected
+
+    # Every projected job field below has an explicit consumer in its job or a shared module.
+    job_fields = {
+        'BLM': 'spaekona_auto spaekona_mpp latent_dt_hpp latent_refresh_mpp',
+        'BLU': 'unbridled_notice latent_refresh_mpp',
+        'BRD': 'nightingale_instant troubadour_duration miracle_cheer',
+        'BST': 'ready_tp_bonus_below always_swap_moves',
+        'COR': 'roll_tp_ceiling roll_restore_timeout',
+        'DRG': 'high_tp',
+        'DRK': 'spikes_hold',
+        'GEO': 'pet_hpp_floor seidr_mpp',
+        'NIN': 'migawari_notice nagi_swap day_movement tool_warning',
+        'PUP': 'overdrive_hold',
+        'RDM': 'instant_precise_gear latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling',
+        'RNG': 'camouflage_hold',
+        'RUN': 'ignore_sird embolden_hold ward_cancel',
+        'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',
+        'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout siphon_zodiac',
+        'WHM': 'latent_refresh_mpp',
+    }
+    ammo_fields = {'ranged_id', 'accuracy_id', 'ws_id', 'magic_id', 'qd_id', 'melee_ws_id', 'reserve'}
+    assert len(list(result[b'jobs'])) == 22
+    for key, job in result[b'jobs'].items():
+        code = key.decode()
+        expected = {'features.aftermath.enabled', 'features.aftermath.weapon_ids'}
+        expected |= {f'features.{code.lower()}.{field}' for field in job_fields.get(code, '').split()}
+        if code in {'COR', 'NIN', 'RNG'}:
+            fields = ammo_fields - {'accuracy_id'} if code == 'NIN' else ammo_fields
+            expected |= {f'features.ammo.{field}' for field in fields}
+        assert _schema_paths(job) == expected, code
+    assert result[b'jobs'][b'RDM'][b'features'][b'rdm'][b'enfeeble_timers']
+    assert result[b'jobs'][b'SMN'][b'features'][b'smn'][b'pact_hud']

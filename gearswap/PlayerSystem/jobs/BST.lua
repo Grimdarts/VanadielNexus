@@ -5,7 +5,12 @@ M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     mode_order={
-        Idle={'Normal','Defensive','PetDT'},
+        Unleash={'Normal','Hold'},
+        ReadyGear={'Normal','PreserveMaster'},
+        CorrelationMode={'Normal','Favorable'},
+        RewardMode={'Equipped','Theta','Zeta','Eta'},
+        JugMode={'Equipped','Selected'},
+        Idle={'Normal','Defensive','PetDT','Refresh'},
         Engaged={'Normal','Hybrid','Damage','Accuracy','Defensive','PetSurvival'},
         PetMode={'Normal','MagicAccuracy','PetSurvival'},
         Wield={'Auto','Single','Dual'},
@@ -13,6 +18,30 @@ M.options={
     mode_defaults={Engaged='Hybrid'},
     pairing_modes={Wield=true},
     destinations={
+        {path={'precast','WS','Raging Axe'},family='ws'},
+        {path={'precast','WS','Smash Axe'},family='ws'},
+        {path={'precast','WS','Gale Axe'},family='ws'},
+        {path={'precast','WS','Avalanche Axe'},family='ws'},
+        {path={'precast','WS','Spinning Axe'},family='ws'},
+        {path={'precast','WS','Calamity'},family='ws'},
+        {path={'precast','WS','Bora Axe'},family='ws'},
+        {path={'precast','WS','Blitz'},family='ws'},
+        {path={'precast','JA','Bestial Loyalty','Jug'},family='action',sparse=true},
+        {path={'precast','JA','Call Beast','Jug'},family='action',sparse=true},
+        {path={'precast','JA','Reward','Theta'},family='action',sparse=true},
+        {path={'precast','JA','Reward','Zeta'},family='action',sparse=true},
+        {path={'precast','JA','Reward','Eta'},family='action',sparse=true},
+        {path={'precast','JA','Reward','DW'},family='action',sparse=true},
+        {path={'precast','JA','Spur','DW'},family='action',sparse=true},
+        {path={'pet_midcast','Ready','TPBonus'},family='pet',sparse=true},
+        {path={'pet_midcast','Ready','Favorable'},family='pet',sparse=true},
+        {path={'precast','WS','KillerInstinct'},family='ws',sparse=true},
+        {path={'precast','WS','Mekira'},family='ws',sparse=true},
+        {path={'idle','Pet','Engaged'},family='status',sparse=true},
+        {path={'idle','Refresh'},family='status',sparse=true},
+        {path={'engaged','Killer'},family='status',sparse=true},
+        {path={'engaged','KillerDW'},family='status',sparse=true},
+        {path={'utility','Killer'},family='utility',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','PetDT'},family='status',variant='PetDT'},
@@ -89,6 +118,10 @@ for family,names in pairs(moves) do
     for _,name in ipairs(names) do category[name]=family end
 end
 
+function M.ready_family(name)
+    return category[name] or 'Physical'
+end
+
 local non_ready={Fight=true,Heel=true,Stay=true,Leave=true,Snarl=true,Reward=true,
     ['Call Beast']=true,['Bestial Loyalty']=true,Spur=true}
 
@@ -140,6 +173,38 @@ function M.status_paths(status,ctx)
     paths[#paths+1]={'engaged','Wield',wield}
     if ctx.pet and ctx.pet.isvalid then paths[#paths+1]={'engaged','Pet'} end
     return paths
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    if phase=='precast' then
+        if (name=='Bestial Loyalty' or name=='Call Beast') and ctx.modes.JugMode=='Selected' then
+            add('precast','JA',name,'Jug')
+        elseif name=='Reward' and ctx.modes.RewardMode~='Equipped' and ctx.modes.RewardMode then
+            add('precast','JA','Reward',ctx.modes.RewardMode)
+        end
+        if (name=='Reward' or name=='Spur') and (ctx.sub=='NIN' or ctx.sub=='DNC') then
+            add('precast','JA',name,'DW')
+        end
+        if (spell.type=='WeaponSkill' or spell.prefix=='/weaponskill') and buffs['killer instinct'] then
+            add('precast','WS','KillerInstinct')
+        end
+    elseif phase=='pet_midcast' and M.pet_action(spell) then
+        local tp=ctx.pet and ctx.pet.tp
+        if type(tp)=='number' and tp>=0 and tp<ctx.settings.features.bst.ready_tp_bonus_below
+            and not (buffs[498] or buffs.unleash) then add('pet_midcast','Ready','TPBonus') end
+        if ctx.modes.CorrelationMode=='Favorable' then add('pet_midcast','Ready','Favorable') end
+    end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase=='idle' and ctx.pet and ctx.pet.isvalid and (ctx.pet.status=='Engaged' or ctx.pet.status==1) then
+        add('idle','Pet','Engaged')
+    end
+    if ctx.buffs['killer instinct'] then
+        add('utility','Killer')
+        if phase=='engaged' then add('engaged','Killer') end
+    end
 end
 
 return M

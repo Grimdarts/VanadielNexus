@@ -254,6 +254,7 @@ class SetsPage(Page):
         self._busy = False
         self._pending = None
         self._fill_after_read = None   # (guide_id,) asked for while a read was running (Guides → Sets)
+        self._select_after_read = None  # set path to show once the next read lands (New set…)
         self._focus_choice = None
         self._shown_once = False
         self._filter_installed = False
@@ -310,7 +311,7 @@ class SetsPage(Page):
         fill_menu.addAction('Fill GearSwap Set from Guide…', lambda: self.open_fill_from_guide())
         fill_menu.addAction('Auto-Build Job Sets from My Inventory…', self.open_auto_build)
         fill_menu.addSeparator()
-        fill_menu.addAction('Use an Owned Item for an Overlay…', self.open_overlay_item)
+        fill_menu.addAction('Use an Owned Item for a One-Piece Set…', self.open_overlay_item)
         self.fill_btn.setMenu(fill_menu)
         self.fill_btn.hide()
         self.toolbar.add(self.fill_btn)
@@ -319,6 +320,12 @@ class SetsPage(Page):
                                               'Tier 1 gear features, lockstyle and macro books (Nexus profiles only)')
         self.gs_settings_btn.hide()
         self.toolbar.add(self.gs_settings_btn)
+        # Contract v1.4: create an empty declared set (idle.Town, utility.Kiting, ...) without a guide row.
+        self.new_set_btn = widgets.button('New set…', 'ghost', self.open_new_set,
+                                          'Create an empty set this job can use, then fill it here (Nexus profiles '
+                                          'only)')
+        self.new_set_btn.hide()
+        self.toolbar.add(self.new_set_btn)
         self.character_combo.activated.connect(self._character_picked)
         self.job_combo.activated.connect(lambda _i: self._manual_pick())
         self.sub_combo.activated.connect(lambda _i: self._manual_pick())
@@ -1130,7 +1137,7 @@ class SetsPage(Page):
 
     # --- Contract v1.3: single-item overlays and GearSwap settings ------------
     def open_overlay_item(self) -> bool:
-        """"Use an owned item": one piece into overlay.Hachirin/Orpheus/MaxTP/Lugra, as a sparse fill."""
+        """"Use an owned item": one piece into a single-item set (overlays; v1.4 CP cape and required items)."""
         if not self._fill_ready('Use an owned item'):
             return False
         features = framework_read.installed_features(self._windower())
@@ -1147,7 +1154,7 @@ class SetsPage(Page):
         if dialog.exec() != QDialog.Accepted or dialog.choice() is None:
             return False
         destination, slot, row = dialog.choice()
-        return self._apply_fills([overlay_items.fill(destination, slot, row)], raw, game)
+        return self._apply_fills([overlay_items.fill(destination, slot, row, self.read.framework)], raw, game)
 
     def _profile_info(self):
         info = self.read.framework
@@ -1180,7 +1187,8 @@ class SetsPage(Page):
                           'macros': ((response.get('jobs') or {}).get(j) or {}).get('macros')} for j in jobs}
         dialog = framework_dialogs.FrameworkSettingsDialog(
             profile.character, response['features'], features, jobs, job_values, self.read.job, self,
-            kiting_now=lambda: self._send_live(profile, 'GS|ps toggle kiting', 'Kiting toggled in game.'))
+            kiting_now=lambda: self._send_live(profile, 'GS|ps toggle kiting', 'Kiting toggled in game.'),
+            view=settings_edit.settings_view(response))
         if self._run_dialog(dialog) != QDialog.Accepted:
             return False
         edits = dialog.edits()
@@ -1193,7 +1201,8 @@ class SetsPage(Page):
         if isinstance(plan, framework_edit.Refusal):
             self.info("Can't save these settings", plan.reason)
             return False
-        lines = [f'{c.label}: {c.before} → {c.after}' if c.before else f'{c.label}: {c.after}' for c in plan.changes]
+        lines = [f'{framework_dialogs.change_label(c.label)}: {c.before} → {c.after}' if c.before else
+                 f'{framework_dialogs.change_label(c.label)}: {c.after}' for c in plan.changes]
         if plan.inserted_block:
             lines.append('Settings.lua had no features block yet, so the standard one is added with these values.')
         for setting, jobs in plan.overridden.items():
@@ -1214,6 +1223,60 @@ class SetsPage(Page):
         self.status('Saved GearSwap settings. ' + self._apply_settings_now(profile, plan))
         self.request(force=True)      # the page's revision must follow the save, like _apply_fills
         return True
+
+    # --- Contract v1.4: New set… (an empty declared set) -------------------------
+    def open_new_set(self) -> bool:
+        """"New set…": create one free declared destination as `{path = …, slots = {}}`, one-file transaction."""
+        title = 'New set'
+        if not self._fill_ready(title):
+            return False
+        info, job = self.read.framework, self.read.job
+        choices = set_manager.new_set_choices(framework_edit.free_destinations(info))
+        if not choices:
+            self.info(title, f'Every set the {job} framework lists already exists. Open one to change its gear.')
+            return False
+        dialog = framework_dialogs.NewSetDialog(job, choices, self)
+        if self._run_dialog(dialog) != QDialog.Accepted or dialog.choice() is None:
+            return False
+        path = dialog.choice()
+        server = self.ctx.snapshot_server(self.read.character)
+        raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+        plan = framework_edit.plan_destination_fills(
+            self.read, [framework_edit.DestinationFill(path, empty=True)], owned=raw, game=None,
+            install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't create this set", plan.reason)
+            return False
+        name = '.'.join(str(p) for p in path)
+        applies = set_manager.new_set_applies(path)
+        lines = ([f'Used: {applies}'] if applies else []) + [
+            'It starts with no gear, so nothing changes in game until you add pieces to it here.']
+        footer = f"A backup of {plan.file} is kept in the profile's .backups folder."
+        confirm = guide_fill.ConfirmFillDialog(f'Create {name} in {plan.file}?', 'Nothing is saved until you press '
+                                               'Create', [(f'New empty set {name}', lines)], footer, 'Create', self)
+        if self._run_dialog(confirm) != QDialog.Accepted:
+            return False
+        try:
+            framework_edit.commit(plan, self._journal_dir())
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't create this set", str(error))
+            return False
+        self.status(f'Created {name} in {plan.file}. ' + self._apply_now_after_write(self._profile_info(), job))
+        self._select_after_read = gearswap_reader.render_path(list(path))
+        self.request(force=True)
+        return True
+
+    def _apply_now_after_write(self, profile, job) -> str:
+        """Apply Now (contract §10) for `job` when the game runs it now, with the revision read after the write."""
+        live = self._live_for(profile)
+        if not live or live.main.upper() != job.upper():
+            return 'It loads the next time GearSwap loads this job (//gs reload).'
+        server = self.ctx.snapshot_server(self.read.character) if self.read is not None else None
+        result = self._settings_reader(profile.profile_dir, {'profile_id': profile.profile_id,
+                                                             'character': profile.character, 'server': server})
+        revision = str(((((result.get('response') or {}).get('jobs') or {}).get(job.upper()) or {})
+                        .get('revision')) or '')
+        return self._apply_settings_now(profile, SimpleNamespace(revisions_after={job.upper(): revision}))
 
     # Seams for tests: the trusted reader and modal dialogs.
     def _settings_reader(self, profile_dir, expected=None):
@@ -1605,6 +1668,9 @@ class SetsPage(Page):
         if self._fill_after_read is not None and not self._busy:
             (guide_id,), self._fill_after_read = self._fill_after_read, None
             QTimer.singleShot(0, lambda: self.open_fill_from_guide(guide_id))
+        if self._select_after_read is not None and not self._busy:
+            path, self._select_after_read = self._select_after_read, None
+            QTimer.singleShot(0, lambda: self._select_path(path) if path in getattr(self, '_items', {}) else None)
 
     def _apply(self, read) -> None:
         choice, self._focus_choice = self._focus_choice, None
@@ -1618,6 +1684,7 @@ class SetsPage(Page):
         self._update_freshness()
         self.fill_btn.setVisible(bool(getattr(read.framework, 'destinations', None)))
         self.gs_settings_btn.setVisible(read.framework is not None)
+        self.new_set_btn.setVisible(bool(getattr(read.framework, 'destinations', None)))
         self.tree_caption.setText(TREE_CAPTION_NEXUS if read.framework is not None else TREE_CAPTION_LUA)
         entry = self._guide_entry
         if entry and (read.character.casefold(), read.job) != (entry['character'].casefold(), entry['job']):

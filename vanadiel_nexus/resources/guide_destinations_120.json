@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "requires_framework": "1.2.0",
+  "note": "Staged guide set ID -> destination rows for framework 1.2.0 (Tier 2 and weapon/variant routes). Same row format as guide_destinations.json. guide_destinations.load_routes() merges these only when the bundled framework is 1.2.0 or newer; until then the rows are inactive. Sparse routes copy only the listed slots and start unticked; weapon slots are never seeded.",
+  "jobs": {
+    "BLM": {
+      "nexus:blm:comet-free": {"path": ["midcast", "Elemental", "Comet"], "slots": ["head", "ring2"], "auto_build": false, "note": "GearSwap adds this on top of the \"Free nuke — general elemental\" set while you cast Comet, so only the pieces that differ are copied."},
+      "nexus:blm:comet-burst": {"path": ["midcast", "Elemental", "Comet", "MagicBurst"], "slots": ["hands", "back", "feet"], "auto_build": false, "note": "GearSwap adds this on top of the \"Comet — free darkness elemental\" set when Comet bursts, so only the pieces that differ are copied."},
+      "nexus:blm:occult-acumen": {"path": ["midcast", "Elemental", "Occult"], "slots": ["ammo", "head", "neck", "ear1", "ear2", "body", "hands", "ring1", "ring2", "waist", "legs", "feet"], "auto_build": false, "note": "GearSwap adds this on top of the \"Free nuke — general elemental\" set in Occult casting mode, so only the pieces that differ are copied."}
+    },
+    "BST": {
+      "nexus:bst:blitz": {"path": ["precast", "WS", "Blitz"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."}
+    },
+    "COR": {
+      "nexus:cor:quick-draw-elemental-window": {"path": ["precast", "JA", "Quick Draw", "Elemental"], "slots": ["feet"], "auto_build": false, "note": "GearSwap adds this on top of the \"Quick Draw Damage\" set when a Quick Draw can burst, so only the pieces that differ are copied."}
+    },
+    "DNC": {
+      "nexus:dnc:engaged-low-haste": {"path": ["engaged", "LowHaste"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:dnc:curing-waltz-self": {"path": ["precast", "JA", "Waltz", "Self"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:dnc:violent-flourish": {"path": ["precast", "JA", "Violent Flourish"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:dnc:reverse-flourish": {"path": ["precast", "JA", "Reverse Flourish"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."}
+    },
+    "DRG": {
+      "nexus:drg:sonic-thrust": {"path": ["precast", "WS", "Sonic Thrust"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:drg:steady-wing": {"path": ["precast", "JA", "Steady Wing"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:drg:angon": {"path": ["precast", "JA", "Angon"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:drg:ancient-circle": {"path": ["precast", "JA", "Ancient Circle"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:drg:healing-breath-trigger": {"path": ["midcast", "HB_Trigger"], "slots": ["ammo", "head", "neck", "ear1", "ear2", "body", "hands", "ring1", "ring2", "back", "waist", "legs", "feet"], "auto_build": false, "note": "GearSwap adds this over your other gear only while it applies, so it starts unticked and copies just its armor."}
+    },
+    "DRK": {
+      "nexus:drk:entropy": {"path": ["precast", "WS", "Entropy"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:drk:stun-scythe": {"path": ["midcast", "Stun"], "slots": ["ammo", "head", "neck", "ear1", "ear2", "body", "hands", "ring1", "ring2", "back", "waist", "legs", "feet"], "auto_build": false, "note": "GearSwap adds this over your other gear only while it applies, so it starts unticked and copies just its armor."},
+      "nexus:drk:absorb-tp-scythe": {"path": ["midcast", "Absorb-TP"], "slots": ["ammo", "head", "neck", "ear1", "ear2", "body", "hands", "ring1", "ring2", "back", "waist", "legs", "feet"], "auto_build": false, "note": "GearSwap adds this over your other gear only while it applies, so it starts unticked and copies just its armor."},
+      "nexus:drk:weapon-bash-scythe": {"path": ["precast", "JA", "Weapon Bash", "HighEnmity"], "slots": ["ammo", "head", "neck", "ear1", "ear2", "body", "hands", "ring1", "ring2", "back", "waist", "legs", "feet"], "auto_build": false, "note": "GearSwap adds this over your other gear only while it applies, so it starts unticked and copies just its armor."}
+    },
+    "MNK": {
+      "nexus:mnk:raging-fists": {"path": ["precast", "WS", "Raging Fists"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."}
+    },
+    "NIN": {
+      "nexus:nin:jin": {"path": ["precast", "WS", "Blade: Jin"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:nin:ku": {"path": ["precast", "WS", "Blade: Ku"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:nin:teki": {"path": ["precast", "WS", "Blade: Teki"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."}
+    },
+    "PLD": {
+      "nexus:pld:cover": {"path": ["utility", "Cover"], "slots": ["ammo", "head", "neck", "ear1", "ear2", "body", "hands", "ring1", "ring2", "back", "waist", "legs", "feet"], "auto_build": false, "note": "GearSwap adds this over your other gear only while it applies, so it starts unticked and copies just its armor."},
+      "nexus:pld:self-phalanx-sird": {"path": ["midcast", "Phalanx", "SIRD"], "slots": ["head", "neck", "ear1", "ear2", "body", "ring1", "ring2", "waist", "legs"], "auto_build": false, "note": "GearSwap adds this on top of the \"Self Phalanx\" set in SIRD casting mode, so only the pieces that differ are copied."}
+    },
+    "PUP": {
+      "nexus:pup:pet-engaged-ranged": {"path": ["idle", "Pet", "Engaged", "Ranged"], "slots": ["head", "neck", "ear1", "ear2", "body", "hands", "ring1", "ring2", "back", "waist", "legs", "feet"], "auto_build": false, "note": "GearSwap adds this over your other gear only while it applies, so it starts unticked and copies just its armor."},
+      "nexus:pup:howling-fist": {"path": ["precast", "WS", "Howling Fist"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."}
+    },
+    "RNG": {
+      "nexus:rng:critical-armageddon": {"path": ["midcast", "RA", "Aftermath", "AM3"], "slots": ["head", "ear1", "ear2", "body", "hands", "ring1", "ring2", "waist", "feet"], "auto_build": false, "note": "GearSwap adds this on top of the \"Ranged TP - Fomalhaut base\" set while Aftermath: Lv.3 is up, so only the pieces that differ are copied."},
+      "nexus:rng:critical-double-shot": {"path": ["midcast", "RA", "DoubleShot", "Critical"], "slots": ["head", "ear1", "ear2", "ring1", "ring2", "waist"], "auto_build": false, "note": "GearSwap adds this on top of the \"Double Shot - Fomalhaut\" set during Double Shot in a critical-hit mode, so only the pieces that differ are copied."},
+      "nexus:rng:preshot-gastraphetes-f0": {"path": ["precast", "RA", "Gastraphetes", "Flurry0"], "slots": ["head"], "auto_build": false, "note": "GearSwap adds this on top of the \"Preshot - standard Flurry 0\" set while Gastraphetes is equipped, so only the pieces that differ are copied."},
+      "nexus:rng:preshot-gastraphetes-f1": {"path": ["precast", "RA", "Gastraphetes", "Flurry1"], "slots": ["feet"], "auto_build": false, "note": "GearSwap adds this on top of the \"Preshot - standard Flurry 1\" set while Gastraphetes is equipped, so only the pieces that differ are copied."},
+      "nexus:rng:preshot-gastraphetes-f2": {"path": ["precast", "RA", "Gastraphetes", "Flurry2"], "slots": ["legs"], "auto_build": false, "note": "GearSwap adds this on top of the \"Preshot - standard Flurry 2\" set while Gastraphetes is equipped, so only the pieces that differ are copied."},
+      "nexus:rng:apex-arrow": {"path": ["precast", "WS", "Apex Arrow"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."}
+    },
+    "RUN": {
+      "nexus:run:pflug": ["precast", "JA", "Pflug"]
+    },
+    "SAM": {
+      "nexus:sam:impulse-drive": {"path": ["precast", "WS", "Impulse Drive"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:sam:koki": {"path": ["precast", "WS", "Tachi: Koki"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:sam:goten": {"path": ["precast", "WS", "Tachi: Goten"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:sam:ageha": {"path": ["precast", "WS", "Tachi: Ageha"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:sam:fudo-meikyo": {"path": ["precast", "WS", "Meikyo Shisui"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."},
+      "nexus:sam:third-eye": {"path": ["engaged", "Third Eye"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."}
+    },
+    "SMN": {
+      "nexus:smn:healing-ruby-ii": ["pet_midcast", "Ward", "Healing"]
+    },
+    "WAR": {
+      "nexus:war:defender-greataxe": {"path": ["precast", "JA", "Defender"], "auto_build": false, "note": "New with framework 1.2.0 and not in your starter sets yet: tick it to add this set."}
+    },
+    "WHM": {
+      "nexus:whm:boost-skill": {"path": ["midcast", "BoostStat"], "slots": ["ammo", "head", "body", "hands", "back", "legs"], "auto_build": false, "note": "GearSwap adds this on top of the \"Enhancing — duration\" set for Boost spells, so only the pieces that differ are copied."}
+    }
+  }
+}

@@ -5,11 +5,20 @@ M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     mode_order={
+        WS={'Normal','Accuracy','AttackCapped'},
         Idle={'Normal','Defensive','Recovery'},
         Engaged={'Normal','Accuracy','Defensive'},
         TH={'None','Tag','Fulltime','SATA'},
     },
     destinations={
+        {path={'engaged','Ambush'},family='status',sparse=true},
+        {path={'engaged','Feint'},family='status',sparse=true},
+        {path={'engaged','Conspirator'},family='status',sparse=true},
+        {path={'precast','WS','Critical'},family='ws'},
+        {path={'precast','WS','AttackCapped'},family='ws'},
+        {path={'midcast','RA'},family='action',sparse=true},
+        {path={'precast','JA','Waltz'},family='action'},
+        {path={'precast','JA','Step'},family='action'},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -89,6 +98,19 @@ function M.status_paths(status,ctx)
     local paths={{'engaged'}}
     add_attack_buffs(paths,{'engaged'},ctx)
     return paths
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if phase=='precast' and name:match('Waltz') then add('precast','JA','Waltz')
+    elseif phase=='precast' and (name:match('Step$') or name=='Quickstep') then add('precast','JA','Step')
+    elseif phase=='midcast' and (spell.action_type=='Ranged Attack' or spell.prefix=='/range') then add('midcast','RA') end
+end
+
+function M.status_overlays(phase,ctx,add)
+    if phase~='engaged' then return end
+    if ctx.buffs.feint then add('engaged','Feint') end
+    if ctx.buffs.conspirator then add('engaged','Conspirator') end
 end
 
 return M

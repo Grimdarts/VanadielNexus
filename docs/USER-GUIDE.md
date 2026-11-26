@@ -485,12 +485,24 @@ renames or deletes them**. A job that already has your own file is left alone.
 3. **Settings → GearSwap framework → Set up a character…**. Pick the character and tick the jobs you want the app
    to manage (**Select all** and **Clear** help). Jobs that already have your own GearSwap file are listed under
    **Not offered**, with where that file is.
-4. Click **Install**. Each job starts with empty sets.
+4. Click **Install**. Each job starts with its main sets (idle, engaged, weapon skills and abilities) ready to
+   fill, with no gear in them yet.
 5. In game, change to one of those jobs or type `//gs reload`, then fill its sets on the Sets page.
 
 **Adding jobs later:** open **Set up a character…** again and pick the same character. The window becomes
 **Add jobs**. Tick the new jobs and click **Add jobs**. Your existing sets and settings are kept, and the
 character's profile is backed up first.
+
+**Moving a job you wrote yourself onto the framework:** the app never reads, converts or moves your own files, so
+the job stays **Not offered** while its file is there. To switch:
+
+1. Copy your job file and every file it `include`s (for example `Name_COR.lua` plus a shared gear or library
+   file) to a backup folder outside GearSwap.
+2. Move the job file itself out of `GearSwap\data` (leave shared include files if your other jobs still use them).
+3. **Set up a character… → Add jobs**, tick the job, **Add jobs**, then `//gs reload` on that job.
+4. Fill its sets with **Auto-Build** and **Fill from Guide**, and set lockstyle, macros and default modes in
+   **GearSwap settings…**. To go back, move the framework's entry file for that job (`Name_JOB.lua`) out of
+   `data` and put your own file back.
 
 ### Updating the framework
 
@@ -500,7 +512,7 @@ touched, and if anything fails the old folder is put back. If Windows says the f
 `//lua unload gearswap` in game, click **Update**, then `//lua load gearswap`. After any update, type
 `//gs reload`.
 
-An update can skip versions: going from 1.0.14 straight to 1.1.0 is fine. Your existing `Settings.lua` keeps working
+An update can skip versions: going from 1.0.14 straight to 1.2.0 is fine. Your existing `Settings.lua` keeps working
 as it is; the new features use their default values until you change them in **GearSwap settings…**.
 
 ### Fill a set from a guide
@@ -545,9 +557,9 @@ Fill from Guide and Auto-Build leave your weapons alone:
 **One exception:** Bard song sets write the **Range** slot, because songs depend on the instrument. The preview
 says so before you apply.
 
-### Utility and Overlays (framework 1.1.0)
+### Utility and Overlays (framework 1.1.0 and later)
 
-Framework 1.1.0 adds sets that are worn on top of your normal gear for a moment, then taken off again. On the Sets
+Framework 1.1.0 added sets that are worn on top of your normal gear for a moment, then taken off again. On the Sets
 page they're listed under two groups. Hover a set to see when it applies.
 
 **Utility**
@@ -565,13 +577,38 @@ page they're listed under two groups. Hover a set to see when it applies.
 - **Max-TP earring:** replaces Moonshade Earring when your TP is already at the cap.
 - **Lugra Earring:** worn for weapon skills at night (17:00–7:00 game time).
 
-**Use an owned item:** **Fill from Guides ▾ → Use an Owned Item for an Overlay…** puts one piece you own into an
-overlay. If the overlay already has a set, your pick replaces it.
+**Use an owned item:** **Fill from Guides ▾ → Use an Owned Item for a One-Piece Set…** puts one piece you own into
+an overlay. If the overlay already has a set, your pick replaces it.
 
 Utility sets with a matching guide set (for example Paladin **Phalanx Received** or Thief **Treasure Tag**) can be
 filled from the guides. They only write the slots that matter for that effect, and Auto-Build leaves them unticked.
 
-### GearSwap settings, lockstyle and macros (framework 1.1.0)
+**New set…** (framework 1.2.0) starts any set the job supports that you don't have yet, such as Town idle, Kiting
+or a Received set, with no gear in it. Then fill it by swapping pieces in on the Sets page.
+
+### Job rules in framework 1.2.0
+
+Framework 1.2.0 adds job rules on top of your sets. Each one has a switch or number in **GearSwap settings…** on the
+job's own tab.
+
+- **Aftermath:** Mythic, Empyrean, Ergon, Aeonic, Relic and Prime weapons can use their own sets while aftermath is
+  on.
+- **Weapon and stance variants:** Dark Knight (Scythe / Greatsword) and Samurai (Masamune / Dojikiri) weapon styles,
+  Ranger Gastraphetes shots by Flurry level, Black Mage Comet magic bursts, Ninja Blade: Jin and Blade: Ku each have
+  their own set.
+- **Dispelga and other one-item spells:** Daybreak (or the Impact cloak, or a Bard instrument) is equipped for the
+  cast. With **Weapon Lock** on, the cast is stopped with a chat warning instead.
+- **Red Mage:** Chainspell and latent gear, TP limits for enspell and buff weapons.
+- **Rune Fencer:** Embolden held through the next enhancing spell, ward cancel, spells that skip the
+  spell-interruption set.
+- **Ninja:** day and night movement feet, tool warnings, Migawari and Nagi.
+- **Scholar:** Klimaform only in matching weather, Seidr and latent Refresh thresholds.
+- **Summoner and Beastmaster:** pet gear stays on through a Blood Pact or Ready move until the pet acts.
+- **Corsair:** **Adaptive** rolls (the default) only swap your weapon while idle and under a TP limit, and put it
+  back afterwards; **PreserveTP** never swaps; **AllowSwap** always does.
+- **Blue Mage:** Unbridled Learning reminders and latent Refresh.
+
+### GearSwap settings, lockstyle and macros (framework 1.1.0 and later)
 
 **Sets → GearSwap settings…** turns the framework's features on or off for the whole profile, and sets each job's
 lockstyle and macros:
@@ -582,10 +619,14 @@ lockstyle and macros:
 - **Lockstyle & Macros:** pick a job, then its **Lockstyle set** (your `/lockstyleset` number), **Macro book** and
   **Set**. **Add subjob** sets a different book and set while that subjob is on. Turn on **Set your lockstyle when the
   job loads** and **Switch macro book and set on job and subjob change** for them to take effect.
+- **Job tabs** (framework 1.2.0): each job's own options, and **Default modes**, the mode each axis starts in when
+  the job loads (for example Corsair roll mode).
 - **Review and save…** shows every change; **Save** writes your profile's `Settings.lua` with a backup. If the game
   is running on that job, the change goes live right away; otherwise it loads on your next `//gs reload`.
 - A profile made before 1.1.0 has no feature settings in its file yet. The first save adds the standard block, and
   the preview says so.
+- If `Settings.lua` still has settings for a job the profile no longer has, the window says so; the framework skips
+  them and the app never writes to them.
 
 On the G13 page, **Kite** (toggle Kiting) and **TH Mode** (cycle Treasure Hunter) are offered under GearSwap Controls
 once framework 1.1.0 is installed.

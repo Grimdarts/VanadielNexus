@@ -45,17 +45,18 @@ Claude logs issues as we go (bottom table), fixes small ones on the spot and que
 3. In game: `//gs reload`, then `//gs c ps status`.
    - [x] No errors; status starts with "Ready."; RDM idle and engaged gear still swap. (Also enfeebling and enhancing magic swap, 2026-11-26.)
 
-## C2. GearSwap framework update (1.0.14 → 1.1.0)
+## C2. GearSwap framework update (1.0.14 → 1.2.0)
 
-Added 2026-11-26 (afternoon). The test app is rebuilt with framework 1.1.0 (Tier 1 features). 1.0.15 was never
-installed in game, so this goes straight from 1.0.14.
+Rewritten 2026-11-26 (evening). The test app now bundles **Framework 1.2.0** (Nova's public build `d139d72`, contract
+v1.4). 1.1.0 was never installed in game, so this goes straight from 1.0.14 and replaces the 1.1.0 check.
 
-1. Start the rebuilt app (`VN-app\VanadielNexus.exe`, built 2:25 PM). Settings → **GearSwap framework**.
-   - [ ] It says an update is available, **1.0.14 to 1.1.0**.
+1. Start the rebuilt app (`VN-app\VanadielNexus.exe`, Step 4 build). Settings → **GearSwap framework**.
+   - [ ] It says an update is available, **1.0.14 to 1.2.0**.
 2. Click **Update**.
-   - [ ] It says it updated to 1.1.0, and that a backup of 1.0.14 was kept.
-3. In game: `//gs reload`, then `//gs c ps status`.
+   - [ ] It says it updated to 1.2.0, and that a backup of 1.0.14 was kept.
+3. In game on RDM: `//gs reload`, then `//gs c ps status`.
    - [ ] "Ready." prints in white (LC-11), not red. RDM idle and engaged still swap.
+   - [ ] With G13 Controls off, no keypad overlay shows; `//gs c ps controls on` shows it, `Alt+F12` cycles it.
 
 ## D. Add jobs (done; not part of the live test any more)
 
@@ -65,60 +66,97 @@ are **not** used for live checks (the app and its sets are built for level 99). 
 - [x] RDM shows as already set up; RUN, SMN, BLU, BST, COR, NIN, SCH show as not offered (they have your own files).
 - [x] BLM, WAR, THF were added to the existing profile.
 
-## E. Framework 1.1.0 on your 99 jobs
+## E. Framework 1.2.0 on your eight 99 jobs
 
-Live GearSwap and Tier 1 checks run on jobs you have at 99: **RDM** (your Nexus profile, no own file to move), and
-optionally **COR** (needs its own file moved aside for the test). Your other 99s (SCH, RUN, BLU, BST, NIN, SMN) keep
-your own GearSwap files and aren't touched.
+Live GearSwap checks run only on jobs you have at 99 with real gear: **RDM, RUN, SCH, BLU, NIN, COR, SMN, BST**.
+RDM is already on your Nexus profile. The other seven use your own GearSwap files, so each one is moved onto the
+framework for the test (E4), one job at a time, after Claude backs them up (E0). Section I asks you, job by job,
+whether to keep the framework version or put your own file back.
+
+**E0. Back up your seven own job files (Claude, before anything moves)**
+
+Claude copies these from `Windower4\addons\GearSwap\data` to
+`FFXI-Backups\pre-framework-120-own-jobs-2026-11-26\`, with a `SHA256SUMS.txt`, and checks the copies match:
+
+| Job | Job file | Files it includes (copied too, never moved) |
+|---|---|---|
+| RUN | `Someonesmall-RUN.lua` | `Nova-RUN-sets.lua` |
+| SCH | `Someonesmall_SCH.lua` | `Mote-Include.lua` (stock GearSwap `libs`, not copied) |
+| BLU | `Someonesmall_BLU.lua` | `Nova-BLU-sets.lua` |
+| NIN | `Someonesmall_NIN.lua` | `Nova-GuideCandidates.lua`, `Nova-NewJob.lua` |
+| COR | `Someonesmall_COR.lua` | `Nova-GuideCandidates.lua`, `Nova-NewJob.lua` |
+| SMN | `Someonesmall-SMN.lua` | `Someonesmall-SMN-sets.lua`, `Someonesmall-SMN-lib.lua`, `Someonesmall-SMN-hud.lua` |
+| BST | `Someonesmall_BST.lua` | `Nova-GuideCandidates.lua`, `Nova-NewJob.lua` |
+
+All seven also include `Someonesmall-gear.lua` and `Nova-Common.lua`; those are copied once. Also copied:
+`Someonesmall-Augments-lib.lua`, `Nova-HUD-settings.lua`, `Nova-controls-live.json` and the whole
+`PlayerProfiles\rdm_live` folder.
+
+- [ ] Backup folder exists, 7 job files plus includes, checksums match.
 
 **E1. RDM: the Sets page (app)**
 1. Sets → Someonesmall · RDM.
-   - [ ] A **GearSwap settings…** button is in the toolbar; **Fill from Guides ▾** has **Use an Owned Item for an Overlay…**.
-2. **Use an Owned Item for an Overlay…** → *Hachirin-no-Obi* or *Orpheus's Sash* (whichever you own) → Review → Apply.
+   - [ ] The toolbar has **GearSwap settings…** and **New set…**; **Fill from Guides ▾** has **Use an Owned Item
+     for a One-Piece Set…**.
+2. **Use an Owned Item for a One-Piece Set…** → *Hachirin-no-Obi* or *Orpheus's Sash* (whichever you own) →
+   Review → Apply.
    - [ ] The preview says one new set with one piece; after Apply the set is listed under a new **Overlays** group.
    - [ ] Hovering it says when it applies.
 3. If you own Moonshade Earring and another TP earring: same again for **Max-TP earring**.
    - [ ] Picking ear 2 when the set already has ear 1 replaces it (the set ends with just your pick).
+4. **New set…** → **Town idle** → Create.
+   - [ ] The preview says one new empty set; after Create it's listed (No gear in this set yet), and you can swap
+     pieces in and Apply.
 
 **E2. RDM: GearSwap settings (app)**
 1. **GearSwap settings…**
-   - [ ] The switches show with your current values; **Lockstyle & Macros** shows RDM (and BLM/WAR/THF) with empty fields.
+   - [ ] A **Shared** tab and an **RDM** tab (plus BLM/WAR/THF). Switches show your current values in plain words.
+   - [ ] The RDM tab has RDM settings (Enspell TP limit and the like), **Default modes** and **Lockstyle & Macros**.
 2. RDM: **Lockstyle set** = one of your saved lockstyles; **Macro book** / **Set** = your RDM book and set;
-   **Add subjob** → NIN with a different set. Tick **Ask twice before Warp, Escape, Teleport and Recall**. **Review and save…**
+   **Add subjob** → NIN with a different set. Change one **Default mode**. Tick **Ask twice before Warp, Escape,
+   Teleport and Recall**. **Review and save…**
    - [ ] The preview lists each change. Because `rdm_live` was made before 1.1.0, it also says the standard
      features block is added.
    - [ ] After **Save**: "Saved GearSwap settings." and, with the game running, "Sent to the game (Apply Now)".
 3. In game:
    - [ ] Within a few seconds of `//gs reload`, your lockstyle is applied.
    - [ ] Changing subjob to NIN switches to the NIN macro set; back to your other subjob switches back.
+   - [ ] `//gs c ps status` shows the default mode you picked.
 
-**E3. RDM: Tier 1 in game**
+**E3. RDM: framework rules in game**
 
 | Check | |
 |---|---|
-| Elemental belt | [ ] A nuke (Stone/Fire) swaps in the belt you added in E1 (`//gs c ps status` lists `overlay.…`) |
+| Elemental belt | [ ] A nuke swaps in the belt you added in E1 (`//gs c ps status` lists `overlay.…`) |
 | Max-TP | [ ] (if E1.3) Savage Blade at 2750+ TP swaps the Moonshade ear to your Max-TP earring; under 2750 it keeps Moonshade |
-| TransportLock | [ ] (if you have a warp spell via /BLM or /WHM) the first Warp/Escape/Teleport is cancelled with a chat line; casting it again within 3 minutes goes through |
-| Kiting key | [ ] G13 page: a **Kite** action is offered under GearSwap Controls (assign it or skip) |
+| Chainspell | [ ] Under Chainspell, a spell goes straight to its midcast gear |
+| Dispelga | [ ] (if you own Daybreak) Weapon Lock off: Dispelga equips Daybreak for the cast. Weapon Lock on: the cast is stopped with a chat warning |
+| TransportLock | [ ] (if you have a warp spell via /BLM or /WHM) the first Warp/Escape/Teleport is cancelled with a chat line; again within 3 minutes goes through |
+| Town idle | [ ] (after E1.4) idle in a city wears `idle.Town`; leaving town brings normal idle back |
+| Kiting key | [ ] G13 page: **Kite** offered under GearSwap Controls (assign it or skip) |
 
-Kiting, Town idle, Received and TH sets can't be created from the app on RDM yet (no guide row for them). To test
-them, Claude adds three empty sets by hand to `rdm_live` `Sets/RDM.lua` (backup first), and you fill them by swapping
-pieces in on the Sets page:
-`utilityKiting = { path = {'utility', 'Kiting'}, slots = {} }`, `idleTown = { path = {'idle', 'Town'}, slots = {} }`,
-`utilityPhalanxReceived = { path = {'utility', 'PhalanxReceived'}, slots = {} }`.
+**E4. Move each own job onto the framework (one job at a time)**
 
-| Optional | |
-|---|---|
-| Town idle | [ ] Idle in a city: `idle.Town` is worn; leave town and normal idle comes back |
-| Kiting | [ ] **Kite** key (or `//gs c ps toggle kiting`): Kiting set on idle; off again on a second press |
-| Phalanx received | [ ] A Trust or party member's Phalanx on you swaps in the received set, then back |
+For each job, in this order: **RUN, SCH, BLU, NIN, COR, SMN, BST**.
+1. Claude moves only that job's file (E0 table) out of GearSwap `data` into the E0 backup folder's `moved\`
+   subfolder (the checksummed copy stays untouched); include files stay where they are.
+2. Settings → **Set up a character…** → Someonesmall → the job is now offered → tick it → **Add jobs**.
+3. In game, change to the job (or `//gs reload`), then `//gs c ps status`: "Ready.".
+4. Sets → the job → **Auto-Build Job Sets from My Inventory…** → Review → Apply → `//gs reload`.
+5. Run the job's row below, plus idle ↔ engaged and one weapon skill or nuke.
 
-**E4. COR (optional)**
-1. Move `Someonesmall_COR.lua` (and any COR include it needs) aside to `FFXI-Backups`; Settings → **Set up a
-   character…** → tick **COR** → **Add jobs**. Claude restores your file in section I.
-2. `//gs c ps status` on COR.
-   - [ ] "Ready."; idle ↔ engaged swap. **Fill from Guides** one COR set you own pieces for.
-   - [ ] Leaden Salute or Wildfire swaps in your Obi/Orpheus overlay (add it with **Use an owned item** first).
+| Job | Ready + Auto-Build | 1.2.0 job check |
+|---|---|---|
+| RUN | [ ] | [ ] Embolden stays on through the next enhancing spell; a ward cancels as set on the RUN tab |
+| SCH | [ ] | [ ] Klimaform gear only in matching weather; the SCH tab's Seidr threshold shows and saves |
+| BLU | [ ] | [ ] An Unbridled Learning spell without the buff gives a chat reminder |
+| NIN | [ ] | [ ] Movement feet change between day and night; low tools warning; Blade: Jin / Blade: Ku use their own sets once filled |
+| COR | [ ] | [ ] RollMode **Adaptive**: a roll while idle under 300 TP swaps the roll weapon and puts it back; engaged it doesn't. Leaden Salute uses the Obi/Orpheus overlay if added |
+| SMN | [ ] | [ ] A Blood Pact keeps pet gear on until the avatar acts (Conduit hold if you use Conduit) |
+| BST | [ ] | [ ] A Ready move keeps pet gear on until the pet acts; weapons stay put |
+
+If a job can't be moved (Auto-Build fills too little to play, or you need your own file today), mark it "skipped"
+and Claude puts that file straight back.
 
 ## F. G13 (back on RDM)
 
@@ -166,6 +204,8 @@ Added 2026-11-24: the World Map and Skillchain Calculator ship in this release t
 
 ## I. Restore (Claude)
 
+- [ ] For each of RUN, SCH, BLU, NIN, COR, SMN, BST, Jason says **keep framework** or **restore my file**. Restore:
+  the job's framework entry file goes to Review Before Deleting and the E0 copy comes back (checksum checked).
 - [ ] Every file the test created or changed is in Review Before Deleting with an `_INDEX.md` row.
 - [ ] GearSwap `data`, `scripts`, the addon and the app's data match the snapshot's checksums.
 
@@ -177,6 +217,12 @@ Added 2026-11-24: the World Map and Skillchain Calculator ship in this release t
   Skillchain Calculator pages included).
 - [ ] Jason says "release"; Claude runs `.\release.ps1 2.3.0`, then checks the GitHub Release built and the app
   offers the update.
+
+## Where we stopped (2026-11-26, evening)
+
+Framework **1.2.0** (Nova's public build `d139d72`, contract v1.4) is merged into `next/app` and committed locally
+(Step 4); the test app is rebuilt. C2 now updates 1.0.14 straight to 1.2.0, and E covers all eight 99 jobs (E0
+backs up the seven own job files first). Resume at **C2**, then E0 to E4, F (G13 on RDM), G and H.
 
 ## Where we stopped (2026-11-26, afternoon)
 

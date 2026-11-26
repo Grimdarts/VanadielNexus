@@ -74,6 +74,7 @@ class EditPlan:
     new_records: list = field(default_factory=list)   # [(record ID, record text)] for every new record
     slots: list = field(default_factory=list)          # [(slot, old text, new text)] for every slot written
     fills: list = field(default_factory=list)          # FillResult per destination (plan_destination_fills)
+    destinations_after: dict = None   # {path tuple: definition ID} the readback must show (destination fills)
 
     @property
     def two_file(self) -> bool:
@@ -500,24 +501,37 @@ class DestinationFill:
     when replacing an occupied destination; it is copied flattened). Every other slot is left unset (no key).
     `replace` must be True to write over an occupied destination (the D10 replace).
     `slots` names the only slots this fill may write (the guide row's list). Sparse destinations (contract v1.3
-    §7: overlays, Received sets, TH) require it; a replace there keeps every other slot the set already has."""
+    §7: overlays, Received sets, TH) require it; a replace there keeps every other slot the set already has.
+    `empty=True` (contract v1.4 "New set…") writes `{path = …, slots = {}}` at a free destination: no picks."""
     path: tuple
     picks: list = field(default_factory=list)
     keep: tuple = ()
     replace: bool = False
     slots: tuple = None
+    empty: bool = False
 
 
 # Contract v1.3 §7: effect sets laid over another route. Fills write only listed slots, never a full flatten.
+# v1.4: the reader marks these itself (`sparse = true` on the destinations[] row); this list stays the fallback
+# for a 1.1.0 response.
 SPARSE_UTILITY = frozenset({'PhalanxReceived', 'RefreshReceived', 'CursnaReceived', 'CureReceived', 'Sheltered',
                             'TH'})
 
 
-def sparse_destination(path, family: str = '') -> bool:
-    """True for an overlay, Received or TH destination (contract v1.3 §7)."""
+def sparse_destination(path, family: str = '', sparse=None) -> bool:
+    """True for an overlay, Received or TH destination (contract v1.3 §7), or any row the reader marks
+    `sparse = true` (v1.4)."""
+    if sparse is True:
+        return True
     keys = [str(p) for p in (path or [])]
     return family == 'overlay' or (keys[:1] == ['overlay']) or (
         len(keys) == 2 and keys[0] == 'utility' and keys[1] in SPARSE_UTILITY)
+
+
+def free_destinations(info) -> list:
+    """Declared destinations[] rows with no set yet (canonical or alias), in registry order (v1.4 "New set…")."""
+    return [row for row in (getattr(info, 'destinations', None) or ())
+            if isinstance(row, dict) and row.get('definition_id') is None and row.get('path')]
 
 
 @dataclass
@@ -643,9 +657,17 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
         if target_key in seen_paths:
             return Refusal(f'{label} is chosen twice.')
         seen_paths.add(target_key)
+        if fill.empty:
+            if canonical is not None:
+                return Refusal(f'{label} already has a set, so there is no empty set to make.')
+            if fill.picks or fill.keep or fill.replace:
+                return Refusal(f'{label}: an empty set has no pieces.')
+            plans.append({'fill': fill, 'label': label, 'path': list(fill.path), 'def_id': None,
+                          'picks': [], 'keep': []})
+            continue
         if canonical is not None and not fill.replace:
             return Refusal(f'{label} already has a set. Tick it to replace that set, or leave it alone.')
-        sparse = sparse_destination(fill.path, row.get('family', ''))
+        sparse = sparse_destination(fill.path, row.get('family', ''), row.get('sparse'))
         allowed = None
         if fill.slots is not None:
             try:
@@ -891,7 +913,7 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
     if any(k not in allowed for k in changed):
         return Refusal('The edit would change sets other than these destinations and the sets that inherit from '
                        'them, so the app won\'t apply it.')
-    if not changed:
+    if not changed and not any(plan['fill'].empty for plan in plans):
         return Refusal('These sets already hold these pieces, so there is nothing to apply.')
 
     paths = {d: render_path(after_defs[d].get('path') or [d]) if d in after_defs else d
@@ -905,6 +927,7 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
                         ', '.join(r.path for r in results), 'fill', results[0].path, '', changes, dependencies,
                         expected, new)
     plan_out.fills = results
+    plan_out.destinations_after = after_dest
     if eq_candidate is not None:
         plan_out.equipment_destination, plan_out.equipment_preimage = eq_destination, eq_preimage
         plan_out.equipment_candidate = eq_candidate
@@ -925,7 +948,13 @@ def commit(plan: EditPlan, journal_dir: str, recheck=None, reader=None, now=None
     def verify(_readback) -> bool:
         result = reader(plan.profile_dir, plan.expected)
         response = result.get('response') or {}
-        return bool(response.get('ok')) and _resolved(response) == plan.resolved_after
+        if not response.get('ok') or _resolved(response) != plan.resolved_after:
+            return False
+        if plan.destinations_after is None:
+            return True
+        job = ((response.get('jobs') or {}).get((plan.expected or {}).get('job')) or {})
+        return {_path_key(r.get('path')): r.get('definition_id')
+                for r in job.get('destinations') or []} == plan.destinations_after
 
     if plan.two_file:
         # Contract v1.2 §5: Equipment.lua (additions only) first, then Sets/<JOB>.lua, as one transaction.

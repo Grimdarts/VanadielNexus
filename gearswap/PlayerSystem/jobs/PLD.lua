@@ -5,13 +5,38 @@ M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     mode_order={
+        ExtraDefense={'Off','Knockback','MP','MPKnockback'},
+        CureCheat={'Off','Latch'},
         Idle={'Normal','Defensive','Recovery'},
         Engaged={'Tank','Damage','Accuracy','Defensive'},
         Casting={'Normal','SIRD'},
-        Shield={'Unset','Ochain','Aegis','Srivatsa','Duban'},
+        Shield={'Unset','Ochain','Aegis','Srivatsa','Duban','Priwen'},
     },
     mode_defaults={Engaged='Tank'},
     destinations={
+        {path={'precast','FC','Enhancing'},family='action',sparse=true},
+        {path={'midcast','Enmity'},family='action',sparse=true},
+        {path={'midcast','BlueMagic'},family='action',sparse=true},
+        {path={'midcast','Cocoon'},family='action',sparse=true},
+        {path={'midcast','Utsusemi'},family='action',sparse=true},
+        {path={'midcast','Cure','Self','MaxHP'},family='action',sparse=true},
+        {path={'midcast','Phalanx','SIRD'},family='action',sparse=true},
+        {path={'midcast','Protect'},family='action',sparse=true},
+        {path={'midcast','FastRecast'},family='action',sparse=true},
+        {path={'idle','MaxHP'},family='status',sparse=true},
+        {path={'idle','Shield','Priwen'},family='status',sparse=true},
+        {path={'engaged','MaxHP'},family='status',sparse=true},
+        {path={'utility','Cover'},family='utility',sparse=true},
+        {path={'utility','Rampart'},family='utility',sparse=true},
+        {path={'utility','FallbackShield'},family='utility',sparse=true},
+        {path={'utility','Knockback'},family='utility',sparse=true},
+        {path={'utility','MP'},family='utility',sparse=true},
+        {path={'utility','MPKnockback'},family='utility',sparse=true},
+        {path={'precast','WS','Chant du Cygne'},family='ws'},
+        {path={'precast','WS','Sanguine Blade'},family='ws'},
+        {path={'precast','WS','Knights of Round'},family='ws'},
+        {path={'precast','WS','Imperator'},family='ws'},
+        {path={'precast','WS','Realmrazer'},family='ws'},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
@@ -108,6 +133,26 @@ function M.status_paths(status,ctx)
     local paths={{base}}
     if ctx and ctx.modes.Shield~='Unset' then paths[#paths+1]={'idle','Shield',ctx.modes.Shield} end
     return paths
+end
+
+function M.action_overlays(phase,spell,ctx,add)
+    local name,buffs=spell.english or '',ctx.buffs
+    if spell.action_type~='Magic' then return end
+    if phase=='precast' and spell.skill=='Enhancing Magic' then add('precast','FC','Enhancing') end
+    if phase~='midcast' then return end
+    if name=='Cocoon' then add('midcast','BlueMagic'); add('midcast','Cocoon')
+    elseif name:match('^Utsusemi') then add('midcast','Utsusemi')
+    elseif name:match('^Protect') then add('midcast','Protect')
+    elseif name:match('^Phalanx') and ctx.modes.Casting=='SIRD' then add('midcast','Phalanx','SIRD')
+    elseif name:match('^Cure') and ctx.modes.CureCheat=='Latch'
+        and spell.target and spell.target.type=='SELF' then add('midcast','Cure','Self','MaxHP') end
+end
+
+function M.status_overlays(phase,ctx,add)
+    local mode=ctx.modes.ExtraDefense
+    if mode and mode~='Off' then add('utility',mode) end
+    if ctx.buffs.cover then add('utility','Cover') end
+    if ctx.buffs.rampart then add('utility','Rampart') end
 end
 
 return M

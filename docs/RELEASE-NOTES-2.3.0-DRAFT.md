@@ -17,14 +17,23 @@ delete it if Jason's test sends the popup back.
   unless you tick them.
 - **Your weapons stay yours.** Fill and Auto-Build never write Main, Sub or Range (Bard instruments are the one
   exception), and never put arrows or bullets with a weapon you don't use.
-- **GearSwap framework 1.1.0: smarter sets.** New sets worn on top of your normal gear when they matter: Kiting
+- **GearSwap framework 1.2.0: smarter sets.** New sets worn on top of your normal gear when they matter: Kiting
   (on a key, or whenever you move), Town idle, Sleep wake-up, sets for when a party member casts Phalanx, Refresh,
   Cursna, Cure or Protect/Shell on you, and a Treasure Hunter mode for any job. One-piece overlays pick
   Hachirin-no-Obi or Orpheus's Sash for each elemental action, swap Moonshade for a Max-TP earring at the TP cap,
-  and wear Lugra at night. Sets lists them under **Utility** and **Overlays**, and **Use an Owned Item for an
-  Overlay…** fills one in a click.
-- **GearSwap settings, lockstyle and macros.** **Sets → GearSwap settings…** turns each feature on or off, and sets
-  every job's lockstyle and macro book and set (with a different book and set per subjob if you like). Optional
+  and wear Lugra at night. Sets lists them under **Utility** and **Overlays**, and **Use an Owned Item for a
+  One-Piece Set…** fills one in a click. **New set…** starts any set your job supports (Town idle, Kiting, a
+  Received set) even when no guide set matches.
+- **Job rules in framework 1.2.0.** Aftermath-aware sets for Mythic, Empyrean, Ergon, Aeonic, Relic and Prime
+  weapons; Red Mage Chainspell and latent gear; Rune Fencer Embolden and ward rules; Ninja day and night movement
+  feet, tool warnings and Migawari; Scholar Klimaform only in matching weather; Summoner and Beastmaster pet gear
+  held through a Blood Pact or Ready move; Corsair rolls that keep your TP (**Adaptive**, the default). Weapon and
+  stance variants get their own sets: Dark Knight and Samurai weapon styles, Ranger Gastraphetes with Flurry,
+  Black Mage Comet magic bursts, Ninja Blade: Jin and Blade: Ku. Dispelga equips Daybreak for the cast unless
+  **Weapon Lock** is on, in which case it warns you instead.
+- **GearSwap settings, lockstyle and macros.** **Sets → GearSwap settings…** turns each feature on or off, sets
+  each job's own options (thresholds, timers, the Corsair roll TP limit and the like) and the mode each job starts in, and
+  sets every job's lockstyle and macro book and set (with a different book and set per subjob if you like). Optional
   safety switches: ask twice before Warp, Escape, Teleport and Recall, and keep warp, XP and CP rings where you put
   them. Changes go live in a running game without a `//gs reload`.
 - **Swap and compare** on Sets: try pieces in a set and see every stat you gain and lose before anything is saved.
@@ -57,7 +66,7 @@ Your `data` folder is never touched by the update.
 2. Settings → GearSwap framework → **Set up a character…**, tick your jobs, **Install**.
 3. `//gs reload` in game, then **Fill from Guides ▾** on the Sets page.
 
-Already using the framework? Settings shows **Update available** (any earlier version goes straight to 1.1.0).
+Already using the framework? Settings shows **Update available** (any earlier version goes straight to 1.2.0).
 Click **Update**, then `//gs reload` in game. Your sets and settings are kept; the new features start with their
 default values, and **GearSwap settings…** changes them.
 
@@ -90,9 +99,9 @@ walks through each step.
 - **Layout:** windows you drag in game aren't picked up automatically. Use **Capture current** or `//vn layout`,
   then Save.
 - **Sets:** long set names are shortened in the middle of the set list. Hover the set to see the full name.
-- **GearSwap framework 1.1.0:** Kiting, Town idle and most Received sets can only be filled from the guides where
-  a matching guide set exists (Paladin Phalanx Received, Thief Treasure Tag, Ninja movement feet). On other jobs,
-  add the set to your profile's `Sets` file by hand, then fill it from the Sets page.
+- **GearSwap framework 1.2.0:** your own GearSwap files stay yours. To move a job you wrote yourself onto the
+  framework, back your file up, move it out of GearSwap's `data` folder, then **Set up a character… → Add jobs**.
+  The app doesn't read or convert your old file; you rebuild the sets with Auto-Build and Fill from Guide.
 - **World Map:** some zones (mostly battlefields and instanced areas) have no zone map yet, and a few maps may
   be the wrong one. Tell us which zone and they'll be fixed.
 - **Skillchain Calculator:** it can't yet tell which weapon skills, spells or pet moves a player has unlocked, so
