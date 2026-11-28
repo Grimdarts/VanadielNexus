@@ -830,7 +830,7 @@ local action_targets={['<me>']=true,['<t>']=true,['<bt>']=true,['<st>']=true,
 local addon_operations={
     ['azuresets.load']={label='Load BLU Set',command='lua c azuresets set',
         value_pattern="^[A-Za-z0-9#'_-]+$"},
-    ['homepoint.warp']={label='Warp to Home Point',command='lua c hp warp',addon='homepoints',
+    ['homepoint.warp']={label='Warp to Home Point',command='lua c homepoints warp',addon='homepoints',
         value_pattern="^[A-Za-z0-9 #'%[%]_-]+$"},
     ['checkparam.self']={label='Check Gear Stats',command='lua c checkparam'},
     ['gearswap.validate']={label='Check Sets vs Inventory',command='lua c gearswap validate'},

@@ -2779,9 +2779,9 @@ def test_controls_addon_literal_dispatch(lua, operation, command):
 
 _PICKED_ADDON_OPERATIONS = [
     ('azuresets.load', 'azureSets', 'azuresets set', 'Melee_2'),
-    ('homepoint.warp', 'Homepoints', 'hp warp', "Southern San d'Oria [S] 1"),
-    ('homepoint.warp', 'Homepoints', 'hp warp', 'Riverne - Site #B01 1'),
-    ('homepoint.warp', 'Homepoints', 'hp warp', 'A' * 40),
+    ('homepoint.warp', 'Homepoints', 'homepoints warp', "Southern San d'Oria [S] 1"),
+    ('homepoint.warp', 'Homepoints', 'homepoints warp', 'Riverne - Site #B01 1'),
+    ('homepoint.warp', 'Homepoints', 'homepoints warp', 'A' * 40),
 ]
 
 
@@ -3339,7 +3339,7 @@ def test_tier1_transport_lock_and_job_ui_commands(lua):
     assert list(host[b'sent'].values())[-1] == b'input /macro set 1'
     env[b'precast'](escape)
     assert len(cancelled) == 3
-    host[b'set_time'](4)
+    host[b'set_time'](5)
     tick()
     tick()
     assert list(host[b'sent'].values()).count(b'input /lockstyleset 12') == 1
@@ -3720,6 +3720,50 @@ def test_tier2_nin_selector_respects_learned_spell_recast_and_proc_mode(lua):
     assert len(host[b'sent']) == 2
 
 
+
+@pytest.mark.parametrize(('main_level', 'expected'), [(99, 'Utsusemi: San'), (98, 'Utsusemi: Ni')])
+def test_tier2_ninjutsu_selector_allows_job_point_gift_spells_at_99(lua, main_level, expected):
+    # LC-48: resources list Job Point Gift spells with a level above 99; a level 99 job that learned one may cast it.
+    spells = lua.eval(b"{[338]={en='Utsusemi: Ichi',levels={[13]=12}},"
+                      b"[339]={en='Utsusemi: Ni',levels={[13]=37}},"
+                      b"[340]={en='Utsusemi: San',levels={[13]=100}}}")
+    learned = lua.eval(b'{[338]=true,[339]=true,[340]=true}')
+    host = _wave1_host(lua, 'NIN', {('idle',): {'head': 'Idle'}},
+        extra_res={b'spells': spells, b'learned_spells': learned})
+    host[b'player'][b'main_job_level'] = main_level
+    host[b'env'][b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[338]=0,[339]=0,[340]=0} end')
+    host[b'env'][b'self_command'](b'ps ninjutsu Utsusemi')
+    assert list(host[b'sent'].values())[-1] == f'input /ma "{expected}" <me>'.encode()
+
+
+def test_tier1_missing_idle_town_set_falls_back_quietly(lua):
+    # LC-42: an undeclared optional set (idle.Town here) is skipped without a chat warning.
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'Idle'}})
+    host[b'world'][b'area'] = b"Port San d'Oria"
+    host[b'env'][b'status_change'](b'Idle')
+    assert _latest_gear(host) == {b'head': b'Idle'}
+    assert not any(b'has no declared set' in msg for msg in host[b'messages'].values())
+
+
+def test_tier1_lockstyle_is_sent_again_after_a_subjob_change(lua):
+    # LC-24: changing subjob resets the game's lockstyle, so the framework re-sends it after the delay.
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'Idle'}},
+        sub_job='NIN', sub_job_id=13, settings_lua=_tier_settings(
+            'lockstyle={enabled=true,delay=4}', 'RDM={lockstyle=12}'))
+    tick = host[b'events'][b'prerender']
+    host[b'set_time'](4)
+    tick()
+    assert list(host[b'sent'].values()).count(b'input /lockstyleset 12') == 1
+    host[b'player'][b'sub_job'] = b'WHM'
+    host[b'env'][b'sub_job_change']()
+    host[b'set_time'](6)
+    tick()
+    assert list(host[b'sent'].values()).count(b'input /lockstyleset 12') == 1
+    host[b'set_time'](8)
+    tick()
+    assert list(host[b'sent'].values()).count(b'input /lockstyleset 12') == 2
+
 @pytest.mark.parametrize(('job', 'weapon', 'item_id', 'slot', 'buff', 'level', 'eligible'), [
     ('SMN', 'Nirvana', 21142, 'main', 272, 'AM3', True),
     ('RDM', 'Murgleis', 20648, 'main', 272, 'AM3', True),
@@ -3896,14 +3940,14 @@ def test_tier2_nin_movement_tools_migawari_and_nagi(lua):
     env[b'precast'](_mk_spell(lua, 'Mijin Gakure', action_type='Ability'))
     assert _tier2_gear(host)[b'main'] == b'Nagi'
     env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(
-        b'function(bag) if bag==0 then return {{id=1179,count=2},{id=2973,count=3}} end end')
+        b'function(bag) if bag==0 then return {{id=1179,count=2},{id=2972,count=3}} end end')
     shadows = _mk_spell(lua, 'Utsusemi: San', type='Ninjutsu')
     for _ in range(2):
         env[b'precast'](shadows)
-    assert sum(b'2 Shihei, 3 Chonofuda' in msg for msg in host[b'messages'].values()) == 1
+    assert sum(b'2 Shihei, 3 Shikanofuda' in msg for msg in host[b'messages'].values()) == 1
     host[b'set_time'](31)
     env[b'precast'](shadows)
-    assert sum(b'2 Shihei, 3 Chonofuda' in msg for msg in host[b'messages'].values()) == 2
+    assert sum(b'2 Shihei, 3 Shikanofuda' in msg for msg in host[b'messages'].values()) == 2
     env[b'buff_change'](b'Migawari', False, lua.table_from({b'id': 471}))
     assert b'Migawari wore off' in host[b'messages'][len(host[b'messages'])]
 
@@ -3947,8 +3991,9 @@ def test_tier2_blm_spaekona_threshold_and_latent_dt(lua):
     assert _latest_gear(host)[b'body'] == b'Nuke'
 
 
+@pytest.mark.parametrize('element', [1, 'Ice'])  # LC-41: live GearSwap passes spell.element as a name
 @pytest.mark.parametrize(('job', 'weather_only'), [('SCH', True), ('SCH', False), ('GEO', True)])
-def test_tier2_seidr_threshold_and_sch_weather(lua, job, weather_only):
+def test_tier2_seidr_threshold_and_sch_weather(lua, job, weather_only, element):
     weather = ',klimaform_weather_only=' + str(weather_only).lower() if job == 'SCH' else ''
     host = _wave1_host(lua, job, {
         ('midcast', 'Elemental'): {'head': 'Nuke'},
@@ -3962,7 +4007,7 @@ def test_tier2_seidr_threshold_and_sch_weather(lua, job, weather_only):
     env = host[b'env']
     host[b'player'][b'mpp'] = 30
     host[b'buffactive'][407] = True
-    nuke = _mk_spell(lua, 'Blizzard V', skill='Elemental Magic', element=1)
+    nuke = _mk_spell(lua, 'Blizzard V', skill='Elemental Magic', element=element)
     env[b'midcast'](nuke)
     gear = _latest_gear(host)
     assert gear[b'body'] == b'Seidr'

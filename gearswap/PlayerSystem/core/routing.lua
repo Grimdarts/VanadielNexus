@@ -166,11 +166,10 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
                 if definition(candidate,qualified) then base=qualified end
             end
             layer(base)
-            if town_default and not definition(candidate,town) then optional(town) end
             for i=2,#paths do layer(paths[i]) end
         end
         if not context.restore then
-            optional(tier.belt(candidate,context))
+            layer(tier.belt(candidate,context))
             local moonshade=lower_name(gear.ear1)=='moonshade earring' and 'ear1'
                 or lower_name(gear.ear2)=='moonshade earring' and 'ear2'
             if moonshade and tier.max_tp(candidate,state.weapon,context.spell) then
@@ -187,8 +186,6 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
                         gear[moonshade]=reader.copy(replacement)
                         applied[#applied+1]=path
                     end
-                else
-                    optional(path)
                 end
             end
         end
@@ -197,7 +194,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             layer(ammo_path)
             if ammo then gear.ammo=ammo end
         end
-        if tier.lugra(candidate,context,engaged) then optional({'overlay','Lugra'}) end
+        if tier.lugra(candidate,context,engaged) then layer({'overlay','Lugra'}) end
         local th_target=context.restore and info.current_target or nil
         if not context.restore and context.spell then th_target=context.spell.target end
         local action_th=not context.restore and context.spell and

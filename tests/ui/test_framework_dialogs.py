@@ -57,3 +57,27 @@ def test_overlay_dialog_offers_slots_and_owned_pieces(qtbot):
     assert dialog.choice() == (destination, 'ear1', rows['ear1'][0])
     dialog.slot_combo.setCurrentIndex(1)
     assert dialog.choice() is None and not dialog.apply_btn.isEnabled()
+
+
+def test_job_tab_scrolls_escapes_ampersand_and_guards_unfocused_wheel(qtbot):
+    """LC-18, LC-19, and wheel-guard regression checks."""
+    from PySide6.QtCore import QCoreApplication, QPoint, QPointF, Qt
+    from PySide6.QtGui import QWheelEvent
+    from PySide6.QtWidgets import QScrollArea
+
+    dialog = FrameworkSettingsDialog('Fictional', FEATURES, {'kiting', 'sleep_wakeup', 'lockstyle', 'macros'},
+                                     ['RDM', 'COR'], {'RDM': {'lockstyle': 12, 'macros': {'book': 3, 'set': 1}}},
+                                     current_job='RDM')
+    qtbot.addWidget(dialog)
+    assert dialog.macro_box.title() == 'Lockstyle && Macros'
+    job_tab = dialog.tabs.widget(dialog.job_tab_index)
+    assert job_tab.findChild(QScrollArea) is not None
+    assert dialog.subjob_table.minimumHeight() >= 100
+
+    # Unfocused spinbox ignores mouse wheel so scrolling the tab doesn't bump values
+    dialog.lockstyle_spin.clearFocus()
+    ev = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, 120),
+                     Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
+    QCoreApplication.sendEvent(dialog.lockstyle_spin, ev)
+    assert not ev.isAccepted()
+    assert dialog.lockstyle_spin.value() == 12

@@ -18,7 +18,7 @@ The forms are generated from the reader's `settings_schema` (v1.4) plus the plai
 """
 import re
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout,
                                QHeaderView, QLineEdit, QListWidget, QListWidgetItem, QScrollArea, QSpinBox,
                                QTableWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
@@ -162,6 +162,24 @@ def change_label(label: str) -> str:
 
 # --- schema-driven fields ------------------------------------------------------------------------------------
 
+class _WheelGuard(QObject):
+    """Ignore mouse-wheel events on unfocused spinboxes/comboboxes so scrolling a tab doesn't bump values."""
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Wheel and not obj.hasFocus():
+            event.ignore()
+            return True
+        return False
+
+
+def _guard_wheel(widget):
+    widget.setFocusPolicy(Qt.StrongFocus)
+    guard = _WheelGuard(widget)
+    widget.installEventFilter(guard)
+    widget._wheel_guard = guard
+    return widget
+
+
 def make_field(spec, value):
     """A widget for one schema leaf showing `value`; None for a kind the app doesn't edit (map)."""
     kind = spec.get('kind')
@@ -170,20 +188,20 @@ def make_field(spec, value):
         widget = QCheckBox()
         widget.setChecked(bool(value))
     elif kind == 'int':
-        widget = QSpinBox()
+        widget = _guard_wheel(QSpinBox())
         current = int(value if isinstance(value, (int, float)) and not isinstance(value, bool) else (low or 0))
         top = high if high is not None else max(UI_MAX, current)
         widget.setRange(int(low if low is not None else min(0, current)), int(top))
         widget.setValue(current)
     elif kind == 'num':
-        widget = QDoubleSpinBox()
+        widget = _guard_wheel(QDoubleSpinBox())
         widget.setDecimals(2)
         current = float(value if isinstance(value, (int, float)) and not isinstance(value, bool) else (low or 0))
         widget.setRange(float(low if low is not None else min(0.0, current)),
                         float(high if high is not None else max(UI_MAX, current)))
         widget.setValue(current)
     elif kind == 'enum':
-        widget = QComboBox()
+        widget = _guard_wheel(QComboBox())
         values = [str(v) for v in spec.get('values') or ()]
         widget.addItems(values)
         if value is not None and str(value) not in values:
@@ -308,19 +326,23 @@ class FrameworkSettingsDialog(QDialog):
         scroll.setWidget(inner)
         shared_lay.addWidget(scroll)
         self.tabs.addTab(shared_page, 'Shared')
-        if shown > _SCROLL_ENTRIES:
+        if shown > _SCROLL_ENTRIES or self._jobs:
             self.setMinimumHeight(560)
 
         # --- Job tab
         job_page = QWidget()
-        jlay = QVBoxLayout(job_page)
+        job_outer = QVBoxLayout(job_page)
         top = QHBoxLayout()
-        self.job_combo = QComboBox()
+        self.job_combo = _guard_wheel(QComboBox())
         self.job_combo.addItems(self._jobs)
         top.addWidget(widgets.label('Job', 'Caption'))
         top.addWidget(self.job_combo)
         top.addStretch(1)
-        jlay.addLayout(top)
+        job_outer.addLayout(top)
+        job_scroll = QScrollArea()
+        job_scroll.setWidgetResizable(True)
+        job_inner = QWidget()
+        jlay = QVBoxLayout(job_inner)
         self.job_box = QGroupBox('Job settings')
         self.job_form = QFormLayout(self.job_box)
         jlay.addWidget(self.job_box)
@@ -328,16 +350,16 @@ class FrameworkSettingsDialog(QDialog):
         self.modes_form = QFormLayout(self.modes_box)
         jlay.addWidget(self.modes_box)
 
-        self.macro_box = QGroupBox('Lockstyle & Macros')
+        self.macro_box = QGroupBox('Lockstyle && Macros')
         mlay = QVBoxLayout(self.macro_box)
         mtop = QHBoxLayout()
-        self.lockstyle_spin = QSpinBox()
+        self.lockstyle_spin = _guard_wheel(QSpinBox())
         self.lockstyle_spin.setRange(0, settings_edit.LOCKSTYLE_RANGE[1])
         self.lockstyle_spin.setSpecialValueText('None')
-        self.book_spin = QSpinBox()
+        self.book_spin = _guard_wheel(QSpinBox())
         self.book_spin.setRange(0, settings_edit.BOOK_RANGE[1])
         self.book_spin.setSpecialValueText('None')
-        self.set_spin = QSpinBox()
+        self.set_spin = _guard_wheel(QSpinBox())
         self.set_spin.setRange(0, settings_edit.SET_RANGE[1])
         self.set_spin.setSpecialValueText('None')
         for caption, widget in (('Lockstyle set', self.lockstyle_spin), ('Macro book', self.book_spin),
@@ -347,6 +369,7 @@ class FrameworkSettingsDialog(QDialog):
         mtop.addStretch(1)
         mlay.addLayout(mtop)
         self.subjob_table = QTableWidget(0, 3)
+        self.subjob_table.setMinimumHeight(100)
         self.subjob_table.setHorizontalHeaderLabels(['Subjob', 'Macro book', 'Set'])
         self.subjob_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.subjob_table.verticalHeader().hide()
@@ -365,6 +388,8 @@ class FrameworkSettingsDialog(QDialog):
         self.macro_box.setVisible(bool(self._jobs) and (show_lock or show_macros))
         jlay.addWidget(self.macro_box)
         jlay.addStretch(1)
+        job_scroll.setWidget(job_inner)
+        job_outer.addWidget(job_scroll)
         self.job_tab_index = self.tabs.addTab(job_page, 'Job')
         self.tabs.setTabVisible(self.job_tab_index, bool(self._jobs))
 
@@ -535,7 +560,7 @@ class FrameworkSettingsDialog(QDialog):
             (job or '').lower() in self._gate) else {}
         saved = self._mode_state.get(job)
         for mode, values in order.items():
-            combo = QComboBox()
+            combo = _guard_wheel(QComboBox())
             fallback = (self._view.mode_defaults.get(job) or {}).get(mode) or (values[0] if values else '')
             combo.addItem(f'Framework default ({fallback})', None)
             for value in values:
@@ -551,14 +576,14 @@ class FrameworkSettingsDialog(QDialog):
     def _add_subjob_row(self, sub='', book=None, set_no=None) -> None:
         row = self.subjob_table.rowCount()
         self.subjob_table.insertRow(row)
-        combo = QComboBox()
+        combo = _guard_wheel(QComboBox())
         combo.addItems([j for j in settings_edit.JOB_CODES if j != self._shown_job])
         if sub:
             sub = str(sub).upper()
             if combo.findText(sub) < 0:     # a hand-written entry (e.g. the main job): keep it, never rename it
                 combo.addItem(sub)
             combo.setCurrentText(sub)
-        book_w, set_w = QSpinBox(), QSpinBox()
+        book_w, set_w = _guard_wheel(QSpinBox()), _guard_wheel(QSpinBox())
         book_w.setRange(1, settings_edit.BOOK_RANGE[1])
         set_w.setRange(1, settings_edit.SET_RANGE[1])
         book_w.setValue(int(book or self.book_spin.value() or 1))
@@ -633,7 +658,9 @@ class NewSetDialog(QDialog):
                                     'add pieces to it on the Sets page afterwards.', 'Caption', wrap=True))
         self.search = QLineEdit()
         self.search.setPlaceholderText('Filter…')
-        lay.addWidget(self.search)
+        self.select_all_btn = widgets.button('Select all', 'ghost', lambda: self._set_all_checked(True))
+        self.clear_all_btn = widgets.button('Clear all', 'ghost', lambda: self._set_all_checked(False))
+        lay.addLayout(widgets.hbox(self.search, self.select_all_btn, self.clear_all_btn))
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.setColumnCount(1)
@@ -646,6 +673,8 @@ class NewSetDialog(QDialog):
                 self.tree.addTopLevelItem(parent_item)
                 groups[group] = parent_item
             item = QTreeWidgetItem([name])
+            item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+            item.setCheckState(0, Qt.Unchecked)
             item.setData(0, Qt.UserRole, index)
             if applies:
                 item.setToolTip(0, applies)
@@ -659,14 +688,33 @@ class NewSetDialog(QDialog):
         self.create_btn.setEnabled(False)
         lay.addLayout(widgets.hbox(None, self.cancel_btn, self.create_btn))
         self.tree.currentItemChanged.connect(self._picked)
+        self.tree.itemChanged.connect(self._sync_create_btn)
         self.tree.itemDoubleClicked.connect(lambda item, _c: self.accept() if self.choice() else None)
         self.search.textChanged.connect(self._filter)
 
+    def _set_all_checked(self, checked: bool) -> None:
+        state = Qt.Checked if checked else Qt.Unchecked
+        self.tree.blockSignals(True)
+        for i in range(self.tree.topLevelItemCount()):
+            group = self.tree.topLevelItem(i)
+            for j in range(group.childCount()):
+                child = group.child(j)
+                if not checked or not child.isHidden():
+                    child.setCheckState(0, state)
+        self.tree.blockSignals(False)
+        self._sync_create_btn()
+
+    def _sync_create_btn(self, *_args) -> None:
+        picked = self.choices()
+        self.create_btn.setEnabled(bool(picked))
+        n = len(picked)
+        self.create_btn.setText(f'Review and create ({n})…' if n > 1 else 'Review and create…')
+
     def _picked(self, item, _previous=None) -> None:
         index = item.data(0, Qt.UserRole) if item is not None else None
-        self.create_btn.setEnabled(index is not None)
         applies = self._choices[index][3] if index is not None else ''
         self.applies.setText(f'Used: {applies}' if applies else '')
+        self._sync_create_btn()
 
     def _filter(self, text) -> None:
         needle = text.strip().casefold()
@@ -691,11 +739,25 @@ class NewSetDialog(QDialog):
                     return True
         return False
 
-    def choice(self):
-        """The chosen destination path, or None."""
+    def choices(self) -> list:
+        """All checked destination paths, or [current] when none are checked."""
+        checked = []
+        for i in range(self.tree.topLevelItemCount()):
+            group = self.tree.topLevelItem(i)
+            for j in range(group.childCount()):
+                child = group.child(j)
+                if child.checkState(0) == Qt.Checked:
+                    checked.append(tuple(self._choices[child.data(0, Qt.UserRole)][1]))
+        if checked:
+            return checked
         item = self.tree.currentItem()
         index = item.data(0, Qt.UserRole) if item is not None else None
-        return tuple(self._choices[index][1]) if index is not None else None
+        return [tuple(self._choices[index][1])] if index is not None else []
+
+    def choice(self):
+        """The first chosen destination path, or None."""
+        picked = self.choices()
+        return picked[0] if picked else None
 
 
 class OverlayItemDialog(QDialog):

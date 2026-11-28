@@ -639,7 +639,7 @@ function M.install(env,data_root,binding,services)
     end
     env.sub_job_change=function()
         session.use(function(candidate,identity)
-            tier.subjob(identity.sub)
+            tier.subjob(identity.sub,candidate)
             routing.select_subjob(identity.sub)
             controls.refresh(session,identity)
             refresh.tick(session,identity)

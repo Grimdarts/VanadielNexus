@@ -73,8 +73,12 @@ reopen the checklist.
 
 ## Finding your way around
 
-- **Sidebar** (left): one entry per page. When the window is narrower than about 1100 pixels, the sidebar
-  shrinks to icons. Hover an icon to see its name.
+- **Sidebar** (left): one entry per page, in this order: JSE & PREMA, Sets, Guide upgrades, Wishlist, Inventory,
+  Skillchain Calculator, World Map, Addons, Layout, Hotkeys, G13 controls, Settings. When the window is narrower
+  than about 1100 pixels, the sidebar shrinks to icons. Hover an icon to see its name.
+- **Dividers** between panels can be dragged; the app remembers where you leave them.
+- **Dropdowns and number boxes** only change with the mouse wheel after you click them, so scrolling a page never
+  changes a setting by accident.
 - **Top bar** (right): the game connection, unfinished setup, and an update notice when a new version is out.
 - **Status line** (bottom): short confirmations, such as "Added Null Shawl to your wishlist."
 - **Tables**: click a column header to sort. Drag the dividers between headers to resize columns; the app
@@ -155,8 +159,8 @@ click **Follow game** to resume. The app finds the same file GearSwap would load
 file, it lists every folder it searched.
 
 **The set list** on the left groups sets by what they're for: Idle, Melee / TP, Weapon skill, Precast,
-Midcast and so on. The ⚠ number beside a set counts the slots that need attention. Type in the search box to
-find a set, or an item across all sets.
+Midcast and so on. **Expand all** and **Collapse all** open or fold every group. The ⚠ number beside a set counts
+the slots that need attention. Type in the search box to find a set, or an item across all sets.
 
 **Reading a slot.** Each slot says what it is in words, and the colour only backs that up:
 
@@ -171,7 +175,8 @@ find a set, or an item across all sets.
 | **↑** badge | You own a higher tier of this item than the set asks for. |
 
 **Fixing a slot.** Click a slot (or move with the arrow keys and press Enter) to open its panel. It lists
-the items you own that fit the slot for this job and says where each one is. Pick a
+the items you own that fit the slot for this job and says where each one is. The filter box above the list
+matches names, stats and bags (try "movement" or "wardrobe 3"). Pick a
 replacement, then click **Copy slot line**. The panel tells you exactly where to paste it, including when
 the slot comes from a shared table or a `set_combine` and the fix belongs elsewhere. Paste it into your Lua
 with **Open job file**, save, and type `//gs reload` in game.
@@ -193,7 +198,8 @@ Staged swaps stay with their job while you look at other pages.
 **Fill from Guides ▾** (Nexus profiles only) fills sets from the gear guides: see
 [Fill a set from a guide](#fill-a-set-from-a-guide) and [Auto-Build](#auto-build-every-set-for-a-job).
 
-**Keys:** **F5** re-reads the files (also the **⟳ Reload files** button). **Esc** closes the slot panel.
+**Keys:** **F5** re-reads the files (also the **⟳ Reload files** button, which also picks up jobs you just added).
+**Esc** closes the slot panel.
 
 Ownership comes from your last inventory snapshot. If something you just bought shows as not owned, click
 **Refresh from game** on the Inventory page, or type `//vn scan`.
@@ -512,7 +518,7 @@ touched, and if anything fails the old folder is put back. If Windows says the f
 `//lua unload gearswap` in game, click **Update**, then `//lua load gearswap`. After any update, type
 `//gs reload`.
 
-An update can skip versions: going from 1.0.14 straight to 1.2.0 is fine. Your existing `Settings.lua` keeps working
+An update can skip versions: going from 1.0.14 straight to 1.2.1 is fine. Your existing `Settings.lua` keeps working
 as it is; the new features use their default values until you change them in **GearSwap settings…**.
 
 ### Fill a set from a guide
@@ -541,7 +547,11 @@ Nothing is saved while you look:
 - Empty sets where you own at least one piece start **ticked**. Sets you already have start **unticked**, so
   nothing you built is overwritten unless you tick it. Optional sets start unticked too, with a note. Sets where
   you own nothing can't be ticked.
+- **Select all** and **Clear all** tick or clear every set that can be ticked.
 - Missing pieces are left unset. The app never writes a piece you don't own.
+- If you own two copies of a piece that GearSwap can't tell apart (say, two of the same cape, one augmented), that
+  slot is skipped and listed in the preview under **Skipped … ambiguous slots**. Pick it yourself on the Sets page
+  afterwards; everything else is still built.
 - **Review and apply N sets…** shows every set (**Open all** / **Close all**). **Apply** saves them together, with
   backups. Then `//gs reload` in game.
 
@@ -583,10 +593,14 @@ an overlay. If the overlay already has a set, your pick replaces it.
 Utility sets with a matching guide set (for example Paladin **Phalanx Received** or Thief **Treasure Tag**) can be
 filled from the guides. They only write the slots that matter for that effect, and Auto-Build leaves them unticked.
 
-**New set…** (framework 1.2.0) starts any set the job supports that you don't have yet, such as Town idle, Kiting
-or a Received set, with no gear in it. Then fill it by swapping pieces in on the Sets page.
+**New set…** (framework 1.2.0 and later) starts any set the job supports that you don't have yet, such as Town
+idle, Kiting or a Received set, with no gear in it. Tick as many as you like (**Select all** / **Clear all** help)
+to create them in one go. Then fill them by swapping pieces in on the Sets page.
 
-### Job rules in framework 1.2.0
+You don't have to make every Utility or Overlay set. If one is missing, GearSwap skips it without a chat message
+(framework 1.2.1 and later).
+
+### Job rules in framework 1.2.0 and later
 
 Framework 1.2.0 adds job rules on top of your sets. Each one has a switch or number in **GearSwap settings…** on the
 job's own tab.
@@ -601,7 +615,7 @@ job's own tab.
 - **Red Mage:** Chainspell and latent gear, TP limits for enspell and buff weapons.
 - **Rune Fencer:** Embolden held through the next enhancing spell, ward cancel, spells that skip the
   spell-interruption set.
-- **Ninja:** day and night movement feet, tool warnings, Migawari and Nagi.
+- **Ninja:** day and night movement feet, tool warnings (Shihei and Shikanofuda for Utsusemi), Migawari and Nagi.
 - **Scholar:** Klimaform only in matching weather, Seidr and latent Refresh thresholds.
 - **Summoner and Beastmaster:** pet gear stays on through a Blood Pact or Ready move until the pet acts.
 - **Corsair:** **Adaptive** rolls (the default) only swap your weapon while idle and under a TP limit, and put it
@@ -618,8 +632,9 @@ lockstyle and macros:
   them** (a ring or cape you equip by hand stays on until you take it off or zone).
 - **Lockstyle & Macros:** pick a job, then its **Lockstyle set** (your `/lockstyleset` number), **Macro book** and
   **Set**. **Add subjob** sets a different book and set while that subjob is on. Turn on **Set your lockstyle when the
-  job loads** and **Switch macro book and set on job and subjob change** for them to take effect.
-- **Job tabs** (framework 1.2.0): each job's own options, and **Default modes**, the mode each axis starts in when
+  job loads** and **Switch macro book and set on job and subjob change** for them to take effect. Changing subjob
+  resets your look in game, so the framework sets your lockstyle again a few seconds later (framework 1.2.1).
+- **Job tabs** (framework 1.2.0 and later): each job's own options, and **Default modes**, the mode each axis starts in when
   the job loads (for example Corsair roll mode).
 - **Review and save…** shows every change; **Save** writes your profile's `Settings.lua` with a backup. If the game
   is running on that job, the change goes live right away; otherwise it loads on your next `//gs reload`.
@@ -748,6 +763,9 @@ you did, what you expected, and what happened instead, and include a screenshot 
   save, not while you drag a box.
 - **Sets:** long set names are shortened in the middle of the set list. Hover a set, or drag the divider to
   widen the list, to see the full name.
+- **Auto-Build** only fills slots the gear guides name. Slots where you use your own picks start empty.
+- **World Map:** some zones (mostly battlefields, Dynamis and instanced areas) have no zone map yet, and a few
+  maps may be the wrong one. Sortie's **Map & Objectives** shows a grid and links, not floor maps yet.
 
 **Fixed since 2.2.0:**
 
@@ -755,17 +773,27 @@ you did, what you expected, and what happened instead, and include a screenshot 
 - **Sets:** the selection in **Owned replacements** stays picked when you switch to another page and back.
 - **Sets:** the ↑ upgrade badge no longer suggests a copy that another slot in the same set already uses.
 - **Sets:** the tabs read **Needs attention** and **Compare swaps**, with no stray underline.
+- **Sets:** the highlight stays on group headings when you move with the arrow keys; **Reload files** picks up
+  new jobs.
 - **Keyboard focus:** every button shows a clear outline when focused, the cyan ones too.
 - **Setup badge:** it clears by itself after you update the addon, without a restart.
 - **Guides:** set names show abbreviations in capitals (DT, JA, SIRD).
+- **Previews** no longer show raw augment codes.
+- **Inventory:** Empyrean upgrade materials are listed as materials, not gear.
+- **Framework 1.2.1:** Scholar Klimaform and weather gear swap in on live nukes; the Ninja low-tools warning counts
+  Shikanofuda; the G13 **Warp to Home Point** key works; Job Point Gift spells work at level 99; lockstyle comes
+  back after a subjob change; a missing optional set no longer prints a red chat line.
 
 **Planned next:**
 
+- A cleaner, more visual Skillchain Calculator results view.
+- World Map endgame pass: Sortie floor maps, and missing or wrong Dynamis and Abyssea maps.
+- G13 polish: a one-click Controls on/off button, nameable M-banks, a smaller in-game G13 picture.
+- Hotkeys: bind the framework's mode and lock commands to F9–F12 with modifiers, no typing.
 - **G13 screen and in-game map:** the G13's screen shows your status, timers and the Vana'diel clock for every
   job, and an in-game picture of your G13 keys shows full spell names, with cooldowns.
 - Plainer Guide upgrades: bigger, labelled text areas; no internal IDs; the 4×4 gear grid instead of the list.
 - Layout picks up windows you move in game, shows a live preview, and uses true window sizes.
-- World Map returns in a later release.
 
 Found something else? Open an issue on [GitHub](https://github.com/Grimdarts/VanadielNexus/issues).
 

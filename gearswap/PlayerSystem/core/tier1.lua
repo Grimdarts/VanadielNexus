@@ -382,12 +382,16 @@ function M.new(env,job,now,notify)
         if settings.features.lockstyle.enabled and settings.lockstyle then
             lock_due=now()+settings.features.lockstyle.delay
         end
-        state.subjob(identity.sub)
+        state.subjob(identity.sub,candidate)
     end
 
-    function state.subjob(sub)
+    function state.subjob(sub,candidate)
         if macro_sub~=sub or not macro_sent then
             macro_sub,macro_due,macro_sent,macro_set=sub,true,false,nil
+            if candidate and candidate.settings and candidate.settings.features.lockstyle.enabled
+                and candidate.settings.lockstyle then
+                lock_due=now()+candidate.settings.features.lockstyle.delay
+            end
         end
     end
 

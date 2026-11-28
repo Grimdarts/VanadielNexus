@@ -5,7 +5,7 @@
   auto-default; here it works on any push or tool button, and no button is made a dialog default.
 """
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtWidgets import QAbstractButton, QApplication, QCheckBox, QRadioButton
+from PySide6.QtWidgets import QAbstractButton, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QRadioButton
 
 ENTER_KEYS = (Qt.Key_Return, Qt.Key_Enter)
 
@@ -17,6 +17,10 @@ def is_enter(event) -> bool:
 
 class _EnterPressesButtons(QObject):
     def eventFilter(self, obj, event):
+        if event.type() == QEvent.Wheel and isinstance(obj, (QComboBox, QAbstractSpinBox)) and not obj.hasFocus():
+            # LC-40: never change unfocused dropdowns or spinboxes when scrolling a page.
+            event.ignore()
+            return True
         if (event.type() == QEvent.KeyPress and isinstance(obj, QAbstractButton)
                 and not isinstance(obj, (QCheckBox, QRadioButton)) and obj is QApplication.focusWidget()
                 and is_enter(event)):

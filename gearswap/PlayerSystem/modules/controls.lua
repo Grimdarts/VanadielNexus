@@ -56,8 +56,10 @@ local function check_levels(row,player)
     if type(row.levels)~='table' then return true end
     local main_id,main_lvl=player.main_job_id,player.main_job_level or 99
     local sub_id,sub_lvl=player.sub_job_id,player.sub_job_level or 49
-    if main_id and row.levels[main_id] and main_lvl>=row.levels[main_id] then return true end
-    if sub_id and row.levels[sub_id] and sub_lvl>=row.levels[sub_id] then return true end
+    local main_req=main_id and row.levels[main_id]
+    if main_req and (main_req>99 and main_lvl>=99 or main_lvl>=main_req) then return true end
+    local sub_req=sub_id and row.levels[sub_id]
+    if sub_req and sub_req<=99 and sub_lvl>=sub_req then return true end
     return false
 end
 

@@ -140,6 +140,7 @@ class MapLegend(QFrame):
         header.addStretch(1)
         self.toggle_btn = widgets.button("Hide", kind="ghost", on_click=self.toggle,
                                          tooltip="Fold the legend away")
+        self.toggle_btn.setMinimumWidth(60)
         header.addWidget(self.toggle_btn)
         outer.addLayout(header)
 
@@ -166,6 +167,8 @@ class MapLegend(QFrame):
         self.body.setVisible(open_now)
         self.toggle_btn.setText("Hide" if open_now else "Show")
         self.toggle_btn.setToolTip("Fold the legend away" if open_now else "Show what the shapes and lines mean")
+        self.toggle_btn.adjustSize()
+        self.layout().activate()
         self.adjustSize()
 
 
@@ -464,11 +467,17 @@ class NodeItem(QGraphicsObject):
             self._paint_guide_badge(painter, with_text=True)
 
     def mouseDoubleClickEvent(self, event):
-        if event.button() == Qt.LeftButton and self.zone.maps and not self.page.arrange_mode:
-            event.accept()
-            self.clicked.emit(self.zone.id)
-            self.page.open_zone_map(self.zone.id)
-            return
+        if event.button() == Qt.LeftButton and not self.page.arrange_mode:
+            if self.zone.maps:
+                event.accept()
+                self.clicked.emit(self.zone.id)
+                self.page.open_zone_map(self.zone.id)
+                return
+            if self.zone.id in ENDGAME_GUIDES:
+                event.accept()
+                self.clicked.emit(self.zone.id)
+                self.page._open_endgame_guide()
+                return
         super().mouseDoubleClickEvent(event)
 
     def itemChange(self, change, value):
@@ -522,10 +531,13 @@ class MapPreviewItem(QGraphicsRectItem):
 
     def show_for(self, node: NodeItem, pix: QPixmap) -> None:
         self.zone_id = node.zone.id
-        scaled = pix.scaledToWidth(int(PREVIEW_WIDTH), Qt.SmoothTransformation)
-        self.pixmap_item.setPixmap(scaled)
+        # LC-29: Keep full-resolution pixmap and scale the graphics item instead of pre-downscaling to 220px,
+        # so zooming in stays crisp.
+        scale = PREVIEW_WIDTH / max(1, pix.width())
+        self.pixmap_item.setPixmap(pix)
+        self.pixmap_item.setScale(scale)
         self.pixmap_item.setPos(4.0, 4.0)
-        self.setRect(0.0, 0.0, scaled.width() + 8.0, scaled.height() + 8.0)
+        self.setRect(0.0, 0.0, PREVIEW_WIDTH + 8.0, pix.height() * scale + 8.0)
         self.setPos(node.pos().x() - self.rect().width() / 2.0, node.pos().y() + NODE_HEIGHT / 2.0 + 8.0)
         self.show()
 
@@ -1217,7 +1229,8 @@ class WorldMapPage(QWidget):
             return
         if self._zone_map_dialog is not None:
             self._zone_map_dialog.close()
-        dialog = ZoneMapDialog(zone.name, zone.maps, self.zone_map_cache, self.ctx.open_url, parent=self)
+        dialog = ZoneMapDialog(zone.name, zone.maps, self.zone_map_cache, self.ctx.open_url, parent=self,
+                               settings=getattr(self.ctx, "settings", None))
         dialog.setAttribute(Qt.WA_DeleteOnClose, True)
         dialog.destroyed.connect(lambda *_: setattr(self, "_zone_map_dialog", None))
         self._zone_map_dialog = dialog
@@ -1282,11 +1295,18 @@ class WorldMapPage(QWidget):
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close, parent=dialog)
         buttons.rejected.connect(dialog.reject)
         layout.addWidget(buttons)
-        dialog.resize(min(710, self.window().width()), min(650, self.window().height()))
+        ctx_settings = getattr(self.ctx, "settings", None)
+        saved_size = ctx_settings.get("endgame_guide_dialog_size") if ctx_settings is not None else None
+        if isinstance(saved_size, (list, tuple)) and len(saved_size) == 2 and all(isinstance(v, (int, float)) for v in saved_size):
+            dialog.resize(max(640, int(saved_size[0])), max(480, int(saved_size[1])))
+        else:
+            dialog.resize(min(920, max(710, self.window().width())), min(780, max(650, self.window().height())))
         dialog.setModal(True)
         dialog.show()
         body.verticalScrollBar().setValue(scroll)
         dialog.exec()
+        if ctx_settings is not None:
+            ctx_settings.set("endgame_guide_dialog_size", [dialog.width(), dialog.height()])
         self._guide_view_state[zone_id] = (filters.currentText(), target, body.verticalScrollBar().value())
         dialog.deleteLater()
 

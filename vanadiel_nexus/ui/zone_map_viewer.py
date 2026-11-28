@@ -86,18 +86,23 @@ class _MapView(QGraphicsView):
 
 class ZoneMapDialog(QDialog):
     def __init__(self, zone_name: str, refs: list[zone_maps.ZoneMapRef], cache: zone_maps.MapCache,
-                 open_url: Callable[[str], None], parent=None, pool: QThreadPool | None = None):
+                 open_url: Callable[[str], None], parent=None, pool: QThreadPool | None = None, settings=None):
         super().__init__(parent)
         self.refs = list(refs)
         self.cache = cache
         self.open_url = open_url
         self.pool = pool or QThreadPool.globalInstance()
+        self._settings = settings
         self.current_index = -1
         self._signals = _LoadSignals()
         self._signals.done.connect(self._on_loaded)
 
         self.setWindowTitle(f"{zone_name} map")
-        self.resize(900, 700)
+        saved = settings.get("zone_map_dialog_size") if settings is not None else None
+        if isinstance(saved, (list, tuple)) and len(saved) == 2 and all(isinstance(v, (int, float)) for v in saved):
+            self.resize(max(640, int(saved[0])), max(480, int(saved[1])))
+        else:
+            self.resize(1080, 820)
         layout = QVBoxLayout(self)
 
         self.tabs = QTabBar(self)
@@ -179,3 +184,8 @@ class ZoneMapDialog(QDialog):
     def showEvent(self, event):
         super().showEvent(event)
         self.view.fit()
+
+    def closeEvent(self, event):
+        if self._settings is not None:
+            self._settings.set("zone_map_dialog_size", [self.width(), self.height()])
+        super().closeEvent(event)

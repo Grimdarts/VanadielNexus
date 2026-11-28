@@ -52,6 +52,7 @@ def record_plain(record_text: str) -> str:
         return record_text
     block = re.search(r'\baugments\s*=\s*\{(.*?)\}', record_text, re.S)
     augments = [_unquote(a) for a in re.findall(_LUA_STRING, block.group(1))] if block else []
+    augments = [a for a in augments if not re.match(r'^System:\s*\d+\s+ID:\s*\d+\s+Val:\s*\d+$', a.strip(), re.I)]
     return _unquote(name.group(1)) + (f' ({", ".join(augments)})' if augments else '')
 
 
@@ -295,9 +296,17 @@ class AutoBuildDialog(QDialog):
             _cell(self.table, index, 4, row.note)
         _widths(self.table, {0: 44, 1: 220, 2: 230, 3: QHeaderView.ResizeToContents, 4: QHeaderView.Stretch})
         outer.addWidget(self.table, 1)
+        self.select_all_btn = widgets.button('Select all', 'ghost', lambda: self._set_all(True))
+        self.clear_all_btn = widgets.button('Clear all', 'ghost', lambda: self._set_all(False))
         self.apply_btn = widgets.button('', 'primary', self._accept)
-        outer.addLayout(widgets.hbox(None, widgets.button('Cancel', 'ghost', self.reject), self.apply_btn))
+        outer.addLayout(widgets.hbox(self.select_all_btn, self.clear_all_btn, None,
+                                     widgets.button('Cancel', 'ghost', self.reject), self.apply_btn))
         self._update()
+
+    def _set_all(self, on: bool):
+        for box in self.boxes:
+            if box.isEnabled():
+                box.setChecked(on)
 
     def _tick(self, row, on):
         row.ticked = on

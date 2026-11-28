@@ -89,12 +89,17 @@ QPushButton[pill="true"]:checked {{ color: {ACCENT}; border-color: rgba(34, 211,
 QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTextEdit {{ background: {SURFACE_2}; border: 1px solid {BORDER};
     border-radius: 6px; padding: {px(5)} {px(10)}; selection-background-color: {ACCENT_STRONG}; }}
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus {{ border-color: {ACCENT}; }}
-QComboBox::drop-down {{ border: none; width: 22px; }}
+QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: top right; border: none; width: 22px; }}
+QComboBox::down-arrow {{ width: 0px; height: 0px; border-left: 5px solid transparent; border-right: 5px solid transparent;
+    border-top: 6px solid {MUTED}; margin-right: 6px; }}
+QComboBox::down-arrow:hover {{ border-top-color: {TEXT}; }}
 QComboBox QAbstractItemView {{ background: {SURFACE_2}; border: 1px solid {BORDER}; selection-background-color: #1E2A46;
     selection-color: {ACCENT}; outline: none; }}
 QCheckBox {{ spacing: 8px; }}
-QCheckBox::indicator {{ width: 16px; height: 16px; border-radius: 4px; border: 1px solid {BORDER}; background: {SURFACE_2}; }}
-QCheckBox::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; }}
+QCheckBox::indicator, QListWidget::indicator {{ width: 16px; height: 16px; border-radius: 4px;
+    border: 1px solid #4A5D85; background: {SURFACE_2}; }}
+QCheckBox::indicator:hover, QListWidget::indicator:hover {{ border-color: {ACCENT}; }}
+QCheckBox::indicator:checked, QListWidget::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; }}
 QSlider::groove:horizontal {{ height: 4px; background: {SURFACE_2}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ background: {ACCENT}; width: 14px; margin: -6px 0; border-radius: 7px; }}
 

@@ -19,6 +19,7 @@ TIER2 = ROOT / 'gearswap' / 'tests' / 'fixtures' / 'tier2'
 E = se.SettingsEdit
 ALL_JOBS = ('WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD', 'RNG', 'SAM', 'NIN', 'DRG',
             'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN')
+SHA_121 = '58db139f992a6bff6c65181b7c8a93639a7918762bf63c51db59e17a64a3137b'
 SHA_120 = '77e8eeea0069b32af4c8059260410b0ff37ffd0316fc29665e8be0e376917b23'
 SHA_110 = '137c0ea43c1011176d5511fbc7419668482080625a923aaf0ba99e1cc1e8814b'
 MANIFEST_FEATURES = framework_read.manifest_features((PAYLOAD / 'manifest.lua').read_bytes())
@@ -67,11 +68,12 @@ def tier2(tmp_path):
 # ---- the bundled payload is the trusted 1.2.0 ---------------------------------------------------------------
 
 def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
-    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_120
-    assert framework_install.TRUSTED_MANIFESTS == {'1.2.0': SHA_120}
+    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_121
+    assert framework_install.TRUSTED_MANIFESTS == {'1.2.1': SHA_121}
+    assert framework_install.PRIOR_MANIFESTS[SHA_120] == '1.2.0'
     assert framework_install.PRIOR_MANIFESTS[SHA_110] == '1.1.0'
     manifest = framework_install.verify_payload()
-    assert manifest.framework_version == '1.2.0'
+    assert manifest.framework_version == '1.2.1'
     assert (PAYLOAD / 'core' / 'tier2.lua').is_file()
 
 
@@ -139,7 +141,7 @@ def test_the_real_reader_marks_effect_sets_sparse(examples_response):
 # ---- staged guide rows activate with 1.2.0 -------------------------------------------------------------------
 
 def test_the_staged_120_guide_rows_are_active_with_the_bundled_framework():
-    assert gd.bundled_framework_version() == '1.2.0'
+    assert gd.bundled_framework_version() == '1.2.1'
     assert gd.staged_active()
     routes = gd.load_routes()
     assert routes['RNG']['nexus:rng:preshot-gastraphetes-f1'].path == ('precast', 'RA', 'Gastraphetes', 'Flurry1')
@@ -199,3 +201,18 @@ def test_a_value_outside_the_real_schema_is_refused(tier2):
                                    features=features, reader=real_reader)
     assert isinstance(stale, se.Refusal), stale
     assert tier2.path.read_bytes() == before
+
+
+def test_saving_th_tag_ttl_on_a_pre_110_profile_without_features_block(tier2):
+    """LC-20 regression: a pre-1.1.0 Settings.lua without shared.features must preserve 1.2.0 leaf th.tag_ttl."""
+    tier2.path.write_text("return { schema = 1, kind = 'settings', shared = {}, jobs = {} }\n", encoding='utf-8')
+    result = se.plan_settings_edits(
+        tier2.profile,
+        [E('feature', ('th', 'tag_ttl'), 178)],
+        install_dir=str(tier2.app), windower_dir=str(tier2.windower), server=123,
+        features=MANIFEST_FEATURES, reader=real_reader)
+    assert isinstance(result, se.SettingsEditPlan), result
+    se.commit_settings_edit(result, tier2.journal, reader=real_reader)
+    after = real_reader(tier2.profile.profile_dir)['response']
+    assert after['ok'], after['diagnostics']
+    assert after['features']['th']['tag_ttl'] == 178

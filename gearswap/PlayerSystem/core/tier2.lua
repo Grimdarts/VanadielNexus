@@ -102,10 +102,10 @@ function M.new(env,job,now,notify)
         if threshold==0 or not spell or spell.action_type~='Magic'
             or not (spell.english or ''):match('^Utsusemi: ')
             or state.tool_notice and now()<state.tool_notice then return end
-        local shihei,universal=inventory_count(1179,true),inventory_count(2973,true)
+        local shihei,universal=inventory_count(1179,true),inventory_count(2972,true)
         if shihei and shihei+universal<=threshold then
             state.tool_notice=now()+30
-            notify(('Utsusemi tools remaining: %d Shihei, %d Chonofuda.'):format(shihei,universal))
+            notify(('Utsusemi tools remaining: %d Shihei, %d Shikanofuda.'):format(shihei,universal))
         end
     end
 
@@ -486,8 +486,9 @@ function M.new(env,job,now,notify)
             for id,row in pairs(resources.spells or {}) do
                 local level=row.levels and row.levels[identity.job_id]
                 local recast=recasts and recasts[row.recast_id or id]
-                if row.en==name and learned and learned[id] and player and level and player.main_job_level
-                    and player.main_job_level>=level and type(recast)=='number' and recast<=0 then
+                local req=type(level)=='number' and (level>99 and 99 or level) or nil
+                if row.en==name and learned and learned[id] and player and req and player.main_job_level
+                    and player.main_job_level>=req and type(recast)=='number' and recast<=0 then
                     return ('input /ma "%s" %s'):format(name,family=='Utsusemi' and '<me>' or '<t>')
                 end
             end

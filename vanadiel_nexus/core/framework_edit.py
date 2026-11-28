@@ -74,6 +74,7 @@ class EditPlan:
     new_records: list = field(default_factory=list)   # [(record ID, record text)] for every new record
     slots: list = field(default_factory=list)          # [(slot, old text, new text)] for every slot written
     fills: list = field(default_factory=list)          # FillResult per destination (plan_destination_fills)
+    skipped_slots: list = field(default_factory=list)  # [(set_label, slot, item_name, reason)] skipped in Auto-Build
     destinations_after: dict = None   # {path tuple: definition ID} the readback must show (destination fills)
 
     @property
@@ -622,7 +623,7 @@ def _remove_entry(raw: bytes, span: dict):
 
 
 def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, windower_dir: str, server,
-                           reader=None):
+                           reader=None, skip_ambiguous: bool = False):
     """One EditPlan writing every DestinationFill in `fills` (contract v1.2 §5: "Fill GearSwap Set from Guide…"
     is one fill, "Auto-Build Job Sets" is several), all in one two-file transaction when new records are needed.
 
@@ -716,9 +717,11 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
     eq_destination = os.path.join(info.profile_dir, EQUIPMENT_FILE)
     eq_allowed = None
     record_ids = set((info.catalog.get('records') or {}).keys())
-    new_records, made_by_copy = [], {}
+    new_records, made_by_copy, skipped_slots = [], {}, []
+    kept_plans = []
     for plan in plans:
         plan['values'] = {}
+        kept_picks = []
         for slot, new_row in plan['picks']:
             value = _value_text(new_row, owned, game, info.catalog)
             if isinstance(value, Refusal):
@@ -731,9 +734,15 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
                         eq_allowed = (eq_record is not None and eq_entry.get('kind') == 'profile'
                                       and eq_record.get('profile_id') == (info.profile or {}).get('profile_id'))
                     if not eq_allowed:
+                        if skip_ambiguous:
+                            skipped_slots.append((plan['label'], slot, new_row.get('name', ''), value.reason))
+                            continue
                         return Refusal(f'{plan["label"]} {slot}: {value.reason}')
                     made = _new_record(new_row, owned, game, {'records': dict.fromkeys(record_ids)})
                     if isinstance(made, Refusal):
+                        if skip_ambiguous:
+                            skipped_slots.append((plan['label'], slot, new_row.get('name', ''), made.reason))
+                            continue
                         return Refusal(f'{plan["label"]} {slot}: {made.reason}')
                     record_ids.add(made[0])
                     new_records.append(made)
@@ -741,6 +750,16 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
                 plan['values'][slot] = (f'{{ref = {_lua_string(made[0])}}}', made)
             else:
                 plan['values'][slot] = (value[0], None)
+            kept_picks.append((slot, new_row))
+        plan['picks'] = kept_picks
+        if plan['fill'].empty or plan['picks'] or plan['keep']:
+            kept_plans.append(plan)
+    plans = kept_plans
+    if not plans:
+        if skipped_slots:
+            label, slot, _name, reason = skipped_slots[0]
+            return Refusal(f'{label} {slot}: {reason}')
+        return Refusal('Nothing to write. Choose at least one owned piece.')
 
     # 3. Fresh read: the profile must still match what the page showed.
     reader = reader or _default_reader
@@ -927,6 +946,7 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
                         ', '.join(r.path for r in results), 'fill', results[0].path, '', changes, dependencies,
                         expected, new)
     plan_out.fills = results
+    plan_out.skipped_slots = skipped_slots
     plan_out.destinations_after = after_dest
     if eq_candidate is not None:
         plan_out.equipment_destination, plan_out.equipment_preimage = eq_destination, eq_preimage

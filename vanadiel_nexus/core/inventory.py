@@ -30,7 +30,10 @@ def classify_ffxi_item(name: str, category_hint: str = "", augments: str = "") -
         "scale", "byne bill", "bronzepiece", "whiteshell", "silverpiece", "goldpiece",
         "jade", "cinder", "dross", "mulcibar", "pouch", "case +1", "case +2", "voucher",
         "seal", "crest", "orb", "corpselight", "siren's hair", "niobium", "lightweave",
-        "scrap", "organ", "chip", "stone +1", "stone +2", "medal"
+        "scrap", "organ", "chip", "stone +1", "stone +2", "medal",
+        "apademak horn", "azhdaha's horn", "orthrus's claw", "sobek's skin", "isgebind's heart",
+        "alfard's fang", "ulhuadshi's fang", "dragua's scale", "itzpapalotl's scale",
+        "chloris bud", "glavoid shell", "carabosse's gem", "fistule discharge", "bukhis's wing"
     )
     # Exclude actual equippable rings/earrings/capes/ammo from currency match
     gear_suffixes = (

@@ -67,6 +67,14 @@ def staged_text(swaps: int, sets: int) -> str:
     return f"{swaps} staged swap{'' if swaps == 1 else 's'} on {sets} set{'' if sets == 1 else 's'}"
 
 
+_OVERLAY_HELP = {gearswap_reader.render_path(list(path)): text for path, text in overlay_items.LABELS.items()}
+
+
+def _overlay_tooltip(path: str) -> str:
+    """Plain-language explanation for known overlay/one-piece sets (LC-14); falls back to the set path."""
+    return _OVERLAY_HELP.get(path) or path
+
+
 def short_path(path: str) -> str:
     """'sets.SavageBlade.Attack' → 'SavageBlade.Attack'."""
     return path[5:] if path.startswith('sets.') else path[4:] if path.startswith('sets[') else path
@@ -288,7 +296,7 @@ class SetsPage(Page):
         self.sub_combo = QComboBox()
         self.sub_combo.setAccessibleName('Sub job')
         self.sub_combo.addItems(['None'] + JOBS)
-        self.reload_btn = widgets.button('⟳ Reload files', 'ghost', lambda: self.request(force=True),
+        self.reload_btn = widgets.button('⟳ Reload files', 'ghost', self._reload_files,
                                          'Read the Lua files again (F5)')
         self.selector_labels = {}
         for text, combo in (('Character', self.character_combo), ('Main job', self.job_combo), ('Sub job', self.sub_combo)):
@@ -352,7 +360,10 @@ class SetsPage(Page):
         tl.setContentsMargins(0, 0, 0, 0)
         tl.setSpacing(6)
         self.tree_caption = widgets.label(TREE_CAPTION_LUA, 'Caption')
+        self.expand_sets_btn = widgets.button('Expand all', 'ghost', lambda: self.tree.expandAll())
+        self.collapse_sets_btn = widgets.button('Collapse all', 'ghost', lambda: self.tree.collapseAll())
         tl.addWidget(self.tree_caption)
+        tl.addLayout(widgets.hbox(self.expand_sets_btn, self.collapse_sets_btn, None))
         self.shared_note = widgets.label('', 'Caption', wrap=True)
         self.shared_note.hide()
         tl.addWidget(self.shared_note)
@@ -529,7 +540,7 @@ class SetsPage(Page):
         title_row.addWidget(self.plan_btn)
         rl.addLayout(title_row)
         self.replacement_filter = QLineEdit()
-        self.replacement_filter.setPlaceholderText('Filter replacements…')
+        self.replacement_filter.setPlaceholderText('Filter by name, stat, or bag…')
         self.replacement_filter.setAccessibleName('Filter owned replacements')
         self.replacement_filter.textChanged.connect(self._filter_replacements)
         rl.addWidget(self.replacement_filter)
@@ -646,7 +657,7 @@ class SetsPage(Page):
         self.split.addWidget(tree_col)
         self.split.addWidget(self.centre_col)
         self.split.setStretchFactor(1, 1)
-        self.split.splitterMoved.connect(lambda *_a: self.ctx.settings.set('sets_tree_width', self.split.sizes()[0]))
+        self.split.splitterMoved.connect(self._save_splitter_sizes)
         wl = QHBoxLayout(self.workspace)
         wl.setContentsMargins(0, 0, 0, 0)
         wl.addWidget(self.split)
@@ -1053,15 +1064,15 @@ class SetsPage(Page):
         dialog = guide_fill.AutoBuildDialog(self.read.job, rows, self)
         if dialog.exec() != QDialog.Accepted or not dialog.fills:
             return False
-        return self._apply_fills(dialog.fills, raw, game)
+        return self._apply_fills(dialog.fills, raw, game, skip_ambiguous=True)
 
-    def fill_preview(self, fills, raw, game):
+    def fill_preview(self, fills, raw, game, *, skip_ambiguous: bool = False):
         """(EditPlan or Refusal, title, preview) for these fills; preview = (summary, sections, footer, apply text),
         sections = [(heading, lines)], one per set. Nothing is written."""
         server = self.ctx.snapshot_server(self.read.character)
         plan = framework_edit.plan_destination_fills(self.read, fills, owned=raw, game=game,
                                                      install_dir=self.ctx.data_dir, windower_dir=self._windower(),
-                                                     server=server)
+                                                     server=server, skip_ambiguous=skip_ambiguous)
         if isinstance(plan, framework_edit.Refusal):
             return plan, '', None
         sections = []
@@ -1087,6 +1098,11 @@ class SetsPage(Page):
                              [f'{guide_fill.record_plain(text)}, saved as "{record_id}"'
                               for record_id, text in plan.new_records]))
             files = f'Equipment.lua and {plan.file}'
+        if plan.skipped_slots:
+            sections.append((f'Skipped {len(plan.skipped_slots)} ambiguous slot'
+                             f'{"" if len(plan.skipped_slots) == 1 else "s"} (pick manually in Sets)',
+                             [f'{short_path(lbl)} {SLOT_LABELS.get(sl, sl)}: {nm} — {rsn}'
+                              for lbl, sl, nm, rsn in plan.skipped_slots]))
         new = sum(1 for r in plan.fills if r.kind == 'new')
         replaced = len(plan.fills) - new
         parts = [f'{new} new set{"" if new == 1 else "s"}'] if new else []
@@ -1098,10 +1114,10 @@ class SetsPage(Page):
         title = f'Apply {count} set{"" if count == 1 else "s"} to {files}?'
         return plan, title, (summary, sections, footer, f'Apply {count} set{"" if count == 1 else "s"}')
 
-    def _apply_fills(self, fills, raw, game, wishlist=None) -> bool:
+    def _apply_fills(self, fills, raw, game, wishlist=None, *, skip_ambiguous: bool = False) -> bool:
         """Plan every fill, show exactly what changes, then save it all in one transaction."""
         server = self.ctx.snapshot_server(self.read.character)
-        plan, title, preview = self.fill_preview(fills, raw, game)
+        plan, title, preview = self.fill_preview(fills, raw, game, skip_ambiguous=skip_ambiguous)
         if isinstance(plan, framework_edit.Refusal):
             self.info("Can't fill these sets", plan.reason)
             return False
@@ -1236,33 +1252,40 @@ class SetsPage(Page):
             self.info(title, f'Every set the {job} framework lists already exists. Open one to change its gear.')
             return False
         dialog = framework_dialogs.NewSetDialog(job, choices, self)
-        if self._run_dialog(dialog) != QDialog.Accepted or dialog.choice() is None:
+        if self._run_dialog(dialog) != QDialog.Accepted or not dialog.choices():
             return False
-        path = dialog.choice()
+        picked_paths = dialog.choices()
         server = self.ctx.snapshot_server(self.read.character)
         raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
         plan = framework_edit.plan_destination_fills(
-            self.read, [framework_edit.DestinationFill(path, empty=True)], owned=raw, game=None,
+            self.read, [framework_edit.DestinationFill(p, empty=True) for p in picked_paths], owned=raw, game=None,
             install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
         if isinstance(plan, framework_edit.Refusal):
-            self.info("Can't create this set", plan.reason)
+            self.info("Can't create these sets" if len(picked_paths) > 1 else "Can't create this set", plan.reason)
             return False
-        name = '.'.join(str(p) for p in path)
-        applies = set_manager.new_set_applies(path)
-        lines = ([f'Used: {applies}'] if applies else []) + [
-            'It starts with no gear, so nothing changes in game until you add pieces to it here.']
+        sections = []
+        for path in picked_paths:
+            name = '.'.join(str(p) for p in path)
+            applies = set_manager.new_set_applies(path)
+            lines = ([f'Used: {applies}'] if applies else []) + [
+                'It starts with no gear, so nothing changes in game until you add pieces to it here.']
+            sections.append((f'New empty set {name}', lines))
         footer = f"A backup of {plan.file} is kept in the profile's .backups folder."
-        confirm = guide_fill.ConfirmFillDialog(f'Create {name} in {plan.file}?', 'Nothing is saved until you press '
-                                               'Create', [(f'New empty set {name}', lines)], footer, 'Create', self)
+        first_name = '.'.join(str(p) for p in picked_paths[0])
+        title_text = (f'Create {len(picked_paths)} empty sets in {plan.file}?'
+                      if len(picked_paths) > 1 else f'Create {first_name} in {plan.file}?')
+        confirm = guide_fill.ConfirmFillDialog(title_text, 'Nothing is saved until you press Create',
+                                               sections, footer, 'Create', self)
         if self._run_dialog(confirm) != QDialog.Accepted:
             return False
         try:
             framework_edit.commit(plan, self._journal_dir())
         except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
-            self.info("Couldn't create this set", str(error))
+            self.info("Couldn't create these sets" if len(picked_paths) > 1 else "Couldn't create this set", str(error))
             return False
-        self.status(f'Created {name} in {plan.file}. ' + self._apply_now_after_write(self._profile_info(), job))
-        self._select_after_read = gearswap_reader.render_path(list(path))
+        created_label = f'{len(picked_paths)} sets' if len(picked_paths) > 1 else first_name
+        self.status(f'Created {created_label} in {plan.file}. ' + self._apply_now_after_write(self._profile_info(), job))
+        self._select_after_read = gearswap_reader.render_path(list(picked_paths[0]))
         self.request(force=True)
         return True
 
@@ -1378,7 +1401,8 @@ class SetsPage(Page):
             count = self.staged_in(path)
             item.setData(0, STAGED_ROLE, count)
             item.setIcon(0, _staged_dot() if count else QIcon())
-            item.setToolTip(0, path + (f"\n{count} staged swap{'' if count == 1 else 's'}" if count else ''))
+            tip = _overlay_tooltip(path)
+            item.setToolTip(0, tip + (f"\n{count} staged swap{'' if count == 1 else 's'}" if count else ''))
         group = self._missing_group
         if group is not None and self.tree.indexOfTopLevelItem(group) >= 0:
             self.tree.takeTopLevelItem(self.tree.indexOfTopLevelItem(group))
@@ -1387,7 +1411,7 @@ class SetsPage(Page):
                          if session.swaps and key[:4] == self._read_key and key[4] not in self.view_by_path)
         if missing:
             group = QTreeWidgetItem(['Not in your Lua now'])
-            group.setFlags(Qt.ItemIsEnabled)
+            group.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)  # LC-39: keep highlight on keyboard nav
             group.setData(0, PATH_ROLE, '')
             self.tree.addTopLevelItem(group)
             for path in missing:
@@ -1596,6 +1620,15 @@ class SetsPage(Page):
         self.follow_label.setText(f'Game is on {job}/{sub} ·' if sub else f'Game is on {job} ·')
         self.follow_label.setVisible(show)
         self.follow_btn.setVisible(show)
+
+    def _reload_files(self) -> None:
+        """LC-43: re-scan available job files (e.g. after Add jobs) and force-read the selected job."""
+        self._followed = None
+        live = self._live()
+        current_job = self.job_combo.currentData() or ''
+        prefer = live[1] if (not self.pinned and live[0] and live[0].casefold() == self.character_combo.currentText().casefold() and live[1]) else current_job
+        self._fill_jobs(prefer=prefer, prefer_sub=self.sub_combo.currentText())
+        self.request(force=True)
 
     # --- reading ----------------------------------------------------------
     def request(self, force: bool = False, *, preserve_replacement: bool = False) -> None:
@@ -1867,7 +1900,7 @@ class SetsPage(Page):
                 continue
             group = QTreeWidgetItem([f'{purpose} ({len(members)})'])
             group.setFont(0, bold)
-            group.setFlags(Qt.ItemIsEnabled)
+            group.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)  # LC-39: keep highlight on keyboard nav
             group.setData(0, PATH_ROLE, '')
             self.tree.addTopLevelItem(group)
             for view in members:
@@ -2254,9 +2287,13 @@ class SetsPage(Page):
                 entry.setFont(1, location_font)
                 entry.setForeground(1, QColor(theme.MUTED))
                 entry.setData(0, Qt.UserRole, row)
+                source = self._analyzer.service.source if self._analyzer is not None else None
+                descriptions = (source.descriptions if source is not None else getattr(game, 'descriptions', None)) or {}
+                desc = item_text.readable(descriptions.get(row.get('item_id'))) or ''
                 tooltip = '\n'.join([row['name'], caption, *augs])
                 entry.setToolTip(0, tooltip)
                 entry.setToolTip(1, tooltip)
+                entry.setData(0, Qt.UserRole + 1, '\n'.join([tooltip, desc]).casefold())
                 entry.setData(0, Qt.AccessibleTextRole, tooltip)
                 group.addChild(entry)
         if not count:
@@ -2272,7 +2309,7 @@ class SetsPage(Page):
         self.plan_btn.setText('Back to gear you own' if self.planning else "Plan with gear you don't own")
         self.replacement_filter.setPlaceholderText(
             f'Search all gear for {SLOT_LABELS.get(self.current_slot, "this slot")}…' if self.planning
-            else 'Filter replacements…')
+            else 'Filter by name, stat, or bag…')
         self.replacement_list.setAccessibleName('Gear you could plan' if self.planning else 'Owned replacements')
 
     def _toggle_planning(self) -> None:
@@ -2328,7 +2365,7 @@ class SetsPage(Page):
             visible = 0
             for j in range(group.childCount()):
                 entry = group.child(j)
-                match = text.casefold() in entry.toolTip(0).casefold()
+                match = text.casefold() in (entry.data(0, Qt.UserRole + 1) or entry.toolTip(0).casefold())
                 entry.setHidden(not match)
                 visible += match
             group.setHidden(not visible)
@@ -2763,12 +2800,21 @@ class SetsPage(Page):
                 self.status(f'Couldn’t open file: {error}')
 
     # --- wide / narrow layout ---------------------------------------------
+    def _save_splitter_sizes(self, *_args) -> None:
+        sizes = self.split.sizes()
+        if sizes:
+            self.ctx.settings.set('sets_tree_width', sizes[0])
+        if len(sizes) >= 3 and sizes[2] >= self._panel_width():
+            self.ctx.settings.set('sets_panel_width', sizes[2])
+
     def _layout_mode(self) -> None:
         saved = self.ctx.settings.get('sets_tree_width')
-        tree_min, panel_width = self._tree_min(), self._panel_width()
+        saved_panel = self.ctx.settings.get('sets_panel_width')
+        tree_min, panel_min = self._tree_min(), self._panel_width()
         saved = int(saved) if isinstance(saved, (int, float)) and saved >= tree_min else 0
+        panel_width = int(saved_panel) if isinstance(saved_panel, (int, float)) and saved_panel >= panel_min else panel_min
         tree_width = saved or tree_min
-        wide = self.workspace.width() >= tree_width + self.grid.width() + panel_width + 48
+        wide = self.workspace.width() >= tree_width + self.grid.width() + panel_min + 48
         if wide != self._wide:
             self._wide = wide
             if wide:
@@ -2783,6 +2829,9 @@ class SetsPage(Page):
                 self.panel.hide()
         if not wide:
             self._place_overlay()
+        # Clamp saved right-panel width so the centre grid always keeps room.
+        max_panel = max(panel_min, self.workspace.width() - tree_width - self.grid.width() - 48)
+        panel_width = min(panel_width, max_panel) if wide else panel_min
         # Until the splitter is dragged (sets_tree_width), the tree takes the room the grid doesn't need.
         room = self.workspace.width() - self.grid.width() - 48 - (panel_width if wide else 0)
         width = saved or max(tree_min, min(round(320 * max(1.0, self._scale())), room))

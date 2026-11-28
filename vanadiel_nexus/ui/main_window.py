@@ -34,8 +34,9 @@ from .layout_manager import LayoutManager
 from .party_roster import PartyRoster
 from .setup_dialog import SetupDialog
 
-NAV = [("⚔", GearPage), ("▣", SetsPage), ("✦", WishlistPage), ("☰", InventoryPage), ("⧉", AddonsPage), ("⊞", LayoutPage),
-       ("⌨", HotkeysPage), ("↗", GuidesPage), ("◎", WorldMapPage), ("▦", G13Page), ("⇄", SkillchainsPage)]
+NAV = [("⚔", GearPage), ("▣", SetsPage), ("↗", GuidesPage), ("✦", WishlistPage), ("☰", InventoryPage),
+       ("⇄", SkillchainsPage), ("◎", WorldMapPage), ("⧉", AddonsPage), ("⊞", LayoutPage),
+       ("⌨", HotkeysPage), ("▦", G13Page)]
 COLLAPSE_BELOW = 1100
 NAV_ICON_PX = 20
 

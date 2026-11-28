@@ -379,14 +379,11 @@ def _record_value(record_key, values, specs=None) -> str:
     schema = FEATURE_SCHEMA.get(record_key)
     if not isinstance(values, dict):
         return _inline(values)
+    ordered = _ordered(record_key, values, specs)
     if not isinstance(schema, dict):
-        return _inline(_ordered(record_key, values, specs))
-    parts = []
-    for leaf in schema:
-        if leaf not in values:
-            continue
-        parts.append(f'{leaf} = {_inline(values[leaf])}')
-    return '{' + ', '.join(parts) + '}'
+        return _inline(ordered)
+    keys = [leaf for leaf in schema if leaf in ordered] + [leaf for leaf in ordered if leaf not in schema]
+    return '{' + ', '.join(f'{_key_text(leaf)} = {_inline(ordered[leaf])}' for leaf in keys) + '}'
 
 
 def features_block(effective: dict, indent: str, eol: str, extra=(), specs=None) -> str:
@@ -416,7 +413,7 @@ def features_block(effective: dict, indent: str, eol: str, extra=(), specs=None)
             else:
                 lines.append(head + '}},')
             continue
-        lines.append(f'{inner}{key} = {_record_value(key, value)},')
+        lines.append(f'{inner}{key} = {_record_value(key, value, specs)},')
     for key in extra:
         if key not in FEATURE_SCHEMA and key in effective:
             lines.append(f'{inner}{_key_text(key)} = {_record_value(key, effective[key], specs)},')

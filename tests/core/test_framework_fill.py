@@ -165,6 +165,27 @@ def test_unusable_pieces_and_duplicate_destinations_are_refused(setup, game):
     assert isinstance(result, fe.Refusal) and 'chosen twice' in result.reason
 
 
+
+def test_auto_build_skips_an_ambiguous_copy_and_keeps_the_rest(setup, game):
+    # LC-37: two identical copies GearSwap can't tell apart refuse one slot, not the whole Auto-Build batch.
+    hood_a, hood_b, boots = row(1), row(1), row(4)
+    fills = [fe.DestinationFill(('midcast', 'Aquaveil'), [('head', hood_a), ('feet', boots)])]
+    refused = fill(setup, game, fills, [hood_a, hood_b, boots])
+    assert isinstance(refused, fe.Refusal) and 'Duskweave Hood' in refused.reason
+    windower, app, profile = setup
+    plan = fe.plan_destination_fills(job_read(profile), fills, owned=[hood_a, hood_b, boots], game=game,
+                                     install_dir=str(app), windower_dir=str(windower), server=28, reader=reader,
+                                     skip_ambiguous=True)
+    assert isinstance(plan, fe.EditPlan), plan
+    assert [(label, slot, name) for label, slot, name, _reason in plan.skipped_slots] == [
+        ('sets.midcast.Aquaveil', 'head', 'Duskweave Hood')]
+    assert plan.fills[0].slots == [('feet', "'Duskweave Boots'")]
+    only_hood = [fe.DestinationFill(('midcast', 'Aquaveil'), [('head', hood_a)])]
+    nothing = fe.plan_destination_fills(job_read(profile), only_hood, owned=[hood_a, hood_b], game=game,
+                                        install_dir=str(app), windower_dir=str(windower), server=28, reader=reader,
+                                        skip_ambiguous=True)
+    assert isinstance(nothing, fe.Refusal) and 'Duskweave Hood' in nothing.reason
+
 def test_framework_120_marks_utility_doom_sparse_so_a_fill_must_name_its_slots(setup, game):
     hood = row(1)
     refused = fill(setup, game, [fe.DestinationFill(('utility', 'Doom'), [('head', hood)])], [hood])

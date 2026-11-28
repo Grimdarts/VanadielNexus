@@ -1,6 +1,7 @@
 -- Wave 1 SCH routes: Arts-aware stratagem shortcuts, Regen Duration/Potency, Helix & Magic Burst.
 local M={id=20}
 local light_element=6
+local elements={Fire=0,Ice=1,Wind=2,Earth=3,Lightning=4,Water=5,Light=6,Dark=7}
 
 local stratagems={
     cost={light='Penury',dark='Parsimony'},
@@ -327,7 +328,8 @@ function M.action_overlays(phase,spell,ctx,add)
     if skill=='Elemental Magic' or name=='Kaustra' then
         local helix=name:match('helix')
         local policy=ctx.settings.features.sch
-        local element=name=='Kaustra' and 7 or spell.element
+        local raw_element=name=='Kaustra' and 7 or spell.element
+        local element=type(raw_element)=='string' and elements[raw_element] or raw_element
         local weather_match=(ctx.intensity or 0)>0 and ctx.weather==element
         local klimaform=active_buff(buffs,407,'Klimaform') and (not policy.klimaform_weather_only or weather_match)
         if helix then
