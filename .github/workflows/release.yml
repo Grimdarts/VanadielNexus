@@ -33,7 +33,7 @@ jobs:
       - name: Test (a release never ships with failing tests)
         env:
           QT_QPA_PLATFORM: offscreen
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q -p no:faulthandler
 
       - name: Build exe
         run: python -m PyInstaller --noconfirm VanadielNexus.spec
