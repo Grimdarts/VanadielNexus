@@ -369,6 +369,40 @@ def framework_entry(windower_dir: str, install_dir: str, path: str, character: s
     return record
 
 
+_ENTRY_BOOTSTRAP_RE = re.compile(rb"PlayerSystem/core/bootstrap\.lua")
+_ENTRY_PROFILE_RE = re.compile(rb"profile_id\s*=\s*['\"]([A-Za-z0-9_.-]+)['\"]")
+
+
+def unrecorded_entry(windower_dir: str, install_dir: str, path: str):
+    """(error, details) when `path` is a Nexus job entry this app can't vouch for (no install record here, or the
+    file no longer matches it); None for anything else. The sandbox would only fail on its `dofile`, so this
+    explains the real situation in plain words instead (called only after framework_entry said no)."""
+    try:
+        with open(path, 'rb') as handle:
+            data = handle.read(64 * 1024 + 1)
+    except OSError:
+        return None
+    if not _ENTRY_BOOTSTRAP_RE.search(data) or b'bootstrap.install' not in data:
+        return None
+    match = _ENTRY_PROFILE_RE.search(data)
+    profile = f" {match.group(1).decode('ascii')}" if match else ''
+    from . import framework_install
+    record, _ = (framework_install.find_record(install_dir, windower_dir, path) if install_dir
+                 else (None, None))
+    if record is None:
+        return (f"it loads your Nexus profile{profile}, but this copy of Vana'diel Nexus has no record of "
+                "setting that profile up",
+                "This usually means the profile was set up with another copy of Vana'diel Nexus, or this copy's "
+                "data folder was replaced.\n\nTo fix it, copy framework_installs.json from the data folder of the "
+                "copy that set the profile up into this copy's data folder, then press Reload files.\n\n"
+                "Your GearSwap files are fine and still work in game.")
+    return (f"it loads your Nexus profile{profile}, but the file has changed since Vana'diel Nexus wrote it",
+            "Nexus only reads job files that are exactly as it wrote them, so it won't read this one.\n\n"
+            f"Your sets themselves live in the profile folder (PlayerProfiles\\{profile.strip() or '<profile>'}"
+            "\\Sets). To let Nexus read this job again, undo the change to this file, then press Reload files."
+            "\n\nThe file still works in game if GearSwap can load it.")
+
+
 def _read_framework(record: dict, search, character, job, sub_job) -> JobRead:
     """A recorded entry's profile through the trusted reader (never the sandbox: the entry's own code is not run)."""
     from . import framework_adapter, framework_read
@@ -422,6 +456,11 @@ def read_job(windower_dir: str, character: str, job: str, sub_job: str = '', for
         if not read.error:
             _CACHE[key] = (read, _res_mtimes(windower_dir))
         return read
+    unrecorded = unrecorded_entry(windower_dir, install_dir, search.path)
+    if unrecorded is not None:   # not cached: it is instant, and a new record or restored file must show at once
+        return JobRead(character, job, sub_job, search.path, search.shared,
+                       {os.path.normpath(search.path): _mtime(search.path)},
+                       error=unrecorded[0], error_details=unrecorded[1], read_at=time.time())
 
     res = _res_mtimes(windower_dir)
     args = {'windower_dir': windower_dir, 'character': character, 'job': job,

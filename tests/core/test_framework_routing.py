@@ -63,6 +63,39 @@ def test_without_the_record_the_entry_is_not_a_framework_read(installed):
     assert read.framework is None
 
 
+def test_entry_without_a_record_explains_itself_instead_of_running(installed, tmp_path):
+    windower, _, roaming = installed
+    other_app = tmp_path / 'other_app'   # e.g. a reinstalled copy: empty data folder
+    other_app.mkdir()
+    for install_dir in (None, str(other_app)):
+        read = gearswap_reader.read_job(str(windower), 'Testchar', 'RDM', appdata=str(roaming),
+                                        install_dir=install_dir)
+        assert read.framework is None and read.sets == []
+        assert 'Nexus profile rdm_test' in read.error and 'no record' in read.error
+        assert 'dofile' not in read.error and 'framework_installs.json' in read.error_details
+
+
+def test_record_added_later_is_picked_up_without_reload(installed, tmp_path):
+    windower, app, roaming = installed
+    gearswap_reader.read_job(str(windower), 'Testchar', 'RDM', appdata=str(roaming), install_dir=str(tmp_path))
+    read = gearswap_reader.read_job(str(windower), 'Testchar', 'RDM', appdata=str(roaming), install_dir=str(app))
+    assert read.error == '' and read.framework is not None
+
+
+def test_changed_entry_that_still_loads_the_profile_says_so(installed):
+    windower, app, roaming = installed
+    entry(windower).write_bytes(entry(windower).read_bytes() + b'-- edited\n')
+    read = gearswap_reader.read_job(str(windower), 'Testchar', 'RDM', appdata=str(roaming), install_dir=str(app))
+    assert read.framework is None and 'has changed since' in read.error
+    assert 'PlayerProfiles\\rdm_test\\Sets' in read.error_details
+
+
+def test_ordinary_file_mentioning_profile_id_still_uses_the_sandbox(installed, tmp_path):
+    path = tmp_path / 'plain.lua'
+    path.write_bytes(b"local profile_id = 'x'\nfunction get_sets() end\n")
+    assert gearswap_reader.unrecorded_entry(str(installed[0]), None, str(path)) is None
+
+
 def test_edited_entry_falls_back_to_the_sandbox(installed):
     windower, app, roaming = installed
     entry(windower).write_bytes(b'function get_sets() sets.idle = {head="Plain Hat"} end\n')
