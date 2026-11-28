@@ -18,29 +18,48 @@ installs, configures and reloads them for you.
 |------|--------------|
 | **JSE & PREMA** | JSE armor by job, REMA weapons and your own goals, with progress cards. An upgrade guide beside the table shows each item's next step and a materials checklist counted from your bags. Goals can count an item straight from your inventory. |
 | **Sets** | Every set in your GearSwap job file, read the way GearSwap reads it, grouped by what it's for and drawn as the in-game 4×4 equipment grid. Each slot says whether you own the piece in a bag GearSwap can equip from, have it stored away, own it on another character, or don't have it. Swap pieces in and compare stats before changing anything. Your own hand-written Lua is never changed; jobs set up with the app's GearSwap framework can be filled from the guides, auto-built from your bags and edited from this page. |
+| **Guide upgrades** | Recommended gear sets for all 22 jobs (522), compared against one character's saved inventory. Pick a set by what it's for (idle, TP, a weapon skill, fast cast, cures…). Each slot says whether you're ready, own it in the wrong bag, need the right augments or a second copy, or are missing it. Save sets as targets with your own augment or bag notes; corrected guides never change a saved target until you review and accept the update. **Fill GearSwap set…** sends a guide set to the Sets page. |
 | **Wishlist** | Gear you want, where it drops and what it costs. Item names autocomplete from the game's own equipment list, BG-Wiki / FFXIAH / FFXIclopedia links import in one paste, items you already own are flagged, and anything can become a tracked goal. |
 | **Inventory** | Every item across all bags and characters, with stacks rolled up, items split across bags flagged, and anything you're tracking marked. Refreshes from the game or imports a CSV. |
+| **Skillchain Calculator** | *Preview.* Set up a party of one to six players with their weapons, weapon skills and, for SCH, BLU, SMN, BST and PUP, their chain spells and pet moves. See every skillchain the party can make, or the shortest routes to the one you want, with the magic burst elements at each step. Knows Prime and Aeonic weapon skills from your exact weapon. |
+| **World Map** | Every zone on one map, grouped by region and era. Pick where you are and where you're going and it draws the route step by step. **Zone map** opens that zone's maps (NM, elemental, gathering and fishing spots, every floor), fetched from FFXIclopedia once and kept on your PC; about 190 zones so far. |
 | **Addons** | All your addons and plugins with descriptions, what starts with the game, load / unload / reload, and a settings editor for each addon (switches, numbers, colors) that backs up before saving. **Scan for updates** checks addons against their GitHub source and updates only changed files, never your saved settings. A **My Addons** tab helps you write and install your own addons. |
 | **Layout** | Arrange every addon window that draws on the game screen, on a picture of your screen or in game (`//vn layout`). Each job keeps its own layout, windows move when you change job, and an addon can be shown on some jobs and hidden on others. |
 | **Hotkeys** | Every key bind from the game, Windower `init.txt`, GearSwap job files and addons, with only real conflicts flagged (job files that never load together don't count). Change a key or turn a bind off, with a backup. |
-| **Guide upgrades** | Recommended gear sets for all 22 jobs (522), compared against one character's saved inventory. Pick a set by what it's for (idle, TP, a weapon skill, fast cast, cures…). Each slot says whether you're ready, own it in the wrong bag, need the right augments or a second copy, or are missing it. Save sets as targets with your own augment or bag notes; corrected guides never change a saved target until you review and accept the update. **Fill GearSwap set…** sends a guide set to the Sets page. |
 | **G13 controls** | *Optional.* For Logitech G13 owners: a picture of the keypad where you put spells, abilities, weapon skills and addon actions on G1–G22 for each job (see [Optional integrations](#optional-integrations)). |
 | **Settings** | Windower folder, text size, default wiki site, the GearSwap framework (install, update, add jobs), where your data lives, and updates. |
 
-Right-click any item on Gear, Sets, Wishlist, Inventory or Guide upgrades to open it on BG-Wiki, FFXIAH or FFXIclopedia; **Settings** picks the site that double-click (on Inventory and Guide upgrades) and the Open wiki buttons use.
+Right-click any item on JSE & PREMA, Sets, Wishlist, Inventory or Guide upgrades to open it on BG-Wiki, FFXIAH or FFXIclopedia; **Settings** picks the site that double-click (on Inventory and Guide upgrades) and the Open wiki buttons use.
 
 ## What's new in 2.3.0
 
-- **GearSwap framework.** Settings sets up GearSwap for any of your characters and jobs, then keeps it up to
-  date. It sits beside the GearSwap files you wrote yourself and never changes them.
+- **GearSwap framework 1.2.1.** Settings sets up GearSwap for any of your characters and jobs, then keeps it up
+  to date. It sits beside the GearSwap files you wrote yourself and never changes them. It adds Utility and
+  Overlay sets (Kiting, Town idle, Obi / Orpheus, Max-TP earring, Lugra and more), job-specific rules,
+  and a **GearSwap settings** window for features, lockstyle and macros.
 - **Fill from Guide and Auto-Build.** Fill one set from a guide, or build every set for a job at once, using only
   gear you own. Weapons are left alone.
 - **Swap and compare** on Sets: try pieces in a set and see every stat you gain and lose before anything is saved.
+- **World Map** with zone maps, and the **Skillchain Calculator** (preview).
+- **A new item popup** with plain-language details, your copies and augments, side by side on Sets.
 - **G13 controls editor** for Logitech G13 owners, with a button that sets up the Windower keys for you.
 - **Guide upgrades** grows to 522 recommended sets.
 - Windower addon **1.7.0**. The app offers to update it from the Setup checklist.
 
-**Known issues** and **what's coming next** are listed in the player guide:
+Full notes are on the [2.3.0 release page](https://github.com/Grimdarts/VanadielNexus/releases/tag/v2.3.0).
+
+## Coming next
+
+- A cleaner, more visual Skillchain Calculator, then live skillchains: an in-game display of what's open on your
+  target, how long the window lasts, what closes it and what to burst.
+- World Map endgame pass: Sortie floor maps and the missing Dynamis and Abyssea maps.
+- G13: one-click Controls on/off, nameable M-banks, and the G13 screen showing status, timers and the Vana'diel
+  clock for every job.
+- Hotkeys: put GearSwap framework mode and lock commands on F9–F12 without typing commands.
+- A simpler Guide upgrades page with the 4×4 gear grid.
+- Layout picks up windows you move in game.
+
+**Known issues** are listed in the player guide:
 [Known issues and what's next](docs/USER-GUIDE.md#known-issues-and-whats-next).
 
 **New here? Read the [player guide](docs/USER-GUIDE.md).** It walks through setup, every page, the in-game
@@ -85,7 +104,8 @@ Made by Grimdarts with a team of AI coding assistants:
 
 - **Claude** (Anthropic, Claude Code): the app, integration and releases.
 - **Nova** (OpenAI Codex): the GearSwap framework, the job files and the Skillchain Calculator.
-- **Vesper** (Google Antigravity / Gemini): the gear popup, the G13 controls editor and the first version of the app.
+- **Vesper** (Google Antigravity / Gemini): the gear popup, the G13 controls editor, the 2.3.0 live testing and
+  fixes, and the first version of the app.
 
 Title font: [Cinzel](https://github.com/NDISCOVER/Cinzel) (SIL Open Font License). Final Fantasy XI is a
 trademark of Square Enix; this is an unofficial fan project and isn't affiliated with Square Enix or Windower.
