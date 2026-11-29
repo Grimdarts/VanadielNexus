@@ -293,17 +293,22 @@ function M.new(env,job,now,notify)
         return true
     end
 
+    function state.dw_need(candidate,ctx)
+        local policy=candidate.settings.features.dw_receiver
+        if dw and dw.source==lower(policy.source) and dw.sub==ctx.sub and now()<dw.deadline
+            and state.can_dual_wield(ctx.sub) then return dw.need end
+    end
+
     function state.dw(candidate,ctx,modes)
         local tier=modes.DWTier
         if not tier or tier=='Manual' then return end
-        if not state.can_dual_wield(ctx.sub) then return end
         if tier=='Auto' then
-            local policy=candidate.settings.features.dw_receiver
-            if not dw or dw.source~=lower(policy.source) or dw.sub~=ctx.sub or now()>=dw.deadline then return end
+            local need=state.dw_need(candidate,ctx)
+            if not need then return end
             for _,row in ipairs(dw_tiers) do
-                if dw.need<=row[1] then tier=row[2]; break end
+                if need<=row[1] then tier=row[2]; break end
             end
-        end
+        elseif not state.can_dual_wield(ctx.sub) then return end
         return {'engaged','DW',tier}
     end
 

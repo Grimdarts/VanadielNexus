@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.5'
+    assert result[b'framework_version'] == b'1.2.6'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -479,6 +479,7 @@ def test_wave1_jobs_starters_destinations_and_options(lua, reader, options, sour
 
 @pytest.mark.parametrize(('job', 'weapon', 'variants'), [
     (b'RUN', b'Epeolatry', (b'Accuracy', b'AccuracyLite', b'AccuracyMid', b'AccuracyFull', b'CappedHaste')),
+    (b'BLU', b'Tizona', (b'Accuracy', b'AccuracyLite', b'AccuracyMid', b'AccuracyFull', b'CappedHaste', b'DualWield')),
 ])
 def test_weapon_am3_destinations_are_declared_without_sets(lua, reader, sources, job, weapon, variants):
     sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(b"'RDM'", b"'" + job + b"'")

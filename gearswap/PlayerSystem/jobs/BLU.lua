@@ -1,5 +1,5 @@
 -- Wave 1 BLU routes: spell families, Damage/Accuracy mode, Chain Affinity + Efflux & Burst Affinity overlays.
-local M={id=16}
+local M={id=16,am3_weapon='Tizona'}
 
 local physical_str={
     ['Asuran Claws']=true,['Bilgestorm']=true,['Battle Dance']=true,['Bludgeon']=true,['Bloodrake']=true,
@@ -87,6 +87,7 @@ M.options={
     mode_order={
         Burst={'Off','On'},
         Learning={'Off','On'},
+        AM3={'Default','AccuracyLite','AccuracyMid','AccuracyFull','CappedHaste','DualWield','Auto'},
         Idle={'Normal','Defensive','Recovery','Evasion','Refresh'},
         Casting={'Damage','Accuracy','SIRD'},
         TH={'Off','On'},
@@ -139,6 +140,13 @@ M.options={
         {path={'engaged'},family='status'},
         {path={'engaged','Defensive'},family='status',variant='Defensive'},
         {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
+        {path={'engaged','Aftermath','Tizona','AM3'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Tizona','AM3','Accuracy'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Tizona','AM3','AccuracyLite'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Tizona','AM3','AccuracyMid'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Tizona','AM3','AccuracyFull'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Tizona','AM3','CappedHaste'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Tizona','AM3','DualWield'},family='status',sparse=true},
         {path={'precast','FC'},family='action'},
         {path={'precast','FC','BlueMagic'},family='action'},
         {path={'precast','WS'},family='ws'},
@@ -273,6 +281,10 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     if skill=='Healing Magic' then return {{'midcast','Cure'}},'Casting' end
     if skill=='Enhancing Magic' then return {{'midcast','Enhancing'}},'Casting' end
     if skill=='Enfeebling Magic' then return {{'midcast','Enfeebling'}},'Casting' end
+end
+
+function M.am3_auto(need)
+    if need then return need<=11 and 'CappedHaste' or 'DualWield' end
 end
 
 function M.status_paths(status)

@@ -730,6 +730,12 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
     AccuracyLite, AccuracyMid, AccuracyFull and CappedHaste choices. CappedHaste is a manual
     selection, as in the archived RUN TP cycle. Default uses the Accuracy variant in Engaged
     Accuracy and the weapon base otherwise. The new paths are declared even when empty.
+  - **BLU Tizona AM3 (1.2.6).** Tizona uses the same engaged-only, main-hand AM3 layering and
+    fallback rules. Its AM3 mode adds the archived DualWield choice and an optional Auto mode.
+    Auto uses a fresh validated Dual Wield report from the configured receiver while BLU can dual
+    wield. At 11 or less required Dual Wield it selects CappedHaste. Above 11 it selects DualWield.
+    Without a valid report, Auto falls through to the Tizona base and the shorter layers.
+    The accuracy and haste/Dual Wield variants are alternatives, as in the archived TP cycle.
   - **Declared shapes.** Every list-kind leaf is returned as a JSON array and every `map` leaf as an object,
     also when empty. The app also normalizes against `settings_schema`, so an empty Lua table never reads as
     the wrong shape.

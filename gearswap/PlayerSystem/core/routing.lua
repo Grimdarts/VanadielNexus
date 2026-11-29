@@ -214,6 +214,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
                     layer({'engaged','Aftermath',weapon,'AM3'})
                     local variant=state.modes.AM3
                     if variant=='Default' then variant=state.modes.Engaged=='Accuracy' and 'Accuracy' or nil end
+                    if variant=='Auto' then variant=job.am3_auto(tier2.dw_need(candidate,context.tier)) end
                     if variant then layer({'engaged','Aftermath',weapon,'AM3',variant}) end
                 end
                 if features.cp.enabled and state.modes.CP=='On' then layer({'utility','CP'}) end

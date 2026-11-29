@@ -3586,6 +3586,7 @@ def test_tier2_aftermath_requires_equipped_id_and_clears_on_loss(lua):
 
 @pytest.mark.parametrize(('job', 'weapon', 'other'), [
     ('RUN', 'Epeolatry', 'Lionheart'),
+    ('BLU', 'Tizona', 'Almace'),
 ])
 @pytest.mark.parametrize(('source', 'level', 'available', 'mode', 'head'), [
     ('weapon', 3, 3, 'AccuracyLite', 'Variant'),
@@ -3631,6 +3632,45 @@ def test_weapon_am3_sparse_fallback(lua, job, weapon, other, source, level, avai
     assert gear[b'feet'] == b'Engaged Feet'
     assert gear.get(b'body') == (b'Generic Body' if level == 3 and available >= 1 else None)
     assert gear.get(b'hands') == (b'Weapon Hands' if source == 'weapon' and level == 3 and available >= 2 else None)
+
+
+def test_tizona_am3_auto_uses_fresh_validated_dw_and_legacy_threshold(lua):
+    base = ('engaged', 'Aftermath', 'Tizona', 'AM3')
+    host = _wave1_host(lua, 'BLU', {
+        ('engaged',): {'head': 'Engaged'},
+        base: {'head': 'Tizona Base'},
+        (*base, 'CappedHaste'): {'head': 'Capped Haste'},
+        (*base, 'DualWield'): {'head': 'Dual Wield'},
+        (*base, 'Accuracy'): {'head': 'Accuracy'},
+    }, sub_job='NIN', sub_job_id=13, settings_lua="""
+        return {schema=1,kind='settings',shared={features={dw_receiver={source='GearInfo',timeout=5}}},
+            jobs={BLU={default_modes={AM3='Auto'}}}}
+    """)
+    env, player, buffs = host[b'env'], host[b'player'], host[b'buffactive']
+    env[b'gearswap'][b'res'][b'items'][50000] = lua.table_from({b'en': b'Tizona', b'level': 99})
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(b'''function(bag)
+        if bag==nil then return {equipment={main=1,main_bag=0}} end
+        return {id=50000}
+    end''')
+    player[b'status'], buffs[272] = b'Engaged', True
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'head'] == b'Tizona Base'
+    env[b'self_command'](b'gearinfo 11 300 false')
+    env[b'self_command'](b'hasteinfo 11')
+    assert _latest_gear(host)[b'head'] == b'Tizona Base'
+    env[b'self_command'](b'gearinfo 11 30 false')
+    assert _latest_gear(host)[b'head'] == b'Capped Haste'
+    env[b'self_command'](b'gearinfo 11.01 30 false')
+    assert _latest_gear(host)[b'head'] == b'Dual Wield'
+    host[b'set_time'](5)
+    host[b'events'][b'prerender']()
+    _status_route(host)
+    assert _latest_gear(host)[b'head'] == b'Tizona Base'
+    env[b'self_command'](b'ps mode AM3 DualWield')
+    assert _latest_gear(host)[b'head'] == b'Dual Wield'
+    env[b'self_command'](b'ps mode Engaged Accuracy')
+    env[b'self_command'](b'ps mode AM3 Default')
+    assert _latest_gear(host)[b'head'] == b'Accuracy'
 
 
 def test_tier2_action_skips_rich_context_without_consumers(lua):

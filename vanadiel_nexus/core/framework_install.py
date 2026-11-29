@@ -33,12 +33,13 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    # 1.2.5 = 1.2.4 + RUN Epeolatry AM3 weapon layers over generic AM3 (NOVA-20261129-02, 2026-11-29).
-    '1.2.5': '31269189546fe59c905b6501535ccbb7244a144f95aab250fc5bc641d7aa4563',
+    # 1.2.6 = 1.2.5 + BLU Tizona AM3 layers with CappedHaste/DualWield Auto (NOVA-20261129-02, 2026-11-29).
+    '1.2.6': 'c0df744a4914f8d3c8582faa688edc014449641c24f2df859b414e7314796b17',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '31269189546fe59c905b6501535ccbb7244a144f95aab250fc5bc641d7aa4563': '1.2.5',
     'e4848f2348e991c6d32cdf77dbb5d3da4bfbab13aa8c209bf498fa6de4102633': '1.2.4',
     '00da17de5747657ced191d4fc780546cf061bdd2cc3f97854ec82efd3bbcbdb5': '1.2.3',
     '7d1ec5b4623ece9e5a9ba7f7ef080cec67e387bf2b36cd1abddf84a11c334fc8': '1.2.2',
