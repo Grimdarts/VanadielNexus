@@ -607,3 +607,112 @@ def test_setup_g13_keys_button_sits_in_the_top_toolbar(g13_env):
     page, *_ = g13_env
     assert page.setup_keys_btn.parentWidget() is page.top_row
     assert page.setup_keys_btn.isVisible()
+
+
+# --- LC-46: page names and the Controls on/off switch ----------------------------------------------------------------
+
+def _seed_live(profile_dir, controls):
+    (profile_dir / '.live').mkdir(exist_ok=True)
+    now = time.time()
+    state = {
+        'schema': 1, 'kind': 'live_state', 'session_nonce': 'live-nonce-1',
+        'profile_id': 'rdm_test', 'character': 'Testchar', 'server': 28,
+        'main': 'RDM', 'sub': 'WHM', 'active_revision': 'ps-rev-1:' + '0' * 64,
+        'seq': 1, 'heartbeat_at': now, 'updated_at': now,
+    }
+    if controls:
+        state['controls'] = {'page': 'M1', 'labels': {}}
+    (profile_dir / '.live' / 'state.json').write_text(json.dumps(state), encoding='utf-8')
+
+
+def test_rename_page_stages_then_saves_page_names(g13_env, monkeypatch):
+    from vanadiel_nexus.ui.pages import g13 as g13_mod
+    page, _ctx, profile_dir, _windower = g13_env
+    page.main_job_combo.setCurrentText('RDM')
+    page.select_bank('M2')
+    assert page._page_names_ok is True
+    assert page.rename_page_btn.isEnabled()
+    # No names saved yet: the pills show the page ID alone, exactly like the game.
+    assert page.bank_buttons['M2'].text() == 'M2'
+
+    picks = iter([
+        controls_edit.PageNameEdit('shared', '', 'M2', 'Travel'),
+        controls_edit.PageNameEdit('all', 'RDM', 'M2', 'Routes'),
+    ])
+
+    class FakeDialog:
+        def __init__(self, *args, **kwargs):
+            self.result_edit = next(picks)
+
+        def exec(self):
+            return g13_mod.QDialog.Accepted
+
+    monkeypatch.setattr(g13_mod, 'PageNameDialog', FakeDialog)
+    page._rename_page()
+    page._rename_page()
+    assert page.bank_buttons['M2'].text() == 'M2 · Routes'
+    assert page.save_btn.isEnabled()
+    assert '2 changes staged' in page.footer_status.text()
+
+    page.save_and_apply()
+    assert not page._staged_page_names
+    text = (profile_dir / 'Controls.lua').read_text(encoding='utf-8')
+    assert '"Travel"' in text and '"Routes"' in text
+    assert page.bank_buttons['M2'].text() == 'M2 · Routes'
+    page.main_job_combo.setCurrentText('WAR')
+    page._render_board()
+    assert page.bank_buttons['M2'].text() == 'M2 · Travel'
+
+
+def test_rename_page_is_off_for_a_framework_without_page_names(g13_env, monkeypatch):
+    page, *_ = g13_env
+    monkeypatch.setattr(controls_edit, 'page_names_supported', lambda _w: False)
+    page.refresh()
+    assert page._page_names_ok is False
+    assert not page.rename_page_btn.isEnabled()
+    assert '1.2.3' in page.rename_page_btn.toolTip()
+    assert page.bank_buttons['M1'].text() == 'M1 · Combat'   # old framework: the app's own default names
+
+
+def test_page_name_dialog_validates_and_removes(g13_env, qtbot):
+    from vanadiel_nexus.ui.pages.g13 import PageNameDialog
+    page, *_ = g13_env
+    dlg = PageNameDialog(page, 'M2', 'RDM', 'Travel', '')
+    qtbot.addWidget(dlg)
+    assert dlg.every_radio.isChecked() and dlg.name_input.text() == 'Travel'
+    dlg.name_input.setText('a;b')
+    dlg._save()
+    assert dlg.result_edit is None and dlg.error.isVisibleTo(dlg)
+    dlg.job_radio.setChecked(True)
+    assert dlg.name_input.text() == '' and 'Travel' in dlg.hint.text()
+    dlg.name_input.setText('Routes')
+    dlg._save()
+    assert dlg.result_edit == controls_edit.PageNameEdit('all', 'RDM', 'M2', 'Routes')
+    dlg2 = PageNameDialog(page, 'M1', 'RDM', 'Combat', '')
+    qtbot.addWidget(dlg2)
+    dlg2._remove()
+    assert dlg2.result_edit == controls_edit.PageNameEdit('shared', '', 'M1', None)
+
+
+def test_controls_switch_sends_on_off_to_the_live_game(g13_env):
+    page, ctx, profile_dir, _windower = g13_env
+    assert page.controls_switch_btn.parentWidget() is page.top_row
+    page._poll_live_state()
+    assert not page.controls_switch_btn.isEnabled()          # not logged in
+
+    sent = []
+    ctx.bridge.sessions = lambda: [{'character': 'Testchar', 'server': 28}]
+    ctx.bridge.send_to = lambda char, srv, msg: sent.append((char, srv, msg)) or True
+
+    _seed_live(profile_dir, controls=False)
+    page._poll_live_state()
+    assert page.controls_switch_btn.isEnabled() and page.controls_switch_btn.text() == 'Turn Controls on'
+    page.controls_switch_btn.click()
+    assert sent[-1] == ('Testchar', 28, 'GS|ps controls on')
+    assert page.controls_switch_btn.text() == 'Switching…'
+
+    _seed_live(profile_dir, controls=True)
+    page._poll_live_state()
+    assert page.controls_switch_btn.text() == 'Turn Controls off'
+    page.controls_switch_btn.click()
+    assert sent[-1] == ('Testchar', 28, 'GS|ps controls off')

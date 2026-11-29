@@ -6,7 +6,7 @@ import time
 from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFontMetrics, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
+    QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFrame, QRadioButton, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
     QPushButton, QScrollArea, QSizePolicy, QSplitter, QStyle, QTreeWidget, QTreeWidgetItem,
     QVBoxLayout, QWidget,
 )
@@ -474,6 +474,93 @@ class _LegacyLayerProxy:
             self._page._poll_live_state()
 
 
+class PageNameDialog(QDialog):
+    """Rename one M-page for every job, or for one main job only (framework 1.2.3 `pages`)."""
+
+    def __init__(self, parent, bank: str, main_job: str, shared_name: str, job_name: str):
+        super().__init__(parent)
+        self.setWindowTitle(f'Rename {bank}')
+        self.setMinimumWidth(420)
+        self.bank, self.main_job = bank, main_job
+        self._names = {'shared': shared_name or '', 'all': job_name or ''}
+        self.result_edit: controls_edit.PageNameEdit | None = None
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 18, 20, 16)
+        lay.setSpacing(12)
+        lay.addWidget(widgets.label(f'Rename {bank}', 'SectionTitle'))
+        lay.addWidget(widgets.label(
+            'The name shows on the G13 overlay and in the chat line when you change page. Up to 12 characters.',
+            'Caption', wrap=True))
+
+        self.every_radio = QRadioButton('Every job')
+        self.job_radio = QRadioButton(f'Only {main_job} (all subjobs)')
+        group = QButtonGroup(self)
+        group.addButton(self.every_radio)
+        group.addButton(self.job_radio)
+        lay.addWidget(self.every_radio)
+        lay.addWidget(self.job_radio)
+
+        self.name_input = QLineEdit()
+        self.name_input.setMaxLength(controls_edit.PAGE_NAME_MAX)
+        self.name_input.setPlaceholderText(f'e.g. {_DEFAULT_BANK_NAMES.get(bank, "Combat")}')
+        lay.addWidget(self.name_input)
+        self.hint = widgets.label('', 'Caption', wrap=True)
+        lay.addWidget(self.hint)
+        self.error = widgets.label('', 'Caption', wrap=True)
+        self.error.setStyleSheet(f'color: {theme.WARNING};')
+        self.error.hide()
+        lay.addWidget(self.error)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Save).setProperty('kind', 'primary')
+        self.reset_btn = buttons.addButton('Remove name', QDialogButtonBox.ResetRole)
+        buttons.accepted.connect(self._save)
+        buttons.rejected.connect(self.reject)
+        self.reset_btn.clicked.connect(self._remove)
+        lay.addWidget(buttons)
+
+        (self.job_radio if job_name else self.every_radio).setChecked(True)
+        group.buttonToggled.connect(lambda *_: self._sync())
+        self._sync()
+
+    def showEvent(self, event):
+        theme.dark_title_bar(self)
+        super().showEvent(event)
+
+    def scope(self) -> str:
+        return 'all' if self.job_radio.isChecked() else 'shared'
+
+    def _sync(self) -> None:
+        scope = self.scope()
+        self.name_input.setText(self._names[scope])
+        self.reset_btn.setEnabled(bool(self._names[scope]))
+        if scope == 'all':
+            shared = self._names['shared']
+            self.hint.setText(f'Without a name here, {self.main_job} uses the every-job name'
+                              + (f' ({shared}).' if shared else ' (none yet, so it shows just ' + self.bank + ').'))
+        else:
+            job = self._names['all']
+            self.hint.setText(f'{self.main_job} has its own name ({job}), which keeps winning on {self.main_job}.'
+                              if job else 'Jobs with their own name for this page keep it.')
+        self.error.hide()
+
+    def _save(self) -> None:
+        name = controls_edit.validate_page_name(self.name_input.text())
+        if isinstance(name, Refusal):
+            self.error.setText(name.reason)
+            self.error.show()
+            return
+        self.result_edit = controls_edit.PageNameEdit(self.scope(), self.main_job if self.scope() == 'all' else '',
+                                                      self.bank, name)
+        self.accept()
+
+    def _remove(self) -> None:
+        self.result_edit = controls_edit.PageNameEdit(self.scope(), self.main_job if self.scope() == 'all' else '',
+                                                      self.bank, None)
+        self.accept()
+
+
 class G13Page(Page):
     title = 'G13 controls'
     key = 'g13'
@@ -498,6 +585,9 @@ class G13Page(Page):
         self._committed_controls: dict = {'shared': {}, 'jobs': {}}
         self._staged_edits: dict[tuple[str, str, str, str, int], controls_edit.KeyEdit] = {}
         self._staged_lgs_edits: dict[tuple[str, int], str | None] = {}
+        self._committed_page_names: dict = {'shared': {}, 'jobs': {}}   # framework 1.2.3 M-page names
+        self._staged_page_names: dict[tuple[str, str, str], controls_edit.PageNameEdit] = {}
+        self._page_names_ok = False      # installed framework reads `pages` and Nexus owns Controls.lua
         self._legacy_live: dict | None = None
         self._supported_addon_ops: set[str] = set()
         self._supported_features: set[str] = set()   # contract v1.3: Tier 1 IDs the installed framework runs
@@ -571,6 +661,8 @@ class G13Page(Page):
 
         self.setup_keys_btn = widgets.button('Set up G13 keys…', on_click=self._setup_g13_keys,
                                              tooltip='Write the Windower keys that send G-key presses to GearSwap')
+        self.controls_switch_btn = widgets.button('Turn Controls on', on_click=self._toggle_controls_live)
+        self.controls_switch_btn.setEnabled(False)
 
         top_row = _FlowContainer(spacing=8)
         self.top_row = top_row
@@ -580,6 +672,7 @@ class G13Page(Page):
         top_row.addWidget(_inline_pair(widgets.label('Sub', 'Caption'), self.sub_job_combo))
         top_row.addWidget(self.reload_btn)
         top_row.addWidget(self.setup_keys_btn)
+        top_row.addWidget(self.controls_switch_btn)
         top_row.addWidget(self.live_pill)
         self.layout_.addWidget(top_row)
 
@@ -630,9 +723,13 @@ class G13Page(Page):
             btn.clicked.connect(lambda _c=False, b=bank: self.select_bank(b))
             self.bank_buttons[bank] = btn
             bank_row.addWidget(btn)
+        self.rename_page_btn = widgets.button('Rename page…', 'ghost', self._rename_page)
+        self.rename_page_btn.setEnabled(False)
+        bank_row.addWidget(self.rename_page_btn)
         self.follow_live_check = QCheckBox('Follow live M-bank')
         self.follow_live_check.setChecked(True)
         bank_row.addWidget(self.follow_live_check)
+        self.bank_row = bank_row
         cl.addWidget(bank_row)
 
         lcd = QFrame()
@@ -1020,6 +1117,7 @@ class G13Page(Page):
         sel_id = self.profile_combo.currentData()
         self._active_profile = next((p for p in self._profiles if p.profile_id == sel_id), None)
         self._staged_edits.clear()
+        self._staged_page_names.clear()
         self._pending_apply = None
         self._last_saved_revision = ''
         self._load_active_profile()
@@ -1030,6 +1128,8 @@ class G13Page(Page):
         self._committed_controls = {'shared': {}, 'jobs': {}}
         self._load_error = ''
         self._mode_orders, self._enchant_items = {}, ()
+        self._committed_page_names = {'shared': {}, 'jobs': {}}
+        self._page_names_ok = False
         self.enable_controls_btn.hide()
 
         prof = self._active_profile
@@ -1046,6 +1146,9 @@ class G13Page(Page):
                     self._enchant_items = self._enchant_names(resp)
                 if resp.get('ok') and 'controls' in resp:
                     self._committed_controls = controls_edit.controls_from_response(resp)
+                    self._committed_page_names = controls_edit.page_names_from_response(resp)
+                    self._page_names_ok = (prof.has_controls_provenance
+                                           and controls_edit.page_names_supported(self.ctx.windower_dir))
                     self._supported_addon_ops = controls_edit.installed_addon_ops_support(self.ctx.windower_dir, resp)
                 elif not resp.get('ok'):
                     diag = (resp.get('diagnostics') or [{}])[0]
@@ -1248,8 +1351,22 @@ class G13Page(Page):
         return None
 
     def _render_board(self) -> None:
+        relabelled = False
         for bank, btn in self.bank_buttons.items():
             btn.setChecked(bank == self._bank)
+            text = self._bank_label(bank)
+            if btn.text() != text:
+                btn.setText(text)
+                relabelled = True
+        if relabelled and hasattr(self, 'bank_row'):
+            self.bank_row.updateGeometry()
+        self.rename_page_btn.setEnabled(self._page_names_ok)
+        if self._page_names_ok:
+            self.rename_page_btn.setToolTip(f'Give {self._bank} a name for every job or just {self._main_job()}')
+        elif self._active_profile is not None and self._active_profile.has_controls:
+            self.rename_page_btn.setToolTip('Update the GearSwap framework (1.2.3 or newer) to rename pages')
+        else:
+            self.rename_page_btn.setToolTip('Pick a profile with a Nexus Controls.lua to rename pages')
 
         eff = self._effective_controls()
         lgs_keys = self._effective_lgs_keys()
@@ -1632,7 +1749,7 @@ class G13Page(Page):
 
     def _render_footer(self) -> None:
         prof = self._active_profile
-        ctrl_staged = len(self._staged_edits)
+        ctrl_staged = len(self._staged_edits) + len(self._staged_page_names)
         lgs_staged = len(self._staged_lgs_edits)
         staged_count = ctrl_staged + lgs_staged
         self.revert_btn.setEnabled(staged_count > 0)
@@ -1674,7 +1791,7 @@ class G13Page(Page):
         self.save_btn.setEnabled(staged_count > 0)
         if staged_count > 0:
             plural = '' if staged_count == 1 else 's'
-            self.footer_status.setText(f'{staged_count} key change{plural} staged · not saved yet')
+            self.footer_status.setText(f'{staged_count} change{plural} staged · not saved yet')
             self.footer_status.setStyleSheet(f'color: {theme.GOLD}; font-weight: 600;')
         else:
             self.footer_status.setStyleSheet('')
@@ -1711,6 +1828,11 @@ class G13Page(Page):
         char = prof.character if prof else ((getattr(self.ctx.bridge, 'state', {}) or {}).get('player_name') or 'Preview')
 
         live = controls_edit.read_live_state(prof.profile_dir) if prof else None
+        if self.controls_switch_btn.text() != 'Switching…' or not (live and live.fresh):
+            self._sync_controls_switch(live if live and live.fresh else None)
+        elif live.controls != getattr(self, '_last_live_controls', None):
+            self._sync_controls_switch(live)
+        self._last_live_controls = bool(live.controls) if live and live.fresh else None
         if live and live.fresh and live.controls:
             if self.follow_live_check.isChecked():
                 live_bank = str(live.controls.get('page') or '').upper()
@@ -1752,7 +1874,7 @@ class G13Page(Page):
             pending_req_no=pending_req,
         )
 
-        total_staged = len(self._staged_edits) + len(self._staged_lgs_edits)
+        total_staged = len(self._staged_edits) + len(self._staged_page_names) + len(self._staged_lgs_edits)
         if total_staged:
             self.live_pill.setText(f'{total_staged} Staged · Unsaved')
             widgets.set_tone(self.live_pill, 'gold')
@@ -1827,8 +1949,73 @@ class G13Page(Page):
     # ------------------------------------------------------------------
     def _bank_label(self, bank: str) -> str:
         """Text on an M-bank pill, e.g. 'M1 · Combat' (just 'M1' when the page has no name)."""
-        name = (getattr(self, '_bank_names', None) or _DEFAULT_BANK_NAMES).get(bank, '')
+        if getattr(self, '_page_names_ok', False):
+            name = controls_edit.resolve_page_name(self._effective_page_names(), self._main_job(), bank)
+        else:
+            name = (getattr(self, '_bank_names', None) or _DEFAULT_BANK_NAMES).get(bank, '')
         return f'{bank} · {name}' if name else bank
+
+    def _effective_page_names(self) -> dict:
+        """Saved page names with the staged renames laid over them."""
+        names = {'shared': dict(self._committed_page_names.get('shared') or {}),
+                 'jobs': {j: dict(v) for j, v in (self._committed_page_names.get('jobs') or {}).items()}}
+        for edit in self._staged_page_names.values():
+            bucket = names['shared'] if edit.scope == 'shared' else names['jobs'].setdefault(edit.main_job, {})
+            if edit.name is None:
+                bucket.pop(edit.bank, None)
+            else:
+                bucket[edit.bank] = edit.name
+        return names
+
+    def _rename_page(self) -> None:
+        if not self._page_names_ok:
+            return
+        names = self._effective_page_names()
+        main = self._main_job()
+        dlg = PageNameDialog(self, self._bank, main, (names.get('shared') or {}).get(self._bank, ''),
+                             ((names.get('jobs') or {}).get(main) or {}).get(self._bank, ''))
+        if dlg.exec() != QDialog.Accepted or dlg.result_edit is None:
+            return
+        edit = dlg.result_edit
+        key = (edit.scope, edit.main_job, edit.bank)
+        committed = (self._committed_page_names.get('shared') or {}).get(edit.bank) if edit.scope == 'shared' else (
+            (self._committed_page_names.get('jobs') or {}).get(edit.main_job) or {}).get(edit.bank)
+        if committed == edit.name:
+            self._staged_page_names.pop(key, None)   # back to what is saved: nothing to stage
+        else:
+            self._staged_page_names[key] = edit
+        self._lgs_save_notice = ''
+        self._render_all()
+
+    def _live_for_profile(self):
+        prof = self._active_profile
+        live = controls_edit.read_live_state(prof.profile_dir) if prof else None
+        return live if live and live.fresh else None
+
+    def _sync_controls_switch(self, live) -> None:
+        btn = self.controls_switch_btn
+        if live is None:
+            btn.setEnabled(False)
+            btn.setText('Turn Controls on')
+            btn.setToolTip('Log in on this character to switch Controls on or off from here.')
+            return
+        btn.setEnabled(True)
+        btn.setText('Turn Controls off' if live.controls else 'Turn Controls on')
+        btn.setToolTip('Switches the G-keys on or off in game right now. It lasts until you change main job '
+                       'or reload GearSwap.')
+
+    def _toggle_controls_live(self) -> None:
+        live = self._live_for_profile()
+        if live is None:
+            self._sync_controls_switch(None)
+            return
+        turn_on = not live.controls
+        if controls_edit.send_controls_switch(self.ctx.bridge, live, turn_on):
+            self.controls_switch_btn.setText('Switching…')
+            self.controls_switch_btn.setEnabled(False)
+        else:
+            self.warn_label.setText('Could not reach the game for this character.')
+            self.warn_banner.show()
 
     def select_bank(self, bank: str) -> None:
         if bank not in controls_edit.PAGES:
@@ -2127,6 +2314,7 @@ class G13Page(Page):
 
     def revert_staged(self) -> None:
         self._staged_edits.clear()
+        self._staged_page_names.clear()
         self._staged_lgs_edits.clear()
         self._lgs_save_notice = ''
         self._render_all()
@@ -2176,7 +2364,7 @@ class G13Page(Page):
 
     def save_and_apply(self) -> None:
         prof = self._active_profile
-        has_ctrl = bool(self._staged_edits)
+        has_ctrl = bool(self._staged_edits) or bool(self._staged_page_names)
         has_lgs = bool(self._staged_lgs_edits)
         if not has_ctrl and not has_lgs:
             return
@@ -2194,6 +2382,7 @@ class G13Page(Page):
                 clear_subjob_overrides=self.clear_overrides_check.isChecked(),
                 supported_addon_ops=self._supported_addon_ops,
                 reader=self._reader,
+                page_names=list(self._staged_page_names.values()) if self._page_names_ok else [],
             )
             if isinstance(plan, Refusal):
                 self.warn_label.setText(plan.reason)
@@ -2210,6 +2399,7 @@ class G13Page(Page):
 
             self._last_commit_backup = str(commit.backup)
             self._staged_edits.clear()
+            self._staged_page_names.clear()
             main = self._main_job()
             self._last_saved_revision = plan.revisions_after.get(main, '')
 

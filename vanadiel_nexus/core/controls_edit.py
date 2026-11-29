@@ -85,6 +85,15 @@ class KeyEdit:
 
 
 @dataclass(frozen=True)
+class PageNameEdit:
+    """Name for an M-page (framework 1.2.3 `pages` map). scope 'shared' (every job) or 'all' (one main job)."""
+    scope: str           # 'shared' | 'all'
+    main_job: str        # '' for shared
+    bank: str            # 'M1' | 'M2' | 'M3'
+    name: str | None     # None = remove the name here (a job then inherits the shared one)
+
+
+@dataclass(frozen=True)
 class ControlsChange:
     scope_label: str
     bank: str
@@ -106,6 +115,7 @@ class ControlsEditPlan:
     expected: dict
     revisions_after: dict[str, str]
     applied_edits: list[KeyEdit] = field(default_factory=list)
+    applied_page_names: list[PageNameEdit] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -333,6 +343,81 @@ def controls_from_response(response: dict | None) -> dict:
                 sub_pages[sub] = extracted
         jobs[job] = {'all': all_pages, 'subjobs': sub_pages}
     return {'shared': shared, 'jobs': jobs}
+
+
+PAGE_NAME_MAX = 12
+_PAGE_NAME_RE = re.compile(r'^[\x20-\x7e]+$')
+
+
+def validate_page_name(name) -> str | Refusal:
+    """Clean page name, or a Refusal in plain words (contract 1.2.3: 1-12 printable ASCII, no ; " or \\)."""
+    text = str(name or '').strip()
+    if not text:
+        return Refusal('Give the page a name, or use Reset to go back to the default.')
+    if len(text) > PAGE_NAME_MAX:
+        return Refusal(f'Page names can be at most {PAGE_NAME_MAX} characters.')
+    if not _PAGE_NAME_RE.match(text) or any(c in text for c in ';"\\'):
+        return Refusal('Page names can use plain letters, numbers, spaces and punctuation, but not ; " or \\.')
+    return text
+
+
+def page_names_from_response(response: dict | None) -> dict:
+    """`{'shared': {bank: name}, 'jobs': {JOB: {bank: name}}}` from reader v2 `page_names` (1.2.3+)."""
+    controls = (response or {}).get('controls') or {}
+
+    def names(scope_node) -> dict:
+        out = {}
+        for bank, entry in ((scope_node or {}).get('page_names') or {}).items():
+            if bank in PAGES and isinstance(entry, dict) and isinstance(entry.get('name'), str):
+                out[bank] = entry['name']
+        return out
+
+    jobs = {}
+    for job, node in (controls.get('jobs') or {}).items():
+        found = names((node or {}).get('all'))
+        if found:
+            jobs[job] = found
+    return {'shared': names(controls.get('shared')), 'jobs': jobs}
+
+
+def resolve_page_name(page_names: dict, main_job: str, bank: str) -> str:
+    """The name the game shows for `bank` on `main_job`: the job's own name first, then the shared one, else ''."""
+    job_names = ((page_names or {}).get('jobs') or {}).get((main_job or '').upper()) or {}
+    return job_names.get(bank) or ((page_names or {}).get('shared') or {}).get(bank) or ''
+
+
+def _page_scope_label(edit: PageNameEdit) -> str:
+    return 'Shared' if edit.scope == 'shared' else edit.main_job
+
+
+def _locate_page_name_target(controls: dict, edit: PageNameEdit) -> tuple[str, dict | None, tuple[str, ...]]:
+    """`(status, entry_or_table, chain)`; an insert puts `bank = "name"` at the end of `chain` inside the table."""
+    job_node = None
+    if edit.scope == 'shared':
+        scope_node = controls.get('shared') or {}
+    else:
+        job_node = (controls.get('jobs') or {}).get(edit.main_job)
+        scope_node = (job_node or {}).get('all') or {}
+    entry = (scope_node.get('page_names') or {}).get(edit.bank)
+    if isinstance(entry, dict) and entry.get('value_span'):
+        return 'exists', entry, ()
+    if scope_node.get('page_names_table') is not None:
+        return 'insert', scope_node['page_names_table'], ()
+    if scope_node.get('table') is not None:
+        return 'insert', scope_node['table'], ('pages',)
+    if edit.scope == 'shared':
+        return 'insert', controls.get('root_table'), ('shared', 'pages')
+    if job_node is not None and job_node.get('table') is not None:
+        return 'insert', job_node['table'], ('all', 'pages')
+    if controls.get('jobs_table') is not None:
+        return 'insert', controls['jobs_table'], (edit.main_job, 'all', 'pages')
+    return 'insert', controls.get('root_table'), ('jobs', edit.main_job, 'all', 'pages')
+
+
+def _scoped_page_name(page_names: dict, edit: PageNameEdit) -> str | None:
+    if edit.scope == 'shared':
+        return (page_names.get('shared') or {}).get(edit.bank)
+    return ((page_names.get('jobs') or {}).get(edit.main_job) or {}).get(edit.bank)
 
 
 def resolve_controls_key(controls_map: dict, main_job: str, sub_job: str, bank: str, key: int) -> ResolvedKey:
@@ -730,9 +815,12 @@ def plan_controls_edits(
     clear_subjob_overrides: bool = False,
     supported_addon_ops: set[str] | None = None,
     reader=None,
+    page_names: list[PageNameEdit] | None = None,
 ) -> ControlsEditPlan | Refusal:
-    """Plan, validate, and preview one or more G13 edits to a Nexus-installed `Controls.lua`."""
-    if not edits:
+    """Plan, validate, and preview G13 key edits and M-page names (1.2.3) for a Nexus-installed `Controls.lua`."""
+    edits = list(edits or [])
+    page_names = list(page_names or [])
+    if not edits and not page_names:
         return Refusal('There are no G13 changes to save.')
     if server is None:
         return Refusal('Server unknown: scan your inventory in game first (//vn scan).')
@@ -787,6 +875,22 @@ def plan_controls_edits(
         )
         deduped[(norm_edit.scope, norm_edit.main_job, norm_edit.sub_job, norm_edit.bank, norm_edit.key)] = norm_edit
 
+    page_deduped: dict[tuple[str, str, str], PageNameEdit] = {}
+    for pedit in page_names:
+        if pedit.scope not in ('shared', 'all') or pedit.bank not in PAGES:
+            return Refusal(f'Invalid page name target {pedit.scope} {pedit.bank}.')
+        main = '' if pedit.scope == 'shared' else (pedit.main_job or '').strip().upper()
+        if pedit.scope == 'all' and not main:
+            return Refusal('Pick a main job for a job page name.')
+        name = None
+        if pedit.name is not None:
+            name = validate_page_name(pedit.name)
+            if isinstance(name, Refusal):
+                return name
+        page_deduped[(pedit.scope, main, pedit.bank)] = PageNameEdit(pedit.scope, main, pedit.bank, name)
+    page_edits = list(page_deduped.values())
+    names_before = page_names_from_response(before_resp)
+
     controls_before = controls_from_response(before_resp)
     expanded_edits = list(deduped.values())
     overrides_warned: list[OverrideHit] = []
@@ -837,6 +941,21 @@ def plan_controls_edits(
         elif val_text is not None:
             insert_edits.append(edit)
 
+    page_inserts: list[PageNameEdit] = []
+    for pedit in page_edits:
+        status, node, _chain = _locate_page_name_target(current_resp['controls'], pedit)
+        if status == 'exists':
+            if pedit.name is None:
+                del_span = _delete_entry_span(candidate, node['entry_span'])
+                if del_span is None:
+                    return Refusal('Controls.lua page name could not be removed safely.')
+                deletes.append(del_span)
+            else:
+                vspan = node['value_span']
+                replaces.append((vspan['start'] - 1, vspan['finish'] - 1, f'"{pedit.name}"'))
+        elif pedit.name is not None:
+            page_inserts.append(pedit)
+
     pass1_ops: list[tuple[int, int, bytes]] = [
         (s, f, text.encode('utf-8')) for s, f, text in replaces
     ] + [
@@ -848,7 +967,7 @@ def plan_controls_edits(
             candidate = candidate[:s] + payload + candidate[f:]
 
     # Refresh AST spans if Pass 1 altered the file and insertions remain.
-    if insert_edits and pass1_ops:
+    if (insert_edits or page_inserts) and pass1_ops:
         mid = _read_candidate(profile.profile_dir, files, candidate, expected, reader)
         current_resp = mid.get('response') or {}
         if not current_resp.get('ok') or 'controls' not in current_resp:
@@ -856,7 +975,7 @@ def plan_controls_edits(
             return Refusal(f"Controls.lua edit could not be staged cleanly ({diag.get('message', 'invalid layout')}).")
 
     # Pass 2: group all insertions by their nearest existing AST table target.
-    if insert_edits:
+    if insert_edits or page_inserts:
         grouped_inserts: dict[int, tuple[dict, dict]] = {}
         for edit in insert_edits:
             k = (edit.scope, edit.main_job, edit.sub_job, edit.bank, edit.key)
@@ -880,6 +999,24 @@ def plan_controls_edits(
             for seg in chain:
                 cursor = cursor.setdefault(seg, {})
             cursor[edit.key] = val_text
+
+        for pedit in page_inserts:
+            status, node, chain = _locate_page_name_target(current_resp['controls'], pedit)
+            if status == 'exists':
+                vspan = node['value_span']
+                candidate = (
+                    candidate[:vspan['start'] - 1] + f'"{pedit.name}"'.encode('utf-8') + candidate[vspan['finish'] - 1:]
+                )
+                continue
+            if node is None:
+                return Refusal(f'Controls.lua has no table target for the {_page_scope_label(pedit)} {pedit.bank} name.')
+            tid = node['table_span']['start']
+            if tid not in grouped_inserts:
+                grouped_inserts[tid] = (node, {})
+            cursor = grouped_inserts[tid][1]
+            for seg in chain:
+                cursor = cursor.setdefault(seg, {})
+            cursor[pedit.bank] = f'"{pedit.name}"'
 
         all_byte_edits = []
         for target_table, subtree in grouped_inserts.values():
@@ -919,6 +1056,18 @@ def plan_controls_edits(
             after=_action_summary(after_val),
         ))
 
+    names_after = page_names_from_response(after_resp)
+    for pedit in page_edits:
+        if _scoped_page_name(names_after, pedit) != pedit.name:
+            return Refusal(f'Could not verify the {_page_scope_label(pedit)} {pedit.bank} page name.')
+        changes.append(ControlsChange(
+            scope_label=_page_scope_label(pedit),
+            bank=pedit.bank,
+            key=0,
+            before=_scoped_page_name(names_before, pedit) or '(no name)',
+            after=pedit.name or '(no name)',
+        ))
+
     revisions_after = {
         job: str(dto.get('revision') or '')
         for job, dto in (after_resp.get('jobs') or {}).items()
@@ -940,6 +1089,7 @@ def plan_controls_edits(
         expected=expected,
         revisions_after=revisions_after,
         applied_edits=expanded_edits,
+        applied_page_names=page_edits,
     )
 
 
@@ -972,6 +1122,10 @@ def commit_controls_edit(
             if edit.action is None and landed is not None:
                 return False
             if edit.action is not None and landed is None:
+                return False
+        names = page_names_from_response(resp)
+        for pedit in plan.applied_page_names:
+            if _scoped_page_name(names, pedit) != pedit.name:
                 return False
         revs = {j: str(d.get('revision') or '') for j, d in (resp.get('jobs') or {}).items()}
         return revs == plan.revisions_after
@@ -1056,6 +1210,38 @@ def send_apply_now(bridge, live: LiveState, *, request_no: int, sub_id: int, rev
         if srv in (None, live.server):
             bridge.send(msg)
             return True
+    return False
+
+
+PAGE_NAMES_MIN_FRAMEWORK = '1.2.3'
+
+
+def page_names_supported(windower_dir: str) -> bool:
+    """True when the framework installed in Windower reads `pages` in Controls.lua (1.2.3+). An older framework
+    rejects the whole file, so the app never writes page names for it."""
+    if not windower_dir:
+        return False
+    try:
+        with open(os.path.join(framework_install.data_root(windower_dir), 'PlayerSystem', 'manifest.lua'), 'rb') as handle:
+            version = framework_install._parse_manifest(handle.read())['framework_version']
+    except (OSError, framework_install.InstallError, KeyError, TypeError):
+        return False
+    have = framework_install._version_key(version)
+    return bool(have) and have >= framework_install._version_key(PAGE_NAMES_MIN_FRAMEWORK)
+
+
+def send_controls_switch(bridge, live: LiveState, on: bool) -> bool:
+    """`gs c ps controls on|off` for the live session (lasts until a reload or a main-job change, 1.2.3)."""
+    if bridge is None or live is None or not live.character:
+        return False
+    msg = f'GS|ps controls {"on" if on else "off"}'
+    sessions = bridge.sessions() if hasattr(bridge, 'sessions') else []
+    if sessions:
+        return bool(bridge.send_to(live.character, live.server, msg))
+    state = getattr(bridge, 'state', {}) or {}
+    if getattr(bridge, 'connected', False) and (state.get('player_name') or '').casefold() == live.character.casefold():
+        bridge.send(msg)
+        return True
     return False
 
 

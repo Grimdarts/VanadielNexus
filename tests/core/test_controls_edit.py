@@ -467,3 +467,71 @@ def test_live_state_send_apply_now_and_contract_status_states(tmp_path):
     bridge = FakeBridge()
     assert ce.send_apply_now(bridge, live, request_no=4, sub_id=3, revision=new_rev) is True
     assert bridge.sent == [('Testchar', 28, f'GS|ps apply nonce-abc 4 3 {new_rev}')]
+
+
+# --- LC-46: M-page names (framework 1.2.3) -------------------------------------------------------------------------
+
+def test_validate_page_name_rules():
+    assert ce.validate_page_name('  Routes ') == 'Routes'
+    assert ce.validate_page_name("Bob's Keys") == "Bob's Keys"
+    for bad in ('', '   ', 'x' * 13, 'a;b', 'a"b', 'a\\b', 'Café'):
+        assert isinstance(ce.validate_page_name(bad), Refusal), bad
+
+
+def test_resolve_page_name_job_first_then_shared():
+    names = {'shared': {'M1': 'Combat', 'M2': 'Travel'}, 'jobs': {'RDM': {'M2': 'Routes'}}}
+    assert ce.resolve_page_name(names, 'rdm', 'M2') == 'Routes'
+    assert ce.resolve_page_name(names, 'RDM', 'M1') == 'Combat'
+    assert ce.resolve_page_name(names, 'WAR', 'M2') == 'Travel'
+    assert ce.resolve_page_name(names, 'WAR', 'M3') == ''
+
+
+def test_page_names_insert_from_starter_then_replace_and_remove(installed_profile, tmp_path):
+    windower, app, profile_dir = installed_profile
+    ce.enable_controls_file(str(windower), str(app), str(profile_dir), reader=reader)
+    controls_path = profile_dir / 'Controls.lua'
+    prof = ce.discover_profiles(str(app), str(windower))[0]
+
+    # 1. Starter file has empty shared/jobs: names go in as new `pages` maps, alongside a key edit in one save.
+    plan = ce.plan_controls_edits(
+        prof, [ce.KeyEdit('shared', 'RDM', 'WHM', 'M1', 1, {'command': 'ps.help', 'label': 'Help'})],
+        install_dir=str(app), windower_dir=str(windower), server=28, reader=reader,
+        page_names=[ce.PageNameEdit('shared', '', 'M1', 'Combat'), ce.PageNameEdit('shared', '', 'M2', 'Travel'),
+                    ce.PageNameEdit('all', 'rdm', 'M2', "Red's Way")],
+    )
+    assert isinstance(plan, ce.ControlsEditPlan), plan
+    assert {(c.scope_label, c.bank, c.after) for c in plan.changes if c.key == 0} == {
+        ('Shared', 'M1', 'Combat'), ('Shared', 'M2', 'Travel'), ('RDM', 'M2', "Red's Way")}
+    ce.commit_controls_edit(plan, str(tmp_path / 'journal'), reader=reader)
+    resp = reader(str(profile_dir))['response']
+    assert resp['ok'] is True
+    names = ce.page_names_from_response(resp)
+    assert names == {'shared': {'M1': 'Combat', 'M2': 'Travel'}, 'jobs': {'RDM': {'M2': "Red's Way"}}}
+    assert ce.controls_from_response(resp)['shared']['M1'][1]['command'] == 'ps.help'
+
+    # 2. Rename one in place, remove the job override (RDM falls back to the shared name), add M3 to the map.
+    prof = ce.discover_profiles(str(app), str(windower))[0]
+    plan = ce.plan_controls_edits(
+        prof, [], install_dir=str(app), windower_dir=str(windower), server=28, reader=reader,
+        page_names=[ce.PageNameEdit('shared', '', 'M2', 'Routes'), ce.PageNameEdit('all', 'RDM', 'M2', None),
+                    ce.PageNameEdit('shared', '', 'M3', 'Modes')],
+    )
+    assert isinstance(plan, ce.ControlsEditPlan), plan
+    ce.commit_controls_edit(plan, str(tmp_path / 'journal'), reader=reader)
+    names = ce.page_names_from_response(reader(str(profile_dir))['response'])
+    assert names['shared'] == {'M1': 'Combat', 'M2': 'Routes', 'M3': 'Modes'}
+    assert 'RDM' not in names['jobs']
+    assert ce.resolve_page_name(names, 'RDM', 'M2') == 'Routes'
+    assert b'Combat' in controls_path.read_bytes()
+
+
+def test_page_name_refusals(installed_profile):
+    windower, app, profile_dir = installed_profile
+    ce.enable_controls_file(str(windower), str(app), str(profile_dir), reader=reader)
+    prof = ce.discover_profiles(str(app), str(windower))[0]
+    kwargs = dict(install_dir=str(app), windower_dir=str(windower), server=28, reader=reader)
+    assert isinstance(ce.plan_controls_edits(prof, [], **kwargs), Refusal)
+    bad = ce.plan_controls_edits(prof, [], page_names=[ce.PageNameEdit('shared', '', 'M1', 'a;b')], **kwargs)
+    assert isinstance(bad, Refusal) and ';' in bad.reason
+    assert isinstance(ce.plan_controls_edits(prof, [], page_names=[ce.PageNameEdit('sub', 'RDM', 'M1', 'x')], **kwargs),
+                      Refusal)
