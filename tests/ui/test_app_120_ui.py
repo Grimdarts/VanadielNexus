@@ -326,3 +326,11 @@ def test_new_set_creates_multiple_guide_less_sets_in_one_write(page, monkeypatch
     assert set(paths) <= {tuple(row['path']) for row in job['destinations'] if row.get('definition_id')}
     assert page.requests == [True]
     assert page._select_after_read == 'sets.idle.Town'
+
+
+def test_auto_build_preview_identifies_an_empty_set(page):
+    from vanadiel_nexus.core.framework_edit import DestinationFill
+
+    fill = DestinationFill(('utility', 'Weakness'), empty=True)
+    _, _, preview = page.fill_preview([fill], [], None, skip_ambiguous=True)
+    assert preview[1] == [('New empty set utility.Weakness', ['Add gear to this empty set on the Sets page.'])]

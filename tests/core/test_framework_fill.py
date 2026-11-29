@@ -199,3 +199,23 @@ def test_stable_ids_are_identifiers_and_never_collide():
     assert fe._definition_id(['midcast', 'Cure', 'LightDayWeather'], []) == 'midcastCureLightDayWeather'
     assert fe._definition_id(['utility', 'Doom'], ['UTILITYDOOM']) == 'utilityDoom2'
     assert fe._definition_id(['1st', 'x'], []) == 'set1stX'
+
+
+def test_auto_build_can_commit_an_empty_set_and_a_guide_fill_together(setup, game, tmp_path):
+    from vanadiel_nexus.core import guide_destinations as gd, guide_seeding as gs
+
+    _, _, profile = setup
+    hood = row(1)
+    aquaveil = gd.MappedDestination('guide:aqua', 'Aquaveil', ('midcast', 'Aquaveil'), 'sets.midcast.Aquaveil')
+    kiting = gd.MappedDestination('', '', ('utility', 'Kiting'), 'sets.utility.Kiting')
+    pick = gs.SlotProposal('head', hood['name'], hood['item_id'], 'owned', hood,
+                           choice=gs.WRITE, choices=(gs.WRITE, gs.UNSET))
+    rows = [gd.AutoBuildRow(aquaveil, {}, [pick], True, owned_count=1),
+            gd.AutoBuildRow(kiting, {}, [], True, empty=True)]
+    plan = fill(setup, game, gd.fills(rows), [hood])
+    assert isinstance(plan, fe.EditPlan), plan
+    assert not plan.two_file
+    assert [result.path for result in plan.fills] == ['sets.midcast.Aquaveil', 'sets.utility.Kiting']
+    fe.commit(plan, str(tmp_path / 'journal'), reader=reader)
+    assert set_at(profile, 'sets.midcast.Aquaveil').pieces['head'].name == hood['name']
+    assert set_at(profile, 'sets.utility.Kiting').pieces == {}

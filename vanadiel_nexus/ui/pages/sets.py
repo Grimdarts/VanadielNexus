@@ -1078,7 +1078,7 @@ class SetsPage(Page):
             return plan, '', None
         sections = []
         new_records = dict(plan.new_records or ())
-        empty_paths = {fill.path for fill in fills if fill.empty}
+        empty_paths = {gearswap_reader.render_path(list(fill.path)) for fill in fills if fill.empty}
         for result in plan.fills:
             verb = 'New set' if result.kind == 'new' else 'Replaces'
             count = len(result.slots)
