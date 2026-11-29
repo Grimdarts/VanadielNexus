@@ -11,7 +11,8 @@ from PySide6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from ...core import controls_edit, framework_read, framework_writer, g13_actions, g13_keys, lgs_profile
+from ...core import (controls_edit, framework_read, framework_writer, g13_actions, g13_keys, lgs_profile,
+                     settings_edit)
 from ...core.framework_edit import Refusal
 from ...core.framework_writer import WriteFailed, WriterRefused
 from ...core.jobs import ALL_FFXI_JOBS
@@ -588,6 +589,8 @@ class G13Page(Page):
         self._committed_page_names: dict = {'shared': {}, 'jobs': {}}   # framework 1.2.3 M-page names
         self._staged_page_names: dict[tuple[str, str, str], controls_edit.PageNameEdit] = {}
         self._page_names_ok = False      # installed framework reads `pages` and Nexus owns Controls.lua
+        # LC-46 part 2: saved "Controls start on" (Settings.lua, framework 1.2.4 reader). None = not offered.
+        self._startup: dict | None = None
         self._legacy_live: dict | None = None
         self._supported_addon_ops: set[str] = set()
         self._supported_features: set[str] = set()   # contract v1.3: Tier 1 IDs the installed framework runs
@@ -663,6 +666,15 @@ class G13Page(Page):
                                              tooltip='Write the Windower keys that send G-key presses to GearSwap')
         self.controls_switch_btn = widgets.button('Turn Controls on', on_click=self._toggle_controls_live)
         self.controls_switch_btn.setEnabled(False)
+        self.startup_check = QCheckBox('Controls start on')
+        self.startup_check.setToolTip('Saved in Settings.lua. Controls starts on (or off) each time you log in, '
+                                      'change main job or reload GearSwap.')
+        self.startup_check.clicked.connect(self._on_startup_clicked)
+        self.startup_check.hide()
+        self.job_startup_label = widgets.label('', 'Caption')
+        self.use_shared_startup_btn = widgets.button('Use the every-job setting', 'ghost', self._clear_job_startup)
+        self.job_startup_box = _inline_pair(self.job_startup_label, self.use_shared_startup_btn)
+        self.job_startup_box.hide()
 
         top_row = _FlowContainer(spacing=8)
         self.top_row = top_row
@@ -673,6 +685,8 @@ class G13Page(Page):
         top_row.addWidget(self.reload_btn)
         top_row.addWidget(self.setup_keys_btn)
         top_row.addWidget(self.controls_switch_btn)
+        top_row.addWidget(self.startup_check)
+        top_row.addWidget(self.job_startup_box)
         top_row.addWidget(self.live_pill)
         self.layout_.addWidget(top_row)
 
@@ -1130,6 +1144,7 @@ class G13Page(Page):
         self._mode_orders, self._enchant_items = {}, ()
         self._committed_page_names = {'shared': {}, 'jobs': {}}
         self._page_names_ok = False
+        self._startup = None
         self.enable_controls_btn.hide()
 
         prof = self._active_profile
@@ -1150,6 +1165,8 @@ class G13Page(Page):
                     self._page_names_ok = (prof.has_controls_provenance
                                            and controls_edit.page_names_supported(self.ctx.windower_dir))
                     self._supported_addon_ops = controls_edit.installed_addon_ops_support(self.ctx.windower_dir, resp)
+                if resp.get('ok'):
+                    self._startup = self._startup_from_response(resp)
                 elif not resp.get('ok'):
                     diag = (resp.get('diagnostics') or [{}])[0]
                     self._load_error = str(diag.get('message') or 'Could not read Controls.lua')
@@ -1331,6 +1348,7 @@ class G13Page(Page):
     # Rendering & Live Sync
     # ------------------------------------------------------------------
     def _render_all(self) -> None:
+        self._sync_startup_switch()
         self._render_board()
         self._render_inspector()
         self._render_footer()
@@ -2016,6 +2034,69 @@ class G13Page(Page):
         else:
             self.warn_label.setText('Could not reach the game for this character.')
             self.warn_banner.show()
+
+    # --- LC-46 part 2: saved "Controls start on" -------------------------------
+    def _startup_from_response(self, resp: dict) -> dict | None:
+        """The saved switch as the 1.2.4 reader reports it, or None when it can't be offered: the bundled reader
+        is older, or the installed framework (before 1.2.3) doesn't read the setting at startup."""
+        if not isinstance(resp.get('controls_enabled'), bool):
+            return None
+        if not controls_edit.page_names_supported(self.ctx.windower_dir):
+            return None
+        targets = (resp.get('settings_edit_targets') or {}).get('jobs') or {}
+        return {'shared': resp['controls_enabled'],
+                'jobs': {job: bool((d or {}).get('controls_enabled')) for job, d in (resp.get('jobs') or {}).items()},
+                'own': {job for job, d in targets.items() if (d or {}).get('controls_span')}}
+
+    def _sync_startup_switch(self) -> None:
+        startup = self._startup
+        self.startup_check.setVisible(startup is not None)
+        if startup is None:
+            self.job_startup_box.hide()
+            return
+        self.startup_check.setChecked(startup['shared'])
+        job = self._main_job()
+        if job in startup['own'] and job in startup['jobs']:
+            state = 'on' if startup['jobs'][job] else 'off'
+            self.job_startup_label.setText(f'{job} has its own setting: starts {state}.')
+            self.use_shared_startup_btn.setToolTip(f"Remove {job}'s own setting from Settings.lua, so {job} "
+                                                   'follows Controls start on like every other job.')
+            self.job_startup_box.show()
+        else:
+            self.job_startup_box.hide()
+
+    def _on_startup_clicked(self, checked: bool) -> None:
+        self._save_startup(settings_edit.SettingsEdit('controls_enabled', value=bool(checked)),
+                           f'Saved: Controls starts {"on" if checked else "off"} when you log in or reload GearSwap.')
+
+    def _clear_job_startup(self) -> None:
+        job = self._main_job()
+        self._save_startup(settings_edit.SettingsEdit('controls_enabled', job=job, value=None),
+                           f'Saved: {job} now follows Controls start on.')
+
+    def _save_startup(self, edit, done_text: str) -> bool:
+        prof = self._active_profile
+        if prof is None or self._startup is None:
+            return False
+        plan = settings_edit.plan_settings_edits(prof, [edit], install_dir=self.ctx.data_dir,
+                                                 windower_dir=self.ctx.windower_dir, server=prof.server,
+                                                 reader=self._reader)
+        if isinstance(plan, Refusal):
+            self.warn_label.setText(plan.reason)
+            self.warn_banner.show()
+            self._sync_startup_switch()
+            return False
+        try:
+            settings_edit.commit_settings_edit(plan, os.path.join(self.ctx.data_dir, 'framework_journal'),
+                                               reader=self._reader)
+        except (WriterRefused, WriteFailed) as error:
+            self.warn_label.setText(str(error))
+            self.warn_banner.show()
+            self._sync_startup_switch()
+            return False
+        self._load_active_profile()
+        self.status(done_text + ' Turn Controls on/off above still changes it for now only.')
+        return True
 
     def select_bank(self, bank: str) -> None:
         if bank not in controls_edit.PAGES:

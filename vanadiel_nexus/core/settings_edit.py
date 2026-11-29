@@ -15,6 +15,8 @@ What it may change, and nothing else:
   leaf the job overrides): replace, or insert the leaf / record / `features` table when missing;
 - *(v1.4)* per-job `jobs.<JOB>.default_modes.<Mode>`: set, replace or clear, validated against the job's
   `mode_order` from the reader.
+- *(framework 1.2.4 reader, LC-46)* "Controls start on": `shared.controls` and `jobs.<JOB>.controls`, as a boolean
+  or a `{enabled = …}` map: replace the value, add `enabled` to a map, add the entry, or clear a job's entry.
 
 Edits are spliced into the original bytes at the reader's `settings_edit_targets` (comments, BOM, line endings and
 every unrelated byte kept), the candidate is re-read through the trusted reader in a temp copy of the profile, and
@@ -78,6 +80,9 @@ class SettingsEdit:
     kind 'macros'       job, value = {'book', 'set', 'subjobs': {SUB: {'book', 'set'}}}, or None to clear
     kind 'job_feature'  job, path = ('pld', 'max_hp_floor'), value = bool/number/str/list   (v1.4)
     kind 'default_mode' job, path = ('RollMode',), value = one of mode_order, or None to clear   (v1.4)
+    kind 'controls_enabled'  job = '' for shared, value = bool: whether Controls starts on (framework 1.2.4
+                        reader, LC-46). With a job, value None clears that job's own setting so the shared one
+                        applies again (the whole `jobs.<JOB>.controls` entry goes).
     """
     kind: str
     path: tuple = ()
@@ -520,6 +525,28 @@ def _insert(raw, target, fields, what):
     return [(offset, offset, text) for offset, text in edits]
 
 
+_REMOVE_MARKER = re.compile(rb'\bremove\s*=')
+
+
+def _controls_splices(raw, scope, value, what):
+    """Splices that make an existing `controls` entry in `scope` start Controls on/off (1.2.4 reader spans), or
+    None when the scope has no `controls` entry (the caller inserts one). A boolean is replaced; a map gets its
+    `enabled` value replaced or added; a `{remove = true}` marker can't hold `enabled`, so it becomes a map."""
+    span = scope.get('controls_span')
+    if not _is_span(span):
+        return None
+    text = lua_value(value)
+    start, end = _replace_span(span)
+    if scope.get('controls_table') is None:
+        return [(start, end, text)]
+    if _is_span(scope.get('enabled_span')):
+        e_start, e_end = _replace_span(scope['enabled_span'])
+        return [(e_start, e_end, text)]
+    if _REMOVE_MARKER.search(raw[start:end]):
+        return [(start, end, f'{{enabled = {text}}}')]
+    return _insert(raw, scope['controls_table'], [('enabled', text)], what)
+
+
 def _appended(spec, before, after):
     """The entries `after` adds at the end of the list `before`, or None when it is not a pure append."""
     if spec.get('kind') not in framework_read.LIST_KINDS or not isinstance(before, list):
@@ -605,7 +632,18 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
     # 1. Validate and collect what is wanted.
     feature_wants, protection_wants, no_swap_adds = {}, {}, []
     job_wants, job_feature_wants, mode_wants = {}, {}, {}
+    controls_wants = {}          # {'' (shared) or JOB: True/False, or None to clear a job's own value}
     for edit in edits:
+        if edit.kind == 'controls_enabled':
+            job = (edit.job or '').upper()
+            if 'controls_enabled' not in response:
+                return Refusal('The bundled framework reader cannot save Controls start on. Update the app.')
+            if job and job not in profile_jobs:
+                return Refusal(f'{job} is not in this profile\'s jobs.')
+            if not (isinstance(edit.value, bool) or (job and edit.value is None)):
+                return Refusal('Controls start on is either on or off.')
+            controls_wants[job] = edit.value
+            continue
         if edit.kind == 'feature':
             path = tuple(edit.path)
             spec = shared_specs.get(path)
@@ -778,13 +816,37 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
         start, end = _replace_span(span)
         splices.append((start, end, lua_value(value)))
 
+    # 3b. Controls start on (shared): replace or extend `shared.controls`, else add `controls = {enabled = …}`.
+    if '' in controls_wants:
+        made = _controls_splices(raw, shared, controls_wants[''], 'shared.controls')
+        if made is None:
+            made = _insert(raw, shared.get('table'), [('controls', f'{{enabled = {lua_value(controls_wants[""])}}}')],
+                           'shared')
+        if isinstance(made, Refusal):
+            return made
+        splices.extend(made)
+
     # 4. Per-job lockstyle and macros (D10), features and default modes (v1.4).
     jobs_targets = targets.get('jobs') or {}
     new_jobs = {}
-    for job in sorted(set(job_wants) | set(job_feature_wants) | set(mode_wants)):
+    job_controls = {job: value for job, value in controls_wants.items() if job}
+    for job in sorted(set(job_wants) | set(job_feature_wants) | set(mode_wants) | set(job_controls)):
         wants = job_wants.get(job) or {}
         dto = jobs_targets.get(job) or {}
         job_fields, cleared = [], []
+        if job in job_controls:
+            value = job_controls[job]
+            if value is None:
+                if dto.get('controls_entry_span'):
+                    cleared.append(dto['controls_entry_span'])
+            else:
+                made = _controls_splices(raw, dto, value, f'jobs.{job}.controls')
+                if made is None:
+                    job_fields.append(('controls', f'{{enabled = {lua_value(value)}}}'))
+                elif isinstance(made, Refusal):
+                    return made
+                else:
+                    splices.extend(made)
         for kind in ('lockstyle', 'macros'):
             if kind not in wants:
                 continue
@@ -977,6 +1039,22 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
             if landed_modes.get(mode) != value:
                 return Refusal(f'Could not verify the {job} {mode} default.')
             changes.append(SettingsChange(f'{job} default {mode}', _describe(was_modes.get(mode)), _describe(value)))
+    shared_controls_after = after_resp.get('controls_enabled')
+    for job, value in sorted(controls_wants.items()):
+        if not job:
+            if shared_controls_after is not value:
+                return Refusal('Could not verify Controls start on.')
+            changes.append(SettingsChange('Controls start on', _describe(response.get('controls_enabled')),
+                                          _describe(value)))
+            continue
+        landed = (jobs_after.get(job) or {}).get('controls_enabled')
+        wanted = shared_controls_after if value is None else value
+        if landed is not wanted:
+            return Refusal(f'Could not verify {job} Controls start on.')
+        after_text = (f'same as every job ({_describe(shared_controls_after)})' if value is None
+                      else _describe(value))
+        changes.append(SettingsChange(f'{job} Controls start on',
+                                      _describe((jobs_before.get(job) or {}).get('controls_enabled')), after_text))
     # A job's own `jobs.<JOB>.features` value beats the shared one, so the shared change doesn't reach that job.
     overridden = {}
     owners_by_path = job_overrides(response)
@@ -1001,7 +1079,9 @@ def _effective(response, features) -> dict:
             'jobs': {j: {'lockstyle': (d or {}).get('lockstyle'), 'macros': (d or {}).get('macros')}
                      for j, d in jobs.items()},
             'job_features': {j: (d or {}).get('features') for j, d in jobs.items()},
-            'default_modes': {j: (d or {}).get('default_modes') for j, d in jobs.items()}}
+            'default_modes': {j: (d or {}).get('default_modes') for j, d in jobs.items()},
+            'controls_enabled': {'shared': response.get('controls_enabled'),
+                                 'jobs': {j: (d or {}).get('controls_enabled') for j, d in jobs.items()}}}
 
 
 def _normal_macros(value):
@@ -1031,7 +1111,8 @@ def commit_settings_edit(plan: SettingsEditPlan, journal_dir: str, *, reader=Non
         wanted = plan.effective_after
         return (revisions == plan.revisions_after and features == wanted.get('features')
                 and now['jobs'] == wanted.get('jobs') and now['protections'] == wanted.get('protections')
-                and all(now[key] == wanted[key] for key in ('job_features', 'default_modes') if key in wanted))
+                and all(now[key] == wanted[key] for key in ('job_features', 'default_modes', 'controls_enabled')
+                        if key in wanted))
 
     return framework_writer.commit_bytes(
         root=plan.data_root, destination=plan.destination, expected_preimage=plan.preimage,

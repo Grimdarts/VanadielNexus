@@ -716,3 +716,39 @@ def test_controls_switch_sends_on_off_to_the_live_game(g13_env):
     assert page.controls_switch_btn.text() == 'Turn Controls off'
     page.controls_switch_btn.click()
     assert sent[-1] == ('Testchar', 28, 'GS|ps controls off')
+
+
+def test_controls_start_on_saves_to_settings_lua_and_job_overrides_can_be_cleared(g13_env):
+    """LC-46 part 2: the saved switch writes shared.controls.enabled; a job's own value shows and can be cleared."""
+    page, _ctx, profile_dir, _windower = g13_env
+    page.main_job_combo.setCurrentText('RDM')
+    assert page.startup_check.isVisibleTo(page) and not page.startup_check.isChecked()
+    assert not page.job_startup_box.isVisibleTo(page)
+
+    page.startup_check.click()
+    response = _reader(str(profile_dir))['response']
+    assert response['controls_enabled'] is True and response['jobs']['RDM']['controls_enabled'] is True
+    assert page.startup_check.isChecked()
+    assert b'controls = {enabled = true}' in (profile_dir / 'Settings.lua').read_bytes()
+
+    # RDM keeps its own "off": the page says so, and one click hands RDM back to the every-job switch.
+    settings = profile_dir / 'Settings.lua'
+    text = settings.read_bytes().decode('utf-8')
+    head, sep, tail = text.rpartition('jobs = {')
+    settings.write_text(head + sep + 'RDM = {controls = {enabled = false}}, ' + tail, encoding='utf-8')
+    page.refresh()
+    assert page.startup_check.isChecked()
+    assert page.job_startup_box.isVisibleTo(page)
+    assert page.job_startup_label.text() == 'RDM has its own setting: starts off.'
+    page.use_shared_startup_btn.click()
+    response = _reader(str(profile_dir))['response']
+    assert response['ok'], response['diagnostics']
+    assert response['jobs']['RDM']['controls_enabled'] is True
+    assert not page.job_startup_box.isVisibleTo(page)
+
+
+def test_controls_start_on_is_hidden_for_a_framework_that_does_not_read_it(g13_env, monkeypatch):
+    page, *_ = g13_env
+    monkeypatch.setattr(controls_edit, 'page_names_supported', lambda _w: False)
+    page.refresh()
+    assert not page.startup_check.isVisibleTo(page)
