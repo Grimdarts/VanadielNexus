@@ -1,11 +1,13 @@
-"""App-wide keyboard rules (I-36).
+"""App-wide keyboard and wheel rules (I-36, LC-40).
 
 - The number-pad Enter (Qt Key_Enter, with the keypad modifier) counts as Return everywhere.
 - Enter presses the focused button, like Space. Qt only does that for buttons inside a dialog that are
   auto-default; here it works on any push or tool button, and no button is made a dialog default.
 """
 from PySide6.QtCore import QEvent, QObject, Qt
-from PySide6.QtWidgets import QAbstractButton, QAbstractSpinBox, QApplication, QCheckBox, QComboBox, QRadioButton
+from PySide6.QtGui import QWheelEvent
+from PySide6.QtWidgets import (QAbstractButton, QAbstractScrollArea, QAbstractSpinBox, QApplication, QCheckBox,
+                               QComboBox, QRadioButton)
 
 ENTER_KEYS = (Qt.Key_Return, Qt.Key_Enter)
 
@@ -15,11 +17,28 @@ def is_enter(event) -> bool:
     return event.key() in ENTER_KEYS and not (event.modifiers() & ~Qt.KeypadModifier)
 
 
+def forward_unfocused_wheel(widget, event) -> bool:
+    """Send wheel input over an unfocused field to the nearest scroll area's viewport."""
+    if event.type() != QEvent.Wheel or widget.hasFocus():
+        return False
+    parent = widget.parentWidget()
+    while parent is not None and not isinstance(parent, QAbstractScrollArea):
+        parent = parent.parentWidget()
+    if parent is not None:
+        viewport = parent.viewport()
+        global_pos = event.globalPosition()
+        forwarded = QWheelEvent(viewport.mapFromGlobal(global_pos), global_pos, event.pixelDelta(),
+                                event.angleDelta(), event.buttons(), event.modifiers(), event.phase(),
+                                event.inverted(), event.source(), event.pointingDevice())
+        QApplication.sendEvent(viewport, forwarded)
+    event.accept()
+    return True
+
+
 class _EnterPressesButtons(QObject):
     def eventFilter(self, obj, event):
-        if event.type() == QEvent.Wheel and isinstance(obj, (QComboBox, QAbstractSpinBox)) and not obj.hasFocus():
-            # LC-40: never change unfocused dropdowns or spinboxes when scrolling a page.
-            event.ignore()
+        if (event.type() == QEvent.Wheel and isinstance(obj, (QComboBox, QAbstractSpinBox))
+                and forward_unfocused_wheel(obj, event)):
             return True
         if (event.type() == QEvent.KeyPress and isinstance(obj, QAbstractButton)
                 and not isinstance(obj, (QCheckBox, QRadioButton)) and obj is QApplication.focusWidget()

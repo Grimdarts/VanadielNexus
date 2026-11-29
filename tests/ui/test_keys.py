@@ -6,7 +6,8 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QDialog, QLineEdit, QPushButton, QToolButton, QVBoxLayout, QWidget
+from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QLineEdit, QPushButton, QScrollArea,
+                               QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
 
 @pytest.fixture
@@ -99,3 +100,53 @@ def test_holding_enter_on_a_button_never_reaches_a_dialog_default(qtbot, host):
     qtbot.waitUntil(focused.hasFocus, timeout=2000)
     QApplication.sendEvent(focused, QKeyEvent(QEvent.KeyPress, Qt.Key_Return, Qt.NoModifier, '\r', True))
     assert hits == []
+
+
+@pytest.mark.parametrize('kind', [QComboBox, QSpinBox])
+def test_wheel_over_unfocused_field_scrolls_nearest_area(qtbot, host, kind):
+    from PySide6.QtCore import QPoint, QPointF
+    from PySide6.QtGui import QWheelEvent
+
+    outer = QScrollArea()
+    host.layout().addWidget(outer)
+    outer_panel = QWidget()
+    outer_panel.setFixedSize(280, 500)
+    outer.setWidget(outer_panel)
+    inner = QScrollArea(outer_panel)
+    inner.setGeometry(0, 0, 240, 100)
+    panel = QWidget()
+    panel.setFixedSize(210, 400)
+    inner.setWidget(panel)
+    field = kind(panel)
+    if isinstance(field, QComboBox):
+        field.addItems(['First', 'Second'])
+        value = field.currentIndex
+    else:
+        field.setRange(0, 10)
+        field.setValue(5)
+        value = field.value
+    initial = value()
+    focus = QLineEdit(panel)
+    focus.move(0, 40)
+    host.resize(340, 220)
+    host.show()
+    focus.setFocus()
+    qtbot.waitUntil(focus.hasFocus, timeout=2000)
+
+    def wheel():
+        pos = field.rect().center()
+        return QWheelEvent(QPointF(pos), QPointF(field.mapToGlobal(pos)), QPoint(), QPoint(0, -120),
+                           Qt.NoButton, Qt.NoModifier, Qt.ScrollUpdate, False)
+
+    QApplication.sendEvent(field, wheel())
+    assert value() == initial
+    scroll = inner.verticalScrollBar()
+    assert scroll.value() > 0
+    assert outer.verticalScrollBar().value() == 0
+
+    field.setFocus()
+    qtbot.waitUntil(field.hasFocus, timeout=2000)
+    scroll.setValue(0)
+    QApplication.sendEvent(field, wheel())
+    assert value() != initial
+    assert scroll.value() == 0

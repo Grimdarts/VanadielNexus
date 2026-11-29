@@ -18,13 +18,13 @@ The forms are generated from the reader's `settings_schema` (v1.4) plus the plai
 """
 import re
 
-from PySide6.QtCore import QEvent, QObject, Qt
+from PySide6.QtCore import QObject, Qt
 from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout,
                                QHeaderView, QLineEdit, QListWidget, QListWidgetItem, QScrollArea, QSpinBox,
                                QTableWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ..core import settings_edit
-from . import widgets
+from . import keys, widgets
 from .equip_grid import SLOT_LABELS
 
 # (feature path, label, gate) for the 1.1.0 switches and numbers shown, in examples/Settings.lua order.
@@ -163,13 +163,10 @@ def change_label(label: str) -> str:
 # --- schema-driven fields ------------------------------------------------------------------------------------
 
 class _WheelGuard(QObject):
-    """Ignore mouse-wheel events on unfocused spinboxes/comboboxes so scrolling a tab doesn't bump values."""
+    """Keep the wheel behavior when a framework dialog is used on its own."""
 
     def eventFilter(self, obj, event):
-        if event.type() == QEvent.Wheel and not obj.hasFocus():
-            event.ignore()
-            return True
-        return False
+        return keys.forward_unfocused_wheel(obj, event)
 
 
 def _guard_wheel(widget):

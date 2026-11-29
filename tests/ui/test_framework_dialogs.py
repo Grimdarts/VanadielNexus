@@ -74,10 +74,10 @@ def test_job_tab_scrolls_escapes_ampersand_and_guards_unfocused_wheel(qtbot):
     assert job_tab.findChild(QScrollArea) is not None
     assert dialog.subjob_table.minimumHeight() >= 100
 
-    # Unfocused spinbox ignores mouse wheel so scrolling the tab doesn't bump values
+    # The handler consumes the original event so the spin box keeps its value.
     dialog.lockstyle_spin.clearFocus()
     ev = QWheelEvent(QPointF(5, 5), QPointF(5, 5), QPoint(0, 0), QPoint(0, 120),
                      Qt.NoButton, Qt.NoModifier, Qt.NoScrollPhase, False)
     QCoreApplication.sendEvent(dialog.lockstyle_spin, ev)
-    assert not ev.isAccepted()
+    assert ev.isAccepted()
     assert dialog.lockstyle_spin.value() == 12
