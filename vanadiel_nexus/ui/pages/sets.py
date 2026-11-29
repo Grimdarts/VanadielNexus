@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QDialog, QMenu, QMessageBox,
     QPlainTextEdit, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
+from shiboken6 import isValid
 
 from ...core import (controls_edit, framework_edit, framework_read, framework_writer, gear_guides, gearswap_files,
                      gearswap_reader, guide_destinations, item_res, item_text, overlay_items, set_manager, settings_edit)
@@ -1454,6 +1455,9 @@ class SetsPage(Page):
             self.request(preserve_replacement=True)
 
     def eventFilter(self, obj, event):
+        # The window can still deliver events while Qt is destroying its child widgets.
+        if not isValid(self) or not isValid(self.replacement_list):
+            return False
         if obj is self.replacement_list.viewport():
             if event.type() == QEvent.ToolTip and hover_popups_enabled(self.ctx):
                 entry = self.replacement_list.itemAt(event.pos())     # LC-1: the item popup replaces it
