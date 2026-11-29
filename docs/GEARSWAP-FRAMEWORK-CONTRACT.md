@@ -934,6 +934,20 @@ to start Controls on for every job. Use `false` to start it off. An explicit job
 precedence over the shared setting. `gs c ps controls on|off|toggle` overrides the setting for the
 current loaded job session. A new job session reads the saved setting.
 
+**Persistent enable switch reader (1.2.4, same LC-46 proposal).** The v2 response
+includes a boolean `controls_enabled` at the top level for the shared setting and
+under `jobs[JOB]` for each job's effective setting after Settings.lua merging.
+An absent setting defaults to false. The value describes startup configuration.
+The optional `controls` object still describes Controls.lua.
+
+Each Settings.lua edit scope (`settings_edit_targets.shared` and
+`settings_edit_targets.jobs[JOB]`) exposes `controls_span` for the explicit
+boolean or map value and `controls_entry_span` for the entire entry, when present.
+A map also exposes `controls_table` for insertions and `enabled_span` for the
+explicit enabled value when present. Use the containing scope's insertion
+descriptor to add an absent controls entry. These are standard reader byte spans
+and insertion descriptors.
+
 **Actions for another character (v1.2).** Any action entry (`ma`, `ja`, `ws`, `item`, `pet` and the
 framework commands) may carry an optional `target_character`, so one profile can hold a multiboxer's keys
 for their other characters (same-PC, up to six).

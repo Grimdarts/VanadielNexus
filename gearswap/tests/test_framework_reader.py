@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.3'
+    assert result[b'framework_version'] == b'1.2.4'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -1084,3 +1084,43 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         assert _schema_paths(job) == expected, code
     assert result[b'jobs'][b'RDM'][b'features'][b'rdm'][b'enfeeble_timers']
     assert result[b'jobs'][b'SMN'][b'features'][b'smn'][b'pact_hud']
+
+
+@pytest.mark.parametrize('shared, job, shared_enabled, job_enabled', [
+    (b'', b'', False, False),
+    (b'true', b'', True, True),
+    (b'{ enabled = false }', b'', False, False),
+    (b'{ enabled = true }', b'false', True, False),
+    (b'true', b'{ enabled = false }', True, False),
+    (b'{ enabled = true }', b'{}', True, True),
+    (b'true', b'{ remove = true }', True, False),
+])
+def test_reader_controls_settings_and_edit_targets(
+        lua, reader, options, sources, shared, job, shared_enabled, job_enabled):
+    def entry(value):
+        return b'controls = ' + value if value else b''
+
+    sources[b'Settings.lua'] = (
+        b"return { kind = 'settings', schema = 1, shared = {" + entry(shared)
+        + b"}, jobs = {RDM = {" + entry(job) + b"}} }"
+    )
+    result = projection(lua, reader, options, sources)
+    assert result[b'controls_enabled'] is shared_enabled
+    assert result[b'jobs'][b'RDM'][b'controls_enabled'] is job_enabled
+    targets = result[b'settings_edit_targets']
+    for value, scope in [(shared, targets[b'shared']), (job, targets[b'jobs'][b'RDM'])]:
+        if value:
+            assert at(sources, scope[b'controls_span']) == value
+            assert at(sources, scope[b'controls_entry_span']) == entry(value)
+        else:
+            assert scope[b'controls_span'] is None
+            assert scope[b'controls_entry_span'] is None
+        if value.startswith(b'{'):
+            assert at(sources, scope[b'controls_table'][b'table_span']) == value
+            if b'enabled' in value:
+                assert at(sources, scope[b'enabled_span']) == value.split()[-2]
+            else:
+                assert scope[b'enabled_span'] is None
+        else:
+            assert scope[b'controls_table'] is None
+            assert scope[b'enabled_span'] is None

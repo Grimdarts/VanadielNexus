@@ -21,6 +21,7 @@ ALL_JOBS = ('WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD'
             'SMN', 'BLU', 'COR', 'PUP', 'DNC', 'SCH', 'GEO', 'RUN')
 SHA_121 = '58db139f992a6bff6c65181b7c8a93639a7918762bf63c51db59e17a64a3137b'
 SHA_123 = '00da17de5747657ced191d4fc780546cf061bdd2cc3f97854ec82efd3bbcbdb5'
+SHA_124 = 'e4848f2348e991c6d32cdf77dbb5d3da4bfbab13aa8c209bf498fa6de4102633'
 SHA_120 = '77e8eeea0069b32af4c8059260410b0ff37ffd0316fc29665e8be0e376917b23'
 SHA_110 = '137c0ea43c1011176d5511fbc7419668482080625a923aaf0ba99e1cc1e8814b'
 MANIFEST_FEATURES = framework_read.manifest_features((PAYLOAD / 'manifest.lua').read_bytes())
@@ -69,13 +70,14 @@ def tier2(tmp_path):
 # ---- the bundled payload is the trusted 1.2.0 ---------------------------------------------------------------
 
 def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
-    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_123
-    assert framework_install.TRUSTED_MANIFESTS == {'1.2.3': SHA_123}
+    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_124
+    assert framework_install.TRUSTED_MANIFESTS == {'1.2.4': SHA_124}
+    assert framework_install.PRIOR_MANIFESTS[SHA_123] == '1.2.3'
     assert framework_install.PRIOR_MANIFESTS[SHA_121] == '1.2.1'
     assert framework_install.PRIOR_MANIFESTS[SHA_120] == '1.2.0'
     assert framework_install.PRIOR_MANIFESTS[SHA_110] == '1.1.0'
     manifest = framework_install.verify_payload()
-    assert manifest.framework_version == '1.2.3'
+    assert manifest.framework_version == '1.2.4'
     assert (PAYLOAD / 'core' / 'tier2.lua').is_file()
 
 
@@ -143,7 +145,7 @@ def test_the_real_reader_marks_effect_sets_sparse(examples_response):
 # ---- staged guide rows activate with 1.2.0 -------------------------------------------------------------------
 
 def test_the_staged_120_guide_rows_are_active_with_the_bundled_framework():
-    assert gd.bundled_framework_version() == '1.2.3'
+    assert gd.bundled_framework_version() == '1.2.4'
     assert gd.staged_active()
     routes = gd.load_routes()
     assert routes['RNG']['nexus:rng:preshot-gastraphetes-f1'].path == ('precast', 'RA', 'Gastraphetes', 'Flurry1')

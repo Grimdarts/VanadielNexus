@@ -1182,6 +1182,15 @@ local function setting_targets(doc,profile)
         local values=node and node.value or {}
         local result={table=insertion(node),features=scalars(values.features),protections=scalars(values.protections),
             features_table=insertion(values.features),feature_tables={},feature_list_tables={}}
+        local controls=values.controls
+        if controls then
+            result.controls_span=controls.span
+            result.controls_entry_span=node.entries.controls
+            if type(controls.value)=='table' then
+                result.controls_table=insertion(controls)
+                result.enabled_span=controls.value.enabled and controls.value.enabled.span
+            end
+        end
         for key,feature in pairs(type(values.features and values.features.value)=='table' and values.features.value or {}) do
             if type(feature.value)=='table' then
                 result.feature_tables[key]=insertion(feature)
@@ -1504,6 +1513,10 @@ end
 
 -- The worker supplies maintained options per job. Player source is always data.
 -- Collection types are determined by response v2, including empty Lua tables.
+local function controls_enabled(setting)
+    return setting==true or (type(setting)=='table' and setting.enabled==true)
+end
+
 function M.read_profile(sources,job_options,expected)
     local ok,result=pcall(function()
         local profile=M.profile_document(sources,expected)
@@ -1525,6 +1538,7 @@ function M.read_profile(sources,job_options,expected)
             jobs[job].features=candidate.settings.features
             jobs[job].lockstyle=candidate.settings.lockstyle
             jobs[job].macros=candidate.settings.macros
+            jobs[job].controls_enabled=controls_enabled(candidate.settings.controls)
         end
         local catalog_projection=project_catalog(equipment,catalog)
         local shared_options=job_options[profile.jobs[1]]
@@ -1534,6 +1548,7 @@ function M.read_profile(sources,job_options,expected)
         schema[#schema+1]={path={'protections','buff_cancel','monomi'},kind='bool',default=false}
         return {profile=profile,jobs=jobs,catalog=catalog_projection,equipment={items_table=catalog_projection.items_table},
             protections=fallback.protections,features=fallback.features,settings_schema=schema,
+            controls_enabled=controls_enabled(fallback.controls),
             stale_settings_jobs=#stale>0 and stale or nil,
             settings_edit_targets=setting_targets(shared.settings,profile),controls=controls}
     end)
