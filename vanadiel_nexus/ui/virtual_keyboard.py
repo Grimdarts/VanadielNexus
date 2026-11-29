@@ -19,7 +19,7 @@ from ..core import hotkey_profile, keyboard_layouts as kl
 from . import theme
 
 STATES = ('free', 'mine', 'game', 'conflict', 'editing')
-MAX_UNIT = 44.0
+MAX_UNIT = 40.0
 MIN_UNIT = 18.0
 _GAP = 4.0
 _ROW_GAP = 0.3          # extra space (in units) under the F-row
@@ -107,6 +107,13 @@ class VirtualKeyboard(QWidget):
 
     def heightForWidth(self, width: int) -> int:
         return int(self._total_height(self._unit(width)))
+
+    def resizeEvent(self, event):
+        # Inside a splitter heightForWidth isn't honoured: hold the height the keys need at this width instead.
+        need = self.heightForWidth(self.width())
+        if self.minimumHeight() != need:
+            self.setMinimumHeight(need)
+        super().resizeEvent(event)
 
     def key_rects(self):
         size = (self.width(), self.height(), self._layout.id)

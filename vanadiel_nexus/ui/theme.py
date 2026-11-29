@@ -84,6 +84,12 @@ QPushButton[pill="true"]:checked {{ color: {ACCENT}; border-color: rgba(34, 211,
 *[tone="success"] {{ color: {SUCCESS}; border-color: rgba(52, 211, 153, 0.3); background: rgba(52, 211, 153, 0.07); }}
 *[tone="gold"] {{ color: {GOLD}; border-color: rgba(224, 176, 74, 0.35); background: rgba(224, 176, 74, 0.08); }}
 *[tone="accent"] {{ color: {ACCENT}; border-color: rgba(34, 211, 238, 0.35); background: rgba(34, 211, 238, 0.08); }}
+QPushButton[pill="true"][tone="warning"] {{ color: {WARNING}; border-color: rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.08); }}
+QPushButton[pill="true"][tone="accent"] {{ color: {ACCENT}; border-color: rgba(34, 211, 238, 0.45);
+    background: rgba(34, 211, 238, 0.08); }}
+QPushButton[pill="true"][tone="success"] {{ color: {SUCCESS}; border-color: rgba(52, 211, 153, 0.4);
+    background: rgba(52, 211, 153, 0.07); }}
 
 /* Inputs */
 QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTextEdit {{ background: {SURFACE_2}; border: 1px solid {BORDER};
