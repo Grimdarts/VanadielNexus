@@ -34,7 +34,8 @@ from .layout_manager import LayoutManager
 from .party_roster import PartyRoster
 from .setup_dialog import SetupDialog
 
-NAV = [("⚔", GearPage), ("▣", SetsPage), ("↗", GuidesPage), ("✦", WishlistPage), ("☰", InventoryPage),
+# Sidebar order (Jason, 2026-11-29): JSE, Inventory, Wishlist, Sets, Guides, ..., Hotkeys, G13, then Settings.
+NAV = [("⚔", GearPage), ("☰", InventoryPage), ("✦", WishlistPage), ("▣", SetsPage), ("↗", GuidesPage),
        ("⇄", SkillchainsPage), ("◎", WorldMapPage), ("⧉", AddonsPage), ("⊞", LayoutPage),
        ("⌨", HotkeysPage), ("▦", G13Page)]
 COLLAPSE_BELOW = 1100

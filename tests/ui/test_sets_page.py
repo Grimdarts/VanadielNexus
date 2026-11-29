@@ -96,11 +96,12 @@ def wait(qtbot, page):
     qtbot.waitUntil(lambda: not page._busy and page.read is not None, timeout=5000)
 
 
-def test_sets_comes_right_after_gear_in_the_sidebar():
+def test_sidebar_order_matches_jasons_layout():
+    """Jason, 2026-11-29: JSE, Inventory, Wishlist, Sets, Guides, Skillchains, Map, Addons, Layout, Hotkeys, G13."""
     from vanadiel_nexus.ui.main_window import NAV
-    from vanadiel_nexus.ui.pages.gear import GearPage
-    from vanadiel_nexus.ui.pages.sets import SetsPage
-    assert [cls for _icon, cls in NAV][:2] == [GearPage, SetsPage]
+    assert [cls.__name__ for _icon, cls in NAV] == [
+        "GearPage", "InventoryPage", "WishlistPage", "SetsPage", "GuidesPage", "SkillchainsPage",
+        "WorldMapPage", "AddonsPage", "LayoutPage", "HotkeysPage", "G13Page"]
 
 
 def test_construction_does_no_io_and_first_show_reads_once(qtbot, setup, monkeypatch):
