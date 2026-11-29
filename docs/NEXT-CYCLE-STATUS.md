@@ -709,3 +709,10 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - Live checks: `docs/LIVE-CHECKS-LC46-PAGE-NAMES.md` (section D new) and `docs/LIVE-CHECKS-2026-11-29-BATCH2-SETS.md`.
 - Full suite at `8be2fc5`: **2638 passed**, 0 failed.
 - Next Nova batch: `PROMPT-NOVA-2026-11-29-batch-3.md` (RUN Epeolatry AM3 route), starts after Nova's usage window resets (~5pm).
+
+### Batch 3 merge (evening 2026-11-29)
+
+- `10529ab` Auto-Build empty rows read `empty_when_unmapped` from the mapping that was passed (default unchanged).
+- `e8079bf` framework 1.2.5 from next/gearswap `1e6bbfe` (TRUSTED = 1.2.5, 1.2.4 to PRIOR): RUN Epeolatry AM3 weapon layers over generic AM3, new AM3 mode, six declared sparse destinations.
+- Held: framework 1.2.6 (BLU Tizona AM3, next/gearswap `e3ff491`) until the RUN live checks pass.
+- Live checks: `docs/LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md`. Nova batch 4: `PROMPT-NOVA-2026-11-29-batch-4.md`.
