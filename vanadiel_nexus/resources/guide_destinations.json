@@ -1567,6 +1567,80 @@
    ]
   },
   "SAM": {
+   "nexus:sam:engaged-balanced-doji": {
+    "path": [
+     "engaged",
+     "Weapon",
+     "Dojikiri"
+    ],
+    "slots": [
+     "ammo",
+     "head",
+     "neck",
+     "ear1",
+     "ear2",
+     "body",
+     "hands",
+     "ring1",
+     "ring2",
+     "back",
+     "waist",
+     "legs",
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Dojikiri armor overlay. Review before adding it over the existing engaged layers."
+   },
+   "nexus:sam:engaged-dt-doji": {
+    "path": [
+     "engaged",
+     "Weapon",
+     "Dojikiri",
+     "Defensive"
+    ],
+    "slots": [
+     "ammo",
+     "head",
+     "neck",
+     "ear1",
+     "ear2",
+     "body",
+     "hands",
+     "ring1",
+     "ring2",
+     "back",
+     "waist",
+     "legs",
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Dojikiri armor overlay. Review before adding it over the existing engaged layers."
+   },
+   "nexus:sam:engaged-accuracy-doji": {
+    "path": [
+     "engaged",
+     "Weapon",
+     "Dojikiri",
+     "Accuracy"
+    ],
+    "slots": [
+     "ammo",
+     "head",
+     "neck",
+     "ear1",
+     "ear2",
+     "body",
+     "hands",
+     "ring1",
+     "ring2",
+     "back",
+     "waist",
+     "legs",
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Dojikiri armor overlay. Review before adding it over the existing engaged layers."
+   },
    "nexus:sam:dt-idle": [
     "idle",
     "Defensive"
