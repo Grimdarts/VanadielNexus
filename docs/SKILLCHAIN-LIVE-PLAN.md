@@ -10,6 +10,10 @@ Calculator page.
 
 ## Pieces
 
+- **Calculator results redesign (LC-33)** goes in with this work (Jason, 2026-11-29): the Route column is
+  too narrow and the result tree is plain. Wider routes and coloured skillchain/element badges, or flow cards
+  such as `Opener -> Closer => Light`, designed together with the live mode.
+
 1. **In-game display (Windower addon).** Reads the game's action packets for weapon skills, spells, job abilities
    and pet moves, for every party member and trust. Shows the open skillchain on the current target, a countdown
    for the window, what *you* can close it with now, and the burst elements. Chain abilities (Immanence, Chain

@@ -33,12 +33,18 @@ def fetch_latest_release(timeout: float = 10) -> dict:
 
 
 def check(current_version: str):
-    """Returns {'version', 'url', 'notes'} when a newer release with an exe exists, else None."""
+    """Returns {'version', 'url', 'notes', 'page'} when a newer release with an exe exists, else None.
+
+    'page' is the release's GitHub page, or '' when GitHub didn't give one."""
     release = fetch_latest_release()
     latest = release.get("tag_name", "").lstrip("vV")
     asset = pick_asset(release)
     if asset and is_newer(latest, current_version):
-        return {"version": latest, "url": asset["browser_download_url"], "notes": release.get("body") or ""}
+        page = release.get("html_url") or ""
+        if not page.startswith(f"https://github.com/{GITHUB_REPO}/"):
+            page = ""   # only ever open this repo's own release page
+        return {"version": latest, "url": asset["browser_download_url"], "notes": release.get("body") or "",
+                "page": page}
     return None
 
 

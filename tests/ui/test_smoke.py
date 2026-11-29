@@ -185,11 +185,11 @@ def test_closing_with_staged_swaps_asks_first(window, qtbot, monkeypatch):
 
 
 def test_update_question_names_staged_swaps_and_skips_the_close_prompt(window, qtbot, monkeypatch):
-    from PySide6.QtWidgets import QMessageBox
     from vanadiel_nexus.core import updater
+    from vanadiel_nexus.ui import update_dialog
     page = _sets_page_with_swaps(window, qtbot)
     asked = []
-    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: asked.append(a[2]) or QMessageBox.Yes)
+    monkeypatch.setattr(update_dialog, 'ask', lambda parent, info, current, staged: asked.append(staged) or True)
     monkeypatch.setattr(updater, 'download_and_stage', lambda *a: 'swap.cmd')
     monkeypatch.setattr(updater, 'launch_swap', lambda script: None)
     window._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
@@ -198,12 +198,12 @@ def test_update_question_names_staged_swaps_and_skips_the_close_prompt(window, q
 
 
 def test_update_question_is_unchanged_without_staged_swaps(window, qtbot, monkeypatch):
-    from PySide6.QtWidgets import QMessageBox
+    from vanadiel_nexus.ui import update_dialog
     asked = []
-    monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: asked.append(a[2]) or QMessageBox.No)
+    monkeypatch.setattr(update_dialog, 'ask', lambda parent, info, current, staged: asked.append((current, staged)) or False)
     window._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
-    assert asked == [f"Vana'diel Nexus v9.9.9 is available (you have v{window.ctx.version}).\n\n"
-                     'Update now? The app restarts. Your data is not touched.']
+    assert asked == [(window.ctx.version, '')]
+    assert window.isVisible()   # Later keeps the app open
 
 
 def test_compare_in_sets_shows_sets_only_when_sets_accepts(window, monkeypatch):

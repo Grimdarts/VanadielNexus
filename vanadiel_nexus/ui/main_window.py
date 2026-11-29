@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from ..core import paths, setup_check, updater, windower
-from . import framework_recovery, theme, widgets
+from . import framework_recovery, theme, update_dialog, widgets
 from .pages.addons import AddonsPage
 from .pages.gear import GearPage
 from .pages.hotkeys import HotkeysPage
@@ -348,15 +348,10 @@ class MainWindow(QMainWindow):
     def _offer_update(self, info) -> None:
         if not info:
             return
-        notes = info["notes"].strip()[:600]
         sets_page = self._sets_page()
         swaps, sets = sets_page.staged_summary() if sets_page is not None else (0, 0)
-        staged = f"{staged_text(swaps, sets)} will be discarded.\n\n" if swaps else ''
-        answer = QMessageBox.question(
-            self, "Update available",
-            f"Vana'diel Nexus v{info['version']} is available (you have v{self.ctx.version}).\n\n"
-            f"{notes + chr(10) * 2 if notes else ''}{staged}Update now? The app restarts. Your data is not touched.")
-        if answer != QMessageBox.Yes:
+        staged = f"{staged_text(swaps, sets)} will be discarded." if swaps else ''
+        if not update_dialog.ask(self, info, self.ctx.version, staged):
             return
         self.show_status(f"Downloading v{info['version']}…")
         QApplication.processEvents()

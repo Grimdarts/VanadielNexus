@@ -27,6 +27,16 @@ Jason may have his own ideas. Claude's suggestions:
 - A rare "Obtained!" with a sparkle instead of "Got it!".
 - Something on the Vana'diel clock, such as a message at Vana'diel midnight on certain days.
 
+## Jason, 2026-11-29
+
+- Yes to Easter eggs and sounds, but **only after the app is polished** (the window-by-window polish pass
+  comes first).
+- Asked whether the app could download the victory fanfare into a sound folder instead of shipping it. Claude's
+  answer: no, that doesn't get around it. Whoever hosts the file is still sharing Square Enix's music, and an
+  app that fetches it on purpose is helping that along, so it could get the repo taken down. What does work is
+  option 2 above: a "Use my own sound" picker per event. Nexus ships original jingles by default and downloads
+  nothing, and a player who has a copy of a sound on their own PC can choose it. (Not legal advice.)
+
 ## Next step
 
 When Jason is ready: he lists his Easter egg ideas and picks option 1, 2 or both for sounds, then Claude writes
