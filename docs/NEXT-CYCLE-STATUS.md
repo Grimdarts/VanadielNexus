@@ -691,3 +691,12 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
   (unchanged); the 1.0.3 install and record are in `FFXI-Backups\slice1\install-1.0.3-20261122\`. In-game check
   pending: a job change back to RDM should print nothing and reach Ready.
 - 2026-11-22 Jason's I-32 answers: options 2 + 4, and count every stat line (details in the main checkout's test log).
+
+## 2026-11-29 evening: relay with Nova, LC-46
+
+- Nova <-> Claude relay started: rules and backlog in `C:\Users\Jason\Games\Archive\Handoffs and Prompts\RELAY-NOVA-CLAUDE.md`.
+- `638ec1b` framework 1.2.3 (TRUSTED = 1.2.3); `35ff2e6` LC-46 Rename page + Turn Controls on/off (live checks `docs/LIVE-CHECKS-LC46-PAGE-NAMES.md`).
+- Nova batch 1 merged: `7ea81b7` `ce03b8e` (tests no longer read the live Windower). LC-33 cards `30f825e` `b99dc40` reverted in `26fa5e7` (Jason wants pills + Expand/Collapse kept).
+- `67e6427` contract 11 page names approved (NOVA-20261129-01). NOVA-20261129-02 resolved: RUN Epeolatry AM3 then BLU Tizona AM3, later batch.
+- On hold: Skillchains tab + overlay (design meeting with Jason first), Hotkeys page incl. LC-47 (Jason's own redesign).
+- Suite 2612 passed. Nova is on batch 2.
