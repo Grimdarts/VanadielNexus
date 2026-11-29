@@ -226,7 +226,10 @@ def test_unmapped_destinations_are_opt_in_and_never_replace_existing_sets():
         {'path': ['utility', 'Kiting'], 'family': 'utility', 'definition_id': 'kite'},
         {'path': ['utility', 'RefreshReceived'], 'family': 'utility'},
     ])
-    mapping = {'RDM': {**MAPPING['RDM'], 'g:fc': ('utility', 'RefreshReceived')}}
+    mapping = {
+        'RDM': {**MAPPING['RDM'], 'g:fc': ('utility', 'RefreshReceived')},
+        'empty_when_unmapped': [['idle', 'Town'], ['utility', 'Kiting'], ['utility', 'RefreshReceived']],
+    }
     rows = gd.auto_build('RDM', info, CATALOG, [], 'Testchar', mapping=mapping)
     empty, = [row for row in rows if row.empty]
     assert empty.destination.path == ('idle', 'Town')
@@ -245,3 +248,29 @@ def test_new_weapon_mode_guides_are_opt_in_armor_overlays(job, suffix, weapon):
         assert route.path == ('engaged', 'Weapon', weapon, *path_suffix)
         assert not route.auto_build and route.slots and not route.weapon_slots
         assert not set(route.slots) & set(gd.WEAPON_SLOTS)
+
+def test_auto_build_uses_empty_paths_from_the_supplied_mapping(monkeypatch, tmp_path):
+    monkeypatch.setattr(gd, 'MAP_FILE', str(tmp_path / 'missing.json'))
+    info = SimpleNamespace(destinations=[
+        *INFO.destinations,
+        {'path': ['idle', 'Town'], 'family': 'status'},
+        {'path': ['utility', 'Learning'], 'family': 'utility'},
+    ])
+    mapping = {
+        'RDM': {'g:cure': ['midcast', 'Cure']},
+        'empty_when_unmapped': [['midcast', 'Cure'], ['utility', 'Learning']],
+    }
+    rows = gd.auto_build('RDM', info, CATALOG, [], 'Testchar', mapping=mapping)
+    assert [(row.destination.path, row.empty) for row in rows] == [
+        (('midcast', 'Cure'), False),
+        (('utility', 'Learning'), True),
+    ]
+
+    rows = gd.auto_build('RDM', info, CATALOG, [], 'Testchar', mapping={})
+    assert rows == []
+
+
+def test_auto_build_keeps_the_shipped_empty_paths_by_default():
+    info = SimpleNamespace(destinations=[{'path': ['idle', 'Town'], 'family': 'status'}])
+    row, = gd.auto_build('RDM', info, CATALOG, [], 'Testchar')
+    assert row.destination.path == ('idle', 'Town') and row.empty

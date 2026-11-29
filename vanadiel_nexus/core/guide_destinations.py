@@ -139,14 +139,21 @@ def staged_active(path: str = STAGED_FILE) -> bool:
 
 
 def load_routes(path: str = MAP_FILE, staged=None) -> dict:
+    """job -> {guide set ID: Route}."""
+    jobs, _empty_paths = _load_mapping(path, staged)
+    return jobs
+
+
+def _load_mapping(path: str, staged=None):
     """job -> {guide set ID: Route}. For the shipped map, the staged 1.2.0 rows (`guide_destinations_120.json`)
     are merged when `staged` is true, or by default when the bundled framework is new enough (`staged_active`).
     A staged row never replaces a shipped one: one guide set per destination, and the shipped row wins."""
     with open(path, encoding='utf-8') as handle:
         doc = json.load(handle)
     out = {job: {gid: route(v) for gid, v in rows.items()} for job, rows in (doc.get('jobs') or {}).items()}
+    empty_paths = doc.get('empty_when_unmapped', [])
     if path != MAP_FILE:
-        return out
+        return out, empty_paths
     if staged is None:
         staged = staged_active()
     if staged:
@@ -160,7 +167,7 @@ def load_routes(path: str = MAP_FILE, staged=None) -> dict:
                 if gid not in have and r.path not in taken:
                     have[gid] = r
                     taken.add(r.path)
-    return out
+    return out, empty_paths
 
 
 def load(path: str = MAP_FILE) -> dict:
@@ -216,18 +223,21 @@ def proposals_for(destination, revisions, inventory, character, *, bags=(), item
     return proposals
 
 
-def _empty_destinations(info, mapped):
-    with open(MAP_FILE, encoding='utf-8') as handle:
-        paths = [tuple(path) for path in json.load(handle).get('empty_when_unmapped', [])]
+def _empty_destinations(info, mapped, paths):
     declared = {tuple(row['path']): row for row in getattr(info, 'destinations', None) or []}
-    for path in paths:
+    for parts in paths:
+        path = tuple(parts)
         row = declared.get(path)
         if row is not None and not row.get('definition_id') and path not in mapped:
             yield MappedDestination('', '', path, render_path(list(path)), row.get('family', ''))
 
 
 def auto_build(job, info, catalog, inventory, character, *, bags=(), items=None, mapping=None):
-    """[AutoBuildRow] for every mapped destination of `job`. Nothing is written here."""
+    """Preview mapped guide rows and optional `empty_when_unmapped` paths from the same mapping."""
+    if mapping is None:
+        mapping, empty_paths = _load_mapping(MAP_FILE)
+    else:
+        empty_paths = mapping.get('empty_when_unmapped', [])
     groups = _groups(catalog, job)
     rows = []
     for destination in mapped_destinations(job, info, catalog, mapping):
@@ -246,7 +256,7 @@ def auto_build(job, info, catalog, inventory, character, *, bags=(), items=None,
                                  [r.get('label', '') for r in revisions[1:]]))
     mapped = {row.destination.path for row in rows}
     rows.extend(AutoBuildRow(destination, {}, [], False, 'Add gear on the Sets page', empty=True)
-                for destination in _empty_destinations(info, mapped))
+                for destination in _empty_destinations(info, mapped, empty_paths))
     return rows
 
 
