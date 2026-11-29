@@ -908,7 +908,7 @@ return {
 - **"All subjobs"** writes `all`. Its preview lists subjob overrides that will keep winning, with an optional
   explicit "also clear N overrides" (D6).
 
-### Proposed for 1.2.3 (LC-46, NOVA-20261129-01)
+### Approved for 1.2.3 (LC-46, NOVA-20261129-01, approved 2026-11-29)
 
 **Page names.** The optional `shared.pages` and `jobs.<MAIN>.all.pages` maps use only
 `M1`, `M2` and `M3` as keys, for example `pages = { M1 = 'Combat', M2 = 'Travel' }`.
