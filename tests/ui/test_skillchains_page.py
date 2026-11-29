@@ -1,9 +1,8 @@
 """UI tests for the polished Skillchain Calculator page (LC-31..LC-35)."""
 from PySide6.QtCore import QObject, Signal
-from PySide6.QtWidgets import QLabel
 
 from vanadiel_nexus.core.skillchain_party import PartyCatalog, PartyMember
-from vanadiel_nexus.ui.pages.skillchains import SkillchainsPage, _RouteCard
+from vanadiel_nexus.ui.pages.skillchains import SkillchainsPage, _ELEMENT_COLORS, _SKILLCHAIN_COLORS
 
 
 class _StubCtx(QObject):
@@ -35,7 +34,7 @@ def _seed_windower(tmp_path):
     return str(tmp_path)
 
 
-def test_skillchains_page_shows_flat_routes_and_burst_elements(qtbot, tmp_path):
+def test_skillchains_page_shows_flow_summary_and_color_tokens(qtbot, tmp_path):
     windower = _seed_windower(tmp_path)
     page = SkillchainsPage(_StubCtx(windower))
     qtbot.addWidget(page)
@@ -60,14 +59,21 @@ def test_skillchains_page_shows_flat_routes_and_burst_elements(qtbot, tmp_path):
 
     page.steps.setValue(2)
     page._search()
-    items = [page.route_list.itemAt(i).widget() for i in range(page.route_list.count() - 1)]
-    heading = next(i for i, item in enumerate(items) if isinstance(item, QLabel) and item.text().startswith('Light ·'))
-    assert 'Lv. 3' in items[heading].text()
-    card = items[heading + 1]
-    assert isinstance(card, _RouteCard)
-    flow, burst = card.findChildren(QLabel)
-    assert flow.text() == '<b>Last Stand</b> (BangBang) → <b>Savage Blade</b> (Savage-Rawr) ⇒ <b>Light</b>'
-    assert burst.text() == 'Magic burst: Fire, Wind, Lightning, Light'
+    assert page.results.topLevelItemCount() >= 1
+    light_group = next(
+        page.results.topLevelItem(i)
+        for i in range(page.results.topLevelItemCount())
+        if page.results.topLevelItem(i).text(0) == 'Light'
+    )
+    assert 'Lv. 3' in light_group.text(1)
+    assert light_group.text(2) == 'Light'
+    assert light_group.text(3) == 'Fire, Wind, Lightning, Light'
 
-    page.steps.setValue(3)
-    assert page.route_list.count() == 1
+    first_route = light_group.child(0)
+    assert ' → ' in first_route.text(1)
+    assert first_route.text(2) == 'Light'
+    assert first_route.child(0).text(0) == 'Step 1'
+    assert first_route.child(0).text(2) == 'Opener'
+    assert 'Light' in _SKILLCHAIN_COLORS
+    for element in ('Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water', 'Light', 'Dark'):
+        assert element in _ELEMENT_COLORS

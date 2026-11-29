@@ -1,21 +1,55 @@
 """Desktop Skillchain Calculator preview using confirmed weapon skills."""
 
-from html import escape
 from itertools import islice
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QRectF, QSize, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPen
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout,
-    QLineEdit, QListView, QListWidget, QListWidgetItem, QScrollArea, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
+    QLineEdit, QListWidget, QListWidgetItem, QSpinBox, QStyle, QStyledItemDelegate, QTabWidget, QTreeWidget,
+    QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ...core import item_res, skillchain_actions
 from ...core.skillchain_party import AeonicAftermath, ExtraSelection, PartyCatalog, PartyMember
-from ...core.skillchains import skillchain_outcomes, skillchain_routes
+from ...core.skillchains import ChainStep, skillchain_outcomes, skillchain_routes
 from .. import theme, widgets
 
 _MAX_PARTY = 6
 _MAX_ROUTES_PER_OUTCOME = 12
+
+_ELEMENT_COLORS = {
+    'Fire': '#F87171',
+    'Ice': '#67E8F9',
+    'Wind': '#4ADE80',
+    'Earth': '#EAB308',
+    'Lightning': '#C084FC',
+    'Water': '#60A5FA',
+    'Light': '#FDE68A',
+    'Dark': '#A78BFA',
+}
+
+_SKILLCHAIN_COLORS = {
+    'Radiance': '#FDE047',
+    'Umbra': '#C084FC',
+    'Light': '#FBBF24',
+    'Double Light': '#FBBF24',
+    'Darkness': '#A78BFA',
+    'Double Darkness': '#A78BFA',
+    'Fusion': '#FB923C',
+    'Fragmentation': '#38BDF8',
+    'Distortion': '#60A5FA',
+    'Gravitation': '#D4A373',
+    'Liquefaction': '#F87171',
+    'Induration': '#67E8F9',
+    'Detonation': '#4ADE80',
+    'Scission': '#EAB308',
+    'Impaction': '#C084FC',
+    'Reverberation': '#60A5FA',
+    'Transfixion': '#FDE68A',
+    'Compression': '#A78BFA',
+    'Opener': theme.MUTED,
+}
 
 _SKILLCHAIN_TIERS = {
     'Radiance': 'Lv. 4 Ultimate',
@@ -30,34 +64,75 @@ _SKILLCHAIN_TIERS = {
     'Gravitation': 'Lv. 2',
 }
 
-class _RouteCard(QFrame):
-    def __init__(self, route):
-        super().__init__()
-        self.setObjectName('Card')
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 8, 12, 8)
-        layout.setSpacing(4)
-        actions = []
-        for step in route:
-            action = step.action
-            actor = action.member
-            if action.kind != 'Weapon skill':
-                actor += f', {action.kind}'
-            actions.append(f'<b>{escape(action.name)}</b> ({escape(actor)})')
+_ROW_KIND_ROLE = Qt.UserRole + 10
+_OUTCOME_BURSTS = {
+    name: ChainStep(None, name).burst_elements  # type: ignore[arg-type]
+    for name in skillchain_outcomes()
+}
 
-        final = route[-1]
-        flow = widgets.label('', wrap=True)
-        flow.setTextFormat(Qt.RichText)
-        flow.setText(' → '.join(actions) + f' ⇒ <b>{escape(final.result or "")}</b>')
-        layout.addWidget(flow)
-        layout.addWidget(widgets.label(
-            f'Magic burst: {", ".join(final.burst_elements)}', 'Caption', wrap=True,
-        ))
-        for number, step in enumerate(route[1:-1], 2):
-            layout.addWidget(widgets.label(
-                f'After action {number}: {step.result} · Magic burst: {", ".join(step.burst_elements)}',
-                'Caption', wrap=True,
-            ))
+
+class _PillDelegate(QStyledItemDelegate):
+    """Paints color-coded Skillchain badges (col 2) and Magic Burst element pills (col 3)."""
+
+    def sizeHint(self, option, index):
+        base = super().sizeHint(option, index)
+        kind = index.data(_ROW_KIND_ROLE)
+        height = 36 if kind == 'group' else 32
+        return QSize(base.width(), max(base.height(), height))
+
+    def paint(self, painter: QPainter, option, index):
+        col = index.column()
+        text = (index.data(Qt.DisplayRole) or '').strip()
+        kind = index.data(_ROW_KIND_ROLE)
+        if col not in (2, 3) or not text:
+            super().paint(painter, option, index)
+            return
+
+        # Let Qt paint row background / hover / selection cleanly without drawing raw text underneath.
+        opt = type(option)(option)
+        self.initStyleOption(opt, index)
+        opt.text = ''
+        style = opt.widget.style() if opt.widget else None
+        if style:
+            style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
+
+        painter.save()
+        painter.setRenderHint(QPainter.Antialiasing, True)
+        font = QFont(opt.font)
+        font.setPointSizeF(max(8.5, font.pointSizeF() - 0.5))
+        font.setWeight(QFont.DemiBold if (col == 2 and text != 'Opener' and kind != 'group') else QFont.Medium)
+        painter.setFont(font)
+        fm = QFontMetrics(font)
+
+        if col == 2:
+            tokens = [(text, _SKILLCHAIN_COLORS.get(text, theme.MUTED))]
+        else:
+            tokens = [(part.strip(), _ELEMENT_COLORS.get(part.strip(), theme.MUTED))
+                      for part in text.split(',') if part.strip()]
+
+        x = float(opt.rect.left() + 8)
+        pill_h = min(22.0, float(opt.rect.height() - 8))
+        y = opt.rect.top() + (opt.rect.height() - pill_h) / 2.0
+        right_limit = float(opt.rect.right() - 6)
+
+        for label_text, hex_color in tokens:
+            w = float(fm.horizontalAdvance(label_text) + 18)
+            if x + w > right_limit and x > opt.rect.left() + 8:
+                break
+            rect = QRectF(x, y, min(w, right_limit - x), pill_h)
+            color = QColor(hex_color)
+            bg = QColor(color)
+            bg.setAlpha(36 if label_text != 'Opener' else 22)
+            border = QColor(color)
+            border.setAlpha(130 if label_text != 'Opener' else 75)
+            painter.setPen(QPen(border, 1.0))
+            painter.setBrush(QBrush(bg))
+            painter.drawRoundedRect(rect, 9.0, 9.0)
+            painter.setPen(color)
+            painter.drawText(rect, Qt.AlignCenter, label_text)
+            x += w + 6.0
+
+        painter.restore()
 
 
 class _MemberDialog(QDialog):
@@ -344,23 +419,18 @@ class SkillchainsPage(QWidget):
         party_header = QHBoxLayout()
         party_header.setSpacing(10)
         party_header.addWidget(widgets.label('Party', 'SectionTitle'))
-        self.party_count = widgets.label('0 / 6', 'Caption')
+        self.party_count = widgets.pill('0 / 6')
         party_header.addWidget(self.party_count)
         party_header.addStretch()
-        party_box.addLayout(party_header)
-
-        member_actions = QGridLayout()
-        member_actions.setSpacing(8)
+        self.sortie = QCheckBox('Plan for Sortie')
+        self.sortie.toggled.connect(self._clear_results)
+        party_header.addWidget(self.sortie)
         self.add_member = widgets.button('Add member', on_click=self._add)
         self.edit_member = widgets.button('Edit', on_click=self._edit)
         self.remove_member = widgets.button('Remove', 'danger', on_click=self._remove)
-        for column, button in enumerate((self.add_member, self.edit_member, self.remove_member)):
-            member_actions.addWidget(button, 0, column)
-        member_actions.setColumnStretch(3, 1)
-        self.sortie = QCheckBox('Plan for Sortie')
-        self.sortie.toggled.connect(self._clear_results)
-        member_actions.addWidget(self.sortie, 0, 4)
-        party_box.addLayout(member_actions)
+        for button in (self.add_member, self.edit_member, self.remove_member):
+            party_header.addWidget(button)
+        party_box.addLayout(party_header)
 
         self.party_empty = widgets.label(
             'No party members yet. Click Add member to choose a job, weapons, and confirmed weapon skills.',
@@ -370,11 +440,7 @@ class SkillchainsPage(QWidget):
         party_box.addWidget(self.party_empty)
 
         self.party = QListWidget()
-        self.party.setWordWrap(True)
-        self.party.setTextElideMode(Qt.ElideNone)
-        self.party.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.party.setResizeMode(QListView.Adjust)
-        self.party.setSpacing(2)
+        self.party.setMaximumHeight(148)
         self.party.setAlternatingRowColors(False)
         self.party.setStyleSheet(
             f'QListWidget {{ background: transparent; border: none; outline: none; }}'
@@ -391,10 +457,11 @@ class SkillchainsPage(QWidget):
         # --- Route Controls Bar ---
         controls_panel = QFrame()
         controls_panel.setObjectName('Panel')
-        toolbar = QGridLayout(controls_panel)
+        toolbar = QHBoxLayout(controls_panel)
         toolbar.setContentsMargins(16, 10, 16, 10)
-        toolbar.setSpacing(8)
+        toolbar.setSpacing(12)
         self.goal = QComboBox()
+        self.goal.setMinimumWidth(190)
         self.goal.addItem('Explore all results')
         for outcome in skillchain_outcomes():
             self.goal.addItem(outcome, outcome)
@@ -406,29 +473,40 @@ class SkillchainsPage(QWidget):
         self.steps.setAccessibleName('Maximum actions')
         self.goal.currentIndexChanged.connect(self._clear_results)
         self.steps.valueChanged.connect(self._clear_results)
-        toolbar.addWidget(widgets.label('Target', 'Caption'), 0, 0)
-        toolbar.addWidget(self.goal, 0, 1)
-        toolbar.addWidget(widgets.label('Maximum actions', 'Caption'), 1, 0)
-        toolbar.addWidget(self.steps, 1, 1, Qt.AlignLeft)
-        toolbar.setColumnStretch(1, 1)
+        toolbar.addWidget(widgets.label('Target', 'Caption'))
+        toolbar.addWidget(self.goal)
+        toolbar.addSpacing(8)
+        toolbar.addWidget(widgets.label('Maximum actions', 'Caption'))
+        toolbar.addWidget(self.steps)
+        toolbar.addStretch()
         self.search_button = widgets.button('Find routes', 'primary', self._search)
-        toolbar.addWidget(self.search_button, 0, 2)
+        toolbar.addWidget(self.search_button)
         layout.addWidget(controls_panel)
 
+        # --- Results Header & Tree ---
         self.notice = widgets.label('', 'Caption', wrap=True)
-        layout.addWidget(self.notice)
+        self.expand_routes_btn = widgets.button('Expand all', 'ghost', lambda: self.results.expandAll())
+        self.collapse_routes_btn = widgets.button('Collapse all', 'ghost', lambda: self.results.collapseAll())
+        results_bar = QHBoxLayout()
+        results_bar.setSpacing(8)
+        results_bar.addWidget(self.notice, 1)
+        results_bar.addWidget(self.expand_routes_btn)
+        results_bar.addWidget(self.collapse_routes_btn)
+        layout.addLayout(results_bar)
 
-        self.results = QScrollArea()
-        self.results.setFrameShape(QFrame.NoFrame)
-        self.results.setWidgetResizable(True)
-        self.results.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.results.setAccessibleName('Skillchain routes')
-        results_content = QWidget()
-        self.route_list = QVBoxLayout(results_content)
-        self.route_list.setContentsMargins(0, 0, 8, 0)
-        self.route_list.setSpacing(8)
-        self.route_list.addStretch()
-        self.results.setWidget(results_content)
+        self.results = QTreeWidget()
+        self.results.setHeaderLabels(['Route', 'Player and action', 'Skillchain', 'Magic burst'])
+        self.results.setAlternatingRowColors(True)
+        self.results.setIndentation(20)
+        self.results.setAnimated(True)
+        self.results.setUniformRowHeights(False)
+        self.results.setItemDelegate(_PillDelegate(self.results))
+        hdr = self.results.header()
+        hdr.setSectionResizeMode(QHeaderView.Interactive)
+        hdr.setStretchLastSection(True)
+        self.results.setColumnWidth(0, 220)
+        self.results.setColumnWidth(1, 340)
+        self.results.setColumnWidth(2, 150)
         layout.addWidget(self.results, 1)
 
         ctx.windower_changed.connect(self._set_windower)
@@ -451,11 +529,11 @@ class SkillchainsPage(QWidget):
         selected = self.party.currentRow() >= 0
         count = len(self.members)
         self.party_count.setText(f'{count} / {_MAX_PARTY}')
+        widgets.set_tone(self.party_count, 'accent' if count else '')
         self.party_empty.setVisible(count == 0)
         self.party.setVisible(count > 0)
         if count > 0:
-            row_height = self.party.fontMetrics().height() + 18
-            self.party.setFixedHeight(min(4, count) * row_height + 6)
+            self.party.setFixedHeight(min(156, count * 36 + 6))
         self.add_member.setEnabled(count < _MAX_PARTY)
         self.edit_member.setEnabled(selected)
         self.remove_member.setEnabled(selected)
@@ -511,9 +589,7 @@ class SkillchainsPage(QWidget):
             self._clear_results()
 
     def _clear_results(self):
-        while self.route_list.count() > 1:
-            self.route_list.takeAt(0).widget().deleteLater()
-        self.results.verticalScrollBar().setValue(0)
+        self.results.clear()
         self.notice.setText('Add a party member to start.' if not self.members else
                             'Routes assume players can meet TP and timing requirements.')
 
@@ -533,7 +609,9 @@ class SkillchainsPage(QWidget):
             return
         outcomes = (target,) if target else skillchain_outcomes()
         capped = False
-        found = False
+        bold_font = QFont(self.results.font())
+        bold_font.setWeight(QFont.DemiBold)
+        muted_brush = QBrush(QColor(theme.MUTED))
         for outcome in outcomes:
             matching = skillchain_routes(actions, max_steps=self.steps.value(), target=outcome, shortest_first=True)
             routes = list(islice(matching, _MAX_ROUTES_PER_OUTCOME + 1))
@@ -545,12 +623,42 @@ class SkillchainsPage(QWidget):
             route_word = 'route' if len(shown) == 1 and not has_more else 'routes'
             count_label = f'{len(shown)}+ {route_word}' if has_more else f'{len(shown)} {route_word}'
             tier = _SKILLCHAIN_TIERS.get(outcome, 'Lv. 1')
-            found = True
-            heading = widgets.label(f'{outcome} · {tier} · {count_label}', 'SectionTitle', wrap=True)
-            self.route_list.insertWidget(self.route_list.count() - 1, heading)
-            for route in shown:
-                self.route_list.insertWidget(self.route_list.count() - 1, _RouteCard(route))
-        if not found:
+            burst_text = ', '.join(_OUTCOME_BURSTS.get(outcome, ()))
+
+            group = QTreeWidgetItem(self.results, [outcome, f'{count_label} · {tier}', outcome, burst_text])
+            group.setFont(0, bold_font)
+            group.setForeground(0, QBrush(QColor(_SKILLCHAIN_COLORS.get(outcome, theme.TEXT))))
+            group.setForeground(1, muted_brush)
+            for col in range(4):
+                group.setData(col, _ROW_KIND_ROLE, 'group')
+
+            for index, route in enumerate(shown, 1):
+                flow = ' → '.join(step.action.name for step in route)
+                final_step = route[-1]
+                entry = QTreeWidgetItem(group, [
+                    f'Route {index} · {len(route)} actions',
+                    flow,
+                    final_step.result or '',
+                    ', '.join(final_step.burst_elements),
+                ])
+                entry.setFont(0, bold_font)
+                for col in range(4):
+                    entry.setData(col, _ROW_KIND_ROLE, 'route')
+                for number, step in enumerate(route, 1):
+                    label = f'{step.action.member} · {step.action.name}'
+                    if step.action.kind != 'Weapon skill':
+                        label += f' ({step.action.kind})'
+                    step_item = QTreeWidgetItem(entry, [
+                        f'Step {number}', label,
+                        step.result or 'Opener', ', '.join(step.burst_elements),
+                    ])
+                    step_item.setForeground(0, muted_brush)
+                    for col in range(4):
+                        step_item.setData(col, _ROW_KIND_ROLE, 'step')
+            group.setExpanded(target is not None)
+            if target:
+                group.child(0).setExpanded(True)
+        if not self.results.topLevelItemCount():
             self.notice.setText('No routes found. Try a higher action limit or check the selected actions and charges.')
         elif capped:
             self.notice.setText(f'Showing the first {_MAX_ROUTES_PER_OUTCOME} routes per result, shortest first.')
