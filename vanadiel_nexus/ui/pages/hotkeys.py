@@ -243,7 +243,10 @@ class ActionRow(QFrame):
         else:
             self.set_btn.setText("Set a key")
         self.set_btn.setEnabled(self.editable)
+        self.set_btn.setVisible(self.editable)
         self.keys_box.addWidget(self.set_btn)
+        if not self.editable and not self.chords:
+            self.keys_box.addWidget(widgets.label("No key", "Caption"))
         self.note.setText("\n".join(notes))
         self.note.setVisible(bool(notes))
         self.name.setProperty("muted", not self.available)
@@ -375,7 +378,7 @@ class HotkeysPage(Page):
 
         # ---- header: profile, job, keyboard ----
         self.profile_combo = QComboBox()
-        self.profile_combo.currentIndexChanged.connect(self._profile_picked)
+        self.profile_combo.currentIndexChanged.connect(self._profile_changed_by_user)
         self.job_combo = QComboBox()
         self.job_combo.currentIndexChanged.connect(lambda _i: self._rebuild())
         self.keyboard_combo = QComboBox()
@@ -411,8 +414,14 @@ class HotkeysPage(Page):
         self.layout_.addWidget(self.search)
 
         self.banner = widgets.label("", "Caption", wrap=True)
-        self.banner.hide()
-        self.layout_.addWidget(self.banner)
+        self.setup_btn = widgets.button("Open Settings", "ghost", self._open_settings,
+                                        tooltip="Settings → GearSwap framework has the installer.")
+        self.banner_row = QWidget()
+        banner_layout = widgets.hbox(self.setup_btn)
+        banner_layout.insertWidget(0, self.banner, 1)
+        self.banner_row.setLayout(banner_layout)
+        self.banner_row.hide()
+        self.layout_.addWidget(self.banner_row)
 
         # ---- actions view ----
         self.list_host = QWidget()
@@ -495,7 +504,9 @@ class HotkeysPage(Page):
         self.changes_label = widgets.label("", "Caption")
         self.revert_btn = widgets.button("Revert", on_click=self.revert)
         self.apply_btn = widgets.button("Apply", "primary", self.apply)
-        self.layout_.addLayout(widgets.hbox(self.changes_label, None, self.revert_btn, self.apply_btn))
+        self.footer = QWidget()
+        self.footer.setLayout(widgets.hbox(self.changes_label, None, self.revert_btn, self.apply_btn))
+        self.layout_.addWidget(self.footer)
 
         ctx.windower_changed.connect(lambda _p: self.refresh())
         self._update_footer()
@@ -532,8 +543,21 @@ class HotkeysPage(Page):
         self._profile_picked()
         self.rescan()
 
+    def _profile_changed_by_user(self, *_args) -> None:
+        """The profile picker: ask before staged changes for the old profile are thrown away."""
+        pid = self.profile_combo.currentData()
+        old = self._profile.profile_id if self._profile else None
+        if pid != old and not self.confirm_discard():
+            self.profile_combo.blockSignals(True)
+            self.profile_combo.setCurrentIndex(max(0, self.profile_combo.findData(old)))
+            self.profile_combo.blockSignals(False)
+            return
+        self._profile_picked()
+
     def _profile_picked(self, *_args) -> None:
         pid = self.profile_combo.currentData()
+        same = self._profile is not None and self._profile.profile_id == pid
+        dirty = same and self.has_unsaved_changes()
         self._profile = next((p for p in self._profiles if p.profile_id == pid), None)
         self._file_problem = ''
         doc = hp.HotkeysDoc()
@@ -542,8 +566,14 @@ class HotkeysPage(Page):
                 doc = hp.read_profile_hotkeys(self._profile.profile_dir)
             except (hp.HotkeysFileError, OSError) as error:
                 self._file_problem = str(error)
-        self._saved, self._doc = doc, doc.copy()
-        self._pending = {}
+        if dirty and not self._file_problem and doc.same_bindings(self._saved):
+            self._saved = doc            # a re-read of the same file: keep what's staged
+        else:
+            if dirty:
+                self.status("Your hotkeys file was changed outside the app, so the changes you hadn't applied "
+                            "were dropped.")
+            self._saved, self._doc = doc, doc.copy()
+            self._pending = {}
         self.job_combo.blockSignals(True)
         prev_job = self.job_combo.currentData() or ''
         self.job_combo.clear()
@@ -666,8 +696,11 @@ class HotkeysPage(Page):
                 self.my_title = title
                 self.add_action_btn = widgets.button("Add action…", "ghost", self.open_add_action)
                 self.add_action_btn.setEnabled(self.editable())
-                hint = ("Any spell, ability, weapon skill or item you want on a key. Search above to find one, "
-                        "or add it here." if not actions else "")
+                self.add_action_btn.setVisible(self.editable())
+                hint = ("" if actions else
+                        "Any spell, ability, weapon skill or item you want on a key. Search above to find one, "
+                        "or add it here." if self.editable() else
+                        "Spells, abilities and items you put on keys show here.")
                 self.my_hint = widgets.label(hint, "Caption", wrap=True)
                 self.my_hint.setVisible(bool(hint))
                 self.my_footer = QWidget()
@@ -696,16 +729,22 @@ class HotkeysPage(Page):
 
     def _banner(self) -> None:
         if not self._profiles:
-            text = ("Install the Nexus gear framework to set hotkeys here. Until then you can look through your "
-                    "keys and see what the game, Windower and your job files already use.")
+            text = ("Setting hotkeys here needs the Nexus gear framework. Install it from Settings, under GearSwap "
+                    "framework. Until then you can look through the keys the game, Windower and your job files "
+                    "already use.")
         elif self._file_problem:
-            text = f"Your hotkeys file can't be changed here: {self._file_problem}"
+            text = (f"Your hotkeys file can't be changed here: {self._file_problem} You can still look through "
+                    "your keys.")
         elif self.job():
             text = f"Changes made while {self.job()} is picked apply to {self.job()} only."
         else:
             text = ''
         self.banner.setText(text)
-        self.banner.setVisible(bool(text))
+        self.banner_row.setVisible(bool(text))
+        self.setup_btn.setVisible(not self._profiles)
+        self.footer.setVisible(self.editable())
+        self.search.setPlaceholderText("Search actions, keys, files, or any spell, ability or item…"
+                                       if self.editable() else "Search actions, keys or files…")
 
     def _tab_changed(self) -> None:
         tab = self._active_tab()
@@ -978,6 +1017,32 @@ class HotkeysPage(Page):
 
     def has_unsaved_changes(self) -> bool:
         return bool(self.changes()) or bool(self._pending)
+
+    def confirm_discard(self) -> bool:
+        """Ask before unapplied changes are lost (another profile, closing the app). True to go ahead."""
+        if not self.has_unsaved_changes():
+            return True
+        n = self.change_count()
+        box = QMessageBox(self)
+        box.setWindowTitle("Hotkeys not applied")
+        box.setIcon(QMessageBox.NoIcon)
+        box.setText("1 hotkey change hasn't been applied. Discard it?" if n == 1 else
+                    f"{n} hotkey changes haven't been applied. Discard them?")
+        discard = box.addButton("Discard", QMessageBox.DestructiveRole)
+        keep = box.addButton("Keep editing", QMessageBox.RejectRole)
+        box.setDefaultButton(keep)        # Enter or a stray click must never throw changes away
+        box.show()
+        theme.dark_title_bar(box)
+        box.exec()
+        if box.clickedButton() is not discard:
+            return False
+        self._doc, self._pending = self._saved.copy(), {}
+        return True
+
+    def _open_settings(self) -> None:
+        win = self.window()
+        if hasattr(win, "show_page"):
+            win.show_page("settings")
 
     def revert(self) -> None:
         self._doc = self._saved.copy()

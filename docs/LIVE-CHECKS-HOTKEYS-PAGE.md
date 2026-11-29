@@ -1,0 +1,87 @@
+# Live checks: the new Hotkeys page (redesign H1–H6, 2026-11-29)
+
+Plan: `HOTKEYS-REDESIGN-PLAN.md`. Test with `VN-app\VanadielNexus.exe` (never alongside the desktop exe: same UDP
+ports). The page edits Someonesmall's real `PlayerProfiles\someonesmall\Hotkeys.lua`. Apply keeps a backup each time,
+but take one by hand before starting: copy that file to `FFXI-Backups\hotkeys-page-live-<date>\`.
+
+Framework 1.2.3 or later must be installed (Settings shows the version). Log in on Someonesmall for sections E and
+F. Hotkeys only work while the chat line is closed.
+
+## A. The page at a glance (game not needed)
+
+| # | Do | Expect | OK? |
+|---|---|---|---|
+| A1 | Open Hotkeys | Top: plain action list in sections (Gear & modes, Items & rings, Spells & abilities, Overlay & tools, My actions). Bottom: the keyboard. No raw `ps.` commands anywhere | |
+| A2 | Read the wording on each row | Every name and description makes sense to a player who has never seen a Lua file | |
+| A3 | Keyboard picker (top right) → each of the six sizes | Keyboard redraws; 96% matches your RK F99 closely; 65%/60% show the F-keys as an extra row. Close and reopen the app: your pick is remembered | |
+| A4 | Drag the bar between the list and the keyboard | List and keyboard trade height; nothing gets cut off | |
+| A5 | Click Ctrl, then Alt, Shift, Win above the keyboard | "Showing: Ctrl + key" etc.; your keys light up in the accent colour, game/Windower keys dim, clashes amber | |
+| A6 | Hover a lit key | The status line names the action on it | |
+| A7 | Tabs: Gear & modes … Overlay & tools | Only that section shows (plus My actions that fit it) | |
+
+## B. Setting keys (still no game needed; nothing is saved until Apply)
+
+| # | Do | Expect | OK? |
+|---|---|---|---|
+| B1 | "Set a key" on any action, press Ctrl+Shift+something free | Key pill appears; footer says "1 change not applied yet" | |
+| B2 | "Set a key", then press Esc | Nothing changes | |
+| B3 | Click Win on the keyboard, then click a letter (for keys Windows keeps, like Win+D) | Same as pressing the combo | |
+| B4 | Give an action a key that the game or Windower uses (e.g. F9) | "Key already used" with "Use it anyway" / "Pick another"; Pick another changes nothing | |
+| B5 | Click a key pill → Change key… / Remove key | Both work; footer counts the changes | |
+| B6 | Revert | Everything goes back to the file | |
+| B7 | Pick a job (Job ▾ = RDM), give an action a key | Banner says changes apply to RDM only; a key that replaces an all-jobs key says so under the row | |
+
+## C. Search and My actions (H5)
+
+| # | Do | Expect | OK? |
+|---|---|---|---|
+| C1 | Job = RDM, search "cure" | "From the game" list under the rows: Cure–Cure IV first with job levels; Cure V etc. say "RDM doesn't get this (your sub job might)". No spell scrolls | |
+| C2 | "Add as hotkey" on Cure IV | List scrolls to "Cast Cure IV" under My actions, waiting for a key. Press one | |
+| C3 | Search "echo" → "Set a key" on Echo Drops | Goes to the existing Echo Drops row (no second row) | |
+| C4 | My actions → Add action… → Weapon skill, type "sav", pick Savage Blade, The usual target | New row "Weapon skill: Savage Blade" waiting for a key | |
+| C5 | Add action… with a misspelled name | Plain "The game has no … called …" message; nothing added | |
+
+## D. Already set by (H4)
+
+| # | Do | Expect | OK? |
+|---|---|---|---|
+| D1 | Game / Windower & addons / Job files tabs | Keys grouped by the file that sets them, in plain words; search filters them | |
+| D2 | Job files: a bind that has a Nexus equivalent → Move to Nexus hotkeys | Staged ("when you press Apply"); the Nexus row gets the key | |
+| D3 | Keep it here (undo the move) | Back as it was | |
+
+## E. Apply and the game (logged in on Someonesmall)
+
+| # | Do | Expect | OK? |
+|---|---|---|---|
+| E1 | Stage a key for Cure IV (C2) and a gear action, press Apply | Footer back to "No changes"; status says it was applied | |
+| E2 | In game, without `//gs reload`, press the new keys | Cure IV is cast on the player you pick; the gear action works | |
+| E3 | Apply a Move from D2, then check that job file | The old bind line is commented out (`-- [disabled by Vana'diel Nexus]`), a backup sits next to it, and the key still works through Nexus | |
+| E4 | Open the chat line and press one of the new keys | Nothing happens (chat guard) | |
+| E5 | Change to a job without the job-only key from B7 | That key does nothing there; all-jobs keys still work | |
+
+## F. Never losing changes (H6)
+
+| # | Do | Expect | OK? |
+|---|---|---|---|
+| F1 | Stage a key, close the app | "1 hotkey change hasn't been applied. Discard it?"; Enter or "Keep editing" keeps the app open on the Hotkeys page | |
+| F2 | Same, then Discard | App closes; the file is unchanged | |
+| F3 | Stage a key, switch to another page and back | The change is still there | |
+| F4 | Stage a key, then change the Windower folder in Settings to the same folder | The change is still there | |
+| F5 | (Only with two profiles) stage a key, pick the other profile | Same question; Keep editing stays on the first profile | |
+
+## G. Without the framework (optional)
+
+The tests cover this. To see it by eye: on a copy of the app with a Windower folder that has no Nexus framework,
+open Hotkeys.
+
+| # | Look at | Expect | OK? |
+|---|---|---|---|
+| G1 | Top of the page | One plain line: it needs the Nexus gear framework, install it from Settings, plus an **Open Settings** button that goes there | |
+| G2 | Rows | Keys still show; no "Set a key" buttons, "No key" instead; no Add action…, no Apply/Revert | |
+| G3 | Search | Filters rows and the Already set by tabs; no "From the game" list | |
+
+## Known limits
+
+- An action added under My actions without a key only lasts until the app closes (Hotkeys.lua stores keyed actions
+  only).
+- Windows keeps some Win shortcuts (Win+D, Win+L…): set those by clicking Win and the key on the page's keyboard.

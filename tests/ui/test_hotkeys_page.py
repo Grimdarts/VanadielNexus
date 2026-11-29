@@ -199,9 +199,24 @@ def test_without_framework_page_is_read_only(qtbot, tmp_path, monkeypatch):
     qtbot.addWidget(page)
     page.show()
     page.refresh()
-    assert 'Install the Nexus gear framework' in page.banner.text()
-    assert not _row(page, 'Switch idle gear').set_btn.isEnabled()
-    assert not page.apply_btn.isEnabled()
+    assert 'needs the Nexus gear framework' in page.banner.text() and 'Settings' in page.banner.text()
+    assert page.banner_row.isVisibleTo(page) and page.setup_btn.isVisibleTo(page)
+    row = _row(page, 'Switch idle gear')
+    assert not row.set_btn.isEnabled() and not row.set_btn.isVisibleTo(page)
+    assert 'No key' in [row.keys_box.itemAt(i).widget().text() for i in range(row.keys_box.count())
+                        if row.keys_box.itemAt(i).widget() is not None and
+                        hasattr(row.keys_box.itemAt(i).widget(), 'text')]
+    assert not page.apply_btn.isEnabled() and not page.footer.isVisibleTo(page)
+    assert not page.add_action_btn.isVisibleTo(page)
+    assert 'spell' not in page.search.placeholderText()
+    assert page.my_hint.text() == 'Spells, abilities and items you put on keys show here.'
+    page.search.setText('cure')
+    page._fill_game_results()
+    assert page._game_rows == []
+    shown = []
+    page.window().show_page = shown.append
+    page.setup_btn.click()
+    assert shown == ['settings']
 
 
 # ---- H4: "Already set by" tabs -------------------------------------------------------------------------------------
@@ -414,3 +429,84 @@ def test_add_action_dialog_checks_the_name_and_target(game, qtbot):
     page.add_game_action(*dialog.result_action)
     assert page._capturing is _row(page, 'Weapon skill: Savage Blade')
     assert _row(page, 'Weapon skill: Savage Blade').action.args == ('Savage Blade', '<me>')
+
+
+# ---- H6: unapplied changes are never lost silently ---------------------------------------------------------------
+
+def _answer(monkeypatch, button_text):
+    """Make the next 'not applied' question click `button_text`; returns the list of questions asked."""
+    asked = []
+
+    def exec_(box):
+        asked.append(box.text())
+        assert box.defaultButton().text() == 'Keep editing'
+        box_button = next(b for b in box.buttons() if b.text() == button_text)
+        box_button.click()
+        return 0
+
+    monkeypatch.setattr(page_mod.QMessageBox, 'exec', exec_)
+    return asked
+
+
+def test_framework_installed_shows_footer_and_no_settings_button(env):
+    page, _ctx, _pd = env
+    assert page.footer.isVisibleTo(page) and not page.banner_row.isVisibleTo(page)
+    assert page.add_action_btn.isVisibleTo(page)
+
+
+def test_confirm_discard_keeps_changes_unless_discard_is_clicked(env, monkeypatch):
+    page, _ctx, _pd = env
+    assert page.confirm_discard()                     # nothing staged: no question
+    page.assign(_row(page, 'Lock your weapons').action, '@%w')
+    asked = _answer(monkeypatch, 'Keep editing')
+    assert not page.confirm_discard() and page.changes()
+    assert asked == ["1 hotkey change hasn't been applied. Discard it?"]
+    _answer(monkeypatch, 'Discard')
+    assert page.confirm_discard() and not page.changes()
+
+
+def test_refresh_keeps_staged_changes_when_the_file_is_unchanged(env, monkeypatch):
+    page, _ctx, profile_dir = env
+    page.assign(_row(page, 'Lock your weapons').action, '@%w')
+    page.refresh()
+    assert page._doc.shared['@%w'] == hp.HotkeyEntry('ps.lock', ('weapon',))
+    assert page.changes_label.text() == '1 change not applied yet'
+    messages = []
+    monkeypatch.setattr(page, 'status', messages.append)
+    raw = (profile_dir / 'Hotkeys.lua').read_bytes().replace(b"'idle'", b"'engaged'")
+    (profile_dir / 'Hotkeys.lua').write_bytes(raw)
+    page.refresh()
+    assert not page.changes() and 'changed outside the app' in messages[-1]
+    assert _row(page, 'Switch engaged gear').chords == ['%f12']
+
+
+def test_switching_profile_asks_and_can_be_cancelled(env, monkeypatch):
+    page, _ctx, _pd = env
+    import dataclasses
+    other = dataclasses.replace(page._profile, profile_id='other')
+    page._profiles.append(other)
+    page.profile_combo.addItem('Other · other', 'other')
+    page.assign(_row(page, 'Lock your weapons').action, '@%w')
+    _answer(monkeypatch, 'Keep editing')
+    page.profile_combo.setCurrentIndex(1)
+    assert page.profile_combo.currentData() == 'hk_test' and page.changes()
+    _answer(monkeypatch, 'Discard')
+    page.profile_combo.setCurrentIndex(1)
+    assert page._profile.profile_id == 'other' and not page.changes()
+
+
+def test_closing_the_app_asks_about_unapplied_hotkeys(qtbot, tmp_path, monkeypatch):
+    from vanadiel_nexus.ui.main_window import MainWindow
+    monkeypatch.setattr(page_mod.hotkeys, 'scan_all_hotkeys_and_conflicts', lambda _w: [])
+    ctx, _pd = _make_ctx(tmp_path, monkeypatch)
+    win = MainWindow(ctx)
+    qtbot.addWidget(win)
+    page = next(p for p in win.pages if p.key == 'hotkeys')
+    page.refresh()
+    page.assign(_row(page, 'Lock your weapons').action, '@%w')
+    _answer(monkeypatch, 'Keep editing')
+    win.show_page('gear')
+    assert not win.close()
+    assert win.stack.currentWidget() is page          # brought back to the changes
+    _answer(monkeypatch, 'Discard')
+    assert win.close()

@@ -235,6 +235,12 @@ class MainWindow(QMainWindow):
         if not getattr(self, '_closing_for_update', False) and sets_page is not None and not sets_page.confirm_discard():
             event.ignore()
             return
+        hotkeys_page = next((page for page in self.pages if page.key == 'hotkeys'), None)
+        if (not getattr(self, '_closing_for_update', False) and hotkeys_page is not None
+                and not hotkeys_page.confirm_discard()):
+            self.show_page('hotkeys')
+            event.ignore()
+            return
         service = getattr(self.ctx, '_equipment_service', None)
         if service is not None:
             service.close()
