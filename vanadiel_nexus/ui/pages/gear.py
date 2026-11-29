@@ -17,6 +17,16 @@ from .base import Page
 
 JOBS = [j for j in ALL_FFXI_JOBS if j != "All"]
 JSE_SETS = ["AF", "Relic", "Empyrean"]
+JSE_TIERS = ["NQ", "+1", "+2", "+3", "+4"]
+
+
+def jse_max_tier(set_name) -> str:
+    """Artifact and Relic armor go to +4; Empyrean armor stops at +3."""
+    return "+3" if str(set_name or "").strip().lower().startswith("emp") else "+4"
+
+
+def jse_at_max(row) -> bool:
+    return str(row.get("tier", "")).strip() == jse_max_tier(row.get("set"))
 
 
 def _pct(row) -> float:
@@ -62,7 +72,7 @@ class GearPage(Page):
         self.cards_grid.setContentsMargins(0, 0, 0, 0)
         self.cards_grid.setSpacing(12)
 
-        gold = lambda r: theme.GOLD if r.get("ready") or str(r.get("tier", "")).endswith("+3") else None  # noqa: E731
+        gold = lambda r: theme.GOLD if r.get("ready") or jse_at_max(r) else None  # noqa: E731
         self.jse = DataTable([
             Column("Job", "job", 60), Column("Set", "set", 90), Column("Slot", "slot", 80),
             Column("Item", "name", 240, tone=gold), Column("Tier", "tier", 60),
@@ -199,9 +209,9 @@ class GearPage(Page):
             for s in JSE_SETS:
                 items = [r for r in self.jse.model_.rows if str(r.get("set", "")).lower().startswith(s.lower()[:3])]
                 if items:
-                    done = sum(1 for r in items if str(r.get("tier", "")).endswith("+3"))
-                    nxt = next((r["name"] for r in items if not str(r.get("tier", "")).endswith("+3")), "Complete")
-                    cards.append(widgets.ProgressCard(f"{job} {s}", f"{done} / {len(items)} at +3",
+                    done = sum(1 for r in items if jse_at_max(r))
+                    nxt = next((r["name"] for r in items if not jse_at_max(r)), "Complete")
+                    cards.append(widgets.ProgressCard(f"{job} {s}", f"{done} / {len(items)} at {jse_max_tier(s)}",
                                                       100 * done / len(items), f"Next: {nxt}"))
         elif idx == 1:
             for w in sorted(self.weapons.model_.rows, key=_pct)[:3]:
@@ -315,7 +325,7 @@ class GearPage(Page):
         if idx == 0:
             return [Field("job", "Job", "choice", JOBS), Field("set", "Set", "combo", JSE_SETS),
                     Field("slot", "Slot", "combo", ["Head", "Body", "Hands", "Legs", "Feet"]),
-                    Field("name", "Item", required=True), Field("tier", "Tier", "combo", ["NQ", "+1", "+2", "+3"]),
+                    Field("name", "Item", required=True), Field("tier", "Tier", "combo", JSE_TIERS),
                     Field("location", "Where it is"), Field("mats", "Next step", "long"),
                     Field("materials", "Materials needed", "materials")], {"job": job}
         if idx == 1:
