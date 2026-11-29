@@ -740,6 +740,80 @@
    ]
   },
   "DRK": {
+   "nexus:drk:engaged-balanced-greatsword": {
+    "path": [
+     "engaged",
+     "Weapon",
+     "Greatsword"
+    ],
+    "slots": [
+     "ammo",
+     "head",
+     "neck",
+     "ear1",
+     "ear2",
+     "body",
+     "hands",
+     "ring1",
+     "ring2",
+     "back",
+     "waist",
+     "legs",
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Greatsword armor overlay. Review before adding it over the existing engaged layers."
+   },
+   "nexus:drk:engaged-dt-greatsword": {
+    "path": [
+     "engaged",
+     "Weapon",
+     "Greatsword",
+     "Defensive"
+    ],
+    "slots": [
+     "ammo",
+     "head",
+     "neck",
+     "ear1",
+     "ear2",
+     "body",
+     "hands",
+     "ring1",
+     "ring2",
+     "back",
+     "waist",
+     "legs",
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Greatsword armor overlay. Review before adding it over the existing engaged layers."
+   },
+   "nexus:drk:engaged-accuracy-greatsword": {
+    "path": [
+     "engaged",
+     "Weapon",
+     "Greatsword",
+     "Accuracy"
+    ],
+    "slots": [
+     "ammo",
+     "head",
+     "neck",
+     "ear1",
+     "ear2",
+     "body",
+     "hands",
+     "ring1",
+     "ring2",
+     "back",
+     "waist",
+     "legs",
+     "feet"
+    ],
+    "auto_build": false,
+    "note": "Greatsword armor overlay. Review before adding it over the existing engaged layers."
+   },
    "nexus:drk:dt-idle-scythe": [
     "idle",
     "Defensive"

@@ -235,3 +235,13 @@ def test_unmapped_destinations_are_opt_in_and_never_replace_existing_sets():
     empty.ticked = True
     fill, = gd.fills(rows)
     assert fill.path == ('idle', 'Town') and fill.empty and not fill.replace and not fill.picks
+
+
+@pytest.mark.parametrize('job, suffix, weapon', [('SAM', 'doji', 'Dojikiri'), ('DRK', 'greatsword', 'Greatsword')])
+def test_new_weapon_mode_guides_are_opt_in_armor_overlays(job, suffix, weapon):
+    mapping = gd.load_routes()[job]
+    for mode, path_suffix in [('balanced', ()), ('dt', ('Defensive',)), ('accuracy', ('Accuracy',))]:
+        route = mapping[f'nexus:{job.lower()}:engaged-{mode}-{suffix}']
+        assert route.path == ('engaged', 'Weapon', weapon, *path_suffix)
+        assert not route.auto_build and route.slots and not route.weapon_slots
+        assert not set(route.slots) & set(gd.WEAPON_SLOTS)

@@ -4,7 +4,7 @@ Baseline: next/app at b99dc40, bundled framework 1.2.3. Read an example-based pr
 
 ## A. Declared destinations without guide rows
 
-New empty set already uses the framework declaration list. Auto-Build requires guide mappings, so a free declared route could previously be absent there. The six requested utility and town paths are declared for all 22 jobs. PLD already has mapped Town and Phalanx Received guides. The other combinations need an empty-set option until matching guide evidence exists. Existing matching guides retain inventory-based seeding.
+New empty set already uses the framework declaration list. Auto-Build requires guide mappings, so a free declared route could previously be absent there. The six requested utility and town paths are declared for all 22 jobs. PLD already has mapped Town and Phalanx Received guides. The other combinations need an empty-set option until matching guide evidence exists. Existing matching guides retain inventory-based seeding. This batch also maps six existing engaged guides as opt-in armor overlays for SAM Dojikiri and DRK Greatsword. Other unmapped guide groups need a compatible route and evidence review before seeding. For example, COR has a Double-Up low-enmity overlay, while the existing Double-Up guide describes a general rolling set.
 
 All 22 jobs lacked these 20 guide rows: `engaged.Aftermath.AM1`, `engaged.Aftermath.AM2`, `engaged.Aftermath.AM3`, `idle.Aftermath.AM1`, `idle.Aftermath.AM2`, `idle.Aftermath.AM3`, `overlay.Hachirin`, `overlay.Lugra`, `overlay.MaxTP`, `overlay.Orpheus`, `precast.WS`, `precast.WS.Accuracy`, `utility.CP`, `utility.CureReceived`, `utility.CursnaReceived`, `utility.Doom`, `utility.RefreshReceived`, `utility.Sheltered`, `utility.SleepWakeUp`, `utility.Weakness`.
 
@@ -157,10 +157,50 @@ The eight November 29 port reports contain 219 source roles without a reviewed m
 | SCH | Seidr, Impact, Haste, Storm, combined ProtectShell, DrainAspir, generic Defensive and Weakness | Each FastRecast spell-family variant, separate Protect and Shell variants, buff.Immanence, Trust, Resting, and source-specific Bookworm behavior. |
 | SMN | Spirit idle, engaged avatar, Carbuncle/Cait Sith/Weather perpetuation, Ifrit magical pact, magical/physical pact TP and accuracy, ward healing/debuff, base Cure/Enhancing/Stoneskin/Aquaveil, Kiting/Town/SleepWakeUp | Missing avatar/elemental-spirit and avatar-specific accuracy overlays, combined TP+accuracy pact routes, ward TP, many master-spell and weapon-skill variants, and legacy manual modes. |
 
+### Exact archived role names
+
+These are the source roles for which the survey found no specific declared equivalent. Some have broader alternatives in the table above. A candidate match for a previously unreviewed role is not a migration instruction. The old Lua must establish the actual trigger and layering before carrying gear across.
+
+<details><summary>BLU — 30 role names to verify</summary>
+
+`BlackHalo.Accuracy` · `BlueMagic.HeavyStrike` · `BlueMagic.INT.MACC` · `BlueMagic.Regeneration` · `BlueMagic.STRDEX` · `BlueMagic.STRMND` · `BlueMagic.STRVIT` · `CDC.AttackCapped` · `DT.DT` · `DT.DTAcc` · `DT.MDTHybrid` · `DT.MDTV` · `DT.MEVA` · `FlashNova.Accuracy` · `JA.Warcry` · `Judgement.Accuracy` · `Realmrazer.Accuracy` · `Requiescat.Accuracy` · `Requiescat.Attack` · `SavageBlade.Accuracy` · `TP.AccuracyLite` · `TP.AccuracyMid` · `TizonaAM3.AccuracyFull` · `TizonaAM3.AccuracyLite` · `TizonaAM3.AccuracyMid` · `TizonaAM3.CappedHaste` · `TizonaAM3.DualWield` · `Utility.DerpDT` · `Utility.MDTII` · `Utility.MDTNO`
+
+</details>
+
+<details><summary>NIN — 1 role names to verify</summary>
+
+`HybridWS`
+
+</details>
+
+<details><summary>RDM — 6 role names to verify</summary>
+
+`Aeolian Edge` · `Dia` · `EnfeeblingPotency` · `Evisceration` · `Gravity` · `Temper`
+
+</details>
+
+<details><summary>RUN — 44 role names to verify</summary>
+
+`BlackHalo.Accuracy` · `BlackHalo.Attack` · `BlueMagic.STR` · `Cures.SelfCures` · `Dimidiation.AttackCapped` · `Enhancing.Foil` · `Enhancing.ProShell` · `EpeoAM3.AccuracyFull` · `EpeoAM3.AccuracyLite` · `EpeoAM3.AccuracyMid` · `EpeoAM3.CappedHaste` · `FlashNova` · `Idle.BuffDuration` · `JA.Battuta` · `JA.Embolden` · `JA.Liement` · `JA.Meditate` · `JA.Provoke` · `JA.Sforzo` · `JA.Stun` · `JA.Subterfuge` · `JA.Swordplay` · `JA.Warcry` · `OneHandedTP.AccuracyFull` · `OneHandedTP.AccuracyLite` · `OneHandedTP.AccuracyMid` · `OneHandedTP.CappedHaste` · `OneHandedTP.DualWield` · `Realmrazer.Accuracy` · `Realmrazer.Attack` · `Requiescat.Accuracy` · `Requiescat.Attack` · `Resolution.AttackCapped` · `SanguineBlade` · `SavageBlade.Accuracy` · `TankingTP.DDHybAcc` · `TwoHandedTP.AccuracyLite` · `TwoHandedTP.AccuracyMid` · `Utility.Charm` · `Utility.Derp` · `Utility.MDTII` · `Utility.MDTNO` · `Utility.MDTTank` · `Utility.MDTV`
+
+</details>
+
+<details><summary>SCH — 18 role names to verify</summary>
+
+`Bookworm` · `buff.Immanence` · `midcast.Dark Magic` · `midcast.ElementalEnfeeble` · `midcast.FastRecast` · `midcast.FastRecast.Curaga` · `midcast.FastRecast.Cure` · `midcast.FastRecast.Elemental Magic` · `midcast.FastRecast.Enhancing Magic` · `midcast.FastRecast.Grimoire` · `midcast.FastRecast.Impact` · `midcast.IntEnfeebles` · `midcast.Protect` · `midcast.Protectra` · `midcast.Shell` · `midcast.Shellra` · `midcast.Trust` · `resting`
+
+</details>
+
+<details><summary>SMN — 50 role names to verify</summary>
+
+`Avatar.Haste` · `burstmode.Burst` · `crafting` · `damagetaken.MDT` · `damagetaken.MagicEvasion` · `damagetaken.PDT` · `engaged.Perp.AirSpirit` · `engaged.Perp.Cait Sith` · `engaged.Perp.Carbuncle` · `engaged.Perp.FireSpirit` · `engaged.Perp.LightSpirit` · `engaged.Perp.Weather` · `farmer` · `idlehealer` · `latent_refresh` · `magiceva` · `meleehybrid` · `midcast.CureAurora` · `midcast.CureSelf` · `midcast.CureSelfAurora` · `midcast.Cursna` · `midcast.CursnaSelf` · `midcast.Dark Magic` · `midcast.Elemental Magic` · `midcast.Enfeebling Magic` · `midcast.Pet.HybridBloodPactRageAcc` · `midcast.Pet.IfritMagicalBloodPactRageAcc` · `midcast.Pet.TPBloodPactWard` · `midcast.Pet.TPMagicalBloodPactRageAcc` · `midcast.Pet.TPPhysicalBloodPactRageAcc` · `midcast.Phalanx` · `midcast.Refresh` · `midcast.RefreshSelf` · `midcast.Regen` · `midcast.Weather` · `midcast.interruption` · `pethybridacc` · `precast.FC.PDT` · `precast.FC.Stoneskin` · `precast.JA.Avatar's Favor` · `precast.MagicalWS` · `precast.PhysicalWS` · `precast.PhysicalWS.Aeolian Edge` · `precast.PhysicalWS.Cataclysm` · `precast.PhysicalWS.Flash Nova` · `precast.PhysicalWS.Rock Crusher` · `precast.PhysicalWS.Shining Strike` · `pullmode` · `resting` · `tplock`
+
+</details>
+
 ## B. Framework routes proposed for a later batch
 
 - RUN `engaged.Aftermath.Epeolatry.AM3.<Accuracy>` and BLU `engaged.Aftermath.Tizona.AM3.<Accuracy>` with validated haste/DW overlays. This preserves weapon-specific tiers without applying them to every source of AM3. RUN already has a generic Epeolatry overlay.
-- SMN `idle.Perpetuation.<Spirit>` and `idle.Avatar.<Avatar>.<Status>` for missing avatars and elemental spirits. Keep the existing named Carbuncle, Cait Sith, Diabolos and Alexander overlays.
+- SMN declare additional `idle.Perpetuation.<Avatar>` rows if requested. The idle runtime already looks up the avatar by name. It returns early for an elemental spirit, so per-spirit sets and overlays while the master is engaged would need routing as well. Keep the existing named Carbuncle, Cait Sith, Diabolos and Alexander overlays.
 - SMN `pet_midcast.Magical.<Avatar>.Accuracy` (start with Ifrit) and explicit pact TP+accuracy overlays. Apply each only where the pact and pet match.
 - SMN `pet_midcast.Ward.TPBonus` for tested TP-sensitive wards. Keep healing and debuff behavior independent.
 - RUN `engaged.Wield.<Single|TwoHanded>.<Mode>` for weapon and support-specific tank/TP gear.
