@@ -1,0 +1,47 @@
+# Hotkeys page redesign (LC-47)
+
+Source: Jason's description, 2026-11-29, and his answers in Hub decision CLAUDE-20261129-01 (all suggested
+defaults, plus the notes below). Mockup: `HOTKEYS-REDESIGN-MOCKUP-1.png` (static picture, sample data; the
+Ctrl+P conflict is made up to show the colour).
+
+## The page
+
+- **Top half: actions.** One row per action. Left: plain name and one-line description. Right: the key(s)
+  set, or "Click to set a key". Sections: Gear & modes, Items & rings, Spells & abilities, Overlay & tools,
+  then **My actions** with "Add action…".
+- **Tabs:** action tabs (All · Gear & modes · Items & rings · Spells & abilities · Overlay & tools) and
+  read-only "Already set by" tabs (Game · Windower & addons · Job files). These replace the old full table.
+  Jason may regroup them after using the page.
+- **Search** across everything; also offers matching spells, job abilities, weapon skills and items from the
+  game's list (filtered to the picked job) with "Add as hotkey". The framework already dispatches `ma`, `ja`,
+  `ws`, `pet` and `item` (controls.lua), so no framework change is needed.
+- **Job picker**, default "All jobs" (Hotkeys.lua `shared`); a job shows its `jobs.<JOB>` keys too. A job key
+  that replaces a shared one is an override, not a conflict.
+- **Setting a key:** click the right side, press the combo on the real keyboard; the virtual keyboard mirrors
+  it. Clicking virtual keys also works. One key per action, "+ another key" for a second.
+- **Bottom half: virtual keyboard.** Modifier toggles (Ctrl/Alt/Shift/Win) pick the layer shown. Colours:
+  free = plain, yours = accent, used by game/Windower = dim, conflict = amber. Hover shows the action.
+  A splitter lets the player trade list height for keyboard height.
+- **Keyboard types** (remembered per player): Full 100%, 96% compact (Jason's RK F99, match it closely),
+  TKL 87%, 75%, 65%, 60%. On 65/60 the F-keys show as an extra "Fn" row. Scales to the window.
+- **Conflicts:** warn, don't block ("Use it anyway" / "Pick another"), same detection as today.
+- **Apply / Revert:** edits are staged; "N changes not applied yet". Apply writes Hotkeys.lua with a backup and
+  the framework rebinds live; game closed → takes effect at login.
+- **Chat safety:** every Nexus key keeps Windower's chat-closed modifier (`%`), never shown.
+- **Job files tab:** keeps today's "Change key…" / "Turn off bind" with plain explanations, plus
+  "Move to Nexus hotkeys".
+- **No framework installed:** same page, read-only, one plain line about installing the framework.
+- **Wording:** Claude drafts every action's name/description; Jason approves the list before H3 ships.
+
+## Build slices
+
+Each slice is tested and committed on its own; Jason checks it in the test exe.
+
+| Slice | What | Notes |
+|---|---|---|
+| H1 | Core: action catalogue + plain wording, read/write Hotkeys.lua (shared/jobs, keep `%`), chord ↔ "Ctrl+E" display, conflicts vs scanned binds, backup on write | Wording list goes to Jason for approval |
+| H2 | Virtual keyboard widget: 6 layouts, layers, colours, hover, key capture | Screenshot each layout |
+| H3 | New page top half: tabs, search (listed actions), rows, set/clear key, job picker, Apply/Revert + live refresh | Replaces old page; old table logic moves to H4 |
+| H4 | "Already set by" tabs (Game, Windower & addons, Job files) with Job-files edit actions and "Move to Nexus hotkeys" | Reuses `core/hotkeys.scan_all_hotkeys_and_conflicts` |
+| H5 | Search → game spells/abilities/WS/items, "Add action…" dialog, My actions | Check framework `supports_hotkey` rules per command |
+| H6 | No-framework read-only mode, polish, live checks doc (`LIVE-CHECKS-HOTKEYS-PAGE.md`) | Then live test in game |
