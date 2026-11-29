@@ -5,8 +5,8 @@ from itertools import islice
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout,
-    QLineEdit, QListWidget, QListWidgetItem, QScrollArea, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout,
+    QLineEdit, QListView, QListWidget, QListWidgetItem, QScrollArea, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from ...core import item_res, skillchain_actions
@@ -344,18 +344,23 @@ class SkillchainsPage(QWidget):
         party_header = QHBoxLayout()
         party_header.setSpacing(10)
         party_header.addWidget(widgets.label('Party', 'SectionTitle'))
-        self.party_count = widgets.pill('0 / 6')
+        self.party_count = widgets.label('0 / 6', 'Caption')
         party_header.addWidget(self.party_count)
         party_header.addStretch()
-        self.sortie = QCheckBox('Plan for Sortie')
-        self.sortie.toggled.connect(self._clear_results)
-        party_header.addWidget(self.sortie)
+        party_box.addLayout(party_header)
+
+        member_actions = QGridLayout()
+        member_actions.setSpacing(8)
         self.add_member = widgets.button('Add member', on_click=self._add)
         self.edit_member = widgets.button('Edit', on_click=self._edit)
         self.remove_member = widgets.button('Remove', 'danger', on_click=self._remove)
-        for button in (self.add_member, self.edit_member, self.remove_member):
-            party_header.addWidget(button)
-        party_box.addLayout(party_header)
+        for column, button in enumerate((self.add_member, self.edit_member, self.remove_member)):
+            member_actions.addWidget(button, 0, column)
+        member_actions.setColumnStretch(3, 1)
+        self.sortie = QCheckBox('Plan for Sortie')
+        self.sortie.toggled.connect(self._clear_results)
+        member_actions.addWidget(self.sortie, 0, 4)
+        party_box.addLayout(member_actions)
 
         self.party_empty = widgets.label(
             'No party members yet. Click Add member to choose a job, weapons, and confirmed weapon skills.',
@@ -365,7 +370,11 @@ class SkillchainsPage(QWidget):
         party_box.addWidget(self.party_empty)
 
         self.party = QListWidget()
-        self.party.setMaximumHeight(148)
+        self.party.setWordWrap(True)
+        self.party.setTextElideMode(Qt.ElideNone)
+        self.party.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.party.setResizeMode(QListView.Adjust)
+        self.party.setSpacing(2)
         self.party.setAlternatingRowColors(False)
         self.party.setStyleSheet(
             f'QListWidget {{ background: transparent; border: none; outline: none; }}'
@@ -382,11 +391,10 @@ class SkillchainsPage(QWidget):
         # --- Route Controls Bar ---
         controls_panel = QFrame()
         controls_panel.setObjectName('Panel')
-        toolbar = QHBoxLayout(controls_panel)
+        toolbar = QGridLayout(controls_panel)
         toolbar.setContentsMargins(16, 10, 16, 10)
-        toolbar.setSpacing(12)
+        toolbar.setSpacing(8)
         self.goal = QComboBox()
-        self.goal.setMinimumWidth(190)
         self.goal.addItem('Explore all results')
         for outcome in skillchain_outcomes():
             self.goal.addItem(outcome, outcome)
@@ -398,14 +406,13 @@ class SkillchainsPage(QWidget):
         self.steps.setAccessibleName('Maximum actions')
         self.goal.currentIndexChanged.connect(self._clear_results)
         self.steps.valueChanged.connect(self._clear_results)
-        toolbar.addWidget(widgets.label('Target', 'Caption'))
-        toolbar.addWidget(self.goal)
-        toolbar.addSpacing(8)
-        toolbar.addWidget(widgets.label('Maximum actions', 'Caption'))
-        toolbar.addWidget(self.steps)
-        toolbar.addStretch()
+        toolbar.addWidget(widgets.label('Target', 'Caption'), 0, 0)
+        toolbar.addWidget(self.goal, 0, 1)
+        toolbar.addWidget(widgets.label('Maximum actions', 'Caption'), 1, 0)
+        toolbar.addWidget(self.steps, 1, 1, Qt.AlignLeft)
+        toolbar.setColumnStretch(1, 1)
         self.search_button = widgets.button('Find routes', 'primary', self._search)
-        toolbar.addWidget(self.search_button)
+        toolbar.addWidget(self.search_button, 0, 2)
         layout.addWidget(controls_panel)
 
         self.notice = widgets.label('', 'Caption', wrap=True)
@@ -444,11 +451,11 @@ class SkillchainsPage(QWidget):
         selected = self.party.currentRow() >= 0
         count = len(self.members)
         self.party_count.setText(f'{count} / {_MAX_PARTY}')
-        widgets.set_tone(self.party_count, 'accent' if count else '')
         self.party_empty.setVisible(count == 0)
         self.party.setVisible(count > 0)
         if count > 0:
-            self.party.setFixedHeight(min(156, count * 36 + 6))
+            row_height = self.party.fontMetrics().height() + 18
+            self.party.setFixedHeight(min(4, count) * row_height + 6)
         self.add_member.setEnabled(count < _MAX_PARTY)
         self.edit_member.setEnabled(selected)
         self.remove_member.setEnabled(selected)
