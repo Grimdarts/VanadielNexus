@@ -100,13 +100,13 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
         return type(name)=='string' and name:lower() or nil
     end
 
-    function state.enchant(candidate,args,ctx)
+    function state.enchant(candidate,args,ctx,teleport)
         local function locked(slot)
             local defense=definition(candidate,state.defense_lock)
             return native_disabled(slot) or tier.no_swap(candidate,slot)
                 or defense and defense.provenance[slot] and not defense.provenance[slot].omitted
         end
-        local ring,reason=tier2.start_enchant(candidate,args,locked)
+        local ring,reason=tier2.start_enchant(candidate,args,locked,teleport)
         if not ring then return nil,reason end
         enchant_slot=ring.slot
         local current=ctx.equipment[ring.slot=='ring1' and 'left_ring' or 'right_ring']
@@ -288,7 +288,9 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             end
             local ring=tier2.enchant
             if ring then
-                if held[ring.slot] or native_disabled(ring.slot) then tier2.enchant=nil
+                if ring.teleport then
+                    gear[ring.slot]=nil
+                elseif held[ring.slot] or native_disabled(ring.slot) then tier2.enchant=nil
                 else gear[ring.slot]=nil end
             end
             if context.restore then
@@ -550,6 +552,8 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             local family=labels[raw]
             if not (family and choices(candidate,family)) then return false,'Unsupported cycle mode '..tostring(args[1])..'.' end
             return true
+        elseif command=='ps.ring' then
+            return reader.teleport_ring(args[1]),'Unsupported teleport ring.'
         elseif command=='ps.enchant' then
             return candidate.settings.features.enchantment.enabled
         elseif command=='ps.step' then
@@ -571,6 +575,10 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             local target=tostring(args[1] or ''):lower()
             if target=='weapon' or target=='reactions' or target=='controls'
                 or command=='ps.toggle' and target=='kiting' then return true end
+            if command=='ps.toggle' and target=='cp' then
+                if candidate.settings.features.cp.enabled and definition(candidate,{'utility','CP'}) then return true end
+                return false,'CP mode needs an enabled CP feature and a CP set.'
+            end
             if target=='defense' then
                 if state.defense_selection or definition(candidate,{'idle','Defensive'}) or definition(candidate,{'engaged','Defensive'}) then
                     return true
@@ -584,7 +592,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
         elseif command=='run.rune.use' or command=='run.rune.select' or command=='run.rune.apply' then
             if main_job=='RUN' or sub_job=='RUN' then return true end
             return false,'Rune commands require RUN main or subjob.'
-        elseif command=='ps.help' or command=='ps.status' then
+        elseif command=='ps.overlay' or command=='ps.help' or command=='ps.status' then
             return true
         end
         return false,'Unsupported command '..tostring(command)..'.'

@@ -297,9 +297,9 @@ function M.new(env,routing,services,notify,addon_operation)
             return 'gs c ps mode '..args[1]..' '..args[2]
         elseif cmd=='ps.cycle' or cmd=='ps.toggle' or cmd=='ps.lock' or cmd=='ps.weapon' or cmd=='ps.scholar'
             or cmd=='ps.enchant' or cmd=='ps.step' or cmd=='ps.rune' or cmd=='ps.qd'
-            or cmd=='ps.ready' or cmd=='ps.pact' or cmd=='ps.ninjutsu' then
+            or cmd=='ps.ready' or cmd=='ps.pact' or cmd=='ps.ninjutsu' or cmd=='ps.ring' then
             return 'gs c ps '..cmd:sub(4)..' '..tostring(args[1] or '')
-        elseif cmd=='ps.help' or cmd=='ps.status' then
+        elseif cmd=='ps.overlay' or cmd=='ps.help' or cmd=='ps.status' then
             return 'gs c ps '..cmd:sub(4)
         elseif cmd=='run.rune.use' or cmd=='run.rune.select' then
             return 'gs c ps rune '..cmd:sub(10)..' '..tostring(args[1] or '')
@@ -483,6 +483,19 @@ function M.new(env,routing,services,notify,addon_operation)
         local remote_cmd=format_ps_command(action) or quote_act_tokens(action.command,action.args)
         windower.send_command('send '..remote_target..' '..remote_cmd)
         return true,local_problem
+    end
+
+    function controller.supports_hotkey(candidate,action)
+        if not action.command:find('.',1,true) then return true end
+        if action.command=='ps.toggle' and action.args[1] and action.args[1]:lower()=='kiting'
+            and not candidate.lookup({'utility','Kiting'}) then return false,'Kiting set is missing.' end
+        local player=windower.ffxi.get_player() or {}
+        local ok,reason=routing.supports_command(candidate,action.command,action.args,player.main_job,player.sub_job)
+        return ok,reason or 'Unavailable for this job.'
+    end
+
+    function controller.dispatch_hotkey(session,action)
+        return dispatch(session,{action=action})
     end
 
     function controller.press(session,identity,arguments)

@@ -1,0 +1,11 @@
+# GearSwap 1.2.2 hotkeys and G13 overlay
+
+The framework binds the active profile's resolved Hotkeys.lua entries when the job becomes ready. A job entry can replace or remove a shared chord. Job changes, logout and GearSwap unload clear the framework's binds. An accepted Apply Now refresh reconciles the chords on the next frame. The binds go through the same typed dispatch and runtime checks as Controls.
+
+Jason's preset is staged locally at `staging/gearswap/profiles/someonesmall/Hotkeys.lua` in VN-gearswap. Use the actual profile directory picked at install time. The presets use Windower's chat-closed modifier and include SCH's Ctrl+grave Stun. The current Windows hotkey page scans existing binds. If adding a managed profile editor, write the schema 1 shared and jobs maps, preserve the chat modifier, and offer the typed ring, overlay and CP actions. See the [Windower bind syntax](https://docs.windower.net/commands/input/) and [key names](https://docs.windower.net/commands/keymapping/).
+
+- `ps.ring` takes one of Warp Ring or the Holla, Dem and Mea Dim. Rings. It requires an equippable copy and uses the existing enchantment readiness data. The framework holds the right ring slot through the item action and restores normal routing on completion, cancellation or timeout. Press the same shortcut again to cancel a pending use. It also cancels on zoning or death.
+- `ps.toggle cp` uses the existing CP mode and requires an enabled CP feature and a declared utility CP set. The framework reports skipped set-dependent shortcuts once per load. `ps.overlay` toggles visibility in Always mode or pinning in Pop up mode. The overlay's keyboard fallback handles Alt+F12 when Hotkeys.lua leaves it unbound.
+- The overlay uses one line per keypad row, with 7/7/5/3 keys and the short rows centered. Unassigned keys stay dim. The default is 7-point Consolas and saved position and size remain in use. `gs c nova size 7-14` adjusts the font size.
+
+Live acceptance after Jason authorizes installation should cover hardware Alt+F12 and the chat guard, SCH Stun, bind cleanup across jobs, and actual equip, recast, use and cancellation for the teleport rings. The framework and profile are staged for that test.

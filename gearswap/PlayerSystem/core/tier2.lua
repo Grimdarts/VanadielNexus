@@ -445,27 +445,32 @@ function M.new(env,job,now,notify)
         end
     end
 
-    function state.start_enchant(candidate,args,locked)
+    function state.start_enchant(candidate,args,locked,teleport)
         local policy=candidate.settings.features.enchantment
-        if not policy.enabled then return nil,'Enchantment is off.' end
+        if not teleport and not policy.enabled then return nil,'Enchantment is off.' end
         if state.enchant or state.roll then return nil,'Temporary equipment is already active.' end
         local row
         for id,item in pairs(resources.items) do
             if available_rings[item.en] and (tonumber(args)==id or lower(args)==lower(item.en)) then
-                local allowed=#policy.allowed_items==0
+                local allowed=teleport or #policy.allowed_items==0
                 for _,selected in ipairs(policy.allowed_items) do if id==selected then allowed=true; break end end
                 if allowed and state.owns(id) then row=item; break end
             end
         end
-        if not row then return nil,'Select an allowed, accessible enchanted ring.' end
+        if not row then
+            if teleport then return nil,args..' is missing from equippable bags.' end
+            return nil,'Select an allowed, accessible enchanted ring.'
+        end
         local player=ffxi.get_player()
         if not player or not player.id then return nil,'Character identity is unavailable.' end
-        for _,slot in ipairs({'ring1','ring2'}) do
+        for _,slot in ipairs(teleport and {'ring2'} or {'ring1','ring2'}) do
             if not locked(slot) and candidate.validate_item(row.en,slot) then
-                state.enchant={id=row.id,name=row.en,slot=slot,actor=player.id,deadline=now()+policy.timeout}
+                state.enchant={id=row.id,name=row.en,slot=slot,actor=player.id,teleport=teleport,
+                    deadline=now()+(teleport and 30 or policy.timeout)}
                 return state.enchant
             end
         end
+        if teleport then return nil,'The right ring slot cannot equip '..row.en..'.' end
         return nil,'Neither ring slot can equip '..row.en..'.'
     end
 
@@ -549,6 +554,12 @@ function M.new(env,job,now,notify)
             end
         end
         return nil,'That action is unavailable in the current action menu.'
+    end
+
+    function state.cancel_teleport()
+        if not (state.enchant and state.enchant.teleport) then return false end
+        state.enchant=nil
+        return true
     end
 
     function state.tick(busy)

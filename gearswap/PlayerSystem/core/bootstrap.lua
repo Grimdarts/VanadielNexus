@@ -29,6 +29,7 @@ function M.install(env,data_root,binding,services)
     local state_module=maintained('core/live_state.lua')
     local controls_module=maintained('modules/controls.lua')
     local overlay_module=maintained('modules/g13_overlay.lua')
+    local hotkey_module=maintained('modules/hotkeys.lua')
     local windower=env.windower
     local res=env.gearswap.res
     -- Chat colours: 123 (red) for problems; 207, the colour Windower addons use for ordinary lines, for status.
@@ -84,7 +85,12 @@ function M.install(env,data_root,binding,services)
         assert(env.empty~=nil,'GearSwap empty sentinel unavailable')
         options.empty=env.empty
         options.validate_item=eligibility.validator(res.items,res.bags,env.bit.band,job.id)
+        local hotkey_problems={}
+        if not refreshing then
+            options.hotkey_problem=function(problem) hotkey_problems[#hotkey_problems+1]=problem end
+        end
         local candidate=reader.prepare_job(sources,binding.job,options)
+        candidate.hotkey_problems=hotkey_problems
         candidate.validate_item=options.validate_item
         candidate.lookup=reader.path_index(candidate.resolved)
         candidate.last_paths={}
@@ -128,10 +134,11 @@ function M.install(env,data_root,binding,services)
     routing.tier=tier
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
     local controls=controls_module.new(env,routing,services,notify,reader.addon_operation)
+    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify)
     local socket=env.gearswap.socket
     local overlay=overlay_module.new(env,binding,controls,routing,host.observe,
         services and services.now or (socket and socket.gettime) or now,notify,
-        services and services.overlay_folder)
+        services and services.overlay_folder,hotkeys.owns_overlay_chord)
     local publish=services and services.publish_live
         or state_module.new(data_root..'/PlayerProfiles/'..binding.profile_id,windower,notify)
     local refresh=refresh_module.new(env,binding,host,routing,publish,controls)
@@ -196,8 +203,10 @@ function M.install(env,data_root,binding,services)
         controls.ready(session,identity)
         refresh.ready(session,identity)
         overlay.start(identity)
+        hotkeys.sync(session.candidate,identity)
     end
     function host.stopped(session)
+        hotkeys.stop()
         overlay.stop()
         controls.stop()
         refresh.stop(session)
@@ -205,7 +214,11 @@ function M.install(env,data_root,binding,services)
         tier.reset()
         tier2.reset()
     end
+    local function dead(status)
+        return status==2 or status==3 or status=='Dead' or status=='Engaged dead'
+    end
     function host.tick(session,identity)
+        if dead(identity.status) and tier2.cancel_teleport() then request_status_restore(session) end
         if session.action_deadline and host.now()>=session.action_deadline
             and env.midaction and not env.midaction() then
             finish_action(session)
@@ -225,6 +238,7 @@ function M.install(env,data_root,binding,services)
             request_status_restore(session)
         end
         refresh.tick(session,identity)
+        hotkeys.sync(session.candidate,identity)
         reactions.tick(session.in_action or session.in_pet_action)
         overlay.tick(identity)
     end
@@ -422,10 +436,11 @@ function M.install(env,data_root,binding,services)
         end,
         ['zone change']=function(_,ctx)
             local changed=tier.zone()
+            local cancelled=tier2.cancel_teleport()
             tier2.reset()
             session.pet_hold=nil
-            routing.clear_temporary()
-            return changed or ctx.has_set({'idle','Town'})
+            if not cancelled then routing.clear_temporary() end
+            return cancelled or changed or ctx.has_set({'idle','Town'})
         end,
         ['target change']=function(candidate,ctx)
             return (ctx.modes.TH=='Tag' or ctx.modes.TH=='SATA') and ctx.has_set({'utility','TH'})
@@ -600,7 +615,10 @@ function M.install(env,data_root,binding,services)
             if not busy(session) then restore(candidate,identity,status) end
         end)
     end
-    env.status_change=state_changed
+    env.status_change=function(status)
+        if dead(status) then tier2.cancel_teleport() end
+        state_changed(status)
+    end
     env.pet_status_change=function() state_changed() end
     local crisis_buff={terror=true,petrification=true,sleep=true,stun=true}
     local buff_names={[2]='sleep',[3]='poison',[4]='paralysis',[5]='blindness',[6]='silence',
@@ -704,6 +722,27 @@ function M.install(env,data_root,binding,services)
                 if verb=='apply' then activated=refresh.request(session,identity,arguments)
                 else activated=refresh.ready_command(session,identity,arguments) end
                 if activated then restore(session.candidate,identity) end
+            elseif verb=='hotkey' then
+                reactions.manual_command()
+                hotkeys.press(session,identity,arguments)
+            elseif verb=='overlay' and arguments=='' then
+                overlay.toggle(identity)
+            elseif verb=='ring' then
+                reactions.manual_command()
+                local ring=tier2.enchant
+                if ring and ring.teleport and ring.name==arguments then
+                    tier2.cancel_teleport()
+                    inform(arguments..' cancelled.')
+                    if not busy(session) then restore(candidate,identity) end
+                elseif not reader.teleport_ring(arguments) then
+                    notify('Use gs c ps ring with Warp Ring or a Dim. Ring for Holla, Dem or Mea.')
+                elseif dead(identity.status) or busy(session) then
+                    notify('Cannot use '..arguments..' right now.')
+                else
+                    local _,_,ctx=action_context(candidate,identity)
+                    local ok,reason=routing.enchant(candidate,arguments,ctx,true)
+                    if not ok then notify(reason) end
+                end
             elseif verb=='enchant' then
                 if arguments:lower()=='cancel' then
                     tier2.enchant=nil
@@ -726,6 +765,13 @@ function M.install(env,data_root,binding,services)
                 end
             elseif verb=='toggle' and arguments:lower()=='reactions' then
                 inform('Item reactions '..(reactions.toggle() and 'on.' or 'off.'))
+            elseif verb=='toggle' and arguments:lower()=='cp' then
+                local ok,reason=routing.supports_command(candidate,'ps.toggle',{'cp'})
+                if ok then
+                    routing.modes.CP=routing.modes.CP=='On' and 'Off' or 'On'
+                    inform('CP mode '..routing.modes.CP:lower()..'.')
+                    if not busy(session) then restore(candidate,identity) end
+                else notify(reason) end
             elseif verb=='toggle' and arguments:lower()=='kiting' then
                 tier.kiting=not tier.kiting
                 inform('Kiting '..(tier.kiting and 'on.' or 'off.'))

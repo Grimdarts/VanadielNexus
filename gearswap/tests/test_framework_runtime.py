@@ -2975,27 +2975,23 @@ def alt_f12(host, alt=56):
     fire(host, b'keyboard', alt, False, 0, False)
 
 
-def test_overlay_shows_keypad_full_labels_modes_and_last_dispatch(overlay_host):
+def test_overlay_shows_compact_keypad_modes_and_last_dispatch(overlay_host):
     host, text = overlay_host()
     body = overlay_body(text)
     rows = [line for line in body.splitlines() if re.search(rb'\bG\d+\b', line)]
     assert [len(re.findall(rb'\bG\d+\b', row)) for row in rows] == [7, 7, 5, 3]
     assert re.findall(rb'\bG(\d+)\b', body) == [str(n).encode() for n in range(1, 23)]
     assert body.splitlines()[0].split() == [b'NOVA', b'RDM/NIN', b'M1', b'Idle:Normal', b'Engaged:Normal']
-    labels = [row.split(b'|')[1:-1] for row in body.splitlines() if row.startswith(b'|')]
-    assert [row[0].strip() for row in labels[:3]] == [b'G1', b'Cure IV', b'']
-    assert [row[1].strip() for row in labels[:3]] == [b'G2', b'Elemental', b'Siphon']
-    assert b''.join(row[2].strip() for row in labels[1:3]).replace(b' ', b'') == (
-        b'DistinctiveSpectacularFestivalToken'
-    )
-    assert [row[3].strip() for row in labels[:3]] == [b'G4', b'E.Siphon ->', b'Othercharacter']
-    assert [row[4].strip() for row in labels[:3]] == [b'G5', b'', b'']
+    assert len(body.splitlines()) == 6
+    assert [len(row) - len(row.lstrip()) for row in rows] == [0, 0, 11, 22]
+    assert max(map(len, body.splitlines())) == 76
+    assert rows[0][:55] == b'G1 Cure IV G2 Siphon  G3 Distin. G4 Elemen. G5         '
     assert rb'\cs(104,117,135)G5' in text[b'body']
     assert rb'\cs(208,180,119)NOVA' in text[b'body']
     assert rb'\cs(106,180,191)M1' in text[b'body']
     assert b'READY' not in body and b'~' not in body
     assert not re.search(rb'\b(?:\d+:\d\d|\d+s)\b', body)
-    assert text[b'shown'] and text[b'font_size'] == 9
+    assert text[b'shown'] and text[b'font_size'] == 7
     assert len(host[b'sent']) == 0
 
     command = host[b'env'][b'self_command']
@@ -3065,7 +3061,7 @@ def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, 
     assert not cfg.exists() and not layout.exists()
     assert (text[b'x'], text[b'y']) == (20, 220)
     command(b'nova size 7')
-    assert text[b'font_size'] == 9 and layout.read_bytes() == b'20 220 7\n'
+    assert text[b'font_size'] == 7 and layout.read_bytes() == b'20 220 7\n'
     command(b'nova size 14')
     mouse = host[b'events'][b'mouse'][b'fn']
     assert mouse(1, 35, 235, 0, False)
@@ -4102,3 +4098,143 @@ def test_tier2_smn_pet_gear_timeout_outside_conduit(lua):
     host[b'events'][b'prerender']()
     env[b'self_command'](b'ps route-status')
     assert _latest_gear(host)[b'head'] == b'Idle'
+
+@pytest.mark.parametrize('exit_event', [b'job change', b'file_unload'])
+def test_profile_hotkeys_bind_overrides_and_release_owned_chords(create_host, exit_event):
+    host = create_host()
+    host[b'sources'][b'Hotkeys.lua'] = b"""
+        return {schema=1, kind='hotkeys', shared={
+            ['^%e']={command='item',args={'Echo Drops','<me>'}},
+            ['^r']={command='ps.status'}, ['^h']={command='ps.status'},
+            ['@f8']={command='ps.cycle',args={'weapon'}},
+            ['^b']={command='unknown'},
+        }, jobs={RDM={
+            ['%^`']={command='ps.status'},
+            ['%^e']={command='ps.status'},
+            ['^r']={remove=true},
+        }}}
+    """
+    env = host[b'env']
+    env[b'get_sets']()
+    owned = {b'^%e', b'^h', b'^%`'}
+    assert set(host[b'sent'].values()) == {b'bind %s gs c ps hotkey %s' % (k, k) for k in owned}
+    messages = list(host[b'messages'].values())
+    assert sum(b'No Weapon Sets are declared' in m for m in messages) == 1, messages
+    assert sum(b'unknown or inapplicable command' in m for m in messages) == 1
+    env[b'self_command'](b'ps hotkey ^%e')
+    assert b'Ready.' in host[b'messages'][len(host[b'messages'])]
+    host[b'info'][b'chat_open'] = True
+    message_count = len(host[b'messages'])
+    env[b'self_command'](b'ps hotkey ^%e')
+    assert len(host[b'messages']) == message_count
+    if exit_event == b'file_unload':
+        env[exit_event]()
+    else:
+        fire(host, exit_event, 20)
+    env[b'file_unload']()
+    assert list(host[b'sent'].values())[len(owned):].count(b'unbind ^%e') == 1
+    assert set(list(host[b'sent'].values())[len(owned):]) == {b'unbind ' + k for k in owned}
+
+
+def test_profile_item_hotkey_reports_missing_item(create_host, lua):
+    host = create_host()
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['^e']={command='item',args={'Echo Drops','<me>'}}},jobs={}}"
+    )
+    add_resource(lua, host, b'Echo Drops', 0, 5)
+    host[b'inventory'] = lua.table()
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps hotkey ^e')
+    assert b'Echo Drops is out of stock.' in host[b'messages'][len(host[b'messages'])]
+    assert list(host[b'sent'].values()) == [b'bind ^e gs c ps hotkey ^e']
+
+
+@pytest.mark.parametrize('ending', ['complete', 'keypress', 'zone', 'death'])
+def test_teleport_ring_holds_right_slot_and_restores(lua, create_host, ending):
+    host = create_host()
+    extend_sets(host, b"ring_idle={path={'idle','Defensive'},slots={ring2='Stillwind Ring'}},")
+    add_resource(lua, host, b'Warp Ring', 14, 5)
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['^%w']={command='ps.ring',args={'Warp Ring'}}},jobs={}}"
+    )
+    env = host[b'env']
+    env[b'get_sets']()
+    ffxi = env[b'windower'][b'ffxi']
+    items = env[b'gearswap'][b'res'][b'items']
+    ring_id = next(key for key, row in items.items() if row[b'en'] == b'Warp Ring')
+    items[ring_id][b'id'] = ring_id
+    host[b'player'][b'id'] = 301
+    env[b'player'][b'equipment'][b'right_ring'] = b'Stillwind Ring'
+    get_items, gear = lua.eval(b"""
+        function(id)
+            local gear={}
+            local ring={id=id,count=1,extdata=string.char(0,10,0,0)..string.rep(string.char(0),8)}
+            return function(bag,index)
+                if bag=='equipment' then return gear end
+                if bag==1 then return index and ring or {ring} end
+                return {}
+            end,gear
+        end
+    """)(ring_id)
+    ffxi[b'get_items'] = get_items
+    command = env[b'self_command']
+    command(b'ps hotkey ^%w')
+    assert host[b'swaps'][len(host[b'swaps'])][b'ring2'] == b'Warp Ring', list(host[b'messages'].values())
+    after_equip = len(host[b'swaps'])
+    command(b'ps mode idle defensive')
+    env[b'status_change'](b'Idle')
+    assert all(swap[b'ring2'] is None for swap in list(host[b'swaps'].values())[after_equip:])
+    item_command = b'input /item "Warp Ring" <me>'
+    gear[b'right_ring_bag'], gear[b'right_ring'] = 1, 1
+    advance_overlay(host, 0.5)
+    assert item_command not in host[b'sent'].values()
+    if ending == 'complete':
+        get_items(1, 1)[b'extdata'] = bytes((0, 10, 0, 64)) + bytes(8)
+        advance_overlay(host, 1)
+        advance_overlay(host, 1.5)
+        assert list(host[b'sent'].values()).count(item_command) == 1
+        env[b'aftercast'](_mk_spell(lua, 'Warp Ring', action_type='Item', type='Item', prefix='/item'))
+    elif ending == 'keypress':
+        command(b'ps hotkey ^%w')
+    elif ending == 'zone':
+        fire(host, b'zone change')
+        command(b'ps route-status')
+    else:
+        host[b'player'][b'status'] = 2
+        env[b'status_change'](b'Dead')
+    assert host[b'swaps'][len(host[b'swaps'])][b'ring2'] == b'Stillwind Ring'
+    get_items(1, 1)[b'extdata'] = bytes((0, 10, 0, 64)) + bytes(8)
+    advance_overlay(host, 2)
+    assert list(host[b'sent'].values()).count(item_command) == (ending == 'complete')
+
+
+def test_overlay_alt_f12_has_one_owner(overlay_host, sources):
+    sources[b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['!%f12']={command='ps.overlay'}},jobs={}}"
+    )
+    host, text = overlay_host()
+    assert text[b'shown']
+    alt_f12(host)
+    advance_overlay(host, 0.1)
+    assert text[b'shown']
+    host[b'env'][b'self_command'](b'ps hotkey !%f12')
+    assert not text[b'shown']
+
+
+def test_profile_hotkey_cp_toggles_the_declared_set(create_host):
+    host = create_host()
+    extend_sets(host, b"cp={path={'utility','CP'},slots={ring2='Stillwind Ring'}},")
+    settings = host[b'sources'][b'Settings.lua']
+    host[b'sources'][b'Settings.lua'] = settings.replace(b'shared = {', b'shared = { features={cp={enabled=true}},', 1)
+    host[b'sources'][b'Hotkeys.lua'] = b'''
+        return {schema=1,kind='hotkeys',
+            shared={['@%c']={command='ps.toggle',args={'cp'}}},jobs={}}
+    '''
+    env = host[b'env']
+    env[b'get_sets']()
+    assert b'bind @%c gs c ps hotkey @%c' in host[b'sent'].values()
+    env[b'self_command'](b'ps hotkey @%c')
+    assert host[b'swaps'][len(host[b'swaps'])][b'ring2'] == b'Stillwind Ring'
+    env[b'self_command'](b'ps hotkey @%c')
+    assert host[b'swaps'][len(host[b'swaps'])][b'ring2'] is None

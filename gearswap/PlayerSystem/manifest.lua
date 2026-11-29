@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.1', reads_schema = {1},
+    framework_version = '1.2.2', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -78,15 +78,15 @@ return {
     },
     files = {
         ['core/apply_now.lua'] = '638e089bd2c3c51fc5247558fe9c9275084ccc1d9bf56f46e6d2aafbf807bcad',
-        ['core/bootstrap.lua'] = 'b7db079949658ed0682f92ec83de85a4d7cbd4010fa56b7f8802f37368314d8b',
+        ['core/bootstrap.lua'] = 'cf12b229a2973ecefa349c373d8bb9cea1e70fa01124ed9b7a98ac683fc70336',
         ['core/eligibility.lua'] = 'abd8a6b498dd908655a8fa28638bbfa731b466967c64e7a2b1c8422958b7a042',
         ['core/lifecycle.lua'] = '6b34fffe022cc4f9526e3a4c0217429964127b4af9704e3cb3dcac2da4ba530a',
         ['core/live_state.lua'] = '181cba391a7fd785057d32b6bb614bbf1b82c4ab525a6ea835cada593eb119b6',
-        ['core/managed_data.lua'] = '66002a7fe8f650823e09dc5982f4932d0bee472ec9102f8466c490db6e58241f',
+        ['core/managed_data.lua'] = '709fbf26682f9e5ba5fbfa68aa71fcbf984e277a60ae78e0f116ac52d4e8be68',
         ['core/reactions.lua'] = '1aff708004183575ecfb3c0ac86f742eaea4ce87ee17d2ed4622cd251332164a',
-        ['core/routing.lua'] = '0a2c5f2b9b60ce62e823b4493129bd5fdfbbc1ae3fbf81cd50be03a828541dc5',
+        ['core/routing.lua'] = 'f7ef5b2d3a44627f283a05830f297e8856d876606d856823262aeccebd3084b2',
         ['core/tier1.lua'] = 'f7d792ea3ee6e634b5522de52011311abbf3cc1560be5b05813472c6413380bf',
-        ['core/tier2.lua'] = '623d60a607f12d2e9693c9eac3e283020d3c513a11fe4cf36c1919f465bddbb8',
+        ['core/tier2.lua'] = 'c0e6b342b1e48cfc890c1c1d299d65d7d60b0d7347294b4b110604f7d0ae0887',
         ['core/windows_profile_files.lua'] = 'f4363567530547801e21168dba442da5e1b0d8e34e7b474be5bec270f257153f',
         ['jobs/BLM.lua'] = '292ca0c3890505c46d027ac587b49dfa232dda71e83b5d62fdec53102ccf00d0',
         ['jobs/BLU.lua'] = 'f0094bdb30e8a843db5351830e040aedc5c9016d172f6375118f1a98f1fb727d',
@@ -110,7 +110,8 @@ return {
         ['jobs/THF.lua'] = '16b2a916121b870d7bc9a1954b5eeec3287acf98ec2cad2daf8d430410b264c3',
         ['jobs/WAR.lua'] = '0ec64aaef7eb20e7e2eadaf2118eafa7a80bc1a8e874484fd6372c67d44ca727',
         ['jobs/WHM.lua'] = '62fbba28cfc3651d03c652fbdf1817c3d6d2504b8e210c42bddbbdce33f19d01',
-        ['modules/controls.lua'] = '516a5e17426500e6b514eadae1cef86926f35af62825474d17aec519fdd47240',
-        ['modules/g13_overlay.lua'] = '091ee2183d97ffed0a10daabcbc7d5f7ca2f66eb0622bf7643f7eb3112d79f3b',
+        ['modules/controls.lua'] = '4a32dfdc988b6b1bf078e8ab8962bf40e2b1f208825ab2d0e6f846318e87a392',
+        ['modules/g13_overlay.lua'] = 'debc2d80edc175473a5b39e847a64e46ed2ad4ef546f9865856ba265f4e9dfaf',
+        ['modules/hotkeys.lua'] = '6589d40cbbd0ea272b0e7576e5d5b2b3c961a98be1f4453e8e275c34458a7f2a',
     },
 }

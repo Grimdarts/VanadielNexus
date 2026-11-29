@@ -2,11 +2,11 @@
 local M={}
 local row_sizes={7,7,5,3}
 local gold,teal,dim='208,180,119','106,180,191','104,117,135'
-local cell_width=14
+local cell_width=10
+local panel_width=row_sizes[1]*(cell_width+1)-1
 local popup_seconds,fade_seconds=4,0.35
 
--- The bridge plan currently specifies this one spelling. Keep both displays in sync.
-local short_names={['Elemental Siphon']='E.Siphon'}
+local short_names={['Elemental Siphon']='Siphon',['Holy Water']='Holy Wtr'}
 
 local function clean(text)
     -- Windower interprets backslash sequences in text primitives.
@@ -18,25 +18,15 @@ local function length(text)
     return #text-continuations
 end
 
-local function wrap(text,width)
+local function fit(text,width)
     text=text:gsub('^%s+',''):gsub('%s+$','')
-    local lines={}
-    while length(text)>width do
-        local pos,space,count=1,nil,0
-        while count<width do
-            if text:sub(pos,pos)==' ' then space=pos end
-            pos=pos+1
-            while text:sub(pos,pos):match('[\128-\191]') do pos=pos+1 end
-            count=count+1
-        end
-        if text:sub(pos,pos)==' ' then space=pos end
-        -- Prefer a word boundary when the remainder fits on the second line.
-        local cut=space and space>1 and length(text:sub(space+1))<=width and space or pos
-        lines[#lines+1]=text:sub(1,cut-1):gsub('%s+$','')
-        text=text:sub(cut):gsub('^%s+','')
+    if length(text)<=width then return text end
+    local pos=1
+    for _=1,width-1 do
+        pos=pos+1
+        while text:sub(pos,pos):match('[\128-\191]') do pos=pos+1 end
     end
-    lines[#lines+1]=text
-    return lines
+    return text:sub(1,pos-1):gsub('%s+$','')..'.'
 end
 
 local function tint(color,text)
@@ -48,65 +38,29 @@ local function pad(text,width)
 end
 
 local function render(job,sub,modes,controls,kiting)
-    local header=tint(gold,'NOVA')..'  '..job..'/'..(sub or '--')..'  '..tint(teal,controls.page)
-        ..'    Idle:'..modes.Idle..'  Engaged:'..modes.Engaged
-    if kiting then header=header..'  Kite' end
-    if modes.TH and modes.TH~='None' and modes.TH~='Off' then header=header..'  TH:'..modes.TH end
-    local lines={header}
-    local keys,widths={},{}
+    local mode_text='Idle:'..modes.Idle..'  Engaged:'..modes.Engaged
+    if kiting then mode_text=mode_text..'  Kite' end
+    if modes.TH and modes.TH~='None' and modes.TH~='Off' then mode_text=mode_text..'  TH:'..modes.TH end
+    local job_text='  '..job..'/'..(sub or '--')..'  '
+    local prefix=tint(gold,'NOVA')..job_text..tint(teal,controls.page)..'  '
+    local lines={prefix..fit(mode_text,panel_width-#job_text-#controls.page-6)}
     local key=0
     for _,count in ipairs(row_sizes) do
+        local cells={}
         for column=1,count do
             key=key+1
             local slot=controls.labels[key]
             local label=slot and clean(slot.label) or ''
-            local parts=wrap(label,cell_width)
-            if #parts>2 then
-                local name,target=label:match('^(.-)( %-> .+)$')
-                local short=short_names[name or label]
-                if short then parts=wrap(short..(target or ''),cell_width) end
-            end
-            local width=cell_width
-            if #parts>2 then
-                -- A player label with no known short name still gets displayed in full.
-                width=math.ceil(length(label)/2)
-                parts=wrap(label,width)
-            end
-            widths[column]=math.max(widths[column] or cell_width,width)
-            keys[key]={parts=parts,color=slot and slot.available and teal or dim,
-                label_color=slot and not slot.available and dim or nil}
+            label=short_names[label] or label
+            local number='G'..key
+            local text=number
+            if label~='' then text=text..' '..fit(label,cell_width-#number-1) end
+            cells[column]=tint(slot and slot.available and teal or dim,pad(text,cell_width))
         end
+        local indent=(row_sizes[1]-count)/2*(cell_width+1)
+        lines[#lines+1]=string.rep(' ',indent)..table.concat(cells,' ')
     end
-
-    local function border(count)
-        local cells={}
-        for i=1,count do cells[i]=string.rep('-',widths[i]+2) end
-        return tint(dim,'+'..table.concat(cells,'+')..'+')
-    end
-    key=0
-    for row,count in ipairs(row_sizes) do
-        if row==1 or row_sizes[row-1]~=count then lines[#lines+1]=border(count) end
-        for line=0,2 do
-            local cells={}
-            for column=1,count do
-                local number=key+column
-                local cell=keys[number]
-                local text=line==0 and ('G'..number) or (cell.parts[line] or '')
-                local color=line==0 and cell.color or cell.label_color
-                text=pad(text,widths[column])
-                if color then text=tint(color,text) end
-                cells[column]=' '..text..' '
-            end
-            local edge=tint(dim,'|')
-            lines[#lines+1]=edge..table.concat(cells,edge)..edge
-        end
-        key=key+count
-        lines[#lines+1]=border(count)
-    end
-    local footer='Last: '..clean(controls.last or '--')
-    local panel_width=1
-    for _,width in ipairs(widths) do panel_width=panel_width+width+3 end
-    for _,line in ipairs(wrap(footer,panel_width)) do lines[#lines+1]=line end
+    lines[#lines+1]=fit('Last: '..clean(controls.last or '--'),panel_width)
     return table.concat(lines,'\n')
 end
 
@@ -139,10 +93,10 @@ local function load_layout(path)
     local x,y,size=(read(path) or ''):match('^(-?%d+) (-?%d+) (%d+)\r?\n$')
     x,y,size=tonumber(x),tonumber(y),tonumber(size)
     if x and math.abs(x)<=32767 and math.abs(y)<=32767 and size>=7 and size<=14 then return x,y,size end
-    return 20,220,9
+    return 20,220,7
 end
 
-function M.new(env,binding,controls,routing,observe,now,notify,folder)
+function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggle)
     local overlay={}
     local text,mode,mode_path,layout_path,size,sub,idle,engaged,th,kiting
     local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read,enabled
@@ -186,13 +140,12 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder)
         end
         if dik~=88 then return end
         if not pressed then held=false; return end
-        if not enabled or held or blocked or not (modifiers[56] or modifiers[184])
+        if owns_toggle() or not enabled or held or blocked or not (modifiers[56] or modifiers[184])
             or modifiers[29] or modifiers[157] or modifiers[42] or modifiers[54] then return end
         held=true
         local info=windower.ffxi.get_info()
         if info and info.chat_open then return end
-        if mode=='always' then hidden=not hidden
-        else pinned=not pinned; deadline=nil end
+        overlay.toggle()
     end
 
     local function mouse(kind,x,y,_,blocked)
@@ -271,12 +224,19 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder)
         set_mode(load_mode(mode_path) or 'always')
         alpha,frame,modifiers,held,next_read=nil,nil,{},false,now()+0.5
         last_activity=controls.overlay_state().activity
-        text=env.texts.new({pos={x=x,y=y},padding=6,bg={alpha=195,red=14,green=22,blue=35},
-            text={font='Consolas',size=math.max(9,size),red=223,green=228,blue=235,
+        text=env.texts.new({pos={x=x,y=y},padding=4,bg={alpha=195,red=14,green=22,blue=35},
+            text={font='Consolas',size=size,red=223,green=228,blue=235,
                 alpha=255,stroke={width=0}},flags={draggable=false}})
         disposers[#disposers+1]=observe('keyboard',keyboard)
         disposers[#disposers+1]=observe('mouse',mouse)
         overlay.tick(identity)
+    end
+
+    function overlay.toggle(identity)
+        if not enabled then return end
+        if mode=='always' then hidden=not hidden
+        else pinned=not pinned; deadline=nil end
+        if identity then overlay.tick(identity) end
     end
 
     function overlay.command(verb,arguments,identity)
@@ -286,7 +246,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder)
             if save(mode_path,'overlay='..arguments..'\n') then set_mode(arguments) end
         elseif verb=='size' and value and value%1==0 and value>=7 and value<=14 then
             size=value
-            text:size(math.max(9,size))
+            text:size(size)
             save_layout()
         else
             notify('Use gs c nova overlay always|popup or gs c nova size 7-14.')

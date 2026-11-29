@@ -820,8 +820,15 @@ end
 local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
     ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},
-    ['ps.enchant']={1,1},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
+    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
     ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
+local teleport_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,
+    ['Dim. Ring (Dem)']=true,['Dim. Ring (Mea)']=true}
+
+function M.teleport_ring(name)
+    return teleport_rings[name]==true
+end
+
 local action_targets={['<me>']=true,['<t>']=true,['<bt>']=true,['<st>']=true,
     ['<stpc>']=true,['<stnpc>']=true,['<stpt>']=true,['<stal>']=true}
 
@@ -894,6 +901,7 @@ local function validate_typed_args(node,args_node,command,context,arity)
         args[i]=arg
     end
     if #args<arity[1] or #args>arity[2] then fail(args_node or node,context,'wrong number of action arguments') end
+    if command=='ps.ring' and not M.teleport_ring(args[1]) then fail(args_node,context,'unsupported teleport ring') end
     if command=='follow' and not character_name(args[1]) then fail(args_node,context,'invalid follow character') end
     if not command:find('.',1,true) and command~='follow' and command~='addon' and #args==2
         and not action_targets[args[2]] and not character_name(args[2]) then
@@ -905,14 +913,14 @@ end
 local function chord(key)
     -- Windower: ! Alt, ^ Ctrl, @ Win, # Apps, ~ Shift, % suppresses in chat.
     -- Deliberately bounded keys. Broaden through maintained validation when needed.
-    local modifiers,name=key:match('^([!%^@#~%%]*)([a-z0-9.+*/=-]+)$')
+    local modifiers,name=key:match('^([!%^@#~%%]*)([a-z0-9.+*/=`-]+)$')
     if not modifiers then return false end
     local seen={}; for c in modifiers:gmatch('.') do if seen[c] then return false end; seen[c]=true end
     local normalized=''
     for _,c in ipairs({'!','^','@','#','~','%'}) do if seen[c] then normalized=normalized..c end end
     normalized=normalized..name
     if name:match('^[a-z0-9]$') then return normalized end
-    if name=='-' or name=='=' or name:match('^numpad[0-9]$')
+    if name=='-' or name=='=' or name=='`' or name:match('^numpad[0-9]$')
         or name=='numpadenter' or name=='numpad.' or name=='numpad+'
         or name=='numpad-' or name=='numpad*' or name=='numpad/' then return normalized end
     local f=tonumber(name:match('^f(%d+)$'))
@@ -921,7 +929,7 @@ local function chord(key)
         home=true,['end']=true,pageup=true,pagedown=true,up=true,down=true,left=true,right=true})[name] and normalized or false
 end
 M.normalize_chord=chord
-function M.hotkeys(doc,job,commands,defaults)
+function M.hotkeys(doc,job,commands,defaults,on_problem)
     local shared,localjob=groups(doc,'hotkeys',job)
     local out=copy(defaults or {})
     local function apply(n,context)
@@ -929,34 +937,46 @@ function M.hotkeys(doc,job,commands,defaults)
         for key,v in pairs(map(n,context)) do
             local c=context..'.'..key
             local normalized=chord(key)
-            if not normalized then fail(v,c,'unsupported key chord') end
-            if seen[normalized] then fail(v,c,'duplicate equivalent key chord') end
-            seen[normalized]=true; key=normalized
-            local r=fields(v,{command=true,args=true,remove=true,target_character=true},c)
-            if r.remove then
-                fields(v,{remove=true},c)
-                if r.remove.value~=true then fail(v,c,'remove marker must be true') end
-                out[key]=nil
-            else
-                local command=scalar(required(r,'command',v,c),'string',c..'.command',true)
-                local target=validate_target_character(r.target_character,c)
-                local spec=commands[command]
-                local args={}
-                if spec then
-                    if spec.jobs and not spec.jobs[job] then fail(r.command,c,'unknown or inapplicable command '..command) end
-                    if r.args then
-                        if not spec.args then fail(r.args,c,'command takes no arguments') end
-                        args=merge(r.args,spec.args,nil,c..'.args'); complete(args,spec.args,r.args,c..'.args')
-                        for _,val in pairs(type(args)=='table' and args or {}) do
-                            if type(val)=='string' and val:find('[;"%c]') then fail(r.args,c,'unsafe action argument') end
-                        end
-                    elseif spec.args then complete(nil,spec.args,v,c..'.args') end
-                elseif action_arity[command] then
-                    args=validate_typed_args(v,r.args,command,c)
+            local function resolve()
+                if not normalized then fail(v,c,'unsupported key chord') end
+                if seen[normalized] then fail(v,c,'duplicate equivalent key chord') end
+                seen[normalized]=true; key=normalized
+                local r=fields(v,{command=true,args=true,remove=true,target_character=true},c)
+                if r.remove then
+                    fields(v,{remove=true},c)
+                    if r.remove.value~=true then fail(v,c,'remove marker must be true') end
+                    out[key]=nil
                 else
-                    fail(r.command,c,'unknown or inapplicable command '..command)
+                    local command=scalar(required(r,'command',v,c),'string',c..'.command',true)
+                    local target=validate_target_character(r.target_character,c)
+                    local spec=commands and commands[command]
+                    local args={}
+                    if action_arity[command] then
+                        args=validate_typed_args(v,r.args,command,c)
+                    elseif spec then
+                        if spec.jobs and not spec.jobs[job] then fail(r.command,c,'unknown or inapplicable command '..command) end
+                        if r.args then
+                            if not spec.args then fail(r.args,c,'command takes no arguments') end
+                            args=merge(r.args,spec.args,nil,c..'.args'); complete(args,spec.args,r.args,c..'.args')
+                            for _,val in pairs(type(args)=='table' and args or {}) do
+                                if type(val)=='string' and val:find('[;"%c]') then fail(r.args,c,'unsafe action argument') end
+                            end
+                        elseif spec.args then complete(nil,spec.args,v,c..'.args') end
+                    else
+                        fail(r.command,c,'unknown or inapplicable command '..command)
+                    end
+                    out[key]={command=command,args=args,target_character=target}
                 end
-                out[key]={command=command,args=args,target_character=target}
+            end
+            if on_problem then
+                local ok,problem=pcall(resolve)
+                if not ok then
+                    -- An invalid job override must not silently run a different shared action.
+                    if normalized then out[normalized]=nil end
+                    on_problem(tostring(problem))
+                end
+            else
+                resolve()
             end
         end
     end
@@ -1127,7 +1147,7 @@ function M.prepare_job(sources,job,options,catalog,shared)
     local sets=document(sources,'Sets/'..job..'.lua',options.limits)
     local resolved=M.resolve(sets,catalog,{job=job,empty=options.empty,validate_item=options.validate_item})
     return {resolved=resolved,settings=framework_settings(settings,job,options),stale_settings_jobs=stale,
-        hotkeys=M.hotkeys(hotkeys,job,options.commands,options.hotkeys)}
+        hotkeys=M.hotkeys(hotkeys,job,options.commands,options.hotkeys,options.hotkey_problem)}
 end
 
 -- Look up only declared definitions and aliases. Namespace tables carry no gear.
