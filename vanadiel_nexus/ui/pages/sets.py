@@ -1250,7 +1250,7 @@ class SetsPage(Page):
 
     # --- Contract v1.4: New set… (an empty declared set) -------------------------
     def open_new_set(self) -> bool:
-        """"New set…": create one free declared destination as `{path = …, slots = {}}`, one-file transaction."""
+        """"New set…": create the checked free destinations as empty sets in one file."""
         title = 'New set'
         if not self._fill_ready(title):
             return False
@@ -1260,9 +1260,11 @@ class SetsPage(Page):
             self.info(title, f'Every set the {job} framework lists already exists. Open one to change its gear.')
             return False
         dialog = framework_dialogs.NewSetDialog(job, choices, self)
-        if self._run_dialog(dialog) != QDialog.Accepted or not dialog.choices():
+        if self._run_dialog(dialog) != QDialog.Accepted:
             return False
         picked_paths = dialog.choices()
+        if not picked_paths:
+            return False
         server = self.ctx.snapshot_server(self.read.character)
         raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
         plan = framework_edit.plan_destination_fills(

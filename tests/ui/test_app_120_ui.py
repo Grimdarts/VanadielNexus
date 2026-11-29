@@ -135,6 +135,14 @@ def test_new_set_dialog_groups_filters_and_returns_the_path(qtbot):
     assert dialog.applies.text() == 'Used: Kiting toggle on.'
     dialog.search.setText('phalanx')
     assert dialog.tree.topLevelItem(0).isHidden() and not dialog.tree.topLevelItem(1).isHidden()
+    dialog.select_all_btn.click()
+    assert dialog.choices() == [('utility', 'Kiting'), ('utility', 'PhalanxReceived')]
+    dialog.clear_all_btn.click()
+    assert dialog.choices() == [] and not dialog.create_btn.isEnabled()
+    dialog.search.clear()
+    dialog.select_all_btn.click()
+    assert dialog.choices() == [path for _group, path, _name, _applies in choices]
+    assert dialog.create_btn.text() == 'Review 3 sets…'
 
 
 # ---- Sets page ----------------------------------------------------------------------------------------------
@@ -278,3 +286,43 @@ def test_a_110_view_shows_no_protections_group(qtbot):
     dialog = FrameworkSettingsDialog('Fictional', {'kiting': {'engaged': False}}, {'kiting'}, ['THF'], {})
     qtbot.addWidget(dialog)
     assert dialog.protection_fields == {}
+
+
+def test_new_set_dialog_fits_narrow_at_130_percent(qtbot, qapp):
+    from vanadiel_nexus.ui import theme
+
+    theme.apply(qapp, 1.3)
+    try:
+        dialog = NewSetDialog('RDM', [('Utility', ('utility', 'RefreshReceived'),
+                                       'Refresh Received', 'While a party member casts Refresh on you.')])
+        qtbot.addWidget(dialog)
+        dialog.resize(380, 430)
+        dialog.show()
+        qapp.processEvents()
+        assert dialog.width() == 380
+        for button in (dialog.select_all_btn, dialog.clear_all_btn, dialog.create_btn, dialog.cancel_btn):
+            assert button.isVisible() and button.width() >= button.sizeHint().width()
+        dialog.close()
+    finally:
+        theme.apply(qapp, 1.0)
+
+
+def test_new_set_creates_multiple_guide_less_sets_in_one_write(page, monkeypatch):
+    paths = [('idle', 'Town'), ('utility', 'Kiting'), ('utility', 'RefreshReceived')]
+    result = reader(str(page.profile))
+    page.read = framework_adapter.to_job_read(result['response'], 'Fictional', 'RDM', 'NIN', str(page.profile), '',
+                                              result['files'])
+
+    def run(dialog):
+        if isinstance(dialog, NewSetDialog):
+            for path in paths:
+                assert dialog.select_path(path)
+        return QDialog.Accepted
+
+    monkeypatch.setattr(page, '_run_dialog', run)
+    assert page.open_new_set()
+    response = reader(str(page.profile))['response']
+    job = response['jobs']['RDM']
+    assert set(paths) <= {tuple(row['path']) for row in job['destinations'] if row.get('definition_id')}
+    assert page.requests == [True]
+    assert page._select_after_read == 'sets.idle.Town'

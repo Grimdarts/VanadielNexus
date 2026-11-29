@@ -645,22 +645,26 @@ def _copy_macros(value):
 
 
 class NewSetDialog(QDialog):
-    """"New set…" (contract v1.4): pick one free declared destination, grouped by category, to create as an empty
-    set. `choices` = [(group, path tuple, shown name, applies-when text)]."""
+    """"New set…" (contract v1.4): check free declared destinations to create empty sets.
+    `choices` = [(group, path tuple, shown name, applies-when text)]."""
 
     def __init__(self, job, choices, parent=None):
         super().__init__(parent)
         self.setWindowTitle(f'New empty set · {job}')
-        self.setMinimumSize(520, 460)
+        self.resize(520, 460)
         self._choices = list(choices)
         lay = QVBoxLayout(self)
-        lay.addWidget(widgets.label('Sets this job can use that you haven\'t made yet. The new set starts empty: '
-                                    'add pieces to it on the Sets page afterwards.', 'Caption', wrap=True))
+        lay.addWidget(widgets.label('Check the sets you want to create. Add gear to them on the Sets page.',
+                                    'Caption', wrap=True))
         self.search = QLineEdit()
         self.search.setPlaceholderText('Filter…')
         self.select_all_btn = widgets.button('Select all', 'ghost', lambda: self._set_all_checked(True))
         self.clear_all_btn = widgets.button('Clear all', 'ghost', lambda: self._set_all_checked(False))
-        lay.addLayout(widgets.hbox(self.search, self.select_all_btn, self.clear_all_btn))
+        lay.addWidget(self.search)
+        selection_buttons = widgets.FlowLayout()
+        selection_buttons.addWidget(self.select_all_btn)
+        selection_buttons.addWidget(self.clear_all_btn)
+        lay.addLayout(selection_buttons)
         self.tree = QTreeWidget()
         self.tree.setHeaderHidden(True)
         self.tree.setColumnCount(1)
@@ -684,12 +688,14 @@ class NewSetDialog(QDialog):
         self.applies = widgets.label('', 'Caption', wrap=True)
         lay.addWidget(self.applies)
         self.cancel_btn = widgets.button('Cancel', 'ghost', self.reject)
-        self.create_btn = widgets.button('Review and create…', 'primary', self.accept)
+        self.create_btn = widgets.button('Review…', 'primary', self.accept)
         self.create_btn.setEnabled(False)
-        lay.addLayout(widgets.hbox(None, self.cancel_btn, self.create_btn))
+        actions = widgets.FlowLayout()
+        actions.addWidget(self.cancel_btn)
+        actions.addWidget(self.create_btn)
+        lay.addLayout(actions)
         self.tree.currentItemChanged.connect(self._picked)
         self.tree.itemChanged.connect(self._sync_create_btn)
-        self.tree.itemDoubleClicked.connect(lambda item, _c: self.accept() if self.choice() else None)
         self.search.textChanged.connect(self._filter)
 
     def _set_all_checked(self, checked: bool) -> None:
@@ -708,13 +714,12 @@ class NewSetDialog(QDialog):
         picked = self.choices()
         self.create_btn.setEnabled(bool(picked))
         n = len(picked)
-        self.create_btn.setText(f'Review and create ({n})…' if n > 1 else 'Review and create…')
+        self.create_btn.setText(f'Review {n} sets…' if n > 1 else 'Review…')
 
     def _picked(self, item, _previous=None) -> None:
         index = item.data(0, Qt.UserRole) if item is not None else None
         applies = self._choices[index][3] if index is not None else ''
         self.applies.setText(f'Used: {applies}' if applies else '')
-        self._sync_create_btn()
 
     def _filter(self, text) -> None:
         needle = text.strip().casefold()
@@ -729,18 +734,19 @@ class NewSetDialog(QDialog):
             group.setHidden(not visible)
 
     def select_path(self, path) -> bool:
-        """Select the row for `path` (tests and callers that pre-pick a destination)."""
+        """Check and focus the row for `path`."""
         for i in range(self.tree.topLevelItemCount()):
             group = self.tree.topLevelItem(i)
             for j in range(group.childCount()):
                 child = group.child(j)
                 if tuple(self._choices[child.data(0, Qt.UserRole)][1]) == tuple(path):
                     self.tree.setCurrentItem(child)
+                    child.setCheckState(0, Qt.Checked)
                     return True
         return False
 
     def choices(self) -> list:
-        """All checked destination paths, or [current] when none are checked."""
+        """All checked destination paths, including choices hidden by the filter."""
         checked = []
         for i in range(self.tree.topLevelItemCount()):
             group = self.tree.topLevelItem(i)
@@ -748,11 +754,7 @@ class NewSetDialog(QDialog):
                 child = group.child(j)
                 if child.checkState(0) == Qt.Checked:
                     checked.append(tuple(self._choices[child.data(0, Qt.UserRole)][1]))
-        if checked:
-            return checked
-        item = self.tree.currentItem()
-        index = item.data(0, Qt.UserRole) if item is not None else None
-        return [tuple(self._choices[index][1])] if index is not None else []
+        return checked
 
     def choice(self):
         """The first chosen destination path, or None."""
