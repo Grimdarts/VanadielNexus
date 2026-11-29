@@ -42,6 +42,6 @@ Each slice is tested and committed on its own; Jason checks it in the test exe.
 | H1 | Core: action catalogue + plain wording, read/write Hotkeys.lua (shared/jobs, keep `%`), chord ↔ "Ctrl+E" display, conflicts vs scanned binds, backup on write | Wording list goes to Jason for approval |
 | H2 | Virtual keyboard widget: 6 layouts, layers, colours, hover, key capture | Screenshot each layout |
 | H3 | New page top half: tabs, search (listed actions), rows, set/clear key, job picker, Apply/Revert + live refresh | Replaces old page; old table logic moves to H4 |
-| H4 | "Already set by" tabs (Game, Windower & addons, Job files) with Job-files edit actions and "Move to Nexus hotkeys" | Reuses `core/hotkeys.scan_all_hotkeys_and_conflicts` |
+| H4 | "Already set by" tabs (Game, Windower & addons, Job files) with Job-files edit actions and "Move to Nexus hotkeys" | Reuses `core/hotkeys.scan_all_hotkeys_and_conflicts`. Built 2026-11-29: `core/hotkey_sources.py` (plain wording, bind → Nexus entry); rows grouped by file; Move is staged and the file line is turned off on Apply; GearSwap library binds (Mote-Globals) no longer count as clashing with Nexus keys; scanner reads `input /ma "Name" <t>` to the closing quote |
 | H5 | Search → game spells/abilities/WS/items, "Add action…" dialog, My actions | Check framework `supports_hotkey` rules per command |
 | H6 | No-framework read-only mode, polish, live checks doc (`LIVE-CHECKS-HOTKEYS-PAGE.md`) | Then live test in game |

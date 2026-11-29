@@ -63,6 +63,10 @@ def _row(page, name):
     return next(r for r in page._rows if r.action.name == name)
 
 
+def _shown_binds(page):
+    return [r for r in page._bind_rows if not r.isHidden()]
+
+
 def _press(widget, key, mods=Qt.NoModifier, vk=0):
     widget.event(QKeyEvent(QEvent.KeyPress, key, mods, 0, vk, 0, ''))
 
@@ -173,9 +177,9 @@ def test_tabs_filter_categories_and_switch_to_source_table(env):
     page.tab_buttons['Items & rings'].click()
     assert {r.action.category for r in page._rows} == {'Items & rings'}
     page.tab_buttons['Game'].click()
-    assert page.views.currentIndex() == 1 and page.table.visible_count() == 1
+    assert page.views.currentIndex() == 1 and len(_shown_binds(page)) == 1
     page.tab_buttons['Windower & addons'].click()
-    assert page.table.visible_count() == 1
+    assert len(_shown_binds(page)) == 1
     page.tab_buttons['All'].click()
     assert page.views.currentIndex() == 0
 
@@ -198,3 +202,114 @@ def test_without_framework_page_is_read_only(qtbot, tmp_path, monkeypatch):
     assert 'Install the Nexus gear framework' in page.banner.text()
     assert not _row(page, 'Switch idle gear').set_btn.isEnabled()
     assert not page.apply_btn.isEnabled()
+
+
+# ---- H4: "Already set by" tabs -------------------------------------------------------------------------------------
+
+@pytest.fixture
+def moving(qtbot, tmp_path, monkeypatch):
+    """A Mote library file that binds Ctrl+F12 and Ctrl+V, plus the game's F9."""
+    lib = tmp_path / 'Mote-Globals.lua'
+    lib.write_text("send_command('bind ^f12 gs c cycle IdleMode')\nsend_command('bind ^v paste')\n",
+                   encoding='utf-8')
+
+    def scan(_w):
+        out = [{'raw_key': 'F9', 'norm_key': 'F9', 'system': 'FFXI Base Game', 'action': 'Target Nearest PC (Player)',
+                'conflict': False, 'editable_file': False}]
+        for n, line in enumerate(lib.read_text(encoding='utf-8').splitlines(), 1):
+            if line.startswith('--'):
+                continue
+            raw, action = line.split("'bind ")[1].rstrip("')").split(' ', 1)
+            out.append({'raw_key': raw, 'norm_key': {'^f12': 'CTRL+F12', '^v': 'CTRL+V'}[raw],
+                        'system': 'GearSwap Lua (Mote-Globals.lua)', 'source_file': str(lib), 'line_num': n,
+                        'action': action, 'editable_file': True, 'gearswap': True, 'job': '', 'conflict': False})
+        return out
+
+    monkeypatch.setattr(page_mod.hotkeys, 'scan_all_hotkeys_and_conflicts', scan)
+    monkeypatch.setattr(page_mod.hs, 'is_library', lambda e: True)
+    ctx, profile_dir = _make_ctx(tmp_path, monkeypatch)
+    page = HotkeysPage(ctx, reader=_reader)
+    qtbot.addWidget(page)
+    page.resize(1200, 900)
+    page.show()
+    page.refresh()
+    qtbot.waitUntil(lambda: bool(page.entries), timeout=5000)
+    monkeypatch.setattr(page, 'confirm', lambda *a, **k: True)
+    page.tab_buttons['Job files'].click()
+    return page, lib, profile_dir, qtbot
+
+
+def test_key_text_is_readable():
+    assert page_mod._key_text({'norm_key': 'CTRL+F12'}) == 'Ctrl+F12'
+    assert page_mod._key_text({'norm_key': 'CTRL+'}) == 'Ctrl+-'          # the scanner's form of '^-'
+    assert page_mod._key_text({'norm_key': 'PRINTSCREEN'}) == 'Print Screen'
+
+
+def test_library_binds_never_clash_with_nexus_keys(moving):
+    page, _lib, _pd, _q = moving
+    page._doc = hp.set_key(page._doc, '^%v', hp.HotkeyEntry('ps.lock', ('weapon',)))
+    page._rebuild()
+    row = _bind(page, 'Ctrl+V')
+    assert "That's fine on Nexus jobs" in row.note.text() and row.key_pill.property('tone') != 'warning'
+    assert '^%v' not in page.conflicts()
+
+
+def _bind(page, key):
+    return next(r for r in page._bind_rows if r.key_pill.text() == key)
+
+
+def test_source_rows_use_plain_wording_and_group_by_file(env):
+    page, _ctx, _pd = env
+    page.tab_buttons['Game'].click()
+    row = _shown_binds(page)[0]
+    assert row.key_pill.text() == 'F9' and row.move_btn is None and row.more_btn is None
+    assert row.section[0].text() == 'The game'
+    assert row.does.text() == 'Target cycle'          # unknown base-game wording falls back to the scanner's
+
+
+def test_move_button_only_where_nexus_can_do_it(moving):
+    page, _lib, _pd, _q = moving
+    assert _bind(page, 'Ctrl+F12').move_btn is not None
+    assert _bind(page, 'Ctrl+V').move_btn is None                 # "paste" isn't something Nexus can run
+    assert _bind(page, 'Ctrl+F12').does.text() == "Steps to your next idle set: the gear you wear when you're " \
+                                                  "not fighting."
+
+
+def test_move_stages_key_and_apply_turns_off_the_line(moving):
+    page, lib, profile_dir, qtbot = moving
+    page.move_to_nexus(_bind(page, 'Ctrl+F12').entry)
+    assert page._doc.shared['^%f12'] == hp.HotkeyEntry('ps.cycle', ('idle',))
+    assert page.changes_label.text() == '1 change not applied yet'
+    row = _bind(page, 'Ctrl+F12')
+    assert row.keep_btn is not None and 'when you press Apply' in row.note.text()
+    assert lib.read_text(encoding='utf-8').startswith("send_command('bind ^f12")      # nothing written yet
+    page.apply()
+    saved = hp.parse_hotkeys((profile_dir / 'Hotkeys.lua').read_bytes())
+    assert saved.shared['^%f12'] == hp.HotkeyEntry('ps.cycle', ('idle',))
+    assert lib.read_text(encoding='utf-8').splitlines()[0].startswith('-- [disabled by Vana')
+    qtbot.waitUntil(lambda: not any(r.key_pill.text() == 'Ctrl+F12' for r in page._bind_rows), timeout=5000)
+    assert not page.has_unsaved_changes()
+
+
+def test_keep_it_here_undoes_the_move(moving):
+    page, lib, _pd, _q = moving
+    before = lib.read_text(encoding='utf-8')
+    page.move_to_nexus(_bind(page, 'Ctrl+F12').entry)
+    page.keep_here(_bind(page, 'Ctrl+F12').entry)
+    assert '^%f12' not in page._doc.shared and not page.has_unsaved_changes()
+    assert _bind(page, 'Ctrl+F12').move_btn is not None
+    page.move_to_nexus(_bind(page, 'Ctrl+F12').entry)
+    page.revert()
+    assert not page._pending and lib.read_text(encoding='utf-8') == before
+
+
+def test_nexus_key_on_same_key_shows_as_conflict(moving, monkeypatch):
+    page, _lib, _pd, _q = moving
+    monkeypatch.setattr(page_mod.hs, 'is_library', lambda e: False)     # a file every job loads
+    page._doc = hp.set_key(page._doc, '^%v', hp.HotkeyEntry('ps.lock', ('weapon',)))
+    page._rebuild()
+    row = _bind(page, 'Ctrl+V')
+    assert 'Your Nexus hotkey "Lock your weapons" uses this key too' in row.note.text()
+    assert row.key_pill.property('tone') == 'warning'
+    page.move_to_nexus(_bind(page, 'Ctrl+F12').entry)
+    assert '^%f12' not in page.conflicts()                       # the moved line no longer counts as a rival

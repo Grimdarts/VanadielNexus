@@ -143,10 +143,14 @@ def test_hotkey_conflict_chip_filters_to_one_key(window, qtbot):
         {"norm_key": "CTRL+F10", "system": "B", "action": "y", "conflict": True},
         {"norm_key": "F9", "system": "C", "action": "z", "conflict": False},
     ])
+    page.tab_buttons["Windower & addons"].click()
+
+    def shown():
+        return sum(1 for r in page._bind_rows if not r.isHidden())
     page._focus_key("F10")
-    assert page.table.visible_count() == 1
+    assert shown() == 1
     page._focus_key("")
-    assert page.table.visible_count() == 3
+    assert shown() == 3
 
 
 def test_addon_update_results_show_in_table(window):

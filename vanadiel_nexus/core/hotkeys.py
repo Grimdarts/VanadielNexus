@@ -159,6 +159,8 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
                 lua_search_paths.append(os.path.join(gs_libs_dir, fn))
 
     bind_regex = re.compile(r"bind\s+([~!@^%$a-zA-Z0-9_-]+)\s+([^'\"\r\n]+)", re.IGNORECASE)
+    # 'bind ^f1 input /ma "Cure IV" <t>': read to the string's own closing quote, not the first quote inside it
+    quoted_bind_regex = re.compile(r"""(['"])\s*bind\s+([~!@^%$a-zA-Z0-9_-]+)\s+((?:\\.|(?!\1).)+)\1""", re.IGNORECASE)
     for lpath in lua_search_paths:
         lua_scope = classify_gearswap_lua(lpath, gs_data_dir)
         try:
@@ -167,9 +169,12 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
                     s = line.strip()
                     if s.startswith("--"):
                         continue
-                    for m in bind_regex.finditer(s):
-                        rk = m.group(1).strip()
-                        cmd = m.group(2).strip()
+                    found = [(m.group(2), re.sub(r"\\(.)", r"\1", m.group(3)))
+                             for m in quoted_bind_regex.finditer(s)]
+                    if not found:
+                        found = [(m.group(1), m.group(2)) for m in bind_regex.finditer(s)]
+                    for rk, cmd in found:
+                        rk, cmd = rk.strip(), cmd.strip()
                         nk = normalize_hotkey_string(rk)
                         entries.append({
                             "raw_key": rk,

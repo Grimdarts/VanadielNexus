@@ -11,30 +11,29 @@
     └────────────────────────────────────────────────────────────────────┘
 
 Action tabs edit the Nexus profile's Hotkeys.lua (`core/hotkey_profile.py`). Edits are staged; Apply saves through
-the framework writer and sends Apply Now so the keys work in game straight away. "Already set by" tabs show the
-scanner's binds from the game, Windower, addons and job files (read-only for the game; job-file binds keep today's
-"Change key…" / "Turn off bind").
+the framework writer and sends Apply Now so the keys work in game straight away. "Already set by" tabs (H4) show the
+scanner's binds from the game, Windower and job files in plain words (`core/hotkey_sources.py`), grouped by the file
+that sets them. Binds in files keep "Change key…" / "Turn off" (immediate, with a backup); "Move to Nexus hotkeys" is
+staged like any other change: Apply saves the Nexus key, then turns off the file's line.
 """
 import os
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
 from PySide6.QtWidgets import (
-    QButtonGroup, QComboBox, QFrame, QHBoxLayout, QInputDialog, QLineEdit, QMenu, QMessageBox, QPushButton,
-    QScrollArea, QSplitter, QStackedWidget, QVBoxLayout, QWidget,
+    QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLayout, QInputDialog, QLineEdit, QMenu, QMessageBox,
+    QPushButton, QScrollArea, QSplitter, QStackedWidget, QVBoxLayout, QWidget,
 )
 
-from ...core import controls_edit, framework_read, hotkey_profile as hp, hotkeys, keyboard_layouts as kl
+from ...core import controls_edit, framework_read, hotkey_profile as hp, hotkey_sources as hs, hotkeys
+from ...core import keyboard_layouts as kl
 from ...core.framework_edit import Refusal
 from ...core.framework_writer import WriteFailed, WriterRefused
 from .. import theme, widgets
 from ..virtual_keyboard import VirtualKeyboard, key_event_parts
-from ..widgets import Column, DataTable
 from .base import Page
 
 ACTION_TABS = ('All',) + hp.CATEGORIES
-SOURCE_TABS = (('Game', ('ffxi base game',)),
-               ('Windower & addons', ('windower',)),
-               ('Job files', ('gearswap',)))
+SOURCE_TABS = hs.SOURCE_TABS
 LAYER_MODS = ('ctrl', 'alt', 'shift', 'win')
 _SETTING_KEYBOARD = 'hotkeys_keyboard'
 
@@ -55,16 +54,64 @@ class _Scan(QRunnable):
         self.signals.done.emit(hotkeys.scan_all_hotkeys_and_conflicts(self.windower_dir))
 
 
-def _status(e) -> str:
-    if e.get("conflict"):
-        return f"Conflict ({e.get('conflict_count', 2)})"
-    return "Not loaded" if e.get("inactive") else "OK"
+def _drop(widget) -> None:
+    """Remove a widget from a layout being rebuilt: hidden now, deleted when the event loop gets to it."""
+    widget.hide()
+    widget.deleteLater()
 
 
-def _tone(e):
-    if e.get("conflict"):
-        return theme.WARNING
-    return theme.FAINT if e.get("inactive") else theme.SUCCESS
+def _key_text(entry: dict) -> str:
+    """'CTRL+F12' -> 'Ctrl+F12' (base-game ranges like 'CTRL+1..0' stay readable)."""
+    norm = entry.get('norm_key') or entry.get('raw_key') or ''
+    if norm.endswith('+'):          # the scanner splits '^-' on its own minus sign: 'CTRL+'
+        norm += '-'
+    words = {'CTRL': 'Ctrl', 'ALT': 'Alt', 'SHIFT': 'Shift', 'WIN': 'Win', 'INSERT': 'Insert', 'DELETE': 'Delete',
+             'ESCAPE': 'Esc', 'PRINTSCREEN': 'Print Screen', 'SYSRQ': 'Print Screen'}
+    return '+'.join(words.get(p, p) for p in norm.split('+'))
+
+
+class BindRow(QFrame):
+    """One key set outside Nexus: the key, what it does in plain words, and what can be done with it."""
+
+    def __init__(self, page, entry: dict, *, notes: list, conflict: bool, pending: bool, movable: bool,
+                 editable: bool, can_edit_profile: bool):
+        super().__init__()
+        self.setObjectName("Panel")
+        self.page, self.entry = page, entry
+        row = QHBoxLayout(self)
+        row.setContentsMargins(14, 8, 14, 8)
+        row.setSpacing(10)
+        self.key_pill = widgets.pill(_key_text(entry), "warning" if conflict else "")
+        self.key_pill.setMinimumWidth(90)
+        row.addWidget(self.key_pill, 0, Qt.AlignTop)
+        left = QVBoxLayout()
+        left.setSpacing(1)
+        self.does = widgets.label(hs.plain_action(entry), wrap=True)
+        left.addWidget(self.does)
+        if (entry.get('line_num') or 0) and hs.tab_of(entry) != 'Game':
+            left.addWidget(widgets.label(f"Line {entry['line_num']}: {entry.get('action', '')}", "Caption", wrap=True))
+        self.note = widgets.label("\n".join(notes), "Caption", wrap=True)
+        self.note.setVisible(bool(notes))
+        left.addWidget(self.note)
+        row.addLayout(left, 1)
+        self.move_btn = self.keep_btn = self.more_btn = None
+        if pending:
+            self.keep_btn = widgets.button("Keep it here", "ghost", lambda: page.keep_here(entry))
+            row.addWidget(self.keep_btn, 0, Qt.AlignTop)
+        elif movable:
+            self.move_btn = widgets.button("Move to Nexus hotkeys", on_click=lambda: page.move_to_nexus(entry))
+            self.move_btn.setToolTip("Nexus takes over this key, and the line in the file is turned off when you "
+                                     "press Apply.")
+            self.move_btn.setEnabled(can_edit_profile)
+            row.addWidget(self.move_btn, 0, Qt.AlignTop)
+        if editable and not pending:
+            self.more_btn = widgets.button("More ▾", "ghost", lambda: page.bind_menu(self))
+            row.addWidget(self.more_btn, 0, Qt.AlignTop)
+
+    def search_text(self) -> str:
+        e = self.entry
+        return ' '.join([_key_text(e), e.get('norm_key', ''), e.get('action', ''), hs.plain_action(e),
+                         hs.source_info(e).group]).casefold()
 
 
 class CaptureButton(QPushButton):
@@ -213,6 +260,8 @@ class HotkeysPage(Page):
         self._rows = []
         self._capturing = None
         self._scanned = False
+        self._pending = {}                # entry_id -> (scanned entry, hs.MovePlan, Nexus entry it replaced or None)
+        self._bind_rows = []
 
         # ---- header: profile, job, keyboard ----
         self.profile_combo = QComboBox()
@@ -239,7 +288,7 @@ class HotkeysPage(Page):
         for name in ACTION_TABS:
             self._add_tab(flow, name)
         flow.addWidget(widgets.label("   Already set by:", "Caption"))
-        for name, _systems in SOURCE_TABS:
+        for name in SOURCE_TABS:
             self._add_tab(flow, name)
         self.tab_buttons['All'].setChecked(True)
         self.tab_group.buttonClicked.connect(lambda _b: self._tab_changed())
@@ -265,7 +314,7 @@ class HotkeysPage(Page):
         self.list_scroll.setWidgetResizable(True)
         self.list_scroll.setFrameShape(QFrame.NoFrame)
 
-        # ---- sources view (today's table) ----
+        # ---- sources view: keys set by the game, Windower and job files ----
         self.sources = QWidget()
         sv = QVBoxLayout(self.sources)
         sv.setContentsMargins(0, 0, 0, 0)
@@ -274,34 +323,20 @@ class HotkeysPage(Page):
         self.summary_row = QHBoxLayout(self.summary)
         self.summary_row.setContentsMargins(0, 0, 0, 0)
         self.summary_row.setSpacing(6)
-        self.table = DataTable([
-            Column("Key", "norm_key", 160),
-            Column("Status", _status, 120, tone=_tone),
-            Column("Source", "system", 300),
-            Column("Line", lambda e: e.get("line_num") or "", 70, Qt.AlignRight),
-            Column("Does", "action", stretch=True),
-        ], name="hotkeys")
-        self.table.selectionModel().selectionChanged.connect(self._show_detail)
-        self.table.setContextMenuPolicy(Qt.CustomContextMenu)
-        self.table.customContextMenuRequested.connect(self._context_menu)
-        panel = QFrame()
-        panel.setObjectName("Panel")
-        pl = QVBoxLayout(panel)
-        pl.setContentsMargins(16, 12, 16, 12)
-        self.detail_title = widgets.label("Select a bind to see where it comes from and how to change it.",
-                                          "SectionTitle")
-        self.detail_body = widgets.label("", "Caption", wrap=True)
-        self.detail_body.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        pl.addWidget(self.detail_title)
-        pl.addWidget(self.detail_body)
-        self.open_btn = widgets.button("Open file", on_click=self._open_file)
-        self.rebind_btn = widgets.button("Change key…", on_click=self._rebind)
-        self.disable_btn = widgets.button("Turn off bind", "danger", self._disable)
+        self.show_unloaded = QCheckBox("Show files GearSwap never loads")
+        self.show_unloaded.toggled.connect(lambda _on: self._rebuild_sources())
         self.count = widgets.label("", "Caption")
+        self.binds_host = QWidget()
+        self.binds_layout = QVBoxLayout(self.binds_host)
+        self.binds_layout.setContentsMargins(0, 0, 4, 0)
+        self.binds_layout.setSpacing(6)
+        self.binds_scroll = QScrollArea()
+        self.binds_scroll.setWidget(self.binds_host)
+        self.binds_scroll.setWidgetResizable(True)
+        self.binds_scroll.setFrameShape(QFrame.NoFrame)
         sv.addWidget(self.summary)
-        sv.addWidget(self.table, 1)
-        sv.addWidget(panel)
-        sv.addLayout(widgets.hbox(self.count, None, self.open_btn, self.rebind_btn, self.disable_btn))
+        sv.addWidget(self.binds_scroll, 1)
+        sv.addLayout(widgets.hbox(self.count, None, self.show_unloaded))
 
         self.views = QStackedWidget()
         self.views.addWidget(self.list_scroll)
@@ -353,7 +388,6 @@ class HotkeysPage(Page):
         self.layout_.addLayout(widgets.hbox(self.changes_label, None, self.revert_btn, self.apply_btn))
 
         ctx.windower_changed.connect(lambda _p: self.refresh())
-        self._show_detail()
         self._update_footer()
 
     # ---- setup ---------------------------------------------------------------------------------------------------
@@ -399,6 +433,7 @@ class HotkeysPage(Page):
             except (hp.HotkeysFileError, OSError) as error:
                 self._file_problem = str(error)
         self._saved, self._doc = doc, doc.copy()
+        self._pending = {}
         self.job_combo.blockSignals(True)
         prev_job = self.job_combo.currentData() or ''
         self.job_combo.clear()
@@ -420,9 +455,10 @@ class HotkeysPage(Page):
 
     def _scan_done(self, entries) -> None:
         self.entries = entries
-        self.table.set_rows(entries)
-        self._apply_filters()
-        self._build_summary()
+        fresh = {hs.entry_id(e): e for e in entries}
+        # A staged move follows its line across rescans; if the line is gone there's nothing left to turn off.
+        self._pending = {eid: (fresh[eid], plan, prev) for eid, (_e, plan, prev) in self._pending.items()
+                         if eid in fresh}
         self._rebuild()
 
     # ---- state -------------------------------------------------------------------------------------------------
@@ -435,11 +471,28 @@ class HotkeysPage(Page):
     def resolved(self) -> dict:
         return hp.resolve(self._doc, self.job())
 
+    def active_entries(self) -> list:
+        """Scanned binds still in force: a bind staged to move into Nexus no longer counts as a rival."""
+        return [e for e in self.entries if hs.entry_id(e) not in self._pending]
+
+    def nexus_rivals(self) -> list:
+        """Scanned binds that can be in force alongside Nexus keys. GearSwap libraries (Mote-Globals.lua) are left
+        out: Nexus job files never load them, so their F9-F12 binds can't clash with a Nexus hotkey."""
+        return [e for e in self.active_entries() if not hs.is_library(e)]
+
     def conflicts(self) -> dict:
-        return hp.find_conflicts(self.resolved(), self.entries)
+        return hp.find_conflicts(self.resolved(), self.nexus_rivals())
 
     def changes(self) -> list:
         return hp.diff(self._saved, self._doc)
+
+    def change_count(self) -> int:
+        """Hotkeys.lua edits, plus staged moves whose Nexus key was already there (only the file line changes)."""
+        doc_changes = self.changes()
+        keys = {(c.scope, c.key) for c in doc_changes}
+        extra = sum(1 for _e, plan, _p in self._pending.values()
+                    if (plan.job or 'All jobs', hp.chord_display(plan.chord)) not in keys)
+        return len(doc_changes) + extra
 
     def _active_tab(self) -> str:
         b = self.tab_group.checkedButton()
@@ -464,7 +517,7 @@ class HotkeysPage(Page):
         while self.list_layout.count():
             item = self.list_layout.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
+                _drop(item.widget())
         self._rows = []
         resolved, conflicts = self.resolved(), self.conflicts()
         overrides = {c for c, r in resolved.items() if r.overrides_shared}
@@ -487,6 +540,8 @@ class HotkeysPage(Page):
                 self._rows.append(row)
         self.list_layout.addStretch(1)
         self._banner()
+        if self.views.currentIndex() == 1:
+            self._rebuild_sources()
         self._search_changed(self.search.text())
         self._paint_keyboard()
         self._update_footer()
@@ -508,16 +563,13 @@ class HotkeysPage(Page):
         tab = self._active_tab()
         source = tab not in ACTION_TABS
         self.views.setCurrentIndex(1 if source else 0)
-        if source:
-            self._apply_filters()
-        else:
-            self._rebuild()
+        self.focus_key = ''
+        self._rebuild()
 
     def _search_changed(self, text: str) -> None:
         needle = (text or '').strip().casefold()
         if self.views.currentIndex() == 1:
-            self.table.proxy.set_needle(text)
-            self._apply_filters()
+            self._filter_sources()
             return
         visible_titles = set()
         for row in self._rows:
@@ -548,7 +600,7 @@ class HotkeysPage(Page):
         layer = self.layer()
         resolved, conflicts = self.resolved(), self.conflicts()
         states, tips = {}, {}
-        scanned = hp.scanned_by_key(self.entries)
+        scanned = hp.scanned_by_key(self.nexus_rivals())
         prefix = ''.join(f'{m.capitalize()}+' for m in LAYER_MODS if m in layer)
         for chord, r in resolved.items():
             parts = hp.chord_parts(chord)
@@ -624,10 +676,11 @@ class HotkeysPage(Page):
         self.capture_hint.hide()
         self.assign(row.action, chord)
 
-    def assign(self, action: hp.HotkeyAction, chord: str, *, replace_chord: str = '') -> bool:
-        """Put `chord` on `action` (asking first when the key is already used). Returns True when staged."""
-        job = self.job()
-        resolved = self.resolved()
+    def assign(self, action: hp.HotkeyAction, chord: str, *, replace_chord: str = '', job=None) -> bool:
+        """Put `chord` on `action` (asking first when the key is already used). Returns True when staged.
+        `job` defaults to the job picker; a move from a job file passes that file's job ('' = all jobs)."""
+        job = self.job() if job is None else job
+        resolved = hp.resolve(self._doc, job)
         current = resolved.get(chord)
         if current and current.entry.same_action(action.command, action.args):
             self._rebuild()
@@ -639,7 +692,7 @@ class HotkeysPage(Page):
         for other, r in resolved.items():
             if other != chord and hp.chord_norm_key(other) == norm:
                 clashes.append(f"Nexus: {hp.describe(r.entry).name}")
-        for e in self.entries:
+        for e in self.nexus_rivals():
             if not e.get('inactive') and (e.get('norm_key') or '').upper() == norm:
                 clashes.append(f"{e.get('system', '')}: {e.get('action', '')}")
         if clashes and not self._confirm_clash(hp.chord_display(chord), clashes):
@@ -714,134 +767,267 @@ class HotkeysPage(Page):
 
     # ---- apply / revert ------------------------------------------------------------------------------------------
     def _update_footer(self) -> None:
-        n = len(self.changes())
+        n = self.change_count()
         self.changes_label.setText("No changes" if not n else
                                    f"{n} change{'s' if n != 1 else ''} not applied yet")
         self.apply_btn.setEnabled(bool(n) and self.editable())
         self.revert_btn.setEnabled(bool(n))
 
     def has_unsaved_changes(self) -> bool:
-        return bool(self.changes())
+        return bool(self.changes()) or bool(self._pending)
 
     def revert(self) -> None:
         self._doc = self._saved.copy()
+        self._pending = {}
         self._rebuild()
         self.status("Hotkey changes undone.")
 
     def apply(self) -> None:
-        if not self.editable() or not self.changes():
+        if not self.editable() or not self.change_count():
             return
         profile = self._profile
-        plan = hp.plan_hotkeys_save(profile, self._doc, install_dir=self.ctx.data_dir,
-                                    windower_dir=self.ctx.windower_dir, server=profile.server, reader=self._reader)
-        if isinstance(plan, Refusal):
-            self.info("Hotkeys not saved", plan.reason)
-            return
-        try:
-            hp.commit_hotkeys_save(plan, os.path.join(self.ctx.data_dir, 'framework_journal'), reader=self._reader)
-        except (WriterRefused, WriteFailed) as error:
-            self.info("Hotkeys not saved", str(error))
-            return
-        self._saved, self._doc = plan.doc.copy(), plan.doc.copy()
-        message = hp.apply_live(self.ctx.bridge, profile, plan.revisions_after)
+        message = ''
+        if self.changes():
+            plan = hp.plan_hotkeys_save(profile, self._doc, install_dir=self.ctx.data_dir,
+                                        windower_dir=self.ctx.windower_dir, server=profile.server,
+                                        reader=self._reader)
+            if isinstance(plan, Refusal):
+                self.info("Hotkeys not saved", plan.reason)
+                return
+            try:
+                hp.commit_hotkeys_save(plan, os.path.join(self.ctx.data_dir, 'framework_journal'),
+                                       reader=self._reader)
+            except (WriterRefused, WriteFailed) as error:
+                self.info("Hotkeys not saved", str(error))
+                return
+            self._saved, self._doc = plan.doc.copy(), plan.doc.copy()
+            message = hp.apply_live(self.ctx.bridge, profile, plan.revisions_after)
+        message = ' '.join(filter(None, [message, self._finish_moves()]))
         self._rebuild()
         self.status(message)
 
-    # ---- "Already set by" table (today's view) -------------------------------------------------------------------
-    def _build_summary(self) -> None:
-        """One clickable chip per conflicting key: click to see just that key's binds."""
+    def _finish_moves(self) -> str:
+        """After the Nexus keys are saved: turn off each moved line in its file (a backup is kept). No unbind is
+        sent: Nexus has just bound the same key, and an unbind would take its key away again."""
+        if not self._pending:
+            return ''
+        done, failed = [], []
+        for entry, _plan, _prev in self._pending.values():
+            (done if hotkeys.disable_bind(entry) else failed).append(entry)
+        self._pending = {}
+        self.rescan()
+        parts = []
+        if done:
+            parts.append(f"Turned off {len(done)} key{'s' if len(done) != 1 else ''} in your files.")
+        if failed:
+            parts.append("Couldn't turn off " + ", ".join(_key_text(e) for e in failed) +
+                         " (the line has changed). Use More ▾ → Open file to check it.")
+        return ' '.join(parts)
+
+    # ---- "Already set by" tabs -----------------------------------------------------------------------------------
+    def _source_entries(self, tab: str) -> list:
+        return [e for e in self.entries if hs.tab_of(e) == tab]
+
+    def _nexus_on_key(self) -> dict:
+        """scanner key ('CTRL+F12') -> names of Nexus hotkeys on it for the current job pick."""
+        out = {}
+        for chord, r in self.resolved().items():
+            out.setdefault(hp.chord_norm_key(chord), []).append(hp.describe(r.entry).name)
+        return out
+
+    def _bind_notes(self, entry: dict, nexus: dict) -> tuple:
+        """(plain notes, is a conflict) for one scanned bind."""
+        if entry.get('inactive'):
+            return [], False
+        notes, conflict = [], False
+        norm = (entry.get('norm_key') or '').upper()
+        if hs.entry_id(entry) in self._pending:
+            plan = self._pending[hs.entry_id(entry)][1]
+            notes.append(f"Moves to Nexus hotkeys ({plan.scope_words}) when you press Apply. The line in the file "
+                         "is turned off then, and a backup copy is kept.")
+            return notes, False
+        library = hs.is_library(entry)
+        for name in nexus.get(norm, ()):
+            if library:
+                notes.append(f"Your Nexus hotkey \"{name}\" uses this key too. That's fine on Nexus jobs: they "
+                             "don't load this library.")
+                continue
+            notes.append(f"Your Nexus hotkey \"{name}\" uses this key too. While the chat box is closed, the one "
+                         "set last wins.")
+            conflict = True
+        rivals = [g for g in self.active_entries() if g is not entry and (g.get('norm_key') or '').upper() == norm
+                  and g.get('system') != entry.get('system') and hotkeys._can_load_together(entry, g)]
+        for g in rivals:
+            notes.append(f"Also set by {hs.source_info(g).group}: {hs.plain_action(g)}")
+            conflict = True
+        return notes, conflict
+
+    def _rebuild_sources(self) -> None:
+        while self.binds_layout.count():
+            item = self.binds_layout.takeAt(0)
+            if item.widget():
+                _drop(item.widget())
+        self._bind_rows = []
+        tab = self._active_tab()
+        if tab not in SOURCE_TABS:
+            return
+        entries = self._source_entries(tab)
+        unloaded = sum(1 for e in entries if e.get('inactive'))
+        self.show_unloaded.setVisible(bool(unloaded))
+        self.show_unloaded.setText(f"Show files GearSwap never loads ({unloaded} keys)")
+        if not self.show_unloaded.isChecked():
+            entries = [e for e in entries if not e.get('inactive')]
+        nexus = self._nexus_on_key()
+        jobs = self._profile.jobs if self._profile else ()
+        groups = {}
+        for e in entries:
+            groups.setdefault(hs.source_info(e), []).append(e)
+        conflict_keys = set()
+        for info in sorted(groups, key=lambda i: (i.order, i.group.casefold())):
+            title = widgets.label(info.group, "SectionTitle")
+            explain = widgets.label(info.explain, "Caption", wrap=True)
+            self.binds_layout.addWidget(title)
+            self.binds_layout.addWidget(explain)
+            section = (title, explain)
+            for e in sorted(groups[info], key=lambda e: (_key_text(e), e.get('line_num') or 0)):
+                notes, conflict = self._bind_notes(e, nexus)
+                if conflict:
+                    conflict_keys.add((e.get('norm_key') or '').upper())
+                pending = hs.entry_id(e) in self._pending
+                plan, _why = hs.plan_move(e, jobs)
+                path = (e.get('source_file') or '').lower()
+                row = BindRow(self, e, notes=notes, conflict=conflict, pending=pending, movable=plan is not None,
+                              editable=bool(e.get('editable_file')) and path.endswith(('.lua', '.txt')),
+                              can_edit_profile=self.editable())
+                row.section = section
+                self.binds_layout.addWidget(row)
+                self._bind_rows.append(row)
+        if not self._bind_rows:
+            self.binds_layout.addWidget(widgets.label("Nothing here sets a key." if self._scanned and
+                                                      self.entries else "Looking for keys…", "Caption"))
+        self.binds_layout.addStretch(1)
+        self._build_summary(sorted(conflict_keys))
+        self._filter_sources()
+
+    def _build_summary(self, keys: list) -> None:
+        """One clickable chip per key with a conflict on this tab: click to see just that key."""
         while self.summary_row.count():
             item = self.summary_row.takeAt(0)
             if item.widget():
-                item.widget().deleteLater()
-        keys = sorted({e["norm_key"] for e in self.entries if e.get("conflict")})
+                _drop(item.widget())
         if not keys:
-            self.summary_row.addWidget(widgets.pill("No conflicts: every key does one thing at a time", "success"))
+            self.summary_row.addWidget(widgets.label("No conflicts here: each of these keys does one thing.",
+                                                     "Caption"))
         else:
-            self.summary_row.addWidget(widgets.label("Keys with conflicts:", "Caption"))
+            self.summary_row.addWidget(widgets.label("Keys that do two things:", "Caption"))
             for key in keys:
-                chip = widgets.pill(key, "warning", clickable=True)
+                chip = widgets.pill(_key_text({'norm_key': key}), "warning", clickable=True)
+                chip.setCheckable(True)
+                chip.setChecked(key == self.focus_key)
                 chip.clicked.connect(lambda _c=False, k=key: self._focus_key(k))
                 self.summary_row.addWidget(chip)
-            self.summary_row.addWidget(widgets.button("Show all", "ghost", lambda: self._focus_key("")))
+            if self.focus_key:
+                self.summary_row.addWidget(widgets.button("Show all", "ghost", lambda: self._focus_key("")))
         self.summary_row.addStretch(1)
 
     def _focus_key(self, key: str) -> None:
-        self.focus_key = key
-        self.search.clear()
-        self._apply_filters()
+        self.focus_key = '' if key == self.focus_key else key
+        self._rebuild_sources()
 
-    def _apply_filters(self, *_args) -> None:
-        tab = self._active_tab()
-        systems = dict(SOURCE_TABS).get(tab, ())
-        focus = self.focus_key
+    def _filter_sources(self) -> None:
+        needle = self.search.text().strip().casefold()
+        shown = set()
+        for row in self._bind_rows:
+            show = ((not needle or needle in row.search_text()) and
+                    (not self.focus_key or (row.entry.get('norm_key') or '').upper() == self.focus_key))
+            row.setVisible(show)
+            if show:
+                shown.add(id(row.section))
+        for row in self._bind_rows:
+            for w in row.section:
+                w.setVisible(id(row.section) in shown)
+        n = sum(1 for r in self._bind_rows if not r.isHidden())
+        self.count.setText(f"{n} key{'s' if n != 1 else ''} shown")
 
-        def keep(e):
-            system = (e.get("system") or "").lower()
-            if systems and not any(s in system for s in systems):
-                return False
-            if tab == 'Windower & addons' and 'gearswap' in system:
-                return False
-            return (not focus or e["norm_key"] == focus) and not e.get("inactive")
-
-        self.table.proxy.set_predicate(keep)
-        conflicts = sum(1 for e in self.entries if e.get("conflict"))
-        keys = len({e["norm_key"] for e in self.entries if e.get("conflict")})
-        self.count.setText(f"{self.table.visible_count()} binds shown · {conflicts} conflicting binds on {keys} keys")
-
-    def _show_detail(self, *_args) -> None:
-        e = self.table.selected_row()
-        for b in (self.open_btn, self.rebind_btn, self.disable_btn):
-            b.setEnabled(bool(e) and bool(e.get("editable_file")))
-        if not e:
+    # ---- moving a bind into Nexus --------------------------------------------------------------------------------
+    def move_to_nexus(self, entry: dict) -> None:
+        if not self.editable():
             return
-        self.detail_title.setText(f"{e['norm_key']}  ·  {e['system']}")
-        lines = [f"Does: {e['action']}"]
-        if e.get("conflict"):
-            lines.append(f"Clashes with: {e.get('conflict_summary')}")
-        if e.get("inactive"):
-            lines.append("This file is in a folder GearSwap never loads, so it can't clash with anything.")
-        lines.append(e.get("how_to_fix", ""))
-        self.detail_body.setText("\n".join(lines))
-
-    def _open_file(self) -> None:
-        e = self.table.selected_row()
-        if e:
-            try:
-                self.ctx.edit_file(e.get("source_file", ""))
-            except OSError as error:
-                self.status(f"Couldn't open file: {error}")
-
-    def _rebind(self) -> None:
-        e = self.table.selected_row()
-        if not e:
+        plan, why = hs.plan_move(entry, self._profile.jobs)
+        if plan is None:
+            self.info("Can't move this key", why)
             return
-        new_key, ok = QInputDialog.getText(self, "Change key", f"New key for '{e['action']}' (e.g. Ctrl+F7, Alt+7):")
+        action = hp.describe(plan.entry)
+        name = os.path.basename(entry.get('source_file') or '')
+        if not self.confirm(
+                "Move to Nexus hotkeys",
+                f"{hp.chord_display(plan.chord)} becomes a Nexus hotkey for {plan.scope_words}:\n\n"
+                f"{action.name}: {action.description}\n\n"
+                f"When you press Apply, Nexus saves the key and turns off line {entry.get('line_num')} in {name} "
+                "(a backup copy is kept). Nothing changes until then." +
+                ("\n\nJobs that still use this library's job files lose this key." if hs.is_library(entry) else ""),
+                "Move"):
+            return
+        eid = hs.entry_id(entry)
+        current = self._doc.scope(plan.job).get(plan.chord)
+        self._pending[eid] = (entry, plan, current)
+        if current is not None and current.same_action(plan.entry.command, plan.entry.args):
+            self._rebuild()                  # Nexus already does this on that key: only the file line goes
+            self.status(f"{hp.chord_display(plan.chord)}: the line in {name} is turned off when you press Apply.")
+            return
+        if not self.assign(action, plan.chord, job=plan.job):
+            self._pending.pop(eid, None)
+            self._rebuild()
+
+    def keep_here(self, entry: dict) -> None:
+        """Undo a staged move: drop it, and put back whatever Nexus had on that key before."""
+        eid = hs.entry_id(entry)
+        if eid not in self._pending:
+            return
+        _e, plan, prev = self._pending.pop(eid)
+        now = self._doc.scope(plan.job).get(plan.chord)
+        if now is not None and now.same_action(plan.entry.command, plan.entry.args) and now != prev:
+            self._doc = (hp.clear_key(self._doc, plan.chord, job=plan.job) if prev is None
+                         else hp.set_key(self._doc, plan.chord, prev, job=plan.job))
+        self._rebuild()
+        self.status(f"{_key_text(entry)} stays in {os.path.basename(entry.get('source_file') or '')}.")
+
+    # ---- binds in files: open, change key, turn off (immediate, with a backup) -----------------------------------
+    def bind_menu(self, row: BindRow) -> None:
+        e = row.entry
+        menu = QMenu(self)
+        menu.addAction("Open file", lambda: self._open_file(e))
+        menu.addAction("Change key…", lambda: self._rebind(e))
+        menu.addSeparator()
+        menu.addAction("Turn off", lambda: self._disable(e))
+        menu.exec(self.cursor().pos())
+
+    def _open_file(self, e: dict) -> None:
+        try:
+            self.ctx.edit_file(e.get("source_file", ""))
+        except OSError as error:
+            self.status(f"Couldn't open file: {error}")
+
+    def _rebind(self, e: dict) -> None:
+        new_key, ok = QInputDialog.getText(self, "Change key", f"New key for \"{hs.plain_action(e)}\"\n"
+                                           "(for example Ctrl+F7 or Alt+7):")
         if ok and new_key.strip():
             if hotkeys.rebind(e, new_key.strip()):
                 self.ctx.bridge.send(f"CMD|unbind {hotkeys.to_windower_bind_key(e['norm_key'])}")
-                self.status(f"Moved to {new_key.strip()}. Reload the file in game (//gs r or restart) to apply.")
+                self.status(f"Moved to {new_key.strip()}. It works in game after the file reloads (//gs r for job "
+                            "files, or restart the game).")
                 self.rescan()
             else:
-                self.info("Couldn't change that bind", "The bind wasn't found on that line. Try Open file.")
+                self.info("Couldn't change that key", "The line has changed since the last look. Use More ▾ → "
+                                                       "Open file to check it.")
 
-    def _disable(self) -> None:
-        e = self.table.selected_row()
-        if not e or not self.confirm("Turn off bind", f"Comment out {e['norm_key']} ({e['action']}) in "
-                                                       f"{e['source_file']}?\nA backup copy is kept.", "Turn off"):
+    def _disable(self, e: dict) -> None:
+        name = os.path.basename(e.get('source_file') or '')
+        if not self.confirm("Turn off key", f"Turn off {_key_text(e)} ({hs.plain_action(e)})?\n\nThis turns off "
+                                            f"line {e.get('line_num')} in {name}. A backup copy is kept.",
+                            "Turn off"):
             return
         if hotkeys.disable_bind(e):
             self.ctx.bridge.send(f"CMD|unbind {hotkeys.to_windower_bind_key(e['norm_key'])}")
-            self.status(f"Turned off {e['norm_key']}.")
+            self.status(f"Turned off {_key_text(e)}.")
             self.rescan()
-
-    def _context_menu(self, pos) -> None:
-        e = self.table.selected_row()
-        if not e or not e.get("editable_file"):
-            return
-        menu = QMenu(self)
-        menu.addAction("Open file", self._open_file)
-        menu.addAction("Change key…", self._rebind)
-        menu.addSeparator()
-        menu.addAction("Turn off bind", self._disable)
-        menu.exec(self.table.viewport().mapToGlobal(pos))
