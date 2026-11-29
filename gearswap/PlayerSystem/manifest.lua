@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.2', reads_schema = {1},
+    framework_version = '1.2.3', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -78,11 +78,11 @@ return {
     },
     files = {
         ['core/apply_now.lua'] = '638e089bd2c3c51fc5247558fe9c9275084ccc1d9bf56f46e6d2aafbf807bcad',
-        ['core/bootstrap.lua'] = 'cf12b229a2973ecefa349c373d8bb9cea1e70fa01124ed9b7a98ac683fc70336',
+        ['core/bootstrap.lua'] = 'e11c2f43c9b48e2d334451a71f0e3fa1eb9a8f2e6e36d93b25446738c9c7fa81',
         ['core/eligibility.lua'] = 'abd8a6b498dd908655a8fa28638bbfa731b466967c64e7a2b1c8422958b7a042',
         ['core/lifecycle.lua'] = '6b34fffe022cc4f9526e3a4c0217429964127b4af9704e3cb3dcac2da4ba530a',
         ['core/live_state.lua'] = '181cba391a7fd785057d32b6bb614bbf1b82c4ab525a6ea835cada593eb119b6',
-        ['core/managed_data.lua'] = '709fbf26682f9e5ba5fbfa68aa71fcbf984e277a60ae78e0f116ac52d4e8be68',
+        ['core/managed_data.lua'] = 'e4101b5424726d329398531ec44f0f9321e47c8c7ba616b6dd6b1b131bace2a8',
         ['core/reactions.lua'] = '1aff708004183575ecfb3c0ac86f742eaea4ce87ee17d2ed4622cd251332164a',
         ['core/routing.lua'] = 'f7ef5b2d3a44627f283a05830f297e8856d876606d856823262aeccebd3084b2',
         ['core/tier1.lua'] = 'f7d792ea3ee6e634b5522de52011311abbf3cc1560be5b05813472c6413380bf',
@@ -110,8 +110,8 @@ return {
         ['jobs/THF.lua'] = '16b2a916121b870d7bc9a1954b5eeec3287acf98ec2cad2daf8d430410b264c3',
         ['jobs/WAR.lua'] = '0ec64aaef7eb20e7e2eadaf2118eafa7a80bc1a8e874484fd6372c67d44ca727',
         ['jobs/WHM.lua'] = '62fbba28cfc3651d03c652fbdf1817c3d6d2504b8e210c42bddbbdce33f19d01',
-        ['modules/controls.lua'] = '4a32dfdc988b6b1bf078e8ab8962bf40e2b1f208825ab2d0e6f846318e87a392',
-        ['modules/g13_overlay.lua'] = 'debc2d80edc175473a5b39e847a64e46ed2ad4ef546f9865856ba265f4e9dfaf',
+        ['modules/controls.lua'] = 'fe0c1477052f9e12a1efde2a76937e935a4f74e39a37060df7e9e5d26fe84340',
+        ['modules/g13_overlay.lua'] = 'ef1b3951de45b7ee23e23250bd5f47228281c316776d8cebb951f26a09192ef5',
         ['modules/hotkeys.lua'] = '6589d40cbbd0ea272b0e7576e5d5b2b3c961a98be1f4453e8e275c34458a7f2a',
     },
 }

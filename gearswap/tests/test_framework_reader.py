@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.2'
+    assert result[b'framework_version'] == b'1.2.3'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -703,6 +703,62 @@ def tier1_profile(lua):
     for job in ('THF', 'RDM'):
         configs[job.encode()] = lua.execute((PAYLOAD / 'jobs' / f'{job}.lua').read_bytes())[b'options']
     return sources, lua.table_from(configs)
+
+
+
+def test_reader_page_names_include_source_ranges_for_edits(lua, reader, options, sources):
+    sources[b'Controls.lua'] = b"""
+        return {kind='controls',schema=1,
+            shared={pages={M1='Combat',M2='Utility'}, M1={[1]={command='ps.help'}}},
+            jobs={RDM={all={pages={M2='Travel'}},subjobs={NIN={M2={[1]={remove=true}}}}}},
+        }
+    """
+    result = projection(lua, reader, options, sources)
+    shared = result[b'controls'][b'shared']
+    job = result[b'controls'][b'jobs'][b'RDM']
+    assert shared[b'page_names'][b'M1'][b'name'] == b'Combat'
+    assert shared[b'page_names'][b'M3'] is None
+    assert job[b'all'][b'page_names'][b'M1'] is None
+    assert job[b'subjobs'][b'NIN'][b'page_names'] is None
+    assert shared[b'pages'][b'M1'][b'keys'][1][b'action'][b'command'] == b'ps.help'
+
+    override = job[b'all'][b'page_names'][b'M2']
+    assert override[b'name'] == b'Travel'
+    assert at(sources, override[b'entry_span']) == b"M2='Travel'"
+    assert at(sources, override[b'value_span']) == b"'Travel'"
+    assert at(sources, shared[b'page_names_entry_span']) == b"pages={M1='Combat',M2='Utility'},"
+    updated = replace(sources, override[b'value_span'], b"'Routes'")
+    updated = insert(updated, shared[b'page_names_table'], b"M3='Modes'")
+    result = projection(lua, reader, options, updated)
+    assert result[b'controls'][b'jobs'][b'RDM'][b'all'][b'page_names'][b'M2'][b'name'] == b'Routes'
+    assert result[b'controls'][b'shared'][b'page_names'][b'M3'][b'name'] == b'Modes'
+
+
+@pytest.mark.parametrize(('block', 'context'), [
+    (b"shared={pages={M1=''}}", b'controls.shared.pages.M1'),
+    (b"shared={pages={M1='1234567890123'}}", b'controls.shared.pages.M1'),
+    (b"shared={pages={M1='Go;Now'}}", b'controls.shared.pages.M1'),
+    (b"""shared={pages={M1='Travel"'}}""", b'controls.shared.pages.M1'),
+    (br"shared={pages={M1='A\\B'}}", b'controls.shared.pages.M1'),
+    (br"shared={pages={M1='A\nB'}}", b'controls.shared.pages.M1'),
+    (b"shared={pages={M1='A\x07B'}}", b'controls.shared.pages.M1'),
+    (b"shared={pages={M1='A\x7fB'}}", b'controls.shared.pages.M1'),
+    (b"shared={pages={M1='Caf\xc3\xa9'}}", b'controls.shared.pages.M1'),
+    (b"shared={pages={M4='Other'}}", b'controls.shared.pages.M4'),
+    (b"shared={pages={'Combat'}}", b'controls.shared.pages'),
+    (b"shared={pages={M1='Combat',M1='Other'}}", b'duplicate'),
+    (b"jobs={RDM={all={pages={M2=123}}}}", b'controls.jobs.RDM.all.pages.M2'),
+    (b"jobs={RDM={subjobs={NIN={pages={M2='Travel'}}}}}", b'controls.jobs.RDM.subjobs.NIN.pages'),
+])
+def test_reader_rejects_invalid_page_names(lua, reader, options, sources, block, context):
+    sources[b'Controls.lua'] = b"return {kind='controls',schema=1," + block + b"}"
+    result = read(lua, reader, options, sources)
+    assert not result[b'ok']
+    diagnostic = result[b'diagnostics'][1]
+    assert diagnostic[b'file'] == b'Controls.lua'
+    assert diagnostic[b'line'] == 1
+    assert diagnostic[b'column'] >= 1
+    assert context in diagnostic[b'message']
 
 
 def test_controls_key_range_diagnostic_uses_en_dash(lua, reader, options, sources):

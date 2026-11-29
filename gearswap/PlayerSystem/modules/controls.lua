@@ -380,6 +380,18 @@ function M.new(env,routing,services,notify,addon_operation)
         return setting==true or (type(setting)=='table' and setting.enabled==true)
     end
 
+    local function page_name(scope,page)
+        local entry=scope and scope.page_names and scope.page_names[page]
+        return entry and entry.name
+    end
+
+    local function active_page_name()
+        local doc=state.candidate and state.candidate.controls
+        if not doc then return nil end
+        local job=state.identity and doc.jobs[state.identity.main]
+        return page_name(job and job.all,state.page) or page_name(doc.shared,state.page)
+    end
+
     local controller={}
 
     function controller.stop()
@@ -426,6 +438,8 @@ function M.new(env,routing,services,notify,addon_operation)
         if target~=state.page then
             state.page=target
             activity()
+            local name=active_page_name()
+            notify('Controls page '..target..(name and (' '..name) or '')..'.',207)
         end
         return true
     end
@@ -552,7 +566,7 @@ function M.new(env,routing,services,notify,addon_operation)
         for key,slot in pairs(page_entries) do
             labels[tostring(key)]=slot.action.command=='addon' and addon_label(slot.action) or slot.label
         end
-        return {page=state.page,labels=labels}
+        return {page=state.page,page_name=active_page_name(),labels=labels}
     end
 
     function controller.overlay_state(poll)
@@ -568,7 +582,8 @@ function M.new(env,routing,services,notify,addon_operation)
             end
             if overlay_snapshot then return overlay_snapshot end
         end
-        local snapshot={enabled=state.active,page=state.page,activity=state.activity,last=state.last,labels={}}
+        local snapshot={enabled=state.active,page=state.page,page_name=active_page_name(),
+            activity=state.activity,last=state.last,labels={}}
         for key,slot in pairs(entries) do
             local available=slot.available
             if slot.action.command=='addon' then available=resolve_addon(slot.action)~=nil end

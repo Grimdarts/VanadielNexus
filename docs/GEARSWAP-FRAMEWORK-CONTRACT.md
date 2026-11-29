@@ -908,6 +908,32 @@ return {
 - **"All subjobs"** writes `all`. Its preview lists subjob overrides that will keep winning, with an optional
   explicit "also clear N overrides" (D6).
 
+### Proposed for 1.2.3 (LC-46, NOVA-20261129-01)
+
+**Page names.** The optional `shared.pages` and `jobs.<MAIN>.all.pages` maps use only
+`M1`, `M2` and `M3` as keys, for example `pages = { M1 = 'Combat', M2 = 'Travel' }`.
+They sit alongside the existing G-key maps. Each value is a string of 1 to 12 printable ASCII
+characters, excluding semicolons, double quotes and backslashes. Backslashes introduce Windower
+text formatting. A job name takes precedence over the shared name for that page. Omitting a job
+name inherits the shared name. If both are absent, display the page ID alone. Names apply across
+subjobs.
+
+The overlay header and page-change chat line show the resolved title, such as `M2 Travel`.
+While Controls is enabled, `controller.live_state()` returns the active `page` and `labels` plus
+optional `page_name`. The publisher writes that table as `controls` in `.live/state.json`. An unnamed
+page omits `page_name`.
+
+The v2 reader projects explicit names at `controls.shared.page_names` and
+`controls.jobs.<MAIN>.all.page_names`. Each page entry has `name`, `value_span` and
+`entry_span`. A present source `pages` map also has `page_names_table` (the insertion descriptor)
+and `page_names_entry_span` on the same scope. Omit these fields when the source map is absent.
+The existing reader `pages` field continues to describe G-key maps.
+
+**Persistent enable switch.** Write `shared.controls.enabled = true` in the profile's `Settings.lua`
+to start Controls on for every job. Use `false` to start it off. An explicit job setting takes
+precedence over the shared setting. `gs c ps controls on|off|toggle` overrides the setting for the
+current loaded job session. A new job session reads the saved setting.
+
 **Actions for another character (v1.2).** Any action entry (`ma`, `ja`, `ws`, `item`, `pet` and the
 framework commands) may carry an optional `target_character`, so one profile can hold a multiboxer's keys
 for their other characters (same-PC, up to six).

@@ -40,7 +40,7 @@ function M.install(env,data_root,binding,services)
     local function read_identity()
         local player=windower.ffxi.get_player()
         local info=windower.ffxi.get_info() or {}
-        return {name=player and player.name,job_id=player and player.main_job_id,server=info.server,
+        return {name=player and player.name,job_id=player and player.main_job_id,server=info.server,main=binding.job,
             status=player and player.status,sub=player and player.sub_job,sub_id=player and player.sub_job_id,
             info=info,player=player}
     end

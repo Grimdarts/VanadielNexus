@@ -1441,32 +1441,57 @@ local function control_action(node,context)
         label=body.label and scalar(body.label,'string',context..'.label',true)}
 end
 
-local function control_pages(node,context)
+local control_page_fields={M1=true,M2=true,M3=true}
+local named_control_page_fields={M1=true,M2=true,M3=true,pages=true}
+
+local function control_page_names(node,context)
+    local names={}
+    for page,value in pairs(fields(node,control_page_fields,context)) do
+        local path=context..'.'..page
+        local name=scalar(value,'string',path,true)
+        if #name>12 or name:find('[^ -~]') or name:find('[;"\\]') then
+            fail(value,path,'expected 1-12 printable ASCII characters without semicolon, double quote or backslash')
+        end
+        names[page]={name=name,value_span=value.span,entry_span=node.entries[page]}
+    end
+    return names
+end
+
+local function control_pages(node,context,allow_names)
     local out={pages={},table=insertion(node)}
     if not node then return out end
-    for page,value in pairs(fields(node,{M1=true,M2=true,M3=true},context)) do
-        local page_context=context..'.'..page
-        if type(value.value)~='table' then fail(value,page_context,'expected key table') end
-        local keys={}
-        for index,key in pairs(value.value) do
-            if type(index)~='number' or index<1 or index>22 then fail(key,page_context,'key must be 1–22') end
-            keys[index]={action=control_action(key,page_context..'['..index..']'),
-                value_span=key.span,entry_span=value.entries[index]}
+    local body=fields(node,allow_names and named_control_page_fields or control_page_fields,context)
+    if body.pages then
+        out.page_names=control_page_names(body.pages,context..'.pages')
+        out.page_names_table=insertion(body.pages)
+        out.page_names_entry_span=node.entries.pages
+    end
+    for _,page in ipairs({'M1','M2','M3'}) do
+        local value=body[page]
+        if value then
+            local page_context=context..'.'..page
+            if type(value.value)~='table' then fail(value,page_context,'expected key table') end
+            local keys={}
+            for index,key in pairs(value.value) do
+                if type(index)~='number' or index<1 or index>22 then fail(key,page_context,'key must be 1–22') end
+                keys[index]={action=control_action(key,page_context..'['..index..']'),
+                    value_span=key.span,entry_span=value.entries[index]}
+            end
+            out.pages[page]={keys=keys,table=insertion(value)}
         end
-        out.pages[page]={keys=keys,table=insertion(value)}
     end
     return out
 end
 
 function M.controls(doc)
     local body=root(doc,'controls',{kind=true,schema=true,shared=true,jobs=true})
-    local out={shared=control_pages(body.shared,'controls.shared'),jobs={},jobs_table=insertion(body.jobs),
+    local out={shared=control_pages(body.shared,'controls.shared',true),jobs={},jobs_table=insertion(body.jobs),
         root_table=insertion(doc.root)}
     for job,node in pairs(body.jobs and map(body.jobs,'controls.jobs') or {}) do
         local context='controls.jobs.'..job
         if not job_names[job] then fail(node,context,'invalid main job') end
         local group=fields(node,{all=true,subjobs=true},context)
-        local result={all=control_pages(group.all,context..'.all'),subjobs={},table=insertion(node),
+        local result={all=control_pages(group.all,context..'.all',true),subjobs={},table=insertion(node),
             subjobs_table=insertion(group.subjobs)}
         for sub,subnode in pairs(group.subjobs and map(group.subjobs,context..'.subjobs') or {}) do
             if not job_names[sub] then fail(subnode,context,'invalid subjob '..sub) end

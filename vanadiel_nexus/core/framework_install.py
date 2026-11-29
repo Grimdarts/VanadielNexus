@@ -33,12 +33,13 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    # 1.2.2 = 1.2.1 + profile hotkeys bound in game, ps.ring / ps.overlay / CP toggle, compact G13 overlay (2026-11-29).
-    '1.2.2': '7d1ec5b4623ece9e5a9ba7f7ef080cec67e387bf2b36cd1abddf84a11c334fc8',
+    # 1.2.3 = 1.2.2 + custom G13 page names (Controls.lua `pages`), saved Controls on/off in Settings.lua (2026-11-29).
+    '1.2.3': '00da17de5747657ced191d4fc780546cf061bdd2cc3f97854ec82efd3bbcbdb5',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '7d1ec5b4623ece9e5a9ba7f7ef080cec67e387bf2b36cd1abddf84a11c334fc8': '1.2.2',
     '58db139f992a6bff6c65181b7c8a93639a7918762bf63c51db59e17a64a3137b': '1.2.1',
     '77e8eeea0069b32af4c8059260410b0ff37ffd0316fc29665e8be0e376917b23': '1.2.0',
     '137c0ea43c1011176d5511fbc7419668482080625a923aaf0ba99e1cc1e8814b': '1.1.0',

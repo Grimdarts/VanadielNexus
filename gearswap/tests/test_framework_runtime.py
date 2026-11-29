@@ -22,11 +22,11 @@ HOST = b"""
 package.loaded.ffi=nil
 package.preload.ffi=nil
 assert(not pcall(require,'ffi'),'harness must run without ffi, like Windower 4')
-local root, sources, use_windows, overlay_folder = ...
+local root, sources, use_windows, overlay_folder, job, job_id = ...
 local host={
     time=0, swaps={}, messages={}, colours={}, events={}, event_id=0, sent={}, injected={}, live={}, cancels=0,
     sources=sources,
-    player={name='Fictionalred',main_job_id=5,main_job_level=99,status=0,sub_job='NIN',sub_job_id=13},
+    player={name='Fictionalred',main_job_id=job_id,main_job_level=99,status=0,sub_job='NIN',sub_job_id=13},
     info={server=123,day=0,weather=0},
 }
 local function add_item(items,name,slot)
@@ -103,9 +103,10 @@ local entry_source=[[
 local data_root = lua_base_path .. 'data'
 local bootstrap = dofile(data_root .. '/PlayerSystem/core/bootstrap.lua')
 return bootstrap.install(_G, data_root, {
-    profile_id = 'rdm_slice1', character = 'Fictionalred', server = 123, job = 'RDM',
+    profile_id = 'rdm_slice1', character = 'Fictionalred', server = 123, job = '%s',
 })
 ]]
+entry_source=entry_source:format(job)
 if not use_windows then entry_source=entry_source:gsub('}%)%s*$', '}, services)') end
 local entry=assert(loadstring(entry_source))
 host.session=setfenv(entry,env)()
@@ -119,7 +120,7 @@ def create_host(lua, sources, tmp_path):
     data = tmp_path / 'data'
     shutil.copytree(PAYLOAD, data / 'PlayerSystem')
 
-    def create(use_windows=False, overlay_folder=None):
+    def create(use_windows=False, overlay_folder=None, job=b'RDM', job_id=5):
         if use_windows:
             profile = data / 'PlayerProfiles' / 'rdm_slice1'
             (profile / '.live').mkdir(parents=True, exist_ok=True)
@@ -128,7 +129,7 @@ def create_host(lua, sources, tmp_path):
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(source)
         return lua.execute(HOST, tmp_path.as_posix().encode(), lua.table_from(sources),
-                           use_windows, overlay_folder)
+                           use_windows, overlay_folder, job, job_id)
 
     return create
 
@@ -2132,6 +2133,52 @@ def test_stock_entry_routes_player_owned_controls(sources, create_host, tmp_path
     assert list(sent.values()) == [b'input /follow Altbox']
 
 
+
+def test_settings_controls_enabled_survives_reload_main_job_change_and_zone(sources, create_host, tmp_path):
+    settings = b"return {kind='settings',schema=1,shared={controls={enabled=true}}}"
+    sources[b'Settings.lua'] = settings
+    sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(b"{'RDM'}", b"{'RDM','WHM'}")
+    sources[b'Sets/WHM.lua'] = b"return {kind='sets',schema=1,job='WHM',definitions={}}"
+    sources[b'Controls.lua'] = (
+        b"return {kind='controls',schema=1,shared={pages={M2='Travel'},"
+        b"M2={[15]={command='follow',args={'Altbox'}}}}}"
+    )
+    profile = tmp_path / 'data' / 'PlayerProfiles' / 'rdm_slice1'
+    live_path = profile / '.live' / 'state.json'
+
+    def live():
+        return json.loads(live_path.read_bytes())
+
+    host = create_host(use_windows=True)
+    env = host[b'env']
+    env[b'get_sets']()
+    assert live()['controls']['page'] == 'M1'
+    env[b'self_command'](b'ps controls off')
+    assert 'controls' not in live()
+    env[b'file_unload']()
+
+    # A fresh GearSwap entry has no in-memory override from the old one.
+    rdm = create_host(use_windows=True)
+    rdm[b'env'][b'get_sets']()
+    assert live()['controls']['page'] == 'M1'
+    rdm[b'env'][b'self_command'](b'ps controls off')
+    fire(rdm, b'job change', 3, 5)
+    assert rdm[b'session'][b'state'] == b'stopped'
+
+    whm = create_host(use_windows=True, job=b'WHM', job_id=3)
+    env = whm[b'env']
+    env[b'get_sets']()
+    assert live()['main'] == 'WHM'
+    assert live()['controls']['page'] == 'M1'
+    env[b'self_command'](b'ps page M2')
+    fire(whm, b'zone change', 246, 245)
+    env[b'self_command'](b'ps page M2')
+    assert live()['controls']['page_name'] == 'Travel'
+    env[b'self_command'](b'ps key M2 15')
+    assert list(whm[b'sent'].values()) == [b'input /follow Altbox']
+    assert (profile / 'Settings.lua').read_bytes() == settings
+
+
 def test_controls_lookup_remove_eligibility_and_one_table_live_state(lua):
     extra_res = {
         b'spells': lua.table_from({
@@ -2949,7 +2996,9 @@ def overlay_host(lua, sources, tmp_path, create_host):
         host.events.prerender.fn()
     end''')
 
-    def make():
+    def make(controls_source=None):
+        if controls_source is not None:
+            sources[b'Controls.lua'] = controls_source
         host = create_host(overlay_folder=tmp_path.as_posix().encode())
         setup(host)
         assert host[b'session'][b'state'] == b'ready'
@@ -3008,6 +3057,44 @@ def test_overlay_shows_compact_keypad_modes_and_last_dispatch(overlay_host):
     command(b'ps key M1 5')
     advance_overlay(host, 0.2)
     assert b'Last: G5 Unassigned' in overlay_body(text)
+
+
+
+def test_named_pages_use_the_same_title_in_overlay_chat_and_live_state(lua, overlay_host):
+    host, text = overlay_host(b"""
+        return {kind='controls',schema=1,
+            shared={pages={M1='Combat',M2='Utility'}},
+            jobs={RDM={all={pages={M2='Travel Tools'}}}},
+        }
+    """)
+    assert b'M1 Combat' in overlay_body(text).splitlines()[0]
+    assert latest_live(host)[b'controls'][b'page_name'] == b'Combat'
+
+    command = host[b'env'][b'self_command']
+    command(b'ps page M2')
+    advance_overlay(host, 0.1)
+    assert b'M2 Travel Tools' in overlay_body(text).splitlines()[0]
+    assert latest_live(host)[b'controls'][b'page_name'] == b'Travel Tools'
+    messages = host[b'messages']
+    assert messages[len(messages)].endswith(b'Controls page M2 Travel Tools.')
+    assert host[b'colours'][len(messages)] == 207
+    count = len(messages)
+    command(b'ps page M2')
+    assert len(messages) == count
+
+    host[b'sources'][b'Controls.lua'] = host[b'sources'][b'Controls.lua'].replace(
+        b"M2='Travel Tools'", b"M2='Travel'"
+    )
+    request_apply(host, 1, runtime_revision(lua, host))
+    advance_overlay(host, 0.2)
+    assert b'M2 Travel  Idle:' in overlay_body(text).splitlines()[0]
+    assert latest_live(host)[b'controls'][b'page_name'] == b'Travel'
+
+    command(b'ps page M3')
+    advance_overlay(host, 0.3)
+    assert b'M3  Idle:' in overlay_body(text).splitlines()[0]
+    assert latest_live(host)[b'controls'][b'page_name'] is None
+    assert messages[len(messages)].endswith(b'Controls page M3.')
 
 
 def test_overlay_popup_fade_pin_and_always_hide(overlay_host):
