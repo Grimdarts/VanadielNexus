@@ -265,6 +265,21 @@ class _ElidedLabel(QLabel):
             )
 
 
+_NO_MAX_HEIGHT = 16777215  # Qt's QWIDGETSIZE_MAX
+
+# M-bank pill names. Framework 1.2.3 (LC-46) will let players name their pages; pass those in here.
+_DEFAULT_BANK_NAMES = {'M1': 'Combat', 'M2': 'Utility', 'M3': 'Modes'}
+
+
+def _laid_out_size(w: QWidget) -> QSize:
+    """The size a widget really takes: its sizeHint, clamped to its minimum and maximum size.
+
+    A pill has a fixed height that can be larger than its sizeHint; sizing the row by the hint alone cut off the
+    pill's bottom edge (LC-45).
+    """
+    return w.sizeHint().expandedTo(w.minimumSize()).boundedTo(w.maximumSize())
+
+
 class _FlowContainer(QWidget):
     """Host widget for wrapped FlowLayout items that ignores hidden widgets and preserves wrapped height."""
 
@@ -290,7 +305,7 @@ class _FlowContainer(QWidget):
         for w in self._items:
             if w.isHidden():
                 continue
-            hint = w.sizeHint()
+            hint = _laid_out_size(w)
             if x > 0 and x + hint.width() > avail:
                 x = 0
                 y += line_h + self._spacing
@@ -554,12 +569,17 @@ class G13Page(Page):
         self.live_pill = widgets.pill('Offline · editing profile')
         self.reload_btn = widgets.button('Refresh', 'ghost', self.refresh, tooltip='Reload Controls.lua and Windower data')
 
+        self.setup_keys_btn = widgets.button('Set up G13 keys…', on_click=self._setup_g13_keys,
+                                             tooltip='Write the Windower keys that send G-key presses to GearSwap')
+
         top_row = _FlowContainer(spacing=8)
+        self.top_row = top_row
         top_row.addWidget(_inline_pair(widgets.label('Profile', 'Caption'), self.profile_combo))
         top_row.addWidget(self.enable_controls_btn)
         top_row.addWidget(_inline_pair(widgets.label('Main', 'Caption'), self.main_job_combo))
         top_row.addWidget(_inline_pair(widgets.label('Sub', 'Caption'), self.sub_job_combo))
         top_row.addWidget(self.reload_btn)
+        top_row.addWidget(self.setup_keys_btn)
         top_row.addWidget(self.live_pill)
         self.layout_.addWidget(top_row)
 
@@ -599,10 +619,12 @@ class G13Page(Page):
         cl.setSpacing(8)
 
         self.bank_buttons: dict[str, QPushButton] = {}
-        bank_labels = {'M1': 'M1 · Combat', 'M2': 'M2 · Utility', 'M3': 'M3 · Modes'}
         bank_row = _FlowContainer(spacing=6)
-        for bank, text in bank_labels.items():
-            btn = widgets.pill(text, clickable=True)
+        for bank in ('M1', 'M2', 'M3'):
+            btn = widgets.pill(self._bank_label(bank), clickable=True)
+            # Grow with the text size instead of a fixed 26 px, so 130% text isn't squeezed.
+            btn.setMinimumHeight(26)
+            btn.setMaximumHeight(_NO_MAX_HEIGHT)
             btn.setCheckable(True)
             btn.setChecked(bank == self._bank)
             btn.clicked.connect(lambda _c=False, b=bank: self.select_bank(b))
@@ -681,17 +703,12 @@ class G13Page(Page):
         cl.addWidget(legend)
 
         self.board_hint = widgets.label(
-            'Your Logitech profile sends g13_m1g1 to g13_m3g22 for the G-keys. Windower needs matching keys.',
+            'Your Logitech profile sends g13_m1g1 to g13_m3g22 for the G-keys. Windower needs matching keys '
+            '(Set up G13 keys… at the top).',
             'Caption',
             wrap=True,
         )
-        self.setup_keys_btn = widgets.button('Set up G13 keys…', on_click=self._setup_g13_keys,
-                                             tooltip='Write the Windower keys that send G-key presses to GearSwap')
-        hint_row = QHBoxLayout()
-        hint_row.setSpacing(8)
-        hint_row.addWidget(self.board_hint, 1)
-        hint_row.addWidget(self.setup_keys_btn, 0, Qt.AlignRight | Qt.AlignVCenter)
-        cl.addLayout(hint_row)
+        cl.addWidget(self.board_hint)
         return card
 
     def _build_inspector_pane(self) -> QWidget:
@@ -1808,6 +1825,11 @@ class G13Page(Page):
     # ------------------------------------------------------------------
     # Slots & Editing Actions
     # ------------------------------------------------------------------
+    def _bank_label(self, bank: str) -> str:
+        """Text on an M-bank pill, e.g. 'M1 · Combat' (just 'M1' when the page has no name)."""
+        name = (getattr(self, '_bank_names', None) or _DEFAULT_BANK_NAMES).get(bank, '')
+        return f'{bank} · {name}' if name else bank
+
     def select_bank(self, bank: str) -> None:
         if bank not in controls_edit.PAGES:
             return

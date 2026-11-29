@@ -571,3 +571,39 @@ def test_setup_g13_keys_button_writes_script_after_confirmation(g13_env, monkeyp
     assert told and '//exec nexus-g13.txt' in told[-1]
     page.setup_keys_btn.click()
     assert 'already set up' in told[-1]
+
+
+@pytest.mark.parametrize('scale', [1.0, 1.3])
+def test_bank_pills_are_not_clipped_at_any_text_size(g13_env, qtbot, scale):
+    """LC-45: the M1/M2/M3 pills used to lose their bottom edge because the row sized them by sizeHint."""
+    from PySide6.QtWidgets import QApplication
+    page, *_ = g13_env
+    app = QApplication.instance()
+    theme.apply(app, scale)
+    try:
+        page.resize(1201, 760)
+        qtbot.wait(20)
+        page.resize(1200, 760)
+        qtbot.wait(20)
+        for bank, btn in page.bank_buttons.items():
+            row = btn.parentWidget()
+            assert btn.geometry().bottom() < row.height(), (bank, btn.geometry(), row.height())
+            # One unwrapped line must still be as tall as the pill (offscreen fonts often wrap the row).
+            assert row.heightForWidth(10000) >= btn.height(), (bank, row.heightForWidth(10000), btn.height())
+            text_h = btn.fontMetrics().height()
+            assert btn.height() >= text_h + 6, (bank, btn.height(), text_h)
+    finally:
+        theme.apply(app, 1.0)
+
+
+def test_bank_pill_labels_come_from_one_place(g13_env):
+    page, *_ = g13_env
+    assert [page.bank_buttons[b].text() for b in ('M1', 'M2', 'M3')] == [
+        page._bank_label(b) for b in ('M1', 'M2', 'M3')
+    ]
+
+
+def test_setup_g13_keys_button_sits_in_the_top_toolbar(g13_env):
+    page, *_ = g13_env
+    assert page.setup_keys_btn.parentWidget() is page.top_row
+    assert page.setup_keys_btn.isVisible()
