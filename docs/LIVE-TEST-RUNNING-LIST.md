@@ -1,0 +1,35 @@
+# Running live-test list (next update)
+
+Started 2026-11-29. Jason's plan: **finish building first, then test everything in one session**, one check at a
+time. Claude adds every new sheet here as work lands. While we test, Jason's ideas go in "Suggestions"; fixes
+come after the session. Small ones can join this update, bigger ones go to the next.
+
+## Before the session
+
+1. Close the desktop app. Only one Vana'diel Nexus can run at a time, because both use the same ports.
+2. Refresh the test app's data from your real data, so the test sees your current wishlist and sets. Claude backs
+   up `VN-app\data` first, then copies `VanadielNexus\data` over it.
+3. Start `C:\Users\Jason\Games\VN-app\VanadielNexus.exe`, update the GearSwap framework from the app to the
+   newest version, then `//gs reload` in game.
+
+## Test order
+
+| # | Sheet (in `VN-app\docs\`) | What it covers | Status |
+|---|---|---|---|
+| 1 | `LIVE-CHECKS-HOTKEYS-PAGE.md` | New Hotkeys page (H1-H6), Apply, never losing changes | Not started |
+| 2 | `LIVE-CHECKS-LC46-PAGE-NAMES.md` | G13 page names, Controls on/off button, "Controls start on" | Not started |
+| 3 | `LIVE-CHECKS-1.2.2-HOTKEYS.md` | Leftover framework hotkey, teleport-ring and G13 overlay checks (skip what #1 covers) | Partly done |
+| 4 | `LIVE-CHECKS-2026-11-29-BATCH2-SETS.md` | Auto-Build empty sets, New set… checkboxes, mouse wheel | Not started |
+| 5 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry AM3 and BLU Tizona AM3 sets | Not started |
+
+Coming from Nova batch 4: new gear-guide rows on the Sets page (a sheet gets added here when they're merged).
+
+## Suggestions for the next update
+
+| # | From check | Idea | Size |
+|---|---|---|---|
+
+## Fixes found during the session
+
+| # | From check | What went wrong | Fix now / later |
+|---|---|---|---|
