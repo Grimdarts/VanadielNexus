@@ -39,8 +39,19 @@ def test_every_mapped_path_is_a_destination_the_bundled_framework_declares(tmp_p
         f"created_by='nexus',framework_version='1.0.10',jobs={{{jobs}}}}}", encoding='utf-8')
     response = framework_read.run({'profile_dir': str(tmp_path / 'p')})['response']
     assert response['ok'], response['diagnostics']
+    catalog = json.loads((ROOT / 'vanadiel_nexus' / 'resources' / 'gear_guides.json').read_text(encoding='utf-8'))
+    utility = {('idle', 'Town'), *(('utility', name) for name in
+               ('Kiting', 'PhalanxReceived', 'RefreshReceived', 'CursnaReceived', 'CureReceived'))}
     for job, rows in mapping.items():
-        declared = {tuple(d['path']) for d in response['jobs'][job]['destinations']}
+        info = SimpleNamespace(destinations=response['jobs'][job]['destinations'])
+        declared = {tuple(d['path']) for d in info.destinations}
+        assert utility <= declared, job
+        free_or_mapped = {
+            tuple(row['path']) for row in info.destinations
+            if not row.get('definition_id') or tuple(row['path']) in rows.values()
+        }
+        offered = {row.destination.path for row in gd.auto_build(job, info, catalog, [], 'Testchar')}
+        assert utility & free_or_mapped <= offered, job
         missing = [p for p in rows.values() if p not in declared]
         assert not missing, (job, missing)
 
@@ -207,3 +218,20 @@ def test_every_weapon_exception_in_the_map_says_why():
     for job, rows in gd.load_routes().items():
         for gid, r in rows.items():
             assert not r.weapon_slots or r.note, (job, gid)
+
+def test_unmapped_destinations_are_opt_in_and_never_replace_existing_sets():
+    info = SimpleNamespace(destinations=[
+        *INFO.destinations,
+        {'path': ['idle', 'Town'], 'family': 'status'},
+        {'path': ['utility', 'Kiting'], 'family': 'utility', 'definition_id': 'kite'},
+        {'path': ['utility', 'RefreshReceived'], 'family': 'utility'},
+    ])
+    mapping = {'RDM': {**MAPPING['RDM'], 'g:fc': ('utility', 'RefreshReceived')}}
+    rows = gd.auto_build('RDM', info, CATALOG, [], 'Testchar', mapping=mapping)
+    empty, = [row for row in rows if row.empty]
+    assert empty.destination.path == ('idle', 'Town')
+    assert empty.can_apply and not empty.ticked
+    assert gd.fills(rows) == []
+    empty.ticked = True
+    fill, = gd.fills(rows)
+    assert fill.path == ('idle', 'Town') and fill.empty and not fill.replace and not fill.picks

@@ -1,6 +1,14 @@
 {
  "schema": 1,
- "note": "T7 guide set ID -> declared GearSwap destination path, per job (contract v1.2 section 5). Owner: Claude; Nova reviews the path names. Unmapped guide sets and destinations are not offered. A row is the path, or {path, slots, auto_build, note}: slots seeds only those slots (an effect overlay); auto_build false lists the row unticked in Auto-Build because a full seed would overwrite another active route.",
+ "empty_when_unmapped": [
+  ["idle", "Town"],
+  ["utility", "Kiting"],
+  ["utility", "PhalanxReceived"],
+  ["utility", "RefreshReceived"],
+  ["utility", "CursnaReceived"],
+  ["utility", "CureReceived"]
+ ],
+ "note": "T7 guide set ID -> declared GearSwap destination path, per job (contract v1.2 section 5). Owner: Claude; Nova reviews the path names. The empty_when_unmapped paths offer empty sets in Auto-Build when the job declares them and has no matching guide. A row is the path, or {path, slots, auto_build, note}: slots seeds only those slots (an effect overlay); auto_build false lists the row unticked in Auto-Build because a full seed would overwrite another active route.",
  "jobs": {
   "BLM": {
    "nexus:blm:dt-idle": [

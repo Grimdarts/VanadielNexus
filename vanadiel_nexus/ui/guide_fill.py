@@ -277,7 +277,7 @@ class AutoBuildDialog(QDialog):
         outer.addWidget(widgets.label(
             'Each set uses the guide piece you own, or the best piece you own from an older version of that guide '
             'set. Slots with nothing owned are left unset. Sets you already have stay unticked; tick one to '
-            'replace it.', 'Caption', wrap=True))
+            'replace it. Tick a row marked Create empty set to add a set you can edit later.', 'Caption', wrap=True))
         self.table = _table(['', 'Set', 'Guide set', 'Pieces you own', 'Note'])
         self.table.setRowCount(len(self.rows))
         self.boxes = []
@@ -285,14 +285,14 @@ class AutoBuildDialog(QDialog):
             box = QCheckBox()
             box.setAccessibleName(f'Build {short(row.destination.label)}')
             box.setChecked(row.ticked)
-            box.setEnabled(row.owned_count > 0)
+            box.setEnabled(row.can_apply)
             box.toggled.connect(lambda on, r=row: self._tick(r, on))
             self.table.setCellWidget(index, 0, box)
             self.boxes.append(box)
             in_guide = sum(1 for p in row.proposals if p.status not in ('not_in_guide', gs.WEAPON_KEPT))
             _cell(self.table, index, 1, short(row.destination.label))
-            _cell(self.table, index, 2, row.destination.guide_title)
-            _cell(self.table, index, 3, f'{row.owned_count} of {in_guide}')
+            _cell(self.table, index, 2, 'Create empty set' if row.empty else row.destination.guide_title)
+            _cell(self.table, index, 3, '—' if row.empty else f'{row.owned_count} of {in_guide}')
             _cell(self.table, index, 4, row.note)
         _widths(self.table, {0: 44, 1: 220, 2: 230, 3: QHeaderView.ResizeToContents, 4: QHeaderView.Stretch})
         outer.addWidget(self.table, 1)
@@ -313,7 +313,7 @@ class AutoBuildDialog(QDialog):
         self._update()
 
     def _update(self):
-        count = sum(1 for r in self.rows if r.ticked and r.owned_count > 0)
+        count = sum(1 for r in self.rows if r.ticked and r.can_apply)
         replaced = sum(1 for r in self.rows if r.ticked and r.owned_count > 0 and r.destination.occupied)
         text = f'Review and apply {count} set{"" if count == 1 else "s"}…'
         self.apply_btn.setText(text)

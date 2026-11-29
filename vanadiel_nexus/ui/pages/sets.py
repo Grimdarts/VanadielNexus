@@ -1050,7 +1050,7 @@ class SetsPage(Page):
         return self._apply_fills([dialog.fill], raw, game, wishlist=(destination.guide_id, dialog.wishlist))
 
     def open_auto_build(self) -> bool:
-        """"Auto-Build Job Sets from My Inventory": every mapped destination of this job, one transaction."""
+        """"Auto-Build Job Sets from My Inventory": guide fills and optional empty sets in one transaction."""
         if not self._fill_ready():
             return False
         inputs = self._fill_inputs()
@@ -1060,7 +1060,7 @@ class SetsPage(Page):
         rows = guide_destinations.auto_build(self.read.job, self.read.framework, catalog, raw, self.read.character,
                                              bags=bags, items=game.items)
         if not rows:
-            self.info('Auto-Build', f'No Guide sets are mapped to {self.read.job} GearSwap sets yet.')
+            self.info('Auto-Build', f'No sets are available to build for {self.read.job}.')
             return False
         dialog = guide_fill.AutoBuildDialog(self.read.job, rows, self)
         if dialog.exec() != QDialog.Accepted or not dialog.fills:
@@ -1078,6 +1078,7 @@ class SetsPage(Page):
             return plan, '', None
         sections = []
         new_records = dict(plan.new_records or ())
+        empty_paths = {fill.path for fill in fills if fill.empty}
         for result in plan.fills:
             verb = 'New set' if result.kind == 'new' else 'Replaces'
             count = len(result.slots)
@@ -1087,7 +1088,12 @@ class SetsPage(Page):
                 lines.append(f'Stops inheriting from {", ".join(short_path(p) for p in result.stops_inheriting)}.')
             if result.shared_records:
                 lines.append(f'Uses copies already saved in Equipment.lua: {", ".join(result.shared_records)}.')
-            sections.append((f'{verb} {short_path(result.path)} · {count} piece{"" if count == 1 else "s"}', lines))
+            if result.path in empty_paths:
+                lines.append('Add gear to this empty set on the Sets page.')
+                heading = f'New empty set {short_path(result.path)}'
+            else:
+                heading = f'{verb} {short_path(result.path)} · {count} piece{"" if count == 1 else "s"}'
+            sections.append((heading, lines))
         heirs = sorted({short_path(c.path) for c in plan.changes} - {short_path(r.path) for r in plan.fills})
         if heirs:
             sections.append((f'Also changes {len(heirs)} set{"" if len(heirs) == 1 else "s"} that inherit from '
@@ -1147,7 +1153,8 @@ class SetsPage(Page):
                 self.ctx.save_db()
         count = len(plan.fills)
         extra = f' {added} piece{"" if added == 1 else "s"} added to Wishlist.' if added else ''
-        self.status(f'Filled {count} set{"" if count == 1 else "s"} in {plan.file}. //gs reload in game to use '
+        verb = 'Saved' if any(fill.empty for fill in fills) else 'Filled'
+        self.status(f'{verb} {count} set{"" if count == 1 else "s"} in {plan.file}. //gs reload in game to use '
                     f'{"it" if count == 1 else "them"}.{extra}')
         self.request(force=True)
         return True

@@ -130,3 +130,17 @@ def test_clicking_a_set_name_opens_and_closes_it(qtbot):
     dialog.tree.itemClicked.emit(top, 0)
     assert not top.isExpanded()
     dialog.tree.itemClicked.emit(top.child(0), 0)   # a piece line does nothing
+
+
+def test_auto_build_reviews_an_empty_set_alongside_a_guide_fill(qtbot):
+    town = gd.MappedDestination('', '', ('idle', 'Town'), 'sets.idle.Town')
+    rows = [gd.AutoBuildRow(FREE, {}, proposals(FREE)[2], True, '', 1),
+            gd.AutoBuildRow(town, {}, [], False, 'Add gear on the Sets page', empty=True)]
+    dialog = guide_fill.AutoBuildDialog('RDM', rows)
+    qtbot.addWidget(dialog)
+    assert dialog.table.item(1, 2).text() == 'Create empty set'
+    assert dialog.boxes[1].isEnabled() and not dialog.boxes[1].isChecked()
+    dialog.boxes[1].setChecked(True)
+    assert dialog.apply_btn.text() == 'Review and apply 2 sets…'
+    dialog._accept()
+    assert [(f.path, f.empty) for f in dialog.fills] == [(FREE.path, False), (town.path, True)]

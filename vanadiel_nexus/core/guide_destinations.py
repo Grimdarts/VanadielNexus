@@ -1,8 +1,8 @@
 """Guide group → GearSwap destination map and the Auto-Build plan (contract v1.2 §5). Qt-free.
 
 The map (`resources/guide_destinations.json`, owner Claude, Nova reviews the path names) says which T7 guide
-set fills which declared destination of a job. A destination with no mapped guide set isn't offered, and a guide
-set with no destination isn't offered.
+set fills which declared destination of a job. Auto-Build can also create empty sets at selected free
+destinations without a guide.
 
 A map row is either the destination path (a list) or an object `{"path": [...], "slots": [...], "auto_build": false,
 "note": "..."}` (Nova's review, contract §5):
@@ -104,6 +104,11 @@ class AutoBuildRow:
     note: str = ''              # why a row starts unticked ("already has a set", "you own none of these pieces")
     owned_count: int = 0
     fallbacks: list = field(default_factory=list)
+    empty: bool = False
+
+    @property
+    def can_apply(self) -> bool:
+        return self.owned_count > 0 or (self.empty and not self.destination.occupied)
 
 
 def _version_key(version: str) -> tuple:
@@ -211,6 +216,16 @@ def proposals_for(destination, revisions, inventory, character, *, bags=(), item
     return proposals
 
 
+def _empty_destinations(info, mapped):
+    with open(MAP_FILE, encoding='utf-8') as handle:
+        paths = [tuple(path) for path in json.load(handle).get('empty_when_unmapped', [])]
+    declared = {tuple(row['path']): row for row in getattr(info, 'destinations', None) or []}
+    for path in paths:
+        row = declared.get(path)
+        if row is not None and not row.get('definition_id') and path not in mapped:
+            yield MappedDestination('', '', path, render_path(list(path)), row.get('family', ''))
+
+
 def auto_build(job, info, catalog, inventory, character, *, bags=(), items=None, mapping=None):
     """[AutoBuildRow] for every mapped destination of `job`. Nothing is written here."""
     groups = _groups(catalog, job)
@@ -229,6 +244,9 @@ def auto_build(job, info, catalog, inventory, character, *, bags=(), items=None,
             ticked, note = True, ''
         rows.append(AutoBuildRow(destination, revisions[0], proposals, ticked, note, owned,
                                  [r.get('label', '') for r in revisions[1:]]))
+    mapped = {row.destination.path for row in rows}
+    rows.extend(AutoBuildRow(destination, {}, [], False, 'Add gear on the Sets page', empty=True)
+                for destination in _empty_destinations(info, mapped))
     return rows
 
 
@@ -240,14 +258,17 @@ def fill_for(destination, proposals):
 
 
 def fills(rows):
-    """DestinationFills for the ticked rows that write at least one owned guide piece."""
+    """DestinationFills for ticked rows that write gear or explicitly create an empty set."""
     out = []
     for row in rows:
-        if not row.ticked:
+        if not row.ticked or not row.can_apply:
             continue
-        fill = fill_for(row.destination, row.proposals)
-        if fill.picks:
-            out.append(fill)
+        if row.empty:
+            out.append(DestinationFill(row.destination.path, empty=True))
+        else:
+            fill = fill_for(row.destination, row.proposals)
+            if fill.picks:
+                out.append(fill)
     return out
 
 
