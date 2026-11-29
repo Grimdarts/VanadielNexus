@@ -700,3 +700,12 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - `67e6427` contract 11 page names approved (NOVA-20261129-01). NOVA-20261129-02 resolved: RUN Epeolatry AM3 then BLU Tizona AM3, later batch.
 - On hold: Skillchains tab + overlay (design meeting with Jason first), Hotkeys page incl. LC-47 (Jason's own redesign).
 - Suite 2612 passed. Nova is on batch 2.
+
+### Batch 2 merge (later 2026-11-29)
+
+- Nova batch 2 app slices merged in order: `511ce0f` survey + SAM Dojikiri overlays, `13de09d` guide-less Town/Kiting/Received empty sets in Auto-Build, `b8a92e7` LC-36 New set multi-select, `d3d49a9` LC-40 wheel forwards to the page, `c59002f` empty-set preview wording, `0b63eb2` DRK Greatsword overlays, `a7e3833` RUN aftermath survey note.
+- `b3e0a29` framework 1.2.4 (TRUSTED = 1.2.4, 1.2.3 to PRIOR): reader spans for `controls` in Settings.lua.
+- `8be2fc5` LC-46 part 2: **Controls start on** checkbox on the G13 page (Settings.lua `controls.enabled`), with a per-job override note and "Use the every-job setting".
+- Live checks: `docs/LIVE-CHECKS-LC46-PAGE-NAMES.md` (section D new) and `docs/LIVE-CHECKS-2026-11-29-BATCH2-SETS.md`.
+- Full suite at `8be2fc5`: **2638 passed**, 0 failed.
+- Next Nova batch: `PROMPT-NOVA-2026-11-29-batch-3.md` (RUN Epeolatry AM3 route), starts after Nova's usage window resets (~5pm).
