@@ -15,16 +15,22 @@ the framework writer and sends Apply Now so the keys work in game straight away.
 scanner's binds from the game, Windower and job files in plain words (`core/hotkey_sources.py`), grouped by the file
 that sets them. Binds in files keep "Change key…" / "Turn off" (immediate, with a backup); "Move to Nexus hotkeys" is
 staged like any other change: Apply saves the Nexus key, then turns off the file's line.
+
+H5: "My actions" holds every action that isn't built in (keys in the file, plus ones added this session). Search also
+lists matching spells, abilities, weapon skills and items from the game (`core/hotkey_catalog.py`) with "Add as
+hotkey"; that and the Add action… dialog put the action in My actions and start key capture straight away.
 """
 import os
 
-from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, QTimer, Signal
+from PySide6.QtCore import QObject, QRunnable, QStringListModel, Qt, QThreadPool, QTimer, Signal
 from PySide6.QtWidgets import (
-    QButtonGroup, QCheckBox, QComboBox, QFrame, QHBoxLayout, QInputDialog, QLineEdit, QMenu, QMessageBox,
-    QPushButton, QScrollArea, QSplitter, QStackedWidget, QVBoxLayout, QWidget,
+    QButtonGroup, QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout,
+    QInputDialog, QLineEdit, QMenu, QMessageBox, QPushButton, QScrollArea, QSplitter, QStackedWidget, QVBoxLayout,
+    QWidget,
 )
 
-from ...core import controls_edit, framework_read, hotkey_profile as hp, hotkey_sources as hs, hotkeys
+from ...core import controls_edit, framework_read, hotkey_catalog as hc, hotkey_profile as hp
+from ...core import hotkey_sources as hs, hotkeys
 from ...core import keyboard_layouts as kl
 from ...core.framework_edit import Refusal
 from ...core.framework_writer import WriteFailed, WriterRefused
@@ -36,6 +42,8 @@ ACTION_TABS = ('All',) + hp.CATEGORIES
 SOURCE_TABS = hs.SOURCE_TABS
 LAYER_MODS = ('ctrl', 'alt', 'shift', 'win')
 _SETTING_KEYBOARD = 'hotkeys_keyboard'
+MY_ACTIONS = 'My actions'
+GAME_RESULTS_LIMIT = 25
 
 
 class _ScanSignals(QObject):
@@ -243,6 +251,102 @@ class ActionRow(QFrame):
         self.name.style().polish(self.name)
 
 
+class GameRow(QFrame):
+    """A search hit from the game's list: name, what it is, and "Add as hotkey"."""
+
+    def __init__(self, page, action: hc.GameAction, *, in_list: bool):
+        super().__init__()
+        self.setObjectName("Panel")
+        self.action = action
+        row = QHBoxLayout(self)
+        row.setContentsMargins(14, 6, 14, 6)
+        row.setSpacing(10)
+        left = QVBoxLayout()
+        left.setSpacing(1)
+        left.addWidget(widgets.label(action.name))
+        left.addWidget(widgets.label(hc.plain_line(action, page.job()), "Caption", wrap=True))
+        row.addLayout(left, 1)
+        self.add_btn = widgets.button("Set a key" if in_list else "Add as hotkey", "ghost",
+                                      lambda: page.add_game_action(action))
+        self.add_btn.setToolTip("Already in your list: click to give it a key." if in_list else
+                                "Adds it to My actions, then asks you to press a key.")
+        row.addWidget(self.add_btn)
+
+
+class AddActionDialog(QDialog):
+    """Add action…: pick what kind of action, its name from the game's list, and who it's used on."""
+
+    def __init__(self, parent, catalog, job: str = ''):
+        super().__init__(parent)
+        self.setWindowTitle("Add action")
+        self.catalog = catalog
+        self.result_action = None
+        self.kind = QComboBox()
+        for command, word in hc.KINDS:
+            self.kind.addItem(word, command)
+        self.name = QLineEdit()
+        self.name.setPlaceholderText("Start typing a name…")
+        self.completer = QCompleter([], self)
+        self.completer.setCaseSensitivity(Qt.CaseInsensitive)
+        self.completer.setFilterMode(Qt.MatchContains)
+        self.name.setCompleter(self.completer)
+        self.target = QComboBox()
+        self.target.addItem("The usual target", "")
+        for t in hc.TARGET_CHOICES:
+            words = hc.target_words(t)
+            self.target.addItem(words[:1].upper() + words[1:], t)
+        self.problem = widgets.label("", "Caption", wrap=True)
+        self.problem.hide()
+        form = QFormLayout()
+        form.addRow("Kind", self.kind)
+        form.addRow("Name", self.name)
+        form.addRow("Use it on", self.target)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText("Add and set a key")
+        buttons.accepted.connect(self._accept)
+        buttons.rejected.connect(self.reject)
+        lay = QVBoxLayout(self)
+        intro = ("Add any spell, job ability, weapon skill, pet command or item, then press the key you want "
+                 "for it.")
+        if job:
+            intro += f" The list has every job's actions; {job} may not have them all."
+        lay.addWidget(widgets.label(intro, "Caption", wrap=True))
+        lay.addLayout(form)
+        lay.addWidget(self.problem)
+        lay.addWidget(buttons)
+        self.kind.currentIndexChanged.connect(self._kind_changed)
+        self._kind_changed()
+        self.resize(480, self.sizeHint().height())
+
+    def _kind_changed(self, *_args) -> None:
+        self.completer.setModel(QStringListModel(hc.names_for(self.catalog, self.kind.currentData()),
+                                                 self.completer))
+
+    def picked(self):
+        """(GameAction, target) for the form as filled in, or (None, plain reason)."""
+        command, name = self.kind.currentData(), self.name.text().strip()
+        if not name:
+            return None, "Type a name."
+        found = hc.find(self.catalog, command, name)
+        if found is None:
+            if self.catalog:
+                word = hc.KIND_WORDS[command].lower()
+                return None, f'The game has no {word} called "{name}". Check the spelling.'
+            found = hc.GameAction(command, name, '<me>' if command in ('item', 'ja') else '<t>')
+        target = self.target.currentData() or found.target
+        problem = hp.validate_entry(found.entry(target))
+        return (found, target) if not problem else (None, problem)
+
+    def _accept(self) -> None:
+        found, detail = self.picked()
+        if found is None:
+            self.problem.setText(detail)
+            self.problem.show()
+            return
+        self.result_action = (found, detail)
+        self.accept()
+
+
 class HotkeysPage(Page):
     title = "Hotkeys"
     key = "hotkeys"
@@ -262,6 +366,12 @@ class HotkeysPage(Page):
         self._scanned = False
         self._pending = {}                # entry_id -> (scanned entry, hs.MovePlan, Nexus entry it replaced or None)
         self._bind_rows = []
+        self._added = []                  # actions added this session that have no key yet (My actions)
+        self._game_rows = []
+        self._game_timer = QTimer(self)
+        self._game_timer.setSingleShot(True)
+        self._game_timer.setInterval(150)
+        self._game_timer.timeout.connect(self._fill_game_results)
 
         # ---- header: profile, job, keyboard ----
         self.profile_combo = QComboBox()
@@ -295,7 +405,7 @@ class HotkeysPage(Page):
         self.layout_.addWidget(tabs)
 
         self.search = QLineEdit()
-        self.search.setPlaceholderText("Search actions, keys, commands or files…")
+        self.search.setPlaceholderText("Search actions, keys, files, or any spell, ability or item…")
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._search_changed)
         self.layout_.addWidget(self.search)
@@ -500,16 +610,23 @@ class HotkeysPage(Page):
 
     # ---- building the action list ------------------------------------------------------------------------------
     def _actions(self) -> list:
-        """Built-in actions for this job pick, then any other action the file has a key for."""
-        job = self.job()
-        actions = list(hp.builtin_actions_for(job))
-        seen = {a.id for a in actions}
+        """Built-in actions for this job pick, then My actions."""
+        return list(hp.builtin_actions_for(self.job())) + self._my_actions()
+
+    def _my_actions(self) -> list:
+        """Actions that aren't built in: ones the file has a key for, then ones added here that have no key yet."""
+        seen = {a.id for a in hp.builtin_actions_for(self.job())}
+        out = []
         for r in self.resolved().values():
             info = hp.describe(r.entry)
             if info.id not in seen and info.id != 'remove':
-                actions.append(info)
+                out.append(info)
                 seen.add(info.id)
-        return actions
+        for info in self._added:
+            if info.id not in seen:
+                out.append(info)
+                seen.add(info.id)
+        return out
 
     def _rebuild(self) -> None:
         if self._capturing is not None:
@@ -523,21 +640,52 @@ class HotkeysPage(Page):
         overrides = {c for c, r in resolved.items() if r.overrides_shared}
         job = self.job()
         tab = self._active_tab()
-        for category in hp.CATEGORIES:
-            if tab in hp.CATEGORIES and tab != category:
-                continue
-            actions = [a for a in self._actions() if a.category == category]
-            if not actions:
+        builtins = hp.builtin_actions_for(job)
+        sections = [(c, [a for a in builtins if a.category == c]) for c in hp.CATEGORIES
+                    if tab not in hp.CATEGORIES or tab == c]
+        mine = [a for a in self._my_actions() if tab not in hp.CATEGORIES or a.category == tab]
+        sections.append((MY_ACTIONS, mine))
+        for category, actions in sections:
+            if not actions and category != MY_ACTIONS:
                 continue
             title = widgets.label(category, "SectionTitle")
             self.list_layout.addWidget(title)
-            for action in sorted(actions, key=lambda a: (a.order, a.name.casefold())):
+            if category == MY_ACTIONS:
+                actions = sorted(actions, key=lambda a: (hp.CATEGORIES.index(a.category)
+                                                         if a.category in hp.CATEGORIES else 9, a.name.casefold()))
+            else:
+                actions = sorted(actions, key=lambda a: (a.order, a.name.casefold()))
+            for action in actions:
                 available = not action.jobs or (not job) or bool(action.jobs & {job})
                 row = ActionRow(self, action, available=available, editable=self.editable())
                 row.fill(hp.keys_for(resolved, action.command, action.args), conflicts, overrides, False)
                 row.section_title = title
                 self.list_layout.addWidget(row)
                 self._rows.append(row)
+            if category == MY_ACTIONS:
+                self.my_title = title
+                self.add_action_btn = widgets.button("Add action…", "ghost", self.open_add_action)
+                self.add_action_btn.setEnabled(self.editable())
+                hint = ("Any spell, ability, weapon skill or item you want on a key. Search above to find one, "
+                        "or add it here." if not actions else "")
+                self.my_hint = widgets.label(hint, "Caption", wrap=True)
+                self.my_hint.setVisible(bool(hint))
+                self.my_footer = QWidget()
+                fl = QVBoxLayout(self.my_footer)
+                fl.setContentsMargins(0, 0, 0, 0)
+                fl.addWidget(self.my_hint)
+                fl.addLayout(widgets.hbox(self.add_action_btn, None))
+                self.list_layout.addWidget(self.my_footer)
+        self.game_title = widgets.label("From the game", "SectionTitle")
+        self.game_host = QWidget()
+        self.game_layout = QVBoxLayout(self.game_host)
+        self.game_layout.setContentsMargins(0, 0, 0, 0)
+        self.game_layout.setSpacing(6)
+        self.game_title.hide()
+        self.game_host.hide()
+        self._game_rows = []
+        self.list_layout.addWidget(self.game_title)
+        self.list_layout.addWidget(self.game_host)
         self.list_layout.addStretch(1)
         self._banner()
         if self.views.currentIndex() == 1:
@@ -579,6 +727,61 @@ class HotkeysPage(Page):
                 visible_titles.add(id(row.section_title))
         for row in self._rows:
             row.section_title.setVisible(id(row.section_title) in visible_titles)
+        my_shown = not needle or id(self.my_title) in visible_titles
+        self.my_title.setVisible(my_shown)
+        self.my_footer.setVisible(my_shown)
+        self._game_timer.start()
+
+    # ---- My actions and the game's list (H5) -------------------------------------------------------------------
+    def catalog(self) -> tuple:
+        try:
+            return hc.game_actions(self.ctx.windower_dir or '')
+        except (OSError, ValueError):
+            return ()
+
+    def _fill_game_results(self) -> None:
+        """Search hits from the game's spells, abilities, weapon skills and items, under the action rows."""
+        for row in self._game_rows:
+            _drop(row)
+        self._game_rows = []
+        needle = self.search.text().strip()
+        hits = (hc.search(self.catalog(), needle, self.job(), GAME_RESULTS_LIMIT)
+                if len(needle) >= 2 and self.editable() and self.views.currentIndex() == 0 else [])
+        listed = {r.action.id for r in self._rows}
+        for hit in hits:
+            row = GameRow(self, hit, in_list=hc.as_hotkey_action(hit).id in listed)
+            self.game_layout.addWidget(row)
+            self._game_rows.append(row)
+        more = f" (first {GAME_RESULTS_LIMIT})" if len(hits) == GAME_RESULTS_LIMIT else ""
+        self.game_title.setText("From the game" + more)
+        self.game_title.setVisible(bool(hits))
+        self.game_host.setVisible(bool(hits))
+
+    def add_game_action(self, game_action: hc.GameAction, target: str = '') -> None:
+        """Put a game action in My actions (unless it's listed already) and ask for its key."""
+        if not self.editable():
+            return
+        action = hc.as_hotkey_action(game_action, target)
+        if not any(r.action.id == action.id for r in self._rows):
+            self._added.append(action)
+            self._rebuild()
+        row = next((r for r in self._rows if r.action.id == action.id), None)
+        if row is None:
+            return
+        if row.isHidden():
+            self.search.clear()
+        self.list_layout.activate()
+        self.list_scroll.ensureWidgetVisible(row)
+        QTimer.singleShot(0, lambda r=row: r in self._rows and self.list_scroll.ensureWidgetVisible(r))
+        self.start_capture(row)
+        self.status(f"Press the key you want for {action.name}.")
+
+    def open_add_action(self) -> None:
+        dialog = AddActionDialog(self, self.catalog(), self.job())
+        theme.dark_title_bar(dialog)
+        if dialog.exec() == QDialog.Accepted and dialog.result_action:
+            found, target = dialog.result_action
+            self.add_game_action(found, target)
 
     # ---- keyboard ------------------------------------------------------------------------------------------------
     def layer(self) -> frozenset:

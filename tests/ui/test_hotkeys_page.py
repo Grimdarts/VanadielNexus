@@ -313,3 +313,104 @@ def test_nexus_key_on_same_key_shows_as_conflict(moving, monkeypatch):
     assert row.key_pill.property('tone') == 'warning'
     page.move_to_nexus(_bind(page, 'Ctrl+F12').entry)
     assert '^%f12' not in page.conflicts()                       # the moved line no longer counts as a rival
+
+
+# ---- H5: My actions, search the game's list, Add action… ----------------------------------------------------------
+
+@pytest.fixture
+def game(env):
+    from tests.core.test_g13_actions import _write_fake_res
+    from vanadiel_nexus.core import item_res
+    page, ctx, profile_dir = env
+    _write_fake_res(Path(ctx.windower_dir))
+    (Path(ctx.windower_dir) / 'res' / 'items.lua').write_text(
+        'return {\n    [4151] = {id=4151,en="Echo Drops",enl="flask of echo drops",category="Usable",flags=0,'
+        'stack=12,targets=1,type=7},\n}\n', encoding='utf-8')
+    item_res.clear()
+    return page, ctx, profile_dir
+
+
+def _search(page, qtbot, text):
+    page.search.setText(text)
+    qtbot.waitUntil(lambda: not page._game_timer.isActive(), timeout=2000)
+    page._fill_game_results()
+    return [r.action.name for r in page._game_rows]
+
+
+def test_my_actions_holds_file_keys_that_are_not_built_in(env):
+    page, _ctx, _pd = env
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
+    dia = _row(page, 'Cast Dia')
+    assert dia.section_title.text() == 'My actions' and dia.chords == ['^%`']
+    assert not page.my_hint.isVisibleTo(page)
+    page.job_combo.setCurrentIndex(0)
+    assert page.my_hint.isVisibleTo(page) and page.add_action_btn.isEnabled()
+
+
+def test_search_offers_game_actions_and_add_as_hotkey_asks_for_a_key(game, qtbot):
+    page, _ctx, profile_dir = game
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
+    assert _search(page, qtbot, 'cure') == ['Cure IV', 'Cure V']
+    assert page.game_title.isVisibleTo(page)
+    assert page._game_rows[0].add_btn.text() == 'Add as hotkey'
+    page._game_rows[0].add_btn.click()
+    row = _row(page, 'Cast Cure IV')
+    assert row.section_title.text() == 'My actions' and page._capturing is row
+    assert 'Press a key' in row.set_btn.text()
+    _press(row.set_btn, Qt.Key_C, Qt.ControlModifier, 0x43)
+    assert page._doc.jobs['RDM']['^%c'] == hp.HotkeyEntry('ma', ('Cure IV', '<stpc>'))
+    page.apply()
+    saved = hp.parse_hotkeys((profile_dir / 'Hotkeys.lua').read_bytes())
+    assert saved.jobs['RDM']['^%c'] == hp.HotkeyEntry('ma', ('Cure IV', '<stpc>'))
+    assert _search(page, qtbot, 'cure iv') == ['Cure IV']
+    assert page._game_rows[0].add_btn.text() == 'Set a key'       # already listed
+
+
+def test_adding_a_built_in_game_action_reuses_its_row(game, qtbot):
+    page, _ctx, _pd = game
+    assert _search(page, qtbot, 'echo') == ['Echo Drops']
+    assert page._game_rows[0].add_btn.text() == 'Set a key'
+    page._game_rows[0].add_btn.click()
+    assert page._capturing is _row(page, 'Use Echo Drops')
+    assert not page._added
+
+
+def test_cancelled_capture_keeps_the_added_action_for_later(game, qtbot):
+    page, _ctx, _pd = game
+    _search(page, qtbot, 'provoke')
+    page._game_rows[0].add_btn.click()
+    row = _row(page, 'Use Provoke')
+    _press(row.set_btn, Qt.Key_Escape)
+    qtbot.waitUntil(lambda: page._capturing is None, timeout=2000)
+    qtbot.wait(10)
+    assert _row(page, 'Use Provoke').chords == [] and not page.changes()
+
+
+def test_no_game_results_on_source_tabs_or_without_a_framework(game, qtbot):
+    page, _ctx, _pd = game
+    page.tab_buttons['Game'].click()
+    page.search.setText('cure')
+    page._fill_game_results()
+    assert page._game_rows == []
+
+
+def test_add_action_dialog_checks_the_name_and_target(game, qtbot):
+    page, _ctx, _pd = game
+    dialog = page_mod.AddActionDialog(page, page.catalog(), 'RDM')
+    qtbot.addWidget(dialog)
+    assert dialog.picked() == (None, 'Type a name.')
+    dialog.name.setText('Cure VI')
+    assert 'no spell called "Cure VI"' in dialog.picked()[1]
+    dialog.name.setText('cure iv')
+    found, target = dialog.picked()
+    assert found.name == 'Cure IV' and target == '<stpc>'
+    dialog.target.setCurrentIndex(dialog.target.findData('<me>'))
+    assert dialog.picked()[1] == '<me>'
+    dialog.kind.setCurrentIndex(dialog.kind.findData('ws'))
+    assert dialog.completer.model().stringList()[:2] == ['Dimidiation', 'Expiacion']
+    dialog.name.setText('Savage Blade')
+    dialog._accept()
+    assert dialog.result() == page_mod.QDialog.Accepted
+    page.add_game_action(*dialog.result_action)
+    assert page._capturing is _row(page, 'Weapon skill: Savage Blade')
+    assert _row(page, 'Weapon skill: Savage Blade').action.args == ('Savage Blade', '<me>')
