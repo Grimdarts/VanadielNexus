@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.4', reads_schema = {1},
+    framework_version = '1.2.5', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -84,9 +84,9 @@ return {
         ['core/live_state.lua'] = '181cba391a7fd785057d32b6bb614bbf1b82c4ab525a6ea835cada593eb119b6',
         ['core/managed_data.lua'] = '2af3728803e1f7b951b86650eacf817cf1e137301012df05c0faa554713bdb7b',
         ['core/reactions.lua'] = '1aff708004183575ecfb3c0ac86f742eaea4ce87ee17d2ed4622cd251332164a',
-        ['core/routing.lua'] = 'f7ef5b2d3a44627f283a05830f297e8856d876606d856823262aeccebd3084b2',
+        ['core/routing.lua'] = '4744bb533bb5535d607fae00b13ff36383998ddf61a59e564032cdf50d8cce6b',
         ['core/tier1.lua'] = 'f7d792ea3ee6e634b5522de52011311abbf3cc1560be5b05813472c6413380bf',
-        ['core/tier2.lua'] = 'c0e6b342b1e48cfc890c1c1d299d65d7d60b0d7347294b4b110604f7d0ae0887',
+        ['core/tier2.lua'] = '38d57209a5d9a87d3913780cbc02e88d09a85c0f815ba659e5acb26e7afc5aab',
         ['core/windows_profile_files.lua'] = 'f4363567530547801e21168dba442da5e1b0d8e34e7b474be5bec270f257153f',
         ['jobs/BLM.lua'] = '292ca0c3890505c46d027ac587b49dfa232dda71e83b5d62fdec53102ccf00d0',
         ['jobs/BLU.lua'] = 'f0094bdb30e8a843db5351830e040aedc5c9016d172f6375118f1a98f1fb727d',
@@ -103,7 +103,7 @@ return {
         ['jobs/PUP.lua'] = '372c7099ae7e92f2df6d34499530846c69209494b6a06468a1255cd44e14afee',
         ['jobs/RDM.lua'] = 'e463afb905d2f4c14b6ea248c8507752b6c88e05ef70fb5ef9cad93bf24e62bf',
         ['jobs/RNG.lua'] = 'e21b52ae018ccc4c1b293ca2de26d459f53142c00d08233d0e9628284759463a',
-        ['jobs/RUN.lua'] = '3657154021f93a2a66b0ce741363ee36008aab808c36ba0aafb5d0374cc20c55',
+        ['jobs/RUN.lua'] = 'daaf0877163f05146a95640c0741f468e48a441bb1550cd5e393452715182104',
         ['jobs/SAM.lua'] = '7d0f745ea543d5d543f64ac06ea62767295d724d03b4b89f3cb0451de3825970',
         ['jobs/SCH.lua'] = '948e43197cccda79ce3dcf5431dfad91163c98ae9542021b39f3d44a2e77ec09',
         ['jobs/SMN.lua'] = 'ad2f5e1b405c3efaacfac07cb136272291907c07a2715b93d5573f9f4ec249c1',

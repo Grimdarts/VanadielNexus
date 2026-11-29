@@ -722,6 +722,14 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
     Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
     slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **RUN Epeolatry AM3 (1.2.5).** While engaged, a verified main-hand Epeolatry with level 3
+    aftermath uses sparse layers in order: normal engaged, generic AM3, Epeolatry AM3, then the
+    selected Epeolatry AM3 variant. The shorter layers supply any slots omitted by a later layer.
+    The normal aftermath feature gate, weapon eligibility, and weapon-change invalidation apply.
+    AM1, AM2, idle and other weapons retain their generic routing. The AM3 mode offers the archived
+    AccuracyLite, AccuracyMid, AccuracyFull and CappedHaste choices. CappedHaste is a manual
+    selection, as in the archived RUN TP cycle. Default uses the Accuracy variant in Engaged
+    Accuracy and the weapon base otherwise. The new paths are declared even when empty.
   - **Declared shapes.** Every list-kind leaf is returned as a JSON array and every `map` leaf as an object,
     also when empty. The app also normalizes against `settings_schema`, so an empty Lua table never reads as
     the wrong shape.

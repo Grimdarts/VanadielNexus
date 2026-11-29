@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.4'
+    assert result[b'framework_version'] == b'1.2.5'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -475,6 +475,22 @@ def test_wave1_jobs_starters_destinations_and_options(lua, reader, options, sour
             for slot in definition[b'slots'].values()
         )
 
+
+
+@pytest.mark.parametrize(('job', 'weapon', 'variants'), [
+    (b'RUN', b'Epeolatry', (b'Accuracy', b'AccuracyLite', b'AccuracyMid', b'AccuracyFull', b'CappedHaste')),
+])
+def test_weapon_am3_destinations_are_declared_without_sets(lua, reader, sources, job, weapon, variants):
+    sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(b"'RDM'", b"'" + job + b"'")
+    sources[b'Sets/' + job + b'.lua'] = b"return {schema=1,kind='sets',job='" + job + b"',definitions={}}"
+    options = lua.execute((PAYLOAD / 'jobs' / (job.decode() + '.lua')).read_bytes())[b'options']
+    result = read(lua, reader, lua.table_from({job: options}), sources)
+    assert result[b'ok']
+    destinations = {tuple(row[b'path'].values()): row for row in result[b'jobs'][job][b'destinations'].values()}
+    base = (b'engaged', b'Aftermath', weapon, b'AM3')
+    for path in [base] + [base + (variant,) for variant in variants]:
+        assert destinations[path][b'sparse']
+        assert destinations[path][b'definition_id'] is None
 
 
 def test_profile_loads_all_declared_destinations_for_all_jobs(lua, reader, sources):

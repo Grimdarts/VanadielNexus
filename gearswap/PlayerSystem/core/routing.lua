@@ -207,7 +207,15 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             local features=candidate.settings.features
             if context.restore then
                 if engaged then layer(tier2.dw(candidate,context.tier,state.modes)) end
-                layer(tier2.aftermath(candidate,context.tier,'main',{status_base(context.status)}))
+                local aftermath,main,long_name=tier2.aftermath(candidate,context.tier,'main',{status_base(context.status)})
+                layer(aftermath)
+                local weapon=job.am3_weapon
+                if weapon and (weapon==main or weapon==long_name) then
+                    layer({'engaged','Aftermath',weapon,'AM3'})
+                    local variant=state.modes.AM3
+                    if variant=='Default' then variant=state.modes.Engaged=='Accuracy' and 'Accuracy' or nil end
+                    if variant then layer({'engaged','Aftermath',weapon,'AM3',variant}) end
+                end
                 if features.cp.enabled and state.modes.CP=='On' then layer({'utility','CP'}) end
                 if features.weakness.enabled and active('weakness',1) then layer({'utility','Weakness'}) end
                 local hold=context.tier.pet_hold

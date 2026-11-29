@@ -3584,6 +3584,55 @@ def test_tier2_aftermath_requires_equipped_id_and_clears_on_loss(lua):
     assert _latest_gear(host)[b'head'] == b'Base'
 
 
+@pytest.mark.parametrize(('job', 'weapon', 'other'), [
+    ('RUN', 'Epeolatry', 'Lionheart'),
+])
+@pytest.mark.parametrize(('source', 'level', 'available', 'mode', 'head'), [
+    ('weapon', 3, 3, 'AccuracyLite', 'Variant'),
+    ('weapon', 3, 3, 'CappedHaste', 'Variant'),
+    ('weapon', 3, 2, 'AccuracyFull', 'Weapon Base'),
+    ('weapon', 3, 1, 'AccuracyMid', 'Generic AM3'),
+    ('weapon', 3, 0, 'AccuracyMid', 'Engaged'),
+    ('other', 3, 3, 'AccuracyLite', 'Generic AM3'),
+    ('weapon', 1, 3, 'AccuracyLite', 'Generic AM1'),
+    ('weapon', 2, 3, 'AccuracyLite', 'Generic AM2'),
+    ('weapon', 0, 3, 'AccuracyLite', 'Engaged'),
+])
+def test_weapon_am3_sparse_fallback(lua, job, weapon, other, source, level, available, mode, head):
+    base = ('engaged', 'Aftermath')
+    weapon_base = (*base, weapon, 'AM3')
+    sets = {
+        ('engaged',): {'head': 'Engaged', 'feet': 'Engaged Feet'},
+        (*base, 'AM1'): {'head': 'Generic AM1'},
+        (*base, 'AM2'): {'head': 'Generic AM2'},
+    }
+    if available >= 1:
+        sets[(*base, 'AM3')] = {'head': 'Generic AM3', 'body': 'Generic Body'}
+    if available >= 2:
+        sets[weapon_base] = {'head': 'Weapon Base', 'hands': 'Weapon Hands'}
+    if available >= 3:
+        sets[(*weapon_base, mode)] = {'head': 'Variant'}
+    host = _wave1_host(lua, job, sets)
+    env, player, buffs = host[b'env'], host[b'player'], host[b'buffactive']
+    env[b'gearswap'][b'res'][b'items'][50000] = lua.table_from({
+        b'en': (weapon if source == 'weapon' else other).encode(), b'level': 99,
+    })
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(b'''function(bag)
+        if bag==nil then return {equipment={main=1,main_bag=0}} end
+        return {id=50000}
+    end''')
+    player[b'status'] = b'Engaged'
+    if level:
+        buffs[269 + level] = True
+    env[b'self_command'](f'ps mode AM3 {mode}'.encode())
+    env[b'status_change'](b'Engaged')
+    gear = _latest_gear(host)
+    assert gear[b'head'] == head.encode()
+    assert gear[b'feet'] == b'Engaged Feet'
+    assert gear.get(b'body') == (b'Generic Body' if level == 3 and available >= 1 else None)
+    assert gear.get(b'hands') == (b'Weapon Hands' if source == 'weapon' and level == 3 and available >= 2 else None)
+
+
 def test_tier2_action_skips_rich_context_without_consumers(lua):
     host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'Idle'}})
     ffxi = host[b'env'][b'windower'][b'ffxi']

@@ -1,5 +1,5 @@
 -- Wave 1 RUN routes: runes, enmity/SIRD/Embolden, Tank/Damage/Accuracy, Dimidiation/Resolution.
-local M={id=22}
+local M={id=22,am3_weapon='Epeolatry'}
 local selected_rune
 
 local runes={
@@ -34,6 +34,7 @@ M.options={
         Idle={'Normal','Defensive','Recovery','Refresh','Regen'},
         RunDefense={'Normal','DeathResist','MagicEvasion'},
         Engaged={'Tank','Damage','Accuracy'},
+        AM3={'Default','AccuracyLite','AccuracyMid','AccuracyFull','CappedHaste'},
         Casting={'Normal','SIRD'},
     },
     mode_defaults={Engaged='Tank',Casting='Normal'},
@@ -50,6 +51,12 @@ M.options={
         {path={'midcast','Utsusemi'},family='action',sparse=true},
         {path={'engaged','Battuta'},family='status',sparse=true},
         {path={'engaged','Aftermath','Epeolatry'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Epeolatry','AM3'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Epeolatry','AM3','Accuracy'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Epeolatry','AM3','AccuracyLite'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Epeolatry','AM3','AccuracyMid'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Epeolatry','AM3','AccuracyFull'},family='status',sparse=true},
+        {path={'engaged','Aftermath','Epeolatry','AM3','CappedHaste'},family='status',sparse=true},
         {path={'utility','Embolden'},family='utility',sparse=true},
         {path={'utility','Encumbrance'},family='utility',sparse=true},
         {path={'utility','DeathResist'},family='utility',sparse=true},

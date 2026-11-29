@@ -362,7 +362,12 @@ function M.new(env,job,now,notify)
         if not key then return end
         if slot=='range' and key~=range_key then return end
         aftermath_key=key
-        if candidate.lookup(path) then return path end
+        local generic=candidate.lookup(path) and path or nil
+        if level==3 and base[1]=='engaged' and key==main_key then
+            local item=resources.items[main]
+            return generic,item.en,item.enl
+        end
+        return generic
     end
 
     function state.preserve_ready(candidate,spell)
