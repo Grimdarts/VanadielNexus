@@ -1,5 +1,5 @@
 
-"""Report-only regressions and controls for the batch 8 writer review."""
+"""Regressions and controls from the batch 8 writer review (findings fixed on next/app)."""
 import io
 import json
 import os
@@ -61,12 +61,8 @@ def lua_error():
 @pytest.mark.parametrize('escape', [
     pytest.param('\\\n', id='escaped-LF'),
     pytest.param('\\\r', id='escaped-CR'),
-    pytest.param('\\\r\n', id='escaped-CRLF',
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError,
-                                         reason='Lexer consumes only the CR of an escaped CRLF.')),
-    pytest.param('\\z\n', id='z-whitespace',
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError,
-                                         reason='Lexer treats whitespace after a LuaJIT z escape as code.')),
+    pytest.param('\\\r\n', id='escaped-CRLF'),
+    pytest.param('\\z\n', id='z-whitespace'),
 ])
 def test_continued_string_does_not_offer_a_nested_example(job, tmp_path, lua, escape):
     source = f"""local sample = "sample{escape}   'bind ^f2 Sample'"
@@ -77,15 +73,11 @@ send_command('bind ^f3 Active')
     assert [row['raw_key'] for row in binds(tmp_path)] == ['^f3']
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='An unfinished short quote is offered as a complete bind string.')
 def test_unfinished_quote_is_not_a_bind(job, tmp_path):
     job.write_bytes(b"send_command('bind ^f2 Unfinished\nsend_command('bind ^f3 Active')\n")
     assert [row['raw_key'] for row in binds(tmp_path)] == ['^f3']
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='Line comment hides a trailing long-comment opener and leaves its body as code.')
 def test_disable_keeps_trailing_multiline_comment(job, tmp_path, lua):
     source = b"send_command('bind ^f3 Active') --[=[\njust prose\n]=]\nlocal done = true\n"
     assert lua.compile(source.decode())
@@ -100,8 +92,6 @@ def test_disable_keeps_trailing_multiline_comment(job, tmp_path, lua):
     assert binds(tmp_path) == []
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='Statement check treats a following independent do block as part of the call.')
 def test_disable_standalone_call_before_do_block(job, tmp_path, lua):
     source = "send_command('bind ^f3 Active')\ndo return 42 end\n"
     assert lua.compile(source)
@@ -111,8 +101,6 @@ def test_disable_standalone_call_before_do_block(job, tmp_path, lua):
     assert lua.execute(job.read_text(encoding='utf-8')) == 42
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='Lua decimal escape in a live bind key is scanned as literal digits.')
 def test_decimal_escape_in_live_bind_key(job, tmp_path, lua):
     source = r"send_command('bind \094f3 Active')"
     assert lua.eval(r"'bind \094f3 Active'") == 'bind ^f3 Active'
@@ -129,6 +117,36 @@ def prune(env):
 def write_entry(env, name, content):
     env.journal.mkdir(parents=True, exist_ok=True)
     (env.journal / name).write_text(json.dumps(content), encoding='utf-8')
+
+
+def test_disable_still_refuses_a_call_used_as_a_loop_test(job, tmp_path):
+    source = b"while send_command('bind ^f3 Active') do\nbreak\nend\n"
+    job.write_bytes(source)
+    row, = binds(tmp_path)
+    assert not disable_bind(row)
+    assert job.read_bytes() == source
+
+
+def test_rebind_declines_a_key_written_as_an_escape(job, tmp_path):
+    source = rb"send_command('bind \094f3 Active')"
+    job.write_bytes(source)
+    row, = binds(tmp_path)
+    assert not rebind(row, 'CTRL+F4')
+    assert job.read_bytes() == source
+
+
+def test_prune_stops_on_a_malformed_last_entry_after_many_good_ones(env):
+    if os.name != 'nt':
+        pytest.skip('Tests Windows backup archival.')
+    old, _newest = _fake_backups(env, 2)
+    good = {'version': fw.JOURNAL_VERSION, 'root': str(env.root), 'destination': str(env.dest),
+            'preimage_sha256': sha(OLD), 'backup': str(env.backups / 'Other.lua'),
+            'new_sha256': sha(NEW), 'created': NOW.isoformat()}
+    for index in range(50):
+        write_entry(env, f'{index:04d}.json', good)
+    write_entry(env, '9999.json', {'kind': 'pair', 'files': [{'backup': 'a'}]})
+    assert prune(env) == []
+    assert (env.backups / old).is_file()
 
 
 @pytest.mark.skipif(os.name != 'nt', reason='Tests Windows backup path matching.')
@@ -153,8 +171,6 @@ def test_prune_honors_case_and_dotdot_in_last_of_many_journals(env):
 
 @pytest.mark.skipif(os.name != 'nt', reason='Tests Windows backup archival.')
 @pytest.mark.parametrize('malformed', [{'files': []}, {'files': [{}]}, {'backup': ''}])
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='Invalid journal with no backup reference does not stop pruning.')
 def test_prune_fails_closed_on_journal_missing_backup(env, malformed):
     old, _newest = _fake_backups(env, 2)
     write_entry(env, 'pending.json', malformed)

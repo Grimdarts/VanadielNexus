@@ -382,16 +382,20 @@ def _journal_backups(journal_dir):
             return None
         if not isinstance(data, dict):
             return None
-        items = data['files'] if 'files' in data else [data]
-        if not isinstance(items, list):
-            return None
+        # The two shapes the writer makes: a single entry with its own backup, or a pair with exactly two
+        # file rows, each with a backup. Anything else (a missing or empty backup, the wrong row count) is
+        # a journal nobody understands, so the whole sweep stops.
+        if 'files' in data:
+            items = data['files']
+            if data.get('kind') != 'pair' or not isinstance(items, list) or len(items) != 2:
+                return None
+        else:
+            items = [data]
         for item in items:
             if not isinstance(item, dict):
                 return None
             backup = item.get('backup')
-            if backup in (None, ''):
-                continue
-            if not isinstance(backup, str):
+            if not isinstance(backup, str) or not backup:
                 return None
             names.add(os.path.normcase(os.path.abspath(backup)))
     return names

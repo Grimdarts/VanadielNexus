@@ -354,9 +354,20 @@ def _lua_lex(text: str) -> list:
         if c in "'\"":
             j = i + 1
             while j < n and text[j] != c and text[j] not in "\r\n":
-                j += 2 if text[j] == "\\" else 1
-            end = j + 1 if j < n and text[j] == c else min(j, n)
-            toks.append(("str", i, end))
+                if text[j] != "\\":
+                    j += 1
+                elif text.startswith(("\r\n", "\n\r"), j + 1):
+                    j += 3                   # an escaped line break is one break, even as CRLF
+                elif text.startswith("z", j + 1):
+                    j += 2                   # \z skips the whitespace after it, line breaks included
+                    while j < n and text[j] in " \t\r\n\f\v":
+                        j += 1
+                else:
+                    j += 2
+            closed = j < n and text[j] == c
+            end = j + 1 if closed else min(j, n)
+            # An unfinished quote (Lua won't run the file) is kept as a string, but never read as a bind.
+            toks.append(("str" if closed else "ustr", i, end))
             i = end
             continue
         if c == "[":
@@ -411,7 +422,27 @@ def _lua_string_value(text: str, kind: str, s: int, e: int) -> str:
                 return body[len(nl):]
         return body
     body = raw[1:-1] if len(raw) >= 2 and raw[-1] == raw[0] else raw[1:]
-    return re.sub(r"\\(.)", r"\1", body, flags=re.S)
+    return _LUA_ESCAPE_RE.sub(_lua_unescape, body)
+
+
+_LUA_ESCAPE_RE = re.compile(r"\\(?:(\r\n|\n\r|\r|\n)|z\s*|x([0-9a-fA-F]{2})|(\d{1,3})|u\{([0-9a-fA-F]+)\}|(.))", re.S)
+_LUA_SIMPLE_ESCAPES = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v"}
+
+
+def _lua_unescape(m) -> str:
+    """One escape in a quoted Lua string, decoded the way LuaJIT does (\\094 is '^', \\z skips space)."""
+    brk, hexa, dec, uni, other = m.groups()
+    if brk is not None:
+        return "\n"
+    if hexa is not None:
+        return chr(int(hexa, 16))
+    if dec is not None:
+        return chr(int(dec)) if int(dec) < 256 else ""
+    if uni is not None:
+        return chr(int(uni, 16)) if int(uni, 16) <= 0x10FFFF else ""
+    if other is not None:
+        return _LUA_SIMPLE_ESCAPES.get(other, other)
+    return ""                                    # \z and the whitespace after it
 
 
 def _line_starts(text: str) -> list:
@@ -431,7 +462,7 @@ def _lua_binds(text: str, toks: list = None) -> list:
     starts = _line_starts(text)
     found = []
     for kind, s, e in toks:
-        if kind == "comment":
+        if kind in ("comment", "ustr"):
             continue
         m = _BIND_VALUE_RE.fullmatch(_lua_string_value(text, kind, s, e))
         if not m:
@@ -492,7 +523,8 @@ _CALL_HEAD_RE = re.compile(r"(?<![\w.:])(?:windower\s*\.\s*)?send_command\s*\(\s
 # Code that would still need the call as a value: removing it there would break the Lua
 _BAD_BEFORE_RE = re.compile(
     r"(?:[(\[{,=<>~+\-*/%^#.:]|(?<![\w])(?:and|or|not|if|elseif|while|until|return|in|local|function|for))\Z")
-_BAD_AFTER_RE = re.compile(r"(?:[.:(\[{)\]}'\"=~<>+\-*/%^#,]|(?:and|or|then|do)(?![\w]))")
+# (`do` after a call starts a block of its own; `while`/`for ... in` before it are caught by _BAD_BEFORE_RE.)
+_BAD_AFTER_RE = re.compile(r"(?:[.:(\[{)\]}'\"=~<>+\-*/%^#,]|(?:and|or|then)(?![\w]))")
 
 
 def _disable_lua_op(text: str, toks: list, bind: dict):
@@ -518,7 +550,10 @@ def _disable_lua_op(text: str, toks: list, bind: dict):
     # Is the line's start inside a comment or string that began on an earlier line? Then a leading '--'
     # would only be text inside it: wrap the statement itself instead.
     starts_inside = any(ts < line_start < te for _k, ts, te in toks)
-    if not starts_inside and not mask[line_start:stmt_start].strip() and not mask[stmt_end:line_end].strip():
+    # A comment or string that opens on this line and runs past its end (a trailing --[=[ ...) would lose
+    # its opener to a leading '--' and leave its body as code: wrap the statement instead.
+    runs_on = any(line_start <= ts < line_end < te for _k, ts, te in toks)
+    if not starts_inside and not runs_on and not mask[line_start:stmt_start].strip() and not mask[stmt_end:line_end].strip():
         return text[:line_start] + "-- [disabled by Vana'diel Nexus] " + text[line_start:]
     stmt = text[stmt_start:stmt_end].rstrip()
     level = "="
