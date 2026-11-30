@@ -48,6 +48,13 @@ sys.path.insert(0, str(tools))
 script = str(tools / 'screenshot_guide_demo.py')
 sys.argv = [script, str(output)]
 runpy.run_path(script, run_name='__main__')
+
+rows = windower.list_addons('fictional-windower')
+assert [(row['name'], row['autoload'], row['autoload_sources']) for row in rows] == [
+    ('FieldNotes', True, ['scripts/init.txt']),
+    ('RouteLedger', False, []),
+    ('SupplyWatch', False, []),
+]
 """
 
 
@@ -57,14 +64,14 @@ def test_demo_script_captures_pages_without_player_data(tmp_path):
     inherited_data = tmp_path / 'player-data'
     env = dict(os.environ, QT_QPA_PLATFORM='offscreen', VN_DATA_DIR=str(inherited_data),
                LOCALAPPDATA=os.environ.get('LOCALAPPDATA') or str(tmp_path / 'profile'),
-               VN_PAGES='gear,inventory,wishlist,sets,guides,g13,setup', VN_SETS='RDM:sets.Idle',
+               VN_PAGES='gear,inventory,wishlist,sets,guides,addons,hotkeys,setup', VN_SETS='RDM:sets.Idle',
                VN_TEXT_SCALE='1.0', TEMP=str(tmp_path), TMP=str(tmp_path), TMPDIR=str(tmp_path))
     result = subprocess.run([sys.executable, '-c', RUN_GUARDED, str(ROOT), str(output), str(inherited_data)],
                             cwd=str(ROOT), env=env, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stdout + result.stderr
     assert sorted(path.name for path in output.iterdir()) == [
         '1-gear.png', '2-inventory.png', '3-wishlist.png', '4-sets.png', '5-guides.png',
-        '6-g13.png', '7-setup.png',
+        '6-addons.png', '7-hotkeys.png', '8-setup.png',
     ]
     assert all(path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for path in output.iterdir())
     assert not inherited_data.exists()

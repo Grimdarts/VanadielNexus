@@ -28,6 +28,13 @@ def _stage_demo(tmp):
     windower = public_resources(tmp)
     jobs = windower / "addons" / "GearSwap" / "data"
     jobs.mkdir(parents=True)
+    for name in ("FieldNotes", "RouteLedger", "SupplyWatch"):
+        folder = windower / "addons" / name
+        folder.mkdir()
+        (folder / f"{name}.lua").write_text(f'_addon = {{name = "{name}"}}\n', encoding="utf-8")
+    scripts = windower / "scripts"
+    scripts.mkdir()
+    (scripts / "init.txt").write_text("lua load FieldNotes\n", encoding="utf-8")
     (tmp / "appdata").mkdir()
     (tmp / "MyAddons").mkdir()
     shutil.copyfile(fixture / "Adventurer_RDM.lua", jobs / "Adventurer_RDM.lua")
