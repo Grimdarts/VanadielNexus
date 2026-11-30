@@ -124,7 +124,9 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
     if os.path.isfile(init_path):
         try:
             with open(init_path, "r", encoding="utf-8", errors="ignore") as f:
-                for idx, line in enumerate(f, start=1):
+                init_lines = f.readlines()
+                init_digest = hash("".join(init_lines))
+                for idx, line in enumerate(init_lines, start=1):
                     s = line.strip()
                     if not s or s.startswith("//") or s.startswith(";"):
                         continue
@@ -138,6 +140,8 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
                             "system": "Windower init.txt",
                             "source_file": init_path,
                             "line_num": idx,
+                            "line_text": line.rstrip("\r\n"),
+                            "source_digest": init_digest,
                             "action": cmd,
                             "how_to_fix": (
                                 f"Edit {init_path} (Line {idx}) to change or comment out 'bind {rk} {cmd}', "
@@ -171,8 +175,10 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
         except OSError:
             continue
         # Only real string literals in code that start with 'bind': not text inside comments or other strings
+        starts, digest = _lua_parsed(text)[3], hash(text)
         for b in _lua_parsed(text)[1]:
             rk, cmd, idx = b["key"], b["action"], b["line"]
+            end = starts[idx] if idx < len(starts) else len(text)
             entries.append({
                 "raw_key": rk,
                 "norm_key": normalize_hotkey_string(rk),
@@ -180,6 +186,9 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
                 "source_file": lpath,
                 "line_num": idx,
                 "bind_col": b["col"],
+                # The whole physical line: lets a rescan tell two identical binds apart by what's around them
+                "line_text": text[starts[idx - 1]:end].rstrip("\r\n") if 0 < idx <= len(starts) else "",
+                "source_digest": digest,    # same file text as the last scan: nothing in it moved
                 "action": cmd,
                 "how_to_fix": (
                     f"Defined in {lpath} (Line {idx}). Edit 'send_command(\"bind {rk} ...\")' in that .lua file, "

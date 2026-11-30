@@ -31,9 +31,15 @@ def entry_id(entry: dict) -> tuple:
 
 def same_bind_moved(entry: dict, fresh: dict) -> bool:
     """True when `fresh` (from a later scan) can be the same bind as `entry` on another line: same file,
-    key, action and column."""
-    return all(entry.get(f) == fresh.get(f) for f in ('source_file', 'system', 'raw_key', 'action')) \
+    key, action and column, and the whole line reads the same (so two identical binds told apart only by a
+    comment stay apart)."""
+    return all(entry.get(f) == fresh.get(f) for f in ('source_file', 'system', 'raw_key', 'action', 'line_text')) \
         and int(entry.get('bind_col') or 0) == int(fresh.get('bind_col') or 0)
+
+
+def same_bind_here(entry: dict, fresh: dict) -> bool:
+    """True when `fresh` is still `entry`: the same place (entry_id) and the same bind on an unchanged line."""
+    return entry_id(entry) == entry_id(fresh) and same_bind_moved(entry, fresh)
 
 
 # ---- who sets it -------------------------------------------------------------------------------------------------

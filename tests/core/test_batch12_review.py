@@ -6,7 +6,7 @@ import pytest
 
 from tests.core.test_batch8_review import binds, job  # noqa: F401
 from tests.core.test_batch10_review import lua_bytes  # noqa: F401
-from vanadiel_nexus.core import hotkeys
+from vanadiel_nexus.core import hotkey_sources as hs, hotkeys
 from vanadiel_nexus.core.hotkey_sources import plan_move
 
 
@@ -70,7 +70,9 @@ def test_move_rechecks_same_size_same_mtime_lua(job, tmp_path, replace_file):
     os.utime(job, ns=(saved.st_atime_ns, saved.st_mtime_ns))
     assert job.stat().st_size == saved.st_size
     assert job.stat().st_mtime_ns == saved.st_mtime_ns
-    assert binds(tmp_path) == [row]
+    # Same place, key and action (the line text and file fingerprint are new, which is the point)
+    assert [hs.entry_id(r) for r in binds(tmp_path)] == [hs.entry_id(row)]
+    assert binds(tmp_path)[0]['action'] == row['action']
     assert not hotkeys.disable_bind(row)
     assert job.read_bytes() == conditional
     assert plan_move(row, ['RDM'])[0] is None

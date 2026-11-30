@@ -249,8 +249,8 @@ class ActionRow(QFrame):
         else:
             self.set_btn.setText("Set a key")
         self.set_btn.setEnabled(self.editable)
+        self.keys_box.addWidget(self.set_btn)     # parent it first: showing a parentless button makes a window
         self.set_btn.setVisible(self.editable)
-        self.keys_box.addWidget(self.set_btn)
         if self.removable and self.editable and not self.chords and not capturing:
             remove = widgets.button("Remove", "ghost", lambda: self.page.forget_action(self.action),
                                     "Take this action off My actions. It has no key, so no file changes.")
@@ -610,39 +610,46 @@ class HotkeysPage(Page):
         QThreadPool.globalInstance().start(job)
 
     def _scan_done(self, entries) -> None:
+        before = {hs.entry_id(e): e for e in (getattr(self, 'entries', None) or [])}
+        before.update({eid: e for eid, (e, _p, _v) in self._pending.items()})
         self.entries = entries
         fresh = {hs.entry_id(e): e for e in entries}
-        # A staged move keeps the exact bind the player approved. Unchanged, it stays. If it only moved to
-        # another line (a line added or removed above it), the move follows it when exactly one bind in the
-        # file matches (same key, action and column). Otherwise (the action changed, the line is gone, or two
-        # binds could be it) the move is undone, newest first, and the key Nexus had before comes back, so
-        # Apply can't turn off something nobody chose and no Nexus key is left without its source.
-        kept = {eid for eid, (e, _p, _v) in self._pending.items()
-                if eid in fresh and fresh[eid].get('action') == e.get('action')}
-        claimed, follow, undone = set(kept), {}, []
+        # A staged move keeps the exact bind the player approved. If its file is byte-for-byte what the last scan
+        # read, it stays. If the file changed, the move follows its bind only when exactly one unclaimed bind
+        # matches (same key, action, column and whole line text) and the bind had no identical twin in the file
+        # (then which twin is which can't be known). A bind from the last scan still in place on an unchanged
+        # line keeps that line, staged or not. Otherwise (the action or line changed, the line is gone, or it
+        # could be either of two binds) the move is undone, newest first, and the key Nexus had before comes
+        # back, so Apply can't turn off something nobody chose and no Nexus key is left without its source.
+        # All moves are matched together, so one move's old line can be another's new one.
+        def untouched(e, f):
+            return hs.same_bind_here(e, f) and e.get('source_digest') == f.get('source_digest')
+
+        kept = {eid for eid, (e, _p, _v) in self._pending.items() if eid in fresh and untouched(e, fresh[eid])}
+        claimed = set(kept) | {eid for eid, e in before.items()
+                               if eid not in self._pending and eid in fresh and hs.same_bind_here(e, fresh[eid])}
+        follow, undone = {}, []
         for eid, (e, _plan, _prev) in self._pending.items():
             if eid in kept:
                 continue
-            cands = [fid for fid, f in fresh.items()
-                     if fid not in claimed and fid not in self._pending and hs.same_bind_moved(e, f)]
-            if len(cands) == 1:
+            twins = [o for oid, o in before.items() if oid != eid and hs.same_bind_moved(e, o)]
+            cands = [fid for fid, f in fresh.items() if fid not in claimed and hs.same_bind_moved(e, f)]
+            if len(cands) == 1 and not twins:
                 claimed.add(cands[0])
                 follow[eid] = cands[0]
             else:
                 undone.append(e)
         for entry in reversed(undone):
             self._unstage_move(entry)
-        moved_to = self._moves_at()
-        pending = {}
+        old_moved_to = self._moves_at()
+        moved_to, pending = {}, {}
         for eid, (e, plan, prev) in self._pending.items():
-            if eid in follow:
-                nid = follow[eid]
-                pending[nid] = (fresh[nid], plan, prev)
-                if eid in moved_to:
-                    moved_to[nid] = moved_to.pop(eid)
-            elif eid in fresh:
-                pending[eid] = (e, plan, prev)
+            nid = follow.get(eid, eid)
+            pending[nid] = (fresh[nid], plan, prev)
+            if eid in old_moved_to:
+                moved_to[nid] = old_moved_to[eid]
         self._pending = pending
+        self.__dict__['_moved_to'] = moved_to
         self._rebuild()
         if undone:
             self.status("These lines changed or moved in their files, so their moves were undone and they stay "
@@ -1430,6 +1437,15 @@ class HotkeysPage(Page):
                     self._pending[oid] = (o_entry, o_plan, prev)
                     break
             return
+        # A later move of the same action onto the same key still needs the key: it keeps it, and inherits what
+        # this move replaced, so undoing it later puts back the key from before both.
+        moves_at = self._moves_at()
+        for oid in order[order.index(eid) + 1:]:
+            o = self._pending.get(oid)
+            if o and o[1].job == plan.job and moves_at.get(oid, o[1].chord) == at \
+                    and o[1].entry.same_as(plan.entry) and o[2] is not None and o[2].same_as(plan.entry):
+                self._pending[oid] = (o[0], o[1], prev)
+                return
         doc = hp.clear_key(self._doc, at, job=plan.job)
         scope = doc.scope(plan.job)
         if prev is not None and not any(v.same_as(prev) for v in scope.values()):

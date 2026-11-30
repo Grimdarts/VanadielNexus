@@ -31,7 +31,8 @@ def test_rescan_of_replaced_action_matches_keep_here(move_setup, tmp_path, reloc
     lib.write_bytes(lines[0].replace(b'IdleMode', b'CastingMode') + b''.join(lines[1:]))
     page._scan_done(binds(tmp_path))
     assert list(page._pending) == list(manual._pending) == [hs.entry_id(rows[1])]
-    assert page._pending == manual._pending
+    # The page's kept move now holds the fresh row (new file fingerprint); plans and prior keys must agree
+    assert {k: v[1:] for k, v in page._pending.items()} == {k: v[1:] for k, v in manual._pending.items()}
     assert page._doc.same_bindings(manual._doc)
     assert 'moves were undone' in statuses[-1] and 'E' in statuses[-1]
     page.keep_here(rows[1])

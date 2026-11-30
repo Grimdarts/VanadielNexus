@@ -47,8 +47,6 @@ def test_identical_same_line_moves_follow_distinct_columns(job, tmp_path, monkey
     assert binds(tmp_path) == []
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='Keeping the earlier of two identical Moves removes the Nexus key still needed by the later Move.')
 def test_keep_earlier_identical_followed_move_preserves_later_move(job, tmp_path):
     source = CURE + b'; ' + CURE + b'\n'
     job.write_bytes(source)
@@ -84,8 +82,6 @@ def test_both_identical_line_moves_survive_an_overlapping_shift(job, tmp_path, m
     assert b'-- before swap' in job.read_bytes() and b'-- after swap' in job.read_bytes()
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='An identical bind landing at the old line number can steal the Move from the selected occurrence.')
 def test_one_identical_line_move_does_not_turn_off_the_unselected_occurrence(job, tmp_path, monkeypatch):
     first = CURE + b' -- before swap\n'
     second = CURE + b' -- after swap\n'
@@ -105,8 +101,6 @@ def test_one_identical_line_move_does_not_turn_off_the_unselected_occurrence(job
         assert len(binds(tmp_path)) == 1
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='A unique shifted bind is rejected when its new ID is the stale ID of another Move.')
 def test_unique_moves_follow_even_when_their_old_and_new_line_ids_overlap(move_setup, tmp_path):
     page, lib, lines, rows, _ = move_setup
     for row in rows[:2]:
