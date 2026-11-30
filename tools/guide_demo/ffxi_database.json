@@ -3,9 +3,9 @@
   "checkpoints": [],
   "jse_by_job": {
     "RDM": [
-      {"id": "demo-jse-1", "set": "Artifact", "slot": "Head", "name": "Wayfarer's Chapeau +2", "tier": "+2", "location": "Wardrobe 1", "mats": [], "ready": true},
-      {"id": "demo-jse-2", "set": "Relic", "slot": "Body", "name": "Duelweald Tabard +1", "tier": "+1", "location": "Wardrobe 2", "mats": [], "ready": true},
-      {"id": "demo-jse-3", "set": "Empyrean", "slot": "Feet", "name": "Wyrdweaver's Boots", "tier": "Base", "location": "Wardrobe 1", "mats": [], "ready": true}
+      {"id": "demo-jse-1", "set": "Artifact", "slot": "Head", "name": "Wayfarer's Chapeau +2", "tier": "+2", "location": "Wardrobe 1", "mats": "Trade 18 Moonsilk Threads", "ready": true},
+      {"id": "demo-jse-2", "set": "Relic", "slot": "Body", "name": "Duelweald Tabard +1", "tier": "+1", "location": "Wardrobe 2", "mats": "Trade 36 Frostglow Shards", "ready": true},
+      {"id": "demo-jse-3", "set": "Empyrean", "slot": "Feet", "name": "Wyrdweaver's Boots", "tier": "Base", "location": "Wardrobe 1", "mats": "Collect 24 Moonsilk Threads", "ready": true}
     ]
   },
   "rema_weapons": [

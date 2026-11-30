@@ -1,5 +1,6 @@
 """Exercise the public screenshot entry point without opening any player data."""
 import os
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -9,6 +10,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 RUN_GUARDED = r"""
+import json
 import os
 import runpy
 import sys
@@ -49,6 +51,8 @@ script = str(tools / 'screenshot_guide_demo.py')
 sys.argv = [script, str(output)]
 runpy.run_path(script, run_name='__main__')
 
+profile = json.loads(Path('ffxi_database.json').read_text(encoding='utf-8'))
+assert all(isinstance(row['mats'], str) and row['mats'] for row in profile['jse_by_job']['RDM'])
 rows = windower.list_addons('fictional-windower')
 assert [(row['name'], row['autoload'], row['autoload_sources']) for row in rows] == [
     ('FieldNotes', True, ['scripts/init.txt']),
@@ -62,7 +66,7 @@ def test_demo_script_captures_pages_without_player_data(tmp_path):
     pytest.importorskip('lupa.luajit21')
     output = tmp_path / 'screens'
     inherited_data = tmp_path / 'player-data'
-    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', VN_DATA_DIR=str(inherited_data),
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen', QT_SCALE_FACTOR='1', VN_DATA_DIR=str(inherited_data),
                LOCALAPPDATA=os.environ.get('LOCALAPPDATA') or str(tmp_path / 'profile'),
                VN_PAGES='gear,inventory,wishlist,sets,guides,addons,hotkeys,setup', VN_SETS='RDM:sets.Idle',
                VN_TEXT_SCALE='1.0', TEMP=str(tmp_path), TMP=str(tmp_path), TMPDIR=str(tmp_path))
@@ -73,7 +77,10 @@ def test_demo_script_captures_pages_without_player_data(tmp_path):
         '1-gear.png', '2-inventory.png', '3-wishlist.png', '4-sets.png', '5-guides.png',
         '6-addons.png', '7-hotkeys.png', '8-setup.png',
     ]
-    assert all(path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for path in output.iterdir())
+    for path in output.iterdir():
+        png = path.read_bytes()
+        assert png.startswith(b'\x89PNG\r\n\x1a\n')
+        assert struct.unpack('>II', png[16:24]) == (1280, 800), path.name
     assert not inherited_data.exists()
 
 

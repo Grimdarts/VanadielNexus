@@ -174,6 +174,8 @@ def main(*, demo=False):
             from vanadiel_nexus.ui.setup_dialog import SetupDialog
 
             dialog = SetupDialog(win)
+            if demo:
+                dialog.resize(width, height)
             dialog.show()
             QTimer.singleShot(400, lambda: capture(i, dialog))
             return
