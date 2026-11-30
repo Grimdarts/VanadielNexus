@@ -1247,7 +1247,8 @@ class HotkeysPage(Page):
         eid = hs.entry_id(entry)
         current = self._doc.scope(plan.job).get(plan.chord)
         self._pending[eid] = (entry, plan, current)
-        if current is not None and current.same_action(plan.entry.command, plan.entry.args):
+        in_force = hp.resolve(self._doc, plan.job).get(plan.chord)       # an all-jobs key counts for a job too
+        if in_force is not None and in_force.entry.same_action(plan.entry.command, plan.entry.args):
             self._rebuild()                  # Nexus already does this on that key: only the file line goes
             self.status(f"{hp.chord_display(plan.chord)}: the line in {name} is turned off when you press Apply.")
             return

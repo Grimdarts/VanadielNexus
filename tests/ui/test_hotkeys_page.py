@@ -559,3 +559,15 @@ def test_change_key_by_clicking_the_on_screen_keyboard_replaces_the_old_key(env)
     page.keyboard.key_clicked.emit('d')
     assert '@%d' in page._doc.shared and '^%e' not in page._doc.shared
     assert _row(page, 'Use Echo Drops').chords == ['@%d'] and not page._replacing
+
+
+def test_moving_a_job_bind_an_all_jobs_key_already_covers_stages_only_the_file_line(moving, monkeypatch):
+    page, lib, _pd, _q = moving
+    page._saved = page._doc = hp.set_key(page._doc, '^%f12', hp.HotkeyEntry('ps.cycle', ('idle',)))
+    page._saved = page._doc.copy()
+    entry = dict(_bind(page, 'Ctrl+F12').entry, job='RDM')
+    monkeypatch.setattr(page_mod.hs, 'plan_move', lambda e, jobs: (
+        page_mod.hs.MovePlan('^%f12', hp.HotkeyEntry('ps.cycle', ('idle',)), 'RDM', 'RDM'), ''))
+    page.move_to_nexus(entry)
+    assert page_mod.hs.entry_id(entry) in page._pending
+    assert not page.changes() and page.change_count() == 1      # only the file line is turned off on Apply
