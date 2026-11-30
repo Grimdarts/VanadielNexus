@@ -484,7 +484,8 @@ def _line_starts(text: str) -> list:
 def _lua_binds(text: str, toks: list = None) -> list:
     """Every string literal in code whose text is 'bind <key> <action>': key, action, 1-based line, column
     and the token itself. A one-line literal counts wherever it is (binds are often built indirectly); one
-    whose action runs over several lines counts only when it is passed straight to send_command(...)."""
+    whose action runs over several lines counts only when it is the argument of a send_command call (with or
+    without brackets, as obj:send_command or windower.send_command too)."""
     from bisect import bisect_right
     toks = _lua_lex(text) if toks is None else toks
     starts = _line_starts(text)
@@ -498,7 +499,7 @@ def _lua_binds(text: str, toks: list = None) -> list:
             continue
         if "\n" in m.group(2) or "\r" in m.group(2):
             mask = _lua_mask(text, toks) if mask is None else mask
-            if _CALL_HEAD_RE.search(mask, max(0, s - 200), s) is None:
+            if _call_head(mask, s) is None:
                 continue
         line = bisect_right(starts, s)
         found.append({"key": m.group(1), "action": m.group(2).strip(), "line": line,
@@ -554,8 +555,40 @@ def _edit_lua_bind(entry: dict, op, write: bool = True) -> bool:
     return True
 
 
-# send_command( / windower.send_command( right before the bind string, not a field of something else
-_CALL_HEAD_RE = re.compile(r"(?<![\w.:])(?:windower\s*\.\s*)?send_command\s*\(\s*\Z")
+def _is_ident_char(c: str) -> bool:
+    return c.isalnum() or c == "_"
+
+
+def _skip_space_back(mask: str, j: int) -> int:
+    while j > 0 and mask[j - 1].isspace():
+        j -= 1
+    return j
+
+
+def _call_head(mask: str, s: int):
+    """The send_command call whose argument is the string literal starting at s, as (start, plain), or None.
+    `mask` is _lua_mask output, so comments are spaces and any gap of comments and line breaks is skipped.
+    Lua's call forms all count: send_command(...), send_command'...', send_command[[...]], with spaces
+    anywhere. plain=True for send_command / windower.send_command, which Turn off can remove (start is where
+    the statement begins); False for another object's send_command (obj:send_command, a.send_command)."""
+    j = _skip_space_back(mask, s)
+    if j > 0 and mask[j - 1] == "(":
+        j = _skip_space_back(mask, j - 1)
+    name = "send_command"
+    k = j - len(name)
+    if k < 0 or mask[k:j] != name or (k > 0 and _is_ident_char(mask[k - 1])):
+        return None
+    q = _skip_space_back(mask, k)
+    if q == 0 or mask[q - 1] not in ".:":
+        return (k, True)
+    if mask[q - 1] == ".":
+        r = _skip_space_back(mask, q - 1)
+        w = r - len("windower")
+        if w >= 0 and mask[w:r] == "windower" and (w == 0 or not _is_ident_char(mask[w - 1])):
+            before = _skip_space_back(mask, w)
+            if before == 0 or mask[before - 1] not in ".:":
+                return (w, True)
+    return (q - 1, False)
 # Code that would still need the call as a value: removing it there would break the Lua
 _BAD_BEFORE_RE = re.compile(
     r"(?:[(\[{,=<>~+\-*/%^#.:]|(?<![\w])(?:and|or|not|if|elseif|while|until|return|in|local|function|for))\Z")
@@ -564,23 +597,26 @@ _BAD_AFTER_RE = re.compile(r"(?:[.:(\[{)\]}'\"=~<>+\-*/%^#,]|(?:and|or|then)(?![
 
 
 def _disable_lua_op(text: str, toks: list, bind: dict):
-    """Turns off the send_command(...) statement holding this bind. A line that is only that statement is
-    commented out with '--'; otherwise just the statement is wrapped in a one-line block comment. None when
-    the call isn't a statement of its own (inside an if test, an assignment, ...) so removing it would
-    change other code or break the file."""
+    """Turns off the send_command statement holding this bind (with or without brackets). A line that is
+    only that statement is commented out with '--'; otherwise the statement itself is wrapped in a block
+    comment, which may run over several lines. None when the call isn't a statement of its own (inside an
+    if test, an assignment, ...) so removing it would change other code or break the file."""
     _kind, s, e = bind["tok"]
     mask = _lua_mask(text, toks)
+    head = _call_head(mask, s)
+    if head is None or not head[1]:
+        return None
+    stmt_start = head[0]
+    has_paren = mask[_skip_space_back(mask, s) - 1] == "("
+    tail = re.compile(r"\s*\)(?:[ \t]*;)?" if has_paren else r"(?:[ \t]*;)?").match(mask, e)
+    if tail is None:
+        return None
+    stmt_end = tail.end()
     starts = _line_starts(text)
-    line_start = starts[bind["line"] - 1]
+    from bisect import bisect_right
+    line_start = starts[bisect_right(starts, stmt_start) - 1]
     eol = _EOL_RE.search(text, line_start)
     line_end = len(text) if eol is None else eol.start()
-    if e > line_end:
-        return None                      # the string runs over more than one line
-    head = _CALL_HEAD_RE.search(mask, line_start, s)
-    tail = re.compile(r"\s*\)(?:[ \t]*;)?").match(mask, e, line_end)
-    if head is None or tail is None:
-        return None
-    stmt_start, stmt_end = head.start(), tail.end()
     if _BAD_BEFORE_RE.search(mask[:stmt_start].rstrip()) or _BAD_AFTER_RE.match(mask[stmt_end:].lstrip()):
         return None
     # Is the line's start inside a comment or string that began on an earlier line? Then a leading '--'
@@ -589,7 +625,9 @@ def _disable_lua_op(text: str, toks: list, bind: dict):
     # A comment or string that opens on this line and runs past its end (a trailing --[=[ ...) would lose
     # its opener to a leading '--' and leave its body as code: wrap the statement instead.
     runs_on = any(line_start <= ts < line_end < te for _k, ts, te in toks)
-    if not starts_inside and not runs_on and not mask[line_start:stmt_start].strip() and not mask[stmt_end:line_end].strip():
+    one_line = stmt_end <= line_end
+    if one_line and not starts_inside and not runs_on and not mask[line_start:stmt_start].strip() \
+            and not mask[stmt_end:line_end].strip():
         return text[:line_start] + "-- [disabled by Vana'diel Nexus] " + text[line_start:]
     stmt = text[stmt_start:stmt_end].rstrip()
     level = "="
@@ -611,19 +649,25 @@ def disable_bind(entry: dict) -> bool:
 _CAN_DISABLE_CACHE: dict = {}
 
 
-def can_disable_bind(entry: dict) -> bool:
+def can_disable_bind(entry: dict, fresh: bool = False) -> bool:
     """True when disable_bind would turn this bind off right now; nothing is written. Windower script lines
     can always be commented out; a .lua call can't when it runs over several lines or is part of other code.
-    The page asks for every row on each redraw, so answers are kept until the file changes."""
+    The page asks for every row on each redraw, so answers are kept per file content (a hash of its bytes,
+    so an edit that keeps the size and time stamp is still seen); fresh=True skips the cache."""
+    import hashlib
+
     path = entry.get("source_file", "")
     if not path.lower().endswith(".lua"):
         return True
     try:
-        st = os.stat(path)
+        with open(path, "rb") as f:
+            digest = hashlib.blake2b(f.read(), digest_size=16).digest()
     except OSError:
         return False
-    key = (path, st.st_mtime_ns, st.st_size, entry.get("line_num"), entry.get("raw_key"), entry.get("action"),
+    key = (path, digest, entry.get("line_num"), entry.get("raw_key"), entry.get("action"),
            entry.get("bind_col"), bool(entry.get("editable_file")))
+    if fresh:
+        _CAN_DISABLE_CACHE.pop(key, None)
     if key not in _CAN_DISABLE_CACHE:
         if len(_CAN_DISABLE_CACHE) > 2000:
             _CAN_DISABLE_CACHE.clear()

@@ -28,7 +28,6 @@ def sent_commands(lua_bytes, source):
     pytest.param(b'windower.send_command"', b'"', id='windower-quoted'),
     pytest.param(b"send_command'", b"'", id='global-quoted'),
 ])
-@pytest.mark.xfail(strict=True, reason='Turn off only recognizes parenthesized Lua calls.')
 def test_parenless_one_line_can_be_turned_off(job, tmp_path, lua_bytes, opener, closer):
     source = opener + b'bind f1 input /ma Cure <t>' + closer
     job.write_bytes(source)
@@ -42,16 +41,11 @@ def test_parenless_one_line_can_be_turned_off(job, tmp_path, lua_bytes, opener, 
 
 
 @pytest.mark.parametrize(('prefix', 'body', 'suffix'), [
-    pytest.param(b"send_command'", b'first\\nsecond', b"'", id='global-quoted',
-                 marks=pytest.mark.xfail(strict=True, reason='The multiline rule requires an opening parenthesis.')),
-    pytest.param(b'send_command[[', b'first\nsecond', b']]', id='global-long',
-                 marks=pytest.mark.xfail(strict=True, reason='The multiline rule requires an opening parenthesis.')),
-    pytest.param(b'windower.send_command"', b'first\\\nsecond', b'"', id='windower-quoted',
-                 marks=pytest.mark.xfail(strict=True, reason='The multiline rule requires an opening parenthesis.')),
-    pytest.param(b'obj:send_command([[', b'first\nsecond', b']])', id='method-call',
-                 marks=pytest.mark.xfail(strict=True, reason='The multiline rule excludes colon-method calls.')),
-    pytest.param(b'send_command(--[=[' + b'x' * 201 + b']=][[', b'first\nsecond', b']])', id='long-comment-gap',
-                 marks=pytest.mark.xfail(strict=True, reason='A comment can put the call head outside the scan window.')),
+    pytest.param(b"send_command'", b'first\\nsecond', b"'", id='global-quoted'),
+    pytest.param(b'send_command[[', b'first\nsecond', b']]', id='global-long'),
+    pytest.param(b'windower.send_command"', b'first\\\nsecond', b'"', id='windower-quoted'),
+    pytest.param(b'obj:send_command([[', b'first\nsecond', b']])', id='method-call'),
+    pytest.param(b'send_command(--[=[' + b'x' * 201 + b']=][[', b'first\nsecond', b']])', id='long-comment-gap'),
 ])
 def test_executed_multiline_bind_appears_in_scan(job, tmp_path, lua_bytes, prefix, body, suffix):
     source = prefix + b'bind f1 ' + body + suffix
@@ -61,7 +55,6 @@ def test_executed_multiline_bind_appears_in_scan(job, tmp_path, lua_bytes, prefi
 
 
 @pytest.mark.parametrize('replace_file', [False, True], ids=['rewrite', 'rename-and-replace'])
-@pytest.mark.xfail(strict=True, reason='Matching path, mtime, size and row fields reuse a stale refusal check.')
 def test_move_rechecks_same_size_same_mtime_lua(job, tmp_path, replace_file):
     bind = b"send_command('bind f1 input /ma Cure <t>')"
     standalone = b'    ' + bind + b' ' * len(b' then end')

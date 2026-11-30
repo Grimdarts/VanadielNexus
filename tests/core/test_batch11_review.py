@@ -78,10 +78,12 @@ def test_multiline_source_edit_rules_and_luajit_action(job, tmp_path, lua_bytes,
     changed = source.replace(b'^f3', b'^f4')
     assert job.read_bytes() == changed
     changed_row, = binds(tmp_path)
-    assert not disable_bind(changed_row)
-    assert job.read_bytes() == changed
     assert commands(lua_bytes, changed) == [expected.replace(b'^f3', b'^f4')]
     assert action_bytes(row) == action_bytes(changed_row) == expected.removeprefix(b'bind ^f3 ').rstrip()
+    # Batch 12: a statement over several lines is turned off with a block comment around it.
+    assert disable_bind(changed_row)
+    assert commands(lua_bytes, job.read_bytes()) == []
+    assert binds(tmp_path) == []
 
 
 @pytest.mark.parametrize('escape', [rb'\n', rb'\r'])
