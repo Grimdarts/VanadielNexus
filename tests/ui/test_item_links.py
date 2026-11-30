@@ -18,8 +18,9 @@ SITE_ACTIONS = ['Open on BG-Wiki ↗', 'Open on FFXIAH ↗', 'Open on FFXIcloped
 
 def context(tmp_path, monkeypatch):
     monkeypatch.setenv('VN_DATA_DIR', str(tmp_path / 'data'))
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus.ui.context import AppContext
-    ctx = AppContext('test')
+    ctx = register_for_disposal(AppContext('test'))
     ctx.windower_dir = str(tmp_path / 'windower')
     ctx.opened = []
     ctx.open_url = ctx.opened.append
