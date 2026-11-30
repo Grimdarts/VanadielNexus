@@ -342,6 +342,8 @@ def _create_backup(root, root_final, backup_dir, destination, preimage, now):
     for attempt in range(1, 1000):
         name = f'{stem}.{stamp}{suffix}' if attempt == 1 else f'{stem}.{stamp}-{attempt}{suffix}'
         path = backup_dir / name
+        if (backup_dir / ARCHIVE_DIR / name).exists():
+            continue        # an older backup with this name was archived: reusing it would break newest-first order
         try:
             held = _open_checked(root, root_final, path, writable=True, create=True)
         except WriterRefused as refusal:
@@ -366,21 +368,32 @@ ARCHIVE_DIR = 'archive'
 
 
 def _journal_backups(journal_dir):
-    """Backup paths that a journal entry still names (recovery may need them): never moved."""
+    """Backup paths that a journal entry still names (recovery may need them): never moved.
+    None when any entry can't be read or understood: then nobody can say which backups are safe to move."""
     names = set()
     try:
         entries = sorted(Path(journal_dir).glob('*.json'))
     except OSError:
-        return names
+        return None
     for entry in entries:
         try:
             data = json.loads(entry.read_text(encoding='utf-8'))
         except (OSError, ValueError):
-            continue
-        items = data.get('files') or [data]
+            return None
+        if not isinstance(data, dict):
+            return None
+        items = data['files'] if 'files' in data else [data]
+        if not isinstance(items, list):
+            return None
         for item in items:
-            if isinstance(item, dict) and item.get('backup'):
-                names.add(os.path.normcase(os.path.abspath(item['backup'])))
+            if not isinstance(item, dict):
+                return None
+            backup = item.get('backup')
+            if backup in (None, ''):
+                continue
+            if not isinstance(backup, str):
+                return None
+            names.add(os.path.normcase(os.path.abspath(backup)))
     return names
 
 
@@ -404,6 +417,8 @@ def prune_backups(root, backup_dir, destination, journal_dir, keep=KEEP_BACKUPS)
             return moved
         found.sort(key=lambda item: item[0], reverse=True)
         in_use = _journal_backups(journal_dir)
+        if in_use is None:
+            return moved                         # a journal we can't read might name any of them: move nothing
         archive = backup_dir / ARCHIVE_DIR
         _check_no_redirect(root, archive)
         archive.mkdir(exist_ok=True)
@@ -419,7 +434,7 @@ def prune_backups(root, backup_dir, destination, journal_dir, keep=KEEP_BACKUPS)
             except OSError:
                 continue
             moved.append(target)
-    except (OSError, WriterRefused):
+    except Exception:                            # runs after a finished save: tidying must never fail it
         pass
     return moved
 
