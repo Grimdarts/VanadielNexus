@@ -55,7 +55,9 @@ def page(qtbot, tmp_path, monkeypatch):
     monkeypatch.setattr(view, '_settle_journal', lambda: True)
     monkeypatch.setattr(view, '_settings_reader', reader)
     view.settings_file = profile / 'Settings.lua'
-    return view
+    from tests.conftest import dispose_qobject
+    yield view
+    dispose_qobject(ctx)
 
 
 def accept_with(change):
