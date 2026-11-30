@@ -1131,10 +1131,11 @@ class HotkeysPage(Page):
         # A file can change after a move was staged. Check each moved line again now, before the Nexus key is
         # saved: otherwise both the Nexus key and the old line would stay set.
         stale = [entry for entry, _plan, _prev in list(self._pending.values())
-                 if (entry.get('source_file') or '').lower().endswith('.lua')
-                 and not hotkeys.can_disable_bind(entry, fresh=True)]
+                 if not hotkeys.can_disable_bind(entry, fresh=True)]
         if stale:
-            for entry in stale:
+            # Newest first: two moves onto the same key each remember the key before them, so undoing them in
+            # reverse puts back what Nexus had before either.
+            for entry in reversed(stale):
                 self._unstage_move(entry)
             self._rebuild()
             self.info("Hotkeys not saved",

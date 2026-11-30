@@ -305,8 +305,9 @@ def compute_hotkey_conflicts(entries: list):
             e["status_label"] = "💤 Not Loaded (subfolder)" if e.get("inactive") else "✅ OK (No Conflict)"
             e["conflict_summary"] = "None"
 
-def _edit_bind_line(entry: dict, transform) -> bool:
-    """Windower scripts: applies transform(line) -> new line to the entry's source line, after a backup."""
+def _edit_bind_line(entry: dict, transform, write: bool = True) -> bool:
+    """Windower scripts: applies transform(line) -> new line to the entry's source line, after a backup.
+    write=False only reports whether the edit would be made."""
     from .windower import backup_file
 
     path, line_num = entry.get("source_file", ""), int(entry.get("line_num") or 0)
@@ -320,6 +321,8 @@ def _edit_bind_line(entry: dict, transform) -> bool:
     new_line = transform(lines[line_num - 1])
     if new_line == lines[line_num - 1]:
         return False
+    if not write:
+        return True
     backup_file(path)
     lines[line_num - 1] = new_line
     with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
@@ -566,32 +569,62 @@ def _skip_space_back(mask: str, j: int) -> int:
 
 
 def _call_head(mask: str, s: int):
-    """The send_command call whose argument is the string literal starting at s, as (start, plain), or None.
+    """The send_command call whose argument is the string literal starting at s, as (start, plain, parens),
+    or None. parens is how many '(' open before the literal (0 for send_command'...'; 2 for send_command(('...'))).
     `mask` is _lua_mask output, so comments are spaces and any gap of comments and line breaks is skipped.
     Lua's call forms all count: send_command(...), send_command'...', send_command[[...]], with spaces
     anywhere. plain=True for send_command / windower.send_command, which Turn off can remove (start is where
     the statement begins); False for another object's send_command (obj:send_command, a.send_command)."""
     j = _skip_space_back(mask, s)
-    if j > 0 and mask[j - 1] == "(":
+    parens = 0
+    while j > 0 and mask[j - 1] == "(":
+        parens += 1
         j = _skip_space_back(mask, j - 1)
+    if parens:
+        # The literal must be the whole argument: send_command(('x')) counts; send_command([[x]] == y) and
+        # send_command(('x'):len()) don't. A first argument followed by more (',') still counts, as before.
+        after, nxt = _after_literal(mask, s)
+        if after < parens and not (parens == 1 and nxt == ","):
+            return None
     name = "send_command"
     k = j - len(name)
     if k < 0 or mask[k:j] != name or (k > 0 and _is_ident_char(mask[k - 1])):
         return None
     q = _skip_space_back(mask, k)
-    if q == 0 or mask[q - 1] not in ".:":
-        return (k, True)
+    if q == 0 or mask[q - 1] not in ".:" or mask[q - 2:q] == "::":   # '::' ends a LuaJIT label, not obj:
+        # `local send_command`, `goto send_command` and `function send_command` name something: what follows
+        # on the next line is a statement of its own, not a call.
+        if _NAMING_KEYWORD_RE.search(mask, 0, q):
+            return None
+        return (k, True, parens)
     if mask[q - 1] == ".":
         r = _skip_space_back(mask, q - 1)
         w = r - len("windower")
         if w >= 0 and mask[w:r] == "windower" and (w == 0 or not _is_ident_char(mask[w - 1])):
             before = _skip_space_back(mask, w)
             if before == 0 or mask[before - 1] not in ".:":
-                return (w, True)
-    return (q - 1, False)
-# Code that would still need the call as a value: removing it there would break the Lua
+                return (w, True, parens)
+    return (q - 1, False, parens)
+
+
+_NAMING_KEYWORD_RE = re.compile(r"(?<![\w])(?:local|goto|function)\Z")
+_MASKED_STRING_RE = re.compile(r"'[^']*'|\"[^\"]*\"|\[(=*)\[.*?\]\1\]", re.DOTALL)
+_CLOSE_PARENS_RE = re.compile(r"(?:\s*\))*")
+
+
+def _after_literal(mask: str, s: int):
+    """(how many ')' follow the literal starting at s with only spaces between, the next code character after
+    the literal). Masked strings keep their delimiters, so the literal's end is found in the mask itself."""
+    m = _MASKED_STRING_RE.match(mask, s)
+    end = s + 1 if m is None else m.end()
+    closes = _CLOSE_PARENS_RE.match(mask, end).group(0).count(")")
+    return closes, mask[end:].lstrip()[:1]
+
+
+# Code that would still need the call as a value: removing it there would break the Lua.
+# (A LuaJIT label `::name::` ends in ':' too, but it's a statement of its own, so '::' doesn't count.)
 _BAD_BEFORE_RE = re.compile(
-    r"(?:[(\[{,=<>~+\-*/%^#.:]|(?<![\w])(?:and|or|not|if|elseif|while|until|return|in|local|function|for))\Z")
+    r"(?:[(\[{,=<>~+\-*/%^#.]|(?<!:):|(?<![\w])(?:and|or|not|if|elseif|while|until|return|in|local|function|for))\Z")
 # (`do` after a call starts a block of its own; `while`/`for ... in` before it are caught by _BAD_BEFORE_RE.)
 _BAD_AFTER_RE = re.compile(r"(?:[.:(\[{)\]}'\"=~<>+\-*/%^#,]|(?:and|or|then)(?![\w]))")
 
@@ -607,8 +640,7 @@ def _disable_lua_op(text: str, toks: list, bind: dict):
     if head is None or not head[1]:
         return None
     stmt_start = head[0]
-    has_paren = mask[_skip_space_back(mask, s) - 1] == "("
-    tail = re.compile(r"\s*\)(?:[ \t]*;)?" if has_paren else r"(?:[ \t]*;)?").match(mask, e)
+    tail = re.compile(r"(?:\s*\)){%d}(?:[ \t]*;)?" % head[2]).match(mask, e)
     if tail is None:
         return None
     stmt_end = tail.end()
@@ -643,22 +675,26 @@ def disable_bind(entry: dict) -> bool:
     other code, nothing changes (False). In Windower scripts the line is commented out with '//'."""
     if entry.get("source_file", "").lower().endswith(".lua"):
         return _edit_lua_bind(entry, _disable_lua_op)
-    return _edit_bind_line(entry, lambda line: "// [disabled by Vana'diel Nexus] " + line)
+    return _edit_bind_line(entry, _disable_script_line)
+
+
+def _disable_script_line(line: str) -> str:
+    return "// [disabled by Vana'diel Nexus] " + line
 
 
 _CAN_DISABLE_CACHE: dict = {}
 
 
 def can_disable_bind(entry: dict, fresh: bool = False) -> bool:
-    """True when disable_bind would turn this bind off right now; nothing is written. Windower script lines
-    can always be commented out; a .lua call can't when it runs over several lines or is part of other code.
+    """True when disable_bind would turn this bind off right now; nothing is written. A Windower script line
+    can be commented out while it still holds that bind; a .lua call can't when it's part of other code.
     The page asks for every row on each redraw, so answers are kept per file content (a hash of its bytes,
     so an edit that keeps the size and time stamp is still seen); fresh=True skips the cache."""
     import hashlib
 
     path = entry.get("source_file", "")
     if not path.lower().endswith(".lua"):
-        return True
+        return _edit_bind_line(entry, _disable_script_line, write=False)
     try:
         with open(path, "rb") as f:
             digest = hashlib.blake2b(f.read(), digest_size=16).digest()

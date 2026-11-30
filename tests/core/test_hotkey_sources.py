@@ -59,7 +59,9 @@ def test_nexus_entry_for_known_commands_only():
     assert entry is None and 'target' in why
 
 
-def test_plan_move_scope_key_and_refusals():
+def test_plan_move_scope_key_and_refusals(monkeypatch):
+    # These rows name files that don't exist; this test is about keys and scope, so the file check passes.
+    monkeypatch.setattr(hotkeys, 'can_disable_bind', lambda entry, fresh=False: True)
     plan, why = hs.plan_move(_lua('^f12', 'gs c cycle IdleMode'), ('RDM',))
     assert why == '' and plan.chord == '^%f12' and plan.job == '' and plan.scope_words == 'all jobs'
     assert plan.entry == hp.HotkeyEntry('ps.cycle', ('idle',))

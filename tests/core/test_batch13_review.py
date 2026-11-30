@@ -208,7 +208,6 @@ def test_two_moves_with_one_stale_leaves_fresh_move_staged(job, tmp_path):
         id='luajit-goto-target-name',
     ),
 ])
-@pytest.mark.xfail(strict=True, reason='_call_head treats a parenthesized expression after local/goto send_command as a call.')
 def test_multiline_scan_ignores_non_call_after_local_or_goto(job, tmp_path, lua_bytes, source):
     job.write_bytes(source)
     sent, _ = run_with_trace(lua_bytes, source)
@@ -216,7 +215,6 @@ def test_multiline_scan_ignores_non_call_after_local_or_goto(job, tmp_path, lua_
     assert binds(tmp_path) == []
 
 
-@pytest.mark.xfail(strict=True, reason='_call_head does not check for binary operators after the literal inside send_command(...).')
 def test_multiline_scan_ignores_literal_compared_inside_call(job, tmp_path, lua_bytes):
     source = b"send_command([[bind f1 first\nsecond]] == 'x' and 'unbind f1' or 'unbind f2')\n"
     job.write_bytes(source)
@@ -225,7 +223,6 @@ def test_multiline_scan_ignores_literal_compared_inside_call(job, tmp_path, lua_
     assert binds(tmp_path) == []
 
 
-@pytest.mark.xfail(strict=True, reason='_call_head only skips a single opening parenthesis before the bind literal.')
 def test_extra_parentheses_around_multiline_argument_appear_in_scan(job, tmp_path, lua_bytes):
     source = b"send_command(('bind f1 first\\nsecond'))\n"
     job.write_bytes(source)
@@ -234,7 +231,6 @@ def test_extra_parentheses_around_multiline_argument_appear_in_scan(job, tmp_pat
     assert len(binds(tmp_path)) == 1
 
 
-@pytest.mark.xfail(strict=True, reason='_call_head only skips a single opening parenthesis so Turn off refuses send_command((...)).')
 def test_extra_parentheses_around_one_line_argument_can_turn_off(job, tmp_path, lua_bytes):
     source = b"send_command(('bind f1 input /ma Cure <t>'))\n"
     job.write_bytes(source)
@@ -245,7 +241,6 @@ def test_extra_parentheses_around_one_line_argument_can_turn_off(job, tmp_path, 
     assert hotkeys.disable_bind(row)
 
 
-@pytest.mark.xfail(strict=True, reason='_BAD_BEFORE_RE treats the closing colon of a LuaJIT ::label:: as a method operator.')
 def test_turn_off_accepts_standalone_call_after_luajit_label(job, tmp_path, lua_bytes):
     source = b"::ready::\nsend_command('bind f1 input /ma Cure <t>')\n"
     job.write_bytes(source)
@@ -256,7 +251,6 @@ def test_turn_off_accepts_standalone_call_after_luajit_label(job, tmp_path, lua_
     assert hotkeys.disable_bind(row)
 
 
-@pytest.mark.xfail(strict=True, reason='can_disable_bind and HotkeysPage.apply skip stale-file checks for non-.lua sources.')
 def test_can_disable_bind_and_apply_catch_stale_init_txt_move(tmp_path):
     init_txt = tmp_path / 'scripts' / 'init.txt'
     init_txt.parent.mkdir(parents=True)
@@ -274,7 +268,6 @@ def test_can_disable_bind_and_apply_catch_stale_init_txt_move(tmp_path):
     assert not hotkeys.can_disable_bind(entry, fresh=True)
 
 
-@pytest.mark.xfail(strict=True, reason='plan_move skips can_disable_bind when the scanned .lua file no longer exists.')
 def test_plan_move_refuses_missing_lua_file(job, tmp_path):
     job.write_bytes(b"send_command('bind ^f9 input /ma Haste <me>')\n")
     row, = binds(tmp_path)
@@ -284,7 +277,6 @@ def test_plan_move_refuses_missing_lua_file(job, tmp_path):
     assert plan is None and reason
 
 
-@pytest.mark.xfail(strict=True, reason='Unstaging two stale moves on the same chord in staging order restores the first move instead of the original key.')
 def test_unstaging_two_stale_moves_on_same_chord_restores_original_key(tmp_path):
     lib = tmp_path / 'addons' / 'GearSwap' / 'libs' / 'Mote-Globals.lua'
     lib.parent.mkdir(parents=True)

@@ -219,7 +219,7 @@ def plan_move(entry: dict, nexus_jobs=()) -> tuple:
     path = entry.get('source_file') or ''
     # Check before anything is staged: saving the Nexus key and then finding the old line can't be turned off
     # would leave both keys set.
-    if path.lower().endswith('.lua') and os.path.isfile(path) and not hotkeys.can_disable_bind(entry):
+    if not hotkeys.can_disable_bind(entry):
         return None, _CANT_TURN_OFF
     return MovePlan(chord, converted, job, job or 'all jobs'), ''
 
