@@ -277,6 +277,20 @@ def test_plan_refusals(installed):
     assert isinstance(refusal, Refusal) and refusal.reason.startswith('F9:')
 
 
+def test_plan_refuses_when_the_file_changed_since_the_page_read_it(installed):
+    windower, app, profile = installed
+    base = hp.read_profile_hotkeys(profile.profile_dir)
+    path = Path(profile.profile_dir) / 'Hotkeys.lua'
+    outside = hp.set_key(base, '%f1', hp.HotkeyEntry('ps.help'))          # someone adds Alt+F1 by hand
+    path.write_bytes(hp.render_hotkeys(outside, like=path.read_bytes()))
+    mine = hp.set_key(base, '%f9', hp.HotkeyEntry('ps.cycle', ('idle',)))
+    kw = dict(install_dir=str(app), windower_dir=str(windower), server=28, reader=reader)
+    refusal = hp.plan_hotkeys_save(profile, mine, base=base, **kw)
+    assert isinstance(refusal, Refusal) and 'changed outside the app' in refusal.reason
+    assert isinstance(hp.plan_hotkeys_save(profile, hp.set_key(outside, '%f9', hp.HotkeyEntry('ps.cycle', ('idle',))),
+                                           base=outside, **kw), hp.HotkeysSavePlan)
+
+
 def test_framework_reader_refusal_is_reported(installed):
     windower, app, profile = installed
     doc = hp.set_key(hp.read_profile_hotkeys(profile.profile_dir), '%f9', hp.HotkeyEntry('ps.weapon', ('Nope',)))

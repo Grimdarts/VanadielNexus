@@ -717,10 +717,12 @@ class HotkeysSavePlan:
 
 
 def plan_hotkeys_save(profile, doc: HotkeysDoc, *, install_dir: str, windower_dir: str, server,
-                      reader=None) -> HotkeysSavePlan | Refusal:
+                      reader=None, base: HotkeysDoc | None = None) -> HotkeysSavePlan | Refusal:
     """Render `doc`, prove the framework reads the whole profile with it, and return what to write.
 
-    `profile` is a `controls_edit.ProfileInfo` (from `controls_edit.discover_profiles`)."""
+    `profile` is a `controls_edit.ProfileInfo` (from `controls_edit.discover_profiles`). `base` is the file as the
+    caller last read it: when the file on disk no longer matches it, nothing is written (an edit made outside the
+    app would otherwise be undone without a word)."""
     if server is None:
         return Refusal('Server unknown: scan your inventory in game first (//vn scan).')
     destination = os.path.join(profile.profile_dir, HOTKEYS_FILE)
@@ -757,6 +759,9 @@ def plan_hotkeys_save(profile, doc: HotkeysDoc, *, install_dir: str, windower_di
         current = parse_hotkeys(preimage)
     except HotkeysFileError as error:
         return Refusal(str(error))
+    if base is not None and not current.same_bindings(base):
+        return Refusal('Hotkeys.lua was changed outside the app after this page read it, so nothing was saved. '
+                       'Your changes are still here. Press Revert to load the new file, then make them again.')
 
     final = replace(doc.copy(), header=doc.header or current.header)
     candidate = render_hotkeys(final, like=preimage)

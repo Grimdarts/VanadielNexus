@@ -1049,7 +1049,7 @@ class HotkeysPage(Page):
     def revert(self) -> None:
         self._doc = self._saved.copy()
         self._pending = {}
-        self._rebuild()
+        self._profile_picked()           # re-reads Hotkeys.lua, so an edit made outside the app shows up
         self.status("Hotkey changes undone.")
 
     def apply(self) -> None:
@@ -1060,7 +1060,7 @@ class HotkeysPage(Page):
         if self.changes():
             plan = hp.plan_hotkeys_save(profile, self._doc, install_dir=self.ctx.data_dir,
                                         windower_dir=self.ctx.windower_dir, server=profile.server,
-                                        reader=self._reader)
+                                        reader=self._reader, base=self._saved)
             if isinstance(plan, Refusal):
                 self.info("Hotkeys not saved", plan.reason)
                 return
