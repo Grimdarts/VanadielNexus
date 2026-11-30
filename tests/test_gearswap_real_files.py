@@ -62,13 +62,14 @@ def test_legacy_job_read_is_complete_cached_and_read_only(windower):
 
 def test_sets_page_construction_is_fast(qtbot, windower, monkeypatch):
     monkeypatch.setenv('VN_DATA_DIR', str(windower.parent / 'data'))
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus import __version__
     from vanadiel_nexus.core import windower as windower_paths
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.pages.sets import SetsPage
 
     monkeypatch.setattr(windower_paths, 'find_windower_dir', lambda *_: str(windower))
-    ctx = AppContext(__version__)
+    ctx = register_for_disposal(AppContext(__version__))
     # Best of three: a slow page fails every time, one busy moment on a shared CPU doesn't.
     timings = []
     for _ in range(3):
