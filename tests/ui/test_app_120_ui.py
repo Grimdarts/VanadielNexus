@@ -150,6 +150,7 @@ def test_new_set_dialog_groups_filters_and_returns_the_path(qtbot):
 @pytest.fixture
 def page(qtbot, tmp_path, monkeypatch):
     monkeypatch.setenv('VN_DATA_DIR', str(tmp_path / 'data'))
+    from tests.conftest import dispose_qobject
     from vanadiel_nexus import __version__
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.pages.sets import SetsPage
@@ -181,7 +182,8 @@ def page(qtbot, tmp_path, monkeypatch):
     monkeypatch.setattr(view, '_settle_journal', lambda: True)
     monkeypatch.setattr(view, '_settings_reader', reader)
     view.profile = profile
-    return view
+    yield view
+    dispose_qobject(ctx)
 
 
 def picking(path):
