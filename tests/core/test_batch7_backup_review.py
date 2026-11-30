@@ -8,7 +8,7 @@ from tests.core.test_framework_writer import OLD, NEW, _fake_backups, commit, en
 from vanadiel_nexus.core import framework_writer as fw
 
 
-pytestmark = pytest.mark.skipif(os.name != 'nt', reason='share-mode protection is Windows only')
+pytestmark = pytest.mark.skipif(os.name != 'nt', reason='Exercises native Windows writer and backup archival.')
 
 
 def test_unexpected_journal_shape_cannot_break_a_completed_save(env):
