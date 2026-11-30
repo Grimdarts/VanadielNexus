@@ -56,6 +56,28 @@ def _offline_bridge(bridge_type):
     return OfflineBridge
 
 
+_PENDING_QT_DISPOSAL: list = []
+
+
+def dispose_qobject(obj) -> None:
+    """Dispose of a test QObject (AppContext or GameBridge) and its timers on the GUI thread."""
+    if obj is None:
+        return
+    from PySide6.QtCore import QCoreApplication, QEvent
+    from shiboken6 import isValid
+
+    if isValid(obj):
+        obj.deleteLater()
+        QCoreApplication.sendPostedEvents(obj, QEvent.Type.DeferredDelete)
+
+
+def register_for_disposal(obj):
+    """Queue a test QObject built by a helper so _offline_app disposes of it on the GUI thread at teardown."""
+    if obj is not None:
+        _PENDING_QT_DISPOSAL.append(obj)
+    return obj
+
+
 @pytest.fixture
 def offline_startup():
     """Run the normal source entry point with the child AppContext disconnected."""
@@ -136,3 +158,14 @@ def _offline_app(tmp_path, tmp_path_factory, _offline_root, _child_guard_directo
             monkeypatch.setattr(os, name, _GUARD.checked_stat(getattr(os, name)))
 
     monkeypatch.setattr(context, "GameBridge", _offline_bridge(context.GameBridge))
+
+    global _PENDING_QT_DISPOSAL
+    previous_pending = _PENDING_QT_DISPOSAL
+    pending = []
+    _PENDING_QT_DISPOSAL = pending
+    try:
+        yield
+    finally:
+        while pending:
+            dispose_qobject(pending.pop())
+        _PENDING_QT_DISPOSAL = previous_pending
