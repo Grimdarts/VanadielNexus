@@ -38,8 +38,6 @@ def test_rescan_of_replaced_action_matches_keep_here(move_setup, tmp_path, reloc
     assert page._doc.shared == {'^%e': original}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='Rescan drops a shifted source row but leaves its staged Nexus key.')
 def test_rescan_of_shifted_line_does_not_leave_an_untracked_nexus_key(move_setup, tmp_path):
     page, lib, lines, rows, original = move_setup
     _stage(page, rows[0])
@@ -55,8 +53,6 @@ def test_rescan_of_shifted_line_does_not_leave_an_untracked_nexus_key(move_setup
         assert page._doc.shared == {'^%e': original}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='Same-line binds on the same chord collide in rescan identity.')
 def test_unchanged_rescan_keeps_move_for_first_of_two_same_line_binds(job, tmp_path):
     source = b"send_command('bind ^e input /ma Cure <t>'); send_command('bind ^e input /ma Dia <t>')\n"
     job.write_bytes(source)
@@ -173,18 +169,9 @@ def test_move_availability_follows_each_pages_own_folder(tmp_path):
     pytest.param(b"local function f() end\nsend_command 'BIND'", [BIND], id='call-statement-after-end'),
     pytest.param(b"local function f(s) send_command(s); return true end\nrepeat until f'BIND' and true",
                  [BIND], id='until-parenless-call'),
-    pytest.param(b"repeat until 'a' or 'BIND'", [],
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError,
-                                         reason='A truthy string after until fails to suppress the dead or branch.'),
-                 id='until-literal-or'),
-    pytest.param(b"send_command(('a') or 'BIND')", [b'a'],
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError,
-                                         reason='A parenthesized truthy string leaves a dead or branch listed.'),
-                 id='parenthesized-left'),
-    pytest.param(b"send_command(0 or 'BIND')", [0],
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError,
-                                         reason='Lua treats zero as truthy, so the literal after or is never used.'),
-                 id='zero-left'),
+    pytest.param(b"repeat until 'a' or 'BIND'", [], id='until-literal-or'),
+    pytest.param(b"send_command(('a') or 'BIND')", [b'a'], id='parenthesized-left'),
+    pytest.param(b"send_command(0 or 'BIND')", [0], id='zero-left'),
 ])
 def test_lua_operand_cases_against_luajit(job, tmp_path, lua_bytes, source, sent):
     source = source.replace(b'BIND', BIND)

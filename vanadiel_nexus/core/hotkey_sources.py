@@ -24,9 +24,16 @@ def tab_of(entry: dict) -> str:
 
 
 def entry_id(entry: dict) -> tuple:
-    """Stable identity across rescans: the same line in the same file."""
+    """Stable identity across rescans: the same bind (column) on the same line in the same file."""
     return (entry.get('source_file') or entry.get('system') or '', int(entry.get('line_num') or 0),
-            entry.get('raw_key') or entry.get('norm_key') or '')
+            entry.get('raw_key') or entry.get('norm_key') or '', int(entry.get('bind_col') or 0))
+
+
+def same_bind_moved(entry: dict, fresh: dict) -> bool:
+    """True when `fresh` (from a later scan) can be the same bind as `entry` on another line: same file,
+    key, action and column."""
+    return all(entry.get(f) == fresh.get(f) for f in ('source_file', 'system', 'raw_key', 'action')) \
+        and int(entry.get('bind_col') or 0) == int(fresh.get('bind_col') or 0)
 
 
 # ---- who sets it -------------------------------------------------------------------------------------------------

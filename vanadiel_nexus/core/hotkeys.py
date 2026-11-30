@@ -171,7 +171,7 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
         except OSError:
             continue
         # Only real string literals in code that start with 'bind': not text inside comments or other strings
-        for b in _lua_binds(text):
+        for b in _lua_parsed(text)[1]:
             rk, cmd, idx = b["key"], b["action"], b["line"]
             entries.append({
                 "raw_key": rk,
@@ -526,6 +526,23 @@ def _line_starts(text: str) -> list:
     return starts
 
 
+# Parse results per exact file text, so every row of one file (a redraw asks about each) shares one parse.
+_LUA_PARSED: dict = {}
+
+
+def _lua_parsed(text: str) -> tuple:
+    """(toks, binds, mask, line starts) for this text. Keyed by the text itself, so any edit is a new entry.
+    Callers must not change what they get back."""
+    got = _LUA_PARSED.get(text)
+    if got is None:
+        if len(_LUA_PARSED) > 160:
+            _LUA_PARSED.clear()
+        toks = _lua_lex(text)
+        got = (toks, _lua_binds(text, toks), _lua_mask(text, toks), _line_starts(text))
+        _LUA_PARSED[text] = got
+    return got
+
+
 def _lua_binds(text: str, toks: list = None) -> list:
     """Every string literal in code whose text is 'bind <key> <action>': key, action, 1-based line, column
     and the token itself. A one-line literal counts wherever it is (binds are often built indirectly); one
@@ -625,6 +642,42 @@ def _ends_with_word(mask: str, j: int, word: str) -> bool:
     return mask[:j].endswith(word) and (j == len(word) or not _is_ident_char(mask[j - len(word) - 1]))
 
 
+_LUA_NUMBER_RE = re.compile(r"(?:0[xX][0-9a-fA-F]*(?:\.[0-9a-fA-F]*)?(?:[pP][+-]?\d+)?"
+                            r"|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)(?:[uU]?[lL][lL]|[iI])?")
+
+
+def _truthy_atom_start(mask: str, end: int, str_ends: dict):
+    """Where a value that is always true ends at `end` (exclusive) starts: a string literal, a number (0 is
+    true in Lua), `true`, or one of those in brackets of its own. None for anything else."""
+    s = str_ends.get(end)
+    if s is not None:
+        return s
+    if end > 0 and mask[end - 1] == ")":
+        depth, p = 0, end - 1
+        while p >= 0:
+            if mask[p] == ")":
+                depth += 1
+            elif mask[p] == "(":
+                depth -= 1
+                if depth == 0:
+                    break
+            p -= 1
+        if p < 0 or _follows_callee(mask, p):
+            return None                  # f(...) is a call: its result isn't known
+        inner_start, inner_end = _skip_space_fwd(mask, p + 1), _skip_space_back(mask, end - 1)
+        if inner_end > inner_start and _truthy_atom_start(mask, inner_end, str_ends) == inner_start:
+            return p
+        return None
+    k = end
+    while k > 0 and (_is_ident_char(mask[k - 1]) or mask[k - 1] == "."):
+        k -= 1
+    word = mask[k:end]
+    if word == "true" or (word[:1].isdigit() or (word[:1] == "." and word[1:2].isdigit())) \
+            and _LUA_NUMBER_RE.fullmatch(word):
+        return k
+    return None
+
+
 def _literal_is_operand(mask: str, s: int, str_ends: dict = None) -> bool:
     """True when the literal starting at s is joined with '..' or has a method/index applied, maybe through
     brackets of its own, or is an operand of not/and/or whose value can't be it: its text isn't the value
@@ -651,12 +704,14 @@ def _literal_is_operand(mask: str, s: int, str_ends: dict = None) -> bool:
     if grouping == opens and _ends_with_word(mask, j, "or") and str_ends:
         # 'a' or 'x': a string is always true, so 'x' is never used (unless 'a' is itself a call argument)
         # The literal must be the whole left side: in `c and 'a' or 'x'` the left side is `c and 'a'`.
-        left = str_ends.get(_skip_space_back(mask, j - 2))
+        left_end = _skip_space_back(mask, j - 2)
+        left = _truthy_atom_start(mask, left_end, str_ends)
         if left is not None:
             b = _skip_space_back(mask, left)
             starts_expr = b == 0 or (mask[b - 1] in "(,={;" and mask[b - 2:b] not in ("==", "~=", "<=", ">=")) or \
-                any(_ends_with_word(mask, b, w) for w in ("return", "then", "do", "else", "in", "end"))
-            if starts_expr and not _literal_is_operand(mask, left, str_ends):
+                any(_ends_with_word(mask, b, w) for w in ("return", "then", "do", "else", "in", "end", "until"))
+            plain_literal = str_ends.get(left_end) == left
+            if starts_expr and not (plain_literal and _literal_is_operand(mask, left, str_ends)):
                 return True
     m = _MASKED_STRING_RE.match(mask, s)
     end = s + 1 if m is None else m.end()
@@ -759,8 +814,8 @@ def _edit_lua_bind(entry: dict, op, write: bool = True, text: str = None) -> boo
         return False
     if text is None or write:
         text = _read_source(path)
-    toks = _lua_lex(text)
-    bind = _pick_lua_bind(_lua_binds(text, toks), entry)
+    toks, binds = _lua_parsed(text)[:2]
+    bind = _pick_lua_bind(binds, entry)
     if bind is None:
         return False
     new_text = op(text, toks, bind)
@@ -874,15 +929,17 @@ _BAD_BEFORE_RE = re.compile(
 _BAD_AFTER_RE = re.compile(r"(?:[.:(\[{)\]}'\"=~<>+\-*/%^#,]|(?:and|or|then)(?![\w]))")
 
 
-def _disable_lua_op(text: str, toks: list, bind: dict):
-    """Turns off the send_command statement holding this bind (with or without brackets). A line that is
-    only that statement is commented out with '--'; otherwise the statement itself is wrapped in a block
-    comment, which may run over several lines. None when the call isn't a statement of its own (inside an
-    if test, an assignment, ...) so removing it would change other code or break the file."""
+def _disable_lua_span(text: str, toks: list, bind: dict):
+    """(statement start, end, mask, line starts) of the send_command statement Turn off would remove, or None
+    when it can't be removed on its own. _disable_lua_op always changes the text when this isn't None."""
     if bind.get("computed"):
         return None                      # the command is worked out from several pieces: leave the code alone
     _kind, s, e = bind["tok"]
-    mask = _lua_mask(text, toks)
+    parsed = _LUA_PARSED.get(text)
+    if parsed is not None and parsed[0] is toks:
+        mask, starts = parsed[2], parsed[3]
+    else:
+        mask, starts = _lua_mask(text, toks), _line_starts(text)
     head = _call_head(mask, s)
     if head is None or not head[1]:
         return None
@@ -891,13 +948,27 @@ def _disable_lua_op(text: str, toks: list, bind: dict):
     if tail is None:
         return None
     stmt_end = tail.end()
-    starts = _line_starts(text)
+    # Only the last few characters before and after matter (the longest word checked is 8 letters).
+    b = _skip_space_back(mask, stmt_start)
+    a = _skip_space_fwd(mask, stmt_end)
+    if _BAD_BEFORE_RE.search(mask[max(0, b - 16):b]) or _BAD_AFTER_RE.match(mask, a):
+        return None
+    return stmt_start, stmt_end, mask, starts
+
+
+def _disable_lua_op(text: str, toks: list, bind: dict):
+    """Turns off the send_command statement holding this bind (with or without brackets). A line that is
+    only that statement is commented out with '--'; otherwise the statement itself is wrapped in a block
+    comment, which may run over several lines. None when the call isn't a statement of its own (inside an
+    if test, an assignment, ...) so removing it would change other code or break the file."""
+    span = _disable_lua_span(text, toks, bind)
+    if span is None:
+        return None
+    stmt_start, stmt_end, mask, starts = span
     from bisect import bisect_right
     line_start = starts[bisect_right(starts, stmt_start) - 1]
     eol = _EOL_RE.search(text, line_start)
     line_end = len(text) if eol is None else eol.start()
-    if _BAD_BEFORE_RE.search(mask[:stmt_start].rstrip()) or _BAD_AFTER_RE.match(mask[stmt_end:].lstrip()):
-        return None
     # Is the line's start inside a comment or string that began on an earlier line? Then a leading '--'
     # would only be text inside it: wrap the statement itself instead.
     starts_inside = any(ts < line_start < te for _k, ts, te in toks)
@@ -932,6 +1003,15 @@ def _disable_script_line(line: str) -> str:
 _CAN_DISABLE_CACHE: dict = {}
 
 
+def _can_disable_lua(entry: dict, path: str, text: str) -> bool:
+    """Dry run of _edit_lua_bind(entry, _disable_lua_op) on text just read, sharing the file's parse."""
+    if not entry.get("editable_file") or not os.path.isfile(path) or int(entry.get("line_num") or 0) < 1:
+        return False
+    toks, binds = _lua_parsed(text)[:2]
+    bind = _pick_lua_bind(binds, entry)
+    return bind is not None and _disable_lua_span(text, toks, bind) is not None
+
+
 def can_disable_bind(entry: dict, fresh: bool = False) -> bool:
     """True when disable_bind would turn this bind off right now; nothing is written. A Windower script line
     can be commented out while it still holds that bind; a .lua call can't when it's part of other code.
@@ -957,7 +1037,7 @@ def can_disable_bind(entry: dict, fresh: bool = False) -> bool:
     if key not in _CAN_DISABLE_CACHE:
         if len(_CAN_DISABLE_CACHE) > 2000:
             _CAN_DISABLE_CACHE.clear()
-        _CAN_DISABLE_CACHE[key] = _edit_lua_bind(entry, _disable_lua_op, write=False, text=text)
+        _CAN_DISABLE_CACHE[key] = _can_disable_lua(entry, path, text)
     return _CAN_DISABLE_CACHE[key]
 
 

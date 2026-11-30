@@ -96,14 +96,17 @@ class BindRow(QFrame):
         row.addWidget(self.key_pill, 0, Qt.AlignTop)
         left = QVBoxLayout()
         left.setSpacing(1)
+        # Put the column in the row before filling it, so its labels get this row as parent straight away:
+        # showing a label that has no parent yet makes Qt open (and later close) a window for it, which made
+        # the first draw of a long list take seconds.
+        row.addLayout(left, 1)
         self.does = widgets.label(hs.plain_action(entry), wrap=True)
         left.addWidget(self.does)
         if (entry.get('line_num') or 0) and hs.tab_of(entry) != 'Game':
             left.addWidget(widgets.label(f"Line {entry['line_num']}: {entry.get('action', '')}", "Caption", wrap=True))
         self.note = widgets.label("\n".join(notes), "Caption", wrap=True)
-        self.note.setVisible(bool(notes))
         left.addWidget(self.note)
-        row.addLayout(left, 1)
+        self.note.setVisible(bool(notes))
         self.move_btn = self.keep_btn = self.more_btn = None
         if pending:
             self.keep_btn = widgets.button("Keep it here", "ghost", lambda: page.keep_here(entry))
@@ -609,18 +612,41 @@ class HotkeysPage(Page):
     def _scan_done(self, entries) -> None:
         self.entries = entries
         fresh = {hs.entry_id(e): e for e in entries}
-        # A staged move keeps the exact line the player approved. If that line now holds a different action on
-        # the same key, the move is undone (newest first) so Apply can't turn off something nobody chose.
-        changed = [e for e, _plan, _prev in self._pending.values()
-                   if hs.entry_id(e) in fresh and fresh[hs.entry_id(e)].get('action') != e.get('action')]
-        for entry in reversed(changed):
+        # A staged move keeps the exact bind the player approved. Unchanged, it stays. If it only moved to
+        # another line (a line added or removed above it), the move follows it when exactly one bind in the
+        # file matches (same key, action and column). Otherwise (the action changed, the line is gone, or two
+        # binds could be it) the move is undone, newest first, and the key Nexus had before comes back, so
+        # Apply can't turn off something nobody chose and no Nexus key is left without its source.
+        kept = {eid for eid, (e, _p, _v) in self._pending.items()
+                if eid in fresh and fresh[eid].get('action') == e.get('action')}
+        claimed, follow, undone = set(kept), {}, []
+        for eid, (e, _plan, _prev) in self._pending.items():
+            if eid in kept:
+                continue
+            cands = [fid for fid, f in fresh.items()
+                     if fid not in claimed and fid not in self._pending and hs.same_bind_moved(e, f)]
+            if len(cands) == 1:
+                claimed.add(cands[0])
+                follow[eid] = cands[0]
+            else:
+                undone.append(e)
+        for entry in reversed(undone):
             self._unstage_move(entry)
-        # If the line is gone there's nothing left to turn off.
-        self._pending = {eid: move for eid, move in self._pending.items() if eid in fresh}
+        moved_to = self._moves_at()
+        pending = {}
+        for eid, (e, plan, prev) in self._pending.items():
+            if eid in follow:
+                nid = follow[eid]
+                pending[nid] = (fresh[nid], plan, prev)
+                if eid in moved_to:
+                    moved_to[nid] = moved_to.pop(eid)
+            elif eid in fresh:
+                pending[eid] = (e, plan, prev)
+        self._pending = pending
         self._rebuild()
-        if changed:
-            self.status("These lines changed in their files, so their moves were undone and they stay where they "
-                        "are: " + ", ".join(_key_text(e) for e in changed) + ".")
+        if undone:
+            self.status("These lines changed or moved in their files, so their moves were undone and they stay "
+                        "where they are: " + ", ".join(_key_text(e) for e in undone) + ".")
 
     # ---- state -------------------------------------------------------------------------------------------------
     def job(self) -> str:
@@ -1337,9 +1363,10 @@ class HotkeysPage(Page):
             row.setVisible(show)
             if show:
                 shown.add(id(row.section))
-        for row in self._bind_rows:
-            for w in row.section:
-                w.setVisible(id(row.section) in shown)
+        sections = {id(row.section): row.section for row in self._bind_rows}     # each section once
+        for sid, section in sections.items():
+            for w in section:
+                w.setVisible(sid in shown)
         n = sum(1 for r in self._bind_rows if not r.isHidden())
         self.count.setText(f"{n} key{'s' if n != 1 else ''} shown")
 

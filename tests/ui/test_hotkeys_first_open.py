@@ -106,11 +106,7 @@ def first_open_page(qapp, tmp_path, monkeypatch):
 @pytest.mark.parametrize(('tab', 'expected_rows'), [
     ('Game', 12),
     ('Windower & addons', 101),
-    pytest.param(
-        'Job files', 256,
-        marks=pytest.mark.xfail(strict=True, raises=JobFilesFirstDrawBudgetExceeded,
-                                reason='First Job files redraw repeatedly parses Lua and exceeds 5 seconds.'),
-    ),
+    ('Job files', 256),
 ])
 def test_hotkeys_first_source_draw_on_large_windower(first_open_page, tab, expected_rows):
     page, times, calls = first_open_page
