@@ -3,11 +3,13 @@ import os
 
 import pytest
 
+from tests.conftest import dispose_qobject
+
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
 @pytest.fixture
-def window(qtbot, tmp_path, monkeypatch):
+def window(qapp, qtbot, tmp_path, monkeypatch):
     import json
 
     windower = tmp_path / "Windower4"
@@ -24,15 +26,16 @@ def window(qtbot, tmp_path, monkeypatch):
     from vanadiel_nexus.ui.main_window import MainWindow
 
     ctx = AppContext(__version__)
-    from PySide6.QtWidgets import QApplication
-
-    theme.apply(QApplication.instance())
+    if qapp.styleSheet() != theme.stylesheet():
+        theme.apply(qapp)
     win = MainWindow(ctx)
     qtbot.addWidget(win)
     win.show()
-    from tests.conftest import dispose_qobject
-    yield win
-    dispose_qobject(ctx)
+    try:
+        yield win
+    finally:
+        dispose_qobject(win)
+        dispose_qobject(ctx)
 
 
 def test_every_page_opens(window):
@@ -90,8 +93,11 @@ def test_gear_goal_step_saves(window):
 
 
 def test_text_scale_applies(window):
-    window.apply_text_scale(1.2)
-    assert window.ctx.settings.get("text_scale") == 1.2
+    try:
+        window.apply_text_scale(1.2)
+        assert window.ctx.settings.get("text_scale") == 1.2
+    finally:
+        window.apply_text_scale(1.0)
 
 
 def test_guide_counts_materials_from_inventory(window):

@@ -166,6 +166,12 @@ def _offline_app(tmp_path, tmp_path_factory, _offline_root, _child_guard_directo
     try:
         yield
     finally:
+        # pytest-qt has closed its widgets and queued deleteLater(), but its
+        # processEvents() calls do not drain DeferredDelete between tests.
+        from PySide6.QtCore import QCoreApplication, QEvent
+
+        if QCoreApplication.instance() is not None:
+            QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
         while pending:
             dispose_qobject(pending.pop())
         _PENDING_QT_DISPOSAL = previous_pending
