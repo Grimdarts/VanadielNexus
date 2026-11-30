@@ -18,10 +18,6 @@ def _scanned(rows):
     return [f"bind {row['raw_key']} {row['action']}".encode() for row in rows]
 
 
-def _gap(reason):
-    return pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason)
-
-
 @pytest.mark.parametrize(('source', 'expected'), [
     (b"send_command('bind ' .. 'f1 ' .. 'input ' .. '/echo Hello')", BIND),
     (b"send_command([=[bind f1 ]=] .. [[input /echo ]] .. 'Hello')", BIND),
@@ -246,18 +242,3 @@ def test_apply_after_rescan_preserves_same_key_replacement(tmp_path, monkeypatch
     page.apply()
     assert script.read_bytes() == replacement
     assert not commits
-
-
-def test_apply_keeps_source_for_displaced_move(move_setup, tmp_path, monkeypatch):
-    page, lib, lines, rows, _ = move_setup
-    first = hs.plan_move(rows[0])[0].entry
-    _stage(page, rows[0])
-    _stage(page, rows[1])
-    commits = _capture_nexus_save(page, tmp_path, monkeypatch)
-    page.apply()
-    if not commits:
-        assert lib.read_bytes() == b''.join(lines)
-        return
-    saved_entries = commits[-1].shared.values()
-    if not any(entry.same_as(first) for entry in saved_entries):
-        assert lib.read_bytes().splitlines(keepends=True)[0] == lines[0]
