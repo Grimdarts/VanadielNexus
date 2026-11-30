@@ -435,3 +435,57 @@ def test_recovery_restore_reports_a_write_error(env, monkeypatch):
     with pytest.raises(WriteFailed, match="couldn't be restored"):
         resolve_recovery(choice, fw.RESTORE)
     assert len(journal_entries(env)) == 1
+
+
+# ---- backup pruning (decision CLAUDE-20261129-02, B1) ------------------------------------------
+
+def _fake_backups(e, count, stem='RDM', suffix='.lua'):
+    e.backups.mkdir(parents=True, exist_ok=True)
+    names = []
+    for i in range(count):
+        name = f'{stem}.202611{(i // 24) + 1:02d}T{i % 24:02d}0000Z{suffix}'
+        (e.backups / name).write_bytes(b'old copy %d' % i)
+        names.append(name)
+    return names
+
+
+def test_a_save_keeps_the_newest_20_backups_and_archives_the_rest(env):
+    old = _fake_backups(env, 25)
+    other = env.backups / 'Hotkeys.20261101T000000Z.lua'      # another file's backups are left alone
+    other.write_bytes(b'x')
+    stray = env.backups / 'notes.txt'
+    stray.write_bytes(b'y')
+    result = commit(env)
+    kept = sorted(p.name for p in env.backups.glob('RDM.*.lua'))
+    archived = sorted(p.name for p in (env.backups / 'archive').iterdir())
+    assert len(kept) == fw.KEEP_BACKUPS
+    assert result.backup.name in kept                           # the backup this save made is kept
+    assert archived == sorted(old)[:6]                          # the six oldest moved, nothing deleted
+    assert len(kept) + len(archived) == 26
+    assert other.exists() and stray.exists()
+
+
+def test_same_second_backups_sort_by_attempt_number(env):
+    env.backups.mkdir(parents=True)
+    for name in ['RDM.20261101T000000Z.lua', 'RDM.20261101T000000Z-2.lua', 'RDM.20261101T000000Z-10.lua']:
+        (env.backups / name).write_bytes(b'z')
+    moved = fw.prune_backups(env.root, env.backups, env.dest, env.journal, keep=1)
+    assert sorted(p.name for p in moved) == ['RDM.20261101T000000Z-2.lua', 'RDM.20261101T000000Z.lua']
+
+
+def test_pruning_never_moves_a_backup_a_journal_still_needs(env):
+    names = _fake_backups(env, 3)
+    env.journal.mkdir(parents=True)
+    (env.journal / 'pending.json').write_text(json.dumps({'backup': str(env.backups / names[0])}))
+    moved = fw.prune_backups(env.root, env.backups, env.dest, env.journal, keep=1)
+    assert [p.name for p in moved] == [names[1]]
+    assert (env.backups / names[0]).exists()
+
+
+def test_pruning_never_overwrites_a_file_already_in_the_archive(env):
+    names = _fake_backups(env, 2)
+    (env.backups / 'archive').mkdir()
+    (env.backups / 'archive' / names[0]).write_bytes(b'earlier archive')
+    assert fw.prune_backups(env.root, env.backups, env.dest, env.journal, keep=1) == []
+    assert (env.backups / names[0]).read_bytes() == b'old copy 0'
+    assert (env.backups / 'archive' / names[0]).read_bytes() == b'earlier archive'

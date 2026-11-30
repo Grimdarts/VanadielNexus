@@ -176,3 +176,16 @@ def test_recovery_offers_only_keep_when_a_backup_is_gone(env):
     assert choice.options == (fw.KEEP_BOTH,)
     resolve_recovery(choice, fw.KEEP_BOTH)
     assert not entries(env)
+
+
+def test_a_pair_save_keeps_20_backups_of_each_file(env):
+    """Decision CLAUDE-20261129-02 (B1): older copies move to .backups/archive, nothing is deleted."""
+    env.backups.mkdir()
+    for stem in ('Equipment', 'RDM'):
+        for hour in range(22):
+            (env.backups / f'{stem}.20261101T{hour:02d}0000Z.lua').write_bytes(b'old')
+    commit(env)
+    for stem in ('Equipment', 'RDM'):
+        assert len(list(env.backups.glob(f'{stem}.*.lua'))) == 20
+        assert sorted(p.name for p in (env.backups / 'archive').glob(f'{stem}.*.lua')) == [
+            f'{stem}.20261101T000000Z.lua', f'{stem}.20261101T010000Z.lua', f'{stem}.20261101T020000Z.lua']

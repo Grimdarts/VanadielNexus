@@ -33,6 +33,7 @@ with share-delete, and replacing changes the file identity the held handle prote
 import hashlib
 import json
 import os
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -360,6 +361,69 @@ def _create_backup(root, root_final, backup_dir, destination, preimage, now):
     raise WriterRefused('Too many backups with the same timestamp.')
 
 
+KEEP_BACKUPS = 20
+ARCHIVE_DIR = 'archive'
+
+
+def _journal_backups(journal_dir):
+    """Backup paths that a journal entry still names (recovery may need them): never moved."""
+    names = set()
+    try:
+        entries = sorted(Path(journal_dir).glob('*.json'))
+    except OSError:
+        return names
+    for entry in entries:
+        try:
+            data = json.loads(entry.read_text(encoding='utf-8'))
+        except (OSError, ValueError):
+            continue
+        items = data.get('files') or [data]
+        for item in items:
+            if isinstance(item, dict) and item.get('backup'):
+                names.add(os.path.normcase(os.path.abspath(item['backup'])))
+    return names
+
+
+def prune_backups(root, backup_dir, destination, journal_dir, keep=KEEP_BACKUPS):
+    """Keep the newest `keep` backups of `destination` in `backup_dir`; move older ones to `backup_dir/archive/`.
+    Nothing is deleted. Only names `_create_backup` makes for this file are touched, and never a backup a
+    journal entry still names. Best effort: any problem leaves the files where they are. Returns the moved paths."""
+    backup_dir, destination = Path(backup_dir), Path(destination)
+    stem, suffix = destination.stem, destination.suffix
+    pattern = re.compile(re.escape(stem) + r'\.(\d{8}T\d{6}Z)(?:-(\d+))?' + re.escape(suffix) + r'\Z',
+                         re.IGNORECASE)
+    moved = []
+    try:
+        _check_no_redirect(root, backup_dir)
+        found = []
+        for path in backup_dir.iterdir():
+            m = pattern.match(path.name)
+            if m and path.is_file():
+                found.append(((m.group(1), int(m.group(2) or 1)), path))
+        if len(found) <= keep:
+            return moved
+        found.sort(key=lambda item: item[0], reverse=True)
+        in_use = _journal_backups(journal_dir)
+        archive = backup_dir / ARCHIVE_DIR
+        _check_no_redirect(root, archive)
+        archive.mkdir(exist_ok=True)
+        _check_no_redirect(root, archive)
+        for _key, path in found[keep:]:
+            if os.path.normcase(os.path.abspath(path)) in in_use:
+                continue
+            target = archive / path.name
+            if target.exists():
+                continue
+            try:
+                os.rename(path, target)          # rename never replaces an existing file on Windows
+            except OSError:
+                continue
+            moved.append(target)
+    except (OSError, WriterRefused):
+        pass
+    return moved
+
+
 def commit_bytes(*, root, destination, expected_preimage, new_bytes, dependencies=(), backup_dir,
                  journal_dir, recheck=None, verify=None, now=None):
     """Write `new_bytes` over `destination` if it still holds `expected_preimage`. See module docstring.
@@ -433,6 +497,7 @@ def commit_bytes(*, root, destination, expected_preimage, new_bytes, dependencie
         finally:
             _close_all(held)
         _clear_journal(entry)
+        prune_backups(root, backup_dir, destination, journal_dir)
         return CommitResult(destination, backup, preimage_sha, new_sha)
 
 
@@ -545,6 +610,8 @@ def commit_pair(*, root, first, second, dependencies=(), backup_dir, journal_dir
         finally:
             _close_all(held)
         _clear_journal(entry)
+        for f in files:
+            prune_backups(root, backup_dir, f.destination, journal_dir)
         return PairResult(tuple(CommitResult(f.destination, b, _sha(f.expected_preimage), _sha(f.new_bytes))
                                 for f, b in zip(files, backups)))
 
