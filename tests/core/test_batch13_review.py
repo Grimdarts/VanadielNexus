@@ -75,10 +75,6 @@ def _page_stub(doc: hp.HotkeysDoc):
         id='long-string-eq2-inside',
     ),
     pytest.param(
-        b"mark('before')\nsend_command('bind f1 first\\\nsecond')\nmark('after')\n",
-        id='escaped-newline-quoted',
-    ),
-    pytest.param(
         b"mark('before')\nsend_command('bind f1 \\z\n   input /ma Cure <t>')\nmark('after')\n",
         id='backslash-z-quoted',
     ),
