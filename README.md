@@ -31,7 +31,7 @@ installs, configures and reloads them for you.
 
 Right-click any item on JSE & PREMA, Sets, Wishlist, Inventory or Guide upgrades to open it on BG-Wiki, FFXIAH or FFXIclopedia; **Settings** picks the site that double-click (on Inventory and Guide upgrades) and the Open wiki buttons use.
 
-## What's new in this update
+## What's new in 2.4.0
 
 - **A new Hotkeys page.** Pick an action in plain words, press the key you want (or click it on the on-screen
   keyboard) and press **Apply**. The keys work in game straight away, only while the chat line is closed, so they

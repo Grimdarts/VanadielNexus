@@ -443,7 +443,8 @@ The **Game**, **Windower & addons** and **Job files** tabs list keys you didn't 
 words, with real clashes marked. Two job files that never load together can share a key without a warning.
 
 - **Move to Nexus hotkeys** (Job files) turns a job-file key into a Nexus hotkey. When you press Apply, the line
-  in the job file is turned off with `--` in front of it, and a backup of the file is kept. **Keep it here**
+  in the job file is turned off with `--` in front of it, and a backup of the file is kept. If that line sets
+  two keys, only the one you moved is turned off. **Keep it here**
   undoes the move before you apply.
 - **More ▾** on a job-file key: **Open file**, **Change key…** and **Turn off**. These change the file straight
   away, with a backup. Reload it in game afterwards: `//gs reload` for GearSwap files, or restart the game for
@@ -723,7 +724,8 @@ app loads the `.bak` automatically and tells you on the Settings page.
 timestamped backup beside them first, named like `init.txt.20261104-213000.bak`.
 
 **GearSwap framework files** are backed up inside the character's profile (its `.backups` folder) before every
-Fill, Auto-Build or Apply, and the whole framework is kept in `GearSwap\data\PlayerSystem.backups` before every
+Fill, Auto-Build or Apply. The newest 20 copies of each file stay there; older ones move to `.backupsrchive`
+(nothing is deleted). The whole framework is kept in `GearSwap\data\PlayerSystem.backups` before every
 update.
 
 **Moving to a new PC:** copy the whole folder (exe and `data`) across.

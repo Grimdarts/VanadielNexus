@@ -1,6 +1,6 @@
-# Vana'diel Nexus: next update (draft release notes)
+# Vana'diel Nexus 2.4.0 (draft release notes)
 
-Draft, not published. Version number to be picked at release.
+Draft, not published.
 
 ## A new Hotkeys page
 
@@ -49,6 +49,9 @@ Update it from Settings → GearSwap framework, then `//gs reload` in game.
 
 - Hotkeys page fixes from the pre-release review: Enter can be set as a key, Change key on the on-screen keyboard
   replaces the old key, and Apply won't write over a hotkeys file you changed by hand.
+- Turning off or moving one key on a job-file line that sets two keys now leaves the other key working.
+- Backups in a character's `.backups` folder no longer pile up: the newest 20 of each file stay, and older ones
+  move to `.backupsrchive`. Nothing is deleted.
 
 ## Known issues
 
