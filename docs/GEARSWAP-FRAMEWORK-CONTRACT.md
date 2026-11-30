@@ -722,6 +722,12 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
     Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
     slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **RUN Epeolatry destination retirement (1.2.7).** The bare
+    `engaged.Aftermath.Epeolatry` path was listed but never equipped. Existing definitions can
+    still be read. To use that gear at level 3, copy the desired slots into
+    `engaged.Aftermath.Epeolatry.AM3` or one of its mode variants. If that destination already
+    has a set, compare and merge the slots you want to keep. AM1 and AM2 still use their
+    generic aftermath paths.
   - **RUN Epeolatry AM3 (1.2.5).** While engaged, a verified main-hand Epeolatry with level 3
     aftermath uses sparse layers in order: normal engaged, generic AM3, Epeolatry AM3, then the
     selected Epeolatry AM3 variant. The shorter layers supply any slots omitted by a later layer.

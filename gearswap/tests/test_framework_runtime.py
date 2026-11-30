@@ -3607,6 +3607,8 @@ def test_weapon_am3_sparse_fallback(lua, job, weapon, other, source, level, avai
         (*base, 'AM1'): {'head': 'Generic AM1'},
         (*base, 'AM2'): {'head': 'Generic AM2'},
     }
+    if job == 'RUN':
+        sets[(*base, weapon)] = {'legs': 'Retired Set'}
     if available >= 1:
         sets[(*base, 'AM3')] = {'head': 'Generic AM3', 'body': 'Generic Body'}
     if available >= 2:
@@ -3629,6 +3631,7 @@ def test_weapon_am3_sparse_fallback(lua, job, weapon, other, source, level, avai
     env[b'status_change'](b'Engaged')
     gear = _latest_gear(host)
     assert gear[b'head'] == head.encode()
+    assert gear.get(b'legs') is None
     assert gear[b'feet'] == b'Engaged Feet'
     assert gear.get(b'body') == (b'Generic Body' if level == 3 and available >= 1 else None)
     assert gear.get(b'hands') == (b'Weapon Hands' if source == 'weapon' and level == 3 and available >= 2 else None)

@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.6'
+    assert result[b'framework_version'] == b'1.2.7'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -492,6 +492,24 @@ def test_weapon_am3_destinations_are_declared_without_sets(lua, reader, sources,
     for path in [base] + [base + (variant,) for variant in variants]:
         assert destinations[path][b'sparse']
         assert destinations[path][b'definition_id'] is None
+
+
+def test_retired_run_epeolatry_definition_remains_readable(lua, reader, sources):
+    sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(b"'RDM'", b"'RUN'")
+    sources[b'Sets/RUN.lua'] = b"""return {schema=1,kind='sets',job='RUN',definitions={
+        legacy={path={'engaged','Aftermath','Epeolatry'},slots={head='Stillwind Hood'}},
+        current={path={'engaged','Aftermath','Epeolatry','AM3'},slots={head='Swiftspell Hood'}},
+    }}"""
+    options = lua.execute((PAYLOAD / 'jobs' / 'RUN.lua').read_bytes())[b'options']
+    result = read(lua, reader, lua.table_from({b'RUN': options}), sources)
+    assert result[b'ok']
+    job = result[b'jobs'][b'RUN']
+    retired = (b'engaged', b'Aftermath', b'Epeolatry')
+    destinations = {tuple(row[b'path'].values()): row for row in job[b'destinations'].values()}
+    assert retired not in destinations
+    assert tuple(job[b'definitions'][b'legacy'][b'path'].values()) == retired
+    assert job[b'edit_targets'][b'legacy'][b'slots'][b'head'][b'value_span'] is not None
+    assert destinations[retired + (b'AM3',)][b'definition_id'] == b'current'
 
 
 def test_profile_loads_all_declared_destinations_for_all_jobs(lua, reader, sources):

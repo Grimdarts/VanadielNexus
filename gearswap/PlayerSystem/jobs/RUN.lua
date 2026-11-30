@@ -50,7 +50,6 @@ M.options={
         {path={'midcast','Stoneskin'},family='action',sparse=true},
         {path={'midcast','Utsusemi'},family='action',sparse=true},
         {path={'engaged','Battuta'},family='status',sparse=true},
-        {path={'engaged','Aftermath','Epeolatry'},family='status',sparse=true},
         {path={'engaged','Aftermath','Epeolatry','AM3'},family='status',sparse=true},
         {path={'engaged','Aftermath','Epeolatry','AM3','Accuracy'},family='status',sparse=true},
         {path={'engaged','Aftermath','Epeolatry','AM3','AccuracyLite'},family='status',sparse=true},
