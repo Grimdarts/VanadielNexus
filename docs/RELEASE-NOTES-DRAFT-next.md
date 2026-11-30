@@ -35,7 +35,7 @@ Draft, not published.
 - The mouse wheel over a dropdown you haven't clicked scrolls the page instead of changing it.
 - JSE & PREMA: Artifact and Relic armor now go to +4 (Empyrean stays at +3).
 
-## GearSwap framework 1.2.11
+## GearSwap framework 1.2.12
 
 Update it from Settings → GearSwap framework, then `//gs reload` in game.
 
@@ -48,6 +48,7 @@ Update it from Settings → GearSwap framework, then `//gs reload` in game.
   - An idle set for each of Ifrit, Shiva, Garuda, Titan, Ramuh, Leviathan and Fenrir.
   - An idle set for each of Air Spirit, Fire Spirit and Light Spirit, over your usual Spirit set.
   - Ifrit accuracy gear for Meteor Strike and Conflag Strike in Pact Accuracy.
+- SMN: Burning Strike and Flaming Crush always use your Hybrid set, even at low pet TP.
   - Perpetuation gear while you fight. It's off until you type `//gs c ps mode EngagedPerpetuation On`.
 
 ## Fixes

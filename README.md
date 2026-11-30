@@ -46,10 +46,11 @@ Right-click any item on JSE & PREMA, Sets, Wishlist, Inventory or Guide upgrades
 - **Sets:** Auto-Build offers empty Town, Kiting and utility sets when no guide covers them; **New set…** uses
   checkboxes with Select all / Clear all; the mouse wheel over a dropdown you haven't clicked scrolls the page.
 - **JSE & PREMA:** Artifact and Relic armor now go to +4 (Empyrean stays at +3).
-- **GearSwap framework 1.2.11:** your Hotkeys page keys, warp and teleport rings on a key, a smaller in-game G13
+- **GearSwap framework 1.2.12:** your Hotkeys page keys, warp and teleport rings on a key, a smaller in-game G13
   picture, named G13 pages, new weapon routes for RUN (Epeolatry Aftermath 3), BLU (Tizona Aftermath 3),
   SAM (Dojikiri) and DRK (great swords), and new optional SMN sets (idle sets per avatar and per spirit, Ifrit pact accuracy,
-  and an Engaged Perpetuation switch that is off unless you turn it on).
+  and an Engaged Perpetuation switch that is off unless you turn it on; Burning Strike and Flaming Crush always
+  use your Hybrid set).
 
 Earlier versions: see the [releases page](https://github.com/Grimdarts/VanadielNexus/releases).
 

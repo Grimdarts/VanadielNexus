@@ -21,10 +21,11 @@ come after the session. Small ones can join this update, bigger ones go to the n
 | 3 | `LIVE-CHECKS-1.2.2-HOTKEYS.md` | Leftover framework hotkey, teleport-ring and G13 overlay checks (skip what #1 covers) | Partly done |
 | 4 | `LIVE-CHECKS-2026-11-29-BATCH2-SETS.md` | Auto-Build empty sets, New set… checkboxes, mouse wheel | Not started |
 | 5 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry AM3 and BLU Tizona AM3 sets, framework 1.2.7, now part of 1.2.10 (section E) | Not started |
-| 6 | `LIVE-CHECKS-HOTKEYS-PAGE.md` section H | Review fixes: Enter as a key, Change key on the keyboard, outside edits, close/update questions; H7-H11 two-bind lines, binds inside an `if`, Change key beside an unbind, the backup archive, and H12 My actions kept without a key | Not started |
+| 6 | `LIVE-CHECKS-HOTKEYS-PAGE.md` section H | Review fixes: Enter as a key, Change key on the keyboard, outside edits, close/update questions; H7-H11 two-bind lines, binds inside an `if`, Change key beside an unbind, the backup archive, H12 My actions kept without a key, and H13 Turn off beside a comment block | Not started |
 | 7 | `README.md`, `docs/USER-GUIDE.md`, `RELEASE-NOTES-DRAFT-next.md` | Read the player docs and release-notes draft (no game needed) | Not started |
 | 8 | `LIVE-CHECKS-2026-11-29-BATCH5-SMN.md` | SMN idle sets per avatar, Ifrit pact accuracy, Engaged Perpetuation switch (framework 1.2.10) | Not started |
 | 9 | `LIVE-CHECKS-2026-11-29-BATCH6-SMN.md` | SMN Air, Fire and Light Spirit idle sets (framework 1.2.11) | Not started |
+| 11 | `LIVE-CHECKS-2026-11-30-BATCH8-SMN-HYBRID.md` | Burning Strike and Flaming Crush stay on Hybrid gear at any pet TP (framework 1.2.12) | Not started |
 | 10 | (no sheet; compare with `Archive\Screenshots\Sidebar-Icons-2026-11-30\sidebar-mock-5.png`) | Sidebar icons match the approved mockup, light up on hover and selection, compact mode (narrow the window below 1100 px) | Not started |
 
 Nova batches 4, 5 and 6 added no new gear-guide rows (no exact guide matches), so there is nothing new to tick in Auto-Build.

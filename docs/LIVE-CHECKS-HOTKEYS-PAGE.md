@@ -96,6 +96,7 @@ open Hotkeys.
 | H10 | In the same test copy, write `if send_command('bind f11 gs c a') then send_command('bind f12 gs c b') end` on one line. Rescan, Job files → f11 → More ▾ → Turn off | The app says it can't turn that one off on its own and the file is unchanged; f12 → Turn off works and `//gs reload` loads without errors | |
 | H11 | Put `send_command('unbind ^f3 '); send_command('bind ^f3 gs c cycle IdleMode')` on one line. Rescan, ^f3 → Change key… → Ctrl+F5 | Only the bind changes to `^f5`; the `unbind ^f3` before it stays as it was | |
 | H12 | Search a spell (e.g. Cure IV), Add as hotkey, press Esc instead of a key. Close the app and open it again | Cure IV is still under My actions with Set a key and a Remove button. Remove takes it off; nothing in Hotkeys.lua changes. Taking the last key off a spell (then Apply) also leaves it listed | |
+| H13 | In the test copy, write `send_command('bind f11 gs c a') --[=[` on one line, any words on the next, and `]=]` on the third. Rescan, f11 → More ▾ → Turn off | f11 is gone after a rescan, the comment block is untouched, and `//gs reload` loads without errors | |
 
 ## Known limits
 
