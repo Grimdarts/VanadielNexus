@@ -1,0 +1,20 @@
+{
+  "schema_version": 2,
+  "checkpoints": [],
+  "jse_by_job": {
+    "RDM": [
+      {"id": "demo-jse-1", "set": "Artifact", "slot": "Head", "name": "Wayfarer's Chapeau +2", "tier": "+2", "location": "Wardrobe 1", "mats": [], "ready": true},
+      {"id": "demo-jse-2", "set": "Relic", "slot": "Body", "name": "Duelweald Tabard +1", "tier": "+1", "location": "Wardrobe 2", "mats": [], "ready": true},
+      {"id": "demo-jse-3", "set": "Empyrean", "slot": "Feet", "name": "Wyrdweaver's Boots", "tier": "Base", "location": "Wardrobe 1", "mats": [], "ready": true}
+    ]
+  },
+  "rema_weapons": [
+    {"id": "demo-weapon-1", "name": "Gloamfang", "type": "Mythic", "job": "RDM", "stage": "Afterglow", "progressPct": 65, "detail": "Collect upgrade materials", "rp": 0}
+  ],
+  "wishlist": [
+    {"id": "demo-wish-1", "job": "RDM", "name": "Mistwake Earring", "slot": "Ear", "sourceType": "Ambuscade", "zone": "Mhaura", "obtainHow": "Trade vouchers", "pinned": true},
+    {"id": "demo-wish-2", "job": "RDM", "name": "Starfall Torque", "slot": "Neck", "sourceType": "Unity", "zone": "Beaucedine Glacier", "obtainHow": "Defeat a Unity notorious monster", "pinned": false},
+    {"id": "demo-wish-3", "job": "RDM", "name": "Duskmantle Cape", "slot": "Back", "sourceType": "Crafted", "zone": "", "obtainHow": "Weaving recipe", "pinned": false}
+  ],
+  "catalog_db": {}
+}

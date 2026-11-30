@@ -1,0 +1,13 @@
+{
+  "Adventurer": [
+    {"item_id": 60001, "name": "Wayfarer's Chapeau +2", "bag": "Wardrobe 1", "count": 1},
+    {"item_id": 60002, "name": "Duelweald Tabard +1", "bag": "Wardrobe 2", "count": 1},
+    {"item_id": 60003, "name": "Wyrdweaver's Boots", "bag": "Wardrobe 1", "count": 1},
+    {"item_id": 60004, "name": "Briarspell Sword", "bag": "Wardrobe 1", "count": 1},
+    {"item_id": 60005, "name": "Frostglass Buckler", "bag": "Wardrobe 2", "count": 1},
+    {"item_id": 60006, "name": "Embervine Ring", "bag": "Wardrobe 1", "count": 2},
+    {"item_id": 60007, "name": "Gloamfang", "category": "Weapon", "bag": "Wardrobe 3", "count": 1},
+    {"item_id": 60008, "name": "Moonsilk Thread", "bag": "Mog Case", "count": 18},
+    {"item_id": 60009, "name": "Frostglow Shard", "bag": "Inventory", "count": 36}
+  ]
+}

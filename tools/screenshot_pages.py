@@ -8,29 +8,62 @@ Optional environment variables:
     VN_SETS=RUN:sets.Utility.MDTTank[:head]   on the Sets page, open this job and set (and slot) first
     VN_GEAR_POPUP=1      capture the gear popup states (single, compare, long-name, no-scan)
 """
+import json
 import os
 import shutil
 import sys
 import tempfile
+import time
+from pathlib import Path
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
 
 
-def main():
-    out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else "screens")
+def _stage_demo(tmp):
+    from tests.guide_bundle_fixtures import public_resources
+
+    fixture = Path(ROOT) / "tools" / "guide_demo"
+    # The bundled guides still need public item metadata for validation.
+    windower = public_resources(tmp)
+    jobs = windower / "addons" / "GearSwap" / "data"
+    jobs.mkdir(parents=True)
+    (tmp / "appdata").mkdir()
+    (tmp / "MyAddons").mkdir()
+    shutil.copyfile(fixture / "Adventurer_RDM.lua", jobs / "Adventurer_RDM.lua")
+    resources = windower / "res" / "items.lua"
+    public_items = resources.read_text(encoding="utf-8").removesuffix("}\n")
+    _, demo_items = (fixture / "items.lua").read_text(encoding="utf-8").split("return {\n", 1)
+    resources.write_text(public_items + demo_items, encoding="utf-8")
+    for name in ("ffxi_database.json", "inventory_snapshot.json"):
+        shutil.copyfile(fixture / name, tmp / name)
+    os.environ["APPDATA"] = str(tmp / "appdata")  # GearSwap also looks for job files here
+    os.environ["LOCALAPPDATA"] = str(tmp / "appdata")  # Logitech profile discovery
+    os.chdir(tmp)
+    return windower.name  # The setup checklist displays this path in the screenshot.
+
+
+def main(*, demo=False):
+    tmp = tempfile.mkdtemp(prefix="vn-guide-demo-" if demo else "vn-shot-")
+    default_out = os.path.join(tmp, "screens") if demo else "screens"
+    out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else default_out)
     width = int(sys.argv[2]) if len(sys.argv) > 2 else 1280
     height = int(sys.argv[3]) if len(sys.argv) > 3 else 800
     os.makedirs(out, exist_ok=True)
-    tmp = tempfile.mkdtemp(prefix="vn-shot-")
-    src = os.path.join(ROOT, "data")
-    for fn in ("ffxi_database.json", "inventory_snapshot.json"):
-        if os.path.exists(os.path.join(src, fn)):
-            shutil.copy2(os.path.join(src, fn), tmp)
+    if demo:
+        windower_dir = _stage_demo(Path(tmp))
+    else:
+        src = os.path.join(ROOT, "data")
+        for fn in ("ffxi_database.json", "inventory_snapshot.json"):
+            if os.path.exists(os.path.join(src, fn)):
+                shutil.copy2(os.path.join(src, fn), tmp)
     scale = float(os.environ.get("VN_TEXT_SCALE") or 1.0)
-    with open(os.path.join(tmp, "settings.json"), "w") as f:
-        f.write('{"setup_dismissed": true, "job_filter": "%s", "text_scale": %s}' % (os.environ.get("VN_JOB", ""),
-                                                                                    scale))
+    settings = {"setup_dismissed": True, "job_filter": os.environ.get("VN_JOB", ""), "text_scale": scale}
+    if demo:
+        settings.update(windower_dir=windower_dir, job_filter="RDM", my_addons_dir="MyAddons",
+                        inventory_updated={"Adventurer": time.time()})
+    with open(os.path.join(tmp, "settings.json"), "w", encoding="utf-8") as f:
+        json.dump(settings, f)
     os.environ["VN_DATA_DIR"] = tmp
 
     from PySide6.QtCore import QTimer
@@ -38,60 +71,107 @@ def main():
 
     from vanadiel_nexus import __version__
     from vanadiel_nexus.ui import theme
-    from vanadiel_nexus.ui.context import AppContext
+    from vanadiel_nexus.ui import context
     from vanadiel_nexus.ui.main_window import MainWindow
 
     app = QApplication(sys.argv)
     from PySide6.QtGui import QFontDatabase
     from vanadiel_nexus.core import paths
     QFontDatabase.addApplicationFont(paths.resource_path('fonts', 'Cinzel.ttf'))
-    ctx = AppContext(__version__)
+    if demo:
+        class DemoBridge(context.GameBridge):
+            def __init__(self, parent):
+                super().__init__(parent, listen_port=0)
+
+            def _send_port(self, message, port):
+                pass  # Keep the capture disconnected from any running game.
+
+        context.GameBridge = DemoBridge
+    ctx = context.AppContext(__version__)
     theme.apply(app, scale)
     win = MainWindow(ctx)
     win.resize(width, height)
     win.show()
-    if os.environ.get("VN_GEAR_POPUP"):
+    if not demo and os.environ.get("VN_GEAR_POPUP"):
         _capture_gear_popup(app, win, ctx, out)
         shutil.rmtree(tmp, ignore_errors=True)
         print(out)
         return
 
     keys = [p.key for p in win.pages]
-    wanted = [k for k in os.environ.get("VN_PAGES", "").split(",") if k]
+    if demo:
+        keys.append("setup")
+    default_pages = "gear,inventory,wishlist,sets,guides,addons,hotkeys,setup" if demo else ""
+    wanted = [k for k in os.environ.get("VN_PAGES", default_pages).split(",") if k]
     if wanted:
         keys = [k for k in keys if k in wanted]
-    sets_target = os.environ.get("VN_SETS", "").split(":")
+    sets_target = os.environ.get("VN_SETS", "RDM:sets.Idle" if demo else "").split(":")
+    errors = []
 
-    def open_set():
+    def open_set(index, deadline):
         page = next(p for p in win.pages if p.key == "sets")
         job, path = sets_target[0], sets_target[1]
-        if page._read_key is None or page._read_key[2] != job:
-            page.job_combo.setCurrentIndex(page.job_combo.findData(job))
-            page._manual_pick()
-            QTimer.singleShot(400, open_set)
+        if time.monotonic() > deadline:
+            errors.append(f"Timed out opening {job} {path}")
+            app.quit()
             return
-        if page._busy or page.read is None:
-            QTimer.singleShot(200, open_set)
+        if page._read_key is None or page._read_key[2] != job:
+            if not page._busy:
+                page.job_combo.setCurrentIndex(page.job_combo.findData(job))
+                page._manual_pick()
+        if page._busy or page.read is None or page._read_key is None or page._read_key[2] != job:
+            QTimer.singleShot(200, lambda: open_set(index, deadline))
+            return
+        if page.read.error or not any(row.path == path for row in page.read.sets):
+            errors.append(f"Could not open {job} {path}: {page.read.error_details or 'set unavailable'}")
+            app.quit()
             return
         page._select_path(path)
         if len(sets_target) > 2:
             page.grid.select(sets_target[2])
             page._cell_clicked(sets_target[2])
+        QTimer.singleShot(400, lambda: capture(index, win))
+
+    def capture(index, widget):
+        shot = os.path.join(out, f"{index + 1}-{keys[index]}.png")
+        if not widget.grab().save(shot):
+            errors.append(f"Could not save {shot}")
+            app.quit()
+            return
+        if widget is not win:
+            widget.close()
+        shoot(index + 1)
 
     def shoot(i=0):
         if i == len(keys):
             app.quit()
             return
-        win.show_page(keys[i])
-        if keys[i] == "sets" and len(sets_target) > 1:
-            QTimer.singleShot(1200, open_set)
-        QTimer.singleShot(4000 if keys[i] == "sets" and len(sets_target) > 1 else
-                          1500 if keys[i] in ("hotkeys", "sets") else 400,
-                          lambda: (win.grab().save(os.path.join(out, f"{i + 1}-{keys[i]}.png")), shoot(i + 1)))
+        key = keys[i]
+        if demo and key == "guides":
+            page = next(p for p in win.pages if p.key == key)
+            if page.catalog_error or page.current_set is None:
+                errors.append(f"Could not open demo guide: {page.catalog_error or 'set unavailable'}")
+                app.quit()
+                return
+        if key == "setup":
+            from vanadiel_nexus.ui.setup_dialog import SetupDialog
+
+            dialog = SetupDialog(win)
+            dialog.show()
+            QTimer.singleShot(400, lambda: capture(i, dialog))
+            return
+        win.show_page(key)
+        if key == "sets" and len(sets_target) > 1:
+            QTimer.singleShot(400, lambda: open_set(i, time.monotonic() + 10))
+            return
+        QTimer.singleShot(1500 if key in ("hotkeys", "sets") else 400, lambda: capture(i, win))
 
     QTimer.singleShot(500, shoot)
     app.exec()
-    shutil.rmtree(tmp, ignore_errors=True)
+    if not demo:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if errors:
+        raise SystemExit(errors[0])
     print(out)
 
 
