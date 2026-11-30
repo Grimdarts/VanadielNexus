@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QObject
+from tests.conftest import dispose_qobject
 from vanadiel_nexus.bridge.udp import GameBridge
 from vanadiel_nexus.ui.context import AppContext
 
@@ -18,6 +19,7 @@ def bridge(qapp):
     b._highest_update_seq = 0
     b._published_update_seq = 0
     yield b
+    dispose_qobject(b)
 
 
 def feed(bridge, packet):
@@ -71,7 +73,8 @@ def ctx(tmp_path, bridge):
     obj.job = ''
     obj._snapshot_path = str(tmp_path / 'snapshot.json')
     bridge.state_received.connect(obj._on_state)
-    return obj
+    yield obj
+    dispose_qobject(obj)
 
 
 def test_partial_update_does_not_refresh_saved_inventory(ctx, bridge):
