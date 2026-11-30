@@ -25,6 +25,7 @@ come after the session. Small ones can join this update, bigger ones go to the n
 | 7 | `README.md`, `docs/USER-GUIDE.md`, `RELEASE-NOTES-DRAFT-next.md` | Read the player docs and release-notes draft (no game needed) | Not started |
 | 8 | `LIVE-CHECKS-2026-11-29-BATCH5-SMN.md` | SMN idle sets per avatar, Ifrit pact accuracy, Engaged Perpetuation switch (framework 1.2.10) | Not started |
 | 9 | `LIVE-CHECKS-2026-11-29-BATCH6-SMN.md` | SMN Air, Fire and Light Spirit idle sets (framework 1.2.11) | Not started |
+| 10 | (no sheet; compare with `Archive\Screenshots\Sidebar-Icons-2026-11-30\sidebar-mock-5.png`) | Sidebar icons match the approved mockup, light up on hover and selection, compact mode (narrow the window below 1100 px) | Not started |
 
 Nova batches 4, 5 and 6 added no new gear-guide rows (no exact guide matches), so there is nothing new to tick in Auto-Build.
 

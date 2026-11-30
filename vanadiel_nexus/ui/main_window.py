@@ -9,15 +9,15 @@
 """
 import os
 
-from PySide6.QtCore import QByteArray, QEvent, QObject, QRect, QRunnable, QSize, Qt, QThreadPool, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PySide6.QtCore import QByteArray, QEvent, QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, Signal
+from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
     QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout, QMainWindow, QMessageBox, QPushButton,
     QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from ..core import paths, setup_check, updater, windower
-from . import framework_recovery, theme, update_dialog, widgets
+from . import framework_recovery, nav_icons, theme, update_dialog, widgets
 from .pages.addons import AddonsPage
 from .pages.gear import GearPage
 from .pages.hotkeys import HotkeysPage
@@ -35,30 +35,17 @@ from .party_roster import PartyRoster
 from .setup_dialog import SetupDialog
 
 # Sidebar order (Jason, 2026-11-29): JSE, Inventory, Wishlist, Sets, Guides, ..., Hotkeys, G13, then Settings.
-NAV = [("⚔", GearPage), ("☰", InventoryPage), ("✦", WishlistPage), ("▣", SetsPage), ("↗", GuidesPage),
-       ("⇄", SkillchainsPage), ("◎", WorldMapPage), ("⧉", AddonsPage), ("⊞", LayoutPage),
-       ("⌨", HotkeysPage), ("▦", G13Page)]
+# Icons are keys into nav_icons.ICONS (our own line drawings, approved 2026-11-30).
+NAV = [("swords", GearPage), ("chest", InventoryPage), ("scroll", WishlistPage), ("armor", SetsPage),
+       ("bookup", GuidesPage), ("chain", SkillchainsPage), ("map", WorldMapPage), ("plug", AddonsPage),
+       ("layout", LayoutPage), ("keyh", HotkeysPage), ("g13", G13Page)]
+SETTINGS_ICON = "gear"
 COLLAPSE_BELOW = 1100
 NAV_ICON_PX = 20
 
 
-def _glyph_pixmap(glyph: str, color: str, size: int, ratio: float) -> QPixmap:
-    pixmap = QPixmap(round(size * ratio), round(size * ratio))
-    pixmap.setDevicePixelRatio(ratio)
-    pixmap.fill(Qt.transparent)
-    painter = QPainter(pixmap)
-    painter.setRenderHint(QPainter.TextAntialiasing)
-    font = QFont(theme.UI_FONT)
-    font.setPixelSize(round(size * 0.8))
-    painter.setFont(font)
-    painter.setPen(QColor(color))
-    painter.drawText(QRect(0, 0, size, size), Qt.AlignCenter, glyph)
-    painter.end()
-    return pixmap
-
-
 class NavButton(QPushButton):
-    """Sidebar entry: the glyph is drawn as a fixed-size icon, so every label starts at the same x (LC-9)."""
+    """Sidebar entry: the icon is drawn at a fixed size, so every label starts at the same x (LC-9)."""
 
     def __init__(self, glyph: str, title: str):
         super().__init__(title.replace("&", "&&"))   # a lone & would be a shortcut marker on a button
@@ -75,9 +62,15 @@ class NavButton(QPushButton):
         self.setText("" if compact else self.title.replace("&", "&&"))
 
     def _refresh_icon(self) -> None:
-        color = theme.ACCENT if self.isChecked() else theme.TEXT if self._hover else theme.MUTED
+        # The halo is the row background (matches #NavButton in theme.py), so the chain's gap blends in.
+        if self.isChecked():
+            color, halo = theme.ACCENT, theme.NAV_SELECTED_BG
+        elif self._hover:
+            color, halo = theme.TEXT, theme.SURFACE_2
+        else:
+            color, halo = theme.MUTED, theme.SURFACE
         ratio = self.devicePixelRatioF() or 1.0
-        self.setIcon(QIcon(_glyph_pixmap(self.glyph, color, NAV_ICON_PX, ratio)))
+        self.setIcon(QIcon(nav_icons.pixmap(self.glyph, color, NAV_ICON_PX, ratio, halo)))
 
     def enterEvent(self, event):
         self._hover = True
@@ -137,7 +130,7 @@ class MainWindow(QMainWindow):
         self.pages = []
         self.stack = QStackedWidget()
         ctx.layouts = LayoutManager(ctx)
-        for entry in NAV + [None, ("⚙", SettingsPage)]:
+        for entry in NAV + [None, (SETTINGS_ICON, SettingsPage)]:
             if entry is None:
                 sep = QFrame()
                 sep.setObjectName("NavSeparator")

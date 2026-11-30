@@ -17,6 +17,8 @@ GOLD = "#E0B04A"
 SUCCESS = "#34D399"
 WARNING = "#F59E0B"
 DANGER = "#F87171"
+# Selected sidebar row: 8% ACCENT over SURFACE, as a solid colour so the chain icon's gap can match it exactly.
+NAV_SELECTED_BG = "#13293D"
 
 UI_FONT = "Segoe UI Variable Text"
 # Scaled text never goes below 12px (D19), whatever the text scale setting.
@@ -47,7 +49,7 @@ QToolTip {{ background: {SURFACE_2}; color: {TEXT}; border: 1px solid {BORDER}; 
 #NavButton {{ text-align: left; padding: {px(9)} {px(12)}; border: none; border-left: 3px solid transparent;
               border-radius: 6px; color: {MUTED}; background: transparent; }}
 #NavButton:hover {{ background: {SURFACE_2}; color: {TEXT}; }}
-#NavButton:checked {{ color: {ACCENT}; background: rgba(34, 211, 238, 0.08); border-left: 3px solid {ACCENT}; }}
+#NavButton:checked {{ color: {ACCENT}; background: {NAV_SELECTED_BG}; border-left: 3px solid {ACCENT}; }}
 #NavSeparator {{ background: {BORDER}; max-height: 1px; margin: 10px 6px; }}
 
 /* Top bar */
