@@ -37,19 +37,17 @@ def test_action_matches_luajit_and_edits_preserve_source(job, tmp_path, lua_byte
     assert binds(tmp_path) == []
 
 
-def test_literal_non_utf8_action_matches_luajit(job, tmp_path, lua_bytes):
-    literal = b"'bind ^f3 Before\xffAfter'"
-    job.write_bytes(b'send_command(' + literal + b')')
-    row, = binds(tmp_path)
-    assert row['action'].encode('utf-8', 'surrogateescape') == lua_bytes.eval(literal)[len(b'bind ^f3 '):]
-
-
 @pytest.mark.parametrize('edit', [
     pytest.param(lambda row: rebind(row, 'CTRL+F4'), id='change-key'),
     pytest.param(disable_bind, id='turn-off'),
 ])
-def test_edit_literal_non_utf8_action_preserves_bytes(job, tmp_path, edit):
-    source = b"send_command('bind ^f3 Before\xffAfter')\r\n"
+def test_literal_non_utf8_action_matches_luajit_and_preserves_bytes(job, tmp_path, lua_bytes, edit):
+    literal = b"'bind ^f3 Before\xffAfter'"
+    call = b'send_command(' + literal + b')'
+    job.write_bytes(call)
+    row, = binds(tmp_path)
+    assert row['action'].encode('utf-8', 'surrogateescape') == lua_bytes.eval(literal).removeprefix(b'bind ^f3 ')
+    source = call + b'\r\n'
     job.write_bytes(source)
     row, = binds(tmp_path)
     changed = edit(row)
