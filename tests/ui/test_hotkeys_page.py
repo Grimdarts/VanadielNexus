@@ -510,3 +510,25 @@ def test_closing_the_app_asks_about_unapplied_hotkeys(qtbot, tmp_path, monkeypat
     assert win.stack.currentWidget() is page          # brought back to the changes
     _answer(monkeypatch, 'Discard')
     assert win.close()
+
+
+def test_keep_editing_on_hotkeys_keeps_the_staged_sets_swaps_too(qtbot, tmp_path, monkeypatch):
+    """Closing asks every page before dropping anything: Yes on Sets, then Keep editing on Hotkeys, loses nothing."""
+    from vanadiel_nexus.ui import main_window as mw
+    monkeypatch.setattr(page_mod.hotkeys, 'scan_all_hotkeys_and_conflicts', lambda _w: [])
+    ctx, _pd = _make_ctx(tmp_path, monkeypatch)
+    win = mw.MainWindow(ctx)
+    qtbot.addWidget(win)
+    sets_page = win._sets_page()
+    sets_page._read_key = ('W', 'Alice', 'BLU', '')
+    sets_page.session_for('sets.Idle').stage('head', 23101, 'Hashishin Kavuk +3')
+    page = next(p for p in win.pages if p.key == 'hotkeys')
+    page.refresh()
+    page.assign(_row(page, 'Lock your weapons').action, '@%w')
+    from vanadiel_nexus.ui.pages import sets as sets_mod
+    monkeypatch.setattr(sets_mod.QMessageBox, 'question', lambda *a, **k: sets_mod.QMessageBox.Yes)
+    _answer(monkeypatch, 'Keep editing')
+    assert not win.close()
+    assert sets_page.staged_summary()[0] == 1 and page.changes()
+    sets_page.discard_sessions()
+    page.revert()                                         # nothing left to ask about when the test closes it

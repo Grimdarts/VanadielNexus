@@ -231,16 +231,19 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event):
         # Staged swaps ask first (D11), except when an accepted update is closing the app (D45).
+        # Every question is asked before anything is dropped, so "Keep editing" on a later one loses nothing.
         sets_page = self._sets_page()
-        if not getattr(self, '_closing_for_update', False) and sets_page is not None and not sets_page.confirm_discard():
+        if not getattr(self, '_closing_for_update', False) and sets_page is not None                 and not sets_page.confirm_discard(discard=False):
             event.ignore()
             return
         hotkeys_page = next((page for page in self.pages if page.key == 'hotkeys'), None)
         if (not getattr(self, '_closing_for_update', False) and hotkeys_page is not None
-                and not hotkeys_page.confirm_discard()):
+                and not hotkeys_page.confirm_discard(discard=False)):
             self.show_page('hotkeys')
             event.ignore()
             return
+        if sets_page is not None:
+            sets_page.discard_sessions()
         service = getattr(self.ctx, '_equipment_service', None)
         if service is not None:
             service.close()

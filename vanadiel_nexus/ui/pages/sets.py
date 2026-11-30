@@ -1383,8 +1383,9 @@ class SetsPage(Page):
         if self.read is not None:
             self.sessions_changed()
 
-    def confirm_discard(self) -> bool:
-        """Ask before staged swaps would be lost (character change, closing the app). True to go ahead."""
+    def confirm_discard(self, discard: bool = True) -> bool:
+        """Ask before staged swaps would be lost (character change, closing the app). True to go ahead.
+        `discard=False` only asks: the caller drops the swaps once every question has said go ahead."""
         swaps, sets = self.staged_summary()
         if not swaps:
             return True
@@ -1394,7 +1395,8 @@ class SetsPage(Page):
                                       QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
         if answer != QMessageBox.Yes:
             return False
-        self.discard_sessions()
+        if discard:
+            self.discard_sessions()
         return True
 
     def _discard_current(self) -> None:

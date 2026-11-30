@@ -1018,8 +1018,9 @@ class HotkeysPage(Page):
     def has_unsaved_changes(self) -> bool:
         return bool(self.changes()) or bool(self._pending)
 
-    def confirm_discard(self) -> bool:
-        """Ask before unapplied changes are lost (another profile, closing the app). True to go ahead."""
+    def confirm_discard(self, discard: bool = True) -> bool:
+        """Ask before unapplied changes are lost (another profile, closing the app). True to go ahead.
+        `discard=False` only asks: the caller drops the changes once every question has said go ahead."""
         if not self.has_unsaved_changes():
             return True
         n = self.change_count()
@@ -1028,15 +1029,16 @@ class HotkeysPage(Page):
         box.setIcon(QMessageBox.NoIcon)
         box.setText("1 hotkey change hasn't been applied. Discard it?" if n == 1 else
                     f"{n} hotkey changes haven't been applied. Discard them?")
-        discard = box.addButton("Discard", QMessageBox.DestructiveRole)
+        discard_btn = box.addButton("Discard", QMessageBox.DestructiveRole)
         keep = box.addButton("Keep editing", QMessageBox.RejectRole)
         box.setDefaultButton(keep)        # Enter or a stray click must never throw changes away
         box.show()
         theme.dark_title_bar(box)
         box.exec()
-        if box.clickedButton() is not discard:
+        if box.clickedButton() is not discard_btn:
             return False
-        self._doc, self._pending = self._saved.copy(), {}
+        if discard:
+            self._doc, self._pending = self._saved.copy(), {}
         return True
 
     def _open_settings(self) -> None:
