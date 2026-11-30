@@ -8,8 +8,16 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 @pytest.fixture
 def window(qtbot, tmp_path, monkeypatch):
+    import json
+
+    windower = tmp_path / "Windower4"
+    addon = windower / "addons" / "Demo"
+    addon.mkdir(parents=True)
+    (addon / "Demo.lua").write_text("_addon.name = 'Demo'\n", encoding="utf-8")
     monkeypatch.setenv("VN_DATA_DIR", str(tmp_path))
-    (tmp_path / "settings.json").write_text('{"setup_dismissed": true}')
+    (tmp_path / "settings.json").write_text(json.dumps({
+        "setup_dismissed": True, "windower_dir": str(windower),
+    }), encoding="utf-8")
     from vanadiel_nexus import __version__
     from vanadiel_nexus.ui import theme
     from vanadiel_nexus.ui.context import AppContext
@@ -156,9 +164,7 @@ def test_hotkey_conflict_chip_filters_to_one_key(window, qtbot):
 def test_addon_update_results_show_in_table(window):
     page = next(p for p in window.pages if p.key == "addons")
     rows = [r for r in page.table.model_.rows if r["kind"] == "addons"]
-    if not rows:
-        import pytest
-        pytest.skip("no Windower folder on this machine")
+    assert [row["name"] for row in rows] == ["Demo"]
     name = rows[0]["name"]
     page._scan_done({name: {"status": "update_available", "changed": ["x.lua"], "source": {}, "prefix": "", "remote": {}}})
     assert page.update_all_btn.isVisibleTo(page) and "(1)" in page.update_all_btn.text()
