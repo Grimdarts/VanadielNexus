@@ -71,7 +71,7 @@ def test_raw_byte_in_key_does_not_create_a_bind_for_a_different_key(job, tmp_pat
     pytest.param(b'[[bind ^f3 Before\rAfter]]', id='long-CR'),
 ])
 def test_multiline_source_edit_rules_and_luajit_action(job, tmp_path, lua_bytes, literal):
-    if b"\\n" in literal:
+    if b"\\" + b"\n" in literal:
         trace = [b'before', b'after']
         source = b"mark('before')\nsend_command(" + literal + b")\r\nmark('after')\n"
     else:
@@ -82,6 +82,7 @@ def test_multiline_source_edit_rules_and_luajit_action(job, tmp_path, lua_bytes,
     sent, before = run_with_trace(lua_bytes, source)
     expected, = sent
     assert before == trace
+    assert can_disable_bind(row, fresh=True)
     assert rebind(row, 'CTRL+F4')
     changed = source.replace(b'^f3', b'^f4')
     assert job.read_bytes() == changed
