@@ -995,7 +995,8 @@ class HotkeysPage(Page):
         job = self.job() if job is None else job
         resolved = hp.resolve(self._doc, job)
         current = resolved.get(chord)
-        if current and current.entry.same_action(action.command, action.args):
+        if current and current.entry.same_action(action.command, action.args) \
+                and not current.entry.target_character:
             self._rebuild()
             return False
         clashes = []
@@ -1021,6 +1022,12 @@ class HotkeysPage(Page):
             self._rebuild()
             return False
         self._doc = hp.set_key(doc, chord, entry, job=job)
+        if replace_chord:
+            # A staged move whose action gets a new key follows it, so undoing the move takes it off that key.
+            moved = self._moves_at()
+            for eid, (_e, plan, _prev) in self._pending.items():
+                if plan.job == job and moved.get(eid, plan.chord) == replace_chord and entry.same_as(plan.entry):
+                    moved[eid] = chord
         self.keyboard.set_pressed()
         self._rebuild()
         self.status(f"{hp.chord_display(chord)} → {action.name}. Press Apply to use it.")
@@ -1170,22 +1177,27 @@ class HotkeysPage(Page):
         sent: Nexus has just bound the same key, and an unbind would take its key away again."""
         if not self._pending:
             return ''
-        done, failed = [], []
+        done, changed, unsaved = [], [], []
         for entry, _plan, _prev in self._pending.values():
             try:
-                ok = hotkeys.disable_bind(entry)
+                (done if hotkeys.disable_bind(entry) else changed).append(entry)
             except OSError:              # read-only, open in an editor, no permission
-                ok = False
-            (done if ok else failed).append(entry)
+                unsaved.append(entry)
         self._pending = {}
+        self._moves_at().clear()
         self.rescan()
         parts = []
         if done:
             parts.append(f"Turned off {len(done)} key{'s' if len(done) != 1 else ''} in your files.")
-        if failed:
-            parts.append("Couldn't turn off " + ", ".join(_key_text(e) for e in failed) +
-                         " (the line has changed, or the file couldn't be saved). "
-                         "Use More ▾ → Open file to check it.")
+        if changed:
+            parts.append("Couldn't turn off " + ", ".join(_key_text(e) for e in changed) +
+                         ": the line changed just now.")
+        if unsaved:
+            parts.append("Couldn't turn off " + ", ".join(_key_text(e) for e in unsaved) +
+                         ": the file couldn't be saved (it may be read-only or open in another program).")
+        if changed or unsaved:
+            parts.append("Your Nexus hotkey is saved, and the old key in the file still works too until you turn "
+                         "it off. Use More ▾ → Open file to check it.")
         return ' '.join(parts)
 
     # ---- "Already set by" tabs -----------------------------------------------------------------------------------
@@ -1335,8 +1347,9 @@ class HotkeysPage(Page):
         eid = hs.entry_id(entry)
         current = self._doc.scope(plan.job).get(plan.chord)
         self._pending[eid] = (entry, plan, current)
+        self._moves_at().pop(eid, None)
         in_force = hp.resolve(self._doc, plan.job).get(plan.chord)       # an all-jobs key counts for a job too
-        if in_force is not None and in_force.entry.same_action(plan.entry.command, plan.entry.args):
+        if in_force is not None and in_force.entry.same_as(plan.entry):
             self._rebuild()                  # Nexus already does this on that key: only the file line goes
             self.status(f"{hp.chord_display(plan.chord)}: the line in {name} is turned off when you press Apply.")
             return
@@ -1344,16 +1357,40 @@ class HotkeysPage(Page):
             self._pending.pop(eid, None)
             self._rebuild()
 
+    def _moves_at(self) -> dict:
+        """entry_id -> the chord a staged move's action is on now, when Change key moved it off plan.chord."""
+        return self.__dict__.setdefault('_moved_to', {})
+
     def _unstage_move(self, entry: dict) -> None:
-        """Drop a staged move and put back whatever Nexus had on that key before. No redraw."""
+        """Drop a staged move and put back whatever Nexus had on that key before. No redraw.
+        Only the move's own action is taken off (recipient included), so a later edit of that key stays. When
+        another move has since replaced this one on the key, that move inherits what this one replaced, so
+        undoing it later puts back the key from before both. The replaced action is only put back when the
+        player hasn't given it a key of its own meanwhile."""
         eid = hs.entry_id(entry)
         if eid not in self._pending:
             return
+        order = list(self._pending)
         _e, plan, prev = self._pending.pop(eid)
-        now = self._doc.scope(plan.job).get(plan.chord)
-        if now is not None and now.same_action(plan.entry.command, plan.entry.args) and now != prev:
-            self._doc = (hp.clear_key(self._doc, plan.chord, job=plan.job) if prev is None
-                         else hp.set_key(self._doc, plan.chord, prev, job=plan.job))
+        at = self._moves_at().pop(eid, plan.chord)
+        scope = self._doc.scope(plan.job)
+        now = scope.get(at)
+        if now is None or not now.same_as(plan.entry):
+            for oid in order[order.index(eid) + 1:]:
+                if oid not in self._pending:
+                    continue
+                o_entry, o_plan, o_prev = self._pending[oid]
+                if o_plan.job == plan.job and o_plan.chord == plan.chord and o_prev is not None \
+                        and o_prev.same_as(plan.entry):
+                    self._pending[oid] = (o_entry, o_plan, prev)
+                    break
+            return
+        doc = hp.clear_key(self._doc, at, job=plan.job)
+        scope = doc.scope(plan.job)
+        if prev is not None and plan.chord not in scope \
+                and not any(v.same_as(prev) for v in scope.values()):
+            doc = hp.set_key(doc, plan.chord, prev, job=plan.job)
+        self._doc = doc
 
     def keep_here(self, entry: dict) -> None:
         """Undo a staged move: drop it, and put back whatever Nexus had on that key before."""

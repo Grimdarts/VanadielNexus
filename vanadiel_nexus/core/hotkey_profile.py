@@ -130,6 +130,12 @@ class HotkeyEntry:
         return (not self.remove and self.command == command
                 and tuple(a.casefold() for a in self.args) == tuple(str(a).casefold() for a in args))
 
+    def same_as(self, other: 'HotkeyEntry') -> bool:
+        """Same action for the same recipient (same_action ignores target_character)."""
+        return (other is not None and self.remove == other.remove
+                and (self.remove or self.same_action(other.command, other.args))
+                and self.target_character.casefold() == other.target_character.casefold())
+
 
 @dataclass
 class HotkeysDoc:

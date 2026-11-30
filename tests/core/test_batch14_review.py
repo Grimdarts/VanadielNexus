@@ -64,30 +64,22 @@ def test_computed_call_refuses_turn_off(job, tmp_path, lua_bytes, call, expected
 
 @pytest.mark.parametrize(('source', 'sent'), [
     pytest.param(b"send_command(('BIND\\nnext'), 'ignored')", [BIND + b'\nnext'],
-                 id='nested-first-of-two-args',
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError,
-                                         reason='Scan misses a grouped multiline first argument before a comma.')),
-    pytest.param(b"send_command(('BIND'):upper())", [BIND.upper()], id='method',
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason='Scan reports the literal before :upper().')),
-    pytest.param(b"send_command(('BIND') .. ' suffix')", [BIND + b' suffix'], id='nested-concat',
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason='Scan drops the nested concatenation suffix.')),
-    pytest.param(b"send_command('BIND' .. ' suffix')", [BIND + b' suffix'], id='concat',
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason='Scan drops the concatenation suffix.')),
-    pytest.param(b"local function send_command(c) end\nsend_command('BIND')", [], id='local-shadow',
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason='Scan treats a shadowed local function as Windower.')),
-    pytest.param(b"local x, send_command\n('BIND\\nnext'):len()", [], id='multi-local',
-                 marks=pytest.mark.xfail(strict=True, raises=AssertionError, reason='Scan takes the last name in a local list as a call.')),
+                 id='nested-first-of-two-args'),
+    pytest.param(b"send_command(('BIND'):upper())", [BIND.upper()], id='method'),
+    pytest.param(b"send_command(('BIND') .. ' suffix')", [BIND + b' suffix'], id='nested-concat'),
+    pytest.param(b"send_command('BIND' .. ' suffix')", [BIND + b' suffix'], id='concat'),
+    pytest.param(b"local function send_command(c) end\nsend_command('BIND')", [], id='local-shadow'),
+    pytest.param(b"local x, send_command\n('BIND\\nnext'):len()", [], id='multi-local'),
 ])
 def test_scan_agrees_with_luajit(job, tmp_path, lua_bytes, source, sent):
     source = source.replace(b'BIND', BIND)
     job.write_bytes(source)
     assert run_with_trace(lua_bytes, source)[0] == sent
     scanned = [f"bind {r['raw_key']} {r['action']}".encode() for r in binds(tmp_path)]
-    assert scanned == sent
+    # Windower reads the word 'bind' in any case; Scan always shows it as 'bind'.
+    assert scanned == [b'bind' + s[4:] for s in sent]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError,
-                   reason='Turn off can remove a call to a local send_command and its unrelated side effect.')
 def test_turn_off_does_not_remove_a_shadowed_local_call(job, tmp_path, lua_bytes):
     source = b"local function send_command(c) mark('local work') end\nsend_command('BIND')"
     source = source.replace(b'BIND', BIND)
@@ -156,7 +148,6 @@ def _stage(page, row):
     assert hs.entry_id(row) in page._pending
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Same-key script replacement passes the dry run.')
 def test_script_dry_run_refuses_a_different_action_on_same_key(script):
     source = b'bind ^e input /ma Cure <t>\n'
     script.write_bytes(source)
@@ -166,7 +157,6 @@ def test_script_dry_run_refuses_a_different_action_on_same_key(script):
     assert not hotkeys.can_disable_bind(entry, fresh=True)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Turn off comments out the replacement action.')
 def test_script_turn_off_leaves_a_replacement_action_alone(script):
     source = b'bind ^e input /ma Cure <t>\n'
     script.write_bytes(source)
@@ -200,7 +190,8 @@ def test_read_only_script_reports_failure_after_saving_nexus(script, tmp_path, m
         page.apply()
         assert saved == [save.doc] and page._saved == save.doc
         assert script.read_bytes() == source and not page._pending and not page.shown
-        assert "Couldn't turn off Ctrl+E (the line has changed, or the file couldn't be saved)." in notices[-1]
+        assert "Couldn't turn off Ctrl+E: the file couldn't be saved" in notices[-1]
+        assert "the old key in the file still works too" in notices[-1]
     finally:
         script.chmod(stat.S_IREAD | stat.S_IWRITE)
 
@@ -221,7 +212,6 @@ def move_setup(tmp_path):
     return _assignable_page(original), lib, lines, rows, original
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Later undo restores a stale middle Move instead of the surviving first Move.')
 def test_three_moves_unstage_middle_then_last(move_setup):
     page, lib, lines, rows, original = move_setup
     for row in rows:
@@ -237,7 +227,6 @@ def test_three_moves_unstage_middle_then_last(move_setup):
     assert page._doc.shared['^%e'] == original
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Stale Move leaves its rekeyed action and drops the displaced original.')
 def test_stale_move_after_change_key_restores_original(move_setup):
     page, lib, lines, rows, original = move_setup
     _stage(page, rows[0])
@@ -249,7 +238,6 @@ def test_stale_move_after_change_key_restores_original(move_setup):
     assert page._doc.shared == {'^%e': original}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Undo duplicates the displaced action after the player gives it a new key.')
 def test_stale_move_preserves_explicit_new_key_for_displaced_action(move_setup):
     page, lib, lines, rows, original = move_setup
     _stage(page, rows[0])
@@ -260,7 +248,6 @@ def test_stale_move_preserves_explicit_new_key_for_displaced_action(move_setup):
     assert page._doc.shared == {'^%r': original}
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Move treats a key targeting another character as the same action.')
 def test_move_does_not_replace_untargeted_source_with_another_characters_action(move_setup):
     _, _, _, rows, _ = move_setup
     desired = hs.plan_move(rows[0])[0].entry
@@ -270,7 +257,6 @@ def test_move_does_not_replace_untargeted_source_with_another_characters_action(
     assert page._doc.shared['^%e'] == desired
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Unstage overwrites a later edit that changes only the target character.')
 def test_unstage_preserves_a_later_target_character_edit(move_setup):
     page, lib, lines, rows, _ = move_setup
     _stage(page, rows[0])

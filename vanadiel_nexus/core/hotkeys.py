@@ -305,6 +305,21 @@ def compute_hotkey_conflicts(entries: list):
             e["status_label"] = "💤 Not Loaded (subfolder)" if e.get("inactive") else "✅ OK (No Conflict)"
             e["conflict_summary"] = "None"
 
+def _script_line_matches(line: str, entry: dict) -> bool:
+    """True when this Windower script line still binds the entry's key to the entry's action. Read the way
+    the scan reads init.txt (bytes that aren't UTF-8 dropped), so a row always finds its own line again, and
+    a line that now binds the same key to something else is left alone."""
+    if not _line_has_bind(line, entry.get("raw_key", "")):
+        return False
+    action = entry.get("action")
+    if action in (None, ""):
+        return True
+    clean = line.encode("utf-8", "surrogateescape").decode("utf-8", "ignore").strip()
+    m = re.match(r"^bind\s+(\S+)\s+(.+)$", clean, re.IGNORECASE)
+    return m is not None and m.group(1).lower() == entry.get("raw_key", "").lower() \
+        and m.group(2).strip() == action.strip()
+
+
 def _edit_bind_line(entry: dict, transform, write: bool = True) -> bool:
     """Windower scripts: applies transform(line) -> new line to the entry's source line, after a backup.
     write=False only reports whether the edit would be made."""
@@ -316,7 +331,7 @@ def _edit_bind_line(entry: dict, transform, write: bool = True) -> bool:
     # newline="" and surrogateescape keep the file's own line endings and any bytes that aren't UTF-8.
     with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
         lines = f.readlines()
-    if line_num > len(lines) or not _line_has_bind(lines[line_num - 1], entry.get("raw_key", "")):
+    if line_num > len(lines) or not _script_line_matches(lines[line_num - 1], entry):
         return False                     # the file changed since the scan: this line isn't that bind any more
     new_line = transform(lines[line_num - 1])
     if new_line == lines[line_num - 1]:
@@ -488,11 +503,28 @@ def _lua_binds(text: str, toks: list = None) -> list:
     """Every string literal in code whose text is 'bind <key> <action>': key, action, 1-based line, column
     and the token itself. A one-line literal counts wherever it is (binds are often built indirectly); one
     whose action runs over several lines counts only when it is the argument of a send_command call (with or
-    without brackets, as obj:send_command or windower.send_command too)."""
+    without brackets, as obj:send_command or windower.send_command too).
+    A literal that is only part of a value (joined with '..', or ('...'):upper()) doesn't count by itself:
+    when the whole send_command argument is made of literals, '..' and :upper()/:lower(), the command it
+    sends is worked out and listed instead ("computed": Turn off leaves those alone). After the file
+    declares its own send_command (local function send_command, local x, send_command, function send_command)
+    plain send_command(...) calls are that function, not Windower's, and are skipped; windower.send_command
+    still counts. (Block scope isn't tracked: the declaration counts to the end of the file.)"""
     from bisect import bisect_right
     toks = _lua_lex(text) if toks is None else toks
     starts = _line_starts(text)
-    found, mask = [], None
+    mask = _lua_mask(text, toks)
+    shadow = _SHADOW_RE.search(mask)
+    shadow_from = len(mask) + 1 if shadow is None else shadow.start()
+
+    def shadowed(start):
+        return start > shadow_from and mask.startswith("send_command", start)
+
+    def place(s):
+        line = bisect_right(starts, s)
+        return line, s - starts[line - 1]
+
+    found = []
     for kind, s, e in toks:
         if kind in ("comment", "ustr", "ulstr"):
             continue
@@ -500,14 +532,124 @@ def _lua_binds(text: str, toks: list = None) -> list:
         m = value is not None and _BIND_VALUE_RE.fullmatch(value)
         if not m:
             continue
-        if "\n" in m.group(2) or "\r" in m.group(2):
-            mask = _lua_mask(text, toks) if mask is None else mask
-            if _call_head(mask, s) is None:
-                continue
-        line = bisect_right(starts, s)
-        found.append({"key": m.group(1), "action": m.group(2).strip(), "line": line,
-                      "col": s - starts[line - 1], "tok": (kind, s, e)})
+        head = _call_head(mask, s)
+        if head is not None and head[1] and shadowed(head[0]):
+            continue
+        if _literal_is_operand(mask, s):
+            continue
+        if ("\n" in m.group(2) or "\r" in m.group(2)) and head is None:
+            continue
+        line, col = place(s)
+        found.append({"key": m.group(1), "action": m.group(2).strip(), "line": line, "col": col,
+                      "tok": (kind, s, e)})
+    by_start = {ts: (k, ts, te) for k, ts, te in toks if k in ("str", "lstr")}
+    for call in _CALL_OPEN_RE.finditer(mask):
+        head = _send_command_before(mask, _skip_space_back(mask, call.start() + len("send_command")))
+        if head is None or (head[1] and shadowed(head[0])):
+            continue
+        folded = _fold_lua_string(text, mask, by_start, call.end())
+        if folded is None:
+            continue
+        value, first, ops, end = folded
+        m = ops and _BIND_VALUE_RE.fullmatch(value)
+        nxt = mask[end:].lstrip()[:1]
+        if not m or nxt not in (")", ","):
+            continue
+        line, col = place(first[1])
+        found.append({"key": m.group(1), "action": m.group(2).strip(), "line": line, "col": col,
+                      "tok": first, "computed": True})
+    found.sort(key=lambda b: b["tok"][1])
     return found
+
+
+# A declaration that makes plain send_command(...) a function of the file's own.
+_SHADOW_RE = re.compile(r"(?<![\w.:])(?:local\s+function\s+|function\s+|local\s+(?:[A-Za-z_]\w*\s*(?:<\s*\w+\s*>)?"
+                        r"\s*,\s*)*)send_command(?!\w)")
+_CALL_OPEN_RE = re.compile(r"(?<![\w])send_command\s*\(")
+_NOT_CALLEE_WORDS = {"and", "or", "not", "return", "in", "then", "do", "else", "elseif", "if", "while",
+                     "until", "local", "repeat", "end"}
+
+
+def _literal_is_operand(mask: str, s: int) -> bool:
+    """True when the literal starting at s is joined with '..' or has a method/index applied, maybe through
+    brackets of its own: its text isn't the value that gets used."""
+    j = _skip_space_back(mask, s)
+    opens = 0
+    while j > 0 and mask[j - 1] == "(":
+        opens += 1
+        j = _skip_space_back(mask, j - 1)
+    grouping = opens
+    if opens:
+        k = j
+        while k > 0 and _is_ident_char(mask[k - 1]):
+            k -= 1
+        word = mask[k:j]
+        if (word and word not in _NOT_CALLEE_WORDS) or (j > 0 and mask[j - 1] in ")]\"'"):
+            grouping -= 1              # the outer '(' calls a function: the literal is its argument
+    if grouping == opens and mask[:j].endswith(".."):
+        return True
+    m = _MASKED_STRING_RE.match(mask, s)
+    end = s + 1 if m is None else m.end()
+    for _ in range(grouping):
+        nxt = _skip_space_fwd(mask, end)
+        if not mask.startswith(")", nxt):
+            break
+        end = nxt + 1
+    rest = mask[_skip_space_fwd(mask, end):]
+    return rest.startswith(("..", "[")) or (rest[:1] in (".", ":") and not rest.startswith("::"))
+
+
+def _skip_space_fwd(mask: str, j: int) -> int:
+    while j < len(mask) and mask[j].isspace():
+        j += 1
+    return j
+
+
+def _fold_lua_string(text: str, mask: str, by_start: dict, pos: int):
+    """Reads a string expression at pos made only of literals, brackets, '..' and :upper()/:lower() on a
+    bracketed value. (value, first literal token, operations used, end) or None for anything else."""
+    def term(p):
+        p = _skip_space_fwd(mask, p)
+        tok = by_start.get(p)
+        if tok is not None:
+            v = _lua_string_value(text, tok[0], tok[1], tok[2])
+            return None if v is None else (v, tok, 0, tok[2])
+        if not mask.startswith("(", p):
+            return None
+        inner = concat(p + 1)
+        if inner is None:
+            return None
+        v, first, ops, p = inner
+        p = _skip_space_fwd(mask, p)
+        if not mask.startswith(")", p):
+            return None
+        p += 1
+        while True:
+            m = _METHOD_RE.match(mask, _skip_space_fwd(mask, p))
+            if m is None:
+                return v, first, ops, p
+            v = v.upper() if m.group(1) == "upper" else v.lower()
+            ops += 1
+            p = m.end()
+
+    def concat(p):
+        left = term(p)
+        if left is None:
+            return None
+        v, first, ops, p = left
+        while True:
+            q = _skip_space_fwd(mask, p)
+            if not mask.startswith("..", q) or mask.startswith("...", q):
+                return v, first, ops, p
+            right = term(q + 2)
+            if right is None:
+                return None
+            v, ops, p = v + right[0], ops + right[2] + 1, right[3]
+
+    return concat(pos)
+
+
+_METHOD_RE = re.compile(r":\s*(upper|lower)\s*\(\s*\)")
 
 
 def _line_has_bind(line: str, raw_key: str, is_lua: bool = False) -> bool:
@@ -584,8 +726,15 @@ def _call_head(mask: str, s: int):
         # The literal must be the whole argument: send_command(('x')) counts; send_command([[x]] == y) and
         # send_command(('x'):len()) don't. A first argument followed by more (',') still counts, as before.
         after, nxt = _after_literal(mask, s)
-        if after < parens and not (parens == 1 and nxt == ","):
+        if after < parens and not (after == parens - 1 and nxt == ","):
             return None
+    head = _send_command_before(mask, j)
+    return None if head is None else (head[0], head[1], parens)
+
+
+def _send_command_before(mask: str, j: int):
+    """(start, plain) when the code just before position j (spaces already skipped) is a send_command name a
+    call can follow, else None. See _call_head for plain."""
     name = "send_command"
     k = j - len(name)
     if k < 0 or mask[k:j] != name or (k > 0 and _is_ident_char(mask[k - 1])):
@@ -594,17 +743,38 @@ def _call_head(mask: str, s: int):
     if q == 0 or mask[q - 1] not in ".:" or mask[q - 2:q] == "::":   # '::' ends a LuaJIT label, not obj:
         # `local send_command`, `goto send_command` and `function send_command` name something: what follows
         # on the next line is a statement of its own, not a call.
-        if _NAMING_KEYWORD_RE.search(mask, 0, q):
+        if _NAMING_KEYWORD_RE.search(mask, 0, _skip_name_list_back(mask, q)):
             return None
-        return (k, True, parens)
+        return (k, True)
     if mask[q - 1] == ".":
         r = _skip_space_back(mask, q - 1)
         w = r - len("windower")
         if w >= 0 and mask[w:r] == "windower" and (w == 0 or not _is_ident_char(mask[w - 1])):
             before = _skip_space_back(mask, w)
             if before == 0 or mask[before - 1] not in ".:":
-                return (w, True, parens)
-    return (q - 1, False, parens)
+                return (w, True)
+    return (q - 1, False)
+
+
+def _skip_name_list_back(mask: str, q: int) -> int:
+    """Where a `a, b, ` list of names (with LuaJIT <attribs>) ends before position q, so `local x, send_command`
+    is read as naming send_command too. q itself when no ',' comes before it."""
+    while True:
+        j = _skip_space_back(mask, q)
+        if j == 0 or mask[j - 1] != ",":
+            return j
+        j = _skip_space_back(mask, j - 1)
+        if j > 0 and mask[j - 1] == ">":         # local x <const>, y
+            lt = mask.rfind("<", 0, j - 1)
+            if lt == -1:
+                return j
+            j = _skip_space_back(mask, lt)
+        k = j
+        while k > 0 and _is_ident_char(mask[k - 1]):
+            k -= 1
+        if k == j:
+            return j
+        q = k
 
 
 _NAMING_KEYWORD_RE = re.compile(r"(?<![\w])(?:local|goto|function)\Z")
@@ -614,11 +784,11 @@ _CLOSE_PARENS_RE = re.compile(r"(?:\s*\))*")
 
 def _after_literal(mask: str, s: int):
     """(how many ')' follow the literal starting at s with only spaces between, the next code character after
-    the literal). Masked strings keep their delimiters, so the literal's end is found in the mask itself."""
+    those ')'). Masked strings keep their delimiters, so the literal's end is found in the mask itself."""
     m = _MASKED_STRING_RE.match(mask, s)
     end = s + 1 if m is None else m.end()
-    closes = _CLOSE_PARENS_RE.match(mask, end).group(0).count(")")
-    return closes, mask[end:].lstrip()[:1]
+    closed = _CLOSE_PARENS_RE.match(mask, end)
+    return closed.group(0).count(")"), mask[closed.end():].lstrip()[:1]
 
 
 # Code that would still need the call as a value: removing it there would break the Lua.
@@ -634,6 +804,8 @@ def _disable_lua_op(text: str, toks: list, bind: dict):
     only that statement is commented out with '--'; otherwise the statement itself is wrapped in a block
     comment, which may run over several lines. None when the call isn't a statement of its own (inside an
     if test, an assignment, ...) so removing it would change other code or break the file."""
+    if bind.get("computed"):
+        return None                      # the command is worked out from several pieces: leave the code alone
     _kind, s, e = bind["tok"]
     mask = _lua_mask(text, toks)
     head = _call_head(mask, s)
