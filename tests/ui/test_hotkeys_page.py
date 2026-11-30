@@ -549,3 +549,13 @@ def test_update_question_names_unapplied_hotkey_changes(qtbot, tmp_path, monkeyp
     assert asked == ["1 hotkey change you haven't applied will be discarded."]
     assert page.changes()                                 # Later keeps them
     page.revert()
+
+
+def test_change_key_by_clicking_the_on_screen_keyboard_replaces_the_old_key(env):
+    page, _ctx, _pd = env
+    row = _row(page, 'Use Echo Drops')
+    page._change_key(row, '^%e')
+    page.layer_buttons['win'].setChecked(True)
+    page.keyboard.key_clicked.emit('d')
+    assert '@%d' in page._doc.shared and '^%e' not in page._doc.shared
+    assert _row(page, 'Use Echo Drops').chords == ['@%d'] and not page._replacing

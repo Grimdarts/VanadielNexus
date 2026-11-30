@@ -366,6 +366,7 @@ class HotkeysPage(Page):
         self._file_problem = ""
         self._rows = []
         self._capturing = None
+        self._replacing = ''              # the key a "Change key…" capture takes off the action
         self._scanned = False
         self._pending = {}                # entry_id -> (scanned entry, hs.MovePlan, Nexus entry it replaced or None)
         self._bind_rows = []
@@ -873,7 +874,10 @@ class HotkeysPage(Page):
 
     def _virtual_key(self, name: str) -> None:
         if self._capturing is not None:
-            self.finish_capture(self._capturing, self.layer(), name)
+            if self._replacing:           # "Change key…": the clicked key replaces the old one
+                self._finish_change(self._capturing, self._replacing, self.layer(), name)
+            else:
+                self.finish_capture(self._capturing, self.layer(), name)
             return
         chord = hp.make_chord(self.layer(), name)
         row = next((r for r in self._rows if chord in r.chords), None)
@@ -901,6 +905,7 @@ class HotkeysPage(Page):
         if self._capturing is not row:
             return
         self._capturing = None
+        self._replacing = ''
         row.set_btn.arm(False)
         self.capture_hint.hide()
         self.keyboard.set_pressed()
@@ -999,6 +1004,7 @@ class HotkeysPage(Page):
             return
         row.set_btn.arm(False)
         self._capturing = None
+        self._replacing = ''
         self.capture_hint.hide()
         self.assign(row.action, chord, replace_chord=old_chord)
 
