@@ -53,6 +53,9 @@ M.options={
         {path={'precast','BP','Rage'},family='action',sparse=true},
         {path={'precast','BP','Ward'},family='action',sparse=true},
         {path={'idle','Spirit'},family='status',sparse=true},
+        {path={'idle','Spirit','Air Spirit'},family='status',sparse=true},
+        {path={'idle','Spirit','Fire Spirit'},family='status',sparse=true},
+        {path={'idle','Spirit','Light Spirit'},family='status',sparse=true},
         {path={'idle','Avatar','Engaged'},family='status',sparse=true},
         {path={'idle','Perpetuation','Day'},family='status',sparse=true},
         {path={'idle','Perpetuation','Weather'},family='status',sparse=true},
@@ -275,7 +278,11 @@ function M.status_overlays(phase,ctx,add)
         return
     end
     if phase~='idle' or (ctx.modes.Idle~='Normal' and ctx.modes.Idle~='Perpetuation') then return end
-    if pet.name and pet.name:match('Spirit$') then add('idle','Spirit'); return end
+    if pet.name and pet.name:match('Spirit$') then
+        add('idle','Spirit')
+        if engaged_spirit_elements[pet.name] then add('idle','Spirit',pet.name) end
+        return
+    end
     if pet_engaged then add('idle','Avatar','Engaged') end
     local element=avatar_element
     if element and element==ctx.day then add('idle','Perpetuation','Day') end

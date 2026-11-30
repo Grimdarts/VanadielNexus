@@ -722,6 +722,12 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
     Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
     slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **SMN named idle spirits (1.2.11).** An idle master in Idle Normal or
+    Perpetuation with a valid Air Spirit, Fire Spirit or Light Spirit can add
+    the sparse `idle.Spirit.<Spirit>` overlay after `idle.Spirit`. Omitted
+    slots fall back to the generic layer and the current idle base. Other
+    spirits use the generic layer alone. Releasing the spirit restores the
+    selected idle gear.
   - **SMN engaged perpetuation (1.2.10).** The independent
     `EngagedPerpetuation` mode defaults to Off. With it On, an engaged master and
     valid recognized avatar or Air, Fire or Light Spirit start from the selected

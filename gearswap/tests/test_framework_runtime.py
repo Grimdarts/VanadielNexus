@@ -1875,6 +1875,52 @@ def test_smn_ifrit_magical_accuracy_conduit_hold(lua, specialization):
 
 
 @pytest.mark.parametrize('overlays', [False, True])
+@pytest.mark.parametrize('idle_mode', [b'Normal', b'Perpetuation'])
+def test_smn_named_spirit_idle_overlays(lua, overlays, idle_mode):
+    names = (b'Air Spirit', b'Fire Spirit', b'Light Spirit')
+    sets = {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'Perpetuation'): {'head': 'Perpetuation'},
+        ('idle', 'Spirit'): {'body': 'Generic Spirit', 'feet': 'Spirit Feet'},
+        ('idle', 'Defensive'): {'head': 'Defensive'},
+        ('idle', 'PetDT'): {'head': 'Pet Defense'},
+    }
+    if overlays:
+        for name in names + (b'Dark Spirit', b'Carbuncle'):
+            sets[('idle', 'Spirit', name.decode())] = {'body': name.decode()}
+    host = _wave1_host(lua, 'SMN', sets)
+    env, pet = host[b'env'], host[b'pet']
+    env[b'self_command'](b'ps mode Idle ' + idle_mode)
+    pet[b'isvalid'] = True
+    base = (b'idle', b'Perpetuation')
+    generic = (b'idle', b'Spirit')
+
+    for name in (b'Dark Spirit',) + names:
+        pet[b'name'] = name
+        env[b'pet_change']()
+        named = overlays and name in names
+        assert _last_paths(host) == [base, generic] + ([generic + (name,)] if named else [])
+        assert _latest_gear(host) == {
+            b'head': b'Perpetuation', b'body': name if named else b'Generic Spirit', b'feet': b'Spirit Feet',
+        }
+
+    for mode, head in [(b'Defensive', b'Defensive'), (b'PetDT', b'Pet Defense')]:
+        env[b'self_command'](b'ps mode Idle ' + mode)
+        assert _last_paths(host) == [(b'idle', mode)]
+        assert _latest_gear(host) == {b'head': head}
+    env[b'self_command'](b'ps mode Idle ' + idle_mode)
+    pet[b'isvalid'] = False
+    env[b'pet_change']()
+    assert _last_paths(host) == [((b'idle',) if idle_mode == b'Normal' else base)]
+    assert _latest_gear(host) == {b'head': b'Idle' if idle_mode == b'Normal' else b'Perpetuation'}
+
+    pet[b'isvalid'], pet[b'name'] = True, b'Carbuncle'
+    env[b'pet_change']()
+    assert _last_paths(host) == [base]
+    assert _latest_gear(host) == {b'head': b'Perpetuation'}
+
+
+@pytest.mark.parametrize('overlays', [False, True])
 def test_smn_engaged_perpetuation_opt_in_and_restore(lua, overlays):
     prefix = ('engaged', 'Perpetuation')
     named = (b'Carbuncle', b'Cait Sith', b'Air Spirit', b'Fire Spirit', b'Light Spirit')

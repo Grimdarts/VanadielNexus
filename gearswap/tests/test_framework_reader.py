@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.10'
+    assert result[b'framework_version'] == b'1.2.11'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -498,6 +498,8 @@ def test_weapon_am3_destinations_are_declared_without_sets(lua, reader, sources,
     (b'status', [(b'idle', b'Perpetuation', avatar) for avatar in
                  (b'Ifrit', b'Shiva', b'Garuda', b'Titan', b'Ramuh', b'Leviathan', b'Fenrir')]),
     (b'pet', [(b'pet_midcast', b'Magical', b'Ifrit', b'Accuracy')]),
+    (b'status', [(b'idle', b'Spirit', name) for name in
+                 (b'Air Spirit', b'Fire Spirit', b'Light Spirit')]),
     (b'status', [(b'engaged', b'Perpetuation')] + [
         (b'engaged', b'Perpetuation', role) for role in
         (b'AvatarEngaged', b'Weather', b'Cait Sith', b'Carbuncle', b'Air Spirit', b'Fire Spirit', b'Light Spirit')
