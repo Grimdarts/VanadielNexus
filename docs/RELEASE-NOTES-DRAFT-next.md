@@ -1,0 +1,56 @@
+# Vana'diel Nexus: next update (draft release notes)
+
+Draft, not published. Version number to be picked at release.
+
+## A new Hotkeys page
+
+- Pick an action in plain words (switch idle or TP gear, lock weapons, use Echo Drops or a warp ring, cast a
+  spell), press the key you want, and press **Apply**. Your keys work in game straight away.
+- Keys only work while the chat line is closed, so they never get in the way of typing.
+- Keys can be for every job or for one job.
+- An on-screen keyboard shows your keys, the keys the game and Windower use, and clashes. Click it to set keys
+  Windows keeps for itself, like Win+D. Six keyboard sizes, from full size down to 60%.
+- Search finds spells, abilities, weapon skills and items to put on a key.
+- See the keys the game, Windower, addons and your job files already use, and move a job-file key into Nexus in
+  one click (the old line is turned off, with a backup).
+- Nothing is saved until you press Apply, and nothing you haven't applied is lost by accident: closing the app,
+  updating it or switching profile asks first.
+- Needs the GearSwap framework. Without it, the page still shows every key in use.
+
+## Easier to get around
+
+- New sidebar order: JSE & PREMA, Inventory, Wishlist, Sets, Guide upgrades, then the rest as before.
+- A clearer update window: the full release notes, scrolling, and **Update now** / **Later** buttons.
+
+## G13 controls
+
+- Give your M1–M3 pages your own names, for every job or one job. The name shows in game.
+- **Turn Controls on/off** button in the toolbar.
+- **Controls start on**: remembers whether the G-keys are on when you log in or change job.
+
+## Sets and gear
+
+- Auto-Build offers empty Town, Kiting and utility sets when no guide covers them.
+- **New set…** uses checkboxes with Select all / Clear all, and fits small windows and large text.
+- The mouse wheel over a dropdown you haven't clicked scrolls the page instead of changing it.
+- JSE & PREMA: Artifact and Relic armor now go to +4 (Empyrean stays at +3).
+
+## GearSwap framework 1.2.7
+
+Update it from Settings → GearSwap framework, then `//gs reload` in game.
+
+- Your Hotkeys page keys, bound when your job loads.
+- Warp Ring and Dimensional rings on a key: the framework equips the ring, uses it, and puts your gear back.
+- A smaller in-game G13 picture, and your G13 page names.
+- New weapon routes: RUN with Epeolatry (Aftermath 3), BLU with Tizona (Aftermath 3), SAM with Dojikiri and DRK
+  with great swords.
+
+## Fixes
+
+- Hotkeys page fixes from the pre-release review: Enter can be set as a key, Change key on the on-screen keyboard
+  replaces the old key, and Apply won't write over a hotkeys file you changed by hand.
+
+## Known issues
+
+See [Known issues and what's next](https://github.com/Grimdarts/VanadielNexus/blob/main/docs/USER-GUIDE.md#known-issues-and-whats-next)
+in the player guide.

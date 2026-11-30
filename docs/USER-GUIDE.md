@@ -14,9 +14,10 @@ the app what your character is carrying; everything else happens on your PC.
 2. [Install and first run](#install-and-first-run)
 3. [Finding your way around](#finding-your-way-around)
 4. [Your tracker starts empty](#your-tracker-starts-empty)
-5. [Pages](#pages): [Gear](#gear) · [Sets](#sets) · [Wishlist](#wishlist) · [Inventory](#inventory) ·
-   [Addons](#addons) · [Layout](#layout) · [Hotkeys](#hotkeys) · [Guide upgrades](#guide-upgrades) ·
-   [G13 controls](#g13-controls) · [Settings](#settings)
+5. [Pages](#pages): [JSE & PREMA](#jse--prema) · [Inventory](#inventory) · [Wishlist](#wishlist) · [Sets](#sets) ·
+   [Guide upgrades](#guide-upgrades) · [Skillchain Calculator](#skillchain-calculator) · [World Map](#world-map) ·
+   [Addons](#addons) · [Layout](#layout) · [Hotkeys](#hotkeys) · [G13 controls](#g13-controls) ·
+   [Settings](#settings)
 6. [The GearSwap framework](#the-gearswap-framework): [Fill from Guide](#fill-a-set-from-a-guide) ·
    [Auto-Build](#auto-build-every-set-for-a-job) · [Weapons are never written](#weapons-are-never-written)
 7. [In-game commands](#in-game-commands)
@@ -73,7 +74,7 @@ reopen the checklist.
 
 ## Finding your way around
 
-- **Sidebar** (left): one entry per page, in this order: JSE & PREMA, Sets, Guide upgrades, Wishlist, Inventory,
+- **Sidebar** (left): one entry per page, in this order: JSE & PREMA, Inventory, Wishlist, Sets, Guide upgrades,
   Skillchain Calculator, World Map, Addons, Layout, Hotkeys, G13 controls, Settings. When the window is narrower
   than about 1100 pixels, the sidebar shrinks to icons. Hover an icon to see its name.
 - **Dividers** between panels can be dragged; the app remembers where you leave them.
@@ -83,10 +84,10 @@ reopen the checklist.
 - **Status line** (bottom): short confirmations, such as "Added Null Shawl to your wishlist."
 - **Tables**: click a column header to sort. Drag the dividers between headers to resize columns; the app
   remembers the widths. Type in the search box above a table to filter it.
-- **Right-click** an item on Gear, Wishlist, Inventory, Sets or Guide upgrades to open it on BG-Wiki, FFXIAH
+- **Right-click** an item on JSE & PREMA, Wishlist, Inventory, Sets or Guide upgrades to open it on BG-Wiki, FFXIAH
   or FFXIclopedia.
 - **Text too small?** Settings → Appearance → **Text size** goes up to 130%.
-- **Item details**: rest the mouse on an item on Gear, Guides or Sets and its details open right beside it, in
+- **Item details**: rest the mouse on an item on JSE & PREMA, Guide upgrades or Sets and its details open right beside it, in
   plain words, with your copies and their augments. Move onto the popup to read it; it closes when you move away.
   Press **Alt+I** (or click **Pin**) to keep it open, and **Esc** to close it. On Sets, a staged swap or a
   replacement opens side by side: **In the set now** and **Swapping in**, with the key stat changes underneath.
@@ -97,7 +98,7 @@ reopen the checklist.
 
 ## Your tracker starts empty
 
-A new install has no gear, goals or wishlist items: the Gear and Wishlist pages fill up as you add your own.
+A new install has no gear, goals or wishlist items: the JSE & PREMA and Wishlist pages fill up as you add your own.
 Inventory, Sets, Addons and Hotkeys fill themselves from your game and Windower files as soon as setup is
 done. (The screenshots in this guide come from a made-up character.)
 
@@ -105,11 +106,11 @@ done. (The screenshots in this guide come from a made-up character.)
 
 ## Pages
 
-### Gear
+### JSE & PREMA
 
 Your long-term gear progress, in three tabs.
 
-![Gear page](guide/gear.png)
+![JSE & PREMA page](guide/gear.png)
 
 | Tab | What it tracks |
 |-----|----------------|
@@ -138,6 +139,51 @@ example `Alexandrite`). The goal's current number then updates from your invento
 For goals you count by hand, select the goal and use the **+1** and **−1** buttons.
 
 The job menu follows the job you're playing. Choose **All jobs** to see everything.
+
+### Inventory
+
+Every item across all 17 bags (inventory, wardrobes 1–8, both mog safes, storage, locker, satchel, sack,
+case and the recycle bin) and your storage slips, for every character you've logged in with.
+
+![Inventory page](guide/inventory.png)
+
+- **Refresh from game** asks the addon for a fresh scan. The addon also sends one when it loads, when you
+  change job, and after you zone.
+- Stacks are added together: 412 Alexandrite in the Mog Case plus 99 in the Mog Sack shows as **511**, and
+  **Where** lists each spot.
+- Items **split across bags** show in amber. Tick **Split across bags** to see only those, which is handy for
+  consolidating stacks.
+- **Tracked** marks items that appear in your JSE & PREMA tracker or wishlist.
+- Filter by category or character with the menus. The search box also matches augments and bag names.
+- Double-click an item to open it on your default wiki. Right-click for **Add to wishlist** and the other
+  sites.
+- The line under the table shows how fresh the data is, for example "updated from the game 12 min ago".
+
+**Storage slips.** Items stored on slips are listed as if they were in a bag named after the slip, such as
+"Storage Slip 07", so you can find them.
+
+**Import CSV.** Each row can be `Character,Bag,Item,Count[,Augments]` or `Item,Count[,Character,Bag]`.
+Importing the same file again replaces its rows. A character who has logged in with the addon always uses
+the live data instead of an imported file.
+
+### Wishlist
+
+Gear you want, where it comes from and what it costs.
+
+![Wishlist page](guide/wishlist.png)
+
+- **Add item**: start typing and the name autocompletes from every piece of equipment in the game (the
+  list comes from your Windower folder, so it's always current). Picking a suggestion fills in the slot.
+  Where it drops, the zone and the cost are yours to add.
+- **Import from wiki link**: paste a BG-Wiki, FFXIAH or FFXIclopedia item link (or just a name) to start a
+  new entry with the link saved and the name spelled the way the game spells it.
+- The **Have** column says **In your bags** when you already own the item on any character. The count under
+  the table tells you how many of those there are.
+- **Got it!** removes the item because you've got it. **Remove** deletes it without the celebration.
+- **Track as goal** copies the item and its materials to JSE & PREMA → Goals as a pinned goal, so its progress
+  sits with everything else.
+- Filter by job and by source (Omen, Sortie, Odyssey…) with the menus at the top. Tick **Pin to top** when
+  editing an item to keep it first.
 
 ### Sets
 
@@ -204,50 +250,80 @@ Staged swaps stay with their job while you look at other pages.
 Ownership comes from your last inventory snapshot. If something you just bought shows as not owned, click
 **Refresh from game** on the Inventory page, or type `//vn scan`.
 
-### Wishlist
+### Guide upgrades
 
-Gear you want, where it comes from and what it costs.
+Recommended gear sets for **all 22 jobs** (522 sets), compared with what one of your characters
+owns. Use it to see what you already have for a set and what you still need.
 
-![Wishlist page](guide/wishlist.png)
+1. **Pick a set.** Choose the job, what the set is for (Idle, TP, a weapon skill, Precast, Healing…), then the
+   set. If a set comes in more than one version, small **Version** buttons appear under the picker.
+2. **Pick your character.** The list compares the set against that character's last inventory scan. Each
+   row says where you stand:
 
-- **Add item**: start typing and the name autocompletes from every piece of equipment in the game (the
-  list comes from your Windower folder, so it's always current). Picking a suggestion fills in the slot.
-  Where it drops, the zone and the cost are yours to add.
-- **Import from wiki link**: paste a BG-Wiki, FFXIAH or FFXIclopedia item link (or just a name) to start a
-  new entry with the link saved and the name spelled the way the game spells it.
-- The **Have** column says **In your bags** when you already own the item on any character. The count under
-  the table tells you how many of those there are.
-- **Got it!** removes the item because you've got it. **Remove** deletes it without the celebration.
-- **Track as goal** copies the item and its materials to Gear → Goals as a pinned goal, so its progress
-  sits with everything else.
-- Filter by job and by source (Omen, Sortie, Odyssey…) with the menus at the top. Tick **Pin to top** when
-  editing an item to keep it first.
+   | Row says | Meaning |
+   |----------|---------|
+   | **Ready in snapshot** | You own the right piece, in a bag GearSwap can equip from. |
+   | **Owned · check bag** | You own it, but it's stored somewhere GearSwap can't equip from (Mog Safe, Satchel…). |
+   | **Upgrade / verify** | You own the base item, but not with the augments, rank or path the set asks for, or you'd need a second copy (two of the same ring, for example). |
+   | **Missing** | This character doesn't have it. |
+   | **Unverified** | No inventory scan for this character yet. Type `//vn scan` in game. |
 
-### Inventory
+3. **Sources ↗** opens the pages the set was built from.
+4. **Track this revision** saves the set as one of your targets. **Edit selected target…** lets you set
+   your own augment requirement or the bag you keep a piece in, for one slot. Your changes are kept only
+   when you click Save.
+5. **When a guide set is corrected later,** your saved target shows an amber notice. Nothing changes until
+   you click **Review update…** and save the new version. Your own edits are kept.
 
-Every item across all 17 bags (inventory, wardrobes 1–8, both mog safes, storage, locker, satchel, sack,
-case and the recycle bin) and your storage slips, for every character you've logged in with.
+6. **Fill GearSwap set…** takes this guide set to the Sets page and opens
+   [Fill from Guide](#fill-a-set-from-a-guide) on it, for a job set up with the GearSwap framework.
 
-![Inventory page](guide/inventory.png)
+The guides are a dated snapshot, not a promise of current best-in-slot gear. Owning a base item doesn't
+mean its augments are done. This page never changes your GearSwap files itself.
 
-- **Refresh from game** asks the addon for a fresh scan. The addon also sends one when it loads, when you
-  change job, and after you zone.
-- Stacks are added together: 412 Alexandrite in the Mog Case plus 99 in the Mog Sack shows as **511**, and
-  **Where** lists each spot.
-- Items **split across bags** show in amber. Tick **Split across bags** to see only those, which is handy for
-  consolidating stacks.
-- **Tracked** marks items that appear in your Gear tracker or wishlist.
-- Filter by category or character with the menus. The search box also matches augments and bag names.
-- Double-click an item to open it on your default wiki. Right-click for **Add to wishlist** and the other
-  sites.
-- The line under the table shows how fresh the data is, for example "updated from the game 12 min ago".
+### Skillchain Calculator
 
-**Storage slips.** Items stored on slips are listed as if they were in a bag named after the slip, such as
-"Storage Slip 07", so you can find them.
+**Preview.** Plans skillchains for a party of one to six players.
 
-**Import CSV.** Each row can be `Character,Bag,Item,Count[,Augments]` or `Item,Count[,Character,Bag]`.
-Importing the same file again replaces its rows. A character who has logged in with the addon always uses
-the live data instead of an imported file.
+1. **Add member** for each player: a name, job and level, then their main-hand and ranged weapons (type to
+   find one). On **Weapon skills**, tick the ones they have. For SCH, BLU, SMN, BST and PUP, the **Spells and
+   pets** tab adds chain spells or pet moves: Scholar uses Immanence charges, Blue Mage one Chain Affinity spell
+   (more with Azure Lore), Summoner one avatar's pact (more with Astral Conduit), Beastmaster one pet's Ready
+   charges, Puppetmaster the moves your frame and head allow.
+2. Set **Maximum actions**, including the opener.
+3. **Explore all results** lists every skillchain the party can reach, grouped by result. Or pick a target
+   skillchain to see the shortest ways to reach it. Each route lists who acts, with what, the skillchain each
+   step makes and the magic burst elements.
+
+Prime and Aeonic weapon skills are recognised from your exact weapon. For Radiance or Umbra, choose the Aeonic
+aftermath level that will already be up before the opener. Tick **Plan for Sortie** to include Sortie-only
+weapon skills.
+
+The calculator can't see which weapon skills, spells or pet moves a player has unlocked, so each player confirms
+their own. It assumes the party can make the timing and has the TP, and it doesn't plan aftermath gained during
+the chain. Nothing is saved or sent to the game.
+
+### World Map
+
+Every zone in one picture, grouped by region and era, with the connections between them.
+
+- **Find a route:** pick where you are in **From:**, then click where you're going (or type it in the search
+  box). The route is drawn in gold and its steps are listed beside the map. With the game connected, the map
+  marks the zone you're in.
+- **Zone maps:** select a zone and click **Zone map**, or double-click the zone's box. Each picture is a tab,
+  with the useful ones first: **NMs** (where notorious monsters pop), the zone **Map** with gates, ??? spots and
+  exits, then **Elementals**, gathering spots and **Fishing**. Zones with several floors have a tab per floor.
+  Scroll to zoom and drag to move around.
+- The pictures come from FFXIclopedia. Each one is downloaded the first time you open it and kept on your PC,
+  so it opens instantly after that and works offline. If one won't load, the window says why and links to it
+  on FFXIclopedia.
+- Zoom far in on a zone whose map you've opened and a small preview shows on its box.
+- **Legend** explains the lines and marks; **Hide** folds it away.
+- Sortie and Odyssey have a gold **Map & Objectives** tag that opens their floor maps and objectives.
+- **Arrange Layout** lets you drag zone boxes around; **Open in Browser ↗** opens the map as a page in your web
+  browser.
+
+Some zones, mostly battlefields and instanced areas, have no zone map yet.
 
 ### Addons
 
@@ -329,95 +405,49 @@ the app knows whose layout it's saving.
 
 ### Hotkeys
 
-Every key bind in one table: the game's own keys, Windower's `init.txt`, every GearSwap file, and Windower
-itself.
+Put actions on keys in plain words: switch your idle or TP gear, lock your weapons, use Echo Drops or a warp ring,
+cast a spell. Setting keys needs the [GearSwap framework](#the-gearswap-framework). Without it the page still
+shows every key the game, Windower and your files use, and a button takes you to Settings to install it.
 
 ![Hotkeys page](guide/hotkeys.png)
 
-- **Only real conflicts are flagged.** Two job files that never load together can use the same key without
-  a warning. Files in folders GearSwap never searches (backups, exports, old copies) are hidden unless you
-  untick **Hide unloaded files**.
-- The chips at the top list each key with a conflict. Click one to see only that key's binds.
-- Select a bind to see what it does, which file and line it's on, and what it clashes with.
-- **Change key…** moves the bind to a new key (type something like `Ctrl+F7` or `Alt+7`). **Turn off bind**
-  comments the line out. Both save a backup of the file first. Then reload the file in game: `//gs reload`
-  for GearSwap files, or restart the game for `init.txt`.
-- **Open file** opens the file the bind lives in.
+**Setting a key**
 
-### Guide upgrades
+1. Find the action. The tabs (**Gear & modes**, **Items & rings**, **Spells & abilities**, **Overlay & tools**)
+   and the search box narrow the list.
+2. Click **Set a key** and press the keys you want, such as Ctrl+Shift+F1. Some Win shortcuts belong to Windows
+   (Win+D, Win+L): for those, click **Win** above the keyboard at the bottom of the page, then click the key.
+3. If the key is already used by the game, Windower or another file, the page says by what. Choose **Use it
+   anyway** or **Pick another**.
+4. Press **Apply**. The page saves your hotkeys (keeping a backup) and, if you're logged in on that character and
+   job, they work straight away. Otherwise they load next time you log in.
 
-Recommended gear sets for **all 22 jobs** (522 sets), compared with what one of your characters
-owns. Use it to see what you already have for a set and what you still need.
+Click a key to **Change key…** or **Remove key**. **Revert** throws away everything you haven't applied and reads
+your hotkeys file again. Nexus hotkeys only work while the chat line is closed, so they never get in the way of
+typing.
 
-1. **Pick a set.** Choose the job, what the set is for (Idle, TP, a weapon skill, Precast, Healing…), then the
-   set. If a set comes in more than one version, small **Version** buttons appear under the picker.
-2. **Pick your character.** The list compares the set against that character's last inventory scan. Each
-   row says where you stand:
+- **Job:** **All jobs** keys work on every job. Pick a job to give it its own keys; a job key can replace an
+  all-jobs key for that job only.
+- **Spells, abilities and items:** type a name in the search box. Matches from the game show under the list
+  (your job's first). **Add as hotkey** puts one under **My actions** and waits for a key. **Add action…** does the
+  same by name.
+- **The keyboard** at the bottom shows your keys in colour, keys the game or Windower use dimmed, and clashes in
+  amber. **Ctrl**, **Alt**, **Shift** and **Win** above it switch what it shows. Pick your keyboard's size (full
+  size down to 60%) at the top right, and drag the bar above it to make it bigger or smaller.
+- **Changes you haven't applied are never lost by accident.** Closing the app, updating it, or picking another
+  profile asks first, and **Keep editing** is the default.
 
-   | Row says | Meaning |
-   |----------|---------|
-   | **Ready in snapshot** | You own the right piece, in a bag GearSwap can equip from. |
-   | **Owned · check bag** | You own it, but it's stored somewhere GearSwap can't equip from (Mog Safe, Satchel…). |
-   | **Upgrade / verify** | You own the base item, but not with the augments, rank or path the set asks for, or you'd need a second copy (two of the same ring, for example). |
-   | **Missing** | This character doesn't have it. |
-   | **Unverified** | No inventory scan for this character yet. Type `//vn scan` in game. |
+**Keys set somewhere else**
 
-3. **Sources ↗** opens the pages the set was built from.
-4. **Track this revision** saves the set as one of your targets. **Edit selected target…** lets you set
-   your own augment requirement or the bag you keep a piece in, for one slot. Your changes are kept only
-   when you click Save.
-5. **When a guide set is corrected later,** your saved target shows an amber notice. Nothing changes until
-   you click **Review update…** and save the new version. Your own edits are kept.
+The **Game**, **Windower & addons** and **Job files** tabs list keys you didn't set here, grouped by file, in plain
+words, with real clashes marked. Two job files that never load together can share a key without a warning.
 
-6. **Fill GearSwap set…** takes this guide set to the Sets page and opens
-   [Fill from Guide](#fill-a-set-from-a-guide) on it, for a job set up with the GearSwap framework.
-
-The guides are a dated snapshot, not a promise of current best-in-slot gear. Owning a base item doesn't
-mean its augments are done. This page never changes your GearSwap files itself.
-
-### World Map
-
-Every zone in one picture, grouped by region and era, with the connections between them.
-
-- **Find a route:** pick where you are in **From:**, then click where you're going (or type it in the search
-  box). The route is drawn in gold and its steps are listed beside the map. With the game connected, the map
-  marks the zone you're in.
-- **Zone maps:** select a zone and click **Zone map**, or double-click the zone's box. Each picture is a tab,
-  with the useful ones first: **NMs** (where notorious monsters pop), the zone **Map** with gates, ??? spots and
-  exits, then **Elementals**, gathering spots and **Fishing**. Zones with several floors have a tab per floor.
-  Scroll to zoom and drag to move around.
-- The pictures come from FFXIclopedia. Each one is downloaded the first time you open it and kept on your PC,
-  so it opens instantly after that and works offline. If one won't load, the window says why and links to it
-  on FFXIclopedia.
-- Zoom far in on a zone whose map you've opened and a small preview shows on its box.
-- **Legend** explains the lines and marks; **Hide** folds it away.
-- Sortie and Odyssey have a gold **Map & Objectives** tag that opens their floor maps and objectives.
-- **Arrange Layout** lets you drag zone boxes around; **Open in Browser ↗** opens the map as a page in your web
-  browser.
-
-Some zones, mostly battlefields and instanced areas, have no zone map yet.
-
-### Skillchain Calculator
-
-**Preview.** Plans skillchains for a party of one to six players.
-
-1. **Add member** for each player: a name, job and level, then their main-hand and ranged weapons (type to
-   find one). On **Weapon skills**, tick the ones they have. For SCH, BLU, SMN, BST and PUP, the **Spells and
-   pets** tab adds chain spells or pet moves: Scholar uses Immanence charges, Blue Mage one Chain Affinity spell
-   (more with Azure Lore), Summoner one avatar's pact (more with Astral Conduit), Beastmaster one pet's Ready
-   charges, Puppetmaster the moves your frame and head allow.
-2. Set **Maximum actions**, including the opener.
-3. **Explore all results** lists every skillchain the party can reach, grouped by result. Or pick a target
-   skillchain to see the shortest ways to reach it. Each route lists who acts, with what, the skillchain each
-   step makes and the magic burst elements.
-
-Prime and Aeonic weapon skills are recognised from your exact weapon. For Radiance or Umbra, choose the Aeonic
-aftermath level that will already be up before the opener. Tick **Plan for Sortie** to include Sortie-only
-weapon skills.
-
-The calculator can't see which weapon skills, spells or pet moves a player has unlocked, so each player confirms
-their own. It assumes the party can make the timing and has the TP, and it doesn't plan aftermath gained during
-the chain. Nothing is saved or sent to the game.
+- **Move to Nexus hotkeys** (Job files) turns a job-file key into a Nexus hotkey. When you press Apply, the line
+  in the job file is turned off with `--` in front of it, and a backup of the file is kept. **Keep it here**
+  undoes the move before you apply.
+- **More ▾** on a job-file key: **Open file**, **Change key…** and **Turn off**. These change the file straight
+  away, with a backup. Reload it in game afterwards: `//gs reload` for GearSwap files, or restart the game for
+  `init.txt`.
 
 ### G13 controls
 
@@ -456,6 +486,14 @@ If your character has no `Controls.lua` yet, click **Create Controls.lua** to st
    **Installed addons only** to hide addons you don't have.
 5. Optionally change the **Keycap label** or the **In-game target**, then **Update key**. **Clear scope** removes
    the key from that scope, and **Disable here** leaves the key empty for that job even if Shared has one.
+
+**Page names and Controls:**
+
+- **Rename page…** gives M1, M2 or M3 your own name, for every job or one job. The name shows in game when you
+  switch page.
+- **Turn Controls on/off** in the toolbar switches the G-keys for the job you're on now (you need to be logged in).
+- **Controls start on** remembers whether the G-keys are on when you log in or change job. If one job has its own
+  setting, the page says so, and **Use the every-job setting** clears it.
 
 Changed keys show a gold dot until you save. **Save & Apply** backs up `Controls.lua` and updates your running
 game straight away, without a `//gs reload`, keeping your modes and locks. **Revert staged** throws the changes
@@ -692,7 +730,7 @@ update.
 
 **Several characters:** log in once on each with the addon loaded. Each character's bags are kept
 separately, and the Inventory, Sets and Guide upgrades pages let you pick between them. Material counts
-on Gear and Wishlist add up all of them.
+on JSE & PREMA and Wishlist add up all of them.
 
 **Network use:** the app only goes online to check GitHub for app updates (at startup) and addon updates
 (when you click Scan for updates). The game link is local to your PC (UDP ports 5017 and 5018 on
@@ -701,7 +739,7 @@ on Gear and Wishlist add up all of them.
 ## Updates
 
 **The app.** A few seconds after it starts, the app checks GitHub for a newer release. When there is one, a
-**v… available** pill appears in the top bar. Click it to read what changed and choose **Yes**. The app
+**v… available** pill appears in the top bar. Click it to read what changed and choose **Update now** (or **Later**). The app
 downloads the new exe, closes, swaps it in and reopens. Your `data` folder is never touched. You can also
 use Settings → **Check for updates**.
 
@@ -767,7 +805,15 @@ you did, what you expected, and what happened instead, and include a screenshot 
 - **World Map:** some zones (mostly battlefields, Dynamis and instanced areas) have no zone map yet, and a few
   maps may be the wrong one. Sortie's **Map & Objectives** shows a grid and links, not floor maps yet.
 
-**Fixed since 2.2.0:**
+**Fixed since 2.3.0:**
+
+- **Update window:** the full release notes show as formatted text that scrolls, with **Update now** and **Later**.
+- **Sets:** **New set…** uses checkboxes with Select all / Clear all, and fits narrow windows and large text.
+- **Mouse wheel:** over a dropdown you haven't clicked, the wheel scrolls the page and leaves the dropdown alone.
+- **JSE & PREMA:** Artifact and Relic armor go to +4; Empyrean stays at +3.
+- **Sets:** a job set up by Nexus whose install record is missing says so plainly instead of showing a Lua error.
+
+**Fixed in 2.3.0:**
 
 - **Wishlist → Add item:** picking a different suggestion now changes the **Slot** to the new item's slot.
 - **Sets:** the selection in **Owned replacements** stays picked when you switch to another page and back.
@@ -786,12 +832,11 @@ you did, what you expected, and what happened instead, and include a screenshot 
 
 **Planned next:**
 
-- A cleaner, more visual Skillchain Calculator results view.
+- A cleaner, more visual Skillchain Calculator results view, then live skillchains in game.
 - World Map endgame pass: Sortie floor maps, and missing or wrong Dynamis and Abyssea maps.
-- G13 polish: a one-click Controls on/off button, nameable M-banks, a smaller in-game G13 picture.
-- Hotkeys: bind the framework's mode and lock commands to F9–F12 with modifiers, no typing.
-- **G13 screen and in-game map:** the G13's screen shows your status, timers and the Vana'diel clock for every
-  job, and an in-game picture of your G13 keys shows full spell names, with cooldowns.
+- **G13 screen:** the G13's screen shows your status, timers and the Vana'diel clock for every job, and the in-game
+  picture of your G13 keys shows full spell names, with cooldowns.
+- More weapon routes in the GearSwap framework, starting with Summoner.
 - Plainer Guide upgrades: bigger, labelled text areas; no internal IDs; the 4×4 gear grid instead of the list.
 - Layout picks up windows you move in game, shows a live preview, and uses true window sizes.
 

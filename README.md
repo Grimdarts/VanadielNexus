@@ -17,45 +17,48 @@ installs, configures and reloads them for you.
 | Page | What you get |
 |------|--------------|
 | **JSE & PREMA** | JSE armor by job, REMA weapons and your own goals, with progress cards. An upgrade guide beside the table shows each item's next step and a materials checklist counted from your bags. Goals can count an item straight from your inventory. |
+| **Inventory** | Every item across all bags and characters, with stacks rolled up, items split across bags flagged, and anything you're tracking marked. Refreshes from the game or imports a CSV. |
+| **Wishlist** | Gear you want, where it drops and what it costs. Item names autocomplete from the game's own equipment list, BG-Wiki / FFXIAH / FFXIclopedia links import in one paste, items you already own are flagged, and anything can become a tracked goal. |
 | **Sets** | Every set in your GearSwap job file, read the way GearSwap reads it, grouped by what it's for and drawn as the in-game 4×4 equipment grid. Each slot says whether you own the piece in a bag GearSwap can equip from, have it stored away, own it on another character, or don't have it. Swap pieces in and compare stats before changing anything. Your own hand-written Lua is never changed; jobs set up with the app's GearSwap framework can be filled from the guides, auto-built from your bags and edited from this page. |
 | **Guide upgrades** | Recommended gear sets for all 22 jobs (522), compared against one character's saved inventory. Pick a set by what it's for (idle, TP, a weapon skill, fast cast, cures…). Each slot says whether you're ready, own it in the wrong bag, need the right augments or a second copy, or are missing it. Save sets as targets with your own augment or bag notes; corrected guides never change a saved target until you review and accept the update. **Fill GearSwap set…** sends a guide set to the Sets page. |
-| **Wishlist** | Gear you want, where it drops and what it costs. Item names autocomplete from the game's own equipment list, BG-Wiki / FFXIAH / FFXIclopedia links import in one paste, items you already own are flagged, and anything can become a tracked goal. |
-| **Inventory** | Every item across all bags and characters, with stacks rolled up, items split across bags flagged, and anything you're tracking marked. Refreshes from the game or imports a CSV. |
 | **Skillchain Calculator** | *Preview.* Set up a party of one to six players with their weapons, weapon skills and, for SCH, BLU, SMN, BST and PUP, their chain spells and pet moves. See every skillchain the party can make, or the shortest routes to the one you want, with the magic burst elements at each step. Knows Prime and Aeonic weapon skills from your exact weapon. |
 | **World Map** | Every zone on one map, grouped by region and era. Pick where you are and where you're going and it draws the route step by step. **Zone map** opens that zone's maps (NM, elemental, gathering and fishing spots, every floor), fetched from FFXIclopedia once and kept on your PC; about 190 zones so far. |
 | **Addons** | All your addons and plugins with descriptions, what starts with the game, load / unload / reload, and a settings editor for each addon (switches, numbers, colors) that backs up before saving. **Scan for updates** checks addons against their GitHub source and updates only changed files, never your saved settings. A **My Addons** tab helps you write and install your own addons. |
 | **Layout** | Arrange every addon window that draws on the game screen, on a picture of your screen or in game (`//vn layout`). Each job keeps its own layout, windows move when you change job, and an addon can be shown on some jobs and hidden on others. |
-| **Hotkeys** | Every key bind from the game, Windower `init.txt`, GearSwap job files and addons, with only real conflicts flagged (job files that never load together don't count). Change a key or turn a bind off, with a backup. |
-| **G13 controls** | *Optional.* For Logitech G13 owners: a picture of the keypad where you put spells, abilities, weapon skills and addon actions on G1–G22 for each job (see [Optional integrations](#optional-integrations)). |
+| **Hotkeys** | Put the GearSwap framework's actions on keys in plain words: switch idle or TP gear, lock weapons, use Echo Drops, a warp ring, cast a spell. Press the key you want, or click it on the on-screen keyboard (six sizes, from full size down to 60%). Keys can be for every job or just one. Other tabs show the keys the game, Windower, addons and your own job files already use, with real clashes marked, and a job-file key can move into Nexus in one click. Nothing is saved until you press **Apply**, which keeps a backup and loads the keys in game straight away. |
+| **G13 controls** | *Optional.* For Logitech G13 owners: a picture of the keypad where you put spells, abilities, weapon skills and addon actions on G1–G22 for each job, give the M1–M3 pages your own names, and turn Controls on or off (see [Optional integrations](#optional-integrations)). |
 | **Settings** | Windower folder, text size, default wiki site, the GearSwap framework (install, update, add jobs), where your data lives, and updates. |
 
 Right-click any item on JSE & PREMA, Sets, Wishlist, Inventory or Guide upgrades to open it on BG-Wiki, FFXIAH or FFXIclopedia; **Settings** picks the site that double-click (on Inventory and Guide upgrades) and the Open wiki buttons use.
 
-## What's new in 2.3.0
+## What's new in this update
 
-- **GearSwap framework 1.2.1.** Settings sets up GearSwap for any of your characters and jobs, then keeps it up
-  to date. It sits beside the GearSwap files you wrote yourself and never changes them. It adds Utility and
-  Overlay sets (Kiting, Town idle, Obi / Orpheus, Max-TP earring, Lugra and more), job-specific rules,
-  and a **GearSwap settings** window for features, lockstyle and macros.
-- **Fill from Guide and Auto-Build.** Fill one set from a guide, or build every set for a job at once, using only
-  gear you own. Weapons are left alone.
-- **Swap and compare** on Sets: try pieces in a set and see every stat you gain and lose before anything is saved.
-- **World Map** with zone maps, and the **Skillchain Calculator** (preview).
-- **A new item popup** with plain-language details, your copies and augments, side by side on Sets.
-- **G13 controls editor** for Logitech G13 owners, with a button that sets up the Windower keys for you.
-- **Guide upgrades** grows to 522 recommended sets.
-- Windower addon **1.7.0**. The app offers to update it from the Setup checklist.
+- **A new Hotkeys page.** Pick an action in plain words, press the key you want (or click it on the on-screen
+  keyboard) and press **Apply**. The keys work in game straight away, only while the chat line is closed, so they
+  never get in the way of typing. Keys can be for every job or one job, the page warns before you take a key the
+  game or another file already uses, and nothing is lost if you close the app or switch characters before
+  applying. The search also finds spells, abilities, weapon skills and items to put on a key. Needs the GearSwap
+  framework; without it the page still shows every key in use.
+- **New sidebar order:** JSE & PREMA, Inventory, Wishlist, Sets, Guide upgrades, then the rest as before.
+- **G13 controls:** name your M1–M3 pages (for every job or one job), a **Turn Controls on/off** button in the
+  toolbar, and a **Controls start on** box that remembers your choice across logins.
+- **A clearer update window** with the full release notes, scrolling, and **Update now** / **Later** buttons.
+- **Sets:** Auto-Build offers empty Town, Kiting and utility sets when no guide covers them; **New set…** uses
+  checkboxes with Select all / Clear all; the mouse wheel over a dropdown you haven't clicked scrolls the page.
+- **JSE & PREMA:** Artifact and Relic armor now go to +4 (Empyrean stays at +3).
+- **GearSwap framework 1.2.7:** your Hotkeys page keys, warp and teleport rings on a key, a smaller in-game G13
+  picture, named G13 pages, and new weapon routes for RUN (Epeolatry Aftermath 3), BLU (Tizona Aftermath 3),
+  SAM (Dojikiri) and DRK (great swords).
 
-Full notes are on the [2.3.0 release page](https://github.com/Grimdarts/VanadielNexus/releases/tag/v2.3.0).
+Earlier versions: see the [releases page](https://github.com/Grimdarts/VanadielNexus/releases).
 
 ## Coming next
 
 - A cleaner, more visual Skillchain Calculator, then live skillchains: an in-game display of what's open on your
   target, how long the window lasts, what closes it and what to burst.
 - World Map endgame pass: Sortie floor maps and the missing Dynamis and Abyssea maps.
-- G13: one-click Controls on/off, nameable M-banks, and the G13 screen showing status, timers and the Vana'diel
-  clock for every job.
-- Hotkeys: put GearSwap framework mode and lock commands on F9–F12 without typing commands.
+- G13: the G13 screen showing status, timers and the Vana'diel clock for every job.
+- More weapon routes in the GearSwap framework, starting with Summoner.
 - A simpler Guide upgrades page with the 4×4 gear grid.
 - Layout picks up windows you move in game.
 
@@ -87,15 +90,16 @@ app and addon updates on GitHub.
 
 Requirements: Windows 10 or 11, Windower 4.
 
-Guide data is a dated snapshot with source links; owning an augmentable base item does not certify
-completion of a guide's path/rank/augment target.
+The gear guides are a snapshot from a set date, with links to their sources. Owning the base item doesn't mean
+you have the path, rank or augments a guide asks for, so Guide upgrades marks those pieces for you to check.
 
 ### Optional integrations
 
 The **G13 controls** page is for Logitech G13 owners whose characters use the app's GearSwap framework
 (Settings → GearSwap framework). Pick a key, pick an action, and **Save & Apply** updates your running game
 without a `//gs reload`. **Set up G13 keys…** writes the Windower keys the G13 needs, and you own that file
-afterwards. Without a G13 the page simply waits, and every other page works normally. Details:
+afterwards. **Rename page…** gives M1–M3 your own names, and **Controls start on** decides whether the G-keys are
+on when you log in. Without a G13 the page simply waits, and every other page works normally. Details:
 [player guide → G13 controls](docs/USER-GUIDE.md#g13-controls).
 
 ## Credits
