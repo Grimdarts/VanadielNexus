@@ -571,3 +571,18 @@ def test_moving_a_job_bind_an_all_jobs_key_already_covers_stages_only_the_file_l
     page.move_to_nexus(entry)
     assert page_mod.hs.entry_id(entry) in page._pending
     assert not page.changes() and page.change_count() == 1      # only the file line is turned off on Apply
+
+
+def test_a_file_that_cannot_be_written_does_not_break_apply(moving, monkeypatch):
+    page, _lib, profile_dir, _q = moving
+    page.move_to_nexus(_bind(page, 'Ctrl+F12').entry)
+
+    def locked(_entry):
+        raise PermissionError('read-only')
+
+    monkeypatch.setattr(page_mod.hotkeys, 'disable_bind', locked)
+    messages = []
+    monkeypatch.setattr(page, 'status', messages.append)
+    page.apply()
+    assert hp.parse_hotkeys((profile_dir / 'Hotkeys.lua').read_bytes()).shared['^%f12']
+    assert not page._pending and "Couldn't turn off Ctrl+F12" in messages[-1]

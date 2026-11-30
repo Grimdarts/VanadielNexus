@@ -1089,7 +1089,11 @@ class HotkeysPage(Page):
             return ''
         done, failed = [], []
         for entry, _plan, _prev in self._pending.values():
-            (done if hotkeys.disable_bind(entry) else failed).append(entry)
+            try:
+                ok = hotkeys.disable_bind(entry)
+            except OSError:              # read-only, open in an editor, no permission
+                ok = False
+            (done if ok else failed).append(entry)
         self._pending = {}
         self.rescan()
         parts = []
@@ -1097,7 +1101,8 @@ class HotkeysPage(Page):
             parts.append(f"Turned off {len(done)} key{'s' if len(done) != 1 else ''} in your files.")
         if failed:
             parts.append("Couldn't turn off " + ", ".join(_key_text(e) for e in failed) +
-                         " (the line has changed). Use More ▾ → Open file to check it.")
+                         " (the line has changed, or the file couldn't be saved). "
+                         "Use More ▾ → Open file to check it.")
         return ' '.join(parts)
 
     # ---- "Already set by" tabs -----------------------------------------------------------------------------------
