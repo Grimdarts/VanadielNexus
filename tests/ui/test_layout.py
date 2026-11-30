@@ -26,8 +26,10 @@ def ctx(qapp, tmp_path, monkeypatch, win):
     c.bridge.sent = []
     c.bridge.send = c.bridge.sent.append
     c.layouts = LayoutManager(c)
+    from tests.conftest import dispose_qobject
     yield c
     c.bridge._sock.close()
+    dispose_qobject(c)
 
 
 def pettp(win, char="Alice"):
