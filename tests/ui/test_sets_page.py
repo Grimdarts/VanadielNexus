@@ -116,6 +116,25 @@ def test_setup_disposes_the_bridge_timer_on_teardown(request):
     assert not sweep.isActive()
 
 
+def test_unshown_sets_page_disposes_its_hidden_detail_panel(qapp, setup):
+    from shiboken6 import isValid
+
+    from tests.conftest import dispose_qobject
+    from vanadiel_nexus.ui.pages.sets import SetsPage
+
+    ctx, _fake = setup
+    page = SetsPage(ctx)
+    panel = page.panel
+    try:
+        assert page._wide is None and panel.isHidden()
+        dispose_qobject(page)
+        assert not isValid(panel)
+    finally:
+        dispose_qobject(page)
+        # Clean up a parentless panel if the ownership regression returns.
+        dispose_qobject(panel)
+
+
 def test_sidebar_order_matches_jasons_layout():
     """Jason, 2026-11-29: JSE, Inventory, Wishlist, Sets, Guides, Skillchains, Map, Addons, Layout, Hotkeys, G13."""
     from vanadiel_nexus.ui.main_window import NAV

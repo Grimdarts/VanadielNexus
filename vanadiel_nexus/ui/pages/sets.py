@@ -487,7 +487,9 @@ class SetsPage(Page):
         ccl.addWidget(self.footer)
 
         # Detail panel: docked when there's room, else it slides over the centre (design D3)
-        self.panel = QFrame()
+        # The workspace owns the hidden panel even before its first resize.
+        self.panel = QFrame(self.workspace)
+        self.panel.hide()
         self.panel.setObjectName('SetsPanel')
         self.panel.setStyleSheet(f'#SetsPanel {{ background: {theme.BG}; border-left: 1px solid {theme.BORDER}; }}')
         self.panel.setMinimumWidth(PANEL_WIDTH)
