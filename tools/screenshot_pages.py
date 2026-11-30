@@ -80,6 +80,22 @@ def _render_setup(widget, size):
     return frame
 
 
+def _fit_guide_page(page):
+    if page.key == "inventory":
+        category = 3
+        width = page.table.columnWidth(category)
+        page.table.resizeColumnToContents(category)
+        page.table.setColumnWidth(category, max(width, page.table.columnWidth(category)))
+    elif page.key == "hotkeys":
+        # Show a complete group of search results alongside the full keyboard.
+        page.tab_buttons["Gear & modes"].click()
+        page.search.setText("switch")
+        page.list_scroll.verticalScrollBar().setValue(0)
+        total = sum(page.splitter.sizes())
+        action_space = total * 2 // 3
+        page.splitter.setSizes([action_space, total - action_space])
+
+
 def main(*, demo=False, guide_sizes=None):
     tmp = tempfile.mkdtemp(prefix="vn-guide-demo-" if demo else "vn-shot-")
     default_out = os.path.join(tmp, "screens") if demo else "screens"
@@ -123,6 +139,9 @@ def main(*, demo=False, guide_sizes=None):
         class DemoBridge(context.GameBridge):
             def __init__(self, parent):
                 super().__init__(parent, listen_port=0)
+                # Close the temporary endpoint while preserving the normal
+                # disconnected display, which has no port-conflict warning.
+                self._sock.close()
 
             def _send_port(self, message, port):
                 pass  # Keep the capture disconnected from any running game.
@@ -187,6 +206,9 @@ def main(*, demo=False, guide_sizes=None):
                 errors.append(f"Could not fit {key} at {guide_sizes[key]}")
                 app.quit()
                 return
+            if demo and guide_sizes:
+                _fit_guide_page(win.stack.currentWidget())
+                app.processEvents()
             frame = widget.grab().toImage()
             if guide_sizes and frame.size() != target:
                 frame = frame.scaled(target, mode=Qt.SmoothTransformation)

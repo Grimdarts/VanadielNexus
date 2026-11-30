@@ -15,6 +15,7 @@ import os
 import runpy
 import sys
 from pathlib import Path
+from PySide6.QtWidgets import QApplication
 
 root, output, inherited_data = map(Path, sys.argv[1:])
 blocked = (
@@ -47,6 +48,26 @@ windower.candidate_dirs = forbid_discovery
 my_addons.default_dir = forbid_discovery
 tools = root / 'tools'
 sys.path.insert(0, str(tools))
+import screenshot_pages
+
+fit = screenshot_pages._fit_guide_page
+
+def fit_and_check(page):
+    fit(page)
+    QApplication.processEvents()
+    tables = {'gear': 'jse', 'inventory': 'table', 'wishlist': 'table', 'guides': 'table'}
+    if page.key in tables:
+        table = getattr(page, tables[page.key])
+        assert table.horizontalScrollBar().maximum() == 0, page.key
+        assert table.verticalScrollBar().maximum() == 0, page.key
+        if page.key == 'inventory':
+            assert table.columnWidth(3) >= table.sizeHintForColumn(3)
+    if page.key == 'hotkeys':
+        assert page.search.text() == 'switch'
+        assert len([row for row in page._rows if row.isVisible()]) >= 3
+        assert page.list_scroll.verticalScrollBar().maximum() == 0
+
+screenshot_pages._fit_guide_page = fit_and_check
 script = str(tools / 'screenshot_guide_demo.py')
 sys.argv = [script, str(output)]
 runpy.run_path(script, run_name='__main__')
@@ -92,17 +113,25 @@ def test_demo_script_captures_pages_without_player_data(tmp_path, guide_set):
 
 
 @pytest.mark.skipif(sys.platform != 'win32', reason='Checks Windows offscreen font fallback.')
-def test_offscreen_capture_fonts_supply_sidebar_and_sets_glyphs():
+def test_offscreen_capture_draws_sidebar_icons_and_sets_glyphs():
     probe = """
 from PySide6.QtGui import QFont, QTextLayout
 from PySide6.QtWidgets import QApplication
 from tools.screenshot_pages import _load_capture_fonts
-from vanadiel_nexus.ui.main_window import NAV
+from vanadiel_nexus.ui.main_window import NAV, SETTINGS_ICON, NavButton
 from vanadiel_nexus.ui.theme import UI_FONT
 
 app = QApplication([])
 _load_capture_fonts(app)
-for glyph in [icon for icon, _ in NAV] + ['✓', '⟳']:
+for name in [icon for icon, _ in NAV] + [SETTINGS_ICON]:
+    button = NavButton(name, name)
+    for selected in (False, True):
+        button.setChecked(selected)
+        raster = button.icon().pixmap(button.iconSize()).toImage()
+        assert not raster.isNull(), name
+        assert any(raster.pixelColor(x, y).alpha()
+                   for x in range(raster.width()) for y in range(raster.height())), name
+for glyph in ['✓', '⟳']:
     layout = QTextLayout(glyph, QFont(UI_FONT))
     layout.beginLayout()
     layout.createLine()
