@@ -102,10 +102,11 @@ def activate_addon(addon, bridge):
 
 def test_large_lua_snapshot_over_actual_loopback_udp(addon, tmp_path, qtbot):
     from PySide6.QtNetwork import QHostAddress, QUdpSocket
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus.bridge.udp import GameBridge
-    bridge = GameBridge(listen_port=0)
+    bridge = register_for_disposal(GameBridge(listen_port=0))
     assert bridge.listening
-    sender = QUdpSocket()
+    sender = register_for_disposal(QUdpSocket())
     seen = []
     bridge.state_received.connect(seen.append)
     addon.execute('for bag=0,17 do for slot=1,80 do bags[bag][slot]={id=1, count=99} end end')
