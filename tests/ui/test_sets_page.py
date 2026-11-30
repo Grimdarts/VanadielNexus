@@ -8,7 +8,7 @@ from pathlib import Path
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest  # noqa: E402
-from PySide6.QtCore import Qt  # noqa: E402
+from PySide6.QtCore import QCoreApplication, QEvent, Qt  # noqa: E402
 
 from vanadiel_nexus.core import gearswap_files, gearswap_reader  # noqa: E402
 from vanadiel_nexus.core.gearswap_reader import JobRead, Piece, SetRead  # noqa: E402
@@ -77,7 +77,11 @@ def setup(qtbot, tmp_path, monkeypatch):
     ctx.inventory_snapshot = {'Alice': [row(23100, 'Hashishin Kavuk +2'), row(23110, 'Sroda Ring', 'Mog Safe 1'),
                                         row(23106, 'Fotia Gorget')]}
     ctx.bridge.state = {}
-    return ctx, fake
+    yield ctx, fake
+    # Dispose of the fixture's bridge and its sweep timer on the GUI thread.
+    # A later read worker can run Python GC while Qt is still dispatching timers.
+    ctx.deleteLater()
+    QCoreApplication.sendPostedEvents(ctx, QEvent.Type.DeferredDelete)
 
 
 def make_page(qtbot, ctx, show=True):
@@ -94,6 +98,20 @@ def make_page(qtbot, ctx, show=True):
 
 def wait(qtbot, page):
     qtbot.waitUntil(lambda: not page._busy and page.read is not None, timeout=5000)
+
+
+def test_setup_disposes_the_bridge_timer_on_teardown(request):
+    from shiboken6 import isValid
+
+    def verify_disposed():
+        assert not isValid(ctx)
+        assert not isValid(sweep)
+
+    # Register before requesting setup so this check runs after its teardown.
+    request.addfinalizer(verify_disposed)
+    ctx, _fake = request.getfixturevalue('setup')
+    sweep = ctx.bridge._sweep
+    assert sweep.isActive()
 
 
 def test_sidebar_order_matches_jasons_layout():
