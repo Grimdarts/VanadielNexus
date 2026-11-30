@@ -9,6 +9,7 @@ from PySide6.QtCore import QObject, Qt, QTimer, QUrl, Signal
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QDialog, QGraphicsItem, QLabel, QTextBrowser
 
+from tests.conftest import dispose_qobject
 from vanadiel_nexus.ui.context import AppContext
 from vanadiel_nexus.ui.pages.world_map import WorldMapPage
 
@@ -44,8 +45,16 @@ def stub_ctx(tmp_path):
     return _StubContext(str(tmp_path))
 
 
+@pytest.fixture
+def page(qapp, stub_ctx):
+    widget = WorldMapPage(stub_ctx)
+    try:
+        yield widget
+    finally:
+        dispose_qobject(widget)
+
+
 def test_context_zone_signal(qapp, tmp_path, monkeypatch):
-    from tests.conftest import dispose_qobject
     monkeypatch.setenv("VN_DATA_DIR", str(tmp_path))
     ctx = AppContext("0.0.0-test")
     try:
@@ -68,8 +77,7 @@ def test_context_zone_signal(qapp, tmp_path, monkeypatch):
         dispose_qobject(ctx)
 
 
-def test_page_lazy_load_on_shown(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_page_lazy_load_on_shown(page):
     assert page.graph is None
     assert len(page.node_items) == 0
 
@@ -80,8 +88,7 @@ def test_page_lazy_load_on_shown(qapp, stub_ctx):
     assert len(page.halo_items) == 18
 
 
-def test_node_selection_details(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_node_selection_details(page, stub_ctx):
     page.on_shown()
 
     # Select Outer Ra'Kaznar [U1/U2/U3] / Sortie (275)
@@ -94,8 +101,7 @@ def test_node_selection_details(qapp, stub_ctx):
     assert stub_ctx.opened_urls == ["https://www.bg-wiki.com/ffxi/Category:Sortie"]
 
 
-def test_neighbor_button_navigation(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_neighbor_button_navigation(page):
     page.on_shown()
     page.select_zone(275)  # Sortie -> connected to Outer Ra'Kaznar (274) and Kamihr Drifts (267)
 
@@ -106,8 +112,7 @@ def test_neighbor_button_navigation(qapp, stub_ctx):
     assert page.selected_zone_id in (274, 267)
 
 
-def test_era_filter_dimming(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_era_filter_dimming(page):
     page.on_shown()
     # Select an Adoulin zone so Port Jeuno isn't kept at 1.0 as selected/route
     page.origin_zone_id = 256  # Western Adoulin
@@ -123,16 +128,14 @@ def test_era_filter_dimming(qapp, stub_ctx):
     assert page.node_items[267].opacity() == pytest.approx(1.0)  # Kamihr Drifts (parent hub of Sortie)
 
 
-def test_search_input_focus(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_search_input_focus(page):
     page.on_shown()
     page.search_input.setText("Sortie")
     page._on_search_enter()
     assert page.selected_zone_id == 275
 
 
-def test_route_finder_ui_highlight(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_route_finder_ui_highlight(page):
     page.on_shown()
     page.origin_zone_id = 246  # Port Jeuno
     page.select_zone(267)  # Kamihr Drifts: one Home Point warp
@@ -152,8 +155,7 @@ def test_route_finder_ui_highlight(qapp, stub_ctx):
     assert len(page.warp_arc_items) == 0
 
 
-def test_live_player_zone_badge(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_live_player_zone_badge(page, stub_ctx):
     page.on_shown()
 
     stub_ctx.zone_changed.emit("Kamihr Drifts")
@@ -169,8 +171,7 @@ def test_live_player_zone_badge(qapp, stub_ctx):
     assert "Port Jeuno" in page.live_status_label.text()
 
 
-def test_arrange_mode_drag_reset(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_arrange_mode_drag_reset(page, stub_ctx):
     page.on_shown()
 
     jeuno_item = page.node_items[246]
@@ -196,8 +197,7 @@ def test_arrange_mode_drag_reset(qapp, stub_ctx):
     assert stub_ctx.opened_paths == [out_html]
 
 
-def test_whole_map_and_escape(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_whole_map_and_escape(qapp, page):
     page.resize(1200, 800)
     page.show()
     page.on_shown()
@@ -214,8 +214,7 @@ def test_whole_map_and_escape(qapp, stub_ctx):
     page.hide()
 
 
-def test_sortie_objectives_dialog_and_sector_anchor(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_sortie_objectives_dialog_and_sector_anchor(page, stub_ctx):
     page.ensure_loaded()
     assert page.endgame_guide_btn.isHidden()
     page.select_zone(275)
@@ -260,8 +259,7 @@ def test_sortie_objectives_dialog_and_sector_anchor(qapp, stub_ctx):
     assert page.endgame_guide_btn.isHidden()
 
 
-def test_sheol_a_uses_floor_targets_and_filter(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_sheol_a_uses_floor_targets_and_filter(page):
     page.ensure_loaded()
     page.select_zone(298)
     assert not page.endgame_guide_btn.isHidden()
@@ -288,10 +286,9 @@ def test_sheol_a_uses_floor_targets_and_filter(qapp, stub_ctx):
     assert "Izzat treasure" not in observed["floor_seven"]
 
 
-def test_legend_shows_and_folds_away(qapp, stub_ctx):
+def test_legend_shows_and_folds_away(qapp, page):
     from vanadiel_nexus.core import world_map
 
-    page = WorldMapPage(stub_ctx)
     page.resize(1400, 900)
     page.show()
     page.ensure_loaded()
@@ -319,8 +316,7 @@ def test_legend_shows_and_folds_away(qapp, stub_ctx):
     page.close()
 
 
-def test_guide_badge_on_sortie_box_opens_objectives(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_guide_badge_on_sortie_box_opens_objectives(qapp, page):
     page.resize(1400, 900)
     page.show()
     page.ensure_loaded()
@@ -350,8 +346,7 @@ def test_guide_badge_on_sortie_box_opens_objectives(qapp, stub_ctx):
     page.close()
 
 
-def test_clicking_box_outside_badge_does_not_open_guide(qapp, stub_ctx):
-    page = WorldMapPage(stub_ctx)
+def test_clicking_box_outside_badge_does_not_open_guide(qapp, page):
     page.resize(1400, 900)
     page.show()
     page.ensure_loaded()
@@ -379,10 +374,9 @@ def _png_bytes(w=120, h=90) -> bytes:
     return bytes(data)
 
 
-def _page_with_garlaige_map(stub_ctx, tmp_path, calls):
+def _configure_garlaige_map(page, tmp_path, calls):
     from vanadiel_nexus.core import zone_maps
 
-    page = WorldMapPage(stub_ctx)
     page.resize(1400, 900)
     page.show()
     page.ensure_loaded()
@@ -390,11 +384,11 @@ def _page_with_garlaige_map(stub_ctx, tmp_path, calls):
     garlaige.maps = [zone_maps.ZoneMapRef("Map 1", "GarlaigeCitadel1.png", "ffxiclopedia")]
     page.zone_map_cache = zone_maps.MapCache(str(tmp_path / "maps"),
                                              fetcher=lambda url: calls.append(url) or _png_bytes())
-    return page, garlaige
+    return garlaige
 
 
-def test_zone_map_button_only_for_zones_with_maps(qapp, stub_ctx, tmp_path):
-    page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, [])
+def test_zone_map_button_only_for_zones_with_maps(page, tmp_path):
+    garlaige = _configure_garlaige_map(page, tmp_path, [])
     page.graph.zones[246].maps = []  # the shipped data has maps for most zones now
     page.select_zone(246)
     assert not page.zone_map_btn.isEnabled()
@@ -404,11 +398,11 @@ def test_zone_map_button_only_for_zones_with_maps(qapp, stub_ctx, tmp_path):
     page.close()
 
 
-def test_zone_map_button_opens_map_window(qapp, qtbot, stub_ctx, tmp_path):
+def test_zone_map_button_opens_map_window(qtbot, page, tmp_path):
     from vanadiel_nexus.ui.zone_map_viewer import ZoneMapDialog
 
     calls = []
-    page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, calls)
+    garlaige = _configure_garlaige_map(page, tmp_path, calls)
     page.select_zone(garlaige.id)
     page.zone_map_btn.click()
     dlg = page.findChild(ZoneMapDialog)
@@ -422,10 +416,10 @@ def test_zone_map_button_opens_map_window(qapp, qtbot, stub_ctx, tmp_path):
     page.close()
 
 
-def test_double_click_box_opens_map(qapp, stub_ctx, tmp_path):
+def test_double_click_box_opens_map(qapp, page, tmp_path):
     from vanadiel_nexus.ui.zone_map_viewer import ZoneMapDialog
 
-    page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, [])
+    garlaige = _configure_garlaige_map(page, tmp_path, [])
     node = page.node_items[garlaige.id]
     page.view.centerOn(node)
     qapp.processEvents()
@@ -437,9 +431,9 @@ def test_double_click_box_opens_map(qapp, stub_ctx, tmp_path):
     page.close()
 
 
-def test_preview_shows_when_zoomed_in_on_a_cached_map(qapp, qtbot, stub_ctx, tmp_path):
+def test_preview_shows_when_zoomed_in_on_a_cached_map(page, tmp_path):
     calls = []
-    page, garlaige = _page_with_garlaige_map(stub_ctx, tmp_path, calls)
+    garlaige = _configure_garlaige_map(page, tmp_path, calls)
     page.select_zone(garlaige.id, center=True)
     page.view.set_zoom(2.0)
     # Not downloaded yet: zooming never starts a download
