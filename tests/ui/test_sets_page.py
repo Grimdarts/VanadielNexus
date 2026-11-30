@@ -105,13 +105,15 @@ def test_setup_disposes_the_bridge_timer_on_teardown(request):
 
     def verify_disposed():
         assert not isValid(ctx)
+        assert not isValid(bridge)
         assert not isValid(sweep)
 
     # Register before requesting setup so this check runs after its teardown.
     request.addfinalizer(verify_disposed)
     ctx, _fake = request.getfixturevalue('setup')
-    sweep = ctx.bridge._sweep
-    assert sweep.isActive()
+    bridge = ctx.bridge
+    sweep = bridge._sweep
+    assert not sweep.isActive()
 
 
 def test_sidebar_order_matches_jasons_layout():

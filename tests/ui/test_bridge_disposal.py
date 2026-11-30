@@ -31,14 +31,16 @@ def test_setup_disposes_the_bridge_timer_on_teardown(request):
     ctx = request.getfixturevalue("sample_ctx")
     bridge = ctx.bridge
     sweep = bridge._sweep
-    assert sweep.isActive()
+    assert not sweep.isActive()
 
 
 def test_dispose_qobject_destroys_standalone_bridge_and_timer(qapp):
     bridge = GameBridge(listen_port=0)
     sweep = bridge._sweep
-    assert sweep.isActive()
-    dispose_qobject(bridge)
+    try:
+        assert sweep.isActive()
+    finally:
+        dispose_qobject(bridge)
     assert not isValid(bridge)
     assert not isValid(sweep)
 
@@ -49,7 +51,7 @@ _QUEUED_REFS: list = []
 def test_register_for_disposal_queues_context_for_teardown_step1(qtbot, tmp_path, monkeypatch):
     monkeypatch.setenv("VN_DATA_DIR", str(tmp_path / "data"))
     ctx = register_for_disposal(AppContext(__version__))
-    assert ctx.bridge._sweep.isActive()
+    assert not ctx.bridge._sweep.isActive()
     _QUEUED_REFS[:] = [ctx, ctx.bridge, ctx.bridge._sweep]
 
 

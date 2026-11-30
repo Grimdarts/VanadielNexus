@@ -48,6 +48,7 @@ def _offline_bridge(bridge_type):
         def __init__(self, parent):
             super().__init__(parent, listen_port=0)
             self._sock.close()
+            self._sweep.stop()
             self.listening = False
 
         def _send_port(self, message, port):
