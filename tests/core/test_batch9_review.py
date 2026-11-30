@@ -11,18 +11,14 @@ from vanadiel_nexus.core import framework_writer as fw
 from vanadiel_nexus.core.hotkeys import disable_bind, rebind
 
 
-_invalid_escape = pytest.mark.xfail(strict=True, reason="Scanner offers a bind with a LuaJIT-invalid escape.")
-_split_utf8 = pytest.mark.xfail(strict=True, reason="LuaJIT byte escapes are decoded one code point at a time.")
-
-
 @pytest.mark.parametrize('escape', [
-    pytest.param(r'\256', marks=_invalid_escape, id='decimal-over-255'),
-    pytest.param(r'\xA', marks=_invalid_escape, id='hex-needs-two-digits'),
-    pytest.param(r'\u{}', marks=_invalid_escape, id='empty-unicode'),
-    pytest.param(r'\u{D800}', marks=_invalid_escape, id='surrogate'),
-    pytest.param(r'\u{110000}', marks=_invalid_escape, id='unicode-over-limit'),
-    pytest.param(r'\q', marks=_invalid_escape, id='unknown-escape'),
-    pytest.param('\\١', marks=_invalid_escape, id='non-ascii-decimal'),
+    pytest.param(r'\256', id='decimal-over-255'),
+    pytest.param(r'\xA', id='hex-needs-two-digits'),
+    pytest.param(r'\u{}', id='empty-unicode'),
+    pytest.param(r'\u{D800}', id='surrogate'),
+    pytest.param(r'\u{110000}', id='unicode-over-limit'),
+    pytest.param(r'\q', id='unknown-escape'),
+    pytest.param('\\١', id='non-ascii-decimal'),
 ])
 def test_scanner_hides_bind_with_invalid_escape(job, tmp_path, lua, escape):
     source = f"send_command('bind ^f3 Active{escape}')"
@@ -47,8 +43,8 @@ def test_unfinished_escape_at_eof_does_not_scan(job, tmp_path, lua, suffix):
     (r'\u{10FFFF}', '\U0010ffff'),
     (r'\u{0}', '\0'),
     (r'\z' + ' \t', ''),
-    pytest.param(r'\195\169', 'é', marks=_split_utf8),
-    pytest.param(r'\xC3\xA9', 'é', marks=_split_utf8),
+    pytest.param(r'\195\169', 'é'),
+    pytest.param(r'\xC3\xA9', 'é'),
 ], ids=['hex', 'unicode-leading-zeroes', 'unicode-max', 'unicode-nul', 'ascii-z',
         'decimal-utf8', 'hex-utf8'])
 def test_decoder_agrees_with_luajit(job, tmp_path, lua, literal, value):
@@ -59,7 +55,6 @@ def test_decoder_agrees_with_luajit(job, tmp_path, lua, literal, value):
     assert row['action'] == f'Before{value}After'
 
 
-@pytest.mark.xfail(strict=True, reason="The decoder treats Unicode NBSP after backslash-z as Lua whitespace.")
 def test_z_does_not_discard_non_ascii_space(job, tmp_path, lua):
     command = "'bind ^f3 Before\\z\u00a0After'"
     assert lua.eval(command) == 'bind ^f3 Before\u00a0After'
@@ -80,7 +75,6 @@ def test_max_decimal_escape_can_be_rebound_without_changing_byte(job, tmp_path):
     assert lua_bytes.execute(result) == b'bind ^f4 Before\xffAfter'
 
 
-@pytest.mark.xfail(strict=True, reason="An unterminated long string is still scanned as a bind.")
 def test_unfinished_long_string_does_not_scan(job, tmp_path, lua):
     source = 'send_command([=[bind ^f3 Active'
     with pytest.raises(lua_error()):
@@ -155,10 +149,8 @@ def _journal(env, **fields):
 @pytest.mark.skipif(os.name != 'nt', reason='Tests Windows backup archival.')
 @pytest.mark.parametrize('shape', [
     'wrong-kind', 'three-rows', 'non-string-backup', 'single-with-files',
-    pytest.param('mixed-pair', marks=pytest.mark.xfail(
-        strict=True, reason="A mixed journal can lose the backup named at the top level.")),
-    pytest.param('pair-without-files', marks=pytest.mark.xfail(
-        strict=True, reason="A pair journal without file rows is accepted as a single journal.")),
+    'mixed-pair',
+    'pair-without-files',
 ])
 def test_prune_stops_on_ambiguous_journal_shape(env, shape):
     old, newest = _fake_backups(env, 2)

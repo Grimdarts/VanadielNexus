@@ -375,8 +375,10 @@ def _lua_lex(text: str) -> list:
             if m:
                 close = "]" + m.group(1) + "]"
                 end = text.find(close, m.end())
+                # An unfinished long string (Lua won't run the file) is kept as a string, never read as a bind.
+                kind = "ulstr" if end == -1 else "lstr"
                 end = n if end == -1 else end + len(close)
-                toks.append(("lstr", i, end))
+                toks.append((kind, i, end))
                 i = end
                 continue
         i += 1
@@ -410,7 +412,8 @@ def _strip_lua_comments(text: str) -> str:
     return _lua_mask(text, _lua_lex(text), strings=False)
 
 
-def _lua_string_value(text: str, kind: str, s: int, e: int) -> str:
+def _lua_string_value(text: str, kind: str, s: int, e: int):
+    """The text of a string literal as Lua sees it, or None when LuaJIT would refuse a quoted string's escapes."""
     raw = text[s:e]
     if kind == "lstr":
         m = _LONG_OPEN_RE.match(raw)
@@ -422,27 +425,48 @@ def _lua_string_value(text: str, kind: str, s: int, e: int) -> str:
                 return body[len(nl):]
         return body
     body = raw[1:-1] if len(raw) >= 2 and raw[-1] == raw[0] else raw[1:]
-    return _LUA_ESCAPE_RE.sub(_lua_unescape, body)
+    # Escapes stand for bytes (\195\169 is one 'é', as in LuaJIT), so build bytes and decode once at the end.
+    out, pos = bytearray(), 0
+    for m in _LUA_ESCAPE_RE.finditer(body):
+        out += body[pos:m.start()].encode("utf-8", "surrogateescape")
+        piece = _lua_unescape(m)
+        if piece is None:
+            return None
+        out += piece
+        pos = m.end()
+    out += body[pos:].encode("utf-8", "surrogateescape")
+    return out.decode("utf-8", "surrogateescape")
 
 
-_LUA_ESCAPE_RE = re.compile(r"\\(?:(\r\n|\n\r|\r|\n)|z\s*|x([0-9a-fA-F]{2})|(\d{1,3})|u\{([0-9a-fA-F]+)\}|(.))", re.S)
-_LUA_SIMPLE_ESCAPES = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v"}
+# Every backslash is matched, valid escape or not; _lua_unescape says which ones LuaJIT refuses.
+_LUA_ESCAPE_RE = re.compile(r"\\(?:(\r\n|\n\r|\r|\n)|(z)[ \t\r\n\f\v]*|x([0-9a-fA-F]{0,2})|([0-9]{1,3})"
+                            r"|(u)(\{[0-9a-fA-F]*\}?)?|(.)|$)", re.S)
+_LUA_SIMPLE_ESCAPES = {"a": "\a", "b": "\b", "f": "\f", "n": "\n", "r": "\r", "t": "\t", "v": "\v",
+                       "\\": "\\", "'": "'", '"': '"'}
 
 
-def _lua_unescape(m) -> str:
-    """One escape in a quoted Lua string, decoded the way LuaJIT does (\\094 is '^', \\z skips space)."""
-    brk, hexa, dec, uni, other = m.groups()
+def _lua_unescape(m):
+    """The bytes one escape in a quoted Lua string stands for (\\094 is '^', \\z skips ASCII space), or None for
+    an escape LuaJIT refuses: \\256, \\xA, \\u{}, a surrogate, past U+10FFFF, \\q, a backslash at the end."""
+    brk, z, hexa, dec, u, uni, other = m.groups()
     if brk is not None:
-        return "\n"
+        return b"\n"
+    if z is not None:
+        return b""
     if hexa is not None:
-        return chr(int(hexa, 16))
+        return bytes([int(hexa, 16)]) if len(hexa) == 2 else None
     if dec is not None:
-        return chr(int(dec)) if int(dec) < 256 else ""
-    if uni is not None:
-        return chr(int(uni, 16)) if int(uni, 16) <= 0x10FFFF else ""
-    if other is not None:
-        return _LUA_SIMPLE_ESCAPES.get(other, other)
-    return ""                                    # \z and the whitespace after it
+        return bytes([int(dec)]) if int(dec) < 256 else None
+    if u is not None:
+        if not uni or len(uni) < 3 or not uni.endswith("}"):
+            return None
+        code = int(uni[1:-1], 16)
+        if code > 0x10FFFF or 0xD800 <= code <= 0xDFFF:
+            return None
+        return chr(code).encode("utf-8")
+    if other is not None and other in _LUA_SIMPLE_ESCAPES:
+        return _LUA_SIMPLE_ESCAPES[other].encode()
+    return None
 
 
 def _line_starts(text: str) -> list:
@@ -462,9 +486,10 @@ def _lua_binds(text: str, toks: list = None) -> list:
     starts = _line_starts(text)
     found = []
     for kind, s, e in toks:
-        if kind in ("comment", "ustr"):
+        if kind in ("comment", "ustr", "ulstr"):
             continue
-        m = _BIND_VALUE_RE.fullmatch(_lua_string_value(text, kind, s, e))
+        value = _lua_string_value(text, kind, s, e)
+        m = value is not None and _BIND_VALUE_RE.fullmatch(value)
         if not m:
             continue
         line = bisect_right(starts, s)

@@ -385,9 +385,11 @@ def _journal_backups(journal_dir):
         # The two shapes the writer makes: a single entry with its own backup, or a pair with exactly two
         # file rows, each with a backup. Anything else (a missing or empty backup, the wrong row count) is
         # a journal nobody understands, so the whole sweep stops.
-        if 'files' in data:
-            items = data['files']
-            if data.get('kind') != 'pair' or not isinstance(items, list) or len(items) != 2:
+        # A shape that mixes the two (a pair with its own top-level backup, a 'pair' with no file rows) is
+        # refused too, before any backup path is read.
+        if 'files' in data or 'kind' in data:
+            items = data.get('files')
+            if data.get('kind') != 'pair' or 'backup' in data or not isinstance(items, list) or len(items) != 2:
                 return None
         else:
             items = [data]
