@@ -62,10 +62,34 @@ def _load_capture_fonts(app):
             QFontDatabase.addApplicationFont(str(fonts / name))
 
 
-def main(*, demo=False):
+def _render_setup(widget, size):
+    from PySide6.QtCore import QPoint
+    from PySide6.QtGui import QColor, QImage, QPainter
+    from vanadiel_nexus.ui import theme
+
+    # Keep the dialog's native layout and fit it to the requested canvas.
+    frame = QImage(size, QImage.Format_ARGB32_Premultiplied)
+    frame.fill(QColor(theme.BG))
+    scale = min(size.width() / widget.width(), size.height() / widget.height())
+    painter = QPainter(frame)
+    painter.translate((size.width() - scale * widget.width()) / 2,
+                      (size.height() - scale * widget.height()) / 2)
+    painter.scale(scale, scale)
+    widget.render(painter, QPoint())
+    painter.end()
+    return frame
+
+
+def main(*, demo=False, guide_sizes=None):
     tmp = tempfile.mkdtemp(prefix="vn-guide-demo-" if demo else "vn-shot-")
     default_out = os.path.join(tmp, "screens") if demo else "screens"
     out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else default_out)
+    if guide_sizes:
+        guide_out = Path(out).resolve()
+        temp_root = Path(tempfile.gettempdir()).resolve()
+        if temp_root not in guide_out.parents or guide_out.is_relative_to(Path(ROOT).resolve()):
+            raise SystemExit("Guide captures need an output folder under the system temporary directory.")
+        out = str(guide_out)
     width = int(sys.argv[2]) if len(sys.argv) > 2 else 1280
     height = int(sys.argv[3]) if len(sys.argv) > 3 else 800
     os.makedirs(out, exist_ok=True)
@@ -85,7 +109,7 @@ def main(*, demo=False):
         json.dump(settings, f)
     os.environ["VN_DATA_DIR"] = tmp
 
-    from PySide6.QtCore import QTimer
+    from PySide6.QtCore import QSize, Qt, QTimer
     from PySide6.QtWidgets import QApplication
 
     from vanadiel_nexus import __version__
@@ -120,7 +144,9 @@ def main(*, demo=False):
         keys.append("setup")
     default_pages = "gear,inventory,wishlist,sets,guides,addons,hotkeys,setup" if demo else ""
     wanted = [k for k in os.environ.get("VN_PAGES", default_pages).split(",") if k]
-    if wanted:
+    if guide_sizes:
+        keys = list(guide_sizes)
+    elif wanted:
         keys = [k for k in keys if k in wanted]
     sets_target = os.environ.get("VN_SETS", "RDM:sets.Idle" if demo else "").split(":")
     errors = []
@@ -150,8 +176,21 @@ def main(*, demo=False):
         QTimer.singleShot(400, lambda: capture(index, win))
 
     def capture(index, widget):
-        shot = os.path.join(out, f"{index + 1}-{keys[index]}.png")
-        if not widget.grab().save(shot):
+        key = keys[index]
+        filename = f"{key}.png" if guide_sizes else f"{index + 1}-{key}.png"
+        shot = os.path.join(out, filename)
+        target = QSize(*(guide_sizes[key] if guide_sizes else (width, height)))
+        if demo and key == "setup":
+            frame = _render_setup(widget, target)
+        else:
+            if guide_sizes and widget.size() != target:
+                errors.append(f"Could not fit {key} at {guide_sizes[key]}")
+                app.quit()
+                return
+            frame = widget.grab().toImage()
+            if guide_sizes and frame.size() != target:
+                frame = frame.scaled(target, mode=Qt.SmoothTransformation)
+        if not frame.save(shot):
             errors.append(f"Could not save {shot}")
             app.quit()
             return
@@ -174,11 +213,11 @@ def main(*, demo=False):
             from vanadiel_nexus.ui.setup_dialog import SetupDialog
 
             dialog = SetupDialog(win)
-            if demo:
-                dialog.resize(width, height)
             dialog.show()
             QTimer.singleShot(400, lambda: capture(i, dialog))
             return
+        if guide_sizes:
+            win.resize(*guide_sizes[key])
         win.show_page(key)
         if key == "sets" and len(sets_target) > 1:
             QTimer.singleShot(400, lambda: open_set(i, time.monotonic() + 10))
