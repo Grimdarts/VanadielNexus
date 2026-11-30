@@ -2,6 +2,12 @@
 local M={id=15}
 local light_element,dark_element=6,7
 
+local avatar_elements={Ifrit=0,Shiva=1,Garuda=2,Titan=3,Ramuh=4,Leviathan=5,Carbuncle=6,
+    ['Cait Sith']=6,Alexander=6,Diabolos=7,Fenrir=7}
+local engaged_spirit_elements={['Air Spirit']=2,['Fire Spirit']=0,['Light Spirit']=6}
+local engaged_named_pets={Carbuncle=true,['Cait Sith']=true,
+    ['Air Spirit']=true,['Fire Spirit']=true,['Light Spirit']=true}
+
 local single_hit_pacts={
     ['Punch']=true,['Rock Throw']=true,['Barracuda Dive']=true,['Claw']=true,
     ['Axe Kick']=true,['Shock Strike']=true,['Camisado']=true,['Regal Scratch']=true,
@@ -38,10 +44,11 @@ M.options={
     mode_order={
         Favor={'Normal','MPSaver','AllOut'},
         Conduit={'Normal','Hold'},
+        EngagedPerpetuation={'Off','On'},
         Idle={'Normal','Defensive','Perpetuation','PetDT'},
         Pact={'Normal','Accuracy','ImpactDebuff'},
     },
-    mode_defaults={Idle='Normal',Pact='Normal'},
+    mode_defaults={Idle='Normal',Pact='Normal',EngagedPerpetuation='Off'},
     destinations={
         {path={'precast','BP','Rage'},family='action',sparse=true},
         {path={'precast','BP','Ward'},family='action',sparse=true},
@@ -85,6 +92,14 @@ M.options={
         {path={'idle','PetDT'},family='status',variant='PetDT'},
         {path={'idle','AvatarFavor'},family='status'},
         {path={'engaged'},family='status'},
+        {path={'engaged','Perpetuation'},family='status',sparse=true},
+        {path={'engaged','Perpetuation','AvatarEngaged'},family='status',sparse=true},
+        {path={'engaged','Perpetuation','Weather'},family='status',sparse=true},
+        {path={'engaged','Perpetuation','Cait Sith'},family='status',sparse=true},
+        {path={'engaged','Perpetuation','Carbuncle'},family='status',sparse=true},
+        {path={'engaged','Perpetuation','Air Spirit'},family='status',sparse=true},
+        {path={'engaged','Perpetuation','Fire Spirit'},family='status',sparse=true},
+        {path={'engaged','Perpetuation','Light Spirit'},family='status',sparse=true},
         {path={'engaged','Defensive'},family='status',variant='Defensive'},
         {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
         {path={'precast','FC'},family='action'},
@@ -245,14 +260,24 @@ function M.action_overlays(phase,spell,ctx,add)
 end
 
 function M.status_overlays(phase,ctx,add)
-    if phase~='idle' or (ctx.modes.Idle~='Normal' and ctx.modes.Idle~='Perpetuation')
-        or not (ctx.pet and ctx.pet.isvalid) then return end
     local pet=ctx.pet
+    if not (pet and pet.isvalid) then return end
+    local avatar_element=avatar_elements[pet.name]
+    local pet_engaged=pet.status=='Engaged' or pet.status==1
+    if phase=='engaged' then
+        if ctx.modes.EngagedPerpetuation~='On' then return end
+        local element=avatar_element or engaged_spirit_elements[pet.name]
+        if not element then return end
+        add('engaged','Perpetuation')
+        if avatar_element and pet_engaged then add('engaged','Perpetuation','AvatarEngaged') end
+        if element==ctx.weather then add('engaged','Perpetuation','Weather') end
+        if engaged_named_pets[pet.name] then add('engaged','Perpetuation',pet.name) end
+        return
+    end
+    if phase~='idle' or (ctx.modes.Idle~='Normal' and ctx.modes.Idle~='Perpetuation') then return end
     if pet.name and pet.name:match('Spirit$') then add('idle','Spirit'); return end
-    if pet.status=='Engaged' or pet.status==1 then add('idle','Avatar','Engaged') end
-    local elements={Ifrit=0,Shiva=1,Garuda=2,Titan=3,Ramuh=4,Leviathan=5,Carbuncle=6,
-        ['Cait Sith']=6,Alexander=6,Diabolos=7,Fenrir=7}
-    local element=elements[pet.name]
+    if pet_engaged then add('idle','Avatar','Engaged') end
+    local element=avatar_element
     if element and element==ctx.day then add('idle','Perpetuation','Day') end
     if element and element==ctx.weather then add('idle','Perpetuation','Weather') end
     if pet.name then add('idle','Perpetuation',pet.name) end

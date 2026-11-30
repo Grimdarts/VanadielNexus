@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.9'
+    assert result[b'framework_version'] == b'1.2.10'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -498,6 +498,10 @@ def test_weapon_am3_destinations_are_declared_without_sets(lua, reader, sources,
     (b'status', [(b'idle', b'Perpetuation', avatar) for avatar in
                  (b'Ifrit', b'Shiva', b'Garuda', b'Titan', b'Ramuh', b'Leviathan', b'Fenrir')]),
     (b'pet', [(b'pet_midcast', b'Magical', b'Ifrit', b'Accuracy')]),
+    (b'status', [(b'engaged', b'Perpetuation')] + [
+        (b'engaged', b'Perpetuation', role) for role in
+        (b'AvatarEngaged', b'Weather', b'Cait Sith', b'Carbuncle', b'Air Spirit', b'Fire Spirit', b'Light Spirit')
+    ]),
 ])
 def test_smn_overlay_destinations_are_sparse_without_sets(lua, reader, sources, family, paths):
     sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(b"'RDM'", b"'SMN'")
@@ -510,6 +514,17 @@ def test_smn_overlay_destinations_are_sparse_without_sets(lua, reader, sources, 
         row = destinations[path]
         assert row[b'sparse'] and row[b'family'] == family
         assert row[b'definition_id'] is None
+
+
+def test_smn_engaged_perpetuation_mode_accepts_on_as_configured_default(lua, reader, sources):
+    sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(b"'RDM'", b"'SMN'")
+    sources[b'Sets/SMN.lua'] = b"return {schema=1,kind='sets',job='SMN',definitions={}}"
+    sources[b'Settings.lua'] = b"return {schema=1,kind='settings',shared={},jobs={SMN={default_modes={EngagedPerpetuation='On'}}}}"
+    options = lua.execute((PAYLOAD / 'jobs' / 'SMN.lua').read_bytes())[b'options']
+    result = read(lua, reader, lua.table_from({b'SMN': options}), sources)
+    assert result[b'ok']
+    assert options[b'mode_defaults'][b'EngagedPerpetuation'] == b'Off'
+    assert list(options[b'mode_order'][b'EngagedPerpetuation'].values()) == [b'Off', b'On']
 
 
 def test_retired_run_epeolatry_definition_remains_readable(lua, reader, sources):

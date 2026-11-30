@@ -1874,6 +1874,145 @@ def test_smn_ifrit_magical_accuracy_conduit_hold(lua, specialization):
     assert _latest_gear(host)[b'head'] == b'Idle'
 
 
+@pytest.mark.parametrize('overlays', [False, True])
+def test_smn_engaged_perpetuation_opt_in_and_restore(lua, overlays):
+    prefix = ('engaged', 'Perpetuation')
+    named = (b'Carbuncle', b'Cait Sith', b'Air Spirit', b'Fire Spirit', b'Light Spirit')
+    sets = {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'Avatar', 'Engaged'): {'hands': 'Idle With Engaged Avatar'},
+        ('engaged',): {'head': 'Engaged'},
+        ('engaged', 'Accuracy'): {'head': 'Accuracy'},
+        ('engaged', 'Defensive'): {'head': 'Defensive'},
+        ('precast', 'FC'): {'head': 'Casting'},
+    }
+    if overlays:
+        sets.update({
+            prefix: {'back': 'Perpetuation', 'body': 'Perpetuation Body'},
+            prefix + ('AvatarEngaged',): {'body': 'Avatar Engaged', 'hands': 'Pet Hands'},
+            prefix + ('Weather',): {'body': 'Weather', 'feet': 'Weather Feet'},
+        })
+        for name in named:
+            sets[prefix + (name.decode(),)] = {'body': name.decode()}
+    host = _wave1_host(lua, 'SMN', sets)
+    env, pet, player, info = host[b'env'], host[b'pet'], host[b'player'], host[b'info']
+    world = env[b'world']
+    info[b'day'], info[b'weather'] = 6, 18
+    pet[b'isvalid'], pet[b'name'], pet[b'status'] = True, b'Carbuncle', 1
+
+    env[b'pet_change']()
+    assert _latest_gear(host) == {b'head': b'Idle', b'hands': b'Idle With Engaged Avatar'}
+    env[b'self_command'](b'ps mode EngagedPerpetuation On')
+    assert _latest_gear(host) == {b'head': b'Idle', b'hands': b'Idle With Engaged Avatar'}
+    env[b'self_command'](b'ps mode EngagedPerpetuation Off')
+    player[b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host) == {b'head': b'Engaged'}
+    env[b'self_command'](b'ps mode Engaged Accuracy')
+    assert _latest_gear(host) == {b'head': b'Accuracy'}
+
+    env[b'self_command'](b'ps mode EngagedPerpetuation On')
+    assert _latest_gear(host) == (
+        {b'head': b'Accuracy', b'back': b'Perpetuation', b'body': b'Carbuncle', b'hands': b'Pet Hands'}
+        if overlays else {b'head': b'Accuracy'}
+    )
+    world[b'real_weather_id'], world[b'weather_id'] = 18, 16
+    env[b'status_change'](1)
+    base = (b'engaged', b'Perpetuation')
+    assert _last_paths(host) == [(b'engaged', b'Accuracy')] + ([
+        base, base + (b'AvatarEngaged',), base + (b'Weather',), base + (b'Carbuncle',),
+    ] if overlays else [])
+    assert _latest_gear(host).get(b'feet') == (b'Weather Feet' if overlays else None)
+
+    spell = _mk_spell(lua, 'Cure')
+    env[b'precast'](spell)
+    assert _latest_gear(host) == {b'head': b'Casting'}
+    world[b'weather_id'] = 18
+    before = len(host[b'equipped'])
+    env[b'status_change'](b'Engaged')
+    assert len(host[b'equipped']) == before
+    env[b'aftercast'](spell)
+    assert _latest_gear(host)[b'head'] == b'Accuracy'
+    assert b'feet' not in _latest_gear(host)
+
+    pet[b'status'], pet[b'name'] = b'Idle', b'Ifrit'
+    info[b'weather'] = 4
+    env[b'pet_status_change']()
+    expected = {b'head': b'Accuracy'}
+    if overlays:
+        expected.update({b'back': b'Perpetuation', b'body': b'Weather', b'feet': b'Weather Feet'})
+    assert _latest_gear(host) == expected
+    pet[b'status'] = b'Engaged'
+    env[b'pet_status_change']()
+    if overlays:
+        expected[b'hands'] = b'Pet Hands'
+    assert _latest_gear(host) == expected
+
+    env[b'gearswap'][b'res'][b'weather'][20] = lua.table_from({b'element': 2, b'intensity': 1})
+    for name, weather in zip(named, (16, 16, 20, 4, 16)):
+        pet[b'name'], info[b'weather'] = name, weather
+        env[b'pet_change']()
+        expected = {b'head': b'Accuracy'}
+        if overlays:
+            expected.update({b'back': b'Perpetuation', b'body': name, b'feet': b'Weather Feet'})
+            if not name.endswith(b'Spirit'):
+                expected[b'hands'] = b'Pet Hands'
+        assert _latest_gear(host) == expected
+
+    for name in (b'Dark Spirit', b'Unknown Pet'):
+        pet[b'name'] = name
+        env[b'pet_change']()
+        assert _latest_gear(host) == {b'head': b'Accuracy'}
+    pet[b'name'] = b'Carbuncle'
+    env[b'self_command'](b'ps mode Engaged Defensive')
+    assert _latest_gear(host)[b'head'] == b'Defensive'
+    assert _latest_gear(host).get(b'body') == (b'Carbuncle' if overlays else None)
+    pet[b'isvalid'] = False
+    env[b'pet_change']()
+    assert _latest_gear(host) == {b'head': b'Defensive'}
+    pet[b'isvalid'] = True
+    env[b'pet_change']()
+    assert _latest_gear(host).get(b'body') == (b'Carbuncle' if overlays else None)
+    env[b'self_command'](b'ps mode EngagedPerpetuation Off')
+    assert _latest_gear(host) == {b'head': b'Defensive'}
+
+
+@pytest.mark.parametrize('overlays', [False, True])
+def test_smn_engaged_perpetuation_preserves_locks_and_held_pact(lua, overlays):
+    sets = {
+        ('idle',): {'head': 'Idle'},
+        ('engaged',): {'head': 'Engaged', 'main': 'Engaged Staff'},
+        ('engaged', 'Defensive'): {'head': 'Defense'},
+        ('pet_midcast', 'Magical'): {'head': 'Pact', 'main': 'Pact Staff'},
+    }
+    if overlays:
+        sets[('engaged', 'Perpetuation')] = {'head': 'Perpetuation', 'main': 'Perpetuation Staff'}
+    host = _wave1_host(lua, 'SMN', sets, settings_lua=(
+        "return {schema=1,kind='settings',shared={},jobs={SMN={default_modes={EngagedPerpetuation='On'}}}}"
+    ))
+    env, pet = host[b'env'], host[b'pet']
+    host[b'player'][b'status'] = b'Engaged'
+    pet[b'isvalid'], pet[b'name'], pet[b'id'] = True, b'Ifrit', 700
+    env[b'pet_change']()
+    restore_head = b'Perpetuation' if overlays else b'Engaged'
+    assert _latest_gear(host)[b'head'] == restore_head
+    env[b'self_command'](b'ps lock weapon')
+    env[b'self_command'](b'ps mode Conduit Hold')
+    host[b'buffactive'][504] = True
+    pact = _mk_spell(lua, 'Meteor Strike', action_type='Ability', type='BloodPactRage', prefix='/pet', id=551)
+    env[b'pet_midcast'](pact)
+    assert _latest_gear(host) == {b'head': b'Pact'}
+    env[b'pet_aftercast'](pact)
+    assert _latest_gear(host) == {b'head': b'Pact'}
+    env[b'self_command'](b'ps lock defense')
+    assert _latest_gear(host) == {b'head': b'Defense'}
+    env[b'self_command'](b'ps lock defense')
+    assert _latest_gear(host) == {b'head': b'Pact'}
+    host[b'buffactive'][504] = None
+    env[b'buff_change'](b'Astral Conduit', False, lua.table_from({b'id': 504}))
+    assert _latest_gear(host) == {b'head': restore_head}
+
+
 def test_wave2_geo_luopan_idle_geomancy_entrust_and_bolster(lua):
     host = _wave1_host(lua, 'GEO', {
         ('idle',): {'head': 'GeoIdleHead'},

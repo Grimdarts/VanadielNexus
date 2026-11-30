@@ -722,6 +722,15 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
     Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
     slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **SMN engaged perpetuation (1.2.10).** The independent
+    `EngagedPerpetuation` mode defaults to Off. With it On, an engaged master and
+    valid recognized avatar or Air, Fire or Light Spirit start from the selected
+    Engaged base and can add sparse `engaged.Perpetuation` layers in this order:
+    base overlay, `AvatarEngaged` (avatar fighting), `Weather` (matching effective
+    weather at status restore), then the exact named overlay for Carbuncle, Cait
+    Sith, Air Spirit, Fire Spirit or Light Spirit. Existing final layers and locks
+    keep their priority. Weather is evaluated on eligible restores through the
+    existing action timing. The mode adds no separate weather listener.
   - **SMN Ifrit magical accuracy (1.2.9).** Optional sparse
     `pet_midcast.Magical.Ifrit.Accuracy` applies during pet midcast for a valid Ifrit
     using a recognized magical Rage pact in Pact Accuracy mode. It follows the
