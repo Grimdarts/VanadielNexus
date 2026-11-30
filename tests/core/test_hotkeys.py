@@ -1,5 +1,6 @@
 """Conflict rules, against a Windower tree shaped like a real player's (file names from Jason's setup)."""
 import os
+import re
 
 from vanadiel_nexus.core import hotkeys
 
@@ -124,3 +125,69 @@ def test_disable_bind_keeps_line_endings_and_other_bytes(tmp_path):
     assert hotkeys.disable_bind(entry)
     assert path.read_bytes() == (b"-- [disabled by Vana'diel Nexus] send_command('bind ^f12 gs c cycle idle')\r\n"
                                  b"-- caf\xe9 (latin-1)\r\n")
+
+
+TWO_BINDS = b"send_command('bind f9 gs c cycle OffenseMode'); send_command('bind f10 gs c cycle HybridMode')\r\n"
+
+
+def test_disable_bind_on_a_two_bind_line_turns_off_only_that_bind(tmp_path):
+    path = tmp_path / "RDM.lua"
+    path.write_bytes(TWO_BINDS + b"-- caf\xe9\r\n")
+    entry = {"raw_key": "f10", "source_file": str(path), "line_num": 1, "editable_file": True}
+    assert hotkeys.disable_bind(entry)
+    assert path.read_bytes() == (
+        b"send_command('bind f9 gs c cycle OffenseMode'); "
+        b"--[=[disabled by Vana'diel Nexus: send_command('bind f10 gs c cycle HybridMode')]=]\r\n"
+        b"-- caf\xe9\r\n")
+    # The first bind still counts; the turned-off one is gone from the scan's point of view
+    line = path.read_bytes().decode("utf-8", "surrogateescape").splitlines()[0]
+    assert hotkeys._line_has_bind(line, "f9", True)
+    assert not hotkeys._line_has_bind(line, "f10", True)
+    # Turning it off twice does nothing
+    assert hotkeys.disable_bind(entry) is False
+
+
+def test_disable_first_of_two_binds_keeps_the_second_working(tmp_path):
+    path = tmp_path / "RDM.lua"
+    path.write_bytes(TWO_BINDS)
+    entry = {"raw_key": "f9", "source_file": str(path), "line_num": 1, "editable_file": True}
+    assert hotkeys.disable_bind(entry)
+    text = path.read_bytes().decode()
+    assert text.startswith("--[=[disabled by Vana'diel Nexus: send_command('bind f9 gs c cycle OffenseMode');]=] ")
+    assert text.endswith("send_command('bind f10 gs c cycle HybridMode')\r\n")
+    # Lua sees the second statement as code: the scanner still finds f10 and no longer finds f9
+    found = [m.group(1) for m in re.finditer(r"bind\s+(\S+)", hotkeys._strip_lua_comments(text))]
+    assert found == ["f10"]
+
+
+def test_scanner_ignores_a_bind_turned_off_inside_a_line(tmp_path):
+    root = make_windower(str(tmp_path))
+    lua = os.path.join(root, "addons", "GearSwap", "data", "RDM.lua")
+    os.makedirs(os.path.dirname(lua), exist_ok=True)
+    with open(lua, "wb") as f:
+        f.write(TWO_BINDS)
+    entries = hotkeys.scan_all_hotkeys_and_conflicts(root)
+    f10 = [e for e in entries if e["source_file"] == lua and e["raw_key"] == "f10"][0]
+    assert hotkeys.disable_bind(f10)
+    keys = [e["raw_key"] for e in hotkeys.scan_all_hotkeys_and_conflicts(root) if e["source_file"] == lua]
+    assert keys == ["f9"]
+
+
+def test_rebind_skips_a_turned_off_copy_of_the_same_key(tmp_path):
+    path = tmp_path / "RDM.lua"
+    path.write_bytes(b"--[=[disabled by Vana'diel Nexus: send_command('bind f9 gs c a')]=] "
+                     b"send_command('bind f9 gs c b')\n")
+    entry = {"raw_key": "f9", "source_file": str(path), "line_num": 1, "editable_file": True}
+    assert hotkeys.rebind(entry, "Ctrl+F7")
+    assert path.read_bytes() == (b"--[=[disabled by Vana'diel Nexus: send_command('bind f9 gs c a')]=] "
+                                 b"send_command('bind ^f7 gs c b')\n")
+
+
+def test_two_binds_in_one_string_are_left_alone(tmp_path):
+    """No separate statement to turn off: refuse rather than turn off the other key too."""
+    path = tmp_path / "RDM.lua"
+    original = b"local s = 'bind f9 gs c a' .. 'bind f10 gs c b'\n"
+    path.write_bytes(original)
+    entry = {"raw_key": "f10", "source_file": str(path), "line_num": 1, "editable_file": True}
+    assert hotkeys.disable_bind(entry) is False
+    assert path.read_bytes() == original

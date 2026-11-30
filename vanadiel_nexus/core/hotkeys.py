@@ -166,8 +166,8 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
         try:
             with open(lpath, "r", encoding="utf-8", errors="ignore") as f:
                 for idx, line in enumerate(f, start=1):
-                    s = line.strip()
-                    if s.startswith("--"):
+                    s = _strip_lua_comments(line).strip()   # a bind inside a comment is turned off
+                    if not s:
                         continue
                     found = [(m.group(2), re.sub(r"\\(.)", r"\1", m.group(3)))
                              for m in quoted_bind_regex.finditer(s)]
@@ -321,7 +321,8 @@ def _edit_bind_line(entry: dict, transform) -> bool:
     # newline="" and surrogateescape keep the file's own line endings and any bytes that aren't UTF-8.
     with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
         lines = f.readlines()
-    if line_num > len(lines) or not _line_has_bind(lines[line_num - 1], entry.get("raw_key", "")):
+    is_lua = path.lower().endswith(".lua")
+    if line_num > len(lines) or not _line_has_bind(lines[line_num - 1], entry.get("raw_key", ""), is_lua):
         return False                     # the file changed since the scan: this line isn't that bind any more
     new_line = transform(lines[line_num - 1])
     if new_line == lines[line_num - 1]:
@@ -333,21 +334,102 @@ def _edit_bind_line(entry: dict, transform) -> bool:
     return True
 
 
-def _line_has_bind(line: str, raw_key: str) -> bool:
-    """True when `line` still binds `raw_key` (as the scanner saw it)."""
+def _strip_lua_comments(line: str) -> str:
+    """The code part of one Lua line: '--' comments (line and one-line '--[[ ]]' blocks) blanked to spaces,
+    so positions still match the original line. Quotes are respected: '--' inside a string is kept."""
+    out, i, quote, n = [], 0, None, len(line)
+    while i < n:
+        c = line[i]
+        if quote:
+            out.append(c)
+            if c == "\\" and i + 1 < n:
+                out.append(line[i + 1])
+                i += 2
+                continue
+            if c == quote:
+                quote = None
+            i += 1
+            continue
+        if c in "'\"":
+            quote = c
+            out.append(c)
+            i += 1
+            continue
+        if line.startswith("--", i):
+            m = re.match(r"--\[(=*)\[", line[i:])
+            if m:
+                end = line.find("]" + m.group(1) + "]", i + len(m.group(0)))
+                if end != -1:
+                    stop = end + len(m.group(1)) + 2
+                    out.append(" " * (stop - i))
+                    i = stop
+                    continue
+            tail = line[i:]
+            body = tail.rstrip("\r\n")
+            out.append(" " * len(body) + tail[len(body):])
+            break
+        out.append(c)
+        i += 1
+    return "".join(out)
+
+
+def _key_pattern(raw_key: str) -> str:
+    return r"\bbind\s+" + re.escape(raw_key) + r"(?=[\s'\"]|$)"
+
+
+def _line_has_bind(line: str, raw_key: str, is_lua: bool = False) -> bool:
+    """True when `line` still binds `raw_key` (as the scanner saw it). In Lua, binds inside comments don't count."""
     if not raw_key:
         return False
-    return re.search(r"\bbind\s+" + re.escape(raw_key) + r"(?=[\s'\"]|$)", line, re.IGNORECASE) is not None
+    code = _strip_lua_comments(line) if is_lua else line
+    return re.search(_key_pattern(raw_key), code, re.IGNORECASE) is not None
+
+
+_ANY_BIND_RE = re.compile(r"\bbind\s+[~!@^%$a-zA-Z0-9_-]+", re.IGNORECASE)
+
+
+def _disable_one_lua_bind(line: str, raw_key: str):
+    """For a Lua line with more than one bind: wraps just the send_command(...) that binds raw_key in a
+    one-line block comment and leaves the rest of the line alone. None when that statement can't be found."""
+    code = _strip_lua_comments(line)
+    stmt = re.compile(
+        r"(?:windower\s*\.\s*)?send_command\s*\(\s*(['\"])\s*" + _key_pattern(raw_key)[2:] +
+        r"(?:\\.|(?!\1).)*\1\s*\)\s*;?", re.IGNORECASE)
+    m = stmt.search(code)
+    if not m:
+        return None
+    text = line[m.start():m.end()].rstrip()
+    level = "="
+    while ("]" + level + "]") in text:
+        level += "="
+    wrapped = f"--[{level}[disabled by Vana'diel Nexus: {text}]{level}]"
+    return line[:m.start()] + wrapped + line[m.start() + len(text):]
 
 
 def disable_bind(entry: dict) -> bool:
-    """Comments out the line that creates this bind ('--' in .lua, '//' in Windower scripts)."""
-    marker = "-- " if entry.get("source_file", "").lower().endswith(".lua") else "// "
-    return _edit_bind_line(entry, lambda line: marker + "[disabled by Vana'diel Nexus] " + line)
+    """Turns off this bind in its file. A line with only this bind is commented out ('--' in .lua, '//' in
+    Windower scripts). On a Lua line with more than one bind, only this bind's send_command(...) is turned off;
+    if that statement can't be told apart, nothing changes (False) rather than turning off the other keys too."""
+    path = entry.get("source_file", "")
+    raw_key = entry.get("raw_key", "")
+    if path.lower().endswith(".lua"):
+        def transform(line):
+            if len(_ANY_BIND_RE.findall(_strip_lua_comments(line))) > 1:
+                new = _disable_one_lua_bind(line, raw_key)
+                return line if new is None else new
+            return "-- [disabled by Vana'diel Nexus] " + line
+        return _edit_bind_line(entry, transform)
+    return _edit_bind_line(entry, lambda line: "// [disabled by Vana'diel Nexus] " + line)
 
 
 def rebind(entry: dict, new_key: str) -> bool:
     """Moves the bind to new_key (any format normalize_hotkey_string accepts) in its source file."""
     wkey = to_windower_bind_key(normalize_hotkey_string(new_key))
     pattern = re.compile(r"(bind\s+)" + re.escape(entry.get("raw_key", "")) + r"(?=\s)", re.IGNORECASE)
-    return _edit_bind_line(entry, lambda line: pattern.sub(lambda m: m.group(1) + wkey, line, count=1))
+    is_lua = entry.get("source_file", "").lower().endswith(".lua")
+
+    def transform(line):
+        # Search the code part only, so a turned-off copy of the bind in a comment is left as it is
+        m = pattern.search(_strip_lua_comments(line) if is_lua else line)
+        return line if m is None else line[:m.start()] + m.group(1) + wkey + line[m.end():]
+    return _edit_bind_line(entry, transform)

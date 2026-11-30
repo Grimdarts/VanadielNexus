@@ -1320,7 +1320,7 @@ class HotkeysPage(Page):
     def _disable(self, e: dict) -> None:
         name = os.path.basename(e.get('source_file') or '')
         if not self.confirm("Turn off key", f"Turn off {_key_text(e)} ({hs.plain_action(e)})?\n\nThis turns off "
-                                            f"line {e.get('line_num')} in {name}. A backup copy is kept.",
+                                            f"its bind on line {e.get('line_num')} in {name}. A backup copy is kept.",
                             "Turn off"):
             return
         if hotkeys.disable_bind(e):
