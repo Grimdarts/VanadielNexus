@@ -30,7 +30,9 @@ def window(qtbot, tmp_path, monkeypatch):
     win = MainWindow(ctx)
     qtbot.addWidget(win)
     win.show()
-    return win
+    from tests.conftest import dispose_qobject
+    yield win
+    dispose_qobject(ctx)
 
 
 def test_every_page_opens(window):
