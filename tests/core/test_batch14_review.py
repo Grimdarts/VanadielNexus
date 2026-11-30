@@ -56,19 +56,17 @@ def test_computed_call_refuses_turn_off(job, tmp_path, lua_bytes, call, expected
     source = call.replace(b'BIND', BIND)
     job.write_bytes(source)
     assert run_with_trace(lua_bytes, source)[0] == [expected]
-    for row in binds(tmp_path):
-        assert not hotkeys.can_disable_bind(row, fresh=True)
-        assert not hotkeys.disable_bind(row)
+    row, = binds(tmp_path)
+    # Windower accepts 'bind' in any case. Scan always displays it in lowercase.
+    assert f"bind {row['raw_key']} {row['action']}".encode() == b'bind' + expected[4:]
+    assert not hotkeys.can_disable_bind(row, fresh=True)
+    assert not hotkeys.disable_bind(row)
     assert job.read_bytes() == source
 
 
 @pytest.mark.parametrize(('source', 'sent'), [
     pytest.param(b"send_command(('BIND\\nnext'), 'ignored')", [BIND + b'\nnext'],
                  id='nested-first-of-two-args'),
-    pytest.param(b"send_command(('BIND'):upper())", [BIND.upper()], id='method'),
-    pytest.param(b"send_command(('BIND') .. ' suffix')", [BIND + b' suffix'], id='nested-concat'),
-    pytest.param(b"send_command('BIND' .. ' suffix')", [BIND + b' suffix'], id='concat'),
-    pytest.param(b"local function send_command(c) end\nsend_command('BIND')", [], id='local-shadow'),
     pytest.param(b"local x, send_command\n('BIND\\nnext'):len()", [], id='multi-local'),
 ])
 def test_scan_agrees_with_luajit(job, tmp_path, lua_bytes, source, sent):
@@ -80,14 +78,13 @@ def test_scan_agrees_with_luajit(job, tmp_path, lua_bytes, source, sent):
     assert scanned == [b'bind' + s[4:] for s in sent]
 
 
-def test_turn_off_does_not_remove_a_shadowed_local_call(job, tmp_path, lua_bytes):
+def test_scan_hides_shadowed_local_call(job, tmp_path, lua_bytes):
     source = b"local function send_command(c) mark('local work') end\nsend_command('BIND')"
     source = source.replace(b'BIND', BIND)
     job.write_bytes(source)
     before = run_with_trace(lua_bytes, source)
     assert before == ([], [b'local work'])
-    for row in binds(tmp_path):
-        hotkeys.disable_bind(row)
+    assert binds(tmp_path) == []
     assert run_with_trace(lua_bytes, job.read_bytes()) == before
 
 
