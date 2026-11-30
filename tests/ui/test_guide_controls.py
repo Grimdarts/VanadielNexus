@@ -7,8 +7,9 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 def context(qtbot, tmp_path, monkeypatch):
     monkeypatch.setenv('VN_DATA_DIR', str(tmp_path/'data'))
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus.ui.context import AppContext
-    ctx=AppContext('test')
+    ctx=register_for_disposal(AppContext('test'))
     ctx.windower_dir=str(tmp_path/'windower')
     return ctx
 
