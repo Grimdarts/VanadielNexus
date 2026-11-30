@@ -27,6 +27,8 @@ the new trusted manifests.
 
 ## For your decision (not built)
 
+Asked in the Hub as decision **CLAUDE-20261129-02** (`03 Decisions/Open/`). Answer there.
+
 1. **Turning off a line with two binds turns off both.** If a job file line has two `send_command('bind …')`
    calls, Move/Turn off comments out the whole line. Fixing it means editing just that one bind. Rare in real
    files. Fix it, or leave it?
