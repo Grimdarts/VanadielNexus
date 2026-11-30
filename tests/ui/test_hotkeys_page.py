@@ -586,3 +586,14 @@ def test_a_file_that_cannot_be_written_does_not_break_apply(moving, monkeypatch)
     page.apply()
     assert hp.parse_hotkeys((profile_dir / 'Hotkeys.lua').read_bytes()).shared['^%f12']
     assert not page._pending and "Couldn't turn off Ctrl+F12" in messages[-1]
+
+
+def test_a_capture_survives_the_page_redrawing(env):
+    """The first scan can finish while 'Set a key' waits: the new row keeps waiting for the key."""
+    page, _ctx, _pd = env
+    page.start_capture(_row(page, 'Lock your weapons'))
+    page._scan_done(page.entries)                       # redraws every row
+    row = _row(page, 'Lock your weapons')
+    assert page._capturing is row and row.set_btn.armed and page.capture_hint.isVisibleTo(page)
+    _press(row.set_btn, Qt.Key_W, Qt.MetaModifier, 0x57)
+    assert page._doc.shared['@%w'] == hp.HotkeyEntry('ps.lock', ('weapon',))

@@ -660,8 +660,9 @@ class HotkeysPage(Page):
         return out
 
     def _rebuild(self) -> None:
-        if self._capturing is not None:
-            self._capturing = None
+        # A capture in progress carries over to the new row for the same action (a scan can finish mid-capture).
+        rearm = self._capturing.action.id if self._capturing is not None else None
+        self._capturing = None
         while self.list_layout.count():
             item = self.list_layout.takeAt(0)
             if item.widget():
@@ -727,6 +728,15 @@ class HotkeysPage(Page):
         self._search_changed(self.search.text())
         self._paint_keyboard()
         self._update_footer()
+        if rearm is not None:
+            row = next((r for r in self._rows if r.action.id == rearm and r.set_btn.isEnabled()), None)
+            if row is None:
+                self._replacing = ''
+                self.capture_hint.hide()
+            elif self._replacing:
+                self._change_key(row, self._replacing)
+            else:
+                self.start_capture(row)
 
     def _banner(self) -> None:
         if not self._profiles:
