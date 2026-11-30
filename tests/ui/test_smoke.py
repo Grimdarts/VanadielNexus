@@ -29,12 +29,15 @@ def window(qapp, qtbot, tmp_path, monkeypatch):
     if qapp.styleSheet() != theme.stylesheet():
         theme.apply(qapp)
     win = MainWindow(ctx)
+    sets_panel = win._sets_page().panel
     qtbot.addWidget(win)
     win.show()
     try:
         yield win
     finally:
         dispose_qobject(win)
+        # The Sets detail panel can remain parentless before its first layout.
+        dispose_qobject(sets_panel)
         dispose_qobject(ctx)
 
 
