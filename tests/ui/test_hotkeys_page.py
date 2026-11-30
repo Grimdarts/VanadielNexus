@@ -607,3 +607,14 @@ def test_a_new_windower_folder_without_the_profile_says_the_changes_were_dropped
     monkeypatch.setattr(page, 'status', messages.append)
     page.refresh()
     assert not page.changes() and messages and 'were dropped' in messages[-1]
+
+
+def test_turn_off_that_is_refused_says_so(env, monkeypatch):
+    page, _ctx, _pd = env
+    shown = []
+    monkeypatch.setattr(page, 'confirm', lambda *a, **k: True)
+    monkeypatch.setattr(page, 'info', lambda title, text: shown.append((title, text)))
+    monkeypatch.setattr(page_mod.hotkeys, 'disable_bind', lambda e: False)
+    page._disable({'norm_key': 'F11', 'raw_key': 'f11', 'source_file': 'X_RDM.lua', 'line_num': 3,
+                   'action': 'gs c a'})
+    assert shown and shown[0][0] == "Couldn't turn off that key" and 'Nothing was changed' in shown[0][1]

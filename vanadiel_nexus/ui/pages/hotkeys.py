@@ -1327,3 +1327,8 @@ class HotkeysPage(Page):
             self.ctx.bridge.send(f"CMD|unbind {hotkeys.to_windower_bind_key(e['norm_key'])}")
             self.status(f"Turned off {_key_text(e)}.")
             self.rescan()
+        else:
+            self.info("Couldn't turn off that key",
+                      "Nothing was changed. Either the line changed since the last look, or this bind sits inside "
+                      "other code (for example an if line) and can't be turned off on its own without breaking "
+                      "the file. Use More ▾ → Open file to change it by hand.")

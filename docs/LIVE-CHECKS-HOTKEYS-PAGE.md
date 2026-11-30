@@ -93,6 +93,8 @@ open Hotkeys.
 | H7 | In a test copy of a job file, put two binds on one line: `send_command('bind f9 gs c cycle OffenseMode'); send_command('bind f10 gs c cycle HybridMode')`. Rescan, Job files tab → f10 → More ▾ → Turn off | Only the f10 part is wrapped in `--[=[disabled by Vana'diel Nexus: …]=]`; f9 is still listed and still works after `//gs reload` | |
 | H8 | Same line restored: Move f9 to Nexus hotkeys, Apply | f9 is now a Nexus key; f10 is still listed under Job files and still works | |
 | H9 | Apply hotkey changes until the profile's `.backups` folder has more than 20 `Hotkeys.*.lua` copies (or copy old ones in to get there), then Apply once more | The newest 20 stay in `.backups`, older ones are in `.backups\archive`, none are gone. Sets saves behave the same for `Sets/<JOB>.lua` backups | |
+| H10 | In the same test copy, write `if send_command('bind f11 gs c a') then send_command('bind f12 gs c b') end` on one line. Rescan, Job files → f11 → More ▾ → Turn off | The app says it can't turn that one off on its own and the file is unchanged; f12 → Turn off works and `//gs reload` loads without errors | |
+| H11 | Put `send_command('unbind ^f3 '); send_command('bind ^f3 gs c cycle IdleMode')` on one line. Rescan, ^f3 → Change key… → Ctrl+F5 | Only the bind changes to `^f5`; the `unbind ^f3` before it stays as it was | |
 
 ## Known limits
 
