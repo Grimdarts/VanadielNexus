@@ -7,12 +7,13 @@ from pathlib import Path
 from time import perf_counter
 
 import pytest
+from PySide6.QtWidgets import QWidget
 
 from tests.conftest import dispose_qobject
 from tests.ui.test_hotkeys_page import _make_ctx, _reader
 from tests.ui.test_hotkeys_redraw_reads import source_page  # noqa: F401
-from vanadiel_nexus.core import hotkey_sources as hs, hotkeys
-from vanadiel_nexus.ui.pages.hotkeys import BindRow, HotkeysPage
+from vanadiel_nexus.core import controls_edit, hotkey_profile as hp, hotkey_sources as hs, hotkeys
+from vanadiel_nexus.ui.pages.hotkeys import ActionRow, BindRow, CaptureButton, HotkeysPage
 
 
 JOBS = ('WAR', 'MNK', 'WHM', 'BLM', 'RDM', 'THF', 'PLD', 'DRK', 'BST', 'BRD',
@@ -133,3 +134,100 @@ def test_source_redraw_after_lua_file_goes_missing(source_page):
     missing = [row for row in page._bind_rows if row.entry.get('source_file') == str(lua)]
     assert len(missing) == 50
     assert all(hs.plan_move(row.entry, page._profile.jobs)[0] is None for row in missing)
+
+
+
+def test_first_hotkeys_refresh_and_addon_filter_cost(qapp, tmp_path, monkeypatch):
+    ctx, _ = _make_ctx(tmp_path, monkeypatch)
+    page = HotkeysPage(ctx, reader=_reader)
+    try:
+        root = Path(ctx.windower_dir)
+        _write_windower_tree(root)
+        times, calls = Counter(), Counter()
+        for owner, name in (
+            (controls_edit, 'discover_profiles'),
+            (hp, 'read_profile_hotkeys'),
+            (HotkeysPage, '_profile_picked'),
+            (HotkeysPage, '_rebuild'),
+            (HotkeysPage, '_search_changed'),
+            (HotkeysPage, '_paint_keyboard'),
+            (ActionRow, '__init__'),
+            (ActionRow, 'fill'),
+        ):
+            _measure(monkeypatch, owner, name, times, calls)
+        original_capture_visibility = CaptureButton.setVisible
+
+        def measure_capture_visibility(button, visible):
+            parent = 'parented' if button.parentWidget() is not None else 'parentless'
+            name = f'CaptureButton.setVisible ({parent})'
+            start = perf_counter()
+            try:
+                return original_capture_visibility(button, visible)
+            finally:
+                times[name] += perf_counter() - start
+                calls[name] += 1
+
+        monkeypatch.setattr(CaptureButton, 'setVisible', measure_capture_visibility)
+        scan_requests = []
+
+        def request_scan():
+            page._scanned = True
+            scan_requests.append(root)
+
+        monkeypatch.setattr(page, 'rescan', request_scan)
+        start = perf_counter()
+        page.on_shown()
+        refresh = perf_counter() - start
+        _print_phase('First synchronous on_shown refresh', refresh, times, calls)
+        assert scan_requests == [root] and page.editable() and page._rows
+        assert calls['_profile_picked'] == calls['_rebuild'] == 1
+
+        rows = hotkeys.scan_all_hotkeys_and_conflicts(str(root))
+        times.clear()
+        calls.clear()
+        start = perf_counter()
+        page._scan_done(rows)
+        _print_phase('First scan delivery only', perf_counter() - start, times, calls)
+
+        times.clear()
+        calls.clear()
+        original_visible = QWidget.setVisible
+
+        def measured_visible(widget, visible):
+            name = f'{type(widget).__name__}.setVisible'
+            start = perf_counter()
+            try:
+                return original_visible(widget, visible)
+            finally:
+                times[name] += perf_counter() - start
+                calls[name] += 1
+
+        original_filter = page._filter_sources
+
+        def filter_with_visibility_timing():
+            with monkeypatch.context() as scope:
+                scope.setattr(QWidget, 'setVisible', measured_visible)
+                original_filter()
+
+        monkeypatch.setattr(page, '_filter_sources', filter_with_visibility_timing)
+        _measure(monkeypatch, page, '_filter_sources', times, calls)
+        _measure(monkeypatch, BindRow, 'search_text', times, calls)
+        page.tab_buttons['Windower & addons'].setChecked(True)
+        page.views.setCurrentIndex(1)
+        page._rebuild_sources()
+        _print_phase('Windower & addons first filter', times['_filter_sources'], times, calls,
+                     f' ({len(page._bind_rows)} rows)')
+        assert len(page._bind_rows) == 101 and calls['_filter_sources'] == 1
+        assert calls['search_text'] == 0
+
+        times.clear()
+        calls.clear()
+        # Drive the real search signal for a representative nonempty query.
+        page.search.setText('cure')
+        _print_phase('Windower & addons search filter', times['_filter_sources'], times, calls)
+        assert calls['_filter_sources'] == 1
+        assert calls['search_text'] == 101
+        assert sum(not row.isHidden() for row in page._bind_rows) == 100
+    finally:
+        dispose_qobject(page)
+        dispose_qobject(ctx)
