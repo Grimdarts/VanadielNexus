@@ -752,5 +752,17 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
   never overwrites). Covers Hotkeys, Sets, Settings, Controls and install saves.
 - `6cff161` docs say 2.4.0 (README, release-notes draft, guide notes). `__version__` untouched (release.ps1 sets it).
 - Live checks H7-H9 in `LIVE-CHECKS-HOTKEYS-PAGE.md` (running list row 6).
-- Not merged here yet: batch 5 (framework 1.2.8-1.2.10) is on `claude/merge-batch-5` (worktree `VN-merge-tmp`)
-  with uncommitted doc edits; the relay session merges it.
+- Batch 5 (framework 1.2.8-1.2.10) was on `claude/merge-batch-5` (worktree `VN-merge-tmp`); Claude committed its
+  docs there (`4f421a6`) and cherry-picked all four commits onto next/app after these (section below).
+
+### Batch 5 merge (night 2026-11-29)
+
+- `fb72236` framework 1.2.8 from next/gearswap `62c6ffb`: SMN `idle.Perpetuation.<Avatar>` for Ifrit, Shiva, Garuda, Titan, Ramuh, Leviathan, Fenrir (declarations only; runtime already routed them).
+- `f11686a` framework 1.2.9 from `4f195c1`: `pet_midcast.Magical.Ifrit.Accuracy` (Meteor Strike, Conflag Strike in Pact Accuracy; Flaming Crush stays Hybrid).
+- `cea22de` framework 1.2.10 from `4479976`: opt-in `EngagedPerpetuation` mode (default Off) with `engaged.Perpetuation` overlays (NOVA-20261129-04 option 1). TRUSTED = 1.2.10; 1.2.7, 1.2.8 and 1.2.9 are in PRIOR. First two-digit patch: app `_version_key` and Lua `version()` compare numbers, not text.
+- Each manifest sha matched Nova's return file; focused tests at each step (1454 / 411 / 417 passed).
+- NOVA-20261129-03 (hold Carbuncle heal TP until there's evidence) and -04 moved to Hub Resolved with an Outcome section.
+- No guide-map rows (0 exact matches). Live checks: `docs/LIVE-CHECKS-2026-11-29-BATCH5-SMN.md`, running list row 8. README and the release-notes draft now name 1.2.10.
+- On next/app these are cherry-picks: 1.2.8 `7dd7fc8`, 1.2.9 `74b24da`, 1.2.10 `be1a183` (the SHAs above are
+  on `claude/merge-batch-5`).
+- Nova batch 6: `PROMPT-NOVA-2026-11-29-batch-6.md`.
