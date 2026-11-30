@@ -100,6 +100,7 @@ open Hotkeys.
 | H14 | In the test copy, write `send_command([[bind f11 input /ma "Cure" <me>` on one line and `]])` on the next. Rescan, f11 → More ▾ → Move to Nexus hotkeys, then Apply | The move is staged. After Apply, F11 casts Cure from Nexus, and the job file has the two lines wrapped in one `--[=[disabled by Vana'diel Nexus: …]=]` comment (a backup is kept) | |
 | H15 | In the test copy, add `send_command[[bind f12 input /ma "Protect" <me>` and `]]` on the next line (no round brackets). Rescan | F12 shows up in "Already set by" for that file, so a Nexus key on F12 shows the clash | |
 | H16 | Move any key from the test copy to Nexus but don't Apply. In Notepad, put `if ` in front of that line and `then end` after it, save, then press Apply | "Hotkeys not saved" names the key and says the move was undone; Hotkeys.lua and the job file are as you left them. Press Apply again to save the rest | |
+| H17 | On a test copy of `scripts\init.txt` that binds a spell (e.g. `bind ^f11 input /ma "Cure" <t>`), Move that key to Nexus but don't Apply. In Notepad, add a `// note` line at the top of init.txt, save, then press Apply | "Hotkeys not saved" names ^F11 and says the move was undone; init.txt keeps its bind and Hotkeys.lua has no new ^F11 | |
 
 ## Known limits
 
