@@ -1677,6 +1677,99 @@ def test_wave1_smn_two_phase_blood_pacts_siphon_and_favor(lua):
         env[b'aftercast'](siphon)
 
 
+@pytest.mark.parametrize('named_sets', [False, True])
+@pytest.mark.parametrize('idle_mode', [b'Normal', b'Perpetuation'])
+def test_smn_named_avatar_idle_overlays(lua, named_sets, idle_mode):
+    sets = {
+        ('idle',): {'head': 'Idle'},
+        ('idle', 'Perpetuation'): {'head': 'Perpetuation'},
+        ('idle', 'Defensive'): {'head': 'Defensive'},
+        ('idle', 'PetDT'): {'head': 'Pet Defense'},
+        ('idle', 'Spirit'): {'head': 'Spirit'},
+        ('idle', 'Avatar', 'Engaged'): {'hands': 'Pet Engaged', 'back': 'Engaged Back'},
+        ('idle', 'Perpetuation', 'Day'): {'body': 'Day', 'back': 'Day Back'},
+        ('idle', 'Perpetuation', 'Weather'): {'feet': 'Weather', 'back': 'Weather Back'},
+        ('idle', 'AvatarFavor'): {'neck': 'Favor Base'},
+        ('idle', 'AvatarFavor', 'AllOut'): {'ring1': 'Favor', 'back': 'Favor Back'},
+        ('engaged',): {'head': 'Master Engaged'},
+        ('precast', 'JA', 'Elemental Siphon'): {'head': 'Siphon'},
+        ('pet_midcast', 'Spirit', 'WhiteMagic'): {'head': 'Spirit White'},
+        ('pet_midcast', 'Spirit', 'Elemental'): {'head': 'Spirit Elemental'},
+    }
+    avatars = (b'Ifrit', b'Shiva', b'Garuda', b'Titan', b'Ramuh', b'Leviathan', b'Fenrir')
+    if named_sets:
+        for avatar in avatars:
+            sets[('idle', 'Perpetuation', avatar.decode())] = {
+                'legs': avatar.decode(), 'back': 'Named Back',
+            }
+    host = _wave1_host(lua, 'SMN', sets)
+    env, pet, info = host[b'env'], host[b'pet'], host[b'info']
+    env[b'self_command'](b'ps mode Idle ' + idle_mode)
+    assert _latest_gear(host)[b'head'] == (b'Idle' if idle_mode == b'Normal' else b'Perpetuation')
+
+    pet[b'isvalid'], pet[b'name'] = True, b'Unknown Pet'
+    env[b'pet_change']()
+    assert _latest_gear(host) == {b'head': b'Perpetuation'}
+
+    info[b'day'], info[b'weather'] = 0, 1
+    world = env[b'world']
+    world[b'real_weather_id'], world[b'weather_id'] = 1, 4
+    pet[b'name'] = b'Ifrit'
+    env[b'pet_change']()
+    assert (b'idle', b'Avatar', b'Engaged') not in _last_paths(host)
+    pet[b'status'] = b'Engaged'
+    env[b'pet_status_change']()
+    expected = [
+        (b'idle', b'Perpetuation'), (b'idle', b'Avatar', b'Engaged'),
+        (b'idle', b'Perpetuation', b'Day'), (b'idle', b'Perpetuation', b'Weather'),
+    ]
+    if named_sets:
+        expected.append((b'idle', b'Perpetuation', b'Ifrit'))
+    assert _last_paths(host) == expected
+    gear = _latest_gear(host)
+    assert (gear[b'hands'], gear[b'body'], gear[b'feet']) == (b'Pet Engaged', b'Day', b'Weather')
+    assert gear[b'back'] == (b'Named Back' if named_sets else b'Weather Back')
+    host[b'buffactive'][431] = True
+    env[b'self_command'](b'ps mode Favor AllOut')
+    assert _last_paths(host)[-1] == (b'idle', b'AvatarFavor', b'AllOut')
+    assert _latest_gear(host)[b'back'] == b'Favor Back'
+    host[b'buffactive'][431] = None
+
+    for mode, head in [(b'Defensive', b'Defensive'), (b'PetDT', b'Pet Defense')]:
+        env[b'self_command'](b'ps mode Idle ' + mode)
+        assert _latest_gear(host) == {b'head': head}
+    env[b'self_command'](b'ps mode Idle ' + idle_mode)
+    pet[b'status'] = b'Idle'
+    env[b'status_change'](b'Engaged')
+    assert _last_paths(host) == [(b'engaged',)]
+    env[b'status_change'](b'Idle')
+
+    for avatar in avatars:
+        pet[b'name'] = avatar
+        env[b'pet_change']()
+        assert _latest_gear(host).get(b'legs') == (avatar if named_sets else None)
+
+    for spirit in (b'Air Spirit', b'Fire Spirit', b'Light Spirit', b'Dark Spirit'):
+        pet[b'name'], pet[b'status'] = spirit, 1
+        env[b'pet_change']()
+        assert _last_paths(host) == [(b'idle', b'Perpetuation'), (b'idle', b'Spirit')]
+    for skill, path in [('Healing Magic', b'WhiteMagic'), ('Elemental Magic', b'Elemental')]:
+        cast = _mk_spell(lua, 'Spirit spell', skill=skill)
+        env[b'pet_midcast'](cast)
+        assert _last_paths(host)[-1] == (b'pet_midcast', b'Spirit', path)
+        env[b'pet_aftercast'](cast)
+        assert _latest_gear(host)[b'head'] == b'Spirit'
+
+    siphon = _mk_spell(lua, 'Elemental Siphon', action_type='Ability', prefix='/jobability')
+    env[b'precast'](siphon)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Elemental Siphon')]
+    env[b'aftercast'](siphon)
+    assert _latest_gear(host)[b'head'] == b'Spirit'
+    pet[b'isvalid'] = False
+    env[b'pet_change']()
+    assert _latest_gear(host)[b'head'] == (b'Idle' if idle_mode == b'Normal' else b'Perpetuation')
+
+
 def test_wave2_geo_luopan_idle_geomancy_entrust_and_bolster(lua):
     host = _wave1_host(lua, 'GEO', {
         ('idle',): {'head': 'GeoIdleHead'},

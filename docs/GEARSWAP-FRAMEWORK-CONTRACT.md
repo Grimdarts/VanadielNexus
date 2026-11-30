@@ -722,6 +722,12 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
     Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
     slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **SMN named avatar idle destinations (1.2.8).** Ifrit, Shiva, Garuda, Titan,
+    Ramuh, Leviathan and Fenrir now appear as optional sparse destinations at
+    `idle.Perpetuation.<Avatar>`. The runtime already resolves these paths. It still
+    applies pet-engaged, matching day, effective weather, avatar name and active
+    Favor layers in that order for an idle master in Normal or Perpetuation mode.
+    Spirits continue to use the generic `idle.Spirit` path.
   - **RUN Epeolatry destination retirement (1.2.7).** The bare
     `engaged.Aftermath.Epeolatry` path was listed but never equipped. Existing definitions can
     still be read. To use that gear at level 3, copy the desired slots into

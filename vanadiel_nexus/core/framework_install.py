@@ -33,12 +33,13 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    # 1.2.7 = 1.2.6 minus the unused bare RUN engaged.Aftermath.Epeolatry destination (relay batch 4, 2026-11-29).
-    '1.2.7': 'e6a64759f1dc06eee064c4bd14b9b31828e671dd65a9f2eededf68a4c394e98a',
+    # 1.2.8 = 1.2.7 + SMN named avatar idle.Perpetuation destinations (relay batch 5, 2026-11-29).
+    '1.2.8': '0c6ea8f568db61cdbd9d673c9ac2fcd0e8eed010a3045031bbcb4bc8ce09cdac',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    'e6a64759f1dc06eee064c4bd14b9b31828e671dd65a9f2eededf68a4c394e98a': '1.2.7',
     'c0df744a4914f8d3c8582faa688edc014449641c24f2df859b414e7314796b17': '1.2.6',
     '31269189546fe59c905b6501535ccbb7244a144f95aab250fc5bc641d7aa4563': '1.2.5',
     'e4848f2348e991c6d32cdf77dbb5d3da4bfbab13aa8c209bf498fa6de4102633': '1.2.4',
