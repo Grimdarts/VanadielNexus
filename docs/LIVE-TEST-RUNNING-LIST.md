@@ -24,8 +24,9 @@ come after the session. Small ones can join this update, bigger ones go to the n
 | 6 | `LIVE-CHECKS-HOTKEYS-PAGE.md` section H | Review fixes: Enter as a key, Change key on the keyboard, outside edits, close/update questions; H7-H9 two-bind lines and the backup archive | Not started |
 | 7 | `README.md`, `docs/USER-GUIDE.md`, `RELEASE-NOTES-DRAFT-next.md` | Read the player docs and release-notes draft (no game needed) | Not started |
 | 8 | `LIVE-CHECKS-2026-11-29-BATCH5-SMN.md` | SMN idle sets per avatar, Ifrit pact accuracy, Engaged Perpetuation switch (framework 1.2.10) | Not started |
+| 9 | `LIVE-CHECKS-2026-11-29-BATCH6-SMN.md` | SMN Air, Fire and Light Spirit idle sets (framework 1.2.11) | Not started |
 
-Nova batches 4 and 5 added no new gear-guide rows (no exact guide matches), so there is nothing new to tick in Auto-Build.
+Nova batches 4, 5 and 6 added no new gear-guide rows (no exact guide matches), so there is nothing new to tick in Auto-Build.
 
 ## Suggestions for the next update
 

@@ -766,3 +766,16 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - On next/app these are cherry-picks: 1.2.8 `7dd7fc8`, 1.2.9 `74b24da`, 1.2.10 `be1a183` (the SHAs above are
   on `claude/merge-batch-5`).
 - Nova batch 6: `PROMPT-NOVA-2026-11-29-batch-6.md`.
+
+### Batch 6 merge (Claude, late night 2026-11-29)
+
+- `3a1faea` framework 1.2.11 from next/gearswap `dc40ce0`: sparse `idle.Spirit.<Air|Fire|Light Spirit>` after
+  `idle.Spirit` (Idle Normal / Perpetuation); engaged branch unchanged. Manifest and SMN.lua sha match Nova's table.
+  TRUSTED = 1.2.11; 1.2.10 to PRIOR. Framework + version-pinned tests: 1473 passed.
+- `1ec1821` Carbuncle heal TP research note (`docs/designs/smn-healing-ruby-tp.md`); NOVA-20261129-03 hold stays.
+- NOVA-20261129-05 (Flaming Crush / Burning Strike borrowing Physical TPBonus) open for Jason; no 1.2.12.
+- 0 guide-map rows. Live checks: `docs/LIVE-CHECKS-2026-11-29-BATCH6-SMN.md`, running list row 9. README and the
+  release-notes draft name 1.2.11.
+- Nova batch 7 (overnight, nothing for Jason): `PROMPT-NOVA-2026-11-29-batch-7.md` (cross-check e5cea7c/1504f1f,
+  demo character + screenshot script prep for C2).
+- Full suite at `92ed019` (A1, B1, docs): 2800 passed, 0 failed.
