@@ -724,3 +724,19 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - No guide-map rows: 0 exact guide matches among the 89 port pairs (T7 content backlog in the batch 4 return file).
 - Live checks: section E of `docs/LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md`.
 - Full suite at `4e8b204`: **2778 passed**, 0 failed. Nova batch 5: `PROMPT-NOVA-2026-11-29-batch-5.md`.
+
+### Whole-diff review and player docs (Claude, night 2026-11-29)
+
+- Reviewed v2.3.0..next/app (Nova's lane and skillchains left out) with `/code-review high`: 10 bugs, all in the
+  Hotkeys page and the close/update questions, fixed one commit each with a test: `8e02e85` `189ebc7` `fb6b08f`
+  `e1f59ee` `daea94f` `0439b91` `de8d9bc` `d2eadae` `eccd07f` `98e94b2`. Settings.lua Controls write and framework
+  install/trusted manifests: nothing found.
+- Full suite before the commits: 2790 passed, 0 failed; Hotkeys tests at each commit; test exe rebuilt,
+  `check_frozen` ok.
+- Open items for Jason: `docs/NEXT-UPDATE-REVIEW-2026-11-29.md` (two-bind lines, `.backups` growth, old guide
+  screenshots, job-file actions act at once, version number).
+- Player docs: README (page table in sidebar order, new Hotkeys/G13 rows, "What's new in this update", Coming
+  next, plainer guide-data note), USER-GUIDE (JSE & PREMA name, sections in sidebar order, Hotkeys rewrite, G13
+  page names and Controls switches, Update now, Fixed since 2.3.0, Planned next), new `docs/guide/hotkeys.png`
+  (made-up character, throwaway folders), draft `docs/RELEASE-NOTES-DRAFT-next.md`.
+- Live checks: Hotkeys sheet section H; running list rows 6-7.

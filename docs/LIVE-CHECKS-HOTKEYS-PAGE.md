@@ -80,6 +80,17 @@ open Hotkeys.
 | G2 | Rows | Keys still show; no "Set a key" buttons, "No key" instead; no Add action…, no Apply/Revert | |
 | G3 | Search | Filters rows and the Already set by tabs; no "From the game" list | |
 
+## H. Review fixes (2026-11-29, `NEXT-UPDATE-REVIEW-2026-11-29.md`)
+
+| # | Do | Expect | OK? |
+|---|---|---|---|
+| H1 | "Set a key", press Enter (then try Num Enter) | Enter / Num Enter becomes the key, the button doesn't just re-arm | |
+| H2 | Click a key pill → Change key…, click Win on the page's keyboard, then a letter | The old key is replaced, not kept beside the new one | |
+| H3 | Stage a key, then edit Hotkeys.lua by hand (add a line) and press Apply | "changed outside the app… nothing was saved"; your change stays staged. Revert shows the hand edit | |
+| H4 | Stage a swap on Sets and a hotkey, close the app: Yes on Sets, Keep editing on Hotkeys | App stays open, and the Sets swap is still staged | |
+| H5 | Stage a hotkey, Settings → Check for updates (only if one is out) | The update window says the hotkey change will be discarded | |
+| H6 | Open Hotkeys and click "Set a key" straight away, before "Scanning…" ends | The key you press still gets set | |
+
 ## Known limits
 
 - An action added under My actions without a key only lasts until the app closes (Hotkeys.lua stores keyed actions
