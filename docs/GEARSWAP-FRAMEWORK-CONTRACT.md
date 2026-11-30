@@ -722,6 +722,11 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
     Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
     slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **SMN Ifrit magical accuracy (1.2.9).** Optional sparse
+    `pet_midcast.Magical.Ifrit.Accuracy` applies during pet midcast for a valid Ifrit
+    using a recognized magical Rage pact in Pact Accuracy mode. It follows the
+    applicable Ifrit, Merit and TPBonus overlays, including when the generic Accuracy
+    set is absent. Master precast, Conduit Hold and the Hybrid route are unchanged.
   - **SMN named avatar idle destinations (1.2.8).** Ifrit, Shiva, Garuda, Titan,
     Ramuh, Leviathan and Fenrir now appear as optional sparse destinations at
     `idle.Perpetuation.<Avatar>`. The runtime already resolves these paths. It still

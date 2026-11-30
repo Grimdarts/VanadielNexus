@@ -65,6 +65,7 @@ M.options={
         {path={'pet_midcast','Spirit','WhiteMagic'},family='pet',sparse=true},
         {path={'pet_midcast','Spirit','Elemental'},family='pet',sparse=true},
         {path={'pet_midcast','Magical','Ifrit'},family='pet',sparse=true},
+        {path={'pet_midcast','Magical','Ifrit','Accuracy'},family='pet',sparse=true},
         {path={'pet_midcast','Magical','Merit'},family='pet',sparse=true},
         {path={'pet_midcast','Magical','TPBonus'},family='pet',sparse=true},
         {path={'pet_midcast','Physical','TPBonus'},family='pet',sparse=true},
@@ -234,6 +235,9 @@ function M.action_overlays(phase,spell,ctx,add)
             if type(tp)=='number' and tp>=0
                 and tp<=(merit[name] and ctx.settings.features.smn.enticer_merit_tp or ctx.settings.features.smn.enticer_rage_tp) then
                 add('pet_midcast',magical_pacts[name] and 'Magical' or 'Physical','TPBonus')
+            end
+            if pet.isvalid and pet.name=='Ifrit' and magical_pacts[name] and ctx.modes.Pact=='Accuracy' then
+                add('pet_midcast','Magical','Ifrit','Accuracy')
             end
             if name=='Impact' and ctx.modes.Pact=='ImpactDebuff' then add('pet_midcast','Ward','ImpactDebuff') end
         elseif spell.type=='BloodPactWard' and name=="Wind's Blessing" then add('pet_midcast','Ward','Attributes') end

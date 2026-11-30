@@ -1770,6 +1770,110 @@ def test_smn_named_avatar_idle_overlays(lua, named_sets, idle_mode):
     assert _latest_gear(host)[b'head'] == (b'Idle' if idle_mode == b'Normal' else b'Perpetuation')
 
 
+@pytest.mark.parametrize('specialization', [False, True])
+@pytest.mark.parametrize('generic_accuracy', [False, True])
+def test_smn_ifrit_magical_accuracy_follows_eligible_overlays(lua, specialization, generic_accuracy):
+    magical = ('pet_midcast', 'Magical')
+    sets = {
+        ('idle',): {'head': 'Idle'},
+        ('precast', 'BP'): {'head': 'Delay'},
+        magical: {'head': 'Magical'},
+        magical + ('Ifrit',): {'body': 'Ifrit', 'hands': 'Ifrit Hands'},
+        magical + ('Merit',): {'legs': 'Merit'},
+        magical + ('TPBonus',): {'body': 'TP Bonus', 'feet': 'TP Feet'},
+        ('pet_midcast', 'Hybrid'): {'head': 'Hybrid'},
+        ('pet_midcast', 'Hybrid', 'FlamingCrush'): {'neck': 'Flaming Crush'},
+        ('pet_midcast', 'Physical', 'TPBonus'): {'feet': 'Physical TP Bonus'},
+        ('pet_midcast', 'Ward'): {'head': 'Ward'},
+    }
+    if specialization:
+        sets[magical + ('Ifrit', 'Accuracy')] = {'body': 'Ifrit Accuracy'}
+    if generic_accuracy:
+        sets[magical + ('Accuracy',)] = {'head': 'Magical Accuracy'}
+    host = _wave1_host(lua, 'SMN', sets)
+    env, pet = host[b'env'], host[b'pet']
+    pet[b'isvalid'], pet[b'name'] = True, b'Ifrit'
+
+    for name, limit in [('Meteor Strike', 749), ('Conflag Strike', 2350)]:
+        pact = _mk_spell(lua, name, action_type='Ability', type='BloodPactRage', prefix='/pet')
+        for mode in (b'Normal', b'Accuracy'):
+            env[b'self_command'](b'ps mode Pact ' + mode)
+            for tp in (limit, limit + 1, None):
+                pet[b'tp'] = tp
+                env[b'precast'](pact)
+                assert _last_paths(host) == [(b'precast', b'BP')]
+                env[b'aftercast'](pact)
+                env[b'pet_midcast'](pact)
+                base = (b'pet_midcast', b'Magical')
+                has_generic = mode == b'Accuracy' and generic_accuracy
+                paths = [base + (b'Accuracy',) if has_generic else base, base + (b'Ifrit',)]
+                expected = {b'head': b'Magical Accuracy' if has_generic else b'Magical',
+                            b'body': b'Ifrit', b'hands': b'Ifrit Hands'}
+                if name == 'Meteor Strike':
+                    paths.append(base + (b'Merit',))
+                    expected[b'legs'] = b'Merit'
+                if tp == limit:
+                    paths.append(base + (b'TPBonus',))
+                    expected.update({b'body': b'TP Bonus', b'feet': b'TP Feet'})
+                if mode == b'Accuracy' and specialization:
+                    paths.append(base + (b'Ifrit', b'Accuracy'))
+                    expected[b'body'] = b'Ifrit Accuracy'
+                assert _last_paths(host) == paths
+                assert _latest_gear(host) == expected
+                env[b'pet_aftercast'](pact)
+
+    for avatar, valid, name, pact_type in [
+        (b'Garuda', True, 'Wind Blade', 'BloodPactRage'),
+        (b'Ifrit', False, 'Meteor Strike', 'BloodPactRage'),
+        (b'Ifrit', True, 'Meteor Strike', 'BloodPactWard'),
+        (b'Ifrit', True, 'Flaming Crush', 'BloodPactRage'),
+    ]:
+        pet[b'name'], pet[b'isvalid'], pet[b'tp'] = avatar, valid, 0
+        pact = _mk_spell(lua, name, action_type='Ability', type=pact_type, prefix='/pet')
+        env[b'pet_midcast'](pact)
+        assert (b'pet_midcast', b'Magical', b'Ifrit', b'Accuracy') not in _last_paths(host)
+        if name == 'Flaming Crush':
+            assert _last_paths(host) == [
+                (b'pet_midcast', b'Hybrid'), (b'pet_midcast', b'Hybrid', b'FlamingCrush'),
+                (b'pet_midcast', b'Physical', b'TPBonus'),
+            ]
+        env[b'pet_aftercast'](pact)
+
+
+@pytest.mark.parametrize('specialization', [False, True])
+def test_smn_ifrit_magical_accuracy_conduit_hold(lua, specialization):
+    sets = {
+        ('idle',): {'head': 'Idle'},
+        ('precast', 'BP'): {'head': 'Delay'},
+        ('pet_midcast', 'Magical'): {'head': 'Pact'},
+    }
+    if specialization:
+        sets[('pet_midcast', 'Magical', 'Ifrit', 'Accuracy')] = {'head': 'Ifrit Accuracy'}
+    host = _wave1_host(lua, 'SMN', sets)
+    env, pet = host[b'env'], host[b'pet']
+    pet[b'isvalid'], pet[b'name'], pet[b'id'] = True, b'Ifrit', 700
+    env[b'self_command'](b'ps mode Pact Accuracy')
+    env[b'self_command'](b'ps mode Conduit Hold')
+    host[b'buffactive'][504] = True
+    pact = _mk_spell(lua, 'Meteor Strike', action_type='Ability', type='BloodPactRage', prefix='/pet', id=551)
+    for interrupted in (True, False):
+        before = len(host[b'equipped'])
+        env[b'precast'](pact)
+        assert len(host[b'equipped']) == before
+        env[b'aftercast'](pact)
+        env[b'pet_midcast'](pact)
+        pact_head = b'Ifrit Accuracy' if specialization else b'Pact'
+        assert _latest_gear(host)[b'head'] == pact_head
+        pact[b'interrupted'] = interrupted
+        env[b'pet_aftercast'](pact)
+        assert _latest_gear(host)[b'head'] == (b'Idle' if interrupted else pact_head)
+        assert (host[b'session'][b'pet_hold'] is None) == interrupted
+    pet[b'isvalid'] = False
+    env[b'pet_change']()
+    assert host[b'session'][b'pet_hold'] is None
+    assert _latest_gear(host)[b'head'] == b'Idle'
+
+
 def test_wave2_geo_luopan_idle_geomancy_entrust_and_bolster(lua):
     host = _wave1_host(lua, 'GEO', {
         ('idle',): {'head': 'GeoIdleHead'},

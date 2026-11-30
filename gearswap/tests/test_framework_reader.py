@@ -352,7 +352,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.8'
+    assert result[b'framework_version'] == b'1.2.9'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -494,16 +494,21 @@ def test_weapon_am3_destinations_are_declared_without_sets(lua, reader, sources,
         assert destinations[path][b'definition_id'] is None
 
 
-def test_smn_named_idle_destinations_are_sparse_without_sets(lua, reader, sources):
+@pytest.mark.parametrize(('family', 'paths'), [
+    (b'status', [(b'idle', b'Perpetuation', avatar) for avatar in
+                 (b'Ifrit', b'Shiva', b'Garuda', b'Titan', b'Ramuh', b'Leviathan', b'Fenrir')]),
+    (b'pet', [(b'pet_midcast', b'Magical', b'Ifrit', b'Accuracy')]),
+])
+def test_smn_overlay_destinations_are_sparse_without_sets(lua, reader, sources, family, paths):
     sources[b'Profile.lua'] = sources[b'Profile.lua'].replace(b"'RDM'", b"'SMN'")
     sources[b'Sets/SMN.lua'] = b"return {schema=1,kind='sets',job='SMN',definitions={}}"
     options = lua.execute((PAYLOAD / 'jobs' / 'SMN.lua').read_bytes())[b'options']
     result = read(lua, reader, lua.table_from({b'SMN': options}), sources)
     assert result[b'ok']
     destinations = {tuple(row[b'path'].values()): row for row in result[b'jobs'][b'SMN'][b'destinations'].values()}
-    for avatar in (b'Ifrit', b'Shiva', b'Garuda', b'Titan', b'Ramuh', b'Leviathan', b'Fenrir'):
-        row = destinations[(b'idle', b'Perpetuation', avatar)]
-        assert row[b'sparse'] and row[b'family'] == b'status'
+    for path in paths:
+        row = destinations[path]
+        assert row[b'sparse'] and row[b'family'] == family
         assert row[b'definition_id'] is None
 
 
