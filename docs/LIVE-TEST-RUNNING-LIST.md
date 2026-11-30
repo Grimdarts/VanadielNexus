@@ -21,7 +21,7 @@ come after the session. Small ones can join this update, bigger ones go to the n
 | 3 | `LIVE-CHECKS-1.2.2-HOTKEYS.md` | Leftover framework hotkey, teleport-ring and G13 overlay checks (skip what #1 covers) | Partly done |
 | 4 | `LIVE-CHECKS-2026-11-29-BATCH2-SETS.md` | Auto-Build empty sets, New set… checkboxes, mouse wheel | Not started |
 | 5 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry AM3 and BLU Tizona AM3 sets, framework 1.2.7 (section E) | Not started |
-| 6 | `LIVE-CHECKS-HOTKEYS-PAGE.md` section H | Review fixes: Enter as a key, Change key on the keyboard, outside edits, close/update questions | Not started |
+| 6 | `LIVE-CHECKS-HOTKEYS-PAGE.md` section H | Review fixes: Enter as a key, Change key on the keyboard, outside edits, close/update questions; H7-H9 two-bind lines and the backup archive | Not started |
 | 7 | `README.md`, `docs/USER-GUIDE.md`, `RELEASE-NOTES-DRAFT-next.md` | Read the player docs and release-notes draft (no game needed) | Not started |
 
 Nova batch 4 added no new gear-guide rows (no exact guide matches), so there is nothing new to tick in Auto-Build.

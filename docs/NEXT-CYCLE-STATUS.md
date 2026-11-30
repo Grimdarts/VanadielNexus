@@ -740,3 +740,17 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
   page names and Controls switches, Update now, Fixed since 2.3.0, Planned next), new `docs/guide/hotkeys.png`
   (made-up character, throwaway folders), draft `docs/RELEASE-NOTES-DRAFT-next.md`.
 - Live checks: Hotkeys sheet section H; running list rows 6-7.
+
+### Review answers built (Claude, late night 2026-11-29)
+
+- Hub CLAUDE-20261129-02 answered "all recommendations" (A1 B1 C2 D1 E1); Outcome added, moved to `03 Decisions/Resolved/`.
+- `e5cea7c` A1: Move/Turn off on a job-file line with two binds turns off only that `send_command(...)` (one-line
+  `--[=[ ]=]` block comment); single-bind lines unchanged; refuses if the bind can't be isolated. Scanner, line
+  check and Change key ignore binds inside comments.
+- `1504f1f` B1: `framework_writer.prune_backups` after each successful save keeps the newest 20 backups of each file in
+  the profile's `.backups` and moves older ones to `.backups/archive/` (never deletes, skips journal-named backups,
+  never overwrites). Covers Hotkeys, Sets, Settings, Controls and install saves.
+- `6cff161` docs say 2.4.0 (README, release-notes draft, guide notes). `__version__` untouched (release.ps1 sets it).
+- Live checks H7-H9 in `LIVE-CHECKS-HOTKEYS-PAGE.md` (running list row 6).
+- Not merged here yet: batch 5 (framework 1.2.8-1.2.10) is on `claude/merge-batch-5` (worktree `VN-merge-tmp`)
+  with uncommitted doc edits; the relay session merges it.

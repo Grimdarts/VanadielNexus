@@ -90,6 +90,9 @@ open Hotkeys.
 | H4 | Stage a swap on Sets and a hotkey, close the app: Yes on Sets, Keep editing on Hotkeys | App stays open, and the Sets swap is still staged | |
 | H5 | Stage a hotkey, Settings → Check for updates (only if one is out) | The update window says the hotkey change will be discarded | |
 | H6 | Open Hotkeys and click "Set a key" straight away, before "Scanning…" ends | The key you press still gets set | |
+| H7 | In a test copy of a job file, put two binds on one line: `send_command('bind f9 gs c cycle OffenseMode'); send_command('bind f10 gs c cycle HybridMode')`. Rescan, Job files tab → f10 → More ▾ → Turn off | Only the f10 part is wrapped in `--[=[disabled by Vana'diel Nexus: …]=]`; f9 is still listed and still works after `//gs reload` | |
+| H8 | Same line restored: Move f9 to Nexus hotkeys, Apply | f9 is now a Nexus key; f10 is still listed under Job files and still works | |
+| H9 | Apply hotkey changes until the profile's `.backups` folder has more than 20 `Hotkeys.*.lua` copies (or copy old ones in to get there), then Apply once more | The newest 20 stay in `.backups`, older ones are in `.backups\archive`, none are gone. Sets saves behave the same for `Sets/<JOB>.lua` backups | |
 
 ## Known limits
 
