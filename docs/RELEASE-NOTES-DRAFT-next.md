@@ -10,7 +10,8 @@ Draft, not published.
 - Keys can be for every job or for one job.
 - An on-screen keyboard shows your keys, the keys the game and Windower use, and clashes. Click it to set keys
   Windows keeps for itself, like Win+D. Six keyboard sizes, from full size down to 60%.
-- Search finds spells, abilities, weapon skills and items to put on a key.
+- Search finds spells, abilities, weapon skills and items to put on a key. Ones you add without a key yet stay
+  under **My actions** for that profile, even after you close the app.
 - See the keys the game, Windower, addons and your job files already use, and move a job-file key into Nexus in
   one click (the old line is turned off, with a backup).
 - Nothing is saved until you press Apply, and nothing you haven't applied is lost by accident: closing the app,
@@ -20,7 +21,10 @@ Draft, not published.
 ## Easier to get around
 
 - New sidebar order: JSE & PREMA, Inventory, Wishlist, Sets, Guide upgrades, then the rest as before.
+- New sidebar icons, drawn for Vana'diel Nexus. They light up when you hover or pick a page, and stay readable when
+  the window is narrow and the sidebar shrinks to icons.
 - A clearer update window: the full release notes, scrolling, and **Update now** / **Later** buttons.
+- The player guide has new pictures of every page.
 
 ## G13 controls
 
@@ -57,7 +61,7 @@ Update it from Settings → GearSwap framework, then `//gs reload` in game.
   replaces the old key, and Apply won't write over a hotkeys file you changed by hand.
 - Turning off or moving one key on a job-file line that sets two keys now leaves the other key working.
 - Backups in a character's `.backups` folder no longer pile up: the newest 20 of each file stay, and older ones
-  move to `.backupsrchive`. Nothing is deleted.
+  move to `.backups\archive`. Nothing is deleted.
 
 ## Known issues
 

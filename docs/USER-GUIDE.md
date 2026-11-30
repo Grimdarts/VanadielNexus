@@ -724,7 +724,7 @@ app loads the `.bak` automatically and tells you on the Settings page.
 timestamped backup beside them first, named like `init.txt.20261104-213000.bak`.
 
 **GearSwap framework files** are backed up inside the character's profile (its `.backups` folder) before every
-Fill, Auto-Build or Apply. The newest 20 copies of each file stay there; older ones move to `.backupsrchive`
+Fill, Auto-Build or Apply. The newest 20 copies of each file stay there; older ones move to `.backups\archive`
 (nothing is deleted). The whole framework is kept in `GearSwap\data\PlayerSystem.backups` before every
 update.
 
