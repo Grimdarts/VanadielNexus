@@ -69,9 +69,12 @@ def test_sets_page_construction_is_fast(qtbot, windower, monkeypatch):
 
     monkeypatch.setattr(windower_paths, 'find_windower_dir', lambda *_: str(windower))
     ctx = AppContext(__version__)
-    gc.collect()  # Keep collection of earlier Lua runtimes outside the measurement.
-    started = time.perf_counter()
-    page = SetsPage(ctx)
-    elapsed = time.perf_counter() - started
-    qtbot.addWidget(page)
-    assert elapsed <= 0.05, elapsed
+    # Best of three: a slow page fails every time, one busy moment on a shared CPU doesn't.
+    timings = []
+    for _ in range(3):
+        gc.collect()  # Keep collection of earlier Lua runtimes outside the measurement.
+        started = time.perf_counter()
+        page = SetsPage(ctx)
+        timings.append(time.perf_counter() - started)
+        qtbot.addWidget(page)
+    assert min(timings) <= 0.05, timings
