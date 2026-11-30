@@ -1,4 +1,5 @@
 """Hotkeys: scan FFXI / Windower / GearSwap / addon binds and flag conflicts that can actually happen in game."""
+import io
 import os
 import re
 
@@ -85,6 +86,7 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
     3. GearSwap Lua files (Mote-Include & job .lua files)
     4. Windower Addons & Plugins (settings.xml, binder.xml, etc.)
     """
+    _forget_source_text()                # a new scan reads every file again
     entries = []
     init_path = os.path.join(windower_dir, "scripts", "init.txt")
     settings_path = os.path.join(windower_dir, "settings.xml")
@@ -320,17 +322,41 @@ def _script_line_matches(line: str, entry: dict) -> bool:
         and m.group(2).strip() == action.strip()
 
 
-def _edit_bind_line(entry: dict, transform, write: bool = True) -> bool:
+# Source text kept between scans, so a redraw that asks about every bind reads each file once. A scan clears it
+# (an edit that keeps the size and time stamp is seen at the next scan), and fresh=True always reads the disk.
+_SOURCE_TEXT: dict = {}
+
+
+def _forget_source_text() -> None:
+    _SOURCE_TEXT.clear()
+
+
+def _read_source(path: str, fresh: bool = True) -> str:
+    """The file's text with its own line endings; bytes that aren't UTF-8 kept via surrogateescape."""
+    st = os.stat(path)
+    stamp = (st.st_size, st.st_mtime_ns, st.st_ino)
+    kept = None if fresh else _SOURCE_TEXT.get(path)
+    if kept is not None and kept[0] == stamp:
+        return kept[1]
+    with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
+        text = f.read()
+    if len(_SOURCE_TEXT) > 500:
+        _SOURCE_TEXT.clear()
+    _SOURCE_TEXT[path] = (stamp, text)
+    return text
+
+
+def _edit_bind_line(entry: dict, transform, write: bool = True, fresh: bool = True) -> bool:
     """Windower scripts: applies transform(line) -> new line to the entry's source line, after a backup.
-    write=False only reports whether the edit would be made."""
+    write=False only reports whether the edit would be made; with fresh=False it may use the text from the
+    last read since the scan."""
     from .windower import backup_file
 
     path, line_num = entry.get("source_file", ""), int(entry.get("line_num") or 0)
     if not entry.get("editable_file") or not os.path.isfile(path) or line_num < 1:
         return False
     # newline="" and surrogateescape keep the file's own line endings and any bytes that aren't UTF-8.
-    with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
-        lines = f.readlines()
+    lines = io.StringIO(_read_source(path, fresh=fresh or write), newline="").readlines()
     if line_num > len(lines) or not _script_line_matches(lines[line_num - 1], entry):
         return False                     # the file changed since the scan: this line isn't that bind any more
     new_line = transform(lines[line_num - 1])
@@ -340,6 +366,7 @@ def _edit_bind_line(entry: dict, transform, write: bool = True) -> bool:
         return True
     backup_file(path)
     lines[line_num - 1] = new_line
+    _SOURCE_TEXT.pop(path, None)
     with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
         f.writelines(lines)
     return True
@@ -507,15 +534,24 @@ def _lua_binds(text: str, toks: list = None) -> list:
     A literal that is only part of a value (joined with '..', or ('...'):upper()) doesn't count by itself:
     when the whole send_command argument is made of literals, '..' and :upper()/:lower(), the command it
     sends is worked out and listed instead ("computed": Turn off leaves those alone). After the file
-    declares its own send_command (local function send_command, local x, send_command, function send_command)
+    declares its own send_command (local function send_command, local x, send_command, function send_command,
+    or a global send_command = ...)
     plain send_command(...) calls are that function, not Windower's, and are skipped; windower.send_command
     still counts. (Block scope isn't tracked: the declaration counts to the end of the file.)"""
     from bisect import bisect_right
     toks = _lua_lex(text) if toks is None else toks
     starts = _line_starts(text)
     mask = _lua_mask(text, toks)
-    shadow = _SHADOW_RE.search(mask)
-    shadow_from = len(mask) + 1 if shadow is None else shadow.start()
+    str_ends = {te: ts for k, ts, te in toks if k in ("str", "lstr")}
+    shadow_from = len(mask) + 1
+    for shadow in _SHADOW_RE.finditer(mask):
+        if shadow.group(0).startswith("send_command"):
+            # A global assignment `send_command = ...`, but not a table field `{send_command = f}`
+            b = _skip_space_back(mask, shadow.start())
+            if b > 0 and mask[b - 1] in "{,":
+                continue
+        shadow_from = shadow.start()
+        break
 
     def shadowed(start):
         return start > shadow_from and mask.startswith("send_command", start)
@@ -535,7 +571,7 @@ def _lua_binds(text: str, toks: list = None) -> list:
         head = _call_head(mask, s)
         if head is not None and head[1] and shadowed(head[0]):
             continue
-        if _literal_is_operand(mask, s):
+        if _literal_is_operand(mask, s, str_ends):
             continue
         if ("\n" in m.group(2) or "\r" in m.group(2)) and head is None:
             continue
@@ -564,15 +600,37 @@ def _lua_binds(text: str, toks: list = None) -> list:
 
 # A declaration that makes plain send_command(...) a function of the file's own.
 _SHADOW_RE = re.compile(r"(?<![\w.:])(?:local\s+function\s+|function\s+|local\s+(?:[A-Za-z_]\w*\s*(?:<\s*\w+\s*>)?"
-                        r"\s*,\s*)*)send_command(?!\w)")
+                        r"\s*,\s*)*)send_command(?!\w)|(?<![\w.:])send_command\s*=(?!=)")
 _CALL_OPEN_RE = re.compile(r"(?<![\w])send_command\s*\(")
 _NOT_CALLEE_WORDS = {"and", "or", "not", "return", "in", "then", "do", "else", "elseif", "if", "while",
                      "until", "local", "repeat", "end"}
 
 
-def _literal_is_operand(mask: str, s: int) -> bool:
+def _follows_callee(mask: str, j: int) -> bool:
+    """True when the code just before position j (spaces skipped) can be called: a name that isn't a keyword,
+    or a closing ')' / ']' / quote. A literal there is a bracket-less call argument: f'x', f[[x]]."""
+    j = _skip_space_back(mask, j)
+    if j == 0:
+        return False
+    if mask[j - 1] in ")]\"'":
+        return True
+    k = j
+    while k > 0 and _is_ident_char(mask[k - 1]):
+        k -= 1
+    word = mask[k:j]
+    return bool(word) and not word[0].isdigit() and word not in _NOT_CALLEE_WORDS
+
+
+def _ends_with_word(mask: str, j: int, word: str) -> bool:
+    return mask[:j].endswith(word) and (j == len(word) or not _is_ident_char(mask[j - len(word) - 1]))
+
+
+def _literal_is_operand(mask: str, s: int, str_ends: dict = None) -> bool:
     """True when the literal starting at s is joined with '..' or has a method/index applied, maybe through
-    brackets of its own: its text isn't the value that gets used."""
+    brackets of its own, or is an operand of not/and/or whose value can't be it: its text isn't the value
+    that gets used. A bracket-less call argument (f'x' .. y) isn't: what follows applies to the call."""
+    if _follows_callee(mask, s):
+        return False
     j = _skip_space_back(mask, s)
     opens = 0
     while j > 0 and mask[j - 1] == "(":
@@ -588,6 +646,18 @@ def _literal_is_operand(mask: str, s: int) -> bool:
             grouping -= 1              # the outer '(' calls a function: the literal is its argument
     if grouping == opens and mask[:j].endswith(".."):
         return True
+    if grouping == opens and _ends_with_word(mask, j, "not"):
+        return True                      # not 'x' is false
+    if grouping == opens and _ends_with_word(mask, j, "or") and str_ends:
+        # 'a' or 'x': a string is always true, so 'x' is never used (unless 'a' is itself a call argument)
+        # The literal must be the whole left side: in `c and 'a' or 'x'` the left side is `c and 'a'`.
+        left = str_ends.get(_skip_space_back(mask, j - 2))
+        if left is not None:
+            b = _skip_space_back(mask, left)
+            starts_expr = b == 0 or (mask[b - 1] in "(,={;" and mask[b - 2:b] not in ("==", "~=", "<=", ">=")) or \
+                any(_ends_with_word(mask, b, w) for w in ("return", "then", "do", "else", "in", "end"))
+            if starts_expr and not _literal_is_operand(mask, left, str_ends):
+                return True
     m = _MASKED_STRING_RE.match(mask, s)
     end = s + 1 if m is None else m.end()
     for _ in range(grouping):
@@ -596,6 +666,8 @@ def _literal_is_operand(mask: str, s: int) -> bool:
             break
         end = nxt + 1
     rest = mask[_skip_space_fwd(mask, end):]
+    if re.match(r"and(?!\w)", rest):
+        return True                      # 'x' and y gives y
     return rest.startswith(("..", "[")) or (rest[:1] in (".", ":") and not rest.startswith("::"))
 
 
@@ -628,7 +700,7 @@ def _fold_lua_string(text: str, mask: str, by_start: dict, pos: int):
             m = _METHOD_RE.match(mask, _skip_space_fwd(mask, p))
             if m is None:
                 return v, first, ops, p
-            v = v.upper() if m.group(1) == "upper" else v.lower()
+            v = v.translate(_ASCII_UPPER if m.group(1) == "upper" else _ASCII_LOWER)   # LuaJIT changes ASCII only
             ops += 1
             p = m.end()
 
@@ -650,6 +722,8 @@ def _fold_lua_string(text: str, mask: str, by_start: dict, pos: int):
 
 
 _METHOD_RE = re.compile(r":\s*(upper|lower)\s*\(\s*\)")
+_ASCII_UPPER = str.maketrans("abcdefghijklmnopqrstuvwxyz", "ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+_ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 
 
 def _line_has_bind(line: str, raw_key: str, is_lua: bool = False) -> bool:
@@ -674,17 +748,17 @@ def _pick_lua_bind(binds: list, entry: dict):
     return cands[0] if len(cands) == 1 else None
 
 
-def _edit_lua_bind(entry: dict, op, write: bool = True) -> bool:
+def _edit_lua_bind(entry: dict, op, write: bool = True, text: str = None) -> bool:
     """Lua files: op(text, toks, bind) -> new text (or None to refuse) for the one bind this entry means.
     The whole file is lexed, so comments and strings that run over several lines are read correctly.
-    write=False only reports whether the edit would be made."""
+    write=False only reports whether the edit would be made; `text` (dry runs only) is the file as just read."""
     from .windower import backup_file
 
     path = entry.get("source_file", "")
     if not entry.get("editable_file") or not os.path.isfile(path) or int(entry.get("line_num") or 0) < 1:
         return False
-    with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
-        text = f.read()
+    if text is None or write:
+        text = _read_source(path)
     toks = _lua_lex(text)
     bind = _pick_lua_bind(_lua_binds(text, toks), entry)
     if bind is None:
@@ -695,6 +769,7 @@ def _edit_lua_bind(entry: dict, op, write: bool = True) -> bool:
     if not write:
         return True
     backup_file(path)
+    _SOURCE_TEXT.pop(path, None)
     with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
         f.write(new_text)
     return True
@@ -860,18 +935,21 @@ _CAN_DISABLE_CACHE: dict = {}
 def can_disable_bind(entry: dict, fresh: bool = False) -> bool:
     """True when disable_bind would turn this bind off right now; nothing is written. A Windower script line
     can be commented out while it still holds that bind; a .lua call can't when it's part of other code.
-    The page asks for every row on each redraw, so answers are kept per file content (a hash of its bytes,
-    so an edit that keeps the size and time stamp is still seen); fresh=True skips the cache."""
+    The page asks for every row on each redraw, so each file is read once per scan and answers are kept per
+    file content (a hash of its text); fresh=True reads the file from disk again (Apply does)."""
     import hashlib
 
     path = entry.get("source_file", "")
     if not path.lower().endswith(".lua"):
-        return _edit_bind_line(entry, _disable_script_line, write=False)
+        try:
+            return _edit_bind_line(entry, _disable_script_line, write=False, fresh=fresh)
+        except OSError:
+            return False
     try:
-        with open(path, "rb") as f:
-            digest = hashlib.blake2b(f.read(), digest_size=16).digest()
+        text = _read_source(path, fresh=fresh)
     except OSError:
         return False
+    digest = hashlib.blake2b(text.encode("utf-8", "surrogateescape"), digest_size=16).digest()
     key = (path, digest, entry.get("line_num"), entry.get("raw_key"), entry.get("action"),
            entry.get("bind_col"), bool(entry.get("editable_file")))
     if fresh:
@@ -879,7 +957,7 @@ def can_disable_bind(entry: dict, fresh: bool = False) -> bool:
     if key not in _CAN_DISABLE_CACHE:
         if len(_CAN_DISABLE_CACHE) > 2000:
             _CAN_DISABLE_CACHE.clear()
-        _CAN_DISABLE_CACHE[key] = _edit_lua_bind(entry, _disable_lua_op, write=False)
+        _CAN_DISABLE_CACHE[key] = _edit_lua_bind(entry, _disable_lua_op, write=False, text=text)
     return _CAN_DISABLE_CACHE[key]
 
 

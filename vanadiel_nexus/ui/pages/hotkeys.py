@@ -609,10 +609,18 @@ class HotkeysPage(Page):
     def _scan_done(self, entries) -> None:
         self.entries = entries
         fresh = {hs.entry_id(e): e for e in entries}
-        # A staged move follows its line across rescans; if the line is gone there's nothing left to turn off.
-        self._pending = {eid: (fresh[eid], plan, prev) for eid, (_e, plan, prev) in self._pending.items()
-                         if eid in fresh}
+        # A staged move keeps the exact line the player approved. If that line now holds a different action on
+        # the same key, the move is undone (newest first) so Apply can't turn off something nobody chose.
+        changed = [e for e, _plan, _prev in self._pending.values()
+                   if hs.entry_id(e) in fresh and fresh[hs.entry_id(e)].get('action') != e.get('action')]
+        for entry in reversed(changed):
+            self._unstage_move(entry)
+        # If the line is gone there's nothing left to turn off.
+        self._pending = {eid: move for eid, move in self._pending.items() if eid in fresh}
         self._rebuild()
+        if changed:
+            self.status("These lines changed in their files, so their moves were undone and they stay where they "
+                        "are: " + ", ".join(_key_text(e) for e in changed) + ".")
 
     # ---- state -------------------------------------------------------------------------------------------------
     def job(self) -> str:
@@ -1177,8 +1185,14 @@ class HotkeysPage(Page):
         sent: Nexus has just bound the same key, and an unbind would take its key away again."""
         if not self._pending:
             return ''
-        done, changed, unsaved = [], [], []
-        for entry, _plan, _prev in self._pending.values():
+        done, changed, unsaved, kept = [], [], [], []
+        for entry, plan, _prev in self._pending.values():
+            # Only turn a line off while the saved Nexus keys still run its action (in that scope, on any key):
+            # a later Move or edit that took its key over means this line is the only place it still works.
+            saved = hp.resolve(self._saved, plan.job).values()
+            if not any(r.entry.same_as(plan.entry) for r in saved):
+                kept.append(entry)
+                continue
             try:
                 (done if hotkeys.disable_bind(entry) else changed).append(entry)
             except OSError:              # read-only, open in an editor, no permission
@@ -1198,6 +1212,10 @@ class HotkeysPage(Page):
         if changed or unsaved:
             parts.append("Your Nexus hotkey is saved, and the old key in the file still works too until you turn "
                          "it off. Use More ▾ → Open file to check it.")
+        if kept:
+            parts.append("Left on in their files: " + ", ".join(_key_text(e) for e in kept) +
+                         ". Another action took over that Nexus key before Apply, so the file is still the only "
+                         "place they work.")
         return ' '.join(parts)
 
     # ---- "Already set by" tabs -----------------------------------------------------------------------------------
@@ -1387,9 +1405,19 @@ class HotkeysPage(Page):
             return
         doc = hp.clear_key(self._doc, at, job=plan.job)
         scope = doc.scope(plan.job)
-        if prev is not None and plan.chord not in scope \
-                and not any(v.same_as(prev) for v in scope.values()):
-            doc = hp.set_key(doc, plan.chord, prev, job=plan.job)
+        if prev is not None and not any(v.same_as(prev) for v in scope.values()):
+            if plan.chord not in scope:
+                doc = hp.set_key(doc, plan.chord, prev, job=plan.job)
+            else:
+                # This move was relocated (Change key) and a later move now sits on the original key with
+                # nothing remembered under it: that move inherits what was there first, so undoing it brings
+                # the original back.
+                for oid in order[order.index(eid) + 1:]:
+                    o = self._pending.get(oid)
+                    if o and o[1].job == plan.job and o[1].chord == plan.chord and o[2] is None \
+                            and scope[plan.chord].same_as(o[1].entry):
+                        self._pending[oid] = (o[0], o[1], prev)
+                        break
         self._doc = doc
 
     def keep_here(self, entry: dict) -> None:

@@ -61,7 +61,6 @@ def _count_opens(monkeypatch, paths):
     ('Windower & addons', 'init.txt', 100),
     ('Job files', 'RDM.lua', 50),
 ])
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='A warmed redraw still opens the file for each bind.')
 def test_hotkeys_redraw_opens_each_file_at_most_once(source_page, monkeypatch, tab, name, row_count):
     page, script, lua = source_page
     page.tab_buttons[tab].setChecked(True)

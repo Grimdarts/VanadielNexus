@@ -32,7 +32,6 @@ def _gap(reason):
     pytest.param(
         b"send_command(('BIND'):upper())".replace(b"'BIND'", b"'bind f1 input /echo caf\xc3\xa9'"),
         b'BIND F1 INPUT /ECHO caf\xc3\xa9'.replace(b'caf', b'CAF'),
-        marks=_gap('Unicode uppercasing changes UTF-8 bytes LuaJIT leaves alone.'),
         id='utf8-case',
     ),
 ])
@@ -70,17 +69,14 @@ def test_nonliteral_argument_is_not_guessed(job, tmp_path, lua_bytes, expression
     b"local function f(s) send_command(s); return '' end\nlocal r = f('BIND') .. 'suffix'",
     pytest.param(
         b"local function f(s) send_command(s); return '' end\nlocal r = f'BIND' .. 'suffix'",
-        marks=_gap('Concatenating the return of a quoted shorthand call hides its argument.'),
         id='short-call-return-concat',
     ),
     pytest.param(
         b"local function f(s) send_command(s); return '' end\nlocal r = f[[BIND]] .. 'suffix'",
-        marks=_gap('Concatenating the return of a long-string shorthand call hides its argument.'),
         id='long-call-return-concat',
     ),
     pytest.param(
         b"local function f(s) send_command(s); return {'result'} end\nlocal r = f'BIND'\n[1]",
-        marks=_gap('Indexing a shorthand call result on the next line hides the argument.'),
         id='next-line-index',
     ),
 ])
@@ -95,12 +91,10 @@ def test_scan_keeps_literal_used_as_call_argument(job, tmp_path, lua_bytes, sour
     b"'prefix' .. ('BIND')",
     pytest.param(
         b"'different' or 'BIND'",
-        marks=_gap('A literal operand of a larger logical expression is treated as a standalone bind.'),
         id='logical-operand',
     ),
     pytest.param(
         b"not ('BIND')",
-        marks=_gap('A literal under unary not is listed although no bind string is passed.'),
         id='unary-not',
     ),
 ])
@@ -124,7 +118,6 @@ def test_unrelated_names_do_not_shadow(job, tmp_path, lua_bytes, declaration):
     assert _scanned(binds(tmp_path)) == [BIND]
 
 
-@_gap('Global assignment replaces the plain callee at runtime but Scan still reports it.')
 def test_global_assignment_shadows_plain_calls(job, tmp_path, lua_bytes):
     source = b"send_command = function(c) mark(c) end\nsend_command('BIND')".replace(b'BIND', BIND)
     job.write_bytes(source)
@@ -172,7 +165,6 @@ def test_keep_here_after_two_key_changes(move_setup):
     assert not page._pending
 
 
-@_gap('Undoing a relocated Move under a second Move loses the original binding on the old chord.')
 def test_keep_here_after_change_key_and_second_move(move_setup):
     page, _, _, rows, original = move_setup
     _stage(page, rows[0])
@@ -235,7 +227,6 @@ def _capture_nexus_save(page, tmp_path, monkeypatch):
     return commits
 
 
-@_gap('A rescan replaces the approved action on a staged script row with the new action.')
 def test_apply_after_rescan_preserves_same_key_replacement(tmp_path, monkeypatch):
     script = tmp_path / 'scripts' / 'init.txt'
     script.parent.mkdir()
@@ -257,7 +248,6 @@ def test_apply_after_rescan_preserves_same_key_replacement(tmp_path, monkeypatch
     assert not commits
 
 
-@_gap('Applying two conflicting Moves disables the first source even though the saved key only runs the second.')
 def test_apply_keeps_source_for_displaced_move(move_setup, tmp_path, monkeypatch):
     page, lib, lines, rows, _ = move_setup
     first = hs.plan_move(rows[0])[0].entry
