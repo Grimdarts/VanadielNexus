@@ -7,6 +7,7 @@ from PySide6.QtGui import QKeyEvent
 
 pytest.importorskip('lupa')
 
+from tests.conftest import dispose_qobject, register_for_disposal  # noqa: E402
 from vanadiel_nexus import __version__  # noqa: E402
 from vanadiel_nexus.core import framework_install, framework_read, hotkey_profile as hp  # noqa: E402
 from vanadiel_nexus.ui.context import AppContext  # noqa: E402
@@ -38,7 +39,7 @@ def _make_ctx(tmp_path, monkeypatch, install=True):
             b"  ['%f12'] = {command = 'ps.cycle', args = {'idle'}},\n"
             b"  ['^%e'] = {command = 'item', args = {'Echo Drops', '<me>'}},\n"
             b"}, jobs = {RDM = {['^%`'] = {command = 'ma', args = {'Dia', '<t>'}}}}}\n")
-    ctx = AppContext(__version__)
+    ctx = register_for_disposal(AppContext(__version__))
     ctx.set_windower_dir(str(windower))
     return ctx, profile_dir
 
@@ -56,7 +57,8 @@ def env(qtbot, tmp_path, monkeypatch):
     page.show()
     page.refresh()
     qtbot.waitUntil(lambda: bool(page.entries), timeout=5000)
-    return page, ctx, profile_dir
+    yield page, ctx, profile_dir
+    dispose_qobject(ctx)
 
 
 def _row(page, name):
@@ -251,7 +253,8 @@ def moving(qtbot, tmp_path, monkeypatch):
     qtbot.waitUntil(lambda: bool(page.entries), timeout=5000)
     monkeypatch.setattr(page, 'confirm', lambda *a, **k: True)
     page.tab_buttons['Job files'].click()
-    return page, lib, profile_dir, qtbot
+    yield page, lib, profile_dir, qtbot
+    dispose_qobject(ctx)
 
 
 def test_key_text_is_readable():
