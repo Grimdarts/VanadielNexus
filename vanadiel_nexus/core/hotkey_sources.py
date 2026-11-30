@@ -9,6 +9,7 @@ import re
 from dataclasses import dataclass
 
 from . import hotkey_profile as hp
+from . import hotkeys
 
 SOURCE_TABS = ('Game', 'Windower & addons', 'Job files')
 
@@ -186,6 +187,11 @@ def nexus_entry_for(action: str) -> tuple:
     return entry, ''
 
 
+_CANT_TURN_OFF = ("Nexus can't turn off this key in its file on its own (it's written over more than one line, "
+                  "or it's part of other code), so moving it would leave the old key set too. Use More ▾ "
+                  "→ Open file to change it by hand.")
+
+
 @dataclass(frozen=True)
 class MovePlan:
     chord: str                  # Nexus chord (always chat-guarded)
@@ -210,6 +216,11 @@ def plan_move(entry: dict, nexus_jobs=()) -> tuple:
     if job and job not in {j.upper() for j in nexus_jobs}:
         return None, (f'{job} doesn\'t use the Nexus gear framework yet, so a Nexus hotkey wouldn\'t work while '
                       f'you\'re on {job}.')
+    path = entry.get('source_file') or ''
+    # Check before anything is staged: saving the Nexus key and then finding the old line can't be turned off
+    # would leave both keys set.
+    if path.lower().endswith('.lua') and os.path.isfile(path) and not hotkeys.can_disable_bind(entry):
+        return None, _CANT_TURN_OFF
     return MovePlan(chord, converted, job, job or 'all jobs'), ''
 
 

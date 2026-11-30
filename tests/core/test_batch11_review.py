@@ -65,12 +65,9 @@ def test_raw_byte_in_key_does_not_create_a_bind_for_a_different_key(job, tmp_pat
     pytest.param(b"'bind ^f3 Before\\\nAfter'", id='escaped-physical-LF'),
     pytest.param(b"'bind ^f3 Before\\\r\nAfter'", id='escaped-physical-CRLF'),
     pytest.param(b"'bind ^f3 Before\\z \r\n\tAfter'", id='z-joins-source-lines'),
-    pytest.param(b'[[bind ^f3 Before\r\nAfter]]', id='long-CRLF',
-                 marks=pytest.mark.xfail(strict=True, reason='Long-string CRLF is not normalized to LuaJIT LF.')),
-    pytest.param(b'[==[\n\rbind ^f3 Before\n\rAfter]==]', id='long-equals-LFCR',
-                 marks=pytest.mark.xfail(strict=True, reason='Long-string LFCR is not normalized to LuaJIT LF.')),
-    pytest.param(b'[[bind ^f3 Before\rAfter]]', id='long-CR',
-                 marks=pytest.mark.xfail(strict=True, reason='Long-string CR is not normalized to LuaJIT LF.')),
+    pytest.param(b'[[bind ^f3 Before\r\nAfter]]', id='long-CRLF'),
+    pytest.param(b'[==[\n\rbind ^f3 Before\n\rAfter]==]', id='long-equals-LFCR'),
+    pytest.param(b'[[bind ^f3 Before\rAfter]]', id='long-CR'),
 ])
 def test_multiline_source_edit_rules_and_luajit_action(job, tmp_path, lua_bytes, literal):
     source = b'send_command(' + literal + b')\r\n'
@@ -118,7 +115,6 @@ def test_two_binds_on_one_line_keep_their_identity(job, tmp_path, lua_bytes, act
     assert commands(lua_bytes, job.read_bytes()) == [b'bind ^f3 ' + action_bytes(rows[1 - index])]
 
 
-@pytest.mark.xfail(strict=True, reason='DOTALL lists multiline literals even when LuaJIT sends no command.')
 def test_unused_multiline_text_is_not_an_executed_bind(job, tmp_path, lua_bytes):
     source = b'local example = [==[bind f1 a\nb]==]\n'
     job.write_bytes(source)
@@ -155,7 +151,6 @@ def test_scanned_action_is_refused_or_serializes_to_valid_lua(job, tmp_path, lua
     b"""[==[bind ^f3 input /ma "Cure" <t>\r\n]==]""",
     b"'bind ^f3 input /ma \"Cu\\z\r\n  re\" <t>'",
 ], ids=['trailing-source-newline', 'z-joins-source-lines'])
-@pytest.mark.xfail(strict=True, reason='Move can stage a bind whose multiline source Turn off will refuse.')
 def test_move_checks_that_original_can_be_turned_off(job, tmp_path, lua_bytes, literal):
     source = b'send_command(' + literal + b')\r\n'
     job.write_bytes(source)

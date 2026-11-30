@@ -331,6 +331,8 @@ def _edit_bind_line(entry: dict, transform) -> bool:
 
 _LONG_OPEN_RE = re.compile(r"\[(=*)\[")
 _EOL_RE = re.compile(r"[\r\n]")
+_LONG_BREAK_RE = re.compile(r"\r\n|\n\r|\r|\n")
+_LONG_FIRST_BREAK_RE = re.compile(r"\A(?:\r\n|\n\r|\r|\n)")
 # The action may hold a line break: LuaJIT accepts an escaped newline, and the key is still bound.
 _BIND_VALUE_RE = re.compile(r"\s*bind\s+([~!@^%$a-zA-Z0-9_-]+)\s+(.*\S)\s*", re.IGNORECASE | re.DOTALL)
 
@@ -422,10 +424,9 @@ def _lua_string_value(text: str, kind: str, s: int, e: int):
         close = "]" + m.group(1) + "]"
         body = raw[m.end():len(raw) - len(close)] if raw.endswith(close) and len(raw) >= m.end() + len(close) \
             else raw[m.end():]
-        for nl in ("\r\n", "\n", "\r"):
-            if body.startswith(nl):
-                return body[len(nl):]
-        return body
+        # LuaJIT reads every line break in a long string (CRLF, LFCR, CR or LF) as one LF, and skips a break
+        # straight after the opening bracket. Only the value changes: source offsets come from the token.
+        return _LONG_BREAK_RE.sub("\n", _LONG_FIRST_BREAK_RE.sub("", body, count=1))
     body = raw[1:-1] if len(raw) >= 2 and raw[-1] == raw[0] else raw[1:]
     # Escapes stand for bytes (\195\169 is one 'é', as in LuaJIT), so build bytes and decode once at the end.
     out, pos = bytearray(), 0
@@ -482,11 +483,12 @@ def _line_starts(text: str) -> list:
 
 def _lua_binds(text: str, toks: list = None) -> list:
     """Every string literal in code whose text is 'bind <key> <action>': key, action, 1-based line, column
-    and the token itself."""
+    and the token itself. A one-line literal counts wherever it is (binds are often built indirectly); one
+    whose action runs over several lines counts only when it is passed straight to send_command(...)."""
     from bisect import bisect_right
     toks = _lua_lex(text) if toks is None else toks
     starts = _line_starts(text)
-    found = []
+    found, mask = [], None
     for kind, s, e in toks:
         if kind in ("comment", "ustr", "ulstr"):
             continue
@@ -494,6 +496,10 @@ def _lua_binds(text: str, toks: list = None) -> list:
         m = value is not None and _BIND_VALUE_RE.fullmatch(value)
         if not m:
             continue
+        if "\n" in m.group(2) or "\r" in m.group(2):
+            mask = _lua_mask(text, toks) if mask is None else mask
+            if _CALL_HEAD_RE.search(mask, max(0, s - 200), s) is None:
+                continue
         line = bisect_right(starts, s)
         found.append({"key": m.group(1), "action": m.group(2).strip(), "line": line,
                       "col": s - starts[line - 1], "tok": (kind, s, e)})
@@ -522,9 +528,10 @@ def _pick_lua_bind(binds: list, entry: dict):
     return cands[0] if len(cands) == 1 else None
 
 
-def _edit_lua_bind(entry: dict, op) -> bool:
+def _edit_lua_bind(entry: dict, op, write: bool = True) -> bool:
     """Lua files: op(text, toks, bind) -> new text (or None to refuse) for the one bind this entry means.
-    The whole file is lexed, so comments and strings that run over several lines are read correctly."""
+    The whole file is lexed, so comments and strings that run over several lines are read correctly.
+    write=False only reports whether the edit would be made."""
     from .windower import backup_file
 
     path = entry.get("source_file", "")
@@ -539,6 +546,8 @@ def _edit_lua_bind(entry: dict, op) -> bool:
     new_text = op(text, toks, bind)
     if new_text is None or new_text == text:
         return False
+    if not write:
+        return True
     backup_file(path)
     with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
         f.write(new_text)
@@ -597,6 +606,29 @@ def disable_bind(entry: dict) -> bool:
     if entry.get("source_file", "").lower().endswith(".lua"):
         return _edit_lua_bind(entry, _disable_lua_op)
     return _edit_bind_line(entry, lambda line: "// [disabled by Vana'diel Nexus] " + line)
+
+
+_CAN_DISABLE_CACHE: dict = {}
+
+
+def can_disable_bind(entry: dict) -> bool:
+    """True when disable_bind would turn this bind off right now; nothing is written. Windower script lines
+    can always be commented out; a .lua call can't when it runs over several lines or is part of other code.
+    The page asks for every row on each redraw, so answers are kept until the file changes."""
+    path = entry.get("source_file", "")
+    if not path.lower().endswith(".lua"):
+        return True
+    try:
+        st = os.stat(path)
+    except OSError:
+        return False
+    key = (path, st.st_mtime_ns, st.st_size, entry.get("line_num"), entry.get("raw_key"), entry.get("action"),
+           entry.get("bind_col"), bool(entry.get("editable_file")))
+    if key not in _CAN_DISABLE_CACHE:
+        if len(_CAN_DISABLE_CACHE) > 2000:
+            _CAN_DISABLE_CACHE.clear()
+        _CAN_DISABLE_CACHE[key] = _edit_lua_bind(entry, _disable_lua_op, write=False)
+    return _CAN_DISABLE_CACHE[key]
 
 
 def rebind(entry: dict, new_key: str) -> bool:
