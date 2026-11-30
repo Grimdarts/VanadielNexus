@@ -361,6 +361,12 @@ class MainWindow(QMainWindow):
         sets_page = self._sets_page()
         swaps, sets = sets_page.staged_summary() if sets_page is not None else (0, 0)
         staged = f"{staged_text(swaps, sets)} will be discarded." if swaps else ''
+        hotkeys_page = next((page for page in self.pages if page.key == 'hotkeys'), None)
+        if hotkeys_page is not None and hotkeys_page.has_unsaved_changes():
+            n = hotkeys_page.change_count()
+            lost = (f"{n} hotkey change{'s' if n != 1 else ''} you haven't applied "
+                    f"will be discarded.")
+            staged = f"{staged} {lost}".strip()
         if not update_dialog.ask(self, info, self.ctx.version, staged):
             return
         self.show_status(f"Downloading v{info['version']}…")

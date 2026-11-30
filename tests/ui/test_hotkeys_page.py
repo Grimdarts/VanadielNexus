@@ -532,3 +532,20 @@ def test_keep_editing_on_hotkeys_keeps_the_staged_sets_swaps_too(qtbot, tmp_path
     assert sets_page.staged_summary()[0] == 1 and page.changes()
     sets_page.discard_sessions()
     page.revert()                                         # nothing left to ask about when the test closes it
+
+
+def test_update_question_names_unapplied_hotkey_changes(qtbot, tmp_path, monkeypatch):
+    from vanadiel_nexus.ui import main_window as mw, update_dialog
+    monkeypatch.setattr(page_mod.hotkeys, 'scan_all_hotkeys_and_conflicts', lambda _w: [])
+    ctx, _pd = _make_ctx(tmp_path, monkeypatch)
+    win = mw.MainWindow(ctx)
+    qtbot.addWidget(win)
+    page = next(p for p in win.pages if p.key == 'hotkeys')
+    page.refresh()
+    page.assign(_row(page, 'Lock your weapons').action, '@%w')
+    asked = []
+    monkeypatch.setattr(update_dialog, 'ask', lambda parent, info, current, staged: asked.append(staged) or False)
+    win._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
+    assert asked == ["1 hotkey change you haven't applied will be discarded."]
+    assert page.changes()                                 # Later keeps them
+    page.revert()
