@@ -722,6 +722,10 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
     Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
     slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **SMN hybrid pact gear (1.2.12).** Burning Strike uses Hybrid gear.
+    Flaming Crush uses Hybrid gear with its existing Flaming Crush overlay.
+    Neither pact adds Physical TP Bonus gear at any pet TP. Physical and
+    magical pacts keep their existing TP Bonus rules.
   - **SMN named idle spirits (1.2.11).** An idle master in Idle Normal or
     Perpetuation with a valid Air Spirit, Fire Spirit or Light Spirit can add
     the sparse `idle.Spirit.<Spirit>` overlay after `idle.Spirit`. Omitted

@@ -250,7 +250,7 @@ function M.action_overlays(phase,spell,ctx,add)
             local merit={['Meteor Strike']=true,Geocrush=true,['Grand Fall']=true,['Wind Blade']=true,
                 ['Heavenly Strike']=true,Thunderstorm=true}
             if merit[name] then add('pet_midcast','Magical','Merit') end
-            if type(tp)=='number' and tp>=0
+            if not hybrid_pacts[name] and type(tp)=='number' and tp>=0
                 and tp<=(merit[name] and ctx.settings.features.smn.enticer_merit_tp or ctx.settings.features.smn.enticer_rage_tp) then
                 add('pet_midcast',magical_pacts[name] and 'Magical' or 'Physical','TPBonus')
             end

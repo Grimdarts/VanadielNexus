@@ -33,12 +33,13 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    # 1.2.11 = 1.2.10 + SMN idle.Spirit.<Air|Fire|Light Spirit> sparse overlays after idle.Spirit (relay batch 6, 2026-11-29).
-    '1.2.11': '9e7a7b1f049b0df5ee0a7067e87283b0b67a57b7e4736b155fcf640c081ca258',
+    # 1.2.12 = 1.2.11 + SMN hybrid pacts (Burning Strike, Flaming Crush) skip the TP Bonus layer at every pet TP (NOVA-20261129-05, 2026-11-30).
+    '1.2.12': '313e736f27510b9db7c9c458c9a1cc8470080a9fc82dae60e53ff4e37a0a8b06',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '9e7a7b1f049b0df5ee0a7067e87283b0b67a57b7e4736b155fcf640c081ca258': '1.2.11',
     '74767111f1e3c4c19cc683a860fe0c2692a87ab21df057eb7fc5c735f8ea01b8': '1.2.10',
     'b51fc6b46127954ee2322cc0b611cce3a8125858f4e0482229799cd78f945357': '1.2.9',
     '0c6ea8f568db61cdbd9d673c9ac2fcd0e8eed010a3045031bbcb4bc8ce09cdac': '1.2.8',

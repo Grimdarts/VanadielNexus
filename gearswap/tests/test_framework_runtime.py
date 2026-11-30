@@ -1835,8 +1835,46 @@ def test_smn_ifrit_magical_accuracy_follows_eligible_overlays(lua, specializatio
         if name == 'Flaming Crush':
             assert _last_paths(host) == [
                 (b'pet_midcast', b'Hybrid'), (b'pet_midcast', b'Hybrid', b'FlamingCrush'),
-                (b'pet_midcast', b'Physical', b'TPBonus'),
             ]
+        env[b'pet_aftercast'](pact)
+
+
+@pytest.mark.parametrize('tp', [0, 2350, 2351, None])
+@pytest.mark.parametrize('mode', ['Normal', 'Accuracy'])
+def test_smn_hybrid_pacts_exclude_physical_tp_bonus(lua, tp, mode):
+    hybrid = ('pet_midcast', 'Hybrid')
+    physical = ('pet_midcast', 'Physical')
+    magical = ('pet_midcast', 'Magical')
+    sets = {
+        hybrid: {'head': 'Hybrid'},
+        hybrid + ('FlamingCrush',): {'neck': 'Flaming Crush'},
+        physical: {'head': 'Physical'},
+        physical + ('TPBonus',): {'feet': 'Physical TP Bonus'},
+        magical: {'head': 'Magical'},
+        magical + ('TPBonus',): {'feet': 'Magical TP Bonus'},
+    }
+    host = _wave1_host(lua, 'SMN', sets)
+    env, pet = host[b'env'], host[b'pet']
+    pet[b'isvalid'], pet[b'tp'] = True, tp
+    env[b'self_command'](b'ps mode Pact ' + mode.encode())
+
+    for avatar, name, base, gear in [
+        (b'Ifrit', 'Burning Strike', hybrid, {b'head': b'Hybrid'}),
+        (b'Ifrit', 'Flaming Crush', hybrid, {b'head': b'Hybrid', b'neck': b'Flaming Crush'}),
+        (b'Garuda', 'Predator Claws', physical, {b'head': b'Physical'}),
+        (b'Ifrit', 'Conflag Strike', magical, {b'head': b'Magical'}),
+    ]:
+        pet[b'name'] = avatar
+        pact = _mk_spell(lua, name, action_type='Ability', type='BloodPactRage', prefix='/pet')
+        env[b'pet_midcast'](pact)
+        paths = [base]
+        if name == 'Flaming Crush':
+            paths.append(hybrid + ('FlamingCrush',))
+        if base != hybrid and tp is not None and tp <= 2350:
+            paths.append(base + ('TPBonus',))
+            gear[b'feet'] = base[1].encode() + b' TP Bonus'
+        assert _last_paths(host) == [tuple(part.encode() for part in path) for path in paths]
+        assert _latest_gear(host) == gear
         env[b'pet_aftercast'](pact)
 
 
