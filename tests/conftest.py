@@ -1,4 +1,5 @@
 import os
+import site
 import sys
 from pathlib import Path
 
@@ -63,20 +64,30 @@ if not _ALLOW_LIVE:
     sys.addaudithook(_guard_paths)
 
 
+@pytest.fixture(scope="session")
+def _offline_root(tmp_path_factory):
+    root = tmp_path_factory.mktemp("offline-app")
+    (root / "empty-windower").mkdir()
+    return root
+
+
 @pytest.fixture(autouse=True)
-def _offline_app(tmp_path, tmp_path_factory, monkeypatch):
+def _offline_app(tmp_path, tmp_path_factory, _offline_root, monkeypatch):
     # Tests can override these with their own fixtures. Child processes inherit
     # temporary app folders even when they do not load this conftest.
-    monkeypatch.setenv("VN_DATA_DIR", str(tmp_path / "nexus"))
-    monkeypatch.setenv("APPDATA", str(tmp_path / "roaming"))
-    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
+    offline = _offline_root / tmp_path.name
+    monkeypatch.setenv("VN_DATA_DIR", str(offline / "nexus"))
+    monkeypatch.setenv("APPDATA", str(offline / "roaming"))
+    monkeypatch.setenv("LOCALAPPDATA", str(offline / "local"))
+    # Windows derives the Python user-site directory from APPDATA.
+    if os.name == "nt" and site.USER_SITE in sys.path:
+        monkeypatch.setenv("PYTHONPATH", site.USER_SITE, prepend=os.pathsep)
 
     from vanadiel_nexus.core import my_addons, windower
     from vanadiel_nexus.ui import context
 
     temp_root = _path_key(tmp_path_factory.getbasetemp())
-    empty_windower = tmp_path / "empty-windower"
-    empty_windower.mkdir()
+    empty_windower = _offline_root / "empty-windower"
 
     def fixture_candidates(app_dir):
         # Preserve discovery beside an explicitly staged app directory.
@@ -87,7 +98,7 @@ def _offline_app(tmp_path, tmp_path_factory, monkeypatch):
         return [p for p in candidates if _path_key(p).startswith(temp_root)] + [str(empty_windower)]
 
     monkeypatch.setattr(windower, "candidate_dirs", fixture_candidates)
-    monkeypatch.setattr(my_addons, "default_dir", lambda: str(tmp_path / "my-addons"))
+    monkeypatch.setattr(my_addons, "default_dir", lambda: str(offline / "my-addons"))
 
     if not _ALLOW_LIVE:
         # Python has no audit event for stat/lstat. Guard discovery probes too.
