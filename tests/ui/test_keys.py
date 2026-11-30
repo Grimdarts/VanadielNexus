@@ -150,3 +150,19 @@ def test_wheel_over_unfocused_field_scrolls_nearest_area(qtbot, host, kind):
     QApplication.sendEvent(field, wheel())
     assert value() != initial
     assert scroll.value() == 0
+
+
+@pytest.mark.parametrize('key, modifier', [(Qt.Key_Return, Qt.NoModifier), (Qt.Key_Enter, Qt.KeypadModifier)])
+def test_an_armed_key_capture_button_takes_enter_as_a_key(qtbot, host, key, modifier):
+    """Hotkeys page: 'Set a key' waiting for a key gets Enter / Num Enter instead of being clicked again."""
+    from vanadiel_nexus.ui.pages.hotkeys import CaptureButton
+    button = CaptureButton('Set a key')
+    host.layout().addWidget(button)
+    pressed, captured = [], []
+    button.clicked.connect(lambda: pressed.append(1))
+    button.captured.connect(lambda mods, name: captured.append(name))
+    host.show()
+    button.arm(True)
+    qtbot.waitUntil(button.hasFocus, timeout=2000)
+    qtbot.keyClick(button, key, modifier)
+    assert pressed == [] and len(captured) == 1 and captured[0] in ('enter', 'numpadenter')

@@ -42,6 +42,7 @@ class _EnterPressesButtons(QObject):
             return True
         if (event.type() == QEvent.KeyPress and isinstance(obj, QAbstractButton)
                 and not isinstance(obj, (QCheckBox, QRadioButton)) and obj is QApplication.focusWidget()
+                and not getattr(obj, 'armed', False)          # a key-capture button takes Enter as a key
                 and is_enter(event)):
             # One click per press. Repeats from a held key are swallowed too: let through, a plain button
             # ignores them and they would reach a dialog, which presses its default button.
