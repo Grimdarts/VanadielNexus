@@ -779,3 +779,9 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - Nova batch 7 (overnight, nothing for Jason): `PROMPT-NOVA-2026-11-29-batch-7.md` (cross-check e5cea7c/1504f1f,
   demo character + screenshot script prep for C2).
 - Full suite at `92ed019` (A1, B1, docs): 2800 passed, 0 failed.
+
+### 2026-11-30: batch 7 merge, My actions, sidebar icons (Claude)
+
+- `5aac4df` hotkeys: whole-file Lua lexer; binds are string literals in code; Turn off/Move refuses calls inside expressions; scan skips `.backups`. `4e8527f` prune_backups fails closed on unreadable/odd journals; backup names skip archived names. `a44131b` Nova's fictional Adventurer demo + `tools/screenshot_guide_demo.py`. `0dbdcb9` Turn-off refusal message, live checks H10-H11. `8d4696c` My actions kept per profile (`hotkeys_my_actions`), Remove button, live check H12. Full suite 2836 passed.
+- NOVA-20261129-05 answered option 1 (hybrid pacts use only Hybrid gear), moved to Resolved; Nova builds framework 1.2.12 in batch 8 (`PROMPT-NOVA-2026-11-30-batch-8.md`).
+- Sidebar icons redesigned with Jason, all 12 approved, not built yet. Mockups and drawing scripts: `C:/Users/Jason/Games/Archive/Screenshots/Sidebar-Icons-2026-11-30/` (final `sidebar-mock-5.png`, two-link chain). Handoff: `C:/Users/Jason/Games/Archive/Handoffs and Prompts/NEXT-WINDOW-2026-11-30-vn-sidebar-icons.md`.
