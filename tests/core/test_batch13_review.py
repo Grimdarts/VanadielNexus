@@ -251,23 +251,6 @@ def test_turn_off_accepts_standalone_call_after_luajit_label(job, tmp_path, lua_
     assert hotkeys.disable_bind(row)
 
 
-def test_can_disable_bind_and_apply_catch_stale_init_txt_move(tmp_path):
-    init_txt = tmp_path / 'scripts' / 'init.txt'
-    init_txt.parent.mkdir(parents=True)
-    init_txt.write_text('bind ^f11 input /ma Cure <t>\n', encoding='utf-8')
-    entry = next(
-        r for r in hotkeys.scan_all_hotkeys_and_conflicts(str(tmp_path))
-        if r.get('source_file') == str(init_txt)
-    )
-    plan, _ = plan_move(entry, ['RDM'])
-    assert plan is not None
-
-    # A line inserted above shifts the bind to line 2, so disabling line 1 fails.
-    init_txt.write_text('// header\nbind ^f11 input /ma Cure <t>\n', encoding='utf-8')
-    assert not hotkeys.disable_bind(entry)
-    assert not hotkeys.can_disable_bind(entry, fresh=True)
-
-
 def test_plan_move_refuses_missing_lua_file(job, tmp_path):
     job.write_bytes(b"send_command('bind ^f9 input /ma Haste <me>')\n")
     row, = binds(tmp_path)

@@ -123,9 +123,11 @@ def test_script_dry_run_and_turn_off_preserve_bytes(script, eol):
 
 
 def test_script_dry_run_refuses_a_line_inserted_above(script):
-    source = b'bind ^e input /ma Cure <t>\n'
+    key = b'^f11' if script.name == 'init.txt' else b'^e'
+    source = b'bind ' + key + b' input /ma Cure <t>\n'
     script.write_bytes(source)
     entry = _script_entry(script)
+    assert hs.plan_move(entry, ['RDM'])[0] is not None
     changed = b'// inserted above\n' + source
     script.write_bytes(changed)
     assert not hotkeys.can_disable_bind(entry, fresh=True)
@@ -148,21 +150,13 @@ def _stage(page, row):
     assert hs.entry_id(row) in page._pending
 
 
-def test_script_dry_run_refuses_a_different_action_on_same_key(script):
+def test_script_dry_run_and_turn_off_refuse_a_replacement_action(script):
     source = b'bind ^e input /ma Cure <t>\n'
     script.write_bytes(source)
     entry = _script_entry(script)
     changed = source.replace(b'Cure', b'Haste')
     script.write_bytes(changed)
     assert not hotkeys.can_disable_bind(entry, fresh=True)
-
-
-def test_script_turn_off_leaves_a_replacement_action_alone(script):
-    source = b'bind ^e input /ma Cure <t>\n'
-    script.write_bytes(source)
-    entry = _script_entry(script)
-    changed = source.replace(b'Cure', b'Haste')
-    script.write_bytes(changed)
     assert not hotkeys.disable_bind(entry)
     assert script.read_bytes() == changed
 
@@ -212,7 +206,7 @@ def move_setup(tmp_path):
     return _assignable_page(original), lib, lines, rows, original
 
 
-def test_three_moves_unstage_middle_then_last(move_setup):
+def test_apply_undoes_stale_middle_move_and_keep_here_restores_earlier_keys(move_setup):
     page, lib, lines, rows, original = move_setup
     for row in rows:
         _stage(page, row)
