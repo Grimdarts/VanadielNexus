@@ -107,6 +107,8 @@ open Hotkeys.
 | H21 | Make a test init.txt read-only (right-click → Properties → Read-only) after staging a Move from it, then Apply | Message says the Nexus hotkey is saved, the file couldn't be saved (read-only or open elsewhere), and the old key still works too | |
 | H22 | On the init.txt test copy, Move `bind ^f11 input /ma "Cure" <t>` to Nexus but don't Apply. In Notepad change that same line to `bind ^f11 input /ma "Haste" <me>`, save, press Rescan, then look at the row | Right after the rescan the move is undone on its own: the status line names Ctrl+F11, the row no longer says "Moves to Nexus hotkeys", Apply has nothing to save, and init.txt keeps the Haste line |  |
 | H23 | In a test GearSwap file with two `send_command('bind ^f11 ...')` lines (different actions), Move the first, then Move the second (same key), then Apply | Ctrl+F11 runs the second action from Nexus. Only the second line is turned off; the first stays on and the status line says it was left on in its file |  |
+| H24 | In a test GearSwap file, Move a `send_command('bind ^f11 ...')` line to Nexus but don't Apply. In Notepad add a `-- note` line above it, save and press Rescan. Then delete that whole bind line, save and Rescan again | After the first rescan the row still says it moves to Nexus (now one line lower) and Ctrl+F11 still shows the moved action. After the second rescan the move is undone: the status line names Ctrl+F11 and the key Nexus had before is back |  |
+| H25 | With your real Windower folder, open the app fresh and go to Hotkeys → Job files | The list appears in about a second (not 10+ seconds) and the Move buttons are there on the rows that had them before |  |
 
 ## Known limits
 
