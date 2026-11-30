@@ -16,7 +16,8 @@ scanner's binds from the game, Windower and job files in plain words (`core/hotk
 that sets them. Binds in files keep "Change key…" / "Turn off" (immediate, with a backup); "Move to Nexus hotkeys" is
 staged like any other change: Apply saves the Nexus key, then turns off the file's line.
 
-H5: "My actions" holds every action that isn't built in (keys in the file, plus ones added this session). Search also
+H5: "My actions" holds every action that isn't built in (keys in the file, plus ones added here; those are kept per
+profile in settings under hotkeys_my_actions, so a spell without a key stays listed until Remove). Search also
 lists matching spells, abilities, weapon skills and items from the game (`core/hotkey_catalog.py`) with "Add as
 hotkey"; that and the Add action… dialog put the action in My actions and start key capture straight away.
 """
@@ -42,6 +43,7 @@ ACTION_TABS = ('All',) + hp.CATEGORIES
 SOURCE_TABS = hs.SOURCE_TABS
 LAYER_MODS = ('ctrl', 'alt', 'shift', 'win')
 _SETTING_KEYBOARD = 'hotkeys_keyboard'
+_SETTING_MY_ACTIONS = 'hotkeys_my_actions'   # profile_id -> [{"command": ..., "args": [...]}], kept without a key
 MY_ACTIONS = 'My actions'
 GAME_RESULTS_LIMIT = 25
 
@@ -202,6 +204,7 @@ class ActionRow(QFrame):
         self.keys_box.addStretch(1)
         row.addLayout(self.keys_box, 2)
         self.chords = []
+        self.removable = False            # a kept My action: offer Remove while it has no key
         self.set_btn = CaptureButton("Set a key")
         self.set_btn.setProperty("kind", "ghost")
         self.set_btn.clicked.connect(lambda: page.start_capture(self))
@@ -245,6 +248,10 @@ class ActionRow(QFrame):
         self.set_btn.setEnabled(self.editable)
         self.set_btn.setVisible(self.editable)
         self.keys_box.addWidget(self.set_btn)
+        if self.removable and self.editable and not self.chords and not capturing:
+            remove = widgets.button("Remove", "ghost", lambda: self.page.forget_action(self.action),
+                                    "Take this action off My actions. It has no key, so no file changes.")
+            self.keys_box.addWidget(remove)
         if not self.editable and not self.chords:
             self.keys_box.addWidget(widgets.label("No key", "Caption"))
         self.note.setText("\n".join(notes))
@@ -370,7 +377,7 @@ class HotkeysPage(Page):
         self._scanned = False
         self._pending = {}                # entry_id -> (scanned entry, hs.MovePlan, Nexus entry it replaced or None)
         self._bind_rows = []
-        self._added = []                  # actions added this session that have no key yet (My actions)
+        self._added = []                  # My actions kept for this profile even without a key (saved in settings)
         self._game_rows = []
         self._game_timer = QTimer(self)
         self._game_timer.setSingleShot(True)
@@ -579,6 +586,7 @@ class HotkeysPage(Page):
                             "were dropped.")
             self._saved, self._doc = doc, doc.copy()
             self._pending = {}
+        self._added = self._load_my_actions()
         self.job_combo.blockSignals(True)
         prev_job = self.job_combo.currentData() or ''
         self.job_combo.clear()
@@ -694,6 +702,7 @@ class HotkeysPage(Page):
             for action in actions:
                 available = not action.jobs or (not job) or bool(action.jobs & {job})
                 row = ActionRow(self, action, available=available, editable=self.editable())
+                row.removable = category == MY_ACTIONS and any(a.id == action.id for a in self._added)
                 row.fill(hp.keys_for(resolved, action.command, action.args), conflicts, overrides, False)
                 row.section_title = title
                 self.list_layout.addWidget(row)
@@ -816,8 +825,9 @@ class HotkeysPage(Page):
         if not self.editable():
             return
         action = hc.as_hotkey_action(game_action, target)
-        if not any(r.action.id == action.id for r in self._rows):
-            self._added.append(action)
+        listed = any(r.action.id == action.id for r in self._rows)
+        self.remember_action(action)
+        if not listed:
             self._rebuild()
         row = next((r for r in self._rows if r.action.id == action.id), None)
         if row is None:
@@ -829,6 +839,48 @@ class HotkeysPage(Page):
         QTimer.singleShot(0, lambda r=row: r in self._rows and self.list_scroll.ensureWidgetVisible(r))
         self.start_capture(row)
         self.status(f"Press the key you want for {action.name}.")
+
+    def _is_builtin(self, action: hp.HotkeyAction) -> bool:
+        return any(a.id == action.id for a in hp.BUILTIN_ACTIONS)
+
+    def _load_my_actions(self) -> list:
+        """This profile's kept My actions, from the app settings (actions with no key yet stay listed)."""
+        pid = self._profile.profile_id if self._profile else ''
+        stored = self.ctx.settings.get(_SETTING_MY_ACTIONS) or {}
+        out, seen = [], set()
+        for item in (stored.get(pid) or []) if isinstance(stored, dict) else []:
+            try:
+                command, args = str(item['command']), tuple(str(a) for a in item.get('args') or ())
+            except (TypeError, KeyError, AttributeError):
+                continue
+            action = hp.describe(hp.HotkeyEntry(command, args))
+            if command and action.id not in seen and action.id != 'remove':
+                out.append(action)
+                seen.add(action.id)
+        return out
+
+    def _save_my_actions(self) -> None:
+        if not self._profile:
+            return
+        stored = dict(self.ctx.settings.get(_SETTING_MY_ACTIONS) or {})
+        stored[self._profile.profile_id] = [{'command': a.command, 'args': list(a.args)} for a in self._added]
+        if not stored[self._profile.profile_id]:
+            del stored[self._profile.profile_id]
+        self.ctx.settings.set(_SETTING_MY_ACTIONS, stored)
+
+    def remember_action(self, action: hp.HotkeyAction) -> None:
+        """Keep this action in My actions for this profile, with or without a key, across restarts."""
+        if self._is_builtin(action) or any(a.id == action.id for a in self._added):
+            return
+        self._added.append(action)
+        self._save_my_actions()
+
+    def forget_action(self, action: hp.HotkeyAction) -> None:
+        """Take an action with no key off My actions (the Remove button on its row)."""
+        self._added = [a for a in self._added if a.id != action.id]
+        self._save_my_actions()
+        self._rebuild()
+        self.status(f"Removed {action.name} from My actions.")
 
     def open_add_action(self) -> None:
         dialog = AddActionDialog(self, self.catalog(), self.job())
@@ -1023,6 +1075,7 @@ class HotkeysPage(Page):
         self.assign(row.action, chord, replace_chord=old_chord)
 
     def remove_key(self, action: hp.HotkeyAction, chord: str) -> None:
+        self.remember_action(action)      # a spell you take the key off stays in My actions, ready for a new key
         self._doc = self._remove_from(self._doc, chord, action, self.job())
         self._rebuild()
         self.status(f"Removed {hp.chord_display(chord)} from {action.name}. Press Apply to save.")

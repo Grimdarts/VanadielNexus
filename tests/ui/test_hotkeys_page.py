@@ -618,3 +618,42 @@ def test_turn_off_that_is_refused_says_so(env, monkeypatch):
     page._disable({'norm_key': 'F11', 'raw_key': 'f11', 'source_file': 'X_RDM.lua', 'line_num': 3,
                    'action': 'gs c a'})
     assert shown and shown[0][0] == "Couldn't turn off that key" and 'Nothing was changed' in shown[0][1]
+
+
+def test_added_action_without_a_key_is_kept_after_a_restart(game, qtbot):
+    page, ctx, _pd = game
+    _search(page, qtbot, 'provoke')
+    page._game_rows[0].add_btn.click()
+    _press(_row(page, 'Use Provoke').set_btn, Qt.Key_Escape)
+    qtbot.waitUntil(lambda: page._capturing is None, timeout=2000)
+    assert ctx.settings.get('hotkeys_my_actions') == {'hk_test': [{'command': 'ja', 'args': ['Provoke', '<t>']}]}
+    again = HotkeysPage(ctx, reader=_reader)        # a new page reads the same settings, like the next app start
+    qtbot.addWidget(again)
+    again.refresh()
+    qtbot.waitUntil(lambda: bool(again.entries), timeout=5000)
+    row = _row(again, 'Use Provoke')
+    assert row.section_title.text() == 'My actions' and row.chords == [] and row.removable
+
+
+def test_remove_takes_a_kept_action_off_my_actions(game, qtbot):
+    page, ctx, _pd = game
+    _search(page, qtbot, 'provoke')
+    page._game_rows[0].add_btn.click()
+    _press(_row(page, 'Use Provoke').set_btn, Qt.Key_Escape)
+    qtbot.waitUntil(lambda: page._capturing is None, timeout=2000)
+    qtbot.wait(10)
+    row = _row(page, 'Use Provoke')
+    remove = next(b for b in row.findChildren(page_mod.QPushButton) if b.text() == 'Remove')
+    remove.click()
+    assert not any(r.action.name == 'Use Provoke' for r in page._rows)
+    assert not page.changes() and not ctx.settings.get('hotkeys_my_actions')
+
+
+def test_taking_the_last_key_off_a_spell_keeps_it_listed(env):
+    page, ctx, _pd = env
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
+    dia = _row(page, 'Cast Dia')
+    page.remove_key(dia.action, '^%`')
+    dia = _row(page, 'Cast Dia')
+    assert dia.chords == [] and dia.removable
+    assert ctx.settings.get('hotkeys_my_actions')['hk_test'] == [{'command': 'ma', 'args': ['Dia', '<t>']}]

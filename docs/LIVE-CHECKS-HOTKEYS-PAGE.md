@@ -95,6 +95,7 @@ open Hotkeys.
 | H9 | Apply hotkey changes until the profile's `.backups` folder has more than 20 `Hotkeys.*.lua` copies (or copy old ones in to get there), then Apply once more | The newest 20 stay in `.backups`, older ones are in `.backups\archive`, none are gone. Sets saves behave the same for `Sets/<JOB>.lua` backups | |
 | H10 | In the same test copy, write `if send_command('bind f11 gs c a') then send_command('bind f12 gs c b') end` on one line. Rescan, Job files → f11 → More ▾ → Turn off | The app says it can't turn that one off on its own and the file is unchanged; f12 → Turn off works and `//gs reload` loads without errors | |
 | H11 | Put `send_command('unbind ^f3 '); send_command('bind ^f3 gs c cycle IdleMode')` on one line. Rescan, ^f3 → Change key… → Ctrl+F5 | Only the bind changes to `^f5`; the `unbind ^f3` before it stays as it was | |
+| H12 | Search a spell (e.g. Cure IV), Add as hotkey, press Esc instead of a key. Close the app and open it again | Cure IV is still under My actions with Set a key and a Remove button. Remove takes it off; nothing in Hotkeys.lua changes. Taking the last key off a spell (then Apply) also leaves it listed | |
 
 ## Known limits
 
