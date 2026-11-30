@@ -43,6 +43,18 @@ def _stage_demo(tmp):
     return windower.name  # The setup checklist displays this path in the screenshot.
 
 
+def _load_capture_fonts(app):
+    from PySide6.QtGui import QFontDatabase
+    from vanadiel_nexus.core import paths
+
+    QFontDatabase.addApplicationFont(paths.resource_path('fonts', 'Cinzel.ttf'))
+    if sys.platform == "win32" and app.platformName() == "offscreen":
+        # The Windows offscreen plugin doesn't supply the desktop's font fallback.
+        fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+        for name in ("SegUIVar.ttf", "segoeui.ttf", "seguisb.ttf", "seguisym.ttf", "seguiemj.ttf"):
+            QFontDatabase.addApplicationFont(str(fonts / name))
+
+
 def main(*, demo=False):
     tmp = tempfile.mkdtemp(prefix="vn-guide-demo-" if demo else "vn-shot-")
     default_out = os.path.join(tmp, "screens") if demo else "screens"
@@ -75,9 +87,7 @@ def main(*, demo=False):
     from vanadiel_nexus.ui.main_window import MainWindow
 
     app = QApplication(sys.argv)
-    from PySide6.QtGui import QFontDatabase
-    from vanadiel_nexus.core import paths
-    QFontDatabase.addApplicationFont(paths.resource_path('fonts', 'Cinzel.ttf'))
+    _load_capture_fonts(app)
     if demo:
         class DemoBridge(context.GameBridge):
             def __init__(self, parent):

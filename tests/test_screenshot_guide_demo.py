@@ -68,3 +68,29 @@ def test_demo_script_captures_pages_without_player_data(tmp_path):
     ]
     assert all(path.read_bytes().startswith(b'\x89PNG\r\n\x1a\n') for path in output.iterdir())
     assert not inherited_data.exists()
+
+
+
+@pytest.mark.skipif(sys.platform != 'win32', reason='Checks Windows offscreen font fallback.')
+def test_offscreen_capture_fonts_supply_sidebar_and_sets_glyphs():
+    probe = """
+from PySide6.QtGui import QFont, QTextLayout
+from PySide6.QtWidgets import QApplication
+from tools.screenshot_pages import _load_capture_fonts
+from vanadiel_nexus.ui.main_window import NAV
+from vanadiel_nexus.ui.theme import UI_FONT
+
+app = QApplication([])
+_load_capture_fonts(app)
+for glyph in [icon for icon, _ in NAV] + ['✓', '⟳']:
+    layout = QTextLayout(glyph, QFont(UI_FONT))
+    layout.beginLayout()
+    layout.createLine()
+    layout.endLayout()
+    indices = [index for run in layout.glyphRuns() for index in run.glyphIndexes()]
+    assert indices and all(indices), f'Missing glyph U+{ord(glyph):04X}'
+"""
+    env = dict(os.environ, QT_QPA_PLATFORM='offscreen')
+    result = subprocess.run([sys.executable, '-c', probe], cwd=ROOT, env=env,
+                            capture_output=True, text=True, timeout=15)
+    assert result.returncode == 0, result.stdout + result.stderr
