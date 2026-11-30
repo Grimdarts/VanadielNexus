@@ -49,7 +49,9 @@ def guide(qtbot, tmp_path, monkeypatch):
     page = GuidesPage(ctx, catalog=catalog, workspace=store, items=items, bags=bags)
     qtbot.addWidget(page)
     page.character_combo.setCurrentText('Alice')
-    return page, ctx, catalog, store, items, bags
+    from tests.conftest import dispose_qobject
+    yield page, ctx, catalog, store, items, bags
+    dispose_qobject(ctx)
 
 
 def rows(page):
@@ -508,7 +510,9 @@ def retired(qtbot, tmp_path, monkeypatch):
         page.character_combo.setCurrentText('Alice')
         return page
 
-    return open_page, ctx, catalog, store
+    from tests.conftest import dispose_qobject
+    yield open_page, ctx, catalog, store
+    dispose_qobject(ctx)
 
 
 def show_set(page, set_id):
