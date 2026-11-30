@@ -64,6 +64,36 @@ if not _ALLOW_LIVE:
     sys.addaudithook(_guard_paths)
 
 
+def _offline_bridge(bridge_type):
+    class OfflineBridge(bridge_type):
+        def __init__(self, parent):
+            super().__init__(parent, listen_port=0)
+            self._sock.close()
+            self.listening = False
+
+        def _send_port(self, message, port):
+            pass
+
+    return OfflineBridge
+
+
+@pytest.fixture
+def offline_startup():
+    """Run the normal source entry point with the child AppContext disconnected."""
+    launcher = """
+import os
+import runpy
+from tests.conftest import _offline_bridge
+from vanadiel_nexus.core import my_addons
+from vanadiel_nexus.ui import context
+
+context.GameBridge = _offline_bridge(context.GameBridge)
+my_addons.default_dir = lambda: os.path.join(os.environ['VN_DATA_DIR'], 'MyAddons')
+runpy.run_module('vanadiel_nexus', run_name='__main__', alter_sys=True)
+"""
+    return [sys.executable, "-c", launcher, "--startup-check"]
+
+
 @pytest.fixture(scope="session")
 def _offline_root(tmp_path_factory):
     root = tmp_path_factory.mktemp("offline-app")
@@ -111,13 +141,4 @@ def _offline_app(tmp_path, tmp_path_factory, _offline_root, monkeypatch):
 
             monkeypatch.setattr(os, name, checked_stat)
 
-    class OfflineBridge(context.GameBridge):
-        def __init__(self, parent):
-            super().__init__(parent, listen_port=0)
-            self._sock.close()
-            self.listening = False
-
-        def _send_port(self, message, port):
-            pass
-
-    monkeypatch.setattr(context, "GameBridge", OfflineBridge)
+    monkeypatch.setattr(context, "GameBridge", _offline_bridge(context.GameBridge))

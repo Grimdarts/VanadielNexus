@@ -1,6 +1,5 @@
 """Bounded release input and isolated startup evidence."""
-import importlib.util,json,os,subprocess,sys
-from pathlib import Path
+import json,os,subprocess
 from tests.guide_bundle_fixtures import ROOT,public_resources
 
 def test_release_navigation_includes_world_map_and_skillchains_and_packages_them():
@@ -13,7 +12,7 @@ def test_release_navigation_includes_world_map_and_skillchains_and_packages_them
     assert "'vanadiel_nexus.ui.pages.world_map'" not in spec
     assert "'vanadiel_nexus.core.world_map'" not in spec
 
-def test_startup_check_validates_real_production_bundle_with_fictional_resources(tmp_path):
+def test_startup_check_validates_real_production_bundle_with_fictional_resources(tmp_path,offline_startup):
     # startup_check deliberately uses this temporary tree, never a player's data.
     resources=public_resources(tmp_path)
     res=tmp_path/'test-windower'/'res'
@@ -21,7 +20,7 @@ def test_startup_check_validates_real_production_bundle_with_fictional_resources
     (res/'items.lua').write_bytes((resources/'res/items.lua').read_bytes())
     result=tmp_path/'result.json'
     env=dict(os.environ,VN_DATA_DIR=str(tmp_path/'data'),QT_QPA_PLATFORM='offscreen')
-    run=subprocess.run([sys.executable,'-m','vanadiel_nexus','--startup-check',str(result)],cwd=ROOT,env=env,capture_output=True,text=True,timeout=30)
+    run=subprocess.run([*offline_startup,str(result)],cwd=ROOT,env=env,capture_output=True,text=True,timeout=30)
     assert run.returncode==0,run.stderr
     payload=json.loads(result.read_text())
     from vanadiel_nexus import __version__   # release.ps1 bumps it, so never pin a number here

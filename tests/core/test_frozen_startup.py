@@ -17,14 +17,13 @@ def test_reject_unrelated_icu_and_windows_forwarders_but_keep_qt_and_msvc():
     assert module.filter_windows_binaries(binaries)==binaries[-2:]
 
 
-def test_source_startup_probe_initializes_every_page(tmp_path):
+def test_source_startup_probe_initializes_every_page(tmp_path, offline_startup):
     import os
     import subprocess
-    import sys
     import json
     output=tmp_path/'result.json'
     env=dict(os.environ,VN_DATA_DIR=str(tmp_path/'data'),QT_QPA_PLATFORM='offscreen')
-    result=subprocess.run([sys.executable,'-m','vanadiel_nexus','--startup-check',str(output)],
+    result=subprocess.run([*offline_startup,str(output)],
         cwd=Path(__file__).parents[2],env=env,capture_output=True,text=True,timeout=30)
     assert result.returncode==0,result.stderr
     payload=json.loads(output.read_text())
