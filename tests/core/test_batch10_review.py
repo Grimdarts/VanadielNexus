@@ -37,7 +37,6 @@ def test_action_matches_luajit_and_edits_preserve_source(job, tmp_path, lua_byte
     assert binds(tmp_path) == []
 
 
-@pytest.mark.xfail(strict=True, reason='The scan drops literal non-UTF-8 bytes before decoding bind actions.')
 def test_literal_non_utf8_action_matches_luajit(job, tmp_path, lua_bytes):
     literal = b"'bind ^f3 Before\xffAfter'"
     job.write_bytes(b'send_command(' + literal + b')')
@@ -49,7 +48,6 @@ def test_literal_non_utf8_action_matches_luajit(job, tmp_path, lua_bytes):
     pytest.param(lambda row: rebind(row, 'CTRL+F4'), id='change-key'),
     pytest.param(disable_bind, id='turn-off'),
 ])
-@pytest.mark.xfail(strict=True, reason='Dropping a literal byte during scan makes the editor reject the scanned row.')
 def test_edit_literal_non_utf8_action_preserves_bytes(job, tmp_path, edit):
     source = b"send_command('bind ^f3 Before\xffAfter')\r\n"
     job.write_bytes(source)
@@ -73,7 +71,6 @@ def test_escaped_crlf_is_one_break_before_action(job, tmp_path, lua_bytes):
     assert job.read_bytes() == source.replace(b'^f3', b'^f4')
 
 
-@pytest.mark.xfail(strict=True, reason='The bind pattern rejects a LuaJIT action containing an internal newline.')
 def test_escaped_crlf_inside_action_still_lists_the_bind(job, tmp_path, lua_bytes):
     literal = b"'bind ^f3 Before" + b'\\\r\n' + b"After'"
     assert lua_bytes.eval(literal) == b'bind ^f3 Before\nAfter'
@@ -139,3 +136,11 @@ def test_sweep_accepts_journal_written_by_transaction(writer, monkeypatch):
     monkeypatch.setattr(fw, '_write_journal', inspect)
     commit(env)
     assert len(observed) == 1
+
+
+def test_raw_byte_or_multiline_action_is_not_moved_to_nexus():
+    from vanadiel_nexus.core.hotkey_sources import nexus_entry_for
+
+    for action in ('input /ma "Cure\udcff" <t>', 'input /ma "Cure\nIV" <t>', 'input /ma "Cure\0" <t>'):
+        assert nexus_entry_for(action)[0] is None
+    assert nexus_entry_for('input /ma "Cure IV" <t>')[0] is not None

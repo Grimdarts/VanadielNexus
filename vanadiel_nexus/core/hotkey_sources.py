@@ -161,6 +161,9 @@ _CANT_MOVE = ('Nexus hotkeys can cast spells, use abilities, weapon skills and i
 def nexus_entry_for(action: str) -> tuple:
     """(HotkeyEntry, '') when Hotkeys.lua can do what `action` does, else (None, plain reason)."""
     action = (action or '').strip()
+    # Hotkeys.lua is written as plain UTF-8 on one line: no raw bytes, no line breaks or NULs.
+    if any(ch in '\r\n\0' or '\udc80' <= ch <= '\udcff' for ch in action):
+        return None, _CANT_MOVE
     m = _INPUT_RE.match(action)
     if m and m.group('verb').lower() in _GAME_VERBS:
         command = _GAME_VERBS[m.group('verb').lower()]

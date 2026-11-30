@@ -163,7 +163,8 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
     for lpath in lua_search_paths:
         lua_scope = classify_gearswap_lua(lpath, gs_data_dir)
         try:
-            with open(lpath, "r", encoding="utf-8", errors="ignore", newline="") as f:
+            # Same decoding as the editor (_edit_lua_bind), so a scanned row always finds itself again.
+            with open(lpath, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
                 text = f.read()
         except OSError:
             continue
@@ -330,7 +331,8 @@ def _edit_bind_line(entry: dict, transform) -> bool:
 
 _LONG_OPEN_RE = re.compile(r"\[(=*)\[")
 _EOL_RE = re.compile(r"[\r\n]")
-_BIND_VALUE_RE = re.compile(r"\s*bind\s+([~!@^%$a-zA-Z0-9_-]+)\s+([^\r\n]*\S)\s*", re.IGNORECASE)
+# The action may hold a line break: LuaJIT accepts an escaped newline, and the key is still bound.
+_BIND_VALUE_RE = re.compile(r"\s*bind\s+([~!@^%$a-zA-Z0-9_-]+)\s+(.*\S)\s*", re.IGNORECASE | re.DOTALL)
 
 
 def _lua_lex(text: str) -> list:
