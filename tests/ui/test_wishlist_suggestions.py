@@ -9,9 +9,10 @@ FIXTURE = str(Path(__file__).parents[1] / 'fixtures' / 'gearswap')
 
 def page_with(tmp_path, monkeypatch, windower_dir):
     monkeypatch.setenv('VN_DATA_DIR', str(tmp_path / 'data'))
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.pages.wishlist import WishlistPage
-    ctx = AppContext('test')
+    ctx = register_for_disposal(AppContext('test'))
     ctx.windower_dir = windower_dir
     return ctx, WishlistPage(ctx)
 
