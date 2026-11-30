@@ -31,7 +31,9 @@ def window(qtbot, tmp_path, monkeypatch):
     win = MainWindow(ctx)
     qtbot.addWidget(win)
     win.show()
-    return win, ctx, addon
+    from tests.conftest import dispose_qobject
+    yield win, ctx, addon
+    dispose_qobject(ctx)
 
 
 def update_addon(addon):
