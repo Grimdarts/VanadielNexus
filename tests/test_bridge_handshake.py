@@ -1,6 +1,7 @@
 """Session activation must prove a response to a fresh bridge challenge."""
 import json
 import pytest
+from tests.conftest import dispose_qobject
 from vanadiel_nexus.bridge.udp import GameBridge
 
 @pytest.fixture
@@ -9,7 +10,8 @@ def bridge(qapp, monkeypatch):
     sent = []
     monkeypatch.setattr(b, 'send', sent.append)
     b.sent = sent
-    return b
+    yield b
+    dispose_qobject(b)
 
 def partial(session, seq, name, challenge=None):
     return dict(type='STATE_UPDATE', session_id=session, update_seq=seq,
