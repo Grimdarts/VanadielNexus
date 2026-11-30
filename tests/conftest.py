@@ -9,12 +9,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-
-def _path_key(path):
-    path = os.path.normcase(os.path.abspath(os.fsdecode(path)))
-    if os.name == "nt":
-        path = path.removeprefix("\\\\?\\")
-    return path.rstrip(os.sep) + os.sep
+from tests.path_guard import PathGuard, path_key  # noqa: E402
 
 
 def _protected_roots():
@@ -37,31 +32,15 @@ def _protected_roots():
             yield Path(os.environ[variable]) / relative
 
 
-_BLOCKED = tuple(_path_key(path) for path in _protected_roots())
-_PATH_EVENTS = {
-    "open": 1, "os.listdir": 1, "os.scandir": 1, "os.walk": 1,
-    "os.mkdir": 1, "os.remove": 1, "os.rmdir": 1, "os.chmod": 1,
-    "os.utime": 1, "os.rename": 2, "os.link": 2, "os.symlink": 2,
-}
-
-
-def _check_path(path):
-    if isinstance(path, (str, bytes, os.PathLike)) and _path_key(path).startswith(_BLOCKED):
-        raise AssertionError(f"Test tried to access a protected path: {path}")
-
-
-def _guard_paths(event, args):
-    count = _PATH_EVENTS.get(event, 0)
-    if count:
-        for path in args[:count]:
-            _check_path(path)
+_BLOCKED = tuple(path_key(path) for path in _protected_roots())
+_GUARD = PathGuard(_BLOCKED)
 
 
 # Opt in only for deliberately selected tests that read an installed profile.
 # The legacy real-files tests now use a fixture, and the old SMN test is absent.
 _ALLOW_LIVE = os.environ.get("VN_TESTS_ALLOW_LIVE") == "1"
 if not _ALLOW_LIVE:
-    sys.addaudithook(_guard_paths)
+    sys.addaudithook(_GUARD.audit)
 
 
 def _offline_bridge(bridge_type):
@@ -101,10 +80,27 @@ def _offline_root(tmp_path_factory):
     return root
 
 
+@pytest.fixture(scope="session")
+def _child_guard_directory(tmp_path_factory):
+    if _ALLOW_LIVE:
+        return None
+    directory = tmp_path_factory.mktemp("child-guard")
+    # Embed the roots captured before the parent's app folders were redirected.
+    (directory / "sitecustomize.py").write_text(
+        "try:\n"
+        "    from tests.path_guard import install_child_guard\n"
+        f"    install_child_guard({_BLOCKED!r})\n"
+        "except Exception as error:\n"
+        "    raise SystemExit('Could not install the test path guard') from error\n",
+        encoding="utf-8",
+    )
+    return directory
+
+
 @pytest.fixture(autouse=True)
-def _offline_app(tmp_path, tmp_path_factory, _offline_root, monkeypatch):
+def _offline_app(tmp_path, tmp_path_factory, _offline_root, _child_guard_directory, monkeypatch):
     # Tests can override these with their own fixtures. Child processes inherit
-    # temporary app folders even when they do not load this conftest.
+    # temporary app folders and the original protected roots.
     offline = _offline_root / tmp_path.name
     monkeypatch.setenv("VN_DATA_DIR", str(offline / "nexus"))
     monkeypatch.setenv("APPDATA", str(offline / "roaming"))
@@ -113,10 +109,15 @@ def _offline_app(tmp_path, tmp_path_factory, _offline_root, monkeypatch):
     if os.name == "nt" and site.USER_SITE in sys.path:
         monkeypatch.setenv("PYTHONPATH", site.USER_SITE, prepend=os.pathsep)
 
+    if _child_guard_directory is not None:
+        # Root is needed by children started outside the checkout, including spawn.
+        paths = os.pathsep.join((str(_child_guard_directory), str(ROOT)))
+        monkeypatch.setenv("PYTHONPATH", paths, prepend=os.pathsep)
+
     from vanadiel_nexus.core import my_addons, windower
     from vanadiel_nexus.ui import context
 
-    temp_root = _path_key(tmp_path_factory.getbasetemp())
+    temp_root = path_key(tmp_path_factory.getbasetemp())
     empty_windower = _offline_root / "empty-windower"
 
     def fixture_candidates(app_dir):
@@ -125,20 +126,13 @@ def _offline_app(tmp_path, tmp_path_factory, _offline_root, monkeypatch):
             os.path.join(os.path.dirname(app_dir), "Windower4"),
             os.path.join(app_dir, "Windower4"),
         ]
-        return [p for p in candidates if _path_key(p).startswith(temp_root)] + [str(empty_windower)]
+        return [p for p in candidates if path_key(p).startswith(temp_root)] + [str(empty_windower)]
 
     monkeypatch.setattr(windower, "candidate_dirs", fixture_candidates)
     monkeypatch.setattr(my_addons, "default_dir", lambda: str(offline / "my-addons"))
 
     if not _ALLOW_LIVE:
-        # Python has no audit event for stat/lstat. Guard discovery probes too.
         for name in ("stat", "lstat"):
-            original = getattr(os, name)
-
-            def checked_stat(path, *args, _original=original, **kwargs):
-                _check_path(path)
-                return _original(path, *args, **kwargs)
-
-            monkeypatch.setattr(os, name, checked_stat)
+            monkeypatch.setattr(os, name, _GUARD.checked_stat(getattr(os, name)))
 
     monkeypatch.setattr(context, "GameBridge", _offline_bridge(context.GameBridge))
