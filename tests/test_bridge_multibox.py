@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from tests.conftest import dispose_qobject, register_for_disposal
 import vanadiel_nexus.bridge.udp as udp
 from vanadiel_nexus.bridge.udp import GameBridge
 
@@ -26,7 +27,8 @@ def bridge(qapp, clock):
     b.background_state.connect(b.background.append)
     b.notice.connect(b.notices.append)
     b.connection_changed.connect(b.links.append)
-    return b
+    yield b
+    dispose_qobject(b)
 
 
 def update(session, seq, name, port, challenge=None, server=1, job='RDM', **extra):
@@ -198,6 +200,7 @@ def test_background_box_inventory_is_saved_without_switching(bridge, tmp_path):
     from tests.test_live_inventory import Settings
     ctx = AppContext.__new__(AppContext)
     QObject.__init__(ctx)
+    register_for_disposal(ctx)
     ctx.settings, ctx.job, ctx.inventory_snapshot = Settings(), '', {}
     ctx._snapshot_path = str(tmp_path / 'snapshot.json')
     jobs = []
