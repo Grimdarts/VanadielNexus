@@ -45,23 +45,27 @@ def stub_ctx(tmp_path):
 
 
 def test_context_zone_signal(qapp, tmp_path, monkeypatch):
+    from tests.conftest import dispose_qobject
     monkeypatch.setenv("VN_DATA_DIR", str(tmp_path))
     ctx = AppContext("0.0.0-test")
-    emitted: list[str] = []
-    ctx.zone_changed.connect(emitted.append)
+    try:
+        emitted: list[str] = []
+        ctx.zone_changed.connect(emitted.append)
 
-    ctx._on_state({"character_name": "Karu", "main_job": "WAR", "zone_name": "Kamihr Drifts"})
-    assert ctx.zone_name == "Kamihr Drifts"
-    assert emitted == ["Kamihr Drifts"]
+        ctx._on_state({"character_name": "Karu", "main_job": "WAR", "zone_name": "Kamihr Drifts"})
+        assert ctx.zone_name == "Kamihr Drifts"
+        assert emitted == ["Kamihr Drifts"]
 
-    # Identical zone packet does not emit duplicate signal
-    ctx._on_state({"character_name": "Karu", "main_job": "WAR", "zone_name": "Kamihr Drifts"})
-    assert emitted == ["Kamihr Drifts"]
+        # Identical zone packet does not emit duplicate signal
+        ctx._on_state({"character_name": "Karu", "main_job": "WAR", "zone_name": "Kamihr Drifts"})
+        assert emitted == ["Kamihr Drifts"]
 
-    # "unknown" zone packet is ignored
-    ctx._on_state({"character_name": "Karu", "main_job": "WAR", "zone_name": "unknown"})
-    assert ctx.zone_name == "Kamihr Drifts"
-    assert emitted == ["Kamihr Drifts"]
+        # "unknown" zone packet is ignored
+        ctx._on_state({"character_name": "Karu", "main_job": "WAR", "zone_name": "unknown"})
+        assert ctx.zone_name == "Kamihr Drifts"
+        assert emitted == ["Kamihr Drifts"]
+    finally:
+        dispose_qobject(ctx)
 
 
 def test_page_lazy_load_on_shown(qapp, stub_ctx):
