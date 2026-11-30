@@ -105,3 +105,22 @@ def test_disable_and_rebind_edit_the_source_line_with_backup(tmp_path):
     assert hotkeys.disable_bind(moved)
     assert "// [disabled" in open(os.path.join(root, "scripts", "init.txt")).read()
     assert [f for f in os.listdir(os.path.join(root, "scripts")) if f.endswith(".bak")]
+
+
+def test_disable_bind_leaves_a_line_that_no_longer_holds_the_bind(tmp_path):
+    """A staged move turns off its line later: if the file moved under it, nothing is commented out."""
+    path = tmp_path / "RDM.lua"
+    path.write_bytes(b"send_command('bind ^f12 gs c cycle idle')\r\nsets.idle = {}\r\n")
+    entry = {"raw_key": "^f12", "source_file": str(path), "line_num": 1, "editable_file": True}
+    path.write_bytes(b"-- new first line\r\nsend_command('bind ^f12 gs c cycle idle')\r\n")
+    assert hotkeys.disable_bind(entry) is False
+    assert path.read_bytes() == b"-- new first line\r\nsend_command('bind ^f12 gs c cycle idle')\r\n"
+
+
+def test_disable_bind_keeps_line_endings_and_other_bytes(tmp_path):
+    path = tmp_path / "RDM.lua"
+    path.write_bytes(b"send_command('bind ^f12 gs c cycle idle')\r\n-- caf\xe9 (latin-1)\r\n")
+    entry = {"raw_key": "^f12", "source_file": str(path), "line_num": 1, "editable_file": True}
+    assert hotkeys.disable_bind(entry)
+    assert path.read_bytes() == (b"-- [disabled by Vana'diel Nexus] send_command('bind ^f12 gs c cycle idle')\r\n"
+                                 b"-- caf\xe9 (latin-1)\r\n")

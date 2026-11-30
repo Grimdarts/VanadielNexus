@@ -318,18 +318,26 @@ def _edit_bind_line(entry: dict, transform) -> bool:
     path, line_num = entry.get("source_file", ""), int(entry.get("line_num") or 0)
     if not entry.get("editable_file") or not os.path.isfile(path) or line_num < 1:
         return False
-    with open(path, "r", encoding="utf-8", errors="ignore") as f:
+    # newline="" and surrogateescape keep the file's own line endings and any bytes that aren't UTF-8.
+    with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
         lines = f.readlines()
-    if line_num > len(lines):
-        return False
+    if line_num > len(lines) or not _line_has_bind(lines[line_num - 1], entry.get("raw_key", "")):
+        return False                     # the file changed since the scan: this line isn't that bind any more
     new_line = transform(lines[line_num - 1])
     if new_line == lines[line_num - 1]:
         return False
     backup_file(path)
     lines[line_num - 1] = new_line
-    with open(path, "w", encoding="utf-8", newline="") as f:
+    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
         f.writelines(lines)
     return True
+
+
+def _line_has_bind(line: str, raw_key: str) -> bool:
+    """True when `line` still binds `raw_key` (as the scanner saw it)."""
+    if not raw_key:
+        return False
+    return re.search(r"\bbind\s+" + re.escape(raw_key) + r"(?=[\s'\"]|$)", line, re.IGNORECASE) is not None
 
 
 def disable_bind(entry: dict) -> bool:
