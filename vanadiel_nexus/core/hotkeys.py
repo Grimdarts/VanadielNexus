@@ -149,7 +149,9 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
     # 3. GearSwap Lua hotkeys (GearSwap/data and libs)
     lua_search_paths = []
     if os.path.isdir(gs_data_dir):
-        for root_d, _dirs, files in os.walk(gs_data_dir):
+        for root_d, dirs, files in os.walk(gs_data_dir):
+            # The app's own backups (PlayerProfiles/<name>/.backups and its archive) are never loaded by GearSwap
+            dirs[:] = [d for d in dirs if not d.lower().endswith(".backups")]
             for fn in files:
                 if fn.lower().endswith(".lua"):
                     lua_search_paths.append(os.path.join(root_d, fn))
@@ -158,42 +160,33 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
             if fn.lower().endswith(".lua"):
                 lua_search_paths.append(os.path.join(gs_libs_dir, fn))
 
-    bind_regex = re.compile(r"bind\s+([~!@^%$a-zA-Z0-9_-]+)\s+([^'\"\r\n]+)", re.IGNORECASE)
-    # 'bind ^f1 input /ma "Cure IV" <t>': read to the string's own closing quote, not the first quote inside it
-    quoted_bind_regex = re.compile(r"""(['"])\s*bind\s+([~!@^%$a-zA-Z0-9_-]+)\s+((?:\\.|(?!\1).)+)\1""", re.IGNORECASE)
     for lpath in lua_search_paths:
         lua_scope = classify_gearswap_lua(lpath, gs_data_dir)
         try:
-            with open(lpath, "r", encoding="utf-8", errors="ignore") as f:
-                for idx, line in enumerate(f, start=1):
-                    s = _strip_lua_comments(line).strip()   # a bind inside a comment is turned off
-                    if not s:
-                        continue
-                    found = [(m.group(2), re.sub(r"\\(.)", r"\1", m.group(3)))
-                             for m in quoted_bind_regex.finditer(s)]
-                    if not found:
-                        found = [(m.group(1), m.group(2)) for m in bind_regex.finditer(s)]
-                    for rk, cmd in found:
-                        rk, cmd = rk.strip(), cmd.strip()
-                        nk = normalize_hotkey_string(rk)
-                        entries.append({
-                            "raw_key": rk,
-                            "norm_key": nk,
-                            "system": f"GearSwap Lua ({os.path.basename(lpath)})",
-                            "source_file": lpath,
-                            "line_num": idx,
-                            "action": cmd,
-                            "how_to_fix": (
-                                f"Defined in {lpath} (Line {idx}). Edit 'send_command(\"bind {rk} ...\")' in that .lua file, "
-                                f"then run '//gs r' in game."
-                            ),
-                            "editable_file": True,
-                            "job": lua_scope["job"],
-                            "inactive": lua_scope["scope"] == "inactive",
-                            "gearswap": True,
-                        })
-        except Exception:
-            pass
+            with open(lpath, "r", encoding="utf-8", errors="ignore", newline="") as f:
+                text = f.read()
+        except OSError:
+            continue
+        # Only real string literals in code that start with 'bind': not text inside comments or other strings
+        for b in _lua_binds(text):
+            rk, cmd, idx = b["key"], b["action"], b["line"]
+            entries.append({
+                "raw_key": rk,
+                "norm_key": normalize_hotkey_string(rk),
+                "system": f"GearSwap Lua ({os.path.basename(lpath)})",
+                "source_file": lpath,
+                "line_num": idx,
+                "bind_col": b["col"],
+                "action": cmd,
+                "how_to_fix": (
+                    f"Defined in {lpath} (Line {idx}). Edit 'send_command(\"bind {rk} ...\")' in that .lua file, "
+                    f"then run '//gs r' in game."
+                ),
+                "editable_file": True,
+                "job": lua_scope["job"],
+                "inactive": lua_scope["scope"] == "inactive",
+                "gearswap": True,
+            })
 
     # 4. Windower console key, read from settings.xml
     console_key, console_line = "Insert", 0
@@ -312,7 +305,7 @@ def compute_hotkey_conflicts(entries: list):
             e["conflict_summary"] = "None"
 
 def _edit_bind_line(entry: dict, transform) -> bool:
-    """Applies transform(line) -> new line to the entry's source line, after a timestamped backup."""
+    """Windower scripts: applies transform(line) -> new line to the entry's source line, after a backup."""
     from .windower import backup_file
 
     path, line_num = entry.get("source_file", ""), int(entry.get("line_num") or 0)
@@ -321,8 +314,7 @@ def _edit_bind_line(entry: dict, transform) -> bool:
     # newline="" and surrogateescape keep the file's own line endings and any bytes that aren't UTF-8.
     with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
         lines = f.readlines()
-    is_lua = path.lower().endswith(".lua")
-    if line_num > len(lines) or not _line_has_bind(lines[line_num - 1], entry.get("raw_key", ""), is_lua):
+    if line_num > len(lines) or not _line_has_bind(lines[line_num - 1], entry.get("raw_key", "")):
         return False                     # the file changed since the scan: this line isn't that bind any more
     new_line = transform(lines[line_num - 1])
     if new_line == lines[line_num - 1]:
@@ -334,102 +326,231 @@ def _edit_bind_line(entry: dict, transform) -> bool:
     return True
 
 
-def _strip_lua_comments(line: str) -> str:
-    """The code part of one Lua line: '--' comments (line and one-line '--[[ ]]' blocks) blanked to spaces,
-    so positions still match the original line. Quotes are respected: '--' inside a string is kept."""
-    out, i, quote, n = [], 0, None, len(line)
+# ---- Lua source: a small lexer, so binds are read and edited from real string literals in code ----
+
+_LONG_OPEN_RE = re.compile(r"\[(=*)\[")
+_EOL_RE = re.compile(r"[\r\n]")
+_BIND_VALUE_RE = re.compile(r"\s*bind\s+([~!@^%$a-zA-Z0-9_-]+)\s+([^\r\n]*\S)\s*", re.IGNORECASE)
+
+
+def _lua_lex(text: str) -> list:
+    """(kind, start, end) for every comment ('comment'), quoted string ('str') and long string ('lstr') in
+    Lua source, across lines. Everything between them is code."""
+    toks, i, n = [], 0, len(text)
     while i < n:
-        c = line[i]
-        if quote:
-            out.append(c)
-            if c == "\\" and i + 1 < n:
-                out.append(line[i + 1])
-                i += 2
-                continue
-            if c == quote:
-                quote = None
-            i += 1
+        c = text[i]
+        if c == "-" and text.startswith("--", i):
+            m = _LONG_OPEN_RE.match(text, i + 2)
+            if m:
+                close = "]" + m.group(1) + "]"
+                end = text.find(close, m.end())
+                end = n if end == -1 else end + len(close)
+            else:
+                eol = _EOL_RE.search(text, i)
+                end = n if eol is None else eol.start()
+            toks.append(("comment", i, end))
+            i = end
             continue
         if c in "'\"":
-            quote = c
-            out.append(c)
-            i += 1
+            j = i + 1
+            while j < n and text[j] != c and text[j] not in "\r\n":
+                j += 2 if text[j] == "\\" else 1
+            end = j + 1 if j < n and text[j] == c else min(j, n)
+            toks.append(("str", i, end))
+            i = end
             continue
-        if line.startswith("--", i):
-            m = re.match(r"--\[(=*)\[", line[i:])
+        if c == "[":
+            m = _LONG_OPEN_RE.match(text, i)
             if m:
-                end = line.find("]" + m.group(1) + "]", i + len(m.group(0)))
-                if end != -1:
-                    stop = end + len(m.group(1)) + 2
-                    out.append(" " * (stop - i))
-                    i = stop
-                    continue
-            tail = line[i:]
-            body = tail.rstrip("\r\n")
-            out.append(" " * len(body) + tail[len(body):])
-            break
-        out.append(c)
+                close = "]" + m.group(1) + "]"
+                end = text.find(close, m.end())
+                end = n if end == -1 else end + len(close)
+                toks.append(("lstr", i, end))
+                i = end
+                continue
         i += 1
-    return "".join(out)
+    return toks
 
 
-def _key_pattern(raw_key: str) -> str:
-    return r"\bbind\s+" + re.escape(raw_key) + r"(?=[\s'\"]|$)"
+def _lua_mask(text: str, toks: list, strings: bool = True) -> str:
+    """Same length as text: comments blanked to spaces; with strings=True every string literal becomes
+    '"___"' too, so only code is left to look at. Line breaks are kept, so positions still line up."""
+    chars = list(text)
+    for kind, s, e in toks:
+        if kind == "comment":
+            fill = " "
+        elif strings:
+            fill = "_"
+        else:
+            continue
+        for k in range(s, e):
+            if chars[k] not in "\r\n":
+                chars[k] = fill
+        if kind != "comment":
+            chars[s] = '"'
+            if e - 1 > s and chars[e - 1] not in "\r\n":
+                chars[e - 1] = '"'
+    return "".join(chars)
+
+
+def _strip_lua_comments(text: str) -> str:
+    """The code part of Lua source: comments (line, block and multi-line block) blanked to spaces, so
+    positions still match. '--' inside a string, quoted or long, is kept."""
+    return _lua_mask(text, _lua_lex(text), strings=False)
+
+
+def _lua_string_value(text: str, kind: str, s: int, e: int) -> str:
+    raw = text[s:e]
+    if kind == "lstr":
+        m = _LONG_OPEN_RE.match(raw)
+        close = "]" + m.group(1) + "]"
+        body = raw[m.end():len(raw) - len(close)] if raw.endswith(close) and len(raw) >= m.end() + len(close) \
+            else raw[m.end():]
+        for nl in ("\r\n", "\n", "\r"):
+            if body.startswith(nl):
+                return body[len(nl):]
+        return body
+    body = raw[1:-1] if len(raw) >= 2 and raw[-1] == raw[0] else raw[1:]
+    return re.sub(r"\\(.)", r"\1", body, flags=re.S)
+
+
+def _line_starts(text: str) -> list:
+    """Offsets where each line starts, split the way readlines(newline='') splits (\r\n, \r or \n)."""
+    starts = [0]
+    for m in re.finditer(r"\r\n|\r|\n", text):
+        if m.end() < len(text):
+            starts.append(m.end())
+    return starts
+
+
+def _lua_binds(text: str, toks: list = None) -> list:
+    """Every string literal in code whose text is 'bind <key> <action>': key, action, 1-based line, column
+    and the token itself."""
+    from bisect import bisect_right
+    toks = _lua_lex(text) if toks is None else toks
+    starts = _line_starts(text)
+    found = []
+    for kind, s, e in toks:
+        if kind == "comment":
+            continue
+        m = _BIND_VALUE_RE.fullmatch(_lua_string_value(text, kind, s, e))
+        if not m:
+            continue
+        line = bisect_right(starts, s)
+        found.append({"key": m.group(1), "action": m.group(2).strip(), "line": line,
+                      "col": s - starts[line - 1], "tok": (kind, s, e)})
+    return found
 
 
 def _line_has_bind(line: str, raw_key: str, is_lua: bool = False) -> bool:
-    """True when `line` still binds `raw_key` (as the scanner saw it). In Lua, binds inside comments don't count."""
+    """True when `line` still binds `raw_key` (as the scanner saw it). In Lua, only string literals in code count."""
     if not raw_key:
         return False
-    code = _strip_lua_comments(line) if is_lua else line
-    return re.search(_key_pattern(raw_key), code, re.IGNORECASE) is not None
+    if is_lua:
+        return any(b["key"].lower() == raw_key.lower() for b in _lua_binds(line))
+    return re.search(r"\bbind\s+" + re.escape(raw_key) + r"(?=[\s'\"]|$)", line, re.IGNORECASE) is not None
 
 
-_ANY_BIND_RE = re.compile(r"\bbind\s+[~!@^%$a-zA-Z0-9_-]+", re.IGNORECASE)
+def _pick_lua_bind(binds: list, entry: dict):
+    """The one bind in `binds` this entry means, or None when the file changed or it can't be told apart."""
+    line_num, raw_key = int(entry.get("line_num") or 0), (entry.get("raw_key") or "").lower()
+    cands = [b for b in binds if b["line"] == line_num and b["key"].lower() == raw_key]
+    for field, value in (("action", entry.get("action")), ("col", entry.get("bind_col"))):
+        if value not in (None, "") and len(cands) > 1:
+            narrowed = [b for b in cands if b[field] == value]
+            cands = narrowed or cands
+    if len(cands) == 1 and entry.get("action") not in (None, "") and cands[0]["action"] != entry["action"]:
+        return None                      # same key on that line, but a different bind now
+    return cands[0] if len(cands) == 1 else None
 
 
-def _disable_one_lua_bind(line: str, raw_key: str):
-    """For a Lua line with more than one bind: wraps just the send_command(...) that binds raw_key in a
-    one-line block comment and leaves the rest of the line alone. None when that statement can't be found."""
-    code = _strip_lua_comments(line)
-    stmt = re.compile(
-        r"(?:windower\s*\.\s*)?send_command\s*\(\s*(['\"])\s*" + _key_pattern(raw_key)[2:] +
-        r"(?:\\.|(?!\1).)*\1\s*\)\s*;?", re.IGNORECASE)
-    m = stmt.search(code)
-    if not m:
+def _edit_lua_bind(entry: dict, op) -> bool:
+    """Lua files: op(text, toks, bind) -> new text (or None to refuse) for the one bind this entry means.
+    The whole file is lexed, so comments and strings that run over several lines are read correctly."""
+    from .windower import backup_file
+
+    path = entry.get("source_file", "")
+    if not entry.get("editable_file") or not os.path.isfile(path) or int(entry.get("line_num") or 0) < 1:
+        return False
+    with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
+        text = f.read()
+    toks = _lua_lex(text)
+    bind = _pick_lua_bind(_lua_binds(text, toks), entry)
+    if bind is None:
+        return False
+    new_text = op(text, toks, bind)
+    if new_text is None or new_text == text:
+        return False
+    backup_file(path)
+    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+        f.write(new_text)
+    return True
+
+
+# send_command( / windower.send_command( right before the bind string, not a field of something else
+_CALL_HEAD_RE = re.compile(r"(?<![\w.:])(?:windower\s*\.\s*)?send_command\s*\(\s*\Z")
+# Code that would still need the call as a value: removing it there would break the Lua
+_BAD_BEFORE_RE = re.compile(
+    r"(?:[(\[{,=<>~+\-*/%^#.:]|(?<![\w])(?:and|or|not|if|elseif|while|until|return|in|local|function|for))\Z")
+_BAD_AFTER_RE = re.compile(r"(?:[.:(\[{)\]}'\"=~<>+\-*/%^#,]|(?:and|or|then|do)(?![\w]))")
+
+
+def _disable_lua_op(text: str, toks: list, bind: dict):
+    """Turns off the send_command(...) statement holding this bind. A line that is only that statement is
+    commented out with '--'; otherwise just the statement is wrapped in a one-line block comment. None when
+    the call isn't a statement of its own (inside an if test, an assignment, ...) so removing it would
+    change other code or break the file."""
+    _kind, s, e = bind["tok"]
+    mask = _lua_mask(text, toks)
+    starts = _line_starts(text)
+    line_start = starts[bind["line"] - 1]
+    eol = _EOL_RE.search(text, line_start)
+    line_end = len(text) if eol is None else eol.start()
+    if e > line_end:
+        return None                      # the string runs over more than one line
+    head = _CALL_HEAD_RE.search(mask, line_start, s)
+    tail = re.compile(r"\s*\)(?:[ \t]*;)?").match(mask, e, line_end)
+    if head is None or tail is None:
         return None
-    text = line[m.start():m.end()].rstrip()
+    stmt_start, stmt_end = head.start(), tail.end()
+    if _BAD_BEFORE_RE.search(mask[:stmt_start].rstrip()) or _BAD_AFTER_RE.match(mask[stmt_end:].lstrip()):
+        return None
+    # Is the line's start inside a comment or string that began on an earlier line? Then a leading '--'
+    # would only be text inside it: wrap the statement itself instead.
+    starts_inside = any(ts < line_start < te for _k, ts, te in toks)
+    if not starts_inside and not mask[line_start:stmt_start].strip() and not mask[stmt_end:line_end].strip():
+        return text[:line_start] + "-- [disabled by Vana'diel Nexus] " + text[line_start:]
+    stmt = text[stmt_start:stmt_end].rstrip()
     level = "="
-    while ("]" + level + "]") in text:
+    while ("]" + level + "]") in stmt:
         level += "="
-    wrapped = f"--[{level}[disabled by Vana'diel Nexus: {text}]{level}]"
-    return line[:m.start()] + wrapped + line[m.start() + len(text):]
+    wrapped = f"--[{level}[disabled by Vana'diel Nexus: {stmt}]{level}]"
+    return text[:stmt_start] + wrapped + text[stmt_start + len(stmt):]
 
 
 def disable_bind(entry: dict) -> bool:
-    """Turns off this bind in its file. A line with only this bind is commented out ('--' in .lua, '//' in
-    Windower scripts). On a Lua line with more than one bind, only this bind's send_command(...) is turned off;
-    if that statement can't be told apart, nothing changes (False) rather than turning off the other keys too."""
-    path = entry.get("source_file", "")
-    raw_key = entry.get("raw_key", "")
-    if path.lower().endswith(".lua"):
-        def transform(line):
-            if len(_ANY_BIND_RE.findall(_strip_lua_comments(line))) > 1:
-                new = _disable_one_lua_bind(line, raw_key)
-                return line if new is None else new
-            return "-- [disabled by Vana'diel Nexus] " + line
-        return _edit_bind_line(entry, transform)
+    """Turns off this bind in its file. In a .lua file only this bind's send_command(...) is turned off
+    ('--' in front when it's alone on its line); if that call can't be removed on its own without touching
+    other code, nothing changes (False). In Windower scripts the line is commented out with '//'."""
+    if entry.get("source_file", "").lower().endswith(".lua"):
+        return _edit_lua_bind(entry, _disable_lua_op)
     return _edit_bind_line(entry, lambda line: "// [disabled by Vana'diel Nexus] " + line)
 
 
 def rebind(entry: dict, new_key: str) -> bool:
     """Moves the bind to new_key (any format normalize_hotkey_string accepts) in its source file."""
     wkey = to_windower_bind_key(normalize_hotkey_string(new_key))
-    pattern = re.compile(r"(bind\s+)" + re.escape(entry.get("raw_key", "")) + r"(?=\s)", re.IGNORECASE)
-    is_lua = entry.get("source_file", "").lower().endswith(".lua")
+    raw_key = entry.get("raw_key", "")
+    if entry.get("source_file", "").lower().endswith(".lua"):
+        def op(text, _toks, bind):
+            _kind, s, e = bind["tok"]
+            m = re.compile(r"(?:['\"]|\[=*\[(?:\r\n|\n|\r)?)\s*bind\s+(" + re.escape(bind["key"]) + r")(?=\s)",
+                           re.IGNORECASE).match(text, s, e)
+            return None if m is None else text[:m.start(1)] + wkey + text[m.end(1):]
+        return _edit_lua_bind(entry, op)
+    pattern = re.compile(r"(bind\s+)" + re.escape(raw_key) + r"(?=\s)", re.IGNORECASE)
 
     def transform(line):
-        # Search the code part only, so a turned-off copy of the bind in a comment is left as it is
-        m = pattern.search(_strip_lua_comments(line) if is_lua else line)
+        m = pattern.search(line)
         return line if m is None else line[:m.start()] + m.group(1) + wkey + line[m.end():]
     return _edit_bind_line(entry, transform)
