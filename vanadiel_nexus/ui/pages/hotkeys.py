@@ -1128,6 +1128,21 @@ class HotkeysPage(Page):
     def apply(self) -> None:
         if not self.editable() or not self.change_count():
             return
+        # A file can change after a move was staged. Check each moved line again now, before the Nexus key is
+        # saved: otherwise both the Nexus key and the old line would stay set.
+        stale = [entry for entry, _plan, _prev in list(self._pending.values())
+                 if (entry.get('source_file') or '').lower().endswith('.lua')
+                 and not hotkeys.can_disable_bind(entry, fresh=True)]
+        if stale:
+            for entry in stale:
+                self._unstage_move(entry)
+            self._rebuild()
+            self.info("Hotkeys not saved",
+                      "These lines changed after you chose Move, so Nexus can't turn them off any more: " +
+                      ", ".join(_key_text(e) for e in stale) + ". Those moves were undone and they stay in "
+                      "their files. Nothing has been saved yet: check your changes and press Apply again.")
+            self.rescan()
+            return
         profile = self._profile
         message = ''
         if self.changes():
@@ -1328,8 +1343,8 @@ class HotkeysPage(Page):
             self._pending.pop(eid, None)
             self._rebuild()
 
-    def keep_here(self, entry: dict) -> None:
-        """Undo a staged move: drop it, and put back whatever Nexus had on that key before."""
+    def _unstage_move(self, entry: dict) -> None:
+        """Drop a staged move and put back whatever Nexus had on that key before. No redraw."""
         eid = hs.entry_id(entry)
         if eid not in self._pending:
             return
@@ -1338,6 +1353,12 @@ class HotkeysPage(Page):
         if now is not None and now.same_action(plan.entry.command, plan.entry.args) and now != prev:
             self._doc = (hp.clear_key(self._doc, plan.chord, job=plan.job) if prev is None
                          else hp.set_key(self._doc, plan.chord, prev, job=plan.job))
+
+    def keep_here(self, entry: dict) -> None:
+        """Undo a staged move: drop it, and put back whatever Nexus had on that key before."""
+        if hs.entry_id(entry) not in self._pending:
+            return
+        self._unstage_move(entry)
         self._rebuild()
         self.status(f"{_key_text(entry)} stays in {os.path.basename(entry.get('source_file') or '')}.")
 

@@ -657,3 +657,45 @@ def test_taking_the_last_key_off_a_spell_keeps_it_listed(env):
     dia = _row(page, 'Cast Dia')
     assert dia.chords == [] and dia.removable
     assert ctx.settings.get('hotkeys_my_actions')['hk_test'] == [{'command': 'ma', 'args': ['Dia', '<t>']}]
+
+
+@pytest.mark.parametrize('rename', [False, True], ids=['rewrite', 'rename-and-replace'])
+def test_apply_rechecks_a_staged_move_when_the_file_changed(qtbot, tmp_path, monkeypatch, rename):
+    """Batch 12: a file edited after Move was staged (even keeping its size and time stamp) must not end with
+    both the Nexus key saved and the old line still set. Apply undoes that move and saves nothing."""
+    import os
+    ctx, profile_dir = _make_ctx(tmp_path, monkeypatch)
+    lib = Path(ctx.windower_dir) / 'addons' / 'GearSwap' / 'libs' / 'Mote-Globals.lua'
+    lib.parent.mkdir()
+    command = b"send_command('bind ^f12 gs c cycle IdleMode')"
+    lib.write_bytes(b'    ' + command + b' ' * len(b' then end'))
+    page = HotkeysPage(ctx, reader=_reader)
+    qtbot.addWidget(page)
+    page.show()
+    page.refresh()
+
+    def source_row():
+        return next((e for e in page.entries if e.get('source_file') == str(lib)), None)
+
+    qtbot.waitUntil(lambda: source_row() is not None)
+    entry = source_row()
+    monkeypatch.setattr(page, 'confirm', lambda *args, **kwargs: True)
+    shown = []
+    monkeypatch.setattr(page, 'info', lambda title, text: shown.append((title, text)))
+    page.move_to_nexus(entry)
+    assert page._pending and not shown
+    hotkeys_before = (profile_dir / 'Hotkeys.lua').read_bytes()
+
+    meta = lib.stat()
+    if rename:
+        lib.rename(lib.with_suffix('.prior'))
+    changed = b'if  ' + command + b' then end'
+    lib.write_bytes(changed)
+    os.utime(lib, ns=(meta.st_atime_ns, meta.st_mtime_ns))
+
+    page.apply()
+    assert shown and shown[-1][0] == "Hotkeys not saved" and 'Ctrl+F12' in shown[-1][1]
+    assert not page._pending
+    assert (profile_dir / 'Hotkeys.lua').read_bytes() == hotkeys_before
+    assert lib.read_bytes() == changed
+    assert not page.has_unsaved_changes()

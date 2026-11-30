@@ -97,7 +97,9 @@ open Hotkeys.
 | H11 | Put `send_command('unbind ^f3 '); send_command('bind ^f3 gs c cycle IdleMode')` on one line. Rescan, ^f3 → Change key… → Ctrl+F5 | Only the bind changes to `^f5`; the `unbind ^f3` before it stays as it was | |
 | H12 | Search a spell (e.g. Cure IV), Add as hotkey, press Esc instead of a key. Close the app and open it again | Cure IV is still under My actions with Set a key and a Remove button. Remove takes it off; nothing in Hotkeys.lua changes. Taking the last key off a spell (then Apply) also leaves it listed | |
 | H13 | In the test copy, write `send_command('bind f11 gs c a') --[=[` on one line, any words on the next, and `]=]` on the third. Rescan, f11 → More ▾ → Turn off | f11 is gone after a rescan, the comment block is untouched, and `//gs reload` loads without errors | |
-| H14 | In the test copy, write `send_command([[bind f11 input /ma "Cure" <me>` on one line and `]])` on the next. Rescan, f11 → More ▾ → Move to Nexus hotkeys | The app says it can't turn the old key off on its own and nothing is staged; Hotkeys.lua and the job file are unchanged | |
+| H14 | In the test copy, write `send_command([[bind f11 input /ma "Cure" <me>` on one line and `]])` on the next. Rescan, f11 → More ▾ → Move to Nexus hotkeys, then Apply | The move is staged. After Apply, F11 casts Cure from Nexus, and the job file has the two lines wrapped in one `--[=[disabled by Vana'diel Nexus: …]=]` comment (a backup is kept) | |
+| H15 | In the test copy, add `send_command[[bind f12 input /ma "Protect" <me>` and `]]` on the next line (no round brackets). Rescan | F12 shows up in "Already set by" for that file, so a Nexus key on F12 shows the clash | |
+| H16 | Move any key from the test copy to Nexus but don't Apply. In Notepad, put `if ` in front of that line and `then end` after it, save, then press Apply | "Hotkeys not saved" names the key and says the move was undone; Hotkeys.lua and the job file are as you left them. Press Apply again to save the rest | |
 
 ## Known limits
 
