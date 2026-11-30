@@ -52,9 +52,10 @@ def test_what_the_player_typed_is_never_replaced(qtbot):
 def test_wishlist_cape_then_sword_moves_the_slot(qtbot, tmp_path, monkeypatch):
     """The exact A26 case on the Wishlist page, with the game's own item list."""
     monkeypatch.setenv('VN_DATA_DIR', str(tmp_path / 'data'))
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.pages.wishlist import WishlistPage
-    ctx = AppContext('test')
+    ctx = register_for_disposal(AppContext('test'))
     ctx.windower_dir = FIXTURE
     page = WishlistPage(ctx)
     qtbot.addWidget(page)
