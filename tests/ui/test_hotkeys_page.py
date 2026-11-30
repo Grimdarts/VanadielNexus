@@ -597,3 +597,13 @@ def test_a_capture_survives_the_page_redrawing(env):
     assert page._capturing is row and row.set_btn.armed and page.capture_hint.isVisibleTo(page)
     _press(row.set_btn, Qt.Key_W, Qt.MetaModifier, 0x57)
     assert page._doc.shared['@%w'] == hp.HotkeyEntry('ps.lock', ('weapon',))
+
+
+def test_a_new_windower_folder_without_the_profile_says_the_changes_were_dropped(env, monkeypatch):
+    page, _ctx, _pd = env
+    page.assign(_row(page, 'Lock your weapons').action, '@%w')
+    monkeypatch.setattr(page_mod.controls_edit, 'discover_profiles', lambda *_a: [])
+    messages = []
+    monkeypatch.setattr(page, 'status', messages.append)
+    page.refresh()
+    assert not page.changes() and messages and 'were dropped' in messages[-1]

@@ -541,7 +541,11 @@ class HotkeysPage(Page):
         self.profile_combo.blockSignals(False)
         self.profile_combo.setVisible(len(self._profiles) > 1)
         self.profile_label.setVisible(len(self._profiles) > 1)
+        lost = prev and self.profile_combo.currentData() != prev and self.has_unsaved_changes()
         self._profile_picked()
+        if lost:      # another Windower folder without that profile: say so rather than drop them silently
+            self.status("Your hotkey changes weren't applied and were dropped: that gear profile isn't in this "
+                        "Windower folder.")
         self.rescan()
 
     def _profile_changed_by_user(self, *_args) -> None:
