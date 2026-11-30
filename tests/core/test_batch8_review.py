@@ -6,7 +6,7 @@ import os
 
 import pytest
 
-from tests.core.test_framework_writer import _fake_backups, env  # noqa: F401
+from tests.core.test_framework_writer import NEW, NOW, OLD, _fake_backups, env, sha  # noqa: F401
 from vanadiel_nexus.core import framework_writer as fw
 from vanadiel_nexus.core.hotkeys import (
     _line_starts, disable_bind, rebind, scan_all_hotkeys_and_conflicts,
@@ -115,7 +115,6 @@ def test_disable_standalone_call_before_do_block(job, tmp_path, lua):
                    reason='Lua decimal escape in a live bind key is scanned as literal digits.')
 def test_decimal_escape_in_live_bind_key(job, tmp_path, lua):
     source = r"send_command('bind \094f3 Active')"
-    lua.globals().send_command = lambda command: command
     assert lua.eval(r"'bind \094f3 Active'") == 'bind ^f3 Active'
     assert lua.compile(source)
     job.write_bytes(source.encode())
@@ -135,10 +134,19 @@ def write_entry(env, name, content):
 @pytest.mark.skipif(os.name != 'nt', reason='Tests Windows backup path matching.')
 def test_prune_honors_case_and_dotdot_in_last_of_many_journals(env):
     case, dotdot, movable, newest = _fake_backups(env, 4)
-    for i in range(512):
-        write_entry(env, f'{i:04d}.json', {'backup': str(env.backups / f'Other.{i}.lua')})
-    write_entry(env, '0512.json', {'backup': str(env.backups / case).swapcase()})
-    write_entry(env, '0513.json', {'backup': str(env.backups / '..' / env.backups.name / dotdot)})
+    backups = [str(env.backups / f'Other.{i}.lua') for i in range(512)]
+    backups.extend((str(env.backups / case).swapcase(),
+                    str(env.backups / '..' / env.backups.name / dotdot)))
+    for index, backup in enumerate(backups):
+        write_entry(env, f'{index:04d}.json', {
+            'version': fw.JOURNAL_VERSION,
+            'root': str(env.root),
+            'destination': str(env.dest),
+            'preimage_sha256': sha(OLD),
+            'backup': backup,
+            'new_sha256': sha(NEW),
+            'created': NOW.isoformat(),
+        })
     assert prune(env) == [env.backups / 'archive' / movable]
     assert all((env.backups / name).is_file() for name in (case, dotdot, newest))
 
