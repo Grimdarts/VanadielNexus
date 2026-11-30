@@ -10,6 +10,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 pytest.importorskip('lupa')
 
 from PySide6.QtCore import QPoint  # noqa: E402
+from tests.conftest import dispose_qobject, register_for_disposal  # noqa: E402
 from vanadiel_nexus import __version__  # noqa: E402
 from vanadiel_nexus.core import controls_edit, framework_install, framework_read, lgs_profile  # noqa: E402
 from vanadiel_nexus.ui import theme  # noqa: E402
@@ -102,7 +103,8 @@ def g13_env(qtbot, tmp_path, monkeypatch):
     qtbot.addWidget(page)
     page.resize(1200, 760)
     page.show()
-    return page, ctx, profile_dir, windower
+    yield page, ctx, profile_dir, windower
+    dispose_qobject(ctx)
 
 
 def _top_titles(tree):
@@ -389,7 +391,7 @@ def test_layout_no_overlap_at_900x600_and_1280x800_and_elided_keycaps(qtbot, tmp
 
     _write_live_snapshot()
 
-    ctx = AppContext(__version__)
+    ctx = register_for_disposal(AppContext(__version__))
     ctx.set_windower_dir(str(windower))
     theme.apply(qtbot._get_app() if hasattr(qtbot, '_get_app') else __import__('PySide6.QtWidgets').QtWidgets.QApplication.instance(), 1.0)
     win = MainWindow(ctx)
