@@ -20,3 +20,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: python -m pytest tests -q -p no:faulthandler
+      - name: Test GearSwap framework
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: python -m pytest gearswap/tests -q -p no:faulthandler -p tests.conftest
