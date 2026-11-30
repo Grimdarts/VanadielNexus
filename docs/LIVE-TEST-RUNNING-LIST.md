@@ -20,9 +20,9 @@ come after the session. Small ones can join this update, bigger ones go to the n
 | 2 | `LIVE-CHECKS-LC46-PAGE-NAMES.md` | G13 page names, Controls on/off button, "Controls start on" | Not started |
 | 3 | `LIVE-CHECKS-1.2.2-HOTKEYS.md` | Leftover framework hotkey, teleport-ring and G13 overlay checks (skip what #1 covers) | Partly done |
 | 4 | `LIVE-CHECKS-2026-11-29-BATCH2-SETS.md` | Auto-Build empty sets, New set… checkboxes, mouse wheel | Not started |
-| 5 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry AM3 and BLU Tizona AM3 sets | Not started |
+| 5 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry AM3 and BLU Tizona AM3 sets, framework 1.2.7 (section E) | Not started |
 
-Coming from Nova batch 4: new gear-guide rows on the Sets page (a sheet gets added here when they're merged).
+Nova batch 4 added no new gear-guide rows (no exact guide matches), so there is nothing new to tick in Auto-Build.
 
 ## Suggestions for the next update
 

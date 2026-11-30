@@ -716,3 +716,11 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - `e8079bf` framework 1.2.5 from next/gearswap `1e6bbfe` (TRUSTED = 1.2.5, 1.2.4 to PRIOR): RUN Epeolatry AM3 weapon layers over generic AM3, new AM3 mode, six declared sparse destinations.
 - Held: framework 1.2.6 (BLU Tizona AM3, next/gearswap `e3ff491`) until the RUN live checks pass.
 - Live checks: `docs/LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md`. Nova batch 4: `PROMPT-NOVA-2026-11-29-batch-4.md`.
+
+### Batch 4 merge (night 2026-11-29)
+
+- `bb12a27` framework 1.2.7 from next/gearswap `b8f5ef7` (TRUSTED = 1.2.7, 1.2.6 to PRIOR): the bare RUN `engaged.Aftermath.Epeolatry` destination is retired; old sets there still open (contract note).
+- `4e8b204` SMN routes proposal (`docs/designs/smn-routes-proposal.md`). Open: NOVA-20261129-03, NOVA-20261129-04.
+- No guide-map rows: 0 exact guide matches among the 89 port pairs (T7 content backlog in the batch 4 return file).
+- Live checks: section E of `docs/LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md`.
+- Full suite at `4e8b204`: **2778 passed**, 0 failed. Nova batch 5: `PROMPT-NOVA-2026-11-29-batch-5.md`.

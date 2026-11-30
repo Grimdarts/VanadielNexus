@@ -1,4 +1,4 @@
-# Live checks: framework 1.2.5 / 1.2.6, RUN Epeolatry and BLU Tizona AM3 (2026-11-29)
+# Live checks: framework 1.2.5 / 1.2.6 / 1.2.7, RUN Epeolatry and BLU Tizona AM3 (2026-11-29)
 
 Merged into next/app 2026-11-29 (`10529ab` Auto-Build map fix, `e8079bf` framework 1.2.5). Test with
 `VN-app\VanadielNexus.exe`. BLU Tizona AM3 (1.2.6, `f672007`) was merged the same evening, because all live
@@ -11,7 +11,7 @@ Before you start: update the GearSwap framework from the app to the newest versi
 
 | # | Do | Expect | OK? |
 |---|---|---|---|
-| R1 | RUN, Sets page, **New set…**, filter `Epeolatry` | Rows for Epeolatry AM3 plus `.Accuracy`, `.AccuracyLite`, `.AccuracyMid`, `.AccuracyFull`, `.CappedHaste` | |
+| R1 | RUN, Sets page, **New set…**, filter `Epeolatry` | Rows for Epeolatry AM3 plus `.Accuracy`, `.AccuracyLite`, `.AccuracyMid`, `.AccuracyFull`, `.CappedHaste`. No plain "Epeolatry" aftermath row without AM3 (retired in 1.2.7) | |
 | R2 | Create the AM3 base and one variant (e.g. CappedHaste). In the variant, set only a few slots and leave a body slot out | Both save. `//gs reload` gives no error | |
 | R3 | Auto-Build on RUN | Still offers the unticked empty Town / Received rows where they are declared, free and unmapped; nothing new for Epeolatry (no guide for it yet) | |
 
@@ -42,6 +42,16 @@ Use pieces that are easy to tell apart in each layer, so you can see which set p
 | B6 | Auto, then unload GearInfo or wait until its report goes stale | Only the Tizona base (no variant), no error | |
 | B7 | AM3 from Almace (or AM1/AM2 with Tizona) | Generic aftermath only, as before | |
 | B8 | Defense lock on during Tizona AM3 | The defense set still wins | |
+
+## E. Framework 1.2.7 (Nova batch 4)
+
+1.2.7 removes the plain `engaged.Aftermath.Epeolatry` choice. Nothing ever equipped it; the old RUN gear was AM3-only. You have no set there, so E2 is optional.
+
+| # | Do | Expect | OK? |
+|---|---|---|---|
+| E1 | Settings: framework shows "Update available ... to 1.2.7"; update, then `//gs reload` | Updates with a backup, no error in game | |
+| E2 | (Optional) In a test RUN Sets file, add a set at `engaged.Aftermath.Epeolatry` by hand, then open RUN on the Sets page | The old set still opens with its gear and can be edited; copying its slots to Epeolatry AM3 makes them equip at AM3 | |
+| E3 | BLU, Auto-Build, find the Skill Occultation guide | Still fills Blue Magic → Skill; no separate Occultation fill | |
 
 ## Issues found
 
