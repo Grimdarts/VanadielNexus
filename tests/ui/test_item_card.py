@@ -273,11 +273,12 @@ def test_plain_english_no_jargon_and_no_scan_state(qtbot, env):
 def test_settings_hover_toggle_updates_immediately(qtbot, tmp_path, monkeypatch):
     monkeypatch.setenv('VN_DATA_DIR', str(tmp_path))
     (tmp_path / 'settings.json').write_text('{"setup_dismissed": true}')
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus import __version__
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.pages.settings import SettingsPage
 
-    ctx = AppContext(__version__)
+    ctx = register_for_disposal(AppContext(__version__))
     page = SettingsPage(ctx)
     qtbot.addWidget(page)
     assert page.hover_popups.isChecked() is True
@@ -295,12 +296,13 @@ def test_settings_hover_toggle_updates_immediately(qtbot, tmp_path, monkeypatch)
 def test_gear_and_guides_payload_builders_skip_non_item_rows(qtbot, tmp_path, monkeypatch):
     monkeypatch.setenv('VN_DATA_DIR', str(tmp_path))
     (tmp_path / 'settings.json').write_text('{"setup_dismissed": true}')
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus import __version__
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.pages.gear import GearPage
     from vanadiel_nexus.ui.pages.guides import GuidesPage
 
-    ctx = AppContext(__version__)
+    ctx = register_for_disposal(AppContext(__version__))
     ctx.inventory_snapshot = {
         'Alice': [
             {'item_id': 21142, 'name': 'Nirvana', 'bag': 'Wardrobe', 'count': 1, 'augments': 'Rank: 15'},
