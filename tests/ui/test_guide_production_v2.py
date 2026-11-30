@@ -6,13 +6,14 @@ from tests.guide_bundle_fixtures import ROOT,public_resources
 from vanadiel_nexus.core import gear_guides,gear_workspace as ws
 
 def page_context(tmp_path,monkeypatch):
+    from tests.conftest import register_for_disposal
     from vanadiel_nexus.core import windower
     from vanadiel_nexus.ui.context import AppContext
     root=public_resources(tmp_path)
     monkeypatch.setenv('VN_DATA_DIR',str(tmp_path/'fictional-data'))
     monkeypatch.setattr(windower,'find_windower_dir',lambda *_:str(root))
     monkeypatch.setattr(AppContext,'_seed_inventory_from_addon_files',lambda self:None)
-    ctx=AppContext('fictional');ctx.windower_dir=str(root)
+    ctx=register_for_disposal(AppContext('fictional'));ctx.windower_dir=str(root)
     ctx.inventory_snapshot={'Fictional':[]}
     return ctx
 
