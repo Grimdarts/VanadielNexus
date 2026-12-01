@@ -422,8 +422,8 @@ shows the keys Nexus finds in the game and your Windower files, and a button tak
 4. Press **Apply**. The page saves your hotkeys (keeping a backup). If Nexus reaches that character on a job that
    uses the framework, they work straight away. Otherwise they load when you next change to that job or log in.
 
-Click a key to **Change key…** or **Remove key**. **Revert** throws away everything you haven't applied and reads
-your hotkeys file again. Nexus hotkeys only work while the chat line is closed, so they never get in the way of
+Click a key to **Change key…** or **Remove key**. **Revert** clears staged key changes and Moves and reads your
+hotkeys file again. Actions you added stay under My actions. Nexus hotkeys only work while the chat line is closed, so they never get in the way of
 typing.
 
 - **Job:** **All jobs** keys work on every job. Pick a job to give it its own keys; a job key can replace an
@@ -451,9 +451,10 @@ a warning. Job files GearSwap never loads are hidden until you tick **Show files
 - If the file changes before you apply, a refresh keeps a move only when Nexus can still tell which line it was;
   otherwise the move is cancelled and the status line names the key. If Apply says a line changed, check your
   other changes and press Apply again.
-- After Apply, read the status line for any keys that stayed on. Your Nexus key can be saved even when the file
-  changed at that moment or couldn't be saved; then the old key still works too until you turn it off. If another
-  action took that Nexus key before Apply, the old bind is left on in its file.
+- After Apply, read the status line for any binds Nexus left on. Your Nexus key can be saved even when the file
+  changed at that moment or couldn't be saved. If a file changed or couldn't be saved, use **More ▾ → Open file**
+  to check what is still there. If another action took that Nexus key before Apply, the old bind is left on in its
+  file.
 - **More ▾** on a key from a file: **Open file** just opens it. **Change key…** and **Turn off** change the file
   straight away when Nexus can do it safely, with a backup. Reload it in game afterwards: `//gs reload` for
   GearSwap files, or restart the game for `init.txt`.
@@ -725,12 +726,14 @@ Everything stays on your PC, in the `data` folder next to the exe (Settings → 
 | `layouts.json` | Your addon layouts per character and job |
 | `backups\` | Zips of addon folders taken before each addon update |
 
-**When the app replaces one of these files** it keeps the previous copy as a `.bak` file beside it. If a file is
-ever damaged, the app loads the `.bak` automatically and tells you on the Settings page.
+**When the app replaces one of these JSON files** it keeps the previous copy beside it as `.bak`, and it can load
+a readable backup when the main file is damaged. Settings tells you when the Gear tracker database was recovered.
 
 **Windower files the app changes** (`init.txt`, addon settings, GearSwap files when you change a bind) get a
-timestamped backup beside them first, named like `init.txt.20261104-213000.bak`. Two edits in the same second
-keep both copies (the second is named `…-2.bak`), so the copy from before the first edit is never overwritten.
+timestamped backup beside them first, named like `init.txt.20261104-213000.bak`. The first copy for that time has
+no suffix; more copies in the same second use the next free suffix, such as `…-2.bak` or `…-3.bak`, so the copy
+from before the first edit is never overwritten. If another program changes the file while Nexus is making that
+copy, Nexus leaves the file as it is and says so in the status line.
 
 **GearSwap framework files** (such as `Hotkeys.lua`) are backed up inside the character's profile (its `.backups`
 folder) whenever Nexus replaces one. The newest 20 copies of each file stay there; older ones move to `.backups\archive`

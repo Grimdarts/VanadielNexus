@@ -17,7 +17,8 @@ Draft, not published.
   loads** for the hidden ones). Choose **Move to Nexus hotkeys** beside a key from a job file or init.txt, confirm,
   then press Apply: the old bind is turned off in its file, with a backup, and other calls on the same line keep
   working. If the file changes first, Nexus only goes ahead when it can still tell which line you meant, and says
-  so when it can't. Read the status line for any keys that stayed on in their files.
+  so when it can't. Read the status line for any binds left on; if a file changed or couldn't be saved, More ▾ →
+  Open file shows what is still there.
 - Key changes are saved when you press Apply. Closing the app or switching profile asks about unapplied keys,
   and the update window warns you. Apply before switching Windower folders.
 - Needs the GearSwap framework. Without it, the page still shows the keys Nexus finds.
