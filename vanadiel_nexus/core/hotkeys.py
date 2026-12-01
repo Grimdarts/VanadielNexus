@@ -175,7 +175,7 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
         except OSError:
             continue
         # Only real string literals in code that start with 'bind': not text inside comments or other strings
-        starts, digest = _lua_parsed(text)[3], hash(text)
+        starts, digest = _lua_parsed(text)[3], _digest(text)
         for b in _lua_parsed(text)[1]:
             rk, cmd, idx = b["key"], b["action"], b["line"]
             end = starts[idx] if idx < len(starts) else len(text)
@@ -338,6 +338,22 @@ _SOURCE_TEXT: dict = {}
 
 def _forget_source_text() -> None:
     _SOURCE_TEXT.clear()
+
+
+def _digest(text: str) -> int:
+    """In-process fingerprint of a file's text. CRLF counts as LF: changing line endings moves no line."""
+    return hash(text.replace("\r\n", "\n"))
+
+
+def source_digest_now(path: str):
+    """The source_digest a scan of this file would give right now (None when it can't be read)."""
+    try:
+        if path.lower().endswith(".lua"):
+            return _digest(_read_source(path, fresh=True))
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            return hash(f.read())
+    except OSError:
+        return None
 
 
 def _read_source(path: str, fresh: bool = True) -> str:
@@ -996,10 +1012,13 @@ def _disable_lua_op(text: str, toks: list, bind: dict):
     return text[:stmt_start] + wrapped + text[stmt_start + len(stmt):]
 
 
-def disable_bind(entry: dict) -> bool:
+def disable_bind(entry: dict, expect_digest=None) -> bool:
     """Turns off this bind in its file. In a .lua file only this bind's send_command(...) is turned off
     ('--' in front when it's alone on its line); if that call can't be removed on its own without touching
-    other code, nothing changes (False). In Windower scripts the line is commented out with '//'."""
+    other code, nothing changes (False). In Windower scripts the line is commented out with '//'.
+    With expect_digest, nothing changes (False) unless the file still reads as that source_digest."""
+    if expect_digest is not None and source_digest_now(entry.get("source_file", "")) != expect_digest:
+        return False
     if entry.get("source_file", "").lower().endswith(".lua"):
         return _edit_lua_bind(entry, _disable_lua_op)
     return _edit_bind_line(entry, _disable_script_line)

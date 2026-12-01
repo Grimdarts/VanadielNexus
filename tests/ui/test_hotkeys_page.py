@@ -580,7 +580,7 @@ def test_a_file_that_cannot_be_written_does_not_break_apply(moving, monkeypatch)
     page, _lib, profile_dir, _q = moving
     page.move_to_nexus(_bind(page, 'Ctrl+F12').entry)
 
-    def locked(_entry):
+    def locked(_entry, **_kw):
         raise PermissionError('read-only')
 
     monkeypatch.setattr(page_mod.hotkeys, 'disable_bind', locked)

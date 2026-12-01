@@ -39,8 +39,7 @@ def _stage_row(page, rows, position):
 
 @pytest.mark.parametrize('kind', ['init', 'lua'])
 @pytest.mark.parametrize('rescan', [
-    pytest.param(False, id='direct-apply', marks=pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason='Apply edits the pasted copy occupying the old line.')),
+    pytest.param(False, id='direct-apply'),
     pytest.param(True, id='rescan-then-apply'),
 ])
 def test_copy_pasted_before_selected_bind_keeps_both_sources(
@@ -66,7 +65,6 @@ def test_copy_pasted_before_selected_bind_keeps_both_sources(
     assert page._doc.same_bindings(page._saved)
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Replacing the last scan loses the unstaged twin.')
 def test_old_twin_still_matters_if_last_rows_are_from_another_folder(job, tmp_path, monkeypatch):
     original = LUA_CURE + b'\n'
     job.write_bytes(original * 2)
@@ -83,7 +81,6 @@ def test_old_twin_still_matters_if_last_rows_are_from_another_folder(job, tmp_pa
     assert (job.read_bytes(), commits) == (original, [])
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason='Trailing whitespace changes the full-line match.')
 @pytest.mark.parametrize('kind', ['init', 'lua'])
 def test_rescan_keeps_unique_bind_after_trailing_spaces(kind, job, tmp_path):
     old = (LUA_CURE if kind == 'lua' else SCRIPT_CURE) + b'\n'
@@ -100,11 +97,7 @@ def test_rescan_keeps_unique_bind_after_trailing_spaces(kind, job, tmp_path):
     assert list(page._pending) == [hs.entry_id(fresh[0])]
 
 
-@pytest.mark.parametrize('kind', [
-    'init',
-    pytest.param('lua', marks=pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason='A Lua newline-only conversion triggers the twin veto.')),
-])
+@pytest.mark.parametrize('kind', ['init', 'lua'])
 def test_line_endings_with_twins(kind, job, tmp_path):
     line = LUA_CURE if kind == 'lua' else SCRIPT_CURE
     path = job if kind == 'lua' else _write_script(tmp_path, b'')
@@ -117,7 +110,7 @@ def test_line_endings_with_twins(kind, job, tmp_path):
     path.write_bytes((line + b'\n') * 2)
     fresh = rows(tmp_path)
     assert hs.same_bind_here(before[1], fresh[1])
-    assert (before[1]['source_digest'] == fresh[1]['source_digest']) == (kind == 'init')
+    assert before[1]['source_digest'] == fresh[1]['source_digest']     # line endings alone move nothing
     page._scan_done(fresh)
     assert list(page._pending) == [hs.entry_id(fresh[1])]
 
@@ -182,13 +175,7 @@ def _keep_here_orders():
     for middle in ('identical', 'relocated', 'different'):
         for order in permutations(range(3)):
             case = f'{middle}-{"".join(str(i + 1) for i in order)}'
-            reason = None
-            if middle == 'relocated' and order != (0, 1, 2):
-                reason = 'Removing a relocated middle Move loses a remaining action or the original key.'
-            elif middle == 'different' and order[0] == 0:
-                reason = 'Removing the oldest Cure restores the original over a later Cure.'
-            mark = pytest.mark.xfail(strict=True, raises=AssertionError, reason=reason) if reason else ()
-            yield pytest.param(order, middle, id=case, marks=mark)
+            yield pytest.param(order, middle, id=case)
 
 
 @pytest.mark.parametrize(('order', 'middle'), list(_keep_here_orders()))

@@ -143,6 +143,10 @@ def _startup_load(tokens: list):
 def backup_file(path: str) -> str:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     dst = f"{path}.{stamp}.bak"
+    n = 2
+    while os.path.exists(dst):           # two edits in one second: keep the first (pristine) copy too
+        dst = f"{path}.{stamp}-{n}.bak"
+        n += 1
     shutil.copy2(path, dst)
     return dst
 

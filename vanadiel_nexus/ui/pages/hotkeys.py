@@ -632,9 +632,11 @@ class HotkeysPage(Page):
         for eid, (e, _plan, _prev) in self._pending.items():
             if eid in kept:
                 continue
+            # e['twin'] remembers a twin seen when the move was staged or last matched, in case the rows shown
+            # since came from somewhere else.
             twins = [o for oid, o in before.items() if oid != eid and hs.same_bind_moved(e, o)]
             cands = [fid for fid, f in fresh.items() if fid not in claimed and hs.same_bind_moved(e, f)]
-            if len(cands) == 1 and not twins:
+            if len(cands) == 1 and not twins and not e.get('twin'):
                 claimed.add(cands[0])
                 follow[eid] = cands[0]
             else:
@@ -645,7 +647,7 @@ class HotkeysPage(Page):
         moved_to, pending = {}, {}
         for eid, (e, plan, prev) in self._pending.items():
             nid = follow.get(eid, eid)
-            pending[nid] = (fresh[nid], plan, prev)
+            pending[nid] = (self._with_twin(fresh[nid], entries), plan, prev)
             if eid in old_moved_to:
                 moved_to[nid] = old_moved_to[eid]
         self._pending = pending
@@ -654,6 +656,15 @@ class HotkeysPage(Page):
         if undone:
             self.status("These lines changed or moved in their files, so their moves were undone and they stay "
                         "where they are: " + ", ".join(_key_text(e) for e in undone) + ".")
+        return undone
+
+    @staticmethod
+    def _with_twin(entry: dict, rows) -> dict:
+        """The row, marked when another row in `rows` reads exactly the same (then a later file change can't
+        tell which of the two a move meant)."""
+        eid = hs.entry_id(entry)
+        twin = any(hs.entry_id(o) != eid and hs.same_bind_moved(entry, o) for o in rows or [])
+        return dict(entry, twin=twin)
 
     # ---- state -------------------------------------------------------------------------------------------------
     def job(self) -> str:
@@ -1065,10 +1076,13 @@ class HotkeysPage(Page):
         self._doc = hp.set_key(doc, chord, entry, job=job)
         if replace_chord:
             # A staged move whose action gets a new key follows it, so undoing the move takes it off that key.
+            # Only the newest such move: it's the one whose action was on the key (older ones sit under it).
             moved = self._moves_at()
-            for eid, (_e, plan, _prev) in self._pending.items():
-                if plan.job == job and moved.get(eid, plan.chord) == replace_chord and entry.same_as(plan.entry):
-                    moved[eid] = chord
+            owners = [eid for eid, (_e, plan, _prev) in self._pending.items()
+                      if plan.job == job and moved.get(eid, plan.chord) == replace_chord
+                      and entry.same_as(plan.entry)]
+            if owners:
+                moved[owners[-1]] = chord
         self.keyboard.set_pressed()
         self._rebuild()
         self.status(f"{hp.chord_display(chord)} → {action.name}. Press Apply to use it.")
@@ -1192,6 +1206,20 @@ class HotkeysPage(Page):
                       "their files. Nothing has been saved yet: check your changes and press Apply again.")
             self.rescan()
             return
+        # The old line can still hold the same bind while the file around it changed (a copy pasted above it,
+        # say, so the copy now sits on its old line). If any moved line's file changed since the last scan, scan
+        # again now and match the moves the same way a refresh does, before anything is saved.
+        if any(e.get('source_digest') is not None
+               and hotkeys.source_digest_now(e.get('source_file') or '') != e.get('source_digest')
+               for e, _plan, _prev in self._pending.values()):
+            undone = self._scan_done(hotkeys.scan_all_hotkeys_and_conflicts(self.ctx.windower_dir))
+            if undone:
+                self.info("Hotkeys not saved",
+                          "These lines changed in their files after you chose Move, so Nexus can't be sure which "
+                          "line to turn off: " + ", ".join(_key_text(e) for e in undone) + ". Those moves were "
+                          "undone and they stay in their files. Nothing has been saved yet: check your changes "
+                          "and press Apply again.")
+                return
         profile = self._profile
         message = ''
         if self.changes():
@@ -1219,6 +1247,7 @@ class HotkeysPage(Page):
         if not self._pending:
             return ''
         done, changed, unsaved, kept = [], [], [], []
+        digests = {}                     # file -> its fingerprint after this Apply's own edit of it
         for entry, plan, _prev in self._pending.values():
             # Only turn a line off while the saved Nexus keys still run its action (in that scope, on any key):
             # a later Move or edit that took its key over means this line is the only place it still works.
@@ -1226,8 +1255,14 @@ class HotkeysPage(Page):
             if not any(r.entry.same_as(plan.entry) for r in saved):
                 kept.append(entry)
                 continue
+            # The file must still be what Apply checked (or what this Apply itself just wrote): an edit made in
+            # between means the line may not be that bind any more.
+            path = entry.get('source_file') or ''
             try:
-                (done if hotkeys.disable_bind(entry) else changed).append(entry)
+                ok = hotkeys.disable_bind(entry, expect_digest=digests.get(path, entry.get('source_digest')))
+                (done if ok else changed).append(entry)
+                if ok:
+                    digests[path] = hotkeys.source_digest_now(path)
             except OSError:              # read-only, open in an editor, no permission
                 unsaved.append(entry)
         self._pending = {}
@@ -1398,7 +1433,7 @@ class HotkeysPage(Page):
             return
         eid = hs.entry_id(entry)
         current = self._doc.scope(plan.job).get(plan.chord)
-        self._pending[eid] = (entry, plan, current)
+        self._pending[eid] = (self._with_twin(entry, getattr(self, 'entries', None)), plan, current)
         self._moves_at().pop(eid, None)
         in_force = hp.resolve(self._doc, plan.job).get(plan.chord)       # an all-jobs key counts for a job too
         if in_force is not None and in_force.entry.same_as(plan.entry):
@@ -1415,52 +1450,46 @@ class HotkeysPage(Page):
 
     def _unstage_move(self, entry: dict) -> None:
         """Drop a staged move and put back whatever Nexus had on that key before. No redraw.
-        Only the move's own action is taken off (recipient included), so a later edit of that key stays. When
-        another move has since replaced this one on the key, that move inherits what this one replaced, so
-        undoing it later puts back the key from before both. The replaced action is only put back when the
-        player hasn't given it a key of its own meanwhile."""
+        Moves onto one key form a stack, in the order they were staged. The oldest move still staged on a key
+        holds what Nexus had there before any of them (its `prev`); dropping it hands that on to the next one.
+        A key shows the newest move still on it; when none is left, what was there first comes back (unless the
+        player has given that action a key of its own meanwhile). Only the move's own action is taken off, so a
+        later edit of that key by the player stays."""
         eid = hs.entry_id(entry)
         if eid not in self._pending:
             return
         order = list(self._pending)
+        idx = order.index(eid)
         _e, plan, prev = self._pending.pop(eid)
-        at = self._moves_at().pop(eid, plan.chord)
-        scope = self._doc.scope(plan.job)
-        now = scope.get(at)
-        if now is None or not now.same_as(plan.entry):
-            for oid in order[order.index(eid) + 1:]:
-                if oid not in self._pending:
-                    continue
-                o_entry, o_plan, o_prev = self._pending[oid]
-                if o_plan.job == plan.job and o_plan.chord == plan.chord and o_prev is not None \
-                        and o_prev.same_as(plan.entry):
-                    self._pending[oid] = (o_entry, o_plan, prev)
-                    break
-            return
-        # A later move of the same action onto the same key still needs the key: it keeps it, and inherits what
-        # this move replaced, so undoing it later puts back the key from before both.
         moves_at = self._moves_at()
-        for oid in order[order.index(eid) + 1:]:
-            o = self._pending.get(oid)
-            if o and o[1].job == plan.job and moves_at.get(oid, o[1].chord) == at \
-                    and o[1].entry.same_as(plan.entry) and o[2] is not None and o[2].same_as(plan.entry):
-                self._pending[oid] = (o[0], o[1], prev)
-                return
-        doc = hp.clear_key(self._doc, at, job=plan.job)
-        scope = doc.scope(plan.job)
-        if prev is not None and not any(v.same_as(prev) for v in scope.values()):
-            if plan.chord not in scope:
-                doc = hp.set_key(doc, plan.chord, prev, job=plan.job)
-            else:
-                # This move was relocated (Change key) and a later move now sits on the original key with
-                # nothing remembered under it: that move inherits what was there first, so undoing it brings
-                # the original back.
-                for oid in order[order.index(eid) + 1:]:
-                    o = self._pending.get(oid)
-                    if o and o[1].job == plan.job and o[1].chord == plan.chord and o[2] is None \
-                            and scope[plan.chord].same_as(o[1].entry):
-                        self._pending[oid] = (o[0], o[1], prev)
-                        break
+        at = moves_at.pop(eid, plan.chord)
+        job = plan.job
+
+        def same_key(oids):
+            return [oid for oid in oids if oid in self._pending and self._pending[oid][1].job == job
+                    and self._pending[oid][1].chord == plan.chord]
+
+        def located_at(chord):
+            return [oid for oid in order if oid in self._pending and self._pending[oid][1].job == job
+                    and moves_at.get(oid, self._pending[oid][1].chord) == chord]
+
+        earlier, later = same_key(order[:idx]), same_key(order[idx + 1:])
+        base = self._pending[earlier[0]][2] if earlier else prev
+        if not earlier and later:            # this move held what was on the key first: the next one does now
+            o_entry, o_plan, _o_prev = self._pending[later[0]]
+            self._pending[later[0]] = (o_entry, o_plan, prev)
+        now = self._doc.scope(job).get(at)
+        if now is None or not now.same_as(plan.entry):
+            return                           # the player changed this key since: leave it as it is
+        holders = located_at(at)
+        if holders:
+            self._doc = hp.set_key(self._doc, at, self._pending[holders[-1]][1].entry, job=job)
+            return
+        doc = hp.clear_key(self._doc, at, job=job)
+        scope = doc.scope(job)
+        if base is not None and plan.chord not in scope and not located_at(plan.chord) \
+                and not any(v.same_as(base) for v in scope.values()):
+            doc = hp.set_key(doc, plan.chord, base, job=job)
         self._doc = doc
 
     def keep_here(self, entry: dict) -> None:
