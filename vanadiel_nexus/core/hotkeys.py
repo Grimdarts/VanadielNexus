@@ -412,14 +412,37 @@ def _read_source(path: str, fresh: bool = True) -> str:
     return text
 
 
+def _replace_source(path: str, before: str, new_text: str) -> bool:
+    """Backs the file up, then writes new_text only if the file and its backup still hold exactly the bytes
+    that were read as `before`. An edit made by another program while Nexus was backing up is left in place
+    (False) instead of being overwritten by a rewrite of the older text."""
+    from .windower import backup_file
+
+    want = before.encode("utf-8", "surrogateescape")
+    kept_path = backup_file(path)
+    try:
+        with open(path, "rb") as f:
+            now = f.read()
+        kept = want
+        if kept_path:
+            with open(kept_path, "rb") as f:
+                kept = f.read()
+    except OSError:
+        return False
+    if now != want or kept != want:
+        return False
+    _SOURCE_TEXT.pop(path, None)
+    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
+        f.write(new_text)
+    return True
+
+
 def _edit_bind_line(entry: dict, transform, write: bool = True, fresh: bool = True,
                     expect_digest=None, written: dict = None) -> bool:
     """Windower scripts: applies transform(line) -> new line to the entry's source line, after a backup.
     write=False only reports whether the edit would be made; with fresh=False it may use the text from the
     last read since the scan. With expect_digest, the text read here must have that source_digest; `written`
     gets path -> the source_digest of what was written."""
-    from .windower import backup_file
-
     path, line_num = entry.get("source_file", ""), int(entry.get("line_num") or 0)
     if not entry.get("editable_file") or not os.path.isfile(path) or line_num < 1:
         return False
@@ -435,11 +458,9 @@ def _edit_bind_line(entry: dict, transform, write: bool = True, fresh: bool = Tr
         return False
     if not write:
         return True
-    backup_file(path)
     lines[line_num - 1] = new_line
-    _SOURCE_TEXT.pop(path, None)
-    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
-        f.writelines(lines)
+    if not _replace_source(path, text, "".join(lines)):
+        return False
     if written is not None:
         written[path] = _text_digest(path, "".join(lines))
     return True
@@ -883,8 +904,6 @@ def _edit_lua_bind(entry: dict, op, write: bool = True, text: str = None,
     write=False only reports whether the edit would be made; `text` (dry runs only) is the file as just read.
     With expect_digest, the text read here must have that source_digest; `written` gets path -> the
     source_digest of what was written."""
-    from .windower import backup_file
-
     path = entry.get("source_file", "")
     if not entry.get("editable_file") or not os.path.isfile(path) or int(entry.get("line_num") or 0) < 1:
         return False
@@ -901,10 +920,8 @@ def _edit_lua_bind(entry: dict, op, write: bool = True, text: str = None,
         return False
     if not write:
         return True
-    backup_file(path)
-    _SOURCE_TEXT.pop(path, None)
-    with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
-        f.write(new_text)
+    if not _replace_source(path, text, new_text):
+        return False
     if written is not None:
         written[path] = _text_digest(path, new_text)
     return True

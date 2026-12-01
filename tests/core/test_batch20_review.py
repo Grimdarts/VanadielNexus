@@ -23,10 +23,6 @@ class SourceChangeOverwritten(AssertionError):
     """An outside edit was backed up but replaced by a stale rewrite."""
 
 
-@pytest.mark.xfail(
-    strict=True, raises=SourceChangeOverwritten,
-    reason='Source edits made during the Nexus backup are overwritten',
-)
 @pytest.mark.parametrize('kind', ['lua', 'script'])
 def test_apply_preserves_edit_during_source_backup(kind, job, tmp_path, monkeypatch, lua_bytes):
     if kind == 'lua':
