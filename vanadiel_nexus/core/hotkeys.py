@@ -898,7 +898,10 @@ def _send_command_before(mask: str, j: int):
     if q == 0 or mask[q - 1] not in ".:" or mask[q - 2:q] == "::":   # '::' ends a LuaJIT label, not obj:
         # `local send_command`, `goto send_command` and `function send_command` name something: what follows
         # on the next line is a statement of its own, not a call.
-        if _NAMING_KEYWORD_RE.search(mask, 0, _skip_name_list_back(mask, q)):
+        # The keyword can only end right there, so search just the last 8 characters (the lookbehind still sees
+        # the character before them): searching from 0 made every call rescan the whole file so far.
+        end = _skip_name_list_back(mask, q)
+        if _NAMING_KEYWORD_RE.search(mask, max(0, end - len("function")), end):
             return None
         return (k, True)
     if mask[q - 1] == ".":
