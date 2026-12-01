@@ -7,6 +7,7 @@ from pathlib import Path
 from time import perf_counter
 
 import pytest
+from PySide6.QtCore import QEvent, QObject
 from PySide6.QtWidgets import QWidget
 
 from tests.conftest import dispose_qobject
@@ -233,25 +234,45 @@ def test_first_hotkeys_refresh_and_addon_filter_cost(qapp, tmp_path, monkeypatch
         dispose_qobject(ctx)
 
 
-@pytest.mark.xfail(
-    strict=True, raises=JobFilesFirstDrawBudgetExceeded,
-    reason='Showing and laying out the first Job files list on Windows exceeds one second',
-)
-def test_visible_job_files_first_draw_through_paint(first_open_page, qapp):
+class _PaintClock(QObject):
+    def __init__(self):
+        super().__init__()
+        self.at = None
+
+    def eventFilter(self, obj, event):
+        if event.type() == QEvent.Paint and self.at is None:
+            self.at = perf_counter()
+        return False
+
+
+def test_visible_job_files_first_draw_through_paint(first_open_page, qapp, qtbot):
+    """The first Job files rows paint within a second of the tab click; the rest follow without a click."""
     if qapp.platformName() != 'windows':
         pytest.skip('Measures layout and paint on the native Windows Qt platform')
     page, _, _ = first_open_page
     page.resize(1240, 850)
     page.show()
     qapp.processEvents()
+    clock = _PaintClock()
 
+    real_rebuild = page._rebuild_sources
+
+    def rebuild_and_watch():
+        real_rebuild()
+        if page._bind_rows:
+            page._bind_rows[0].installEventFilter(clock)
+
+    page._rebuild_sources = rebuild_and_watch
     start = perf_counter()
     page.tab_buttons['Job files'].click()
-    qapp.processEvents()
-    elapsed = perf_counter() - start
+    qtbot.waitUntil(lambda: clock.at is not None, timeout=5000)
+    elapsed = clock.at - start
+    print(f'Job files first row painted: {elapsed:.3f}s')
 
     assert page.views.currentIndex() == 1
     assert len(page._bind_rows) == 256
-    assert all(row.isVisible() for row in page._bind_rows)
+    assert page.count.text() == '256 keys shown'
+    qtbot.waitUntil(lambda: all(row.isVisible() for row in page._bind_rows), timeout=10000)
+    assert page.sources_settled()
     if elapsed > 1.0:
-        raise JobFilesFirstDrawBudgetExceeded(f'{elapsed:.3f}s > 1.0s through initial layout and paint')
+        raise JobFilesFirstDrawBudgetExceeded(f'{elapsed:.3f}s > 1.0s from the tab click to the first row painted')

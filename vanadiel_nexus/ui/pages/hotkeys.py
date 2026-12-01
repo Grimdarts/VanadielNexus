@@ -380,6 +380,7 @@ class HotkeysPage(Page):
         self._scanned = False
         self._pending = {}                # entry_id -> (scanned entry, hs.MovePlan, Nexus entry it replaced or None)
         self._bind_rows = []
+        self._reveal_gen = 0              # bumps on each filter pass: stops an older pass's later rows appearing
         self._added = []                  # My actions kept for this profile even without a key (saved in settings)
         self._game_rows = []
         self._game_timer = QTimer(self)
@@ -1336,6 +1337,7 @@ class HotkeysPage(Page):
         return notes, conflict
 
     def _rebuild_sources(self) -> None:
+        self._reveal_gen += 1                     # rows from the last pass are about to go
         while self.binds_layout.count():
             item = self.binds_layout.takeAt(0)
             if item.widget():
@@ -1407,21 +1409,57 @@ class HotkeysPage(Page):
         self.focus_key = '' if key == self.focus_key else key
         self._rebuild_sources()
 
+    # Showing a few hundred rows at once takes over a second on Windows (each row's first show lays it out). On
+    # a page the player can see, the first screenful appears at once and the rest follow a chunk per event-loop
+    # turn, so the list is usable straight away. Every row exists from the start; only showing is spread out.
+    FIRST_ROWS = 12
+    ROWS_PER_TURN = 24
+
     def _filter_sources(self) -> None:
-        needle = self.search.text().strip().casefold()
-        shown = set()
+        wanted = []
         for row in self._bind_rows:
-            show = ((not needle or needle in row.search_text()) and
-                    (not self.focus_key or (row.entry.get('norm_key') or '').upper() == self.focus_key))
-            row.setVisible(show)
-            if show:
-                shown.add(id(row.section))
+            if self._row_wanted(row):
+                wanted.append(row)
+            else:
+                row.setVisible(False)
+        self._reveal_gen += 1
+        gradual = self.isVisible() and len(wanted) > self.FIRST_ROWS
+        now, later = (wanted[:self.FIRST_ROWS], wanted[self.FIRST_ROWS:]) if gradual else (wanted, [])
+        for row in later:
+            row.setVisible(False)
+        showing = {id(row.section) for row in now}
         sections = {id(row.section): row.section for row in self._bind_rows}     # each section once
         for sid, section in sections.items():
             for w in section:
-                w.setVisible(sid in shown)
-        n = sum(1 for r in self._bind_rows if not r.isHidden())
+                w.setVisible(sid in showing)
+        for row in now:
+            row.setVisible(True)
+        n = len(wanted)
         self.count.setText(f"{n} key{'s' if n != 1 else ''} shown")
+        if later:
+            QTimer.singleShot(0, lambda g=self._reveal_gen, rows=later: self._reveal_more(g, rows))
+
+    def _reveal_more(self, gen: int, rows: list) -> None:
+        """Shows the next chunk of rows from the filter pass `gen`; a newer pass (search, tab, scan) stops it."""
+        if gen != self._reveal_gen:
+            return
+        chunk, rest = rows[:self.ROWS_PER_TURN], rows[self.ROWS_PER_TURN:]
+        for row in chunk:
+            if row in self._bind_rows:
+                for w in row.section:
+                    w.setVisible(True)
+                row.setVisible(True)
+        if rest:
+            QTimer.singleShot(0, lambda: self._reveal_more(gen, rest))
+
+    def sources_settled(self) -> bool:
+        """True once every row the current search and key filter want is on screen."""
+        return not any(r.isHidden() and self._row_wanted(r) for r in self._bind_rows)
+
+    def _row_wanted(self, row) -> bool:
+        needle = self.search.text().strip().casefold()
+        return ((not needle or needle in row.search_text()) and
+                (not self.focus_key or (row.entry.get('norm_key') or '').upper() == self.focus_key))
 
     # ---- moving a bind into Nexus --------------------------------------------------------------------------------
     def move_to_nexus(self, entry: dict) -> None:
