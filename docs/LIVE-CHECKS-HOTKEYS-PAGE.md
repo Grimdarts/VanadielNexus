@@ -1,8 +1,14 @@
 # Live checks: the new Hotkeys page (redesign H1–H6, 2026-11-29)
 
 Plan: `HOTKEYS-REDESIGN-PLAN.md`. Test with `VN-app\VanadielNexus.exe` (never alongside the desktop exe: same UDP
-ports). The page edits Someonesmall's real `PlayerProfiles\someonesmall\Hotkeys.lua`. Apply keeps a backup each time,
-but take one by hand before starting: copy that file to `FFXI-Backups\hotkeys-page-live-<date>\`.
+ports). The page edits Someonesmall's real `PlayerProfiles\someonesmall\Hotkeys.lua`. An Apply that changes Nexus
+keys backs up Hotkeys.lua in the profile's `.backups` folder; an edit to a job file or init.txt leaves a timestamped
+`.bak` beside that file. Take a copy by hand anyway before starting: copy Hotkeys.lua to
+`FFXI-Backups\hotkeys-page-live-<date>\`.
+
+**"Rescan" in this sheet:** the page has no Rescan button. After a hand edit, go to Settings → Game → Windower
+folder → Change…, pick the same folder again, then go back to Hotkeys and wait for "Scanning…" to finish. Staged
+changes survive this when they still fit. A successful Turn off rescans on its own.
 
 Framework 1.2.3 or later must be installed (Settings shows the version). Log in on Someonesmall for sections E and
 F. Hotkeys only work while the chat line is closed.
@@ -46,7 +52,7 @@ F. Hotkeys only work while the chat line is closed.
 | # | Do | Expect | OK? |
 |---|---|---|---|
 | D1 | Game / Windower & addons / Job files tabs | Keys grouped by the file that sets them, in plain words; search filters them | |
-| D2 | Job files: a bind that has a Nexus equivalent → Move to Nexus hotkeys | Staged ("when you press Apply"); the Nexus row gets the key | |
+| D2 | On an eligible row, click Move to Nexus hotkeys. Try one Job files row and one eligible init.txt row under Windower & addons | Staged ("when you press Apply"); the Nexus row gets the key | |
 | D3 | Keep it here (undo the move) | Back as it was | |
 
 ## E. Apply and the game (logged in on Someonesmall)
@@ -84,37 +90,38 @@ open Hotkeys.
 
 | # | Do | Expect | OK? |
 |---|---|---|---|
-| H1 | "Set a key", press Enter (then try Num Enter) | Enter / Num Enter becomes the key, the button doesn't just re-arm | |
+| H1 | With an editable profile, "Set a key" on an action that can be assigned, press Enter (then try Num Enter) | Enter / Num Enter becomes the key, the button doesn't just re-arm | |
 | H2 | Click a key pill → Change key…, click Win on the page's keyboard, then a letter | The old key is replaced, not kept beside the new one | |
-| H3 | Stage a key, then edit Hotkeys.lua by hand (add a line) and press Apply | "changed outside the app… nothing was saved"; your change stays staged. Revert shows the hand edit | |
+| H3 | Stage a key, then change a valid binding in Hotkeys.lua by hand (a different key from the staged one) and press Apply | "changed outside the app… nothing was saved"; your change stays staged. Revert shows the binding you wrote by hand | |
 | H4 | Stage a swap on Sets and a hotkey, close the app: Yes on Sets, Keep editing on Hotkeys | App stays open, and the Sets swap is still staged | |
 | H5 | Stage a hotkey, Settings → Check for updates (only if one is out) | The update window says the hotkey change will be discarded | |
-| H6 | Open Hotkeys and click "Set a key" straight away, before "Scanning…" ends | The key you press still gets set | |
+| H6 | Open Hotkeys and click "Set a key" while "Scanning…" still shows (skip if the scan is too quick to catch; tests cover it) | The key you press still gets set | |
 | H7 | In a test copy of a job file, put two binds on one line: `send_command('bind f9 gs c cycle OffenseMode'); send_command('bind f10 gs c cycle HybridMode')`. Rescan, Job files tab → f10 → More ▾ → Turn off | Only the f10 part is wrapped in `--[=[disabled by Vana'diel Nexus: …]=]`; f9 is still listed and still works after `//gs reload` | |
 | H8 | Same line restored: Move f9 to Nexus hotkeys, Apply | f9 is now a Nexus key; f10 is still listed under Job files and still works | |
 | H9 | Apply hotkey changes until the profile's `.backups` folder has more than 20 `Hotkeys.*.lua` copies (or copy old ones in to get there), then Apply once more | The newest 20 stay in `.backups`, older ones are in `.backups\archive`, none are gone. Sets saves behave the same for `Sets/<JOB>.lua` backups | |
 | H10 | In the same test copy, write `if send_command('bind f11 gs c a') then send_command('bind f12 gs c b') end` on one line. Rescan, Job files → f11 → More ▾ → Turn off | The app says it can't turn that one off on its own and the file is unchanged; f12 → Turn off works and `//gs reload` loads without errors | |
-| H11 | Put `send_command('unbind ^f3 '); send_command('bind ^f3 gs c cycle IdleMode')` on one line. Rescan, ^f3 → Change key… → Ctrl+F5 | Only the bind changes to `^f5`; the `unbind ^f3` before it stays as it was | |
+| H11 | Put `send_command('unbind ^f3 '); send_command('bind ^f3 gs c cycle IdleMode')` on one line. Rescan, ^f3 → More ▾ → Change key… → Ctrl+F5 | Only the bind changes to `^f5`; the `unbind ^f3` before it stays as it was. Reload the file in game to try the new key | |
 | H12 | Search a spell (e.g. Cure IV), Add as hotkey, press Esc instead of a key. Close the app and open it again | Cure IV is still under My actions with Set a key and a Remove button. Remove takes it off; nothing in Hotkeys.lua changes. Taking the last key off a spell (then Apply) also leaves it listed | |
-| H13 | In the test copy, write `send_command('bind f11 gs c a') --[=[` on one line, any words on the next, and `]=]` on the third. Rescan, f11 → More ▾ → Turn off | f11 is gone after a rescan, the comment block is untouched, and `//gs reload` loads without errors | |
-| H14 | In the test copy, write `send_command([[bind f11 input /ma "Cure" <me>` on one line and `]])` on the next. Rescan, f11 → More ▾ → Move to Nexus hotkeys, then Apply | The move is staged. After Apply, F11 casts Cure from Nexus, and the job file has the two lines wrapped in one `--[=[disabled by Vana'diel Nexus: …]=]` comment (a backup is kept) | |
+| H13 | In the test copy, write `send_command('bind f11 gs c a') --[=[` on one line, any words on the next, and `]=]` on the third. Rescan, f11 → More ▾ → Turn off | After Turn off, the automatic refresh removes f11 from the list, the comment block is untouched, and `//gs reload` loads without errors | |
+| H14 | In the test copy, write `send_command([[bind f11 input /ma "Cure" <me>` on one line and `]])` on the next. Rescan, then on the f11 row click Move to Nexus hotkeys, then Apply | The move is staged. After Apply, F11 casts Cure from Nexus, and the job file has the two lines wrapped in one `--[=[disabled by Vana'diel Nexus: …]=]` comment (a backup is kept) | |
 | H15 | In the test copy, add `send_command[[bind f12 input /ma "Protect" <me>` and `]]` on the next line (no round brackets). Rescan | F12 shows up in "Already set by" for that file, so a Nexus key on F12 shows the clash | |
 | H16 | Move any key from the test copy to Nexus but don't Apply. In Notepad, put `if ` in front of that line and `then end` after it, save, then press Apply | "Hotkeys not saved" names the key and says the move was undone; Hotkeys.lua and the job file are as you left them. Press Apply again to save the rest | |
-| H17 | On a test copy of `scripts\init.txt` that binds a spell (e.g. `bind ^f11 input /ma "Cure" <t>`), Move that key to Nexus but don't Apply. In Notepad, add a `// note` line at the top of init.txt, save, then press Apply | "Hotkeys not saved" names ^F11 and says the move was undone; init.txt keeps its bind and Hotkeys.lua has no new ^F11 | |
+| H17 | On a test copy of `scripts\init.txt` that binds a spell (e.g. `bind ^f11 input /ma "Cure" <t>`), Move that key to Nexus but don't Apply. In Notepad, add a `// note` line at the top of init.txt, save, then press Apply | "Hotkeys not saved" names Ctrl+F11 and says the move was undone; init.txt keeps its bind and Hotkeys.lua has no new ^F11 | |
 | H18 | On the init.txt test copy, Move `bind ^f11 input /ma "Cure" <t>` to Nexus but don't Apply. In Notepad change that same line to `bind ^f11 input /ma "Haste" <me>`, save, then press Apply | "Hotkeys not saved" names Ctrl+F11; init.txt still has the Haste line (not commented out) and Hotkeys.lua has no new Ctrl+F11 | |
-| H19 | Move three binds that all use the same key to Nexus, one after another (a test GearSwap file with three `send_command('bind ^f11 ...')` lines). Edit only the middle line in Notepad, then Apply. Then press Keep here on the last move, then on the first | After Apply: "Hotkeys not saved" names one key; the first and last stay staged and Ctrl+F11 shows the last one's action. After Keep here on the last: Ctrl+F11 shows the first one's action (never the middle one). After Keep here on the first: Ctrl+F11 is back to what it was before | |
+| H19 | Move three binds that all use the same key to Nexus, one after another (a test GearSwap file with three `send_command('bind ^f11 ...')` lines). In Notepad change the middle bind to a different action (keep ^f11), save, then Apply. Then press Keep here on the last move, then on the first | After Apply: "Hotkeys not saved" names one key; the first and last stay staged and Ctrl+F11 shows the last one's action. After Keep here on the last: Ctrl+F11 shows the first one's action (never the middle one). After Keep here on the first: Ctrl+F11 is back to what it was before | |
 | H20 | Move a bind to Nexus, then use Change key on that new Nexus hotkey to give it another key. Press Keep here on the moved line | The moved action leaves the new key, and whatever Nexus had on the original key before the move is back | |
 | H21 | Make a test init.txt read-only (right-click → Properties → Read-only) after staging a Move from it, then Apply | Message says the Nexus hotkey is saved, the file couldn't be saved (read-only or open elsewhere), and the old key still works too | |
 | H22 | On the init.txt test copy, Move `bind ^f11 input /ma "Cure" <t>` to Nexus but don't Apply. In Notepad change that same line to `bind ^f11 input /ma "Haste" <me>`, save, press Rescan, then look at the row | Right after the rescan the move is undone on its own: the status line names Ctrl+F11, the row no longer says "Moves to Nexus hotkeys", Apply has nothing to save, and init.txt keeps the Haste line |  |
 | H23 | In a test GearSwap file with two `send_command('bind ^f11 ...')` lines (different actions), Move the first, then Move the second (same key), then Apply | Ctrl+F11 runs the second action from Nexus. Only the second line is turned off; the first stays on and the status line says it was left on in its file |  |
 | H24 | In a test GearSwap file, Move a `send_command('bind ^f11 ...')` line to Nexus but don't Apply. In Notepad add a `-- note` line above it, save and press Rescan. Then delete that whole bind line, save and Rescan again | After the first rescan the row still says it moves to Nexus (now one line lower) and Ctrl+F11 still shows the moved action. After the second rescan the move is undone: the status line names Ctrl+F11 and the key Nexus had before is back |  |
 | H25 | With your real Windower folder, open the app fresh and go to Hotkeys → Job files | The list appears in about a second (not 10+ seconds) and the Move buttons are there on the rows that had them before |  |
-| H26 | In a test GearSwap file, put two identical `send_command('bind ^f11 input /ma "Cure" <t>')` lines, the first ending `-- one`, the second `-- two`. Move only the second. In Notepad add a `-- note` line above both, save, Rescan, then Apply. Repeat with no comments on either line | With comments: only the `-- two` line is turned off, `-- one` still works. Without comments: right after the rescan the move is undone (status line names Ctrl+F11) and Apply leaves both lines on |  |
-| H27 | Put `send_command('bind ^f11 input /ma "Cure" <t>'); send_command('bind ^f11 input /ma "Cure" <t>')` on one line. Move both, add a `-- note` line above, Rescan. Keep here on the first, then on the second | After the first Keep here the second still says it moves to Nexus and Ctrl+F11 still casts Cure from Nexus. After the second, Ctrl+F11 is back to what it was before |  |
+| H26 | In a test GearSwap file, put two `send_command('bind ^f11 input /ma "Cure" <t>')` lines (same key and action), the first ending `-- one`, the second `-- two`. Move only the second. In Notepad add a `-- note` line above both, save, Rescan, then Apply. Repeat with no comments on either line | With comments: only the `-- two` line is turned off, `-- one` still works. Without comments: right after the rescan the move is undone (status line names Ctrl+F11) and Apply leaves both lines on |  |
+| H27 | Put `send_command('bind ^f11 input /ma "Cure" <t>'); send_command('bind ^f11 input /ma "Cure" <t>')` on one line. Move both, add a `-- note` line above, Rescan. Keep here on the first, then on the second | After the first Keep here the second row still says "Moves to Nexus hotkeys" and Cure still owns Ctrl+F11 on the page. After the second, the page shows the Ctrl+F11 binding it had before staging (nothing needs to cast; nothing was applied) |  |
 | H28 | Open the app fresh and click Hotkeys | The page comes up straight away (no half-second pause) with the Set a key buttons in place |  |
+| H29 | On a test GearSwap file with one `send_command('bind ^f11 input /ma "Cure" <t>')` line, Move it but don't Apply. In Notepad paste an identical copy of that line directly above it, save, then press Apply (no rescan). Repeat on a test init.txt | "Hotkeys not saved" names Ctrl+F11 and says Nexus can't be sure which line to turn off; both lines are still on in the file and Hotkeys.lua has no new Ctrl+F11 |  |
+| H30 | In a test init.txt, put three `bind ^f11 ...` lines (Cure, Cure, Cure). Move all three; after the second, change its Nexus key to Ctrl+F12 (click the key → Change key…) before moving the third. Keep it here in the order 3, 1, 2; then redo and try 2, 1, 3. Repeat with Cure, Dia, Cure and Keep it here on the first Cure first | After each Keep it here the page shows the newest still-staged move on each key. After the last one, Ctrl+F11 is back to what it was before and Ctrl+F12 is empty again. With Cure, Dia, Cure: keeping the first Cure leaves Ctrl+F11 on the last Cure |  |
+| H31 | In a test init.txt with two binds, Move both and Apply | Both lines are turned off. Two `.bak` files sit beside init.txt (when both edits land in the same second the second is named `…-2.bak`), and one of them is the file exactly as it was before Apply |  |
 
 ## Known limits
 
-- An action added under My actions without a key only lasts until the app closes (Hotkeys.lua stores keyed actions
-  only).
 - Windows keeps some Win shortcuts (Win+D, Win+L…): set those by clicking Win and the key on the page's keyboard.

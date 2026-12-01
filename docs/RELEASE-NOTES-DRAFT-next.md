@@ -5,18 +5,21 @@ Draft, not published.
 ## A new Hotkeys page
 
 - Pick an action in plain words (switch idle or TP gear, lock weapons, use Echo Drops or a warp ring, cast a
-  spell), press the key you want, and press **Apply**. Your keys work in game straight away.
+  spell), press the key you want, and press **Apply**. If Nexus reaches your character on a job that uses the
+  framework, your keys work straight away; otherwise they load when you next change to that job or log in.
 - Keys only work while the chat line is closed, so they never get in the way of typing.
 - Keys can be for every job or for one job.
 - An on-screen keyboard shows your keys, the keys the game and Windower use, and clashes. Click it to set keys
   Windows keeps for itself, like Win+D. Six keyboard sizes, from full size down to 60%.
 - Search finds spells, abilities, weapon skills and items to put on a key. Ones you add without a key yet stay
   under **My actions** for that profile, even after you close the app.
-- See the keys the game, Windower, addons and your job files already use, and move a job-file key into Nexus in
-  one click (the old line is turned off, with a backup).
-- Nothing is saved until you press Apply, and nothing you haven't applied is lost by accident: closing the app,
-  updating it or switching profile asks first.
-- Needs the GearSwap framework. Without it, the page still shows every key in use.
+- See the keys Nexus finds in the game, Windower, addons and your job files, and move a key from a job file or
+  init.txt into Nexus in one click. When you press Apply, the old bind is turned off in its file, with a backup;
+  other calls on the same line keep working. If the file changes first, Nexus only goes ahead when it can still
+  tell which line you meant, and says so when it can't.
+- Key changes are saved when you press Apply, and nothing you haven't applied is lost by accident: closing the
+  app or switching profile asks first, and the update window warns you.
+- Needs the GearSwap framework. Without it, the page still shows the keys Nexus finds.
 
 ## Easier to get around
 

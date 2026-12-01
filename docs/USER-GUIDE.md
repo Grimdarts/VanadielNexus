@@ -407,7 +407,7 @@ the app knows whose layout it's saving.
 
 Put actions on keys in plain words: switch your idle or TP gear, lock your weapons, use Echo Drops or a warp ring,
 cast a spell. Setting keys needs the [GearSwap framework](#the-gearswap-framework). Without it the page still
-shows every key the game, Windower and your files use, and a button takes you to Settings to install it.
+shows the keys Nexus finds in the game and your Windower files, and a button takes you to Settings to install it.
 
 ![Hotkeys page](guide/hotkeys.png)
 
@@ -419,8 +419,8 @@ shows every key the game, Windower and your files use, and a button takes you to
    (Win+D, Win+L): for those, click **Win** above the keyboard at the bottom of the page, then click the key.
 3. If the key is already used by the game, Windower or another file, the page says by what. Choose **Use it
    anyway** or **Pick another**.
-4. Press **Apply**. The page saves your hotkeys (keeping a backup) and, if you're logged in on that character and
-   job, they work straight away. Otherwise they load next time you log in.
+4. Press **Apply**. The page saves your hotkeys (keeping a backup). If Nexus reaches that character on a job that
+   uses the framework, they work straight away. Otherwise they load when you next change to that job or log in.
 
 Click a key to **Change key…** or **Remove key**. **Revert** throws away everything you haven't applied and reads
 your hotkeys file again. Nexus hotkeys only work while the chat line is closed, so they never get in the way of
@@ -430,25 +430,32 @@ typing.
   all-jobs key for that job only.
 - **Spells, abilities and items:** type a name in the search box. Matches from the game show under the list
   (your job's first). **Add as hotkey** puts one under **My actions** and waits for a key. **Add action…** does the
-  same by name.
+  same by name. Actions you add stay on this profile even if you skip setting a key; **Remove** takes off one that
+  has no key.
 - **The keyboard** at the bottom shows your keys in colour, keys the game or Windower use dimmed, and clashes in
   amber. **Ctrl**, **Alt**, **Shift** and **Win** above it switch what it shows. Pick your keyboard's size (full
   size down to 60%) at the top right, and drag the bar above it to make it bigger or smaller.
-- **Changes you haven't applied are never lost by accident.** Closing the app, updating it, or picking another
-  profile asks first, and **Keep editing** is the default.
+- **Changes you haven't applied are never lost by accident.** Closing the app or picking another profile asks
+  first, and **Keep editing** is the default; the update window warns you too. Apply before switching Windower
+  folders if you want to keep your changes.
 
 **Keys set somewhere else**
 
-The **Game**, **Windower & addons** and **Job files** tabs list keys you didn't set here, grouped by file, in plain
-words, with real clashes marked. Two job files that never load together can share a key without a warning.
+The **Game**, **Windower & addons** and **Job files** tabs list keys Nexus finds that you didn't set here, grouped
+by file, in plain words, with real clashes marked. Two job files that never load together can share a key without
+a warning. Job files GearSwap never loads are hidden until you tick **Show files GearSwap never loads**.
 
-- **Move to Nexus hotkeys** (Job files) turns a job-file key into a Nexus hotkey. When you press Apply, the line
-  in the job file is turned off with `--` in front of it, and a backup of the file is kept. If that line sets
-  two keys, only the one you moved is turned off. **Keep it here**
-  undoes the move before you apply.
-- **More ▾** on a job-file key: **Open file**, **Change key…** and **Turn off**. These change the file straight
-  away, with a backup. Reload it in game afterwards: `//gs reload` for GearSwap files, or restart the game for
-  `init.txt`.
+- **Move to Nexus hotkeys** (beside an eligible key in Job files or Windower & addons) turns that key into a Nexus
+  hotkey. **Keep it here** cancels the move. When you press Apply, Nexus saves the key and turns off the old bind
+  in its file (`--` in GearSwap files, `//` in `init.txt`), leaving any other calls on the same line alone.
+- If the file changes before you apply, a refresh keeps a move only when Nexus can still tell which line it was;
+  otherwise the move is cancelled and the status line names the key. If Apply says a line changed, check your
+  other changes and press Apply again.
+- After Apply, read the status line. If a file couldn't be saved, your Nexus key is saved but the old one still
+  works too. If another action took that Nexus key before Apply, the old bind is left on in its file.
+- **More ▾** on a key from a file: **Open file** just opens it. **Change key…** and **Turn off** change the file
+  straight away when Nexus can do it safely, with a backup. Reload it in game afterwards: `//gs reload` for
+  GearSwap files, or restart the game for `init.txt`.
 
 ### G13 controls
 
@@ -721,7 +728,8 @@ Everything stays on your PC, in the `data` folder next to the exe (Settings → 
 app loads the `.bak` automatically and tells you on the Settings page.
 
 **Windower files the app changes** (`init.txt`, addon settings, GearSwap files when you change a bind) get a
-timestamped backup beside them first, named like `init.txt.20261104-213000.bak`.
+timestamped backup beside them first, named like `init.txt.20261104-213000.bak`. Two edits in the same second
+keep both copies (the second is named `…-2.bak`), so the copy from before the first edit is never overwritten.
 
 **GearSwap framework files** are backed up inside the character's profile (its `.backups` folder) before every
 Fill, Auto-Build or Apply. The newest 20 copies of each file stay there; older ones move to `.backups\archive`
