@@ -435,9 +435,9 @@ typing.
 - **The keyboard** at the bottom shows your keys in colour, keys the game or Windower use dimmed, and clashes in
   amber. **Ctrl**, **Alt**, **Shift** and **Win** above it switch what it shows. Pick your keyboard's size (full
   size down to 60%) at the top right, and drag the bar above it to make it bigger or smaller.
-- **Changes you haven't applied are never lost by accident.** Closing the app or picking another profile asks
-  first, and **Keep editing** is the default; the update window warns you too. Apply before switching Windower
-  folders if you want to keep your changes.
+- **Unapplied changes:** closing the app or picking another profile asks first, and **Keep editing** is the
+  default; the update window warns you too. Apply your changes before switching Windower folders. If you change
+  `Hotkeys.lua` outside Nexus, a refresh can drop staged changes and tells you when it does.
 
 **Keys set somewhere else**
 
@@ -446,13 +446,14 @@ by file, in plain words, with real clashes marked. Two job files that never load
 a warning. Job files GearSwap never loads are hidden until you tick **Show files GearSwap never loads**.
 
 - **Move to Nexus hotkeys** (beside an eligible key in Job files or Windower & addons) turns that key into a Nexus
-  hotkey. **Keep it here** cancels the move. When you press Apply, Nexus saves the key and turns off the old bind
+  hotkey after you confirm. **Keep it here** cancels the move. When you press Apply, Nexus saves the key and turns off the old bind
   in its file (`--` in GearSwap files, `//` in `init.txt`), leaving any other calls on the same line alone.
 - If the file changes before you apply, a refresh keeps a move only when Nexus can still tell which line it was;
   otherwise the move is cancelled and the status line names the key. If Apply says a line changed, check your
   other changes and press Apply again.
-- After Apply, read the status line. If a file couldn't be saved, your Nexus key is saved but the old one still
-  works too. If another action took that Nexus key before Apply, the old bind is left on in its file.
+- After Apply, read the status line for any keys that stayed on. Your Nexus key can be saved even when the file
+  changed at that moment or couldn't be saved; then the old key still works too until you turn it off. If another
+  action took that Nexus key before Apply, the old bind is left on in its file.
 - **More ▾** on a key from a file: **Open file** just opens it. **Change key…** and **Turn off** change the file
   straight away when Nexus can do it safely, with a backup. Reload it in game afterwards: `//gs reload` for
   GearSwap files, or restart the game for `init.txt`.
@@ -724,15 +725,15 @@ Everything stays on your PC, in the `data` folder next to the exe (Settings → 
 | `layouts.json` | Your addon layouts per character and job |
 | `backups\` | Zips of addon folders taken before each addon update |
 
-**Every save keeps the previous copy** as a `.bak` file beside the original. If a file is ever damaged, the
-app loads the `.bak` automatically and tells you on the Settings page.
+**When the app replaces one of these files** it keeps the previous copy as a `.bak` file beside it. If a file is
+ever damaged, the app loads the `.bak` automatically and tells you on the Settings page.
 
 **Windower files the app changes** (`init.txt`, addon settings, GearSwap files when you change a bind) get a
 timestamped backup beside them first, named like `init.txt.20261104-213000.bak`. Two edits in the same second
 keep both copies (the second is named `…-2.bak`), so the copy from before the first edit is never overwritten.
 
-**GearSwap framework files** are backed up inside the character's profile (its `.backups` folder) before every
-Fill, Auto-Build or Apply. The newest 20 copies of each file stay there; older ones move to `.backups\archive`
+**GearSwap framework files** (such as `Hotkeys.lua`) are backed up inside the character's profile (its `.backups`
+folder) whenever Nexus replaces one. The newest 20 copies of each file stay there; older ones move to `.backups\archive`
 (nothing is deleted). The whole framework is kept in `GearSwap\data\PlayerSystem.backups` before every
 update.
 

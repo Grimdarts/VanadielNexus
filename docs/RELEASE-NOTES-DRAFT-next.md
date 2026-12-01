@@ -13,12 +13,13 @@ Draft, not published.
   Windows keeps for itself, like Win+D. Six keyboard sizes, from full size down to 60%.
 - Search finds spells, abilities, weapon skills and items to put on a key. Ones you add without a key yet stay
   under **My actions** for that profile, even after you close the app.
-- See the keys Nexus finds in the game, Windower, addons and your job files, and move a key from a job file or
-  init.txt into Nexus in one click. When you press Apply, the old bind is turned off in its file, with a backup;
-  other calls on the same line keep working. If the file changes first, Nexus only goes ahead when it can still
-  tell which line you meant, and says so when it can't.
-- Key changes are saved when you press Apply, and nothing you haven't applied is lost by accident: closing the
-  app or switching profile asks first, and the update window warns you.
+- See the keys Nexus finds in the game, Windower, addons and your job files (tick **Show files GearSwap never
+  loads** for the hidden ones). Choose **Move to Nexus hotkeys** beside a key from a job file or init.txt, confirm,
+  then press Apply: the old bind is turned off in its file, with a backup, and other calls on the same line keep
+  working. If the file changes first, Nexus only goes ahead when it can still tell which line you meant, and says
+  so when it can't. Read the status line for any keys that stayed on in their files.
+- Key changes are saved when you press Apply. Closing the app or switching profile asks about unapplied keys,
+  and the update window warns you. Apply before switching Windower folders.
 - Needs the GearSwap framework. Without it, the page still shows the keys Nexus finds.
 
 ## Easier to get around
