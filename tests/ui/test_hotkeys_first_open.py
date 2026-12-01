@@ -231,3 +231,27 @@ def test_first_hotkeys_refresh_and_addon_filter_cost(qapp, tmp_path, monkeypatch
     finally:
         dispose_qobject(page)
         dispose_qobject(ctx)
+
+
+@pytest.mark.xfail(
+    strict=True, raises=JobFilesFirstDrawBudgetExceeded,
+    reason='Showing and laying out the first Job files list on Windows exceeds one second',
+)
+def test_visible_job_files_first_draw_through_paint(first_open_page, qapp):
+    if qapp.platformName() != 'windows':
+        pytest.skip('Measures layout and paint on the native Windows Qt platform')
+    page, _, _ = first_open_page
+    page.resize(1240, 850)
+    page.show()
+    qapp.processEvents()
+
+    start = perf_counter()
+    page.tab_buttons['Job files'].click()
+    qapp.processEvents()
+    elapsed = perf_counter() - start
+
+    assert page.views.currentIndex() == 1
+    assert len(page._bind_rows) == 256
+    assert all(row.isVisible() for row in page._bind_rows)
+    if elapsed > 1.0:
+        raise JobFilesFirstDrawBudgetExceeded(f'{elapsed:.3f}s > 1.0s through initial layout and paint')
