@@ -50,7 +50,6 @@ def test_apply_keeps_second_edit_after_nexus_save_plan(job, tmp_path, monkeypatc
     assert not list(job.parent.glob(job.name + '.*.bak'))
 
 
-@pytest.mark.xfail(strict=True, reason="The write guard checks a different read from the source editor")
 def test_apply_rejects_edit_between_write_digest_and_source_read(job, tmp_path, monkeypatch, lua_bytes):
     job.write_bytes(CURE)
     page = _assignable_page(ORIGINAL)
@@ -74,7 +73,6 @@ def test_apply_rejects_edit_between_write_digest_and_source_read(job, tmp_path, 
     assert run_with_trace(lua_bytes, job.read_bytes())[0] == [b'bind ^e input /ma Cure <t>'] * 2
 
 
-@pytest.mark.xfail(strict=True, reason="Apply trusts foreign bytes read after its first source edit as its own output")
 def test_apply_does_not_adopt_an_edit_between_its_two_writes(job, tmp_path, monkeypatch, lua_bytes):
     job.write_bytes(CURE + DIA)
     page = _assignable_page(ORIGINAL)
@@ -173,7 +171,6 @@ def test_deleted_twin_cancels_once_then_restaged_unique_bind_follows(job, tmp_pa
         assert list(page._pending) == [hs.entry_id(fresh)]
 
 
-@pytest.mark.xfail(strict=True, reason="An injected pre-scan row without peers can follow its surviving twin")
 def test_staged_row_without_scan_peers_does_not_follow_deleted_twin(job, tmp_path):
     job.write_bytes(CURE * 2)
     page = _assignable_page(ORIGINAL)
@@ -187,7 +184,6 @@ def test_staged_row_without_scan_peers_does_not_follow_deleted_twin(job, tmp_pat
     assert page._doc.same_bindings(page._saved)
 
 
-@pytest.mark.xfail(strict=True, reason="A scan during confirmation can replace the rows used to record twin evidence")
 def test_move_confirmation_preserves_evidence_from_the_displayed_row(job, tmp_path, monkeypatch, lua_bytes):
     job.write_bytes(CURE * 2)
     page = _assignable_page(ORIGINAL)
@@ -242,10 +238,8 @@ def test_long_string_internal_trailing_spaces_are_part_of_action(job, tmp_path, 
 
 
 @pytest.mark.parametrize('order', [
-    pytest.param((3, 1, 0, 2), marks=pytest.mark.xfail(
-        strict=True, reason="Canceling both relocations first strands the base on the vacant original key")),
-    pytest.param((1, 2, 3, 0), marks=pytest.mark.xfail(
-        strict=True, reason="Canceling the last relocation before the oldest move leaves the base unrestored")),
+    (3, 1, 0, 2),
+    (1, 2, 3, 0),
     (0, 3, 2, 1),
 ])
 def test_keep_here_four_moves_two_relocations(tmp_path, order):

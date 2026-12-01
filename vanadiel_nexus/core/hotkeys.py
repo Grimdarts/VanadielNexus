@@ -356,6 +356,47 @@ def source_digest_now(path: str):
         return None
 
 
+def peer_rows(entry: dict) -> list:
+    """The binds in this entry's file as a scan would read them right now, with only the fields that tell
+    two binds apart (file, system, key, action, line, column, line text). [] when the file can't be read."""
+    path, system = entry.get("source_file", ""), entry.get("system", "")
+    base = {"source_file": path, "system": system}
+    try:
+        if path.lower().endswith(".lua"):
+            with open(path, "r", encoding="utf-8", errors="surrogateescape", newline="") as f:
+                text = f.read()
+            starts = _lua_parsed(text)[3]
+            rows = []
+            for b in _lua_parsed(text)[1]:
+                idx = b["line"]
+                end = starts[idx] if idx < len(starts) else len(text)
+                rows.append(dict(base, raw_key=b["key"], action=b["action"], line_num=idx, bind_col=b["col"],
+                                 line_text=text[starts[idx - 1]:end].rstrip("\r\n")
+                                 if 0 < idx <= len(starts) else ""))
+            return rows
+        with open(path, "r", encoding="utf-8", errors="ignore") as f:
+            lines = f.readlines()
+    except OSError:
+        return []
+    rows = []
+    for idx, line in enumerate(lines, start=1):
+        s = line.strip()
+        m = None if not s or s.startswith(("//", ";")) else re.match(r"^bind\s+(\S+)\s+(.+)$", s, re.IGNORECASE)
+        if m:
+            rows.append(dict(base, raw_key=m.group(1), action=m.group(2).strip(), line_num=idx,
+                             line_text=line.rstrip("\r\n")))
+    return rows
+
+
+def _text_digest(path: str, text: str) -> int:
+    """The source_digest of `text` (as _read_source gives it) for this file: what a scan of those bytes reads."""
+    if path.lower().endswith(".lua"):
+        return _digest(text)
+    # Scripts are scanned as UTF-8 with bad bytes dropped and every kind of line break read as LF.
+    plain = text.encode("utf-8", "surrogateescape").decode("utf-8", "ignore")
+    return hash(plain.replace("\r\n", "\n").replace("\r", "\n"))
+
+
 def _read_source(path: str, fresh: bool = True) -> str:
     """The file's text with its own line endings; bytes that aren't UTF-8 kept via surrogateescape."""
     st = os.stat(path)
@@ -371,17 +412,22 @@ def _read_source(path: str, fresh: bool = True) -> str:
     return text
 
 
-def _edit_bind_line(entry: dict, transform, write: bool = True, fresh: bool = True) -> bool:
+def _edit_bind_line(entry: dict, transform, write: bool = True, fresh: bool = True,
+                    expect_digest=None, written: dict = None) -> bool:
     """Windower scripts: applies transform(line) -> new line to the entry's source line, after a backup.
     write=False only reports whether the edit would be made; with fresh=False it may use the text from the
-    last read since the scan."""
+    last read since the scan. With expect_digest, the text read here must have that source_digest; `written`
+    gets path -> the source_digest of what was written."""
     from .windower import backup_file
 
     path, line_num = entry.get("source_file", ""), int(entry.get("line_num") or 0)
     if not entry.get("editable_file") or not os.path.isfile(path) or line_num < 1:
         return False
     # newline="" and surrogateescape keep the file's own line endings and any bytes that aren't UTF-8.
-    lines = io.StringIO(_read_source(path, fresh=fresh or write), newline="").readlines()
+    text = _read_source(path, fresh=fresh or write)
+    if expect_digest is not None and _text_digest(path, text) != expect_digest:
+        return False                     # the file changed since it was checked: the line may be another bind
+    lines = io.StringIO(text, newline="").readlines()
     if line_num > len(lines) or not _script_line_matches(lines[line_num - 1], entry):
         return False                     # the file changed since the scan: this line isn't that bind any more
     new_line = transform(lines[line_num - 1])
@@ -394,6 +440,8 @@ def _edit_bind_line(entry: dict, transform, write: bool = True, fresh: bool = Tr
     _SOURCE_TEXT.pop(path, None)
     with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
         f.writelines(lines)
+    if written is not None:
+        written[path] = _text_digest(path, "".join(lines))
     return True
 
 
@@ -828,10 +876,13 @@ def _pick_lua_bind(binds: list, entry: dict):
     return cands[0] if len(cands) == 1 else None
 
 
-def _edit_lua_bind(entry: dict, op, write: bool = True, text: str = None) -> bool:
+def _edit_lua_bind(entry: dict, op, write: bool = True, text: str = None,
+                   expect_digest=None, written: dict = None) -> bool:
     """Lua files: op(text, toks, bind) -> new text (or None to refuse) for the one bind this entry means.
     The whole file is lexed, so comments and strings that run over several lines are read correctly.
-    write=False only reports whether the edit would be made; `text` (dry runs only) is the file as just read."""
+    write=False only reports whether the edit would be made; `text` (dry runs only) is the file as just read.
+    With expect_digest, the text read here must have that source_digest; `written` gets path -> the
+    source_digest of what was written."""
     from .windower import backup_file
 
     path = entry.get("source_file", "")
@@ -839,6 +890,8 @@ def _edit_lua_bind(entry: dict, op, write: bool = True, text: str = None) -> boo
         return False
     if text is None or write:
         text = _read_source(path)
+    if expect_digest is not None and _text_digest(path, text) != expect_digest:
+        return False                     # the file changed since it was checked: the line may be another bind
     toks, binds = _lua_parsed(text)[:2]
     bind = _pick_lua_bind(binds, entry)
     if bind is None:
@@ -852,6 +905,8 @@ def _edit_lua_bind(entry: dict, op, write: bool = True, text: str = None) -> boo
     _SOURCE_TEXT.pop(path, None)
     with open(path, "w", encoding="utf-8", errors="surrogateescape", newline="") as f:
         f.write(new_text)
+    if written is not None:
+        written[path] = _text_digest(path, new_text)
     return True
 
 
@@ -1015,16 +1070,18 @@ def _disable_lua_op(text: str, toks: list, bind: dict):
     return text[:stmt_start] + wrapped + text[stmt_start + len(stmt):]
 
 
-def disable_bind(entry: dict, expect_digest=None) -> bool:
+def disable_bind(entry: dict, expect_digest=None, written: dict = None) -> bool:
     """Turns off this bind in its file. In a .lua file only this bind's send_command(...) is turned off
     ('--' in front when it's alone on its line); if that call can't be removed on its own without touching
     other code, nothing changes (False). In Windower scripts the line is commented out with '//'.
-    With expect_digest, nothing changes (False) unless the file still reads as that source_digest."""
+    With expect_digest, nothing changes (False) unless the file still reads as that source_digest, checked
+    on the very text that gets edited. `written` gets path -> the source_digest of what was written, so a
+    second edit of the same file can check against Nexus's own output rather than a fresh read."""
     if expect_digest is not None and source_digest_now(entry.get("source_file", "")) != expect_digest:
         return False
     if entry.get("source_file", "").lower().endswith(".lua"):
-        return _edit_lua_bind(entry, _disable_lua_op)
-    return _edit_bind_line(entry, _disable_script_line)
+        return _edit_lua_bind(entry, _disable_lua_op, expect_digest=expect_digest, written=written)
+    return _edit_bind_line(entry, _disable_script_line, expect_digest=expect_digest, written=written)
 
 
 def _disable_script_line(line: str) -> str:

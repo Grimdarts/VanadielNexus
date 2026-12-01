@@ -661,9 +661,13 @@ class HotkeysPage(Page):
     @staticmethod
     def _with_twin(entry: dict, rows) -> dict:
         """The row, marked when another row in `rows` reads exactly the same (then a later file change can't
-        tell which of the two a move meant)."""
+        tell which of the two a move meant). When the row isn't among `rows` (no scan has been shown yet), its
+        file is read for the evidence instead."""
         eid = hs.entry_id(entry)
-        twin = any(hs.entry_id(o) != eid and hs.same_bind_moved(entry, o) for o in rows or [])
+        rows = rows or []
+        if not any(hs.entry_id(o) == eid for o in rows):
+            rows = hotkeys.peer_rows(entry)
+        twin = any(hs.entry_id(o) != eid and hs.same_bind_moved(entry, o) for o in rows)
         return dict(entry, twin=twin)
 
     # ---- state -------------------------------------------------------------------------------------------------
@@ -1083,6 +1087,12 @@ class HotkeysPage(Page):
                       and entry.same_as(plan.entry)]
             if owners:
                 moved[owners[-1]] = chord
+                # Older moves still on the old key sat under this one: the newest of them shows there again,
+                # so cancelling moves later in any order can still hand the key back down to what was first.
+                under = [eid for eid, (_e, plan, _prev) in self._pending.items()
+                         if plan.job == job and moved.get(eid, plan.chord) == replace_chord]
+                if under and replace_chord not in self._doc.scope(job):
+                    self._doc = hp.set_key(self._doc, replace_chord, self._pending[under[-1]][1].entry, job=job)
         self.keyboard.set_pressed()
         self._rebuild()
         self.status(f"{hp.chord_display(chord)} → {action.name}. Press Apply to use it.")
@@ -1259,10 +1269,11 @@ class HotkeysPage(Page):
             # between means the line may not be that bind any more.
             path = entry.get('source_file') or ''
             try:
-                ok = hotkeys.disable_bind(entry, expect_digest=digests.get(path, entry.get('source_digest')))
+                # `digests` takes the fingerprint of the bytes Nexus itself wrote, never a fresh read, so an
+                # edit made between two writes to one file is seen as a change, not as Nexus's own output.
+                ok = hotkeys.disable_bind(entry, expect_digest=digests.get(path, entry.get('source_digest')),
+                                          written=digests)
                 (done if ok else changed).append(entry)
-                if ok:
-                    digests[path] = hotkeys.source_digest_now(path)
             except OSError:              # read-only, open in an editor, no permission
                 unsaved.append(entry)
         self._pending = {}
@@ -1422,6 +1433,10 @@ class HotkeysPage(Page):
             return
         action = hp.describe(plan.entry)
         name = os.path.basename(entry.get('source_file') or '')
+        # The rows the player is looking at now: a scan can land while the question below is open, and the
+        # move must keep the evidence (an identical twin, the file's fingerprint) from what was shown.
+        shown_rows = getattr(self, 'entries', None)
+        staged = self._with_twin(entry, shown_rows)
         if not self.confirm(
                 "Move to Nexus hotkeys",
                 f"{hp.chord_display(plan.chord)} becomes a Nexus hotkey for {plan.scope_words}:\n\n"
@@ -1432,8 +1447,18 @@ class HotkeysPage(Page):
                 "Move"):
             return
         eid = hs.entry_id(entry)
+        if getattr(self, 'entries', None) is not shown_rows:
+            # A scan landed while the question was open. Stage only if that bind is still exactly as shown.
+            now = next((e for e in self.entries or [] if hs.entry_id(e) == eid), None)
+            if now is None or not hs.same_bind_here(entry, now) \
+                    or now.get('source_digest') != entry.get('source_digest'):
+                self._rebuild()
+                self.info("Can't move this key",
+                          f"{name} changed while you were choosing, so Nexus can't be sure which line to turn "
+                          "off. Nothing was changed. Check the list and choose Move again.")
+                return
         current = self._doc.scope(plan.job).get(plan.chord)
-        self._pending[eid] = (self._with_twin(entry, getattr(self, 'entries', None)), plan, current)
+        self._pending[eid] = (staged, plan, current)
         self._moves_at().pop(eid, None)
         in_force = hp.resolve(self._doc, plan.job).get(plan.chord)       # an all-jobs key counts for a job too
         if in_force is not None and in_force.entry.same_as(plan.entry):
