@@ -39,6 +39,15 @@ from .. import theme, widgets
 from ..virtual_keyboard import VirtualKeyboard, key_event_parts
 from .base import Page
 
+
+def _legend_swatch(fill: str, edge: str):
+    """A small key-coloured square for the keyboard legend."""
+    from PySide6.QtWidgets import QFrame
+    swatch = QFrame()
+    swatch.setFixedSize(14, 14)
+    swatch.setStyleSheet(f"background: {fill}; border: 1px solid {edge}; border-radius: 3px;")
+    return swatch
+
 ACTION_TABS = ('All',) + hp.CATEGORIES
 SOURCE_TABS = hs.SOURCE_TABS
 LAYER_MODS = ('ctrl', 'alt', 'shift', 'win')
@@ -492,8 +501,13 @@ class HotkeysPage(Page):
             self.layer_buttons[mod] = b
             head.addWidget(b)
         head.addStretch(1)
-        for text, tone in (("Your hotkeys", "accent"), ("Used by game or Windower", ""), ("Conflict", "warning")):
-            head.addWidget(widgets.pill(text, tone))
+        # A plain key-colour legend, not pills: pills look clickable (Jason, 2026-12-05 live test).
+        for text, fill, edge in (("Your hotkeys", "rgba(34, 211, 238, 40)", theme.ACCENT),
+                                 ("Used by game or Windower", theme.BG, theme.BORDER),
+                                 ("Conflict", "rgba(245, 158, 11, 45)", theme.WARNING)):
+            head.addSpacing(8)
+            head.addWidget(_legend_swatch(fill, edge))
+            head.addWidget(widgets.label(text, "Caption"))
         kv.addLayout(head)
         self.keyboard = VirtualKeyboard(self.keyboard_combo.currentData())
         self.keyboard.setFocusPolicy(Qt.NoFocus)

@@ -18,6 +18,7 @@ class Key:
     name: str | None          # Windower key name; None = gap
     label: str = ''
     width: float = 1.0
+    rows: int = 1             # 2 = a tall key (numpad + and Enter); the row below holds a gap where it reaches
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,7 @@ def _num(name, label, width=1.0):
 NUMLOCK = _num('numlock', 'Num')
 NP = {d: _num(f'numpad{d}', str(d)) for d in range(10)}
 NP_DIV, NP_MUL, NP_SUB = _num('numpad/', '/'), _num('numpad*', '*'), _num('numpad-', '−')
-NP_ADD, NP_DOT, NP_ENT = _num('numpad+', '+'), _num('numpad.', '.'), _num('numpadenter', 'Ent')
+NP_ADD, NP_DOT, NP_ENT = Key('numpad+', '+', 1, 2), _num('numpad.', '.'), Key('numpadenter', 'Ent', 1, 2)
 
 F_ROW_TKL = [ESC, _gap(1)] + [_f(n) for n in range(1, 5)] + [_gap(.5)] + [_f(n) for n in range(5, 9)] + [_gap(.5)] \
     + [_f(n) for n in range(9, 13)]
@@ -87,16 +88,18 @@ def _full():
 
 
 def _ninety_six():
-    # 1800-style (RK F99): F-row then Del/Ins/PgUp/PgDn; numpad beside the main block; arrows under right Shift.
+    # 1800-style, laid out from Jason's RK F99 (2026-12-05): Esc and F1-F12 side by side, PrtSc, Del over Backspace,
+    # then Home (over Num), Ins, PgUp, PgDn. Arrows under the right Shift with the numpad shifted one key; numpad + and
+    # Ent are two rows tall. End has no key of its own on this board.
     return Layout('96', '96% compact (like the RK F99)', (
-        tuple([ESC, _gap(.5)] + [_f(n) for n in range(1, 5)] + [_gap(.25)] + [_f(n) for n in range(5, 9)]
-              + [_gap(.25)] + [_f(n) for n in range(9, 13)] + [_gap(.5), DEL, INS, PGUP, PGDN]),
+        tuple([ESC] + [_f(n) for n in range(1, 13)] + [Key('printscreen', 'PrtSc'), DEL, _gap(.25),
+                                                        HOME, INS, PGUP, PGDN]),
         tuple(_DIGITS + [BKSP, _gap(.25), NUMLOCK, NP_DIV, NP_MUL, NP_SUB]),
         tuple([TAB] + _QWERTY + [BSLASH, _gap(.25), NP[7], NP[8], NP[9], NP_ADD]),
-        tuple([CAPS] + _HOME + [ENTER, _gap(.25), NP[4], NP[5], NP[6], HOME]),
-        tuple([LSHIFT] + _BOTTOM + [Key('shift', 'Shift', 1.75), UP, _gap(.25), NP[1], NP[2], NP[3], NP_ENT]),
+        tuple([CAPS] + _HOME + [ENTER, _gap(.25), NP[4], NP[5], NP[6], _gap(1)]),
+        tuple([LSHIFT] + _BOTTOM + [Key('shift', 'Shift', 1.75), _gap(.25), UP, NP[1], NP[2], NP[3], NP_ENT]),
         tuple([CTRL, WIN, ALT, Key('space', 'Space', 6.25), Key('alt', 'Alt'), Key('fn', 'Fn'), Key('ctrl', 'Ctrl'),
-               LEFT, DOWN, RIGHT, NP[0], NP_DOT, END]),
+               _gap(.25), LEFT, DOWN, RIGHT, NP[0], NP_DOT, _gap(1)]),
     ), row_gap_after=0)
 
 

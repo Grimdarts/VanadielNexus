@@ -127,7 +127,8 @@ class VirtualKeyboard(QWidget):
             x = x0
             for key in row:
                 if key.name:
-                    rects.append((QRectF(x + _GAP / 2, y + _GAP / 2, key.width * unit - _GAP, unit - _GAP), key))
+                    rects.append((QRectF(x + _GAP / 2, y + _GAP / 2, key.width * unit - _GAP,
+                                         key.rows * unit - _GAP), key))
                 x += key.width * unit
             y += unit + (unit * _ROW_GAP if index == self._layout.row_gap_after else 0)
         self._rects, self._rects_for = rects, size

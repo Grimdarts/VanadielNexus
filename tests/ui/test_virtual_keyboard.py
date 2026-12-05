@@ -110,3 +110,43 @@ def test_key_event_parts(event, expected):
 
 def test_lone_modifier_press_has_no_key():
     assert key_event_parts(_key(Qt.Key_Control, Qt.ControlModifier, 0x11))[1] is None
+
+
+def _at(layout_id):
+    """Windower key name -> (row, x) of its left edge in key units."""
+    out = {}
+    for r, row in enumerate(kl.get_layout(layout_id).rows):
+        x = 0.0
+        for key in row:
+            if key.name and key.name not in out:
+                out[key.name] = (r, x)
+            x += key.width
+    return out
+
+
+def test_96_matches_jasons_rk_f99():
+    # Jason's 2026-12-05 live test: F-keys beside Esc, PrtSc, Del over Backspace, Home over Num, then Ins/PgUp/PgDn.
+    at = _at('96')
+    top = [name for name, (row, _x) in sorted(at.items(), key=lambda kv: kv[1]) if row == 0]
+    assert top == ['escape'] + [f'f{n}' for n in range(1, 13)] + ['printscreen', 'delete', 'home', 'insert',
+                                                                  'pageup', 'pagedown']
+    assert at['home'][1] == at['numlock'][1]
+    assert at['backspace'][1] < at['delete'][1] < at['backspace'][1] + 2
+    # Arrows line up; the numpad bottom row sits one key right of the arrows.
+    assert at['up'][1] == at['down'][1]
+    assert at['right'][1] == at['numpad1'][1] and at['numpad0'][1] == at['numpad2'][1]
+    assert at['numpad.'][1] == at['numpad3'][1]
+
+
+@pytest.mark.parametrize('layout_id', ['100', '96'])
+def test_numpad_plus_and_enter_are_two_rows_tall(layout_id, qtbot):
+    w = VirtualKeyboard(layout_id)
+    qtbot.addWidget(w)
+    w.resize(1200, 400)
+    for tall, beside in (('numpad+', 'numpad9'), ('numpadenter', 'numpad3')):
+        t, b = w.rect_of(tall), w.rect_of(beside)
+        assert t.top() == b.top() and t.height() > 1.9 * b.height(), (layout_id, tall)
+    # Nothing else is drawn under the tall keys.
+    for rect, key in w.key_rects():
+        if key.name not in ('numpad+', 'numpadenter'):
+            assert not rect.intersects(w.rect_of('numpad+')) and not rect.intersects(w.rect_of('numpadenter')), key
