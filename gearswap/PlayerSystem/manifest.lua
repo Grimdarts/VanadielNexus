@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.13', reads_schema = {1},
+    framework_version = '1.2.14', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -78,7 +78,7 @@ return {
     },
     files = {
         ['core/apply_now.lua'] = '638e089bd2c3c51fc5247558fe9c9275084ccc1d9bf56f46e6d2aafbf807bcad',
-        ['core/bootstrap.lua'] = 'e11c2f43c9b48e2d334451a71f0e3fa1eb9a8f2e6e36d93b25446738c9c7fa81',
+        ['core/bootstrap.lua'] = '10255791be82a284beae03427b26a2c977f14085ad339d66d649cb4ccb675c64',
         ['core/eligibility.lua'] = 'abd8a6b498dd908655a8fa28638bbfa731b466967c64e7a2b1c8422958b7a042',
         ['core/lifecycle.lua'] = '6b34fffe022cc4f9526e3a4c0217429964127b4af9704e3cb3dcac2da4ba530a',
         ['core/live_state.lua'] = '181cba391a7fd785057d32b6bb614bbf1b82c4ab525a6ea835cada593eb119b6',

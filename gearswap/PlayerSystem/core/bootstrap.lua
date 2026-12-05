@@ -37,6 +37,33 @@ function M.install(env,data_root,binding,services)
         windower.add_to_chat(colour or 123,'[PlayerSystem '..binding.profile_id..'/'..binding.job..'] '..message)
     end
     local function inform(message) notify(message,207) end
+    local routing
+    -- Mode, weapon and lock changes say what they changed in chat (Jason, 2026-12-05: the old job files did).
+    local function mode_snapshot()
+        local modes={}
+        for family,value in pairs(routing.modes or {}) do modes[family]=value end
+        local function path(p) return p and table.concat(p,' ') or nil end
+        return {modes=modes,weapon=routing.weapon,weapon_lock=routing.weapon_lock and true or false,
+            defense=path(routing.defense_selection),defense_lock=path(routing.defense_lock)}
+    end
+    local function announce_modes(before)
+        local after=mode_snapshot()
+        local families={}
+        for family in pairs(after.modes) do families[#families+1]=family end
+        table.sort(families)
+        for _,family in ipairs(families) do
+            local value=after.modes[family]
+            if value~=before.modes[family] then inform(family..' mode is now '..tostring(value)..'.') end
+        end
+        if after.weapon~=before.weapon then inform('Weapon Set is now '..tostring(after.weapon or 'none')..'.') end
+        if after.weapon_lock~=before.weapon_lock then
+            inform(after.weapon_lock and 'Weapons locked.' or 'Weapons unlocked.')
+        end
+        if after.defense~=before.defense and after.defense then inform('Defense set is now '..after.defense..'.') end
+        if after.defense_lock~=before.defense_lock then
+            inform(after.defense_lock and ('Defense locked ('..after.defense_lock..').') or 'Defense unlocked.')
+        end
+    end
     local function read_identity()
         local player=windower.ffxi.get_player()
         local info=windower.ffxi.get_info() or {}
@@ -130,7 +157,7 @@ function M.install(env,data_root,binding,services)
 
     local tier=maintained('core/tier1.lua').new(env,job,now,notify)
     local tier2=maintained('core/tier2.lua').new(env,binding.job,now,notify)
-    local routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job)
+    routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job)
     routing.tier=tier
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
     local controls=controls_module.new(env,routing,services,notify,reader.addon_operation)
@@ -803,10 +830,11 @@ function M.install(env,data_root,binding,services)
                 if valid_weapon and tier2.roll then
                     if tier2.end_roll() and session.action_spell==tier2.finished_roll then finish_action(session) end
                 end
+                local before=mode_snapshot()
                 local ok,reason=routing.command(candidate,verb=='toggle' and 'lock' or verb,
                     arguments,identity.status,session.in_action or session.in_pet_action,session.action_spell,ctx)
                 pet_hold(session)
-                if not ok then notify(reason) end
+                if not ok then notify(reason) else announce_modes(before) end
             elseif job.command and job.command(verb,arguments,env,notify,identity) then
                 reactions.manual_command()
             else

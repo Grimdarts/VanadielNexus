@@ -33,13 +33,14 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    # 1.2.13 = 1.2.12 + the app reader skips a hotkey it doesn't accept (warning diagnostic) instead of refusing the
-    # whole profile, as the game runtime already did (2026-12-05: a 1.2.2 ps.overlay key broke the 2.3.0 Sets page).
-    '1.2.13': 'c684102c9fb8ee656c6f45381d3031305916059560c90f3e937e2ac89b2e70df',
+    # 1.2.14 = 1.2.13 + mode, Weapon Set and lock changes say what changed in chat, like the old job files did
+    # (Jason, 2026-12-05).
+    '1.2.14': '17807c406b35d2fb9d629670f2a54c4ea334ad602f2164f8535a3a94f7274419',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    'c684102c9fb8ee656c6f45381d3031305916059560c90f3e937e2ac89b2e70df': '1.2.13',
     '313e736f27510b9db7c9c458c9a1cc8470080a9fc82dae60e53ff4e37a0a8b06': '1.2.12',
     '9e7a7b1f049b0df5ee0a7067e87283b0b67a57b7e4736b155fcf640c081ca258': '1.2.11',
     '74767111f1e3c4c19cc683a860fe0c2692a87ab21df057eb7fc5c735f8ea01b8': '1.2.10',

@@ -162,6 +162,36 @@ def extend_sets(host, definitions):
         b'definitions = {', b'definitions = {' + definitions, 1)
 
 
+def test_mode_weapon_and_lock_changes_say_what_changed_in_chat(lua, create_host):
+    # Jason, 2026-12-05: the old job files said mode changes in chat; the framework now does too.
+    host = create_host()
+    extend_sets(host, b"""
+        defensive={path={'idle','Defensive'},slots={head='Stillwind Hood'}},
+        accuracy={path={'midcast','Cure','MagicAccuracy'},slots={head='Swiftspell Hood'}},
+        weapon={path={'weapons','Sword'},slots={main='Fableblade'}},
+        """)
+    env, messages, colours = host[b'env'], host[b'messages'], host[b'colours']
+    env[b'get_sets']()
+
+    def said(command):
+        start = len(messages)
+        env[b'self_command'](command)
+        lines = [messages[i] for i in range(start + 1, len(messages) + 1)]
+        assert all(colours[i] == 207 for i in range(start + 1, len(messages) + 1))
+        return [line.split(b'] ', 1)[1] for line in lines]
+
+    assert said(b'ps mode casting magicaccuracy') == [b'Casting mode is now MagicAccuracy.']
+    assert said(b'ps mode casting magicaccuracy') == []          # nothing changed, nothing said
+    assert said(b'ps weapon Sword') == [b'Weapon Set is now Sword.']
+    assert said(b'ps lock weapon') == [b'Weapons locked.']
+    assert said(b'ps lock weapon') == [b'Weapons unlocked.']
+    assert said(b'ps lock defense') == [b'Defense locked (idle Defensive).']
+    assert said(b'ps lock defense') == [b'Defense unlocked.']
+    start = len(messages)
+    env[b'self_command'](b'ps mode casting Nonsense')
+    assert colours[len(messages)] == 123 and len(messages) == start + 1   # a refusal still says only why
+
+
 def test_route_variant_overlays_locks_and_native_disables(lua, create_host):
     host = create_host()
     extend_sets(host, b"""
@@ -2811,7 +2841,7 @@ def test_ammo_guard_checks_the_selected_ranged_midcast_variant(lua):
     before = len(host[b'equipped'])
     env[b'precast'](_mk_spell(lua, 'Ranged', action_type='Ranged Attack'))
     assert len(host[b'equipped']) == before
-    assert b'Ranged action cancelled: protected ammo Animikii Bullet.' in host[b'messages'][1]
+    assert any(b'Ranged action cancelled: protected ammo Animikii Bullet.' in line for line in host[b'messages'].values())
 
 
 def test_buff_cancel_warns_once_when_packet_injection_fails(lua, create_host):
@@ -3071,7 +3101,7 @@ def test_wave4_rng_flurry_barrage_and_rare_ammo_guard(lua):
     prior = len(host[b'equipped'])
     env[b'precast'](ra)
     assert len(host[b'equipped']) == prior
-    assert b'protected ammo Hauksbok Arrow' in host[b'messages'][1]
+    assert any(b'protected ammo Hauksbok Arrow' in line for line in host[b'messages'].values())
 
 
 def test_wave4_bst_pairing_wield_ready_families_and_restore(lua):
