@@ -1872,11 +1872,18 @@ class SetsPage(Page):
         self.freshness.setText(' · '.join(parts))
 
     def _update_strip(self) -> None:
-        """One status strip, in priority order: read incomplete > no snapshot > empty snapshot (design D9)."""
+        """One status strip, in priority order: read incomplete > skipped hotkeys > no snapshot > empty snapshot (D9)."""
         details = ''
         if self.read is not None and self.read.partial:
             text, colour, tint = 'Read incomplete: some sets may be missing', theme.WARNING, 'rgba(245, 158, 11, 0.08)'
             details = f'{self.read.error}\n\n{self.read.error_details}'.strip()
+        elif self.read is not None and self.read.warnings:
+            count = len(self.read.warnings)
+            text = (f'{count} hotkey{"s" if count != 1 else ""} skipped: this version of Vana\'diel Nexus '
+                    'doesn\'t know {}. Your sets are fine.'.format('them' if count != 1 else 'it'))
+            colour, tint = theme.WARNING, 'rgba(245, 158, 11, 0.08)'
+            details = ('\n'.join(self.read.warnings) + '\n\nThe game still uses these keys if your installed '
+                       'framework knows them. Updating Vana\'diel Nexus usually clears this.')
         elif self._snapshot_state == 'absent':
             text, colour, tint = 'Log in with the Nexus addon running to see what you own', theme.FAINT, theme.SURFACE
         elif self._snapshot_state == 'empty':

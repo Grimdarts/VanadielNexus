@@ -103,4 +103,16 @@ def to_job_read(response: dict, character: str, job: str, sub_job: str, profile_
                          data.get('edit_targets') or {}, list(data.get('layers') or []),
                          response.get('catalog') or {}, dict(hashes or {}),
                          list(data.get('destinations') or []), data.get('sets_table'))
-    return JobRead(character, job, sub_job, entry_path, False, files, sets=sets, framework=info)
+    return JobRead(character, job, sub_job, entry_path, False, files, sets=sets, framework=info,
+                   warnings=warnings_from(response))
+
+
+def warnings_from(response: dict) -> list[str]:
+    """Warning diagnostics on an ok read (framework 1.2.13+: a hotkey the reader skipped), as plain lines."""
+    out = []
+    for diagnostic in response.get('diagnostics') or []:
+        if not isinstance(diagnostic, dict) or diagnostic.get('severity') != 'warning':
+            continue
+        where = ':'.join(str(diagnostic[k]) for k in ('file', 'line') if diagnostic.get(k))
+        out.append((f'{where}: ' if where else '') + str(diagnostic.get('message', '')))
+    return out

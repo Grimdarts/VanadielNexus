@@ -695,6 +695,12 @@ def _sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _hotkey_warnings(response: dict) -> set:
+    """Messages of warning diagnostics (keys the reader skipped), without line numbers so edits don't shift them."""
+    return {str(d.get('message', '')) for d in response.get('diagnostics') or []
+            if isinstance(d, dict) and d.get('severity') == 'warning'}
+
+
 def _default_reader(profile_dir: str, expected: dict = None) -> dict:
     return framework_read.read(profile_dir, expected)
 
@@ -785,6 +791,11 @@ def plan_hotkeys_save(profile, doc: HotkeysDoc, *, install_dir: str, windower_di
     if not after_resp.get('ok'):
         diag = (after_resp.get('diagnostics') or [{}])[0]
         return Refusal(f"The gear framework wouldn't accept these hotkeys ({diag.get('message', 'unknown error')}).")
+    # Framework 1.2.13+ skips a hotkey it doesn't accept with a warning instead of failing the read. Reading an
+    # older file that way is fine; saving must still never add a key the framework would skip.
+    added = _hotkey_warnings(after_resp) - _hotkey_warnings(before_resp)
+    if added:
+        return Refusal(f"The gear framework wouldn't accept these hotkeys ({sorted(added)[0]}).")
     revisions_after = {job: str(d.get('revision') or '') for job, d in (after_resp.get('jobs') or {}).items()}
     dependencies = [framework_writer.Dependency(Path(os.path.join(profile.profile_dir, *name.split('/'))), digest)
                     for name, digest in sorted(files.items()) if name != HOTKEYS_FILE]

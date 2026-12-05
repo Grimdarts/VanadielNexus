@@ -722,6 +722,12 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - `destinations[]` rows carry `sparse = true` when the runtime lays that route over another one (overlays,
     Received, TH, `U.CP`, `U.Cover`, `E.Aftermath.*`, `MC.*.SIRD`, ammo routes …). The app writes only listed
     slots there, as v1.3 §7 says; its own fallback list (`framework_edit.SPARSE_UTILITY`) stays for 1.1.0.
+  - **Reader skips a hotkey it does not accept (1.2.13).** `read_profile` no longer refuses the whole profile
+    over one Hotkeys.lua key (unknown or job-inapplicable command, unsafe argument, bad chord). It drops that key,
+    as the game runtime already did, and returns `ok = true` with one `diagnostics[]` row per distinct problem:
+    `{severity = 'warning', file, line, column, message}`. A clean read still has empty `diagnostics`. The app
+    shows these on the Sets page and still refuses a Hotkeys save that would add a skipped key. Reason: a 1.2.2
+    `ps.overlay` key made the 2.3.0 app (reader 1.2.1) refuse Someonesmall's whole profile (2026-12-05).
   - **SMN hybrid pact gear (1.2.12).** Burning Strike uses Hybrid gear.
     Flaming Crush uses Hybrid gear with its existing Flaming Crush overlay.
     Neither pact adds Physical TP Bonus gear at any pet TP. Physical and

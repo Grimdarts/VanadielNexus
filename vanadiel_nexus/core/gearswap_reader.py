@@ -70,6 +70,7 @@ class JobRead:
     includes: list[str] = field(default_factory=list)     # files the job included, in load order
     read_at: float = 0.0          # time.time() when the Lua actually ran (a cache hit keeps it)
     framework: object = None      # framework_adapter.FrameworkInfo for a Nexus profile read; None = sandbox
+    warnings: list[str] = field(default_factory=list)  # read went fine but skipped something (e.g. a hotkey)
 
 
 # ---------------------------------------------------------------- paths

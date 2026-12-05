@@ -331,3 +331,47 @@ def test_apply_live_states(installed, tmp_path, monkeypatch):
     assert 'work now' in hp.apply_live(bridge, profile, {'RDM': 'ps-rev-1:abc'})
     assert bridge.sent[-1][2].startswith('GS|ps apply nonce1 ') and bridge.sent[-1][2].endswith(' ps-rev-1:abc')
     assert 'isn\'t in this gear profile' in hp.apply_live(bridge, profile, {'BLM': 'x'})
+
+
+def _add_unknown_hotkey(profile):
+    """Hand-edit Hotkeys.lua like a newer framework would: Alt+F12 bound to a command this reader doesn't know."""
+    path = Path(profile.profile_dir) / 'Hotkeys.lua'
+    raw = path.read_bytes()
+    assert b'shared = {}' in raw
+    path.write_bytes(raw.replace(b'shared = {}', b"shared = {['!%f12'] = {command = 'ps.brand_new'}}", 1))
+
+
+def test_unknown_hotkey_reads_with_a_warning_instead_of_failing(installed):
+    from vanadiel_nexus.core import framework_adapter
+    _windower, _app, profile = installed
+    _add_unknown_hotkey(profile)
+    response = reader(profile.profile_dir)['response']
+    assert response['ok'] is True and response['jobs']
+    lines = framework_adapter.warnings_from(response)
+    assert lines == ['Hotkeys.lua:1: hotkeys.shared.!%f12: unknown or inapplicable command ps.brand_new']
+
+
+def test_save_names_an_unknown_key_and_never_adds_a_skipped_one(installed):
+    windower, app, profile = installed
+    kw = dict(install_dir=str(app), windower_dir=str(windower), server=28)
+    clean = hp.set_key(hp.read_profile_hotkeys(profile.profile_dir), '%f9', hp.HotkeyEntry('ps.cycle', ('idle',)))
+    _add_unknown_hotkey(profile)
+    doc = hp.set_key(hp.read_profile_hotkeys(profile.profile_dir), '%f9', hp.HotkeyEntry('ps.cycle', ('idle',)))
+    refusal = hp.plan_hotkeys_save(profile, doc, reader=reader, **kw)   # the page's own check names the key
+    assert isinstance(refusal, Refusal) and refusal.reason.startswith('Alt+F12:')
+    path = Path(profile.profile_dir) / 'Hotkeys.lua'
+    path.write_bytes(path.read_bytes().replace(b"['!%f12'] = {command = 'ps.brand_new'}", b'', 1))
+    assert isinstance(hp.plan_hotkeys_save(profile, clean, reader=reader, **kw), hp.HotkeysSavePlan)
+    doc = clean
+
+    calls = []
+
+    def new_warning(profile_dir, expected=None):       # the candidate read skips a key the file before didn't
+        calls.append(profile_dir)
+        result = reader(profile_dir, expected)
+        if len(calls) == 2:
+            result['response']['diagnostics'].append({'severity': 'warning', 'message': 'hotkeys.shared.f9: nope'})
+        return result
+
+    refusal = hp.plan_hotkeys_save(profile, doc, reader=new_warning, **kw)
+    assert isinstance(refusal, Refusal) and "wouldn't accept" in refusal.reason and 'f9: nope' in refusal.reason

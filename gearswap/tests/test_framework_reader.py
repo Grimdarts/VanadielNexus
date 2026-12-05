@@ -248,7 +248,6 @@ def test_insertion_anchor_handles_empty_absent_and_nontrailing_slots(lua, reader
     (b'Profile.lua', b'1.0.0', b'01.0.0', b'expected semantic version'),
     (b'Profile.lua', b'server =', b'unknown =', b'unknown field'),
     (b'Sets/RDM.lua', b"'cureCoat'", b"'missing'", b'missing catalog reference'),
-    (b'Hotkeys.lua', b'shared = {}', b"shared = {f1 = {command = 'arbitrary'}}", b'unknown or inapplicable command'),
 ])
 def test_required_file_failures_are_atomic(lua, reader, options, sources, file, before, after, message):
     sources[file] = sources[file].replace(before, after, 1)
@@ -352,7 +351,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.12'
+    assert result[b'framework_version'] == b'1.2.13'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -638,7 +637,8 @@ def test_controls_and_hotkeys_accept_follow_targets_and_reject_unsafe_args(lua, 
         b"['^f'] = { command = 'follow', args = {'Main;bad'} } }, jobs = {} }"
     )
     out = read(lua, reader, options, {**sources, b'Hotkeys.lua': bad_hotkeys})
-    assert not out[b'ok']
+    assert out[b'ok']   # 1.2.13: the unsafe key is dropped with a warning, like the game runtime
+    assert out[b'diagnostics'][1][b'severity'] == b'warning'
     assert b'unsafe action argument' in out[b'diagnostics'][1][b'message']
 
 
@@ -742,7 +742,8 @@ def test_reader_accepts_addon_in_controls_only(lua, reader, options, sources):
         b"return {kind='hotkeys',schema=1,shared={['^f']={command='addon',args={'parse.pause'}}},jobs={}}"
     )
     result = read(lua, reader, options, sources)
-    assert not result[b'ok']
+    assert result[b'ok']   # 1.2.13: the key is skipped with a warning, the profile still reads
+    assert result[b'diagnostics'][1][b'severity'] == b'warning'
     assert result[b'diagnostics'][1][b'file'] == b'Hotkeys.lua'
     assert b'unknown or inapplicable command addon' in result[b'diagnostics'][1][b'message']
 
@@ -1194,3 +1195,22 @@ def test_reader_controls_settings_and_edit_targets(
         else:
             assert scope[b'controls_table'] is None
             assert scope[b'enabled_span'] is None
+
+
+def test_unknown_hotkey_is_skipped_with_one_warning(lua, reader, options, sources):
+    # A newer framework's command (ps.overlay came in 1.2.2) must not refuse the whole profile in an older reader.
+    sources[b'Hotkeys.lua'] = sources[b'Hotkeys.lua'].replace(
+        b'shared = {}', b"shared = {f1 = {command = 'ps.cycle', args = {'idle'}}, f2 = {command = 'ps.brand_new'}}", 1)
+    result = read(lua, reader, options, sources)
+    assert result[b'ok'] and result[b'jobs'] is not None
+    warnings = [result[b'diagnostics'][i] for i in range(1, len(result[b'diagnostics']) + 1)]
+    assert len(warnings) == 1   # shared keys are checked per job; reported once
+    warning = warnings[0]
+    assert warning[b'severity'] == b'warning' and warning[b'file'] == b'Hotkeys.lua'
+    assert warning[b'line'] and warning[b'column']
+    assert warning[b'message'] == b'hotkeys.shared.f2: unknown or inapplicable command ps.brand_new'
+
+
+def test_clean_profile_has_no_diagnostics(lua, reader, options, sources):
+    result = read(lua, reader, options, sources)
+    assert result[b'ok'] and len(result[b'diagnostics']) == 0

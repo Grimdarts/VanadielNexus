@@ -1517,7 +1517,23 @@ local function controls_enabled(setting)
     return setting==true or (type(setting)=='table' and setting.enabled==true)
 end
 
+-- One hotkey this reader doesn't accept (often a command from a newer framework) is skipped with a warning,
+-- as the game runtime does, instead of refusing the whole profile. Shared hotkeys are checked once per job,
+-- so the same problem is reported once.
+local function hotkey_warning_collector()
+    local warnings,seen={},{}
+    local function add(problem)
+        if seen[problem] then return end
+        seen[problem]=true
+        local file,line,column,detail=problem:match('^([^:]+):(%d+):(%d+): (.*)$')
+        warnings[#warnings+1]={severity='warning',file=file or 'Hotkeys.lua',line=tonumber(line),
+            column=tonumber(column),message=detail or problem}
+    end
+    return add,warnings
+end
+
 function M.read_profile(sources,job_options,expected)
+    local hotkey_problem,hotkey_warnings=hotkey_warning_collector()
     local ok,result=pcall(function()
         local profile=M.profile_document(sources,expected)
         local equipment=document(sources,'Equipment.lua')
@@ -1530,7 +1546,8 @@ function M.read_profile(sources,job_options,expected)
             local config=job_options[job]
             if not config then error('Profile.lua: unsupported profile job '..job,0) end
             local options={settings_schema=config.settings_schema,defaults=config.defaults,commands=config.commands,
-                hotkeys=config.hotkeys,validate_item=config.validate_item,empty={},mode_order=config.mode_order}
+                hotkeys=config.hotkeys,validate_item=config.validate_item,empty={},mode_order=config.mode_order,
+                hotkey_problem=hotkey_problem}
             local candidate=M.prepare_job(sources,job,options,catalog,shared)
             jobs[job]=project_job(candidate,config,job)
             jobs[job].revision=M.revision(sources,job)
@@ -1561,7 +1578,7 @@ function M.read_profile(sources,job_options,expected)
     end
     result.response_version=2
     result.ok=true
-    result.diagnostics={}
+    result.diagnostics=hotkey_warnings
     return result
 end
 

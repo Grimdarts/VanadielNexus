@@ -1776,3 +1776,15 @@ def test_tree_caption_says_read_only_only_for_hand_written_files(qtbot, setup):
     assert page.tree_caption.text() == sets_page.TREE_CAPTION_LUA
     page._apply(dataclasses.replace(page.read, framework=object()))
     assert page.tree_caption.text() == sets_page.TREE_CAPTION_NEXUS
+
+
+def test_skipped_hotkeys_show_a_warning_strip_and_the_sets(qtbot, setup):
+    ctx, fake = setup
+    fake.results['BLU'] = job_read(warnings=['Hotkeys.lua:20: hotkeys.shared.!%f12: unknown or inapplicable '
+                                             'command ps.overlay'])
+    page = make_page(qtbot, ctx)
+    assert page.body.currentWidget() is page.workspace
+    assert page.strip_label.text() == ("1 hotkey skipped: this version of Vana'diel Nexus doesn't know it. "
+                                       'Your sets are fine.')
+    page.strip_details_btn.click()
+    assert 'ps.overlay' in page.details.toPlainText()
