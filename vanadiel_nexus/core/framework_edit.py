@@ -503,13 +503,22 @@ class DestinationFill:
     `replace` must be True to write over an occupied destination (the D10 replace).
     `slots` names the only slots this fill may write (the guide row's list). Sparse destinations (contract v1.3
     §7: overlays, Received sets, TH) require it; a replace there keeps every other slot the set already has.
-    `empty=True` (contract v1.4 "New set…") writes `{path = …, slots = {}}` at a free destination: no picks."""
+    `empty=True` (contract v1.4 "New set…") writes `{path = …, slots = {}}` at a free destination: no picks.
+    `subjobs` (S4 New Weapon Set, 2026-12-07) goes only on a new Weapon Set: `subjobs = {'NIN', 'DNC'}`."""
     path: tuple
     picks: list = field(default_factory=list)
     keep: tuple = ()
     replace: bool = False
     slots: tuple = None
     empty: bool = False
+    subjobs: tuple = ()
+
+
+def is_weapon_set_path(path) -> bool:
+    """`('weapons', '<Name>')`: a Weapon Set (framework 1.2.18). The framework accepts any name, so the app may add
+    one the framework has not declared yet (S4, Jason 2026-12-07)."""
+    keys = list(path or ())
+    return len(keys) == 2 and keys[0] == 'weapons' and isinstance(keys[1], str) and bool(_IDENT_RE.match(keys[1]))
 
 
 # Contract v1.3 §7: effect sets laid over another route. Fills write only listed slots, never a full flatten.
@@ -649,9 +658,14 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
         key = _path_key(fill.path)
         label = render_path(list(fill.path))
         row = declared.get(key)
+        if row is None and is_weapon_set_path(key):
+            row = {'path': list(key), 'family': 'weapon_set', 'definition_id': None}   # a new Weapon Set
         if row is None:
             return Refusal(f'{label} is not a destination this job\'s framework declares.')
         canonical = row.get('definition_id')
+        if fill.subjobs and (not is_weapon_set_path(key) or canonical is not None or fill.empty
+                             or any(not re.fullmatch(r'[A-Z]{3}', str(code)) for code in fill.subjobs)):
+            return Refusal(f'{label}: a subjob list only goes on a new Weapon Set, as job codes like NIN.')
         if canonical is not None and info.path_by_definition.get(canonical) is None:
             return Refusal('The profile changed since it was read. Reload and try again.')
         target_key = ('definition', canonical) if canonical else ('path', key)
@@ -818,7 +832,9 @@ def plan_destination_fills(job_read, fills, *, owned, game, install_dir: str, wi
             def_id = _definition_id(plan['path'], taken)
             taken.add(def_id)
             plan['def_id'] = def_id
-            new_definitions.append((def_id, f'{{ path = {_lua_path(plan["path"])}, slots = {table_text} }}'))
+            subjobs = plan['fill'].subjobs
+            extra = (', subjobs = {' + ', '.join(_lua_string(str(c)) for c in subjobs) + '}') if subjobs else ''
+            new_definitions.append((def_id, f'{{ path = {_lua_path(plan["path"])}, slots = {table_text}{extra} }}'))
             continue
         targets = info.edit_targets.get(def_id) or {}
         slots_table = targets.get('slots_table')

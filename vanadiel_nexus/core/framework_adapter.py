@@ -14,7 +14,7 @@ provenance and edit targets, layers, and the hashes of the bytes the reader saw 
 import os
 from dataclasses import dataclass, field
 
-from .framework_read import check_version
+from .framework_read import _list_of, check_version
 from .gearswap_reader import JobRead, Piece, SetRead, render_path
 
 SLOTS = ('main', 'sub', 'range', 'ammo', 'head', 'neck', 'ear1', 'ear2',
@@ -83,7 +83,7 @@ def to_job_read(response: dict, character: str, job: str, sub_job: str, profile_
                 pieces[slot] = _piece(slot, record, paths.get(defining, ''))
         sets.append(SetRead(paths[def_id], list(definition.get('path') or []), pieces,
                             aliases=aliases.get(def_id, []), omitted=omitted, definition_id=def_id,
-                            subjobs=[str(code) for code in (definition.get('subjobs') or [])]))
+                            subjobs=[str(code) for code in _list_of(definition.get('subjobs'))]))
     files = {}
     for name in hashes or {}:
         path = os.path.normpath(os.path.join(profile_dir, *name.split('/')))

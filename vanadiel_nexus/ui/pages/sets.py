@@ -28,11 +28,12 @@ from PySide6.QtWidgets import (
 from shiboken6 import isValid
 
 from ...core import (controls_edit, framework_edit, framework_read, framework_writer, gear_guides, gearswap_files,
-                     gearswap_reader, guide_destinations, item_res, item_text, overlay_items, set_manager, settings_edit)
+                     gearswap_reader, guide_destinations, item_res, item_text, overlay_items, set_manager, settings_edit,
+                     weapon_sets)
 from ...core.equipment_analysis import Selection, declared_selection, observations
 from ...core.swap_session import CopyRef, SwapRefused, SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
-from .. import framework_dialogs, framework_recovery, guide_fill, keys, theme, widgets
+from .. import framework_dialogs, framework_recovery, guide_fill, keys, theme, weapon_set_dialogs, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
 from ..item_links import add_open_actions
 from ..equipment_analyzer import EquipmentAnalyzer
@@ -180,6 +181,16 @@ def staged_cell(cell: CellData, swap) -> CellData:
     return staged
 
 
+def set_keys(read, path) -> list:
+    """The path keys of the set at `path` in `read` (aliases included), or []."""
+    if read is None or not path:
+        return []
+    for set_read in read.sets or ():
+        if set_read.path == path or path in (set_read.aliases or ()):
+            return [str(k) for k in set_read.keys or []]
+    return []
+
+
 class _ReadSignals(QObject):
     done = Signal(int, object)
 
@@ -289,7 +300,7 @@ class SetsPage(Page):
         self._base_cells = ('', {})  # (set path, its slot cards before staged swaps are laid over)
 
         # Toolbar
-        self.toolbar = widgets.SearchToolbar('Search sets or items…')
+        self.toolbar = widgets.SearchToolbar('Search sets or items…', flow=True)   # S5: wraps at 130%
         self.toolbar.search.setAccessibleName('Search sets or items')
         self.character_combo = QComboBox()
         self.character_combo.setAccessibleName('Character')
@@ -336,6 +347,19 @@ class SetsPage(Page):
                                           'only)')
         self.new_set_btn.hide()
         self.toolbar.add(self.new_set_btn)
+        # S4 (Jason, 2026-12-07): make, rename and delete Weapon Sets without editing Sets/<JOB>.lua by hand.
+        self.weapon_btn = widgets.button('Weapon Sets ▾', 'ghost', tooltip='Make, rename or delete the Weapon Sets '
+                                         'Win+F8 picks from (Nexus profiles only)')
+        self.weapon_menu = QMenu(self.weapon_btn)
+        self.weapon_new_action = self.weapon_menu.addAction('New Weapon Set…', lambda: self.open_new_weapon_set())
+        self.weapon_rename_action = self.weapon_menu.addAction('Rename Weapon Set…',
+                                                               lambda: self.open_rename_weapon_set())
+        self.weapon_delete_action = self.weapon_menu.addAction('Delete Weapon Set…',
+                                                               lambda: self.open_delete_weapon_set())
+        self.weapon_menu.aboutToShow.connect(self._sync_weapon_menu)
+        self.weapon_btn.setMenu(self.weapon_menu)
+        self.weapon_btn.hide()
+        self.toolbar.add(self.weapon_btn)
         self.character_combo.activated.connect(self._character_picked)
         self.job_combo.activated.connect(lambda _i: self._manual_pick())
         self.sub_combo.activated.connect(lambda _i: self._manual_pick())
@@ -381,6 +405,8 @@ class SetsPage(Page):
         self.tree.header().setSectionResizeMode(1, QHeaderView.ResizeToContents)
         self.tree.header().setSectionResizeMode(2, QHeaderView.ResizeToContents)
         self.tree.currentItemChanged.connect(self._tree_selected)
+        self.tree.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.tree.customContextMenuRequested.connect(self._tree_context_menu)
         tl.addWidget(self.tree, 1)
         self.no_match = QWidget()
         nm = QVBoxLayout(self.no_match)
@@ -1302,6 +1328,141 @@ class SetsPage(Page):
         self.request(force=True)
         return True
 
+    # --- S4: Weapon Sets (new, rename, delete) ------------------------------------
+    def selected_weapon_set(self) -> str:
+        """The Weapon Set name selected in the tree, or ''."""
+        keys = set_keys(self.read, self.current_path)
+        return keys[1] if len(keys) == 2 and keys[0] == 'weapons' else ''
+
+    def _sync_weapon_menu(self) -> None:
+        name = self.selected_weapon_set()
+        for action, verb in ((self.weapon_rename_action, 'Rename'), (self.weapon_delete_action, 'Delete')):
+            action.setEnabled(bool(name))
+            action.setText(f'{verb} Weapon Set {name}…' if name else f'{verb} Weapon Set… (select one first)')
+
+    def _tree_context_menu(self, pos) -> None:
+        item = self.tree.itemAt(pos)
+        path = item.data(0, PATH_ROLE) if item is not None else ''
+        keys = set_keys(self.read, path)
+        if self.read is None or self.read.framework is None or not (len(keys) == 2 and keys[0] == 'weapons'):
+            return
+        name = keys[1]
+        menu = QMenu(self.tree)
+        menu.addAction(f'Rename Weapon Set {name}…', lambda: self.open_rename_weapon_set(name))
+        menu.addAction(f'Delete Weapon Set {name}…', lambda: self.open_delete_weapon_set(name))
+        menu.exec(self.tree.viewport().mapToGlobal(pos))
+
+    def _weapon_owned(self):
+        return [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+
+    def open_new_weapon_set(self) -> bool:
+        title = 'New Weapon Set'
+        if not self._fill_ready(title):
+            return False
+        job = self.read.job
+        raw = self._weapon_owned()
+        game = set_manager.GameData.load(self._windower())
+        taken = weapon_sets.existing_names(self.read)
+        dialog = weapon_set_dialogs.NewWeaponSetDialog(job, raw, game, taken, self)
+        if self._run_dialog(dialog) != QDialog.Accepted:
+            return False
+        name, main, sub, ranged, subjobs = dialog.result_values()
+        server = self.ctx.snapshot_server(self.read.character)
+        plan = weapon_sets.plan_new(self.read, name, main, sub, ranged, subjobs, owned=raw, game=game,
+                                    install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't make this Weapon Set", plan.reason)
+            return False
+        lines = [f'Main hand: {main.get("name")}', f'Off-hand: {sub.get("name") if sub else "(none)"}']
+        if ranged:
+            lines.append(f'Ranged: {ranged.get("name")}')
+        choice = next((c for c in weapon_sets.offhand_choices(raw, game, job) if sub is not None and c.row == sub),
+                      None)
+        lines.append(weapon_sets.dual_wield_line(choice, subjobs))
+        if plan.new_records:
+            lines.append(f'Equipment.lua gets {len(plan.new_records)} new record'
+                         f'{"" if len(plan.new_records) == 1 else "s"} for augmented copies.')
+        footer = f"A backup of {plan.file} is kept in the profile's .backups folder."
+        confirm = guide_fill.ConfirmFillDialog(f'Make Weapon Set {name} in {plan.file}?',
+                                               'Nothing is saved until you press Create',
+                                               [(f'New Weapon Set {name}', lines)], footer, 'Create', self)
+        if self._run_dialog(confirm) != QDialog.Accepted:
+            return False
+        try:
+            framework_edit.commit(plan, self._journal_dir())
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't make this Weapon Set", str(error))
+            return False
+        self.status(f'Made Weapon Set {name} in {plan.file}. ' + self._apply_now_after_write(self._profile_info(), job))
+        self._select_after_read = gearswap_reader.render_path(['weapons', name])
+        self.request(force=True)
+        return True
+
+    def open_rename_weapon_set(self, name: str = '') -> bool:
+        title = 'Rename Weapon Set'
+        name = name or self.selected_weapon_set()
+        if not name:
+            self.info(title, 'Select a Weapon Set in the list first.')
+            return False
+        if not self._fill_ready(title):
+            return False
+        dialog = weapon_set_dialogs.RenameWeaponSetDialog(name, weapon_sets.existing_names(self.read), self)
+        if self._run_dialog(dialog) != QDialog.Accepted:
+            return False
+        new_name = dialog.new_name()
+        return self._weapon_set_edit(title, name, new_name)
+
+    def open_delete_weapon_set(self, name: str = '') -> bool:
+        title = 'Delete Weapon Set'
+        name = name or self.selected_weapon_set()
+        if not name:
+            self.info(title, 'Select a Weapon Set in the list first.')
+            return False
+        if not self._fill_ready(title):
+            return False
+        return self._weapon_set_edit(title, name, '')
+
+    def _weapon_set_edit(self, title: str, name: str, new_name: str) -> bool:
+        job = self.read.job
+        server = self.ctx.snapshot_server(self.read.character)
+        kwargs = dict(owned=self._weapon_owned(), install_dir=self.ctx.data_dir, windower_dir=self._windower(),
+                      server=server)
+        result = (weapon_sets.plan_rename(self.read, name, new_name, **kwargs) if new_name
+                  else weapon_sets.plan_delete(self.read, name, **kwargs))
+        if isinstance(result, framework_edit.Refusal):
+            self.info(f"Can't {title.split()[0].lower()} {name}", result.reason)
+            return False
+        plan = result.plan
+        if new_name:
+            heading = f'Rename Weapon Set {name} to {new_name} in {plan.file}?'
+            lines = ['Its weapons stay the same.']
+        else:
+            heading = f'Delete Weapon Set {name} from {plan.file}?'
+            lines = ['Its weapons stay in your inventory; only the set goes, and Win+F8 stops offering it.']
+        if result.hotkeys:
+            keys_text = ', '.join(result.hotkeys)
+            lines.append(f'Your {keys_text} key{"" if len(result.hotkeys) == 1 else "s"} pick{"s" if len(result.hotkeys) == 1 else ""} '
+                         f'this set by name; change {"it" if len(result.hotkeys) == 1 else "them"} on the Hotkeys page '
+                         'afterwards.')
+        lines.append('If this set is picked in game, your weapons go back to Default after the reload.')
+        footer = f"A backup of {plan.file} is kept in the profile's .backups folder."
+        verb = 'Rename' if new_name else 'Delete'
+        confirm = guide_fill.ConfirmFillDialog(heading, f'Nothing is saved until you press {verb}',
+                                               [(f'Weapon Set {name}', lines)], footer, verb, self)
+        if self._run_dialog(confirm) != QDialog.Accepted:
+            return False
+        try:
+            framework_edit.commit(plan, self._journal_dir())
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info(f"Couldn't {verb.lower()} {name}", str(error))
+            return False
+        done = f'Renamed Weapon Set {name} to {new_name}' if new_name else f'Deleted Weapon Set {name}'
+        self.status(f'{done} in {plan.file}. ' + self._apply_now_after_write(self._profile_info(), job))
+        if new_name:
+            self._select_after_read = gearswap_reader.render_path(['weapons', new_name])
+        self.request(force=True)
+        return True
+
     def _apply_now_after_write(self, profile, job) -> str:
         """Apply Now (contract §10) for `job` when the game runs it now, with the revision read after the write."""
         live = self._live_for(profile)
@@ -1736,6 +1897,7 @@ class SetsPage(Page):
         self.fill_btn.setVisible(bool(getattr(read.framework, 'destinations', None)))
         self.gs_settings_btn.setVisible(read.framework is not None)
         self.new_set_btn.setVisible(bool(getattr(read.framework, 'destinations', None)))
+        self.weapon_btn.setVisible(bool(getattr(read.framework, 'destinations', None)))
         self.tree_caption.setText(TREE_CAPTION_NEXUS if read.framework is not None else TREE_CAPTION_LUA)
         entry = self._guide_entry
         if entry and (read.character.casefold(), read.job) != (entry['character'].casefold(), entry['job']):

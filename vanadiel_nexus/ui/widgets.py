@@ -1,5 +1,5 @@
 """Small building blocks shared by every page: buttons, pills, cards, toolbars and the dict-backed table."""
-from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPoint, QRect, QSize, QSortFilterProxyModel, Qt, QTimer, Signal
+from PySide6.QtCore import QAbstractTableModel, QEvent, QModelIndex, QPoint, QRect, QSize, QSortFilterProxyModel, Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QProgressBar,
@@ -62,12 +62,20 @@ class FlowLayout(QLayout):
     def minimumSize(self):
         size = QSize()
         for item in self._items:
-            size = size.expandedTo(item.minimumSize())
+            if not item.isEmpty():
+                size = size.expandedTo(item.minimumSize())
         return size
+
+    def line_width(self) -> int:
+        """The width every visible item needs on one line."""
+        widths = [item.sizeHint().width() for item in self._items if not item.isEmpty()]
+        return sum(widths) + self.spacing() * max(0, len(widths) - 1)
 
     def _arrange(self, rect, move: bool) -> int:
         x, y, line = rect.x(), rect.y(), 0
         for item in self._items:
+            if item.isEmpty():          # a hidden widget takes no room (and no spacing)
+                continue
             hint = item.sizeHint()
             if x + hint.width() > rect.right() + 1 and line:
                 x, y, line = rect.x(), y + line + self.spacing(), 0
@@ -182,7 +190,9 @@ class SearchToolbar(QWidget):
 
     text_changed = Signal(str)
 
-    def __init__(self, placeholder: str = "Search…"):
+    def __init__(self, placeholder: str = "Search…", flow: bool = False):
+        """flow=True (Sets page, S5 2026-12-07): on their own line the controls also wrap, so at 130% text in a
+        narrow window no button is cut off."""
         super().__init__()
         self.search = QLineEdit()
         self.search.setPlaceholderText(placeholder)
@@ -190,7 +200,8 @@ class SearchToolbar(QWidget):
         self.search.setMinimumWidth(200)
         self.search.textChanged.connect(self.text_changed)
         self.controls = QWidget()
-        self.row = QHBoxLayout(self.controls)
+        self._flow = flow
+        self.row = FlowLayout(self.controls, spacing=8) if flow else QHBoxLayout(self.controls)
         self.row.setContentsMargins(0, 0, 0, 0)
         self.row.setSpacing(8)
         self.grid = QGridLayout(self)
@@ -201,21 +212,37 @@ class SearchToolbar(QWidget):
         self.grid.addWidget(self.controls, 0, 1)
         self.grid.setColumnStretch(0, 1)
         self._wrapped = False
+        if flow:
+            self.controls.installEventFilter(self)
 
     def add(self, *widgets) -> None:
         for w in widgets:
             self.row.addWidget(w)
 
+    def eventFilter(self, obj, event):
+        if obj is self.controls and event.type() == QEvent.LayoutRequest:
+            self._place()      # a button was shown or hidden: the one-line width changed
+        return False
+
     def resizeEvent(self, event):
-        wrap = self.width() < self.search.minimumWidth() + self.controls.sizeHint().width() + 8
+        self._place()
+        super().resizeEvent(event)
+
+    def _place(self) -> None:
+        needed = self.row.line_width() if self._flow else self.controls.sizeHint().width()
+        wrap = self.width() < self.search.minimumWidth() + needed + 8
+        if self._flow:
+            # Beside the search box the controls keep one line; on their own line they may wrap.
+            self.controls.setMinimumWidth(0 if wrap else needed)
         if wrap != self._wrapped:
             self._wrapped = wrap
             self.grid.removeWidget(self.controls)
-            if wrap:
+            if wrap and self._flow:
+                self.grid.addWidget(self.controls, 1, 0, 1, 2)
+            elif wrap:
                 self.grid.addWidget(self.controls, 1, 0, 1, 2, Qt.AlignRight)
             else:
                 self.grid.addWidget(self.controls, 0, 1)
-        super().resizeEvent(event)
 
 
 class EmptyState(QWidget):
