@@ -92,7 +92,7 @@ and the page says "Waiting for the Mog House".
 
 | Slice | What | Done when |
 |---|---|---|
-| M1 | Addon: `move` command, one item, with pacing, arrival check and result message back to the app. Lua tests (lupa) for the step logic. Addon version bump. | One move works live, failure reasons come back |
+| M1 | Addon: `move` command, one item, with pacing, stack merge in the target bag, arrival check and result message back to the app. Lua tests (lupa) for the step logic. Addon version bump. | One move works live, failure reasons come back |
 | M2 | App core: Planned moves model + saving, checks table above, job runner over the bridge. Tests with a fake bridge. | Suite green, no UI yet |
 | M3 | Inventory page: tick items, Move to…, Planned moves panel, Run now, report. Design review first. | Live check: move 5 items Safe → Wardrobe, one deliberate failure |
 | M4 | Field items in the addon: pull-then-use for `/item`, put leftovers back, setting. | Live check: Echo Drops from Satchel in the field, leftovers return |
@@ -100,8 +100,10 @@ and the page says "Waiting for the Mog House".
 
 Drag and drop and the phone app come later and reuse M2's Planned moves list.
 
-## Open (decide during building, not blocking)
+## Settled later (Jason, 2026-12-07)
 
-- Whether to merge stacks automatically in the target bag (Itemizer's AutoStack does this). Default: no.
-- Exact pacing number; start at 0.5 s and tune in the live test.
-- Whether moves are one character at a time only (Jason doesn't multibox; default: yes).
+| # | Question | Decision |
+|---|---|---|
+| 8 | Merge stacks | **Yes.** After a move or a leftover put-back, merge partial stacks of the same item in the target bag into as few stacks as possible, so the player ends with one partial stack, not several. Done by the addon as part of the same job (same pacing and arrival checks). Applies to field-item leftovers too. |
+| 9 | Pacing | Start at 0.5 s per step; tune during Jason's in-game live test (M1/M3 live checks). |
+| 10 | Characters | One character at a time. Multibox moves are out of scope until Blunt can test them. |
