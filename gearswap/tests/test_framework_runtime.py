@@ -4894,3 +4894,252 @@ def test_g13_overlay_never_creates_folders_from_the_game():
     source = (Path(__file__).parents[1] / 'PlayerSystem' / 'modules' / 'g13_overlay.lua').read_text(encoding='utf-8')
     code = '\n'.join(line.split('--', 1)[0] for line in source.splitlines())
     assert 'create_dir' not in code and 'APPDATA' not in code
+
+
+def test_rdm_enhancing_duration_does_not_overwrite_skill_or_potency_sets(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Enhancing'): {'head': 'RdmEnhHead', 'hands': 'RdmEnhHands'},
+        ('midcast', 'Enhancing', 'Others'): {'head': 'RdmEnhOthersHead', 'hands': 'RdmEnhOthersHands'},
+        ('midcast', 'Enhancing', 'Duration'): {'head': 'RdmDurHead', 'hands': 'RdmDurHands'},
+        ('midcast', 'Enhancing', 'Gain'): {'head': 'RdmGainHead', 'hands': 'RdmGainHands'},
+        ('midcast', 'Enhancing', 'Skill'): {'head': 'RdmSkillHead', 'hands': 'RdmSkillHands'},
+        ('midcast', 'Phalanx'): {'head': 'RdmPhaHead', 'hands': 'RdmPhaHands'},
+        ('midcast', 'Phalanx', 'Others'): {'head': 'RdmPhaOthersHead', 'hands': 'RdmPhaOthersHands'},
+        ('midcast', 'Stoneskin'): {'head': 'RdmSsHead', 'hands': 'RdmSsHands'},
+        ('midcast', 'Aquaveil'): {'head': 'RdmAqHead', 'hands': 'RdmAqHands'},
+        ('midcast', 'Refresh'): {'head': 'RdmRefHead', 'hands': 'RdmRefHands'},
+    })
+    env = host[b'env']
+
+    skill_potency_cases = [
+        ('Phalanx', 'SELF', [(b'midcast', b'Phalanx')], b'RdmPhaHead'),
+        ('Phalanx II', 'PLAYER', [(b'midcast', b'Phalanx', b'Others')], b'RdmPhaOthersHead'),
+        ('Stoneskin', 'SELF', [(b'midcast', b'Stoneskin')], b'RdmSsHead'),
+        ('Aquaveil', 'SELF', [(b'midcast', b'Aquaveil')], b'RdmAqHead'),
+        ('Gain-MND', 'SELF', [(b'midcast', b'Enhancing', b'Gain')], b'RdmGainHead'),
+        ('Enfire II', 'SELF', [(b'midcast', b'Enhancing', b'Skill')], b'RdmSkillHead'),
+        ('Temper II', 'SELF', [(b'midcast', b'Enhancing', b'Skill')], b'RdmSkillHead'),
+        ('Refresh III', 'SELF', [(b'midcast', b'Refresh')], b'RdmRefHead'),
+    ]
+    for name, target_type, expected_paths, expected_head in skill_potency_cases:
+        sp = _mk_spell(lua, name, skill='Enhancing Magic', target_type=target_type)
+        env[b'midcast'](sp)
+        assert _last_paths(host) == expected_paths, f'{name}: {_last_paths(host)}'
+        assert _latest_gear(host)[b'head'] == expected_head, f'{name}: {_latest_gear(host)}'
+        env[b'aftercast'](sp)
+
+    duration_cases = [
+        ('Haste II', 'SELF', [(b'midcast', b'Enhancing'), (b'midcast', b'Enhancing', b'Duration')]),
+        ('Flurry II', 'PLAYER', [(b'midcast', b'Enhancing', b'Others'), (b'midcast', b'Enhancing', b'Duration')]),
+    ]
+    for name, target_type, expected_paths in duration_cases:
+        sp = _mk_spell(lua, name, skill='Enhancing Magic', target_type=target_type)
+        env[b'midcast'](sp)
+        assert _last_paths(host) == expected_paths, f'{name}: {_last_paths(host)}'
+        assert _latest_gear(host)[b'head'] == b'RdmDurHead', f'{name}: {_latest_gear(host)}'
+        env[b'aftercast'](sp)
+
+
+def test_rdm_quick_magic_dead_branch_removed(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'FC'): {'head': 'RdmFcHead'},
+        ('precast', 'FC', 'QuickMagic'): {'head': 'RdmQmHead'},
+    })
+    env = host[b'env']
+    host[b'buffactive'][b'quick magic'] = True
+    sp = _mk_spell(lua, 'Haste II', skill='Enhancing Magic')
+    env[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'RdmFcHead'
+    env[b'aftercast'](sp)
+
+
+def test_sch_ja_precast_and_grimoire_arts_gating(lua):
+    host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead'},
+        ('precast', 'JA', 'Tabula Rasa'): {'legs': 'SchTrLegs'},
+        ('precast', 'JA', 'Enlightenment'): {'body': 'SchEnlBody'},
+        ('precast', 'JA', 'Sublimation'): {'head': 'SchSubJaHead'},
+        ('midcast', 'Cure'): {'head': 'SchCureHead'},
+        ('midcast', 'Elemental'): {'head': 'SchNukeHead'},
+        ('midcast', 'Grimoire', 'LightArts'): {'legs': 'SchLaLegs'},
+        ('midcast', 'Grimoire', 'DarkArts'): {'body': 'SchDaBody'},
+    })
+    env = host[b'env']
+
+    for ja_name, slot, item in [
+        ('Tabula Rasa', b'legs', b'SchTrLegs'),
+        ('Enlightenment', b'body', b'SchEnlBody'),
+        ('Sublimation', b'head', b'SchSubJaHead'),
+    ]:
+        sp = _mk_spell(lua, ja_name, action_type='Ability', prefix='/jobability')
+        env[b'precast'](sp)
+        assert _last_paths(host) == [(b'precast', b'JA', ja_name.encode())]
+        assert _latest_gear(host)[slot] == item
+        env[b'aftercast'](sp)
+
+    cure = _mk_spell(lua, 'Cure IV', skill='Healing Magic')
+    env[b'midcast'](cure)
+    assert _last_paths(host) == [(b'midcast', b'Cure')]
+    env[b'aftercast'](cure)
+
+    host[b'buffactive'][b'Light Arts'] = True
+    env[b'midcast'](cure)
+    assert _last_paths(host) == [(b'midcast', b'Cure'), (b'midcast', b'Grimoire', b'LightArts')]
+    env[b'aftercast'](cure)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][b'Addendum: White'] = True
+    env[b'midcast'](cure)
+    assert _last_paths(host) == [(b'midcast', b'Cure'), (b'midcast', b'Grimoire', b'LightArts')]
+    env[b'aftercast'](cure)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][b'Dark Arts'] = True
+    fire = _mk_spell(lua, 'Fire V', skill='Elemental Magic')
+    env[b'midcast'](fire)
+    assert _last_paths(host) == [(b'midcast', b'Elemental'), (b'midcast', b'Grimoire', b'DarkArts')]
+    env[b'aftercast'](fire)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][b'Addendum: Black'] = True
+    env[b'midcast'](fire)
+    assert _last_paths(host) == [(b'midcast', b'Elemental'), (b'midcast', b'Grimoire', b'DarkArts')]
+    env[b'aftercast'](fire)
+
+
+def test_sch_status_removal_routes_na_and_erase_with_fallback(lua):
+    host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead'},
+        ('midcast', 'Cure'): {'head': 'SchCureHead'},
+        ('midcast', 'Cursna'): {'head': 'SchCursnaHead'},
+        ('midcast', 'StatusRemoval'): {'head': 'SchSrHead'},
+        ('midcast', 'Enhancing'): {'head': 'SchEnhHead'},
+        ('midcast', 'Enhancing', 'Duration'): {'head': 'SchDurHead'},
+    })
+    env = host[b'env']
+
+    for sp_name in ('Poisona', 'Paralyna', 'Blindna', 'Silena', 'Stona', 'Viruna'):
+        sp = _mk_spell(lua, sp_name, skill='Healing Magic')
+        env[b'midcast'](sp)
+        assert _last_paths(host) == [(b'midcast', b'StatusRemoval')], f'{sp_name}: {_last_paths(host)}'
+        assert _latest_gear(host)[b'head'] == b'SchSrHead'
+        env[b'aftercast'](sp)
+
+    erase = _mk_spell(lua, 'Erase', skill='Enhancing Magic')
+    env[b'midcast'](erase)
+    assert _last_paths(host) == [(b'midcast', b'StatusRemoval')], f'Erase: {_last_paths(host)}'
+    assert _latest_gear(host)[b'head'] == b'SchSrHead'
+    env[b'aftercast'](erase)
+
+    cursna = _mk_spell(lua, 'Cursna', skill='Healing Magic')
+    env[b'midcast'](cursna)
+    assert _last_paths(host) == [(b'midcast', b'Cursna')]
+    env[b'aftercast'](cursna)
+
+    cure4 = _mk_spell(lua, 'Cure IV', skill='Healing Magic')
+    env[b'midcast'](cure4)
+    assert _last_paths(host) == [(b'midcast', b'Cure')]
+    env[b'aftercast'](cure4)
+
+    # Without StatusRemoval declared, fall back to the existing Cure / Enhancing routes.
+    fallback_host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead'},
+        ('midcast', 'Cure'): {'head': 'SchCureHead'},
+        ('midcast', 'Enhancing'): {'head': 'SchEnhHead'},
+    })
+    fenv = fallback_host[b'env']
+    paralyna = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    fenv[b'midcast'](paralyna)
+    assert _last_paths(fallback_host) == [(b'midcast', b'Cure')]
+    fenv[b'aftercast'](paralyna)
+    fenv[b'midcast'](erase)
+    assert _last_paths(fallback_host) == [(b'midcast', b'Enhancing')]
+    fenv[b'aftercast'](erase)
+
+
+def test_sch_enhancing_duration_does_not_overwrite_specific_sets(lua):
+    host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead'},
+        ('midcast', 'Enhancing'): {'head': 'SchEnhHead', 'hands': 'SchEnhHands'},
+        ('midcast', 'Enhancing', 'Duration'): {'head': 'SchDurHead', 'hands': 'SchDurHands'},
+        ('midcast', 'Regen'): {'head': 'SchRegHead'},
+        ('midcast', 'Regen', 'Duration'): {'head': 'SchRegDurHead'},
+        ('midcast', 'Regen', 'Potency'): {'head': 'SchRegPotHead'},
+        ('midcast', 'Stoneskin'): {'head': 'SchSsHead'},
+        ('midcast', 'Aquaveil'): {'head': 'SchAqHead'},
+        ('midcast', 'Phalanx'): {'head': 'SchPhaHead'},
+        ('midcast', 'Storm'): {'head': 'SchStormHead'},
+        ('midcast', 'Storm', 'Stormsurge'): {'feet': 'SchStormFeet'},
+        ('midcast', 'Haste'): {'legs': 'SchHasteLegs'},
+    })
+    env = host[b'env']
+
+    non_duration_cases = [
+        ('Regen V', [(b'midcast', b'Regen', b'Duration')], b'SchRegDurHead'),
+        ('Stoneskin', [(b'midcast', b'Stoneskin')], b'SchSsHead'),
+        ('Aquaveil', [(b'midcast', b'Aquaveil')], b'SchAqHead'),
+        ('Phalanx', [(b'midcast', b'Enhancing'), (b'midcast', b'Phalanx')], b'SchPhaHead'),
+        ('Firestorm II', [(b'midcast', b'Enhancing'), (b'midcast', b'Storm'), (b'midcast', b'Storm', b'Stormsurge')], b'SchStormHead'),
+    ]
+    for name, expected_paths, expected_head in non_duration_cases:
+        sp = _mk_spell(lua, name, skill='Enhancing Magic')
+        env[b'midcast'](sp)
+        assert _last_paths(host) == expected_paths, f'{name}: {_last_paths(host)}'
+        assert _latest_gear(host)[b'head'] == expected_head, f'{name}: {_latest_gear(host)}'
+        env[b'aftercast'](sp)
+
+    haste = _mk_spell(lua, 'Haste', skill='Enhancing Magic')
+    env[b'midcast'](haste)
+    assert _last_paths(host) == [(b'midcast', b'Enhancing'), (b'midcast', b'Enhancing', b'Duration'), (b'midcast', b'Haste')]
+    assert _latest_gear(host)[b'head'] == b'SchDurHead'
+    env[b'aftercast'](haste)
+
+
+def test_sch_grimoire_celerity_and_alacrity_require_matching_weather(lua):
+    host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead'},
+        ('midcast', 'Elemental'): {'head': 'SchNukeHead'},
+        ('midcast', 'Cure'): {'head': 'SchCureHead'},
+        ('midcast', 'Grimoire', 'Celerity'): {'feet': 'SchCelMidFeet'},
+        ('midcast', 'Grimoire', 'Alacrity'): {'feet': 'SchAlaMidFeet'},
+    })
+    env = host[b'env']
+
+    fire5 = _mk_spell(lua, 'Fire V', skill='Elemental Magic')
+    fire5[b'element'] = 0
+    cure4 = _mk_spell(lua, 'Cure IV', skill='Healing Magic')
+    cure4[b'element'] = 6
+
+    # Clear weather (intensity 0): Alacrity midcast set must not fire.
+    host[b'info'][b'weather'] = 0
+    host[b'buffactive'][b'Alacrity'] = True
+    env[b'midcast'](fire5)
+    assert (b'midcast', b'Grimoire', b'Alacrity') not in _last_paths(host)
+    env[b'aftercast'](fire5)
+
+    # Non-matching weather (Light weather, element 6, intensity 1): Alacrity must not fire on Fire V.
+    host[b'info'][b'weather'] = 16
+    env[b'midcast'](fire5)
+    assert (b'midcast', b'Grimoire', b'Alacrity') not in _last_paths(host)
+    env[b'aftercast'](fire5)
+
+    # Matching natural weather (Fire weather, element 0, intensity 1): Alacrity fires.
+    host[b'info'][b'weather'] = 4
+    env[b'midcast'](fire5)
+    assert (b'midcast', b'Grimoire', b'Alacrity') in _last_paths(host)
+    assert _latest_gear(host)[b'feet'] == b'SchAlaMidFeet'
+    env[b'aftercast'](fire5)
+
+    # Matching Storm-adjusted weather (clear zone weather overridden by Aurorastorm): Celerity fires on Cure IV.
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][b'Celerity'] = True
+    host[b'info'][b'weather'] = 0
+    env[b'world'][b'real_weather_id'] = 0
+    env[b'world'][b'weather_id'] = 16
+    env[b'midcast'](cure4)
+    assert (b'midcast', b'Grimoire', b'Celerity') in _last_paths(host)
+    assert _latest_gear(host)[b'feet'] == b'SchCelMidFeet'
+    env[b'aftercast'](cure4)
