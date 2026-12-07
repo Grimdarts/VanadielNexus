@@ -294,7 +294,6 @@ function M.action_overlays(phase,spell,ctx,add)
         elseif name:match('storm') then add('precast','FC','Storm')
         elseif skill=='Enhancing Magic' then add('precast','FC','Enhancing')
         elseif skill=='Elemental Magic' then add('precast','FC','Elemental') end
-        if buffs['quick magic'] then add('precast','FC','QuickMagic') end
     elseif phase=='precast' and name=='Convert' then
         add('precast','JA','Convert','Murgleis')
     elseif phase=='midcast' then
@@ -312,7 +311,13 @@ function M.action_overlays(phase,spell,ctx,add)
                 if name==family or name:sub(1,#family+1)==family..' ' then add('midcast',family) end
             end
         elseif skill=='Enhancing Magic' then
-            add('midcast','Enhancing','Duration')
+            local is_skill_or_potency=name:match('^Phalanx') or name=='Stoneskin' or name=='Aquaveil'
+                or name:match('^Gain%-') or enspell_spells[name]
+            local has_refresh=name:match('^Refresh') and (ctx.has_set({'midcast','Refresh'})
+                or (not self and ctx.has_set({'midcast','Refresh','Others'})))
+            if not is_skill_or_potency and not has_refresh then
+                add('midcast','Enhancing','Duration')
+            end
             if not self and (buffs[419] or buffs.composure) then add('midcast','Enhancing','ComposureOther') end
             if name:match('Spikes$') then add('midcast','Enhancing','Spikes') end
             if name:match('^Regen') then add('midcast','Regen')

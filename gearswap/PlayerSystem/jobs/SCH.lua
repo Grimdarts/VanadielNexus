@@ -2,6 +2,10 @@
 local M={id=20}
 local light_element=6
 local elements={Fire=0,Ice=1,Wind=2,Earth=3,Lightning=4,Water=5,Light=6,Dark=7}
+local status_removals={
+    ['Poisona']=true,['Paralyna']=true,['Blindna']=true,['Silena']=true,
+    ['Stona']=true,['Viruna']=true,['Erase']=true,
+}
 
 local stratagems={
     cost={light='Penury',dark='Parsimony'},
@@ -124,6 +128,13 @@ local function active_buff(buffs,id,name)
     return buffs[id] or buffs[name] or buffs[name:lower()]
 end
 
+local function weather_matches(spell,ctx)
+    local name=spell.english or ''
+    local raw_element=name=='Kaustra' and 7 or spell.element
+    local element=type(raw_element)=='string' and elements[raw_element] or raw_element
+    return element~=nil and (ctx.intensity or 0)>0 and ctx.weather==element
+end
+
 local function current_arts(env)
     local buffs=env and env.buffactive or {}
     local add_white=active_buff(buffs,401,'Addendum: White')
@@ -236,6 +247,10 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     end
 
     -- Midcast routing.
+    local has_set=context and context.has_set
+    if status_removals[name] and has_set and has_set({'midcast','StatusRemoval'}) then
+        return {{'midcast','StatusRemoval'}}
+    end
     if name:match('^Cure') or name:match('^Curaga') or skill=='Healing Magic' then
         if name=='Cursna' then return {{'midcast','Cursna'}} end
         local paths={{'midcast','Cure'}}
@@ -328,9 +343,7 @@ function M.action_overlays(phase,spell,ctx,add)
     if skill=='Elemental Magic' or name=='Kaustra' then
         local helix=name:match('helix')
         local policy=ctx.settings.features.sch
-        local raw_element=name=='Kaustra' and 7 or spell.element
-        local element=type(raw_element)=='string' and elements[raw_element] or raw_element
-        local weather_match=(ctx.intensity or 0)>0 and ctx.weather==element
+        local weather_match=weather_matches(spell,ctx)
         local klimaform=active_buff(buffs,407,'Klimaform') and (not policy.klimaform_weather_only or weather_match)
         if helix then
             if ctx.modes.HelixMode then add('midcast','Helix',ctx.modes.HelixMode) end
@@ -351,7 +364,10 @@ function M.action_overlays(phase,spell,ctx,add)
             add('midcast',helix and 'Helix' or 'Elemental','Immanence',ctx.modes.ImmanenceMode)
         end
     elseif skill=='Enhancing Magic' then
-        add('midcast','Enhancing','Duration')
+        if not (name:match('^Regen') or name=='Stoneskin' or name=='Aquaveil'
+            or name:match('^Phalanx') or name:match('storm') or name=='Erase') then
+            add('midcast','Enhancing','Duration')
+        end
         if name:match('storm') then add('midcast','Storm'); add('midcast','Storm','Stormsurge')
         elseif name:match('^Refresh') then add('midcast','Refresh')
         elseif name:match('^Phalanx') then add('midcast','Phalanx')
@@ -363,8 +379,13 @@ function M.action_overlays(phase,spell,ctx,add)
     elseif active_buff(buffs,359,'Dark Arts') or active_buff(buffs,402,'Addendum: Black') then
         add('midcast','Grimoire','DarkArts')
     end
-    for _,entry in ipairs({{360,'Penury'},{361,'Parsimony'},{362,'Celerity'},{363,'Alacrity'}}) do
+    for _,entry in ipairs({{360,'Penury'},{361,'Parsimony'}}) do
         if active_buff(buffs,entry[1],entry[2]) then add('midcast','Grimoire',entry[2]) end
+    end
+    if weather_matches(spell,ctx) then
+        for _,entry in ipairs({{362,'Celerity'},{363,'Alacrity'}}) do
+            if active_buff(buffs,entry[1],entry[2]) then add('midcast','Grimoire',entry[2]) end
+        end
     end
     if name:match('^Curaga') then add('midcast','Curaga') end
 end
