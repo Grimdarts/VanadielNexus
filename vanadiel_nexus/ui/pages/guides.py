@@ -68,7 +68,7 @@ class GuidesPage(RevisionGuideMixin, Page):
             Column('Item', 'name', 220), Column('Status', 'status', 150,
                 tone=lambda r: theme.SUCCESS if r['status'] in ('Owned', 'Ready') else theme.WARNING),
             Column('Slot', 'slot', 75), Column('Needs', 'requirement', stretch=True),
-            Column('Inventory check', 'detail', 280)], name='guide_upgrades')
+            Column('Inventory check', self._inventory_detail, 280)], name='guide_upgrades')
         self.toolbar.text_changed.connect(self.table.proxy.set_needle)
         self.table.row_activated.connect(lambda row: open_item(self.ctx, row) if row.get('item_id') else None)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
@@ -84,6 +84,7 @@ class GuidesPage(RevisionGuideMixin, Page):
         self.layout_.addWidget(self.note)
         actions = widgets.FlowLayout()
         self.track_button = widgets.button('Track this set', 'primary', self._track)
+        self.wishlist_button = widgets.button('Add to Wishlist', on_click=self._track_selected_item)
         self.source_button = widgets.button('Open equipment set ↗', on_click=self._open_set)
         self.edit_button = widgets.button('Set augment target…', on_click=self._requirements)
         self.item_details_btn = widgets.button('Item details', on_click=lambda: self.item_details.show(self.table))
@@ -94,13 +95,14 @@ class GuidesPage(RevisionGuideMixin, Page):
         self.fill_button.setVisible(self.is_v2)
         self.job_source_button = widgets.button('Open job guide ↗', on_click=self._open_guide)
         self.job_source_button.setVisible(not self.is_v2)
-        for button in (self.track_button, self.source_button, self.edit_button, self.item_details_btn, self.compare_button,
+        for button in (self.track_button, self.wishlist_button, self.source_button, self.edit_button, self.item_details_btn, self.compare_button,
                        self.fill_button,
                        self.job_source_button,
                        self.reload_workspace, self.recover_workspace):
             actions.addWidget(button)
         self.layout_.addLayout(actions)
-        self.table.selectionModel().selectionChanged.connect(lambda *_: self._update_compare())
+        self.table.selectionModel().selectionChanged.connect(lambda *_: self._update_item_actions())
+        ctx.db_changed.connect(self._wishlist_changed)
         self.job_combo.currentTextChanged.connect(self._sets)
         self.purpose_combo.currentIndexChanged.connect(self._targets)
         self.target_combo.currentIndexChanged.connect(self._versions)
@@ -240,7 +242,7 @@ class GuidesPage(RevisionGuideMixin, Page):
     # -------------------------------------------------------------------------
     def refresh(self, *_):
         if self._refresh_revision():
-            self._update_compare()
+            self._update_item_actions()
             return
         row = self._merged_set()
         character = self.character_combo.currentText()
@@ -256,7 +258,7 @@ class GuidesPage(RevisionGuideMixin, Page):
             + (f"Guide title: \"{row['label']}\". Source: "
                + next(src['guide_url'] for src in row['sources'] if src['job'] == self.job_combo.currentText())
                if row else ''))
-        self._update_compare()
+        self._update_item_actions()
 
     # --- Compare in Sets (D25, D47) -------------------------------------------
     @staticmethod
@@ -271,8 +273,12 @@ class GuidesPage(RevisionGuideMixin, Page):
     def _comparable(self, row) -> bool:
         return bool(row and row.get('item_id') and row.get('state', 'selected') == 'selected' and self._row_slot(row))
 
-    def _update_compare(self) -> None:
+    def _update_item_actions(self) -> None:
         row = self.table.selected_row()
+        self.wishlist_button.setVisible(self._can_track_item(row))
+        text, enabled = self._wishlist_action(row)
+        self.wishlist_button.setText(text)
+        self.wishlist_button.setEnabled(enabled)
         ok = self._comparable(row)
         self.compare_button.setEnabled(ok)
         self.compare_button.setToolTip(
@@ -345,19 +351,71 @@ class GuidesPage(RevisionGuideMixin, Page):
         }
 
     def _context_menu(self, pos):
-        row = self.table.selected_row()
-        if row is None:
+        index = self.table.indexAt(pos)
+        if not index.isValid():
             return
+        self.table.selectRow(index.row())
+        row = self.table.selected_row()
         menu = QMenu(self)
         if self._item_payload(self.table, row) is not None:
             menu.addAction('Item details (Alt+I)', lambda: self.item_details.show(self.table))
         if row.get('item_id'):
             add_open_actions(menu, self.ctx, row)
         menu.addAction('Compare in Sets', self._compare_in_sets).setEnabled(self.compare_button.isEnabled())
+        if self._can_track_item(row):
+            text, enabled = self._wishlist_action(row)
+            menu.addAction(text, self._track_selected_item).setEnabled(enabled)
         menu.addSeparator()
         action = menu.addAction(self.edit_button.text(), self._requirements)
         action.setEnabled(self.edit_button.isEnabled() and row.get('state', 'selected') == 'selected')
         menu.exec(self.table.viewport().mapToGlobal(pos))
+
+    def _can_track_item(self, row):
+        return bool(row and row.get('item_id') and row.get('state', 'selected') == 'selected'
+                    and self.job_combo.currentText())
+
+    def _wishlist_action(self, row):
+        if not self._can_track_item(row):
+            return 'Add to Wishlist', False
+        if gear_guides.is_item_wishlisted(self.ctx.db.data, row, self.job_combo.currentText()):
+            return 'On Wishlist', False
+        return 'Add to Wishlist', True
+
+    def _inventory_detail(self, row):
+        detail = row['detail']
+        if self._wishlist_action(row)[0] == 'On Wishlist':
+            return f'On Wishlist · {detail}'
+        return detail
+
+    def _wishlist_changed(self):
+        self._update_item_actions()
+        model = self.table.model_
+        if model.rowCount():
+            column = model.columnCount() - 1
+            model.dataChanged.emit(model.index(0, column), model.index(model.rowCount() - 1, column))
+
+    def _track_selected_item(self):
+        row = self.table.selected_row()
+        if not self._wishlist_action(row)[1]:
+            return
+        target = {key: value for key, value in row.items()
+                  if key not in ('status', 'detail', 'requirement')}
+        equipment_set = self.current_set
+        revision, _, _ = self._revision_context()
+        if revision is not None:
+            sources = self._revision_sources()
+            equipment_set = {'id': revision['id'], 'url': sources[0]['url'] if sources else ''}
+            target['requirement_note'] = gear_guides.requirement_text(target['requirements'])
+        db = self.ctx.db.data
+        if not equipment_set or not gear_guides.track_item(db, equipment_set, target, self.job_combo.currentText()):
+            return
+        try:
+            self.ctx.save_db()
+        except OSError:
+            db['wishlist'].pop()
+            self.status('Could not save your Wishlist. Try again.')
+            return
+        self.status(f"{target['name']} added to Wishlist.")
 
     def _track(self):
         if self._track_revision():

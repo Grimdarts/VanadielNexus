@@ -137,20 +137,36 @@ def set_rows(equipment_set, inventory, character=''):
     return result
 
 
-def track_set(db, equipment_set, job):
-    """Explicitly add targets without replacing personal wishlist/goals or duplicating imports."""
-    added = 0
-    for target in equipment_set['items']:
-        key = f"guide-{job}-{equipment_set['id']}-{target['item_id']}"
-        if any(row.get('id') == key for row in db['wishlist']):
+def is_item_wishlisted(db, target, job):
+    """Match a job's item across sets, including older rows without an item ID."""
+    for row in db['wishlist']:
+        if identity(row.get('job')) != identity(job):
             continue
-        db['wishlist'].append({'id': key, 'name': target['name'], 'job': job,
-            'slot': target.get('slot', ''), 'sourceType': 'Guide target',
-            'obtainHow': target.get('requirement_note', 'Check the guide for augments and conditions.'),
-            'wikiUrl': equipment_set['url'], 'guideSet': equipment_set['id'],
-            'guideItemId': target['item_id'], 'guideTarget': dict(target), 'pinned': False})
-        added += 1
-    return added
+        item_id = row.get('guideItemId')
+        if item_id:
+            if str(item_id) == str(target['item_id']):
+                return True
+        elif identity(row.get('name')) == identity(target['name']):
+            return True
+    return False
+
+
+def track_item(db, equipment_set, target, job):
+    """Add one guide target and leave any existing Wishlist entry intact."""
+    if is_item_wishlisted(db, target, job):
+        return False
+    key = f"guide-{job}-{equipment_set['id']}-{target['item_id']}"
+    db['wishlist'].append({'id': key, 'name': target['name'], 'job': job,
+        'slot': target.get('slot', ''), 'sourceType': 'Guide target',
+        'obtainHow': target.get('requirement_note', 'Check the guide for augments and conditions.'),
+        'wikiUrl': equipment_set['url'], 'guideSet': equipment_set['id'],
+        'guideItemId': target['item_id'], 'guideTarget': deepcopy(target), 'pinned': False})
+    return True
+
+
+def track_set(db, equipment_set, job):
+    """Add each item through the same Wishlist check as a single item."""
+    return sum(track_item(db, equipment_set, target, job) for target in equipment_set['items'])
 
 
 def revision_tree(catalog, job):
