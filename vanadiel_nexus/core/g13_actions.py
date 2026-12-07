@@ -702,9 +702,14 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
             _spec('ps.lock', ('Defense',), 'Defense Lock', 'Toggle Defense Lock',
                   'Turns Defense Lock on or off to keep your defensive gear equipped.', 'ps.lock'),
             _spec('ps.lock', ('Weapon',), 'Weapon Lock', 'Toggle Weapon Lock',
-                  'Turns Weapon Lock on or off so actions do not swap weapons.', 'ps.lock'),
+                  'With a Weapon Set picked, unlocks it and goes back to Default; otherwise freezes the '
+                  'weapons you hold until you press it again.', 'ps.lock'),
             _spec('ps.weapon', ('next',), 'Weapon Set', 'Next Weapon Set',
-                  'Switches to the next Weapon Set in your profile.', 'ps.weapon'),
+                  'Steps to the next single-weapon Weapon Set that fits your subjob and locks it on, then Default, where '
+                  'your sets choose weapons again.', 'ps.weapon'),
+            _spec('ps.weapon', ('nextdw',), 'DW Weapon Set', 'Next DW Weapon Set',
+                  'Steps to the next dual-wield Weapon Set (a weapon in the off-hand) and locks it on, then '
+                  'Default. Works on /NIN, /DNC or a job with Dual Wield.', 'ps.weapon'),
         ),
     )
     protections = ActionSubgroup(

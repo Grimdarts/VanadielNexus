@@ -203,6 +203,17 @@ def test_find_conflicts_against_scan_and_same_physical_key():
     assert set(hp.scanned_by_key(scanned)) == {'ALT+F12'}
 
 
+def test_a_key_over_an_ffxi_built_in_is_an_override_not_a_conflict():
+    # Vesper, 2026-12-06: F9-F10 etc. are hardcoded FFXI keys; binding over them is deliberate.
+    doc = hp.parse_hotkeys(SAMPLE)
+    scanned = [{'norm_key': 'F12', 'system': 'FFXI Base Game', 'action': 'Target Alliance', 'base_game': True},
+               {'norm_key': 'ALT+F12', 'system': 'Windower init.txt', 'action': 'console_toggle'}]
+    resolved = hp.resolve(doc)
+    assert '%f12' not in hp.find_conflicts(resolved, scanned)
+    assert hp.find_game_overrides(resolved, scanned) == {'%f12': ('Target Alliance',)}
+    assert hp.find_conflicts(resolved, scanned)['!%f12'].clashes == ('Windower init.txt: console_toggle',)
+
+
 def test_set_and_clear_key_are_pure_and_diff_reads_plainly():
     before = hp.parse_hotkeys(SAMPLE)
     after = hp.set_key(before, '%^h', hp.HotkeyEntry('item', ('Holy Water', '<me>')))

@@ -166,3 +166,33 @@ def test_an_armed_key_capture_button_takes_enter_as_a_key(qtbot, host, key, modi
     qtbot.waitUntil(button.hasFocus, timeout=2000)
     qtbot.keyClick(button, key, modifier)
     assert pressed == [] and len(captured) == 1 and captured[0] in ('enter', 'numpadenter')
+
+
+@pytest.mark.parametrize('kind', [QComboBox, QSpinBox])
+def test_a_wheel_turn_never_gives_a_field_focus(qtbot, host, kind):
+    """Live check G1 (2026-12-07): Qt's WheelFocus focused the field on a real wheel turn before the app filter
+    ran, so the wheel changed Compare against. Fields must take focus from a click or Tab only."""
+    field = kind()
+    host.layout().addWidget(field)
+    host.show()
+    qtbot.waitExposed(host)
+    assert field.focusPolicy() == Qt.StrongFocus
+
+
+def test_long_dropdowns_scroll_after_a_screenful(qtbot, host):
+    from vanadiel_nexus.ui import keys
+    field = QComboBox()
+    field.addItems([f'sets.item{i}' for i in range(60)])
+    custom = QComboBox()
+    custom.setMaxVisibleItems(5)
+    host.layout().addWidget(field)
+    host.layout().addWidget(custom)
+    host.show()
+    qtbot.waitExposed(host)
+    assert field.maxVisibleItems() == keys.POPUP_ROWS
+    assert custom.maxVisibleItems() == 5
+
+
+def test_theme_lets_dropdowns_honour_the_row_limit():
+    from vanadiel_nexus.ui import theme
+    assert 'combobox-popup: 0' in theme.stylesheet()

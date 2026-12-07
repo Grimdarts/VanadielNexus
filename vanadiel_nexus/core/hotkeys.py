@@ -95,16 +95,16 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
 
     # 1. FFXI Base Game Hotkeys (focusing on F1-F12 & common Ctrl/Alt binds)
     base_game_binds = [
-        ("F1", "Target Party Member 1 (Self)", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Built-in client key. Overridden if bound without '%' in Windower."),
-        ("F2", "Target Party Member 2", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Built-in client party target key."),
-        ("F3", "Target Party Member 3", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Built-in client party target key."),
-        ("F4", "Target Party Member 4", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Built-in client party target key."),
-        ("F5", "Target Party Member 5", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Built-in client party target key."),
-        ("F6", "Target Party Member 6", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Built-in client party target key."),
-        ("F7", "Target Self", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Built-in client self-target key."),
-        ("F8", "Target Nearest NPC / Monster", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "If your GearSwap Lua binds F8, Windower intercepts F8 before FFXI's Target Nearest NPC unless unbound or rebound."),
-        ("F9", "Target Nearest PC (Player)", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Standard Mote GearSwap binds F9 to cycle OffenseMode, overriding FFXI's Target Nearest PC."),
-        ("F10", "Target Alliance / Window Shortcut", "FFXI Base Game", "In-Game Menu -> Config -> Misc. 2 / Keyboard", "Used by GearSwap (PhysicalDefenseMode / Custom Job Binds). Removed from Vana'diel Nexus!"),
+        ("F1", "Target Party Member 1 (Self)", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client key (hardcoded in FFXI). Intentionally overridden when bound in Windower or GearSwap."),
+        ("F2", "Target Party Member 2", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F3", "Target Party Member 3", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F4", "Target Party Member 4", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F5", "Target Party Member 5", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F6", "Target Party Member 6", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F7", "Target Self", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client self-target key (hardcoded in FFXI)."),
+        ("F8", "Target Nearest NPC / Monster", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client NPC target key. If bound in Windower or GearSwap, that bind overrides FFXI's default."),
+        ("F9", "Target Nearest PC (Player)", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client PC target key. Standard Mote GearSwap intentionally binds F9 to cycle OffenseMode."),
+        ("F10", "Target Alliance / Window Shortcut", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client key. Standard GearSwap intentionally binds F10 for defense mode or custom job toggles."),
         ("CTRL+1..0", "Macro Palette Bar (Ctrl Row)", "FFXI Base Game", "In-Game Macro Bar (DelayMeNot plugin active)", "Opens & triggers Ctrl Macro slots 1 through 0."),
         ("ALT+1..0", "Macro Palette Bar (Alt Row)", "FFXI Base Game", "In-Game Macro Bar (DelayMeNot plugin active)", "Opens & triggers Alt Macro slots 1 through 0."),
     ]
@@ -117,7 +117,8 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
             "line_num": 0,
             "action": act,
             "how_to_fix": fix_guide,
-            "editable_file": False
+            "editable_file": False,
+            "base_game": True,
         })
 
     # 2. Windower scripts/init.txt (only what the player's file actually binds)
@@ -282,29 +283,72 @@ def classify_gearswap_lua(lua_path: str, gs_data_dir: str) -> dict:
     return {"scope": "shared", "job": ""}
 
 
+def _is_base_game_override(overrider: dict, target: dict) -> bool:
+    """True when an active Windower/GearSwap bind intentionally replaces a hardcoded FFXI client key."""
+    return (
+        not overrider.get("inactive")
+        and not target.get("inactive")
+        and not overrider.get("base_game")
+        and bool(target.get("base_game"))
+    )
+
+
+def _is_job_overriding_shared_gs(overrider: dict, target: dict) -> bool:
+    """True when an active job GearSwap file intentionally overrides a shared GearSwap default."""
+    return (
+        not overrider.get("inactive")
+        and not target.get("inactive")
+        and bool(overrider.get("gearswap"))
+        and bool(target.get("gearswap"))
+        and bool(overrider.get("job"))
+        and not target.get("job")
+    )
+
+
 def _can_load_together(a: dict, b: dict) -> bool:
     if a.get("inactive") or b.get("inactive"):
         return False
     # Two different job files are never loaded at the same time
     if a.get("job") and b.get("job") and a["job"] != b["job"]:
         return False
+    # A Windower/GearSwap bind replacing a hardcoded FFXI client key is an intentional override
+    if _is_base_game_override(a, b) or _is_base_game_override(b, a):
+        return False
     # A job file rebinding a shared GearSwap default (e.g. Mote-Globals F9) is a deliberate override
-    if a.get("gearswap") and b.get("gearswap") and bool(a.get("job")) != bool(b.get("job")):
+    if _is_job_overriding_shared_gs(a, b) or _is_job_overriding_shared_gs(b, a):
         return False
     return True
 
 
 def compute_hotkey_conflicts(entries: list):
-    """Flags a bind only when another system binds the same key AND both can be active at once."""
+    """Flags a bind only when another system binds the same key AND both conflict in game.
+
+    Intentional overrides (Windower/GearSwap over FFXI Base Game defaults, or a job .lua over
+    a shared GearSwap library) are labeled with override_role/override_summary instead of conflict.
+    """
     by_norm = {}
     for e in entries:
         by_norm.setdefault(e["norm_key"], []).append(e)
 
     for e in entries:
-        rivals = [
-            g for g in by_norm.get(e["norm_key"], [])
-            if g is not e and g["system"] != e["system"] and _can_load_together(e, g)
-        ]
+        same_key = [g for g in by_norm.get(e["norm_key"], []) if g is not e and g["system"] != e["system"]]
+        rivals = [g for g in same_key if _can_load_together(e, g)]
+        overrides_game = [g for g in same_key if _is_base_game_override(e, g)]
+        overrides_shared = [g for g in same_key if _is_job_overriding_shared_gs(e, g)]
+        overridden_by_active = [g for g in same_key if _is_base_game_override(g, e)]
+
+        if overridden_by_active:
+            e["override_role"] = "overridden"
+            e["override_summary"] = "  ||  ".join(f"{g['system']} -> '{g['action']}'" for g in overridden_by_active)
+        elif overrides_game or overrides_shared:
+            e["override_role"] = "overrides_game" if overrides_game else "overrides_shared"
+            e["override_summary"] = "  ||  ".join(
+                f"{g['system']} -> '{g['action']}'" for g in overrides_game + overrides_shared
+            )
+        else:
+            e["override_role"] = ""
+            e["override_summary"] = ""
+
         if rivals:
             e["conflict"] = True
             e["conflict_count"] = len(rivals) + 1
@@ -313,7 +357,16 @@ def compute_hotkey_conflicts(entries: list):
         else:
             e["conflict"] = False
             e["conflict_count"] = 1
-            e["status_label"] = "💤 Not Loaded (subfolder)" if e.get("inactive") else "✅ OK (No Conflict)"
+            if e.get("inactive"):
+                e["status_label"] = "💤 Not Loaded (subfolder)"
+            elif e["override_role"] == "overridden":
+                e["status_label"] = "Overridden"
+            elif e["override_role"] == "overrides_game":
+                e["status_label"] = "Overrides FFXI"
+            elif e["override_role"] == "overrides_shared":
+                e["status_label"] = "Overrides default"
+            else:
+                e["status_label"] = "✅ OK (No Conflict)"
             e["conflict_summary"] = "None"
 
 def _script_line_matches(line: str, entry: dict) -> bool:

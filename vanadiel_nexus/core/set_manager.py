@@ -251,7 +251,8 @@ def classify(path_keys, ws_names=frozenset(), ja_names=frozenset()) -> str:
 
 UTILITY = 'Utility'
 OVERLAYS = 'Overlays'
-PURPOSE_ORDER = [p for p in PURPOSES if p != 'Gear reference'] + [UTILITY, OVERLAYS, OTHER]
+WEAPONS = 'Weapons'
+PURPOSE_ORDER = [p for p in PURPOSES if p != 'Gear reference'] + [WEAPONS, UTILITY, OVERLAYS, OTHER]
 
 # Contract v1.3 §2: when each framework utility/overlay set applies, in player words (Sets page tooltips).
 APPLIES_WHEN = {
@@ -326,15 +327,48 @@ _TOP_GROUPS = {'idle': 'Idle', 'engaged': 'Engaged', 'utility': 'Utility', 'over
 
 
 def framework_group(path_keys):
-    """'Utility' / 'Overlays' for framework utility and overlay sets (contract v1.3 §2; v1.4 Aftermath), else
-    None."""
+    """'Utility' / 'Overlays' for framework utility and overlay sets (contract v1.3 §2; v1.4 Aftermath), 'Weapons'
+    for Weapon Sets (`sets.weapons.<Name>`; Jason 2026-12-06: they had landed in Other), else None."""
     keys = [str(k) for k in path_keys or []]
+    if len(keys) == 2 and keys[0] == 'weapons':
+        return WEAPONS
     if keys[:1] == ['utility']:
         return UTILITY
     if keys[:1] == ['overlay'] or any(tuple(keys[:len(p)]) == p and len(keys) > len(p)
                                       for p in _AFTERMATH_PREFIXES):
         return OVERLAYS
     return None
+
+
+def weapon_set_fit(set_read, game) -> str:
+    """Which subjobs a Weapon Set is offered on (framework 1.2.18, Jason 2026-12-06); '' for other sets. A weapon in
+    the off-hand makes it a dual wield set; a shield, grip or empty off-hand fits every subjob; `subjobs` narrows it."""
+    keys = [str(k) for k in getattr(set_read, 'keys', None) or []]
+    if len(keys) != 2 or keys[0] != 'weapons':
+        return ''
+    sub = (getattr(set_read, 'pieces', None) or {}).get('sub')
+    dual = False
+    if sub is not None and not sub.empty and game is not None:
+        for item_id in game.by_name.get(sub.name.casefold(), []):
+            item = game.items[item_id]
+            skill = getattr(item, 'skill', 0) or 0
+            if getattr(item, 'category', '') == 'Weapon' and 2 <= skill <= 12 and not getattr(item, 'shield_size', 0):
+                dual = True
+                break
+    subjobs = list(getattr(set_read, 'subjobs', None) or [])
+    if subjobs:
+        only = ', '.join('/' + code for code in subjobs)
+        return f'Dual wield, only on {only}' if dual else f'Only on {only}'
+    return 'Dual wield (/NIN, /DNC, or a job with Dual Wield)' if dual else 'Any subjob'
+
+
+def weapon_set_badge(fit: str) -> str:
+    """The short word the Sets tree shows after a Weapon Set's name; '' when it fits every subjob."""
+    if not fit or fit == 'Any subjob':
+        return ''
+    if fit.startswith('Dual wield,'):
+        return 'dual wield, ' + fit.split(', ', 1)[1].lower()
+    return fit.split(' (')[0].lower()
 
 
 def applies_when(path_keys) -> str:

@@ -49,6 +49,7 @@ PATH_ROLE = Qt.UserRole
 ALIAS_ROLE = Qt.UserRole + 1
 STAGED_ROLE = Qt.UserRole + 2   # staged swap count on a set's tree row (D11)
 MISSING_ROLE = Qt.UserRole + 3  # a set with staged swaps that the latest read no longer has (D34)
+TIP_ROLE = Qt.UserRole + 4      # a set row's tooltip before the staged-swap count is added (2026-12-06)
 
 
 def _staged_dot() -> QIcon:
@@ -655,7 +656,7 @@ class SetsPage(Page):
         self._copy_plan = None
         self._copy_target = None
 
-        self.split = QSplitter(Qt.Horizontal)
+        self.split = widgets.Splitter(Qt.Horizontal)
         self.split.setChildrenCollapsible(False)
         self.split.addWidget(tree_col)
         self.split.addWidget(self.centre_col)
@@ -1415,7 +1416,7 @@ class SetsPage(Page):
             count = self.staged_in(path)
             item.setData(0, STAGED_ROLE, count)
             item.setIcon(0, _staged_dot() if count else QIcon())
-            tip = _overlay_tooltip(path)
+            tip = item.data(0, TIP_ROLE) or _overlay_tooltip(path)
             item.setToolTip(0, tip + (f"\n{count} staged swap{'' if count == 1 else 's'}" if count else ''))
         group = self._missing_group
         if group is not None and self.tree.indexOfTopLevelItem(group) >= 0:
@@ -1918,6 +1919,10 @@ class SetsPage(Page):
             groups.setdefault(view.purpose, []).append(view)
         bold = QFont(self.tree.font())
         bold.setWeight(QFont.DemiBold)
+        try:
+            game = set_manager.GameData.load(self._windower())
+        except Exception:   # no Windower folder yet: Weapon Sets just show no subjob badge
+            game = None
         for purpose in set_manager.PURPOSE_ORDER:
             members = groups.get(purpose)
             if not members:
@@ -1933,7 +1938,15 @@ class SetsPage(Page):
                 item = QTreeWidgetItem([text])
                 item.setData(0, PATH_ROLE, path)
                 when = set_manager.applies_when(view.set_read.keys)
-                item.setToolTip(0, path + '\n' + when if when else path)
+                fit = set_manager.weapon_set_fit(view.set_read, game)
+                badge = set_manager.weapon_set_badge(fit)
+                if badge:
+                    item.setText(0, f'{text}  ·  {badge}')
+                when = '\n'.join(part for part in (when, fit and f'Weapon Set: {fit}.') if part)
+                tip = _overlay_tooltip(path)
+                tip = tip + '\n' + when if when else tip
+                item.setData(0, TIP_ROLE, tip)
+                item.setToolTip(0, tip)
                 item.setData(0, Qt.AccessibleTextRole, path)
                 group.addChild(item)
                 self._items[path] = item

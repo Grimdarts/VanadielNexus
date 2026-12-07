@@ -298,3 +298,20 @@ def test_partial_update_does_not_touch_server_snapshots(ctx, bridge, tmp_path):
     _server_ctx(ctx, tmp_path)
     feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice', server=28, snapshot_complete=False)))
     assert ctx.server_snapshots.servers_for('Alice') == []
+
+
+def test_half_loaded_scan_never_replaces_a_large_saved_inventory(ctx, bridge):
+    # 2026-12-05 (F5): a scan during a game freeze saved 53 of 1234 items. A big drop waits for a repeat.
+    full = [dict(name=f'Item {i}', count=1) for i in range(200)]
+    ctx.inventory_snapshot['Alice'] = list(full)
+    feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice', snapshot_complete=True,
+                                                      inventory=full[:53])))
+    assert len(ctx.inventory_snapshot['Alice']) == 200
+    feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice', snapshot_complete=True,
+                                                      inventory=full[:150])))
+    assert len(ctx.inventory_snapshot['Alice']) == 150          # a normal-sized scan saves at once
+    ctx.inventory_snapshot['Alice'] = list(full)
+    for _ in range(2):                                          # the same small count twice is a real clear-out
+        feed(bridge, dict(type='STATE_UPDATE', state=dict(player_name='Alice', snapshot_complete=True,
+                                                          inventory=full[:60])))
+    assert len(ctx.inventory_snapshot['Alice']) == 60

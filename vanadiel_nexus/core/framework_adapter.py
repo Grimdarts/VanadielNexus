@@ -82,7 +82,8 @@ def to_job_read(response: dict, character: str, job: str, sub_job: str, profile_
                 defining = (record.get('provenance') or {}).get('defining_set', '')
                 pieces[slot] = _piece(slot, record, paths.get(defining, ''))
         sets.append(SetRead(paths[def_id], list(definition.get('path') or []), pieces,
-                            aliases=aliases.get(def_id, []), omitted=omitted, definition_id=def_id))
+                            aliases=aliases.get(def_id, []), omitted=omitted, definition_id=def_id,
+                            subjobs=[str(code) for code in (definition.get('subjobs') or [])]))
     files = {}
     for name in hashes or {}:
         path = os.path.normpath(os.path.join(profile_dir, *name.split('/')))

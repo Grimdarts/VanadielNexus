@@ -1,9 +1,9 @@
 """Small building blocks shared by every page: buttons, pills, cards, toolbars and the dict-backed table."""
 from PySide6.QtCore import QAbstractTableModel, QModelIndex, QPoint, QRect, QSize, QSortFilterProxyModel, Qt, QTimer, Signal
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPainter
 from PySide6.QtWidgets import (
     QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QProgressBar,
-    QPushButton, QTableView, QVBoxLayout, QWidget,
+    QPushButton, QSplitter, QSplitterHandle, QTableView, QVBoxLayout, QWidget,
 )
 
 from . import theme
@@ -116,6 +116,41 @@ def hbox(*widgets, spacing: int = 8, margins=(0, 0, 0, 0), stretch_at=None) -> Q
         else:
             lay.addLayout(w)
     return lay
+
+
+class _GripHandle(QSplitterHandle):
+    """A wide splitter handle with a visible grip bar that lights up on hover, so it is easy to find and drag."""
+
+    def __init__(self, orientation, parent):
+        super().__init__(orientation, parent)
+        self.setAttribute(Qt.WA_Hover, True)
+        self.setCursor(Qt.SplitVCursor if orientation == Qt.Vertical else Qt.SplitHCursor)
+
+    def paintEvent(self, _event) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        p.setPen(Qt.NoPen)
+        p.setBrush(QColor(theme.ACCENT if self.underMouse() else theme.BORDER))
+        r = self.rect()
+        if self.orientation() == Qt.Vertical:
+            bar = QRect(0, 0, min(64, r.width()), 4)
+        else:
+            bar = QRect(0, 0, 4, min(64, r.height()))
+        bar.moveCenter(r.center())
+        p.drawRoundedRect(bar, 2, 2)
+
+
+class Splitter(QSplitter):
+    """QSplitter with a 12 px handle and a grip bar (Jason 2026-12-06: the default 5 px handle was hard to grab)."""
+
+    HANDLE_PX = 12
+
+    def __init__(self, orientation, parent=None):
+        super().__init__(orientation, parent)
+        self.setHandleWidth(self.HANDLE_PX)
+
+    def createHandle(self):
+        return _GripHandle(self.orientation(), self)
 
 
 class ProgressCard(QFrame):

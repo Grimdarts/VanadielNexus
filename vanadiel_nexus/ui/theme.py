@@ -97,6 +97,7 @@ QPushButton[pill="true"][tone="success"] {{ color: {SUCCESS}; border-color: rgba
 QLineEdit, QComboBox, QSpinBox, QPlainTextEdit, QTextEdit {{ background: {SURFACE_2}; border: 1px solid {BORDER};
     border-radius: 6px; padding: {px(5)} {px(10)}; selection-background-color: {ACCENT_STRONG}; }}
 QLineEdit:focus, QComboBox:focus, QSpinBox:focus, QPlainTextEdit:focus, QTextEdit:focus {{ border-color: {ACCENT}; }}
+QComboBox {{ combobox-popup: 0; }}
 QComboBox::drop-down {{ subcontrol-origin: padding; subcontrol-position: top right; border: none; width: 22px; }}
 QComboBox::down-arrow {{ width: 0px; height: 0px; border-left: 5px solid transparent; border-right: 5px solid transparent;
     border-top: 6px solid {MUTED}; margin-right: 6px; }}

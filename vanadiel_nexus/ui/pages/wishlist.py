@@ -63,7 +63,7 @@ class WishlistPage(Page):
         self.table.selectionModel().selectionChanged.connect(self._show_detail)
 
         self.guide = GuidePanel(ctx, on_edit=self._edit_materials)
-        split = QSplitter(Qt.Horizontal)
+        split = widgets.Splitter(Qt.Horizontal)
         split.addWidget(self.table)
         split.addWidget(self.guide)
         split.setStretchFactor(0, 1)

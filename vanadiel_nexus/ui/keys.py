@@ -3,6 +3,8 @@
 - The number-pad Enter (Qt Key_Enter, with the keypad modifier) counts as Return everywhere.
 - Enter presses the focused button, like Space. Qt only does that for buttons inside a dialog that are
   auto-default; here it works on any push or tool button, and no button is made a dialog default.
+- The wheel over a dropdown or number box you haven't clicked scrolls the page; dropdown lists scroll after
+  POPUP_ROWS rows (the theme sets combobox-popup: 0 so Qt honours that).
 """
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QWheelEvent
@@ -35,8 +37,26 @@ def forward_unfocused_wheel(widget, event) -> bool:
     return True
 
 
+POPUP_ROWS = 16     # dropdown lists show this many rows, then scroll (Jason 2026-12-07: Compare against filled the screen)
+
+
+def tame_field(widget) -> None:
+    """Dropdowns and number boxes take focus only from a click or Tab, never from the wheel.
+
+    Qt's default WheelFocus hands a field focus when a real wheel turn reaches it, before any event filter runs,
+    so forward_unfocused_wheel saw a focused field and let the wheel change it (live check G1, 2026-12-07).
+    """
+    if widget.focusPolicy() == Qt.WheelFocus:
+        widget.setFocusPolicy(Qt.StrongFocus)
+    if isinstance(widget, QComboBox) and widget.maxVisibleItems() == 10:     # 10 = Qt's default; keep custom values
+        widget.setMaxVisibleItems(POPUP_ROWS)
+
+
 class _EnterPressesButtons(QObject):
     def eventFilter(self, obj, event):
+        if event.type() == QEvent.Polish and isinstance(obj, (QComboBox, QAbstractSpinBox)):
+            tame_field(obj)
+            return False
         if (event.type() == QEvent.Wheel and isinstance(obj, (QComboBox, QAbstractSpinBox))
                 and forward_unfocused_wheel(obj, event)):
             return True

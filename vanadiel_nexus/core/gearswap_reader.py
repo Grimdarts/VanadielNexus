@@ -51,6 +51,7 @@ class SetRead:
     odd_path: bool = False        # a key in the path has a backslash, both quote types or control characters
     omitted: list = field(default_factory=list)   # framework reads: slots this set leaves alone on purpose
     definition_id: str = ''       # framework reads: the reader's stable definition ID
+    subjobs: list = field(default_factory=list)   # framework 1.2.18: a Weapon Set's optional subjob list
 
 
 @dataclass

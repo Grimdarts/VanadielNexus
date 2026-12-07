@@ -100,7 +100,7 @@ def test_demo_script_captures_pages_without_player_data(tmp_path, guide_set):
     pages = ('gear', 'inventory', 'wishlist', 'sets', 'guides', 'addons', 'hotkeys', 'setup')
     if guide_set:
         expected = {f'{page}.png': (1920, 1200) for page in pages}
-        expected.update({'hotkeys.png': (1600, 1125), 'setup.png': (840, 642)})
+        expected.update({'hotkeys.png': (1600, 1145), 'setup.png': (840, 642)})
     else:
         expected = {f'{i}-{page}.png': (1280, 800) for i, page in enumerate(pages, 1)}
     assert {path.name for path in output.iterdir()} == expected.keys()

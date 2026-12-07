@@ -251,6 +251,9 @@ class ActionRow(QFrame):
                 notes.append(f"{hp.chord_display(chord)} is also used by: " + "; ".join(conflicts[chord].clashes))
             if chord in overrides:
                 notes.append(f"{hp.chord_display(chord)} replaces the all-jobs key for this job.")
+            game = self.page.game_overrides().get(chord)
+            if game:
+                notes.append(f"{hp.chord_display(chord)} overrides FFXI's built-in key: " + "; ".join(game))
         if capturing:
             self.set_btn.setText("Press a key…  (Esc to cancel)")
         elif self.chords:
@@ -518,7 +521,7 @@ class HotkeysPage(Page):
         self.capture_hint.hide()
         kv.addWidget(self.capture_hint)
 
-        self.splitter = QSplitter(Qt.Vertical)
+        self.splitter = widgets.Splitter(Qt.Vertical)
         self.splitter.setChildrenCollapsible(False)
         self.splitter.addWidget(self.views)
         self.splitter.addWidget(kb_panel)
@@ -706,6 +709,9 @@ class HotkeysPage(Page):
 
     def conflicts(self) -> dict:
         return hp.find_conflicts(self.resolved(), self.nexus_rivals())
+
+    def game_overrides(self) -> dict:
+        return hp.find_game_overrides(self.resolved(), self.nexus_rivals())
 
     def changes(self) -> list:
         return hp.diff(self._saved, self._doc)
@@ -979,6 +985,7 @@ class HotkeysPage(Page):
     def _paint_keyboard(self) -> None:
         layer = self.layer()
         resolved, conflicts = self.resolved(), self.conflicts()
+        game = self.game_overrides()
         states, tips = {}, {}
         scanned = hp.scanned_by_key(self.nexus_rivals())
         prefix = ''.join(f'{m.capitalize()}+' for m in LAYER_MODS if m in layer)
@@ -990,6 +997,8 @@ class HotkeysPage(Page):
             tips[parts.key] = f'{hp.chord_display(chord)}: {hp.describe(r.entry).name}'
             if chord in conflicts:
                 tips[parts.key] += '\nAlso used by: ' + '; '.join(conflicts[chord].clashes)
+            if chord in game:
+                tips[parts.key] += "\nOverrides FFXI's built-in key: " + '; '.join(game[chord])
         for norm, rows in scanned.items():
             parts = norm.split('+')
             mods = {p.lower() for p in parts[:-1]}
@@ -1079,7 +1088,10 @@ class HotkeysPage(Page):
                 clashes.append(f"Nexus: {hp.describe(r.entry).name}")
         for e in self.nexus_rivals():
             if not e.get('inactive') and (e.get('norm_key') or '').upper() == norm:
-                clashes.append(f"{e.get('system', '')}: {e.get('action', '')}")
+                if e.get('base_game'):
+                    clashes.append(f"FFXI built-in key: {e.get('action', '')} (your key overrides it)")
+                else:
+                    clashes.append(f"{e.get('system', '')}: {e.get('action', '')}")
         if clashes and not self._confirm_clash(hp.chord_display(chord), clashes):
             self._rebuild()
             return False

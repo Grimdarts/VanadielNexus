@@ -88,10 +88,29 @@ class AppContext(QObject):
         """Another online box (multibox): keep its inventory current without switching the app to it."""
         self._record_inventory(state)
 
+    # A finished scan that suddenly holds less than half of a large saved inventory is most likely the game still
+    # loading its bags (2026-12-05: a scan during a game freeze saved 53 of 1234 items). Keep the saved copy until the
+    # same smaller count comes back on a later scan, which is what a real big clear-out looks like.
+    SHRINK_GUARD_MIN = 100
+
+    def _suspicious_shrink(self, name: str, items: list) -> bool:
+        previous = self.inventory_snapshot.get(name)
+        suspects = self.__dict__.setdefault("_shrink_suspects", {})
+        if not isinstance(previous, list) or len(previous) < self.SHRINK_GUARD_MIN or len(items) * 2 >= len(previous):
+            suspects.pop(name, None)
+            return False
+        if suspects.get(name) == len(items):
+            suspects.pop(name, None)
+            return False
+        suspects[name] = len(items)
+        return True
+
     def _record_inventory(self, state: dict) -> None:
         if (state.get("snapshot_complete") is True
                 and isinstance(state.get("inventory"), list) and state.get("player_name")):
             name = state["player_name"]
+            if self._suspicious_shrink(name, state["inventory"]):
+                return
             # Character names are case-insensitive; keep one authoritative live key.
             for key in list(self.inventory_snapshot):
                 if not key.startswith("Imported: ") and key.casefold() == name.casefold() and key != name:

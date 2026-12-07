@@ -93,7 +93,7 @@ class GearPage(Page):
         ], name="gear-goals")
         self.stack = QStackedWidget()
         self.guide = GuidePanel(ctx, on_edit=self._edit_materials)
-        self.split = QSplitter(Qt.Horizontal)
+        self.split = widgets.Splitter(Qt.Horizontal)
         self.split.addWidget(self.stack)
         self.split.addWidget(self.guide)
         self.split.setStretchFactor(0, 1)

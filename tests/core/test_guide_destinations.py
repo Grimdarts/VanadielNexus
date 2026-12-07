@@ -194,16 +194,19 @@ def _weapon_rows(ws_row):
     return gd.auto_build('RNG', WEAPON_INFO, WEAPON_CATALOG, WEAPON_INV, 'Testchar', bags=BAGS, mapping=mapping)
 
 
-def test_guide_seeding_never_writes_weapons_or_a_ranged_weapons_ammo():
+def test_weapon_skill_sets_never_take_weapons_or_a_ranged_weapons_ammo_but_other_sets_do():
+    # Jason, 2026-12-06: sets take the guide's owned weapons; Weapon Lock stops them changing weapons. A swap right
+    # before a weapon skill wipes TP, so WS (and JA) sets still hold their weapon slots.
     ws, idle = _weapon_rows(('precast', 'WS'))
     status = {p.slot: p.status for p in ws.proposals}
     assert [s for s in ('main', 'sub', 'range', 'ammo') if status[s] == gs.WEAPON_KEPT] == ['main', 'sub', 'range', 'ammo']
     assert [slot for slot, _row in gd.fills([ws])[0].picks] == ['head']
     assert ws.owned_count == 1
-    # No ranged weapon in the guide: its ammo is armor-like and is written. An occupied set keeps its weapon.
+    # Idle takes the owned guide weapon. No ranged weapon in the guide: its ammo is armor-like and is written.
     idle.ticked = True
     fill = gd.fills([idle])[0]
-    assert [slot for slot, _row in fill.picks] == ['ammo'] and 'main' in fill.keep
+    assert [slot for slot, _row in fill.picks] == ['main', 'ammo']
+    assert gd.mid_fight_action(('precast', 'JA', 'Provoke')) and not gd.mid_fight_action(('midcast', 'Cure'))
 
 
 def test_a_named_exception_may_write_its_weapon_slot():

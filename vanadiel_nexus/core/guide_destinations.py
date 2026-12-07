@@ -65,11 +65,20 @@ def route(value) -> Route:
     return Route(tuple(value))
 
 
+def mid_fight_action(path) -> bool:
+    """Weapon skill and job ability sets: a weapon swap right before one wipes TP, so the WS would fail."""
+    path = tuple(path or ())
+    return len(path) >= 2 and path[0] == 'precast' and path[1] in ('WS', 'JA')
+
+
 def held_slots(destination, revision) -> set:
-    """Slots guide seeding leaves alone (Nova's review c008602): main, sub and range, unless the row names them as
-    an exception, plus ammo whenever the guide set carries a ranged weapon (its ammo belongs to that weapon).
-    GearSwap layers every seeded slot on action and status routes, and Weapon Lock starts off, so a seeded weapon
-    would swap mid-fight and cost TP."""
+    """Slots guide seeding leaves alone. Jason (2026-12-06): sets take the guide's weapons (owned copies only, like
+    every slot) and swap weapons by default; a picked Weapon Set (or Weapon Lock) keeps them from changing
+    weapons, and the Default step hands weapons back to the sets. Weapon skill and job ability sets still hold
+    main, sub and range (unless the row names them as an exception), plus ammo whenever the guide set carries a
+    ranged weapon (its ammo belongs to that weapon), because a weapon swap there wipes TP."""
+    if not mid_fight_action(getattr(destination, 'path', ())):
+        return set()
     held = set(WEAPON_SLOTS) - set(getattr(destination, 'weapon_slots', ()) or ())
     ranged = any(s.get('slot') == 'range' and s.get('state') == 'selected' for s in revision.get('slots', []))
     if ranged and 'range' in held:

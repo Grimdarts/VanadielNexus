@@ -61,8 +61,60 @@ def test_character_folder_is_loadable(tmp_path):
 def test_job_file_overriding_mote_default_is_not_a_conflict(tmp_path):
     entries = hotkeys.scan_all_hotkeys_and_conflicts(make_windower(str(tmp_path)))
     blu_f9 = by(entries, "Someonesmall_BLU", "f9")[0]
-    # Still clashes with the game's own F9 key, but not with Mote-Globals
-    assert "Mote-Globals" not in blu_f9["conflict_summary"]
+    mote_f9 = by(entries, "Mote-Globals", "f9")[0]
+    game_f9 = by(entries, "FFXI Base Game", "f9")[0]
+    # Intentional overrides of FFXI Base Game and Mote-Globals are not conflicts
+    assert not blu_f9["conflict"]
+    assert blu_f9["override_role"] == "overrides_game"
+    assert blu_f9["status_label"] == "Overrides FFXI"
+    assert "FFXI Base Game" in blu_f9["override_summary"]
+    assert "Mote-Globals" in blu_f9["override_summary"]
+    assert not mote_f9["conflict"]
+    assert mote_f9["override_role"] == "overrides_game"
+    assert not game_f9["conflict"]
+    assert game_f9["override_role"] == "overridden"
+    assert game_f9["status_label"] == "Overridden"
+    assert "Mote-Globals" in game_f9["override_summary"]
+
+
+def test_job_file_overriding_shared_non_game_key_labels_override(tmp_path):
+    root = make_windower(str(tmp_path))
+    gs = os.path.join(root, "addons", "GearSwap")
+    write(os.path.join(gs, "libs", "Mote-Globals.lua"), bind("^f11", "gs c cycle Kiting"))
+    write(os.path.join(gs, "data", "Someonesmall_BLU.lua"), bind("^f11", "gs c toggle Custom"))
+    entries = hotkeys.scan_all_hotkeys_and_conflicts(root)
+    blu = by(entries, "Someonesmall_BLU", "^f11")[0]
+    assert not blu["conflict"]
+    assert blu["override_role"] == "overrides_shared"
+    assert blu["status_label"] == "Overrides default"
+    assert "Mote-Globals" in blu["override_summary"]
+
+
+def test_two_active_systems_on_game_key_still_conflict_with_each_other(tmp_path):
+    root = make_windower(str(tmp_path))
+    write(os.path.join(root, "scripts", "init.txt"), "bind f9 input /echo hi\n")
+    entries = hotkeys.scan_all_hotkeys_and_conflicts(root)
+    init_f9 = by(entries, "init.txt", "f9")[0]
+    mote_f9 = by(entries, "Mote-Globals", "f9")[0]
+    game_f9 = by(entries, "FFXI Base Game", "f9")[0]
+    assert init_f9["conflict"]
+    assert "Mote-Globals" in init_f9["conflict_summary"]
+    assert "FFXI Base Game" not in init_f9["conflict_summary"]
+    assert mote_f9["conflict"]
+    assert "init.txt" in mote_f9["conflict_summary"]
+    assert not game_f9["conflict"]
+    assert game_f9["override_role"] == "overridden"
+
+
+def test_inactive_file_does_not_override_base_game(tmp_path):
+    root = str(tmp_path)
+    gs = os.path.join(root, "addons", "GearSwap")
+    write(os.path.join(gs, "data", "Other LUAs", "Old_BLU.lua"), bind("f10", "gs c cycle PDT"))
+    entries = hotkeys.scan_all_hotkeys_and_conflicts(root)
+    game_f10 = by(entries, "FFXI Base Game", "f10")[0]
+    assert not game_f10["conflict"]
+    assert game_f10["override_role"] == ""
+    assert game_f10["status_label"] == "✅ OK (No Conflict)"
 
 
 def test_init_txt_vs_gearswap_is_a_real_conflict(tmp_path):

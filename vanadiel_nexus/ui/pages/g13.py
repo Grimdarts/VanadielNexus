@@ -690,7 +690,7 @@ class G13Page(Page):
         top_row.addWidget(self.live_pill)
         self.layout_.addWidget(top_row)
 
-        splitter = QSplitter(Qt.Horizontal)
+        splitter = widgets.Splitter(Qt.Horizontal)
         splitter.setChildrenCollapsible(False)
         splitter.addWidget(self._build_board_pane())
         splitter.addWidget(self._build_inspector_pane())

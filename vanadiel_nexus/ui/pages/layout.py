@@ -196,7 +196,7 @@ class LayoutPage(Page):
         self.reset_btn = widgets.button("Use Default for this job", "ghost", self.use_default)
         sv.addWidget(self.reset_btn)
 
-        split = QSplitter(Qt.Horizontal)
+        split = widgets.Splitter(Qt.Horizontal)
         split.addWidget(self.view)
         split.addWidget(side)
         split.setStretchFactor(0, 1)

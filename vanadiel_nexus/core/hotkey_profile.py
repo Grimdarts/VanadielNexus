@@ -440,9 +440,16 @@ BUILTIN_ACTIONS = (
     _a('Gear & modes', 4, 'ps.cycle', ('casting',), 'Switch casting gear',
        'Steps to your next spellcasting set.'),
     _a('Gear & modes', 5, 'ps.cycle', ('weapon',), 'Switch weapons',
-       'Steps to your next weapon set.', needs='Needs at least one weapon set.'),
+       'Steps through Default and the single-weapon sets (shield, grip or nothing in the off-hand) that fit '
+       'your subjob. The set you land on stays locked on; Default lets your other sets choose weapons again.',
+       needs='Needs at least one weapon set.'),
+    _a('Gear & modes', 5, 'ps.cycle', ('weapondw',), 'Switch dual-wield weapons',
+       'Steps through Default and the dual-wield weapon sets (a weapon in the off-hand). Works on /NIN, /DNC '
+       'or a job with Dual Wield. The set you land on stays locked on.',
+       needs='Needs a dual-wield weapon set.'),
     _a('Gear & modes', 6, 'ps.lock', ('weapon',), 'Lock your weapons',
-       'Stops gear swaps from changing your weapons, so you keep your TP. Press again to unlock.'),
+       'With a weapon set picked: unlocks it and goes back to Default. Otherwise: freezes the weapons you are '
+       'holding so swaps keep your TP. Press again to unlock.'),
     _a('Gear & modes', 7, 'ps.lock', ('defense',), 'Lock defensive gear',
        'Keeps your defensive gear on until you press it again.', needs='Needs a defensive set.'),
     _a('Gear & modes', 8, 'ps.toggle', ('kiting',), 'Movement speed gear on/off',
@@ -629,11 +636,24 @@ def find_conflicts(resolved: dict, scanned=()) -> dict:
         norm = chord_norm_key(chord)
         clashes = [f'Nexus: {describe(resolved[o].entry).name}' for o in by_key[norm] if o != chord]
         for e in scanned or ():
-            if e.get('inactive') or (e.get('norm_key') or '').upper() != norm:
+            if e.get('inactive') or e.get('base_game') or (e.get('norm_key') or '').upper() != norm:
                 continue
             clashes.append(f"{e.get('system', 'Another file')}: {e.get('action', '')}".rstrip(': '))
         if clashes:
             out[chord] = Conflict(chord, tuple(clashes))
+    return out
+
+
+def find_game_overrides(resolved: dict, scanned=()) -> dict:
+    """chord -> FFXI built-in actions it replaces (Vesper, 2026-12-06: binding over a hardcoded FFXI key such as F9
+    is a deliberate override, not a conflict)."""
+    out = {}
+    for chord in resolved:
+        norm = chord_norm_key(chord)
+        names = tuple(e.get('action', '') for e in scanned or ()
+                      if e.get('base_game') and not e.get('inactive') and (e.get('norm_key') or '').upper() == norm)
+        if names:
+            out[chord] = names
     return out
 
 

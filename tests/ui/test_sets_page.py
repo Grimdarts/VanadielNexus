@@ -1788,3 +1788,19 @@ def test_skipped_hotkeys_show_a_warning_strip_and_the_sets(qtbot, setup):
                                        'Your sets are fine.')
     page.strip_details_btn.click()
     assert 'ps.overlay' in page.details.toPlainText()
+
+
+# ---------------------------------------------------------------- Weapon Sets group and hover text (2026-12-06)
+
+def test_weapon_sets_get_their_own_group_and_keep_their_subjob_hover_text(qtbot, setup):
+    ctx, fake = setup
+    heal = SetRead('sets.weapons.Heal', ['weapons', 'Heal'], {'main': piece('main', 'Naegling')}, subjobs=['WHM'])
+    fake.results['BLU'] = job_read(sets=job_read().sets + [heal])
+    page = make_page(qtbot, ctx)
+    groups = [page.tree.topLevelItem(i).text(0) for i in range(page.tree.topLevelItemCount())]
+    assert 'Weapons (1)' in groups   # sets.Blank stays in Other
+    item = page._items['sets.weapons.Heal']
+    assert item.parent().text(0) == 'Weapons (1)'
+    assert 'Weapon Set: Only on /WHM.' in item.toolTip(0)
+    stage(page, 'sets.weapons.Heal', slot='main', item_id=21609, name='Naegling')
+    assert 'Weapon Set: Only on /WHM.' in item.toolTip(0) and '1 staged swap' in item.toolTip(0)

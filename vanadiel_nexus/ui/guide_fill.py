@@ -73,7 +73,7 @@ def value_plain(value_text: str, records: dict = None) -> str:
 def choice_text(proposal, choice) -> str:
     name = getattr(proposal.row, 'get', lambda *_: '')('name') if proposal.row else ''
     if proposal.status == gs.WEAPON_KEPT:
-        return 'Not changed (weapon slot)'
+        return 'Not changed (keeps TP)'
     if choice == gs.WRITE:
         return f'Write {name or proposal.guide_name}'
     if choice == gs.FALLBACK:
@@ -91,7 +91,7 @@ def owned_text(proposal) -> str:
     if proposal.status == 'missing':
         return 'No'
     if proposal.status == gs.WEAPON_KEPT:
-        return '—'  # the Choice column says "Not changed (weapon slot)"; the full sentence was cut off here
+        return '—'  # the Choice column says "Not changed (keeps TP)"; the full sentence was cut off here
     return ''
 
 

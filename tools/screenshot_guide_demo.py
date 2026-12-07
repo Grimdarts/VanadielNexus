@@ -21,7 +21,7 @@ GUIDE_SIZES = {
     "sets": (1920, 1200),
     "guides": (1920, 1200),
     "addons": (1920, 1200),
-    "hotkeys": (1600, 1125),
+    "hotkeys": (1600, 1145),   # 1.2.19 adds a seventh "switch" row (dual-wield weapons)
     "setup": (840, 642),
 }
 
