@@ -180,13 +180,22 @@ def test_mode_weapon_and_lock_changes_say_what_changed_in_chat(lua, create_host)
         assert all(colours[i] == 207 for i in range(start + 1, len(messages) + 1))
         return [line.split(b'] ', 1)[1] for line in lines]
 
-    assert said(b'ps mode casting magicaccuracy') == [b'Casting mode is now MagicAccuracy.']
+    # Jason, 2026-12-06: plain English, not the names used inside the set files.
+    assert said(b'ps mode casting magicaccuracy') == [b'Casting gear: Magic Accuracy.']
     assert said(b'ps mode casting magicaccuracy') == []          # nothing changed, nothing said
-    assert said(b'ps weapon Sword') == [b'Weapon Set is now Sword.']
-    assert said(b'ps lock weapon') == [b'Weapons locked.']
-    assert said(b'ps lock weapon') == [b'Weapons unlocked.']
-    assert said(b'ps lock defense') == [b'Defense locked (idle Defensive).']
-    assert said(b'ps lock defense') == [b'Defense unlocked.']
+    # Jason, 2026-12-06: one weapon lock. Picking a set locks it on; Weapon Lock or Default unlocks.
+    picked = [b'Weapon Set: Sword (Fableblade), locked on. Weapon Lock or the Default step unlocks it.']
+    default = [b'Weapon Set: Default (your sets choose your weapons).']
+    assert said(b'ps weapon Sword') == picked
+    assert said(b'ps lock weapon') == default                     # second press removes the lock
+    assert said(b'ps lock weapon') == [b'Weapons locked: your sets will not change the weapons you are holding '
+                                       b'until you press Weapon Lock again.']
+    assert said(b'ps lock weapon') == default
+    assert said(b'ps lock defense') == [b'Defense locked: staying in your idle defensive set until you unlock it.']
+    assert said(b'ps lock defense') == [b'Defense unlocked: your normal sets are back.']
+    assert said(b'ps cycle weapon') == picked                     # Default -> Sword
+    assert said(b'ps weapon next') == default                     # the G13 "Next Weapon Set" action cycles too
+    assert said(b'ps weapon default') == []                       # already on Default: nothing changed
     start = len(messages)
     env[b'self_command'](b'ps mode casting Nonsense')
     assert colours[len(messages)] == 123 and len(messages) == start + 1   # a refusal still says only why
@@ -353,8 +362,7 @@ def test_apply_rejects_missing_selected_set_without_disabling_session(lua, creat
     extend_sets(host, b"weapon={path={'weapons','Sword'},slots={main='Fableblade'}},")
     env = host[b'env']
     env[b'get_sets']()
-    env[b'self_command'](b'ps weapon Sword')
-    env[b'self_command'](b'ps lock weapon')
+    env[b'self_command'](b'ps weapon Sword')                     # a picked set is locked on by itself
     original = latest_live(host)[b'active_revision']
     raw = host[b'sources'][b'Sets/RDM.lua']
     host[b'sources'][b'Sets/RDM.lua'] = raw.replace(b"'weapons','Sword'", b"'weapons','Other'")
@@ -1253,7 +1261,8 @@ def test_wave1_rdm_routing_modes_and_overlays(lua):
     env[b'buffactive'][b'enfire'] = True
     host[b'player'][b'status'] = b'Engaged'
     env[b'status_change'](b'Engaged')
-    assert _last_paths(host) == [(b'engaged', b'DW'), (b'engaged', b'Enspell')]
+    # Jason, 2026-12-06: the DW set is laid over the engaged set, not used in its place.
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'DW'), (b'engaged', b'Enspell')]
     latest = _latest_gear(host)
     assert latest[b'head'] == b'RdmDwHead' and latest[b'body'] == b'RdmEnspellBody'
 
@@ -2226,7 +2235,7 @@ def test_wave2_brd_dummy_vs_potency_songs_debuffs_and_ja_overlays(lua):
     env = host[b'env']
 
     env[b'status_change'](b'Engaged')
-    assert _last_paths(host) == [(b'engaged', b'DW')]
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'DW')]   # DW laid over engaged (2026-12-06)
 
     honor = _mk_spell(lua, 'Honor March', type='BardSong', skill='Singing')
     env[b'precast'](honor)
@@ -3601,10 +3610,18 @@ def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, 
     assert text[b'font_size'] == 7 and layout.read_bytes() == b'20 220 7\n'
     command(b'nova size 14')
     mouse = host[b'events'][b'mouse'][b'fn']
+    fire(host, b'prerender')
     assert mouse(1, 35, 235, 0, False)
     assert mouse(0, 100, 295, 0, False)
     assert mouse(2, 100, 295, 0, False)
+    # Mouse events run on the game's window thread: they only record the drag (F4 freeze, 2026-12-06).
+    assert (text[b'x'], text[b'y']) == (20, 220)
+    assert layout.read_bytes() == b'20 220 14\n'
+    fire(host, b'prerender')
+    assert (text[b'x'], text[b'y']) == (85, 280)
     assert layout.read_bytes() == b'85 280 14\n'
+    assert not mouse(0, 300, 300, 0, False)
+    assert not mouse(1, 5, 5, 0, False)
 
     command(b'nova overlay popup')
     assert cfg.read_bytes() == b'overlay=popup\n'
@@ -3898,6 +3915,7 @@ def test_tier2_dispelga_requires_daybreak_and_reconciles_weapon(lua, lock, cance
     env[b'self_command'](b'ps weapon Melee')
     host[b'player'][b'equipment'][b'main'] = b'Naegling'
     if lock == 'weapon':
+        env[b'self_command'](b'ps weapon default')   # 2026-12-06: from Default, Weapon Lock freezes what is held
         env[b'self_command'](b'ps lock weapon')
     elif lock == 'native':
         env[b'gearswap'][b'disable_table'][0] = True
@@ -3941,6 +3959,7 @@ def test_tier2_cor_roll_swap_and_restore(lua, mode, status, tp, finish, swap):
     player[b'equipment'][b'main'] = b'Naegling'
     env[b'self_command'](b'ps weapon Melee')
     if finish == 'locked':
+        env[b'self_command'](b'ps weapon default')   # 2026-12-06: from Default, Weapon Lock freezes what is held
         env[b'self_command'](b'ps lock weapon')
     roll = _mk_spell(lua, 'Chaos Roll', type='CorsairRoll', action_type='Ability', prefix='/jobability')
     roll[b'id'] = 100
@@ -4748,8 +4767,9 @@ def test_profile_hotkeys_bind_overrides_and_release_owned_chords(create_host, ex
     owned = {b'^%e', b'^h', b'^%`'}
     assert set(host[b'sent'].values()) == {b'bind %s gs c ps hotkey %s' % (k, k) for k in owned}
     messages = list(host[b'messages'].values())
-    assert sum(b'No Weapon Sets are declared' in m for m in messages) == 1, messages
-    assert sum(b'unknown or inapplicable command' in m for m in messages) == 1
+    assert sum(b'Hotkey Win+F8 (next Weapon Set) is off on RDM: RDM has no Weapon Sets yet' in m for m in messages) == 1, messages
+    assert sum(b'Hotkey Ctrl+B is skipped (Hotkeys.lua, line 6): the framework does not know the command "unknown"' in m
+               for m in messages) == 1, messages
     env[b'self_command'](b'ps hotkey ^%e')
     assert b'Ready.' in host[b'messages'][len(host[b'messages'])]
     host[b'info'][b'chat_open'] = True
@@ -4867,3 +4887,10 @@ def test_profile_hotkey_cp_toggles_the_declared_set(create_host):
     assert host[b'swaps'][len(host[b'swaps'])][b'ring2'] == b'Stillwind Ring'
     env[b'self_command'](b'ps hotkey @%c')
     assert host[b'swaps'][len(host[b'swaps'])][b'ring2'] is None
+
+
+def test_g13_overlay_never_creates_folders_from_the_game():
+    # windower.create_dir on %APPDATA% froze pol.exe when the overlay was dropped (F4, 2026-12-06).
+    source = (Path(__file__).parents[1] / 'PlayerSystem' / 'modules' / 'g13_overlay.lua').read_text(encoding='utf-8')
+    code = '\n'.join(line.split('--', 1)[0] for line in source.splitlines())
+    assert 'create_dir' not in code and 'APPDATA' not in code

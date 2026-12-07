@@ -318,11 +318,21 @@ function M.resolve(doc,catalog,options)
     local parsed, destinations, aliases={},{},{}
     for k,n in pairs(defs) do
         local c=job..' set '..k
-        local r=fields(n,{path=true,bases=true,slots=true,aliases=true},c)
+        local r=fields(n,{path=true,bases=true,slots=true,aliases=true,subjobs=true},c)
         local p=path(required(r,'path',n,c),c..'.path'); local key=pathkey(p)
         if destinations[key] then fail(r.path,c,'duplicate canonical path') end
         destinations[key]=k
         local d={node=n,path=p,bases={},slots={}}; parsed[k]=d
+        if r.subjobs then
+            -- Optional on a Weapon Set: the subjobs it is offered on (Jason, 2026-12-06).
+            if not (#p==2 and p[1]=='weapons') then fail(r.subjobs,c..'.subjobs','subjobs is only allowed on a Weapon Set') end
+            d.subjobs={}
+            for _,j in ipairs(array(r.subjobs,c..'.subjobs')) do
+                local code=scalar(j,'string',c..'.subjobs',true)
+                if not code:match('^[A-Z][A-Z][A-Z]$') then fail(j,c..'.subjobs','expected a job code like NIN, not '..code) end
+                d.subjobs[#d.subjobs+1]=code
+            end
+        end
         if r.bases then
             for _,b in ipairs(array(r.bases,c..'.bases')) do d.bases[#d.bases+1]={id=id(b,c..'.bases'),node=b} end
         end
@@ -395,6 +405,7 @@ function M.resolve(doc,catalog,options)
                 empty=isempty or false,bag=type(item)=='table' and item.bag or nil,
                 priority=type(item)=='table' and item.priority or nil}
         end
+        if d.subjobs then out.subjobs={}; for i,code in ipairs(d.subjobs) do out.subjobs[i]=code end end
         chain[#chain]=nil; visiting[k]=nil; memo[k]=out
         return out
     end
@@ -1321,7 +1332,7 @@ local function project_job(candidate,config,job)
     table.sort(out.aliases,function(a,b) return pathkey(a.path)<pathkey(b.path) end)
     for id,definition in pairs(resolved.paths) do
         local result=resolved.definitions[id]
-        local display={path=definition.path,bases={},slots={}}
+        local display={path=definition.path,bases={},slots={},subjobs=result.subjobs}
         out.definitions[id]=display
         for i,base in ipairs(definition.bases) do display.bases[i]=base.id end
         local edits={slots={},slots_table=insertion(definition.node.value.slots)}

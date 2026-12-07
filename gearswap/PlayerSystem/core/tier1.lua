@@ -298,10 +298,34 @@ function M.new(env,job,now,notify)
         local short={ear1='lear',ear2='rear',ring1='lring',ring2='rring'}
         local name=name_of(equipment[slot] or equipment[names[slot]] or equipment[short[slot]])
         if type(name)~='string' then return false end
+        -- GearSwap reports the short name (Mecisto. Mantle); the list may use the long one (Mecistopins Mantle).
+        local key=state.item_key(name)
         for _,protected in ipairs(options.items) do
-            if name:lower()==protected:lower() then return true end
+            if name:lower()==protected:lower() or key==state.item_key(protected) then return true end
         end
         return false
+    end
+
+    -- One lowercase key per item, so a short and a long name of the same item compare equal.
+    local item_keys={}
+    function state.item_key(name)
+        if type(name)=='table' then name=name.name end
+        if type(name)~='string' then return nil end
+        local lower=name:lower()
+        local key=item_keys[lower]
+        if key==nil then
+            key=lower
+            local res=env.gearswap and env.gearswap.res and env.gearswap.res.items or {}
+            for _,row in pairs(res) do
+                local en,enl=row.en or row.english,row.enl or row.english_log
+                if (en and en:lower()==lower) or (enl and enl:lower()==lower) then
+                    key=(en or enl):lower()
+                    break
+                end
+            end
+            item_keys[lower]=key
+        end
+        return key
     end
 
     function state.belt(candidate,context)

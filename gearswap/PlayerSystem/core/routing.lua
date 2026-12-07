@@ -2,15 +2,17 @@ local M={}
 local weapon_slots={main=true,sub=true,range=true,ammo=true}
 local crisis_buffs={{28,'terror'},{7,'petrification'},{2,'sleep'},{19,'sleep'},{10,'stun'}}
 local shadow_buffs={{446,'copy image (4+)'},{445,'copy image (3)'},{444,'copy image (2)'},{66,'copy image'}}
+local DEFAULT_WEAPON='Default'
 local mode_names={idle='Idle',engaged='Engaged',casting='Casting',ws='WS'}
 local default_mode_labels={idle='Idle',engaged='Engaged',casting='Casting',ws='WS',defense='Defense'}
 
-function M.new(env,reader,job,notify,tier,tier2,job_code)
+function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
     local state={}
     local order,defaults=reader.modes(job_code or '',job.options or {})
     local starting_modes
     local temporary={}
     local enchant_slot
+    local cp_worn={}
     function state.clear_temporary()
         temporary={}
         enchant_slot=nil
@@ -30,6 +32,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
         pairing_values,current_subjob={},nil
         state.warned={}
         state.weapon,state.weapon_lock,state.defense_selection,state.defense_lock=nil,nil,nil,nil
+        for slot in pairs(cp_worn) do cp_worn[slot]=nil end
     end
     state.reset()
 
@@ -63,6 +66,84 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
     end
     local function selected_weapon(candidate)
         return state.weapon and definition(candidate,{'weapons',state.weapon})
+    end
+    -- Weapon Sets and the subjob (Jason, 2026-12-06): a set whose off-hand is a weapon is a dual-wield
+    -- set and is offered only while the subjob (or main job) can dual wield. A shield, a grip or an
+    -- empty off-hand fits every subjob. An optional subjobs = {...} on the set narrows it further.
+    local offhand_kinds={}
+    local function offhand_is_weapon(item)
+        local name=type(item)=='table' and item.name or item
+        if type(name)~='string' then return false end
+        local key=name:lower()
+        if offhand_kinds[key]==nil then
+            offhand_kinds[key]=false
+            local res=env.gearswap and env.gearswap.res and env.gearswap.res.items or {}
+            for _,row in pairs(res) do
+                local en,enl=row.en or row.english,row.enl or row.english_log
+                if (en and en:lower()==key) or (enl and enl:lower()==key) then
+                    local skill=tonumber(row.skill)
+                    if row.category=='Weapon' and skill and skill>=2 and skill<=12 and not row.shield_size then
+                        offhand_kinds[key]=true
+                        break
+                    end
+                end
+            end
+        end
+        return offhand_kinds[key]
+    end
+    function state.weapon_dual_wield(set)
+        local provenance=set and set.provenance and set.provenance.sub
+        if not provenance or provenance.omitted or provenance.empty then return false end
+        return offhand_is_weapon(set.equipment.sub)
+    end
+    local function can_dual_wield()
+        if not current_subjob then return true end
+        if tier2 and tier2.can_dual_wield then return tier2.can_dual_wield(current_subjob) end
+        return current_subjob=='NIN' or current_subjob=='DNC'
+    end
+    -- nil when the set fits the current subjob, otherwise the reason it does not.
+    function state.weapon_misfit(candidate,name)
+        local set=definition(candidate,{'weapons',name})
+        if not set then return 'There is no Weapon Set called "'..tostring(name)..'" for '..(job_code or 'this job')..'.' end
+        local sub=current_subjob
+        if sub and type(set.subjobs)=='table' and #set.subjobs>0 then
+            local listed=false
+            for _,code in ipairs(set.subjobs) do if code==sub then listed=true end end
+            if not listed then
+                return 'Weapon Set '..name..' is only for /'..table.concat(set.subjobs,', /')..', and your subjob is /'..sub..'.'
+            end
+        end
+        if state.weapon_dual_wield(set) and not can_dual_wield() then
+            local hint=job_code=='BLU' and 'set blue magic that gives Dual Wield, or use /NIN or /DNC' or 'use /NIN or /DNC'
+            return 'Weapon Set '..name..' dual wields, and /'..tostring(sub)..' cannot dual wield ('..hint..').'
+        end
+    end
+    local function weapon_names(candidate,fitting)
+        local names={}
+        for _,entry in pairs(candidate.resolved.paths) do
+            if #entry.path==2 and entry.path[1]=='weapons' and type(entry.path[2])=='string'
+                and (not fitting or not state.weapon_misfit(candidate,entry.path[2])) then
+                names[#names+1]=entry.path[2]
+            end
+        end
+        table.sort(names)
+        return names
+    end
+    state.weapon_names=weapon_names
+    -- Gear the CP layer put on. While CP is off, no_swap_gear does not hold these pieces, so the
+    -- normal set takes them off; a piece worn by hand is not in this list and stays protected.
+    local function no_swap(candidate,slot)
+        if not tier.no_swap(candidate,slot) then return false end
+        local worn=cp_worn[slot]
+        if worn and state.modes.CP~='On' then
+            local equipment=env.player and env.player.equipment or {}
+            local names={ear1='left_ear',ear2='right_ear',ring1='left_ring',ring2='right_ring'}
+            local item=equipment[slot] or equipment[names[slot]]
+            local name=type(item)=='table' and item.name or item
+            if type(name)=='string' and tier.item_key(name)==worn then return false end
+            cp_worn[slot]=nil
+        end
+        return true
     end
     local function native_disabled(slot)
         local host=env.gearswap
@@ -103,7 +184,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
     function state.enchant(candidate,args,ctx,teleport)
         local function locked(slot)
             local defense=definition(candidate,state.defense_lock)
-            return native_disabled(slot) or tier.no_swap(candidate,slot)
+            return native_disabled(slot) or no_swap(candidate,slot)
                 or defense and defense.provenance[slot] and not defense.provenance[slot].omitted
         end
         local ring,reason=tier2.start_enchant(candidate,args,locked,teleport)
@@ -118,7 +199,16 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
 
     function state.apply(candidate,paths,context)
         local gear,applied={},{}
+        if state.weapon and not context.inspect and selected_weapon(candidate) then
+            local misfit=state.weapon_misfit(candidate,state.weapon)
+            if misfit then
+                state.weapon=nil
+                notify(misfit..' Weapon Set: Default (your sets choose your weapons).',207)
+            end
+        end
         local weapon=selected_weapon(candidate)
+        -- Picking a Weapon Set locks it on; Win+W can also freeze the weapons in hand.
+        local weapons_held=state.weapon_lock or weapon~=nil
         local info=context.tier or {}
         local spell=context.spell
         local tp=info.player and info.player.tp
@@ -130,15 +220,24 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             and (type(tp)~='number' or tp>rdm.enspell_tp_ceiling)
         local preserve_ready=tier2 and job_code=='BST' and spell and job.pet_action(spell)
             and state.modes.ReadyGear=='PreserveMaster' and tier2.preserve_ready(candidate,spell)
+        -- Keep the engaged weapons in a fight (Jason, 2026-12-06): on Default a spell or ability set may name its
+        -- own weapon, but while engaged that swap would wipe TP, so main, sub and range stay as they are.
+        -- RDM's buff_weapon_tp_ceiling setting still lets a buff or Convert weapon swap in at or under that TP.
+        local rdm_low_tp_swap=rdm and spell and not preserve_buff
+            and (spell.english=='Convert' or spell.skill=='Enhancing Magic')
+        local fighting=not context.restore and not context.deliberate_weapon and not rdm_low_tp_swap
+            and status_base(context.status)=='engaged'
         local function layer(path,only_weapons)
             local set=definition(candidate,path)
             if not set then return end
             local preserve=preserve_buff and (path[1]=='precast' or path[1]=='midcast')
                 or preserve_enspell and path[1]=='engaged' and path[2]=='Enspell'
                 or preserve_ready and (path[1]=='precast' or path[1]=='pet_midcast')
+            local keep_tp=fighting and (path[1]=='precast' or path[1]=='midcast') and path[2]~='RA'
             for slot,provenance in pairs(set.provenance) do
                 if not provenance.omitted and (not only_weapons or weapon_slots[slot])
-                    and (not preserve or not weapon_slots[slot]) then
+                    and (not preserve or not weapon_slots[slot])
+                    and not (keep_tp and (slot=='main' or slot=='sub' or slot=='range')) then
                     gear[slot]=provenance.empty and env.empty or reader.copy(set.equipment[slot])
                 end
             end
@@ -159,6 +258,8 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             local town={'idle','Town'}
             local town_default=#base==1 and base[1]=='idle' and variant==idle_default and tier.town(candidate,context)
             if town_default and definition(candidate,town) then
+                -- The Town set holds only what changes, laid over idle (Jason, 2026-12-06: as DW over engaged).
+                layer(base)
                 base=town
             elseif variant and variant~='Normal' then
                 local qualified=reader.copy(base)
@@ -166,7 +267,15 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
                 if definition(candidate,qualified) then base=qualified end
             end
             layer(base)
-            for i=2,#paths do layer(paths[i]) end
+            for i=2,#paths do
+                local path=paths[i]
+                -- A DW set is laid over the engaged set (Jason, 2026-12-06), and follows the same variant.
+                if variant and variant~='Normal' and #path==2 and path[1]=='engaged' and path[2]=='DW' then
+                    local qualified={'engaged','DW',variant}
+                    if definition(candidate,qualified) then path=qualified end
+                end
+                layer(path)
+            end
         end
         if not context.restore then
             layer(tier.belt(candidate,context))
@@ -217,7 +326,14 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
                     if variant=='Auto' then variant=job.am3_auto(tier2.dw_need(candidate,context.tier)) end
                     if variant then layer({'engaged','Aftermath',weapon,'AM3',variant}) end
                 end
-                if features.cp.enabled and state.modes.CP=='On' then layer({'utility','CP'}) end
+                if features.cp.enabled and state.modes.CP=='On' then
+                    local cp=definition(candidate,{'utility','CP'})
+                    layer({'utility','CP'})
+                    for slot,provenance in pairs(cp and cp.provenance or {}) do
+                        local name=not provenance.omitted and not provenance.empty and tier.item_key(cp.equipment[slot])
+                        if name then cp_worn[slot]=name end
+                    end
+                end
                 if features.weakness.enabled and active('weakness',1) then layer({'utility','Weakness'}) end
                 local hold=context.tier.pet_hold
                 if hold and state.modes[hold.mode]=='Hold' and not context.deliberate_weapon then
@@ -230,7 +346,6 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
         end
         if context.restore then
             if tier.kite(candidate,engaged) then optional({'utility','Kiting'}) end
-            if state.weapon then layer({'weapons',state.weapon},true) end
             if not (env.midaction and env.midaction()) and not (env.pet_midaction and env.pet_midaction()) then
                 optional(tier.received(candidate))
             end
@@ -238,8 +353,8 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
         if context.capture_pet and next(gear) then
             context.pet_gear={gear={},paths=reader.copy(applied)}
             for slot,item in pairs(gear) do
-                if not native_disabled(slot) and not tier.no_swap(candidate,slot)
-                    and not (state.weapon_lock and weapon_slots[slot]) then
+                if not native_disabled(slot) and not no_swap(candidate,slot)
+                    and not (weapons_held and weapon_slots[slot]) then
                     context.pet_gear.gear[slot]=item
                 end
             end
@@ -268,26 +383,30 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
         end
         if tier.sleep(candidate,context,state.cancel_buff) then optional({'utility','SleepWakeUp'}) end
         if protections.doom_hold and active('doom',15) then priority({'utility','Doom'}) end
-        if state.weapon_lock then
+        if weapons_held then
             gear.main,gear.sub,gear.range=nil,nil,nil
             if weapon and weapon.provenance.ammo and not weapon.provenance.ammo.omitted then gear.ammo=nil end
         end
-        if context.deliberate_weapon and state.weapon then
+        if weapon and (context.restore or context.deliberate_weapon) then
             layer({'weapons',state.weapon},true)
-            for slot in pairs(temporary) do
-                if weapon_slots[slot] and gear[slot] then temporary[slot]=nil end
+            if context.deliberate_weapon then
+                for slot in pairs(temporary) do
+                    if weapon_slots[slot] and gear[slot] then temporary[slot]=nil end
+                end
             end
         end
         for slot in pairs(gear) do
-            if slot~=enchant_slot and tier.no_swap(candidate,slot) then gear[slot]=nil end
+            if slot~=enchant_slot and no_swap(candidate,slot) then gear[slot]=nil end
         end
         if tier2 and context.tier and not context.inspect then
             local equipment=context.tier.equipment
             local function locked(slot)
+                -- A picked Weapon Set still lets required gear (Dispelga's Daybreak) and the Phantom Roll
+                -- weapon swap in for one action; restore puts the set back. Weapon Lock blocks them.
                 return native_disabled(slot) or held[slot]
                     or state.weapon_lock and (slot=='main' or slot=='sub' or slot=='range')
             end
-            local function protected(slot) return tier.no_swap(candidate,slot) end
+            local function protected(slot) return no_swap(candidate,slot) end
             local function temporary_equip(slot,item)
                 if not temporary[slot] then
                     temporary[slot]=(equipment[slot]~='empty' and equipment[slot]) or env.empty
@@ -380,6 +499,10 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             if native_disabled(slot) then gear[slot]=nil end
         end
         candidate.last_paths=applied
+        if state.modes.CP~='On' then
+            -- CP gear is being replaced: from now on a piece worn by hand is protected again.
+            for slot in pairs(cp_worn) do if gear[slot]~=nil then cp_worn[slot]=nil end end
+        end
         if next(gear) then env.equip(gear) end
         return true
     end
@@ -425,6 +548,26 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
         return true
     end
 
+    local job_name=job_code or 'this job'
+    local function wording_family(family) return wording and wording.family(family) or family end
+    local function no_weapon_sets()
+        return job_name..' has no Weapon Sets yet, so there is nothing to cycle. Add one to Sets/'..job_name
+            ..'.lua (a set with path {\'weapons\', \'Name\'}) or on the Sets page in Vana\'diel Nexus.'
+    end
+    local function no_cp()
+        return job_name..' has no Capacity Point set, so CP gear cannot be turned on. Add a CP set (Utility > CP) in Vana\'diel Nexus.'
+    end
+    local function no_defense(side)
+        local which=side=='idle' and 'an Idle Defensive set' or side=='engaged' and 'an Engaged Defensive set'
+            or 'a defensive set (Idle Defensive or Engaged Defensive)'
+        return job_name..' has no '..which:gsub('^an? ','')..' yet. Add '..which..' in Vana\'diel Nexus.'
+    end
+    local function unknown_mode(family,value)
+        if family and (order[family] or family=='TH') then
+            return '"'..tostring(value)..'" is not one of the choices for '..wording_family(family)..'.'
+        end
+        return 'This job has no "'..tostring(family or value)..'" gear mode.'
+    end
     local function choices(candidate,family)
         if family=='TH' then
             if candidate.settings.features.th.enabled and definition(candidate,{'utility','TH'}) then return th_choices end
@@ -468,53 +611,85 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
             end
             if family=='Defense' and (value:lower()=='idle' or value:lower()=='engaged') then
                 local path={value:lower(),'Defensive'}
-                if not definition(candidate,path) then return nil,'Defensive set is missing.' end
+                if not definition(candidate,path) then return nil,no_defense(value:lower()) end
                 state.defense_selection=path
                 if state.defense_lock then state.defense_lock=path end
             elseif selected then
                 state.modes[family]=selected
             else
-                return nil,'Unsupported mode or value.'
+                return nil,unknown_mode(family,value)
             end
         elseif name=='cycle' then
             local family=labels[args:lower()]
             local available=family and choices(candidate,family)
-            if args:lower()=='weapon' then
-                local weapons={}
-                for _,entry in pairs(candidate.resolved.paths) do
-                    if #entry.path==2 and entry.path[1]=='weapons' and type(entry.path[2])=='string' then
-                        weapons[#weapons+1]=entry.path[2]
-                    end
+            if args:lower()=='weapon' or args:lower()=='weapondw' then
+                -- Default first, then the Weapon Sets that fit this subjob (Jason, 2026-12-06). Win+F8 cycles
+                -- the single-weapon sets and Win+Shift+F8 ("weapondw") the dual-wield ones, each with Default.
+                if #weapon_names(candidate)==0 then return nil,no_weapon_sets() end
+                local want_dw=args:lower()=='weapondw'
+                local function is_dw(name) return state.weapon_dual_wield(definition(candidate,{'weapons',name})) end
+                local steps,owned={DEFAULT_WEAPON},0
+                for _,name in ipairs(weapon_names(candidate)) do
+                    if is_dw(name)==want_dw then owned=owned+1 end
                 end
-                table.sort(weapons)
-                if #weapons==0 then return nil,'No Weapon Sets are declared.' end
-                local next_weapon=weapons[1]
-                for i,value in ipairs(weapons) do
-                    if value==state.weapon then next_weapon=weapons[i%#weapons+1]; break end
+                for _,name in ipairs(weapon_names(candidate,true)) do
+                    if is_dw(name)==want_dw then steps[#steps+1]=name end
+                end
+                if #steps==1 and want_dw then
+                    if owned==0 then
+                        return nil,job_name..' has no dual-wield Weapon Sets (a Weapon Set with a weapon in the '
+                            ..'off-hand). Next Weapon Set (Win+F8) cycles your other Weapon Sets.'
+                    end
+                    return nil,'/'..tostring(current_subjob)..' cannot dual wield, so none of '..job_name
+                        ..'\'s dual-wield Weapon Sets fit. '
+                        ..(job_code=='BLU' and 'Set blue magic that gives Dual Wield.' or 'Change to /NIN or /DNC.')
+                elseif #steps==1 then
+                    if owned==0 then
+                        return nil,'All of '..job_name..'\'s Weapon Sets dual wield: Next DW Weapon Set '
+                            ..'(Win+Shift+F8) cycles them.'
+                    end
+                    return nil,'None of '..job_name..'\'s single-weapon Weapon Sets fit /'..tostring(current_subjob)..'.'
+                end
+                local current=state.weapon or DEFAULT_WEAPON
+                local next_weapon=steps[2]
+                for i,value in ipairs(steps) do
+                    if value==current then next_weapon=steps[i%#steps+1]; break end
                 end
                 return state.command(candidate,'weapon',next_weapon,status,in_action,action_spell,status_context)
             end
-            if not available then return nil,'Unsupported cycle mode.' end
+            if not available then return nil,'This job has no "'..args..'" gear to cycle.' end
             local next_value=available[1]
             for i,value in ipairs(available) do
                 if value==state.modes[family] then next_value=available[i%#available+1]; break end
             end
             state.modes[family]=next_value
+        elseif name=='weapon' and args:lower()=='next' and not definition(candidate,{'weapons',args}) then
+            -- The app's "Next Weapon Set" G13 action sends "weapon next".
+            return state.command(candidate,'cycle','weapon',status,in_action,action_spell,status_context)
+        elseif name=='weapon' and args:lower()=='nextdw' and not definition(candidate,{'weapons',args}) then
+            -- "Next DW Weapon Set" (G13) sends "weapon nextdw".
+            return state.command(candidate,'cycle','weapondw',status,in_action,action_spell,status_context)
+        elseif name=='weapon' and args:lower()==DEFAULT_WEAPON:lower() and not definition(candidate,{'weapons',args}) then
+            state.weapon,state.weapon_lock=nil,nil
         elseif name=='weapon' then
-            if not definition(candidate,{'weapons',args}) then return nil,'Unknown Weapon Set '..args..'.' end
-            state.weapon=args
+            local misfit=state.weapon_misfit(candidate,args)
+            if misfit then return nil,misfit end
+            state.weapon,state.weapon_lock=args,nil
             restore.deliberate_weapon=true
         elseif name=='lock' and args:lower()=='weapon' then
-            state.weapon_lock=not state.weapon_lock
+            -- One lock (Jason, 2026-12-06): locked (a set picked or weapons frozen) -> back to Default;
+            -- unlocked -> freeze the weapons in hand.
+            if state.weapon or state.weapon_lock then state.weapon,state.weapon_lock=nil,nil
+            else state.weapon_lock=true end
         elseif name=='lock' and args:lower()=='defense' then
             if state.defense_lock then state.defense_lock=nil
             else
                 local path=state.defense_selection or {status_base(status),'Defensive'}
-                if not definition(candidate,path) then return nil,'Defensive set is missing.' end
+                if not definition(candidate,path) then return nil,no_defense(path[1]) end
                 state.defense_lock=path
             end
         else
-            return nil,'Unsupported mode or lock command.'
+            return nil,'That mode or lock command is not one this framework knows.'
         end
         if not in_action or restore.deliberate_weapon then
             local status_paths=state.status_paths or job.status_paths
@@ -528,57 +703,71 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
         if command=='ps.mode' then
             local raw=tostring(args[1] or ''):lower()
             local family=labels[raw]
-            if not family then return false,'Unsupported mode '..tostring(args[1])..'.' end
+            if not family then return false,'This job has no "'..tostring(args[1])..'" gear mode.' end
             if family=='Defense' then
                 local side=args[2] and tostring(args[2]):lower()
-                if side and side~='idle' and side~='engaged' then return false,'Unsupported defense mode '..tostring(args[2])..'.' end
+                if side and side~='idle' and side~='engaged' then return false,'Defense can only be idle or engaged, not "'..tostring(args[2])..'".' end
                 local has_idle=definition(candidate,{'idle','Defensive'})~=nil
                 local has_eng=definition(candidate,{'engaged','Defensive'})~=nil
                 if (side=='idle' and not has_idle) or (side=='engaged' and not has_eng) or (not side and not has_idle and not has_eng) then
-                    return false,'Defensive set is missing.'
+                    return false,no_defense(side)
                 end
                 return true
             end
             local available=choices(candidate,family)
-            if not available then return false,'Unsupported mode '..tostring(args[1])..'.' end
+            if not available then return false,'This job has no "'..tostring(args[1])..'" gear mode.' end
             if #args==2 then
                 local choice=tostring(args[2]):lower()
                 if family=='TH' and job.id==16 then choice=({on='fulltime',off='none'})[choice] or choice end
                 for _,option in ipairs(available) do
                     if option:lower()==choice then return true end
                 end
-                return false,'Unsupported mode value '..tostring(args[2])..'.'
+                return false,'"'..tostring(args[2])..'" is not one of the choices for '..wording_family(family)..'.'
             end
             return true
         elseif command=='ps.cycle' then
             local raw=tostring(args[1] or ''):lower()
-            if raw=='weapon' then
+            if raw=='weapon' or raw=='weapondw' then
                 for _,entry in pairs(candidate.resolved.paths) do
                     if #entry.path==2 and entry.path[1]=='weapons' and type(entry.path[2])=='string' then return true end
                 end
-                return false,'No Weapon Sets are declared.'
+                return false,no_weapon_sets()
             end
             local family=labels[raw]
-            if not (family and choices(candidate,family)) then return false,'Unsupported cycle mode '..tostring(args[1])..'.' end
+            if not (family and choices(candidate,family)) then return false,'This job has no "'..tostring(args[1])..'" gear to cycle.' end
             return true
         elseif command=='ps.ring' then
-            return reader.teleport_ring(args[1]),'Unsupported teleport ring.'
+            return reader.teleport_ring(args[1]),'"'..tostring(args[1])..'" is not a teleport ring this framework can use.'
         elseif command=='ps.enchant' then
-            return candidate.settings.features.enchantment.enabled
+            if candidate.settings.features.enchantment.enabled then return true end
+            return false,'Item enchantments are turned off in your settings.'
         elseif command=='ps.step' then
-            return main_job=='DNC' or sub_job=='DNC'
+            if main_job=='DNC' or sub_job=='DNC' then return true end
+            return false,'Steps only work when Dancer is your main job or subjob.'
         elseif command=='ps.qd' then
-            return main_job=='COR'
+            if main_job=='COR' then return true end
+            return false,'Quick Draw only works on Corsair.'
         elseif command=='ps.ready' then
-            return main_job=='BST'
+            if main_job=='BST' then return true end
+            return false,'Ready moves only work on Beastmaster.'
         elseif command=='ps.pact' then
-            return main_job=='SMN'
+            if main_job=='SMN' then return true end
+            return false,'Blood Pacts only work on Summoner.'
         elseif command=='ps.ninjutsu' then
-            return main_job=='NIN'
+            if main_job=='NIN' then return true end
+            return false,'Ninjutsu shortcuts only work on Ninja.'
         elseif command=='ps.rune' then
-            return main_job=='RUN'
+            if main_job=='RUN' then return true end
+            return false,'Rune shortcuts only work on Rune Fencer.'
+        elseif command=='ps.weapon' and tostring(args[1] or ''):lower()=='next' and not definition(candidate,{'weapons',args[1]}) then
+            return state.supports_command(candidate,'ps.cycle',{'weapon'},main_job,sub_job)
+        elseif command=='ps.weapon' and tostring(args[1] or ''):lower()=='nextdw' and not definition(candidate,{'weapons',args[1]}) then
+            return state.supports_command(candidate,'ps.cycle',{'weapondw'},main_job,sub_job)
         elseif command=='ps.weapon' then
-            if not definition(candidate,{'weapons',args[1]}) then return false,'Unknown Weapon Set '..tostring(args[1])..'.' end
+            local name=tostring(args[1] or '')
+            if name:lower()==DEFAULT_WEAPON:lower() and not definition(candidate,{'weapons',name}) then return true end
+            local misfit=state.weapon_misfit(candidate,name)
+            if misfit then return false,misfit end
             return true
         elseif command=='ps.lock' or command=='ps.toggle' then
             local target=tostring(args[1] or ''):lower()
@@ -586,27 +775,28 @@ function M.new(env,reader,job,notify,tier,tier2,job_code)
                 or command=='ps.toggle' and target=='kiting' then return true end
             if command=='ps.toggle' and target=='cp' then
                 if candidate.settings.features.cp.enabled and definition(candidate,{'utility','CP'}) then return true end
-                return false,'CP mode needs an enabled CP feature and a CP set.'
+                return false,no_cp()
             end
             if target=='defense' then
                 if state.defense_selection or definition(candidate,{'idle','Defensive'}) or definition(candidate,{'engaged','Defensive'}) then
                     return true
                 end
-                return false,'Defensive set is missing.'
+                return false,no_defense()
             end
-            return false,'Unsupported lock/toggle target '..tostring(args[1])..'.'
+            return false,'"'..tostring(args[1])..'" is not something that can be locked or turned on and off.'
         elseif command=='ps.scholar' then
             if main_job=='SCH' or sub_job=='SCH' then return true end
-            return false,'Scholar shortcuts require SCH main or subjob.'
+            return false,'Scholar shortcuts only work when Scholar is your main job or subjob.'
         elseif command=='run.rune.use' or command=='run.rune.select' or command=='run.rune.apply' then
             if main_job=='RUN' or sub_job=='RUN' then return true end
-            return false,'Rune commands require RUN main or subjob.'
+            return false,'Rune commands only work when Rune Fencer is your main job or subjob.'
         elseif command=='ps.overlay' or command=='ps.help' or command=='ps.status' then
             return true
         end
-        return false,'Unsupported command '..tostring(command)..'.'
+        return false,'"'..tostring(command)..'" is not a command this framework knows. Update the framework from Vana\'diel Nexus if the app is newer.'
     end
 
+    state.DEFAULT_WEAPON=DEFAULT_WEAPON
     return state
 end
 

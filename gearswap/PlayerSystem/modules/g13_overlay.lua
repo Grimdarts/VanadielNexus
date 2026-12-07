@@ -100,24 +100,19 @@ end
 function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggle)
     local overlay={}
     local text,mode,mode_path,layout_path,size,sub,idle,engaged,th,kiting
-    local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read,enabled
+    local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read,enabled,box
     local disposers={}
     local windower=env.windower
 
     local function paths()
-        if not folder then
-            local appdata=os.getenv('APPDATA')
-            if appdata and appdata~='' then folder=appdata..'/VanadielNexus' end
-        end
         if not folder then return end
         local base=folder..('/g13-overlay-%.0f-%s'):format(binding.server,binding.character:lower())
         mode_path,layout_path=base..'.cfg',base..'.layout'
     end
 
+    -- No windower.create_dir here: creating %APPDATA%/VanadielNexus from the game froze pol.exe when the
+    -- overlay was dropped (F4, 2026-12-06). The folder is the profile's .live folder, which already exists.
     local function save(path,bytes)
-        if folder and windower.dir_exists and windower.create_dir and not windower.dir_exists(folder) then
-            windower.create_dir(folder)
-        end
         local ok,problem=write(path,bytes)
         if not ok then notify('Could not save G13 overlay: '..tostring(problem)) end
         return ok
@@ -149,22 +144,47 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         overlay.toggle()
     end
 
+    -- Mouse events run on the game's window thread. Calling Windower text or file functions there froze
+    -- pol.exe ("stopped interacting with Windows") while the overlay was dragged, so this handler only
+    -- records numbers; settle_drag applies them on the next frame.
     local function mouse(kind,x,y,_,blocked)
         if not enabled then return end
         if kind==2 and drag then
-            local moved=drag.moved
-            drag=nil
-            if moved then save_layout() end
+            drag.released=true
             return true
-        elseif kind==1 and not blocked and text:hover(x,y) then
-            local px,py=text:pos()
-            drag={x=x-px,y=y-py}
+        elseif kind==1 and not blocked and box and x>=box.x and x<=box.x+box.w and y>=box.y and y<=box.y+box.h then
+            drag={dx=x-box.x,dy=y-box.y}
             return true
-        elseif kind==0 and drag then
-            text:pos(x-drag.x,y-drag.y)
-            drag.moved=true
+        elseif kind==0 and drag and not drag.released then
+            drag.x,drag.y=x-drag.dx,y-drag.dy
             return true
         end
+    end
+
+    local function settle_drag(finish)
+        if not drag then return end
+        if drag.x then
+            local px,py=text:pos()
+            if drag.x~=px or drag.y~=py then
+                text:pos(drag.x,drag.y)
+                drag.moved=true
+            end
+        end
+        if finish or drag.released then
+            if drag.moved then save_layout() end
+            drag=nil
+        end
+    end
+
+    local function measure()
+        if not text or alpha==0 or alpha==nil then box=nil; return end
+        local x,y=text:pos()
+        local w,h=200,100
+        if text.extents then
+            local ew,eh=text:extents()
+            if ew and eh and ew>0 and eh>0 then w,h=ew,eh end
+        end
+        box={x=x,y=y,w=w,h=h}
     end
 
     function overlay.tick(identity)
@@ -178,10 +198,8 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         end
         local state=controls.overlay_state(poll)
         enabled=state.enabled
-        if not enabled then
-            if drag and drag.moved then save_layout() end
-            drag,deadline,pinned=nil,nil,false
-        end
+        settle_drag(not enabled)
+        if not enabled then deadline,pinned=nil,false end
         if last_activity~=state.activity then
             last_activity=state.activity
             if enabled then deadline=time+popup_seconds end
@@ -206,15 +224,16 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
             text:visible(opacity>0)
             alpha=opacity
         end
+        measure()
     end
 
     function overlay.stop()
         for _,dispose in ipairs(disposers) do pcall(dispose) end
         disposers={}
         if not text then return end
-        if drag and drag.moved then save_layout() end
+        settle_drag(true)
         text:destroy()
-        text,drag=nil,nil
+        text,drag,box=nil,nil,nil
     end
 
     function overlay.start(identity)
@@ -249,6 +268,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
             size=value
             text:size(size)
             save_layout()
+            box=nil
         else
             notify('Use gs c nova overlay always|popup or gs c nova size 7-14.')
         end

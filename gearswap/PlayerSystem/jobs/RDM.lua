@@ -274,7 +274,8 @@ function M.status_paths(status,context)
         local has_set=context.has_set
         local paths={engaged[1]}
         if (sub=='NIN' or sub=='DNC') and has_set and has_set({'engaged','DW'}) then
-            paths[1]={'engaged','DW'}
+            -- The DW set holds only what changes, laid over the engaged set (Jason, 2026-12-06).
+            paths[#paths+1]={'engaged','DW'}
         end
         for id,name in pairs(enspell_buffs) do
             if has_buff(context.buffs,id,name) then

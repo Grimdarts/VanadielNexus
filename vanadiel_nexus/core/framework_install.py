@@ -33,13 +33,22 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    # 1.2.14 = 1.2.13 + mode, Weapon Set and lock changes say what changed in chat, like the old job files did
-    # (Jason, 2026-12-05).
-    '1.2.14': '17807c406b35d2fb9d629670f2a54c4ea334ad602f2164f8535a3a94f7274419',
+    # 1.2.18 = 1.2.17 + Weapon Sets rework (Jason, 2026-12-06): Win+F8 cycles Default and the sets that fit the
+    # subjob, a picked set is locked on, Default and Weapon Lock unlock; DW and Town sets are laid over
+    # engaged and idle (F6); CP gear comes off when CP goes off (F7).
+    # 1.2.19 = 1.2.18 + Live test 0c fixes (Jason, 2026-12-06): Win+F8 cycles the single-weapon Weapon Sets and
+    # Win+Shift+F8 (ps cycle weapondw) the dual-wield ones; spell and ability sets keep the engaged
+    # weapons while engaged, so TP is kept.
+    '1.2.19': '863a0ee0673c29b885a25d02dcbf5def115ca4d6dbde0e02a78a9a205295d098',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '4daad08e58559887b1cad2a690bfe5306717df99866e535f8d86e24bf33313d2': '1.2.18',
+    '59dd290160b67534969ed4b8a5a144638d3c58a7f093ed9a44c9091c8c8ab457': '1.2.17',
+    'f087cb051d48cc3a63191c236b7cde4f7b98a0f135bf12bfe9a24a8253b3323b': '1.2.16',
+    '0d39b55a118301f88d839864685b782cf18575b43311d37d775562fa1897882d': '1.2.15',
+    '17807c406b35d2fb9d629670f2a54c4ea334ad602f2164f8535a3a94f7274419': '1.2.14',
     'c684102c9fb8ee656c6f45381d3031305916059560c90f3e937e2ac89b2e70df': '1.2.13',
     '313e736f27510b9db7c9c458c9a1cc8470080a9fc82dae60e53ff4e37a0a8b06': '1.2.12',
     '9e7a7b1f049b0df5ee0a7067e87283b0b67a57b7e4736b155fcf640c081ca258': '1.2.11',

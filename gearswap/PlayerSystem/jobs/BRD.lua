@@ -210,7 +210,8 @@ function M.status_paths(status,context)
         local sub=context and context.sub
         local has_set=context and context.has_set
         if (sub=='NIN' or sub=='DNC') and has_set and has_set({'engaged','DW'}) then
-            return {{'engaged','DW'}}
+            -- The DW set holds only what changes, laid over the engaged set (Jason, 2026-12-06).
+            return {{'engaged'},{'engaged','DW'}}
         end
         return {{'engaged'}}
     end

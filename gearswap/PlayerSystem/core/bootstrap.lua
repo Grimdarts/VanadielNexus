@@ -30,6 +30,7 @@ function M.install(env,data_root,binding,services)
     local controls_module=maintained('modules/controls.lua')
     local overlay_module=maintained('modules/g13_overlay.lua')
     local hotkey_module=maintained('modules/hotkeys.lua')
+    local wording=maintained('core/wording.lua')
     local windower=env.windower
     local res=env.gearswap.res
     -- Chat colours: 123 (red) for problems; 207, the colour Windower addons use for ordinary lines, for status.
@@ -46,22 +47,33 @@ function M.install(env,data_root,binding,services)
         return {modes=modes,weapon=routing.weapon,weapon_lock=routing.weapon_lock and true or false,
             defense=path(routing.defense_selection),defense_lock=path(routing.defense_lock)}
     end
-    local function announce_modes(before)
+    local function announce_modes(before,candidate)
         local after=mode_snapshot()
         local families={}
         for family in pairs(after.modes) do families[#families+1]=family end
         table.sort(families)
         for _,family in ipairs(families) do
             local value=after.modes[family]
-            if value~=before.modes[family] then inform(family..' mode is now '..tostring(value)..'.') end
+            if value~=before.modes[family] then inform(wording.mode_change(family,value)) end
         end
-        if after.weapon~=before.weapon then inform('Weapon Set is now '..tostring(after.weapon or 'none')..'.') end
-        if after.weapon_lock~=before.weapon_lock then
-            inform(after.weapon_lock and 'Weapons locked.' or 'Weapons unlocked.')
+        -- One weapon lock (Jason, 2026-12-06): a picked Weapon Set is locked on, Weapon Lock can freeze the
+        -- weapons in hand, and Default (or Weapon Lock again) hands weapons back to the sets.
+        if after.weapon~=before.weapon or after.weapon_lock~=before.weapon_lock then
+            if after.weapon then
+                local id=candidate and candidate.lookup({'weapons',after.weapon})
+                local items=id and wording.weapon_items(candidate.resolved.definitions[id])
+                inform('Weapon Set: '..after.weapon..(items and (' ('..items..')') or '')
+                    ..', locked on. Weapon Lock or the Default step unlocks it.')
+            elseif after.weapon_lock then
+                inform('Weapons locked: your sets will not change the weapons you are holding until you press Weapon Lock again.')
+            else
+                inform('Weapon Set: Default (your sets choose your weapons).')
+            end
         end
-        if after.defense~=before.defense and after.defense then inform('Defense set is now '..after.defense..'.') end
+        if after.defense~=before.defense and after.defense then inform('Defense will use your '..wording.defense(after.defense)..'.') end
         if after.defense_lock~=before.defense_lock then
-            inform(after.defense_lock and ('Defense locked ('..after.defense_lock..').') or 'Defense unlocked.')
+            inform(after.defense_lock and ('Defense locked: staying in your '..wording.defense(after.defense_lock)..' until you unlock it.')
+                or 'Defense unlocked: your normal sets are back.')
         end
     end
     local function read_identity()
@@ -157,15 +169,16 @@ function M.install(env,data_root,binding,services)
 
     local tier=maintained('core/tier1.lua').new(env,job,now,notify)
     local tier2=maintained('core/tier2.lua').new(env,binding.job,now,notify)
-    routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job)
+    routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job,wording)
     routing.tier=tier
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
     local controls=controls_module.new(env,routing,services,notify,reader.addon_operation)
-    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify)
+    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job)
     local socket=env.gearswap.socket
     local overlay=overlay_module.new(env,binding,controls,routing,host.observe,
         services and services.now or (socket and socket.gettime) or now,notify,
-        services and services.overlay_folder,hotkeys.owns_overlay_chord)
+        services and services.overlay_folder or (data_root..'/PlayerProfiles/'..binding.profile_id..'/.live'),
+        hotkeys.owns_overlay_chord)
     local publish=services and services.publish_live
         or state_module.new(data_root..'/PlayerProfiles/'..binding.profile_id,windower,notify)
     local refresh=refresh_module.new(env,binding,host,routing,publish,controls)
@@ -834,7 +847,7 @@ function M.install(env,data_root,binding,services)
                 local ok,reason=routing.command(candidate,verb=='toggle' and 'lock' or verb,
                     arguments,identity.status,session.in_action or session.in_pet_action,session.action_spell,ctx)
                 pet_hold(session)
-                if not ok then notify(reason) else announce_modes(before) end
+                if not ok then notify(reason) else announce_modes(before,candidate) end
             elseif job.command and job.command(verb,arguments,env,notify,identity) then
                 reactions.manual_command()
             else
