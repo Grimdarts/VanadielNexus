@@ -644,20 +644,37 @@ A Weapon Set is a named main hand, off-hand (and ranged) combination you can swi
 - Required one-item spells (Dispelga's Daybreak) and Corsair's Phantom Roll weapon still swap in for that one
   action with a set picked, then the set comes back. Weapon Lock's freeze stops them.
 
-To add one by hand, open `Sets/<JOB>.lua` in your profile folder and add a line inside `definitions`:
+#### Make, rename or delete a Weapon Set
 
-```lua
-weaponsNaegling = { path = {'weapons', 'Naegling'}, slots = {main = 'Naegling', sub = 'Genmei Shield'} },
-```
+On the **Sets** page, open the job and use **Weapon Sets ▾** (Nexus profiles only):
 
-The first word is any name not used elsewhere in the file, the second part of `path` is the name chat shows, and
-`slots` lists the weapons. Then `//gs reload` in game.
+1. **New Weapon Set…** Type a name (letters and numbers, no spaces; `Default` is taken by the unlock step).
+2. Pick the **Main hand**, **Off-hand** and, if you want, **Ranged** weapon. The lists show only weapons you own
+   that this job can use, from your last inventory scan (`//vn scan`). A weapon in your Mog Safe or another bag
+   GearSwap can't reach is listed greyed out; move it to a wardrobe first. A two-handed weapon offers grips in the
+   off-hand; a one-handed weapon offers shields and other one-handed weapons.
+3. The **Dual wield** line tells you which key will offer the set: a weapon in the off-hand makes it a dual wield
+   set (Win+Shift+F8), anything else a single-weapon set (Win+F8).
+4. Leave **Subjobs** on **Every subjob it fits**, or choose **Only on:** and tick the subjobs it is for (for example a
+   healing club only on /WHM and /SCH).
+5. Press **Next**, check what will be written, then **Create**. A backup of `Sets/<JOB>.lua` is kept in the profile's
+   `.backups` folder. If the game is on that job, Nexus loads it straight away; otherwise it loads the next time
+   GearSwap loads the job (`//gs reload`).
 
-To offer a set only on some subjobs, add `subjobs`:
+**Rename** and **Delete** are in the same menu, and on the right-click menu of a Weapon Set in the list. Deleting a
+set never touches the weapons themselves. If one of your keys picks that set by name, the confirm window says so;
+change that key on the Hotkeys page afterwards.
+
+#### By hand (advanced)
+
+You can also add one in `Sets/<JOB>.lua` in your profile folder, inside `definitions`, then `//gs reload`:
 
 ```lua
 weaponsHealing = { path = {'weapons', 'Healing'}, subjobs = {'WHM', 'SCH'}, slots = {main = 'Daybreak', sub = 'Ammurapi Shield'} },
 ```
+
+The first word is any name not used elsewhere in the file, the second part of `path` is the name chat shows,
+`slots` lists the weapons, and `subjobs` is optional.
 
 ### Dual wield and Town sets
 
