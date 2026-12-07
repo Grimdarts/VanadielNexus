@@ -30,6 +30,8 @@ come after the session. Small ones can join this update, bigger ones go to the n
 | 9 | `LIVE-CHECKS-2026-11-30-BATCH8-SMN-HYBRID.md` | Burning Strike and Flaming Crush stay on Hybrid gear at any pet TP (framework 1.2.12) | Not started |
 | 10 | (no sheet; compare with `Archive\Screenshots\Sidebar-Icons-2026-11-30\sidebar-mock-5.png`) | Sidebar icons match the approved mockup, light up on hover and selection, compact mode (narrow the window below 1100 px) | PASSED 2026-12-07 (Jason: "look great") |
 | 11 | `LIVE-CHECKS-2026-12-07-NEW-WEAPON-SET.md` | S4 New Weapon Set…, Rename and Delete on the Sets page (Weapon Sets ▾ and right-click), subjob limit; S5 Sets toolbar wraps at 130% (no framework change) | Not started (built 2026-12-07) |
+| 12 | `LIVE-CHECKS-1.2.20-RDM-SCH.md` | Framework 1.2.20 (Vesper): RDM Phalanx/Stoneskin/Aquaveil/Gain/Enspell/Refresh keep their own sets (Enhancing Duration no longer covers them); SCH -na and Erase use StatusRemoval, Regen/Storm/Phalanx skip Duration, Celerity/Alacrity sets only when the weather matches; SCH JA precast check | Not started (merged 2026-12-07) |
+| 13 | (steps below, "S8 individual Guide items") | S8 (Nova): Add to Wishlist for one guide item, button and right-click, "On Wishlist" across sets | Not started (merged 2026-12-07) |
 
 ### S8 individual Guide items
 

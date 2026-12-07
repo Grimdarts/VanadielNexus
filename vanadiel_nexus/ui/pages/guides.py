@@ -405,7 +405,7 @@ class GuidesPage(RevisionGuideMixin, Page):
         if revision is not None:
             sources = self._revision_sources()
             equipment_set = {'id': revision['id'], 'url': sources[0]['url'] if sources else ''}
-            target['requirement_note'] = gear_guides.requirement_text(target['requirements'])
+            target['requirement_note'] = gear_guides.requirement_text(target.get('requirements') or {})
         db = self.ctx.db.data
         if not equipment_set or not gear_guides.track_item(db, equipment_set, target, self.job_combo.currentText()):
             return
