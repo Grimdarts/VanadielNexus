@@ -693,3 +693,71 @@ def test_lc6_player_lines_carry_no_revision_codes_or_authoring_notes(guide):
         assert revision_id not in text and 'Revision:' not in text and 'snapshot' not in text.lower()
     assert page.provenance.text().startswith(('Recommended by Nexus · checked', 'Adapted from a guide · checked'))
     assert page.note.toolTip().startswith('Guide notes: ')
+
+
+def test_wishlist_item_button_menu_and_refresh(guide, qtbot, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QMenu
+    from vanadiel_nexus.ui import theme
+    from vanadiel_nexus.ui.pages import guides, wishlist
+
+    page, ctx, _, _, *_ = guide
+    page.setStyleSheet(theme.stylesheet(1.3))
+    wish = wishlist.WishlistPage(ctx)
+    qtbot.addWidget(wish)
+    wish.job_combo.setCurrentText('All jobs')
+    page.track_button.click()
+    assert page._target() is not None
+    target = page.workspace.data
+    target['targets'][0]['overrides'] = [{'slot': 'ring1', 'requirements': {'augments': ['STR+10']}}]
+    assert page._save_workspace(target)
+
+    menus = []
+
+    class CaptureMenu(QMenu):
+        def exec(self, *_):
+            menus.append({action.text(): action.isEnabled() for action in self.actions()})
+
+    monkeypatch.setattr(guides, 'QMenu', CaptureMenu)
+    page.resize(900, 720)
+    page.show()
+    assert page.wishlist_button.isHidden()
+    row = rows(page)['ring1']
+    source_index = page.table.model_.index(page.table.model_.rows.index(row), 0)
+    index = page.table.proxy.mapFromSource(source_index)
+    page.table.scrollTo(index)
+    point = page.table.visualRect(index).center()
+    qtbot.mouseClick(page.table.viewport(), Qt.LeftButton, pos=point)
+
+    assert page.wishlist_button.isVisible() and page.wishlist_button.isEnabled()
+    assert page.wishlist_button.text() == 'Add to Wishlist'
+    qtbot.waitUntil(lambda: page.wishlist_button.width() >= page.wishlist_button.sizeHint().width())
+    assert page.rect().contains(page.wishlist_button.geometry())
+    page._context_menu(point)
+    assert menus[-1]['Add to Wishlist']
+
+    def fail_save():
+        raise OSError('test disk error')
+
+    with monkeypatch.context() as failure:
+        failure.setattr(ctx.db, 'save', fail_save)
+        qtbot.mouseClick(page.wishlist_button, Qt.LeftButton)
+    assert not ctx.db.data['wishlist']
+    assert page.wishlist_button.isEnabled()
+
+    qtbot.mouseClick(page.wishlist_button, Qt.LeftButton)
+    assert page.wishlist_button.text() == 'On Wishlist'
+    assert not page.wishlist_button.isEnabled()
+    page._context_menu(point)
+    assert not menus[-1]['On Wishlist']
+    assert len(wish.table.model_.rows) == 1
+    saved = wish.table.model_.rows[0]
+    assert (saved['guideSet'], saved['guideItemId'], saved['job']) == ('r1', 101, 'RDM')
+    assert saved['guideTarget']['requirements'] == {'augments': ['STR+10']}
+    assert page._inventory_detail(rows(page)['ring2']).startswith('On Wishlist')
+    assert rows(page)['ring2']['status'] == 'Ready'
+
+    ctx.db.data['wishlist'].remove(saved)
+    ctx.save_db()
+    assert page.wishlist_button.text() == 'Add to Wishlist'
+    assert page.wishlist_button.isEnabled()

@@ -1,4 +1,4 @@
-from vanadiel_nexus.core.gear_guides import equipment_status, set_rows, track_set
+from vanadiel_nexus.core.gear_guides import equipment_status, is_item_wishlisted, set_rows, track_item, track_set
 
 
 def test_same_name_is_not_proof_of_augmented_target():
@@ -115,3 +115,36 @@ def test_lc8_rows_use_player_words():
     text = ' '.join(f"{r['status']} {r['detail']} {r['requirement']}" for r in rows.values())
     for jargon in ('snapshot', 'explicit', 'check bag'):
         assert jargon not in text
+
+
+def test_track_item_preserves_augment_target_and_agrees_with_set_tracking():
+    db = {'wishlist': []}
+    item = {'item_id': 1, 'name': 'Cape', 'slot': 'Back',
+            'requirements': {'rank': 15, 'path': 'A', 'augments': ['STR+30']},
+            'requirement_note': 'Player target'}
+    other_item = {'item_id': 2, 'name': 'Ring'}
+    first = {'id': 'first', 'url': 'https://www.ffxiah.com/item-sets/1', 'items': [item]}
+    second = {'id': 'second', 'url': 'https://www.ffxiah.com/item-sets/2', 'items': [item, other_item]}
+
+    assert track_item(db, first, item, 'RDM')
+    assert db['wishlist'] == [{
+        'id': 'guide-RDM-first-1', 'name': 'Cape', 'job': 'RDM', 'slot': 'Back',
+        'sourceType': 'Guide target', 'obtainHow': 'Player target', 'wikiUrl': first['url'],
+        'guideSet': 'first', 'guideItemId': 1, 'guideTarget': item, 'pinned': False,
+    }]
+    assert not track_item(db, first, item, 'RDM')
+    assert not track_item(db, second, item, 'RDM')
+    assert track_set(db, second, 'RDM') == 1
+    assert not track_item(db, first, other_item, 'RDM')
+    assert track_item(db, second, item, 'BLM')
+
+
+def test_wishlist_matches_older_rows_by_name_only_if_no_guide_item_id():
+    target = {'item_id': 1, 'name': 'Test Cape'}
+    old = {'id': 'personal', 'job': 'rdm', 'name': ' test cape '}
+    db = {'wishlist': [old]}
+    assert is_item_wishlisted(db, target, 'RDM')
+    assert not is_item_wishlisted(db, target, 'BLM')
+    assert not track_item(db, {'id': 'set'}, target, 'RDM')
+    old['guideItemId'] = 2
+    assert not is_item_wishlisted(db, target, 'RDM')

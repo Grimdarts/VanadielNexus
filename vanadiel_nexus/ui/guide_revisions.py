@@ -277,7 +277,8 @@ class RevisionGuideMixin:
                 rows = self._mark_outdated_rows(rows, target, retired)
         else:
             rows = [{'name': self.revision_items[r['item_id']].en if r['item_id'] in self.revision_items else f"Item #{r['item_id']}",
-                     'item_id': r['item_id'], 'status': 'Reference option', 'slot': 'Unassigned',
+                     'item_id': r['item_id'], 'requirements': r['requirements'],
+                     'status': 'Reference option', 'slot': 'Unassigned',
                      'requirement': gear_guides.requirement_text(r['requirements']),
                      'detail': 'Alternative equipment; cannot track as a simultaneous loadout.'}
                     for r in revision['options']]
