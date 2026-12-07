@@ -39,6 +39,9 @@ Right-click any item on JSE & PREMA, Sets, Wishlist, Inventory or Guide upgrades
   game or another file already uses, and nothing is lost if you close the app or switch characters before
   applying. The search also finds spells, abilities, weapon skills and items to put on a key. Needs the GearSwap
   framework; without it the page still shows every key in use.
+- **Weapon Sets.** Name the weapon pairs you use and switch with one key (Win+F8, or Win+Shift+F8 for dual wield
+  sets). The set you pick stays locked on; Default hands weapons back to your sets. Dual wield sets only show when
+  your subjob can dual wield, and in a fight spells and abilities never change your weapons, so you keep your TP.
 - **New sidebar order:** JSE & PREMA, Inventory, Wishlist, Sets, Guide upgrades, then the rest as before.
 - **G13 controls:** name your M1–M3 pages (for every job or one job), a **Turn Controls on/off** button in the
   toolbar, and a **Controls start on** box that remembers your choice across logins.
@@ -46,7 +49,11 @@ Right-click any item on JSE & PREMA, Sets, Wishlist, Inventory or Guide upgrades
 - **Sets:** Auto-Build offers empty Town, Kiting and utility sets when no guide covers them; **New set…** uses
   checkboxes with Select all / Clear all; the mouse wheel over a dropdown you haven't clicked scrolls the page.
 - **JSE & PREMA:** Artifact and Relic armor now go to +4 (Empyrean stays at +3).
-- **GearSwap framework 1.2.12:** your Hotkeys page keys, warp and teleport rings on a key, a smaller in-game G13
+- **Fixes:** the game no longer freezes when you drag the in-game G13 picture; on /NIN or /DNC your full Engaged
+  set goes on under the DW set (and Idle under Town); the CP mantle comes off when CP mode goes off; a half-finished
+  inventory scan can't replace your saved inventory.
+- **GearSwap framework 1.2.19:** plain-English chat lines, one bad hotkey is skipped instead of stopping your
+  profile, your Hotkeys page keys, warp and teleport rings on a key, a smaller in-game G13
   picture, named G13 pages, new weapon routes for RUN (Epeolatry Aftermath 3), BLU (Tizona Aftermath 3),
   SAM (Dojikiri) and DRK (great swords), and new optional SMN sets (idle sets per avatar and per spirit, Ifrit pact accuracy,
   and an Engaged Perpetuation switch that is off unless you turn it on; Burning Strike and Flaming Crush always

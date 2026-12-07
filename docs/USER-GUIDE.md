@@ -426,6 +426,10 @@ Click a key to **Change key…** or **Remove key**. **Revert** clears staged key
 hotkeys file again. Actions you added stay under My actions. Nexus hotkeys only work while the chat line is closed, so they never get in the way of
 typing.
 
+**If a key seems to work only every other press,** set FFXI's **Keyboard type** to one of the **Compact**
+types (Compact 2 works). In the other keyboard types a key press opens the chat line first, and Nexus keys
+wait while it is open.
+
 - **Job:** **All jobs** keys work on every job. Pick a job to give it its own keys; a job key can replace an
   all-jobs key for that job only.
 - **Spells, abilities and items:** type a name in the search box. Matches from the game show under the list
@@ -603,17 +607,63 @@ Nothing is saved while you look:
 - **Review and apply N sets…** shows every set (**Open all** / **Close all**). **Apply** saves them together, with
   backups. Then `//gs reload` in game.
 
-### Weapons are never written
+### Weapons from the guides
 
-Fill from Guide and Auto-Build leave your weapons alone:
+Fill from Guide and Auto-Build write the guide's weapons too, like any other slot, but only copies you own:
 
-- **Main**, **Sub** and **Range** are never written. The Fill window shows them as **Not changed (weapon slot)**.
-- **Ammo** is left alone when the guide set uses a bow, gun or crossbow, so you never get arrows or bullets that
-  don't match the weapon you actually use. Other ammo (a stat tathlum, pet ammo) fills normally.
-- Replacing a set keeps the weapons that were already in it.
+- **Main**, **Sub** and **Range** are written for idle, melee, casting and pet sets.
+- **Weapon skill and job ability sets keep your weapons.** Changing weapons right before one wipes your TP, so the
+  weapon skill would fail. The Fill window shows those slots as **Not changed (keeps TP)**. The same goes for
+  **Ammo** when that guide set uses a bow, gun or crossbow.
+- By default your sets change weapons like any other gear. To keep one pair on, pick a **Weapon Set** (see
+  below).
+- **In a fight your weapons stay put** (framework 1.2.19). While you are engaged, a spell or ability set never
+  changes your main hand, off-hand or ranged weapon, because that would wipe your TP. Out of a fight the spell's
+  weapon goes on as usual. Ranged attack sets are the exception, so Corsair and Ranger can still change guns.
 
-**One exception:** Bard song sets write the **Range** slot, because songs depend on the instrument. The preview
-says so before you apply.
+### Weapon Sets
+
+A Weapon Set is a named main hand, off-hand (and ranged) combination you can switch to with one key (framework
+1.2.18 and later):
+
+- **Next Weapon Set** (Win+F8 by default) steps through **Default**, then your single-weapon sets (a shield, grip
+  or nothing in the off-hand) in alphabetical order, then back to Default.
+- **Next DW Weapon Set** (Win+Shift+F8 by default, framework 1.2.19) does the same for your dual wield sets (a
+  weapon in the off-hand), so the two kinds never mix in one list.
+- **Landing on a set locks it on.** Your other sets (melee, casting, idle) no longer change your weapons, and chat
+  says so: `Weapon Set: Naegling (Naegling + Genmei Shield), locked on.`
+- **Landing on Default unlocks it.** Your sets choose your weapons again:
+  `Weapon Set: Default (your sets choose your weapons).`
+- **Weapon Lock** (Win+W) is the same lock. With a Weapon Set picked, it unlocks and goes back to Default. With no
+  set picked, it freezes the weapons you are holding (for example a club you put on by hand) until you press it
+  again.
+- **Sets follow your subjob.** A set whose off-hand is a weapon (sword, dagger, club, katana and so on) is a dual
+  wield set: it is offered only when you can dual wield (/NIN, /DNC, or a job with the trait such as Ninja or
+  Thief; Blue Mage once blue magic gives Dual Wield). A shield, a grip or an empty off-hand fits every subjob. If you
+  change subjob while a dual wield set is picked, it goes back to Default and chat tells you why.
+- Required one-item spells (Dispelga's Daybreak) and Corsair's Phantom Roll weapon still swap in for that one
+  action with a set picked, then the set comes back. Weapon Lock's freeze stops them.
+
+To add one by hand, open `Sets/<JOB>.lua` in your profile folder and add a line inside `definitions`:
+
+```lua
+weaponsNaegling = { path = {'weapons', 'Naegling'}, slots = {main = 'Naegling', sub = 'Genmei Shield'} },
+```
+
+The first word is any name not used elsewhere in the file, the second part of `path` is the name chat shows, and
+`slots` lists the weapons. Then `//gs reload` in game.
+
+To offer a set only on some subjobs, add `subjobs`:
+
+```lua
+weaponsHealing = { path = {'weapons', 'Healing'}, subjobs = {'WHM', 'SCH'}, slots = {main = 'Daybreak', sub = 'Ammurapi Shield'} },
+```
+
+### Dual wield and Town sets
+
+A **DW** set (Engaged > DW) and a **Town** set (Idle > Town) hold only what changes. On /NIN or /DNC your Engaged set
+goes on first and the DW set on top of it (and Engaged Accuracy, then DW Accuracy). In town your Idle set goes on
+first and the Town set on top. So a DW set can be just a necklace and earring, and a Town set just your town body.
 
 ### Utility and Overlays (framework 1.1.0 and later)
 
@@ -826,6 +876,12 @@ you did, what you expected, and what happened instead, and include a screenshot 
 - **Mouse wheel:** over a dropdown you haven't clicked, the wheel scrolls the page and leaves the dropdown alone.
 - **JSE & PREMA:** Artifact and Relic armor go to +4; Empyrean stays at +3.
 - **Sets:** a job set up by Nexus whose install record is missing says so plainly instead of showing a Lua error.
+- **In-game G13 picture:** dragging it could freeze the game. Fixed, and it now remembers where you put it.
+- **Framework:** on /NIN or /DNC your Engaged set goes on under the DW set, and your Idle set under the Town set
+  (before, only the DW or Town pieces went on).
+- **Framework:** the CP mantle comes off when CP mode goes off; a mantle you put on by hand stays.
+- **Framework:** one bad hotkey is skipped with a note instead of stopping your whole profile from loading.
+- **Inventory:** a half-finished scan can no longer replace your full saved inventory.
 
 **Fixed in 2.3.0:**
 

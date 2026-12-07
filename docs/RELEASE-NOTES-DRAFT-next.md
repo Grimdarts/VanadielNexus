@@ -21,6 +21,8 @@ Draft, not published.
   Open file shows what is still there.
 - Key changes are saved when you press Apply. Closing the app or switching profile asks about unapplied keys,
   and the update window warns you. Apply before switching Windower folders.
+- Keys you put over the game's own F1–F10 keys are marked **Overrides FFXI** instead of as clashes.
+- If a key seems to work only every other press, set FFXI's Keyboard type to a Compact one (Compact 2 works).
 - Needs the GearSwap framework. Without it, the page still shows the keys Nexus finds.
 
 ## Easier to get around
@@ -30,6 +32,7 @@ Draft, not published.
   the window is narrow and the sidebar shrinks to icons.
 - A clearer update window: the full release notes, scrolling, and **Update now** / **Later** buttons.
 - The player guide has new pictures of every page.
+- The bars between panels (Sets, Hotkeys and the other split pages) are wider and easier to drag.
 
 ## G13 controls
 
@@ -44,10 +47,32 @@ Draft, not published.
 - The mouse wheel over a dropdown you haven't clicked scrolls the page instead of changing it.
 - JSE & PREMA: Artifact and Relic armor now go to +4 (Empyrean stays at +3).
 
-## GearSwap framework 1.2.12
+## Weapon Sets
+
+- Name the weapon pairs you use (for example Naegling + Genmei Shield) and switch between them with one key.
+  **Win+F8** steps through Default and your single-weapon sets; **Win+Shift+F8** steps through your dual wield
+  sets. The G13 has matching Next Weapon Set and Next DW Weapon Set actions.
+- The set you land on stays locked on, so your other sets leave your weapons alone. **Default** gives control back
+  to your sets. **Weapon Lock** (Win+W) unlocks a picked set, or with none picked freezes whatever you are holding.
+- Dual wield sets only show up when your subjob can dual wield (/NIN, /DNC, or a job with the trait).
+- On Default, each situation (idle, cures, buffs, nukes, melee) can put on its own best weapons.
+- **In a fight your weapons stay put:** while you are engaged, spell and ability sets never change your weapons, so
+  you keep your TP. Ranged attack sets still change guns and bows.
+- Fill from Guide and Auto-Build now write the guide's weapons too (only ones you own), except on weapon skill and
+  job ability sets, where changing weapons would wipe your TP.
+- The Sets page lists Weapon Sets in their own **Weapons** group, marks the dual wield ones, and says which
+  subjobs each one fits when you hover it.
+- How to add your own: [Weapon Sets](https://github.com/Grimdarts/VanadielNexus/blob/main/docs/USER-GUIDE.md#weapon-sets)
+  in the player guide.
+
+## GearSwap framework 1.2.19
 
 Update it from Settings → GearSwap framework, then `//gs reload` in game.
 
+- Chat lines in plain English: switching a mode, a Weapon Set or the lock says what changed, and a key that can't
+  work on your job says why and what to add.
+- One bad hotkey no longer stops your whole profile loading. It is skipped, chat says which one, and the Sets page
+  shows a note.
 - Your Hotkeys page keys, bound when your job loads.
 - Warp Ring and Dimensional rings on a key: the framework equips the ring, uses it, and puts your gear back.
 - A smaller in-game G13 picture, and your G13 page names.
@@ -57,11 +82,19 @@ Update it from Settings → GearSwap framework, then `//gs reload` in game.
   - An idle set for each of Ifrit, Shiva, Garuda, Titan, Ramuh, Leviathan and Fenrir.
   - An idle set for each of Air Spirit, Fire Spirit and Light Spirit, over your usual Spirit set.
   - Ifrit accuracy gear for Meteor Strike and Conflag Strike in Pact Accuracy.
-- SMN: Burning Strike and Flaming Crush always use your Hybrid set, even at low pet TP.
   - Perpetuation gear while you fight. It's off until you type `//gs c ps mode EngagedPerpetuation On`.
+- SMN: Burning Strike and Flaming Crush always use your Hybrid set, even at low pet TP.
 
 ## Fixes
 
+- **The game could freeze when you dragged the in-game G13 picture.** Fixed, and the picture now remembers where
+  you put it.
+- **Melee and town gear missing pieces:** on /NIN or /DNC your Engaged set now goes on first with the DW set on top
+  (before, only the DW set's few pieces went on, often not even your weapons). Town gear is laid over your Idle set
+  the same way.
+- **The CP mantle stayed on after CP mode went off.** It now comes off, while a mantle you put on by hand stays.
+- A half-finished inventory scan (for example while the game is busy or freezing) no longer replaces your full
+  saved inventory.
 - Hotkeys page fixes from the pre-release review: Enter can be set as a key, Change key on the on-screen keyboard
   replaces the old key, and Apply won't write over a hotkeys file you changed by hand.
 - Turning off or moving one key on a job-file line that sets two keys now leaves the other key working.
