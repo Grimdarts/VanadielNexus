@@ -157,6 +157,14 @@ def test_swap_script_moves_then_relaunches():
     assert s.index("move /Y") < s.index('start ""') and "del" in s
 
 
+def test_relaunch_env_drops_old_pyinstaller_state():
+    env = updater.clean_child_env({
+        "PATH": "x", "_PYI_APPLICATION_HOME_DIR": r"C:\T\_MEI1", "_PYI_PARENT_PROCESS_LEVEL": "1",
+        "_MEIPASS2": r"C:\T\_MEI1", "_pyi_archive_file": "a",
+    })
+    assert env == {"PATH": "x", "PYINSTALLER_RESET_ENVIRONMENT": "1"}
+
+
 def test_display_keys_are_never_saved(tmp_path):
     db = database.Database(str(tmp_path))
     db.data["wishlist"].append({"id": "w1", "name": "Ring", "_mat_pct": 50.0, "materials": [{"name": "A", "need": 1}]})

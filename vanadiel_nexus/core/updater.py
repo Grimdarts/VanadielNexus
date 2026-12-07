@@ -84,9 +84,25 @@ def download_and_stage(url: str, exe_path: str) -> str:
     return cmd_path
 
 
+def clean_child_env(env=None) -> dict:
+    """Environment for the relaunched exe without the running app's PyInstaller state.
+
+    A onefile exe passes _PYI_*/_MEIPASS2 variables to its children. If the new exe inherits them it
+    thinks it is a child of the old one and looks for python3XX.dll in the old app's temp folder, which
+    is gone once the old app exits ("Failed to load Python DLL").
+    """
+    env = dict(os.environ if env is None else env)
+    for key in list(env):
+        if key.upper().startswith("_PYI_") or key.upper() == "_MEIPASS2":
+            del env[key]
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
+
+
 def launch_swap(cmd_path: str) -> None:
     subprocess.Popen(
         ["cmd", "/c", cmd_path],
         creationflags=subprocess.CREATE_NO_WINDOW | subprocess.DETACHED_PROCESS,
         close_fds=True,
+        env=clean_child_env(),
     )
