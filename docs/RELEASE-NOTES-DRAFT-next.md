@@ -1,6 +1,4 @@
-# Vana'diel Nexus X.Y.Z (draft release notes)
-
-Draft, not published. Version number to be chosen by Jason.
+# Vana'diel Nexus 2.5.0
 
 ## Make Weapon Sets in the app
 
