@@ -1192,10 +1192,10 @@ def test_phase1_job_routes_in_stock_lua51():
         local fire = {english='Fire VI', action_type='Magic', skill='Elemental Magic'}
         ctx.modes.Casting, ctx.modes.Burst = 'Spaekona', 'Off'
         local paths = blm.action_paths('midcast', fire, nil, nil, ctx)
-        assert(#paths == 1 and path(paths, 1) == 'midcast.Elemental.Spaekona')
+        assert(#paths == 1 and path(paths, 1) == 'midcast.Elemental')
         for _, mode in ipairs({'Death','Refresh'}) do
             ctx.modes.Idle = mode
-            assert(path(blm.status_paths('Idle', ctx), 1) == 'idle.' .. mode)
+            assert(path(blm.status_paths('Idle', ctx), 1) == 'idle')
         end
         assert(path(job('WHM').status_paths('Idle', ctx), 1) == 'idle.Refresh')
         assert(table.concat(job('SCH').options.mode_order.Idle, '/') == 'Normal/Defensive/Recovery/Refresh')
@@ -2490,15 +2490,15 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
 
     host[b'buffactive'][b'Mana Wall'] = True
     env[b'status_change'](b'Idle')
-    assert _last_paths(host) == [(b'idle', b'ManaWall'), (b'buff', b'Mana Wall')]
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'ManaWall'), (b'buff', b'Mana Wall')]
     env[b'self_command'](b'ps mode idle Refresh')
-    assert _last_paths(host) == [(b'idle', b'Refresh'), (b'buff', b'Mana Wall')]
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Refresh'), (b'buff', b'Mana Wall')]
     env[b'self_command'](b'ps mode idle Death')
-    assert _last_paths(host) == [(b'idle', b'Death'), (b'buff', b'Mana Wall')]
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Death'), (b'buff', b'Mana Wall')]
 
     _clear_lua_table(host[b'buffactive'])
     env[b'status_change'](b'Idle')
-    assert _last_paths(host) == [(b'idle', b'Death')]
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Death')]
     fire6 = _mk_spell(lua, 'Fire VI', skill='Elemental Magic')
     host[b'info'][b'day'] = 1
     host[b'info'][b'weather'] = 1
@@ -2515,7 +2515,7 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
 
     env[b'self_command'](b'ps mode casting Spaekona')
     env[b'midcast'](fire6)
-    assert _last_paths(host) == [(b'midcast', b'Elemental', b'Spaekona')]
+    assert _last_paths(host) == [(b'midcast', b'Elemental'), (b'midcast', b'Elemental', b'Spaekona')]
     env[b'aftercast'](fire6)
 
     env[b'self_command'](b'ps mode burst On')
@@ -2524,6 +2524,7 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
     host[b'buffactive'][b'Mana Wall'] = True
     env[b'midcast'](fire6)
     assert _last_paths(host) == [
+        (b'midcast', b'Elemental'),
         (b'midcast', b'Elemental', b'Spaekona'),
         (b'midcast', b'Elemental', b'MagicBurst'),
         (b'midcast', b'Elemental', b'Spaekona'),
@@ -5306,6 +5307,65 @@ def test_rdm_enfeebling_modes_lay_over_base_and_status_removal_routes(lua):
     # Empty StatusRemoval falls back to prior behavior (Erase -> Enhancing + Enhancing.Duration).
     host2 = _wave1_host(lua, 'RDM', {
         ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Enhancing'): {'body': 'EnhBody'},
+        ('midcast', 'Enhancing', 'Duration'): {'legs': 'EnhDurLegs'},
+    })
+    host2[b'env'][b'midcast'](erase)
+    assert _last_paths(host2) == [(b'midcast', b'Enhancing'), (b'midcast', b'Enhancing', b'Duration')]
+
+
+def test_blm_spaekona_idle_modes_lay_over_base_and_status_removal(lua):
+    host = _wave1_host(lua, 'BLM', {
+        ('idle',): {'head': 'IdleHead', 'body': 'IdleBody'},
+        ('idle', 'Refresh'): {'head': 'RefHead'},
+        ('idle', 'Death'): {'head': 'DeathHead'},
+        ('idle', 'ManaWall'): {'head': 'MwHead'},
+        ('midcast', 'Elemental'): {'head': 'NukeHead', 'body': 'NukeBody'},
+        ('midcast', 'Elemental', 'Spaekona'): {'body': 'SpaekonaBody'},
+        ('midcast', 'Enhancing'): {'body': 'EnhBody'},
+        ('midcast', 'Enhancing', 'Duration'): {'legs': 'EnhDurLegs'},
+        ('midcast', 'StatusRemoval'): {'head': 'SrHead', 'neck': 'SrNeck'},
+    }, settings_lua="""return {schema=1,kind='settings',shared={},jobs={BLM={features={blm={
+        spaekona_auto=true,spaekona_mpp=40
+    }}}}}""")
+    env = host[b'env']
+
+    for mode, expected_head in [('Refresh', b'RefHead'), ('Death', b'DeathHead'), ('ManaWall', b'MwHead')]:
+        env[b'self_command'](f'ps mode idle {mode}'.encode())
+        assert _latest_gear(host) == {b'head': expected_head, b'body': b'IdleBody'}
+
+    env[b'self_command'](b'ps mode idle Normal')
+    host[b'buffactive'][437] = True
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host) == {b'head': b'MwHead', b'body': b'IdleBody'}
+    _clear_lua_table(host[b'buffactive'])
+
+    fire6 = _mk_spell(lua, 'Fire VI', skill='Elemental Magic')
+    env[b'self_command'](b'ps mode casting Spaekona')
+    env[b'midcast'](fire6)
+    assert _latest_gear(host) == {b'head': b'NukeHead', b'body': b'SpaekonaBody'}
+    env[b'aftercast'](fire6)
+
+    env[b'self_command'](b'ps mode casting Normal')
+    host[b'player'][b'mpp'] = 35
+    env[b'midcast'](fire6)
+    assert _latest_gear(host) == {b'head': b'NukeHead', b'body': b'SpaekonaBody'}
+    env[b'aftercast'](fire6)
+
+    paralyna = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    env[b'midcast'](paralyna)
+    assert _last_paths(host) == [(b'midcast', b'StatusRemoval')]
+    assert _latest_gear(host) == {b'head': b'SrHead', b'neck': b'SrNeck'}
+    env[b'aftercast'](paralyna)
+
+    erase = _mk_spell(lua, 'Erase', skill='Enhancing Magic')
+    env[b'midcast'](erase)
+    assert _last_paths(host) == [(b'midcast', b'StatusRemoval')]
+    assert _latest_gear(host) == {b'head': b'SrHead', b'neck': b'SrNeck'}
+    env[b'aftercast'](erase)
+
+    host2 = _wave1_host(lua, 'BLM', {
+        ('idle',): {'head': 'IdleHead'},
         ('midcast', 'Enhancing'): {'body': 'EnhBody'},
         ('midcast', 'Enhancing', 'Duration'): {'legs': 'EnhDurLegs'},
     })
