@@ -82,7 +82,7 @@ def test_itemizer_notice_and_button_disable_saved_autoitems(qtbot, tmp_path, mon
     assert not (tmp_path / "Games").exists()
     (backup,) = backup_dir.glob("settings.xml.*.bak")
     assert backup.read_bytes() == original
-    assert bridge.out[-1] == ("ADDON|reload|itemizer", 50001)
+    assert not any(message.startswith("ADDON|") for message, _port in bridge.out)
 
     # The click handler checks the saved setting again, even with a stale notice.
     itemizer_xml.write_bytes(original)
@@ -96,7 +96,6 @@ def test_itemizer_notice_and_button_disable_saved_autoitems(qtbot, tmp_path, mon
     assert list(backup_dir.glob("*.bak")) == [backup]
     assert itemizer_xml.read_bytes() == result
 
-@pytest.mark.xfail(strict=True, reason="Connected app requests an Itemizer reload with no evidence it is loaded")
 def test_turning_off_autoitems_does_not_reload_an_unloaded_itemizer(qtbot, tmp_path, monkeypatch):
     monkeypatch.setenv("VN_DATA_DIR", str(tmp_path / "app"))
     windower = tmp_path / "Windower"
@@ -107,7 +106,7 @@ def test_turning_off_autoitems_does_not_reload_an_unloaded_itemizer(qtbot, tmp_p
     ctx = register_for_disposal(AppContext("test"))
     ctx.set_windower_dir(str(windower))
     bridge = ctx.bridge
-    sent = []
+    sent = bridge.out = []
     bridge._send_port = lambda message, port: sent.append((message, port))
     join(bridge, "game", "Adventurer", 50001)
     page = SettingsPage(ctx)

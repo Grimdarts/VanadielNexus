@@ -175,11 +175,9 @@ class SettingsPage(Page):
             self.info("Itemizer settings", f"Couldn't turn off AutoItems. {error}")
             self._refresh_itemizer_notice()
             return
-        if backup and self.ctx.bridge.connected:
-            self.ctx.bridge.addon("reload", "itemizer")
-            self.status("Itemizer AutoItems is off in its settings. Asked Windower to reload Itemizer.")
-        elif backup:
-            self.status("Itemizer AutoItems is off for the next time Itemizer loads.")
+        # No reload from here: Nexus can't tell whether Itemizer is running, and a reload would load it if it isn't.
+        if backup:
+            self.status("Itemizer AutoItems is off. If Itemizer is running now, type //lua reload itemizer in game.")
         self._refresh_itemizer_notice()
 
     def on_shown(self) -> None:

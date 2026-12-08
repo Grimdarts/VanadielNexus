@@ -96,7 +96,6 @@ def test_a_damaged_notes_entry_doesnt_break_the_page(qtbot, tmp_path, monkeypatc
     qtbot.addWidget(page)
     assert len(page.jse.model_.rows) == 330 and ctx.db.data['jse_notes'] == {}
 
-@pytest.mark.xfail(strict=True, raises=KeyError, reason="Owned weapons enter the armour edit handler")
 def test_owned_weapon_edit_opens_the_notes_dialog(qtbot, tmp_path, monkeypatch):
     from vanadiel_nexus.core.prema_weapons import find
     from vanadiel_nexus.ui.forms import FormDialog
@@ -121,7 +120,6 @@ def test_owned_weapon_edit_opens_the_notes_dialog(qtbot, tmp_path, monkeypatch):
     assert dialogs == [('Notes for Excalibur', ['detail', 'progressPct', 'materials', 'rp'])]
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="An old weapon note overrides the scanned level")
 def test_scanned_level_99_weapon_does_not_inherit_an_item_level_119_label(qtbot, tmp_path, monkeypatch):
     from vanadiel_nexus.core.prema_weapons import find
 
@@ -144,7 +142,6 @@ def test_scanned_level_99_weapon_does_not_inherit_an_item_level_119_label(qtbot,
     assert row['stage'] == 'Owned · Level 99'
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason="The Where column hides the Wardrobe number at 130%")
 def test_armor_wardrobe_number_is_readable_at_130_percent(qtbot, qapp, tmp_path, monkeypatch):
     from PySide6.QtCore import QRect
     from PySide6.QtWidgets import QStyle, QStyleOptionViewItem

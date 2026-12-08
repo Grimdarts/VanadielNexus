@@ -1,4 +1,6 @@
 """Gear: JSE armor by job, REMA weapons, and progress goals (checkpoints)."""
+import re
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QGridLayout, QMenu, QSplitter, QStackedWidget, QTabBar, QWidget
 
@@ -27,6 +29,12 @@ def jse_max_tier(set_name) -> str:
 
 def jse_at_max(row) -> bool:
     return str(row.get("tier", "")).strip() == jse_max_tier(row.get("set"))
+
+
+def _stage_level(text) -> int | None:
+    """The weapon level a stage names ('Level 99', 'iLvl 119 III' -> 99, 119); None when it names none."""
+    match = re.search(r"\b(75|80|85|90|95|99|119)\b", str(text or ""))
+    return int(match.group(1)) if match else None
 
 
 def _pct(row) -> float:
@@ -76,7 +84,7 @@ class GearPage(Page):
         self.jse = DataTable([
             Column("Job", "job", 60), Column("Set", "set", 90), Column("Slot", "slot", 80),
             Column("Item", "name", 240, tone=gold), Column("Tier", "tier", 95),
-            Column("Where", "location", 120), Column("Next step", "mats", stretch=True),
+            Column("Where", "location", 120, fit="Wardrobe 8"), Column("Next step", "mats", stretch=True),
         ], name="gear-jse")
         self.weapons = DataTable([
             Column("Weapon", "name", 160, tone=lambda r: theme.GOLD if _pct(r) >= 100 else None),
@@ -229,9 +237,11 @@ class GearPage(Page):
                 continue
             record = records.get(identity(weapon["name"]))
             noted = str((record or {}).get("stage") or "").strip()
-            # Your own words ("iLvl 119 III") say more than the game's "Item level 119"
+            # Your own words ("iLvl 119 III") say more than the game's "Item level 119", unless they name a
+            # different level than the one in your bags (an old plan for 119 on a level 99 weapon).
+            shown = noted if noted and _stage_level(noted) in (None, _stage_level(weapon["stage"])) else weapon["stage"]
             row = {**(record or {}), **weapon, "job": prema_weapons.job_label(weapon), "_record": record,
-                   "noted_stage": noted, "stage": f"Owned · {noted or weapon['stage']}", "from_game": True,
+                   "noted_stage": noted, "stage": f"Owned · {shown}", "from_game": True,
                    "owned": True}
             seen.add(identity(weapon["name"]))
             rows.append(row)
@@ -518,7 +528,7 @@ class GearPage(Page):
         row = self._table().selected_row()
         if row is None:
             return
-        if row.get("from_game"):  # S11: tier and bag come from the scan; only the notes are the player's
+        if row.get("from_game") and self.tabs.currentIndex() == 0:  # S11: armour tier and bag come from the scan
             values = FormDialog.ask(self, f"Notes for {row['base_name']}",
                                     [Field("mats", "Next step", "long"),
                                      Field("materials", "Materials needed", "materials")], row)

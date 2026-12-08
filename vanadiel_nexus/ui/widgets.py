@@ -266,9 +266,10 @@ class EmptyState(QWidget):
 class Column:
     """key: dict key or callable(row) -> value. tone: callable(row) -> color hex for the text."""
 
-    def __init__(self, title, key, width=None, align=Qt.AlignLeft, tone=None, stretch=False, tooltip=None):
+    def __init__(self, title, key, width=None, align=Qt.AlignLeft, tone=None, stretch=False, tooltip=None, fit=None):
+        """fit: sample text the column is always wide enough to show in full at the current text size."""
         self.title, self.key, self.width, self.align = title, key, width, align
-        self.tone, self.stretch, self.tooltip = tone, stretch, tooltip
+        self.tone, self.stretch, self.tooltip, self.fit = tone, stretch, tooltip, fit
 
     def value(self, row):
         v = self.key(row) if callable(self.key) else row.get(self.key, "")
@@ -385,7 +386,7 @@ class DataTable(QTableView):
         hdr.setStretchLastSection(True)
         hdr.setMinimumSectionSize(48)
         for i, c in enumerate(columns):
-            self.setColumnWidth(i, c.width or (320 if c.stretch else 140))
+            self.setColumnWidth(i, self._fit_width(c, c.width or (320 if c.stretch else 140)))
         if sort_column is None:
             hdr.setSortIndicator(-1, Qt.AscendingOrder)
         else:
@@ -405,7 +406,14 @@ class DataTable(QTableView):
         widths = DataTable.store.get(self._key())
         if isinstance(widths, list) and len(widths) == self.model_.columnCount():
             for i, w in enumerate(widths[:-1]):  # the last column always fills the remaining space
-                self.setColumnWidth(i, int(w))
+                self.setColumnWidth(i, self._fit_width(self.model_.columns[i], int(w)))
+
+    def _fit_width(self, column, width: int) -> int:
+        if not column.fit:
+            return width
+        self.ensurePolished()  # the text size comes from the style sheet, applied at polish time
+        # The text area is narrower than the column by the cell padding (scaled with text size) and frame.
+        return max(width, self.fontMetrics().horizontalAdvance(column.fit) + self.fontMetrics().height() * 2 + 8)
 
     def _save_widths(self) -> None:
         if self.name and DataTable.store:
