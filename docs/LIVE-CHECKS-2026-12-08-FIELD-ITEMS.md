@@ -19,10 +19,11 @@ finish before reading the counts.
    and Nexus leaves Satchel alone. Turn the setting back on.
 5. [ ] **Itemizer notice.** With Itemizer’s saved AutoItems on, open Settings while still in game. Pass if the
    notice appears by the field-item boxes and **Turn off Itemizer AutoItems** saves it off and removes the notice.
-   If Itemizer is running, check it after the requested reload. Run the Echo Drops macro again to check that
+   The status line says to type `//lua reload itemizer` if Itemizer is running; Nexus no longer reloads it
+   itself. Run the Echo Drops macro again to check that
    Nexus alone pulls the item. A copy named like `settings.xml.20261208-213000.bak` should sit beside Itemizer's
    `data\settings.xml`.
 6. [ ] **Itemizer not loaded (Claude, 2026-12-08).** Your Itemizer normally isn't loaded (it isn't in `init.txt`).
    Turn its saved AutoItems back on, check `//lua list` shows no Itemizer, then press **Turn off Itemizer
-   AutoItems** while connected. Pass if Itemizer is still not loaded afterwards. If the button's reload loaded
-   Itemizer, note it: the button should only reload Itemizer when it is already running.
+   AutoItems** while connected. Pass if `//lua list` still shows no Itemizer afterwards (the button never
+   reloads Itemizer since Claude's fix after Nova's pre-test check).

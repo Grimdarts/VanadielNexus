@@ -177,7 +177,8 @@ Keep medicines, food and tools in your Satchel, Sack or Case and use your usual 
 such as `/item "Echo Drops" <me>`. If you have none in Inventory, Nexus pulls a stack, uses the item
 and puts the rest back. In **Settings → Field items**, you can turn off **Use items from Satchel, Sack and Case**
 or untick **Put leftovers back** to keep the rest in Inventory. If you see the Itemizer notice, you can
-turn off Itemizer’s AutoItems from the same section.
+turn off Itemizer’s AutoItems from the same section. If Itemizer is running at the time, type
+`//lua reload itemizer` in game so it picks up the change.
 
 ### Wishlist
 

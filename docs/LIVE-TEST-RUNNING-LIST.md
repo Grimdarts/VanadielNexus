@@ -15,6 +15,18 @@ join this update, bigger ones go to the next.
    up `VN-app\data` first, then copies `VanadielNexus\data` over it.
 3. Start `C:\Users\Jason\Games\VN-app\VanadielNexus.exe`, update the GearSwap framework from the app to the
    newest version, then `//gs reload` in game.
+4. Set up in game for each sheet (from Nova's pre-test check, 2026-12-08):
+   - **Row 1 (Guides/Wishlist):** RDM on Someonesmall after a fresh `//vn scan`, with the Lethargy Fuseau +2.
+   - **Row 2 (loading screen):** close the test app fully between starts. The last check leaves **Text size**
+     at 130%, which row 3 uses.
+   - **Row 3 (JSE & PREMA):** an unequipped RDM piece and room in another bag for the move-and-rescan check.
+     The remove check clears a weapon's notes, so use throwaway notes or write yours down first.
+   - **Row 4 (moves):** 3 Echo Drops in Satchel and 5 in Case; a few cheap items near a zone line; 4 unequipped
+     gear pieces and a cheap non-gear item in the Safe, 4 free Wardrobe slots, one free Inventory slot. Scan
+     in the Mog House before leaving it.
+   - **Row 5 (field items):** after the moves, Echo Drops as two small stacks in Satchel only, one free
+     Inventory slot, a way to get Silenced, Holy Water plus a matching status for the gear check. Both Field
+     items boxes on, Itemizer AutoItems off and Itemizer unloaded (`//lua list`).
 
 ## Test order
 
