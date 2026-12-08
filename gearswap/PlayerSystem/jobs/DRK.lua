@@ -112,7 +112,9 @@ function M.action_paths(phase,spell,day,weather,ctx)
         local paths={{'midcast',family}}
         if spell.skill=='Dark Magic' then
             if (ctx.buffs['Dark Seal'] or ctx.buffs['dark seal']) then paths[#paths+1]={'midcast','Dark Seal'} end
-            if (ctx.buffs['Nether Void'] or ctx.buffs['nether void']) then paths[#paths+1]={'midcast','Nether Void'} end
+            if name~='Dread Spikes' and (ctx.buffs['Nether Void'] or ctx.buffs['nether void']) then
+                paths[#paths+1]={'midcast','Nether Void'}
+            end
         end
         return paths,'Casting'
     end
@@ -164,6 +166,10 @@ function M.action_overlays(phase,spell,ctx,add)
 end
 
 function M.status_overlays(phase,ctx,add)
+    if phase=='engaged' then
+        if ctx.buffs[353] or ctx.buffs.Hasso or ctx.buffs.hasso then add('engaged','Hasso') end
+        if ctx.buffs[354] or ctx.buffs.Seigan or ctx.buffs.seigan then add('engaged','Seigan') end
+    end
     if ctx.settings.features.drk.spikes_hold and ctx.buffs['dread spikes'] then add('utility','DreadSpikes') end
 end
 

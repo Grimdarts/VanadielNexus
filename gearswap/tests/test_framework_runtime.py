@@ -5547,3 +5547,43 @@ def test_drg_steady_wing_holds_until_pet_aftercast(lua):
     assert _latest_gear(host)[b'head'] == b'DrgSwPetHead'
     env[b'pet_aftercast'](sw)
     assert _latest_gear(host)[b'head'] == b'DrgWyvernHead'
+
+
+def test_drk_dread_spikes_skips_nether_void_and_engaged_stances_overlay(lua):
+    host = _wave1_host(lua, 'DRK', {
+        ('idle',): {'head': 'DrkIdleHead'},
+        ('engaged',): {'head': 'DrkEngHead'},
+        ('engaged', 'Hasso'): {'body': 'DrkHassoBody'},
+        ('engaged', 'Seigan'): {'body': 'DrkSeiganBody'},
+        ('midcast', 'Drain'): {'head': 'DrkDrainHead', 'legs': 'DrkDrainLegs'},
+        ('midcast', 'Dread Spikes'): {'head': 'DrkDsHead', 'legs': 'DrkDsHpLegs'},
+        ('midcast', 'Dread Spikes', 'MaxHP'): {'body': 'DrkDsHpBody'},
+        ('midcast', 'Nether Void'): {'legs': 'DrkNvLegs'},
+    })
+    env = host[b'env']
+
+    host[b'buffactive'][b'Nether Void'] = True
+    drain = _mk_spell(lua, 'Drain III', skill='Dark Magic')
+    env[b'midcast'](drain)
+    assert _latest_gear(host) == {b'head': b'DrkDrainHead', b'legs': b'DrkNvLegs'}
+    env[b'aftercast'](drain)
+
+    spikes = _mk_spell(lua, 'Dread Spikes', skill='Dark Magic')
+    env[b'midcast'](spikes)
+    assert (b'midcast', b'Nether Void') not in _last_paths(host)
+    assert _latest_gear(host) == {b'head': b'DrkDsHead', b'body': b'DrkDsHpBody', b'legs': b'DrkDsHpLegs'}
+    env[b'aftercast'](spikes)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][b'Hasso'] = True
+    env[b'status_change'](b'Idle')
+    assert b'body' not in _latest_gear(host)
+
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'body'] == b'DrkHassoBody'
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][354] = True
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'body'] == b'DrkSeiganBody'
