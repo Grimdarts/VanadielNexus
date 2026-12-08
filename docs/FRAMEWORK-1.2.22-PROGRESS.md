@@ -21,8 +21,8 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] 1.2.21 mode-over-base consistency for `midcast.BlueMagic.Physical.Accuracy` and `midcast.BlueMagic.Magical.Accuracy` (`BLU.lua:232-235, 250-252`) (`711e9c1`)
 
 ## GEO (`jobs/GEO.lua`)
-- [ ] Fix inverted Luopan HP check (`hpp > pet_hpp_floor`) for `utility.PetHP` (`GEO.lua:221`)
-- [ ] Add `'Refresh'` to `mode_order.Idle` so `idle.Pet.Refresh` is reachable (`GEO.lua:14`)
+- [x] Fix inverted Luopan HP check (`hpp > pet_hpp_floor`) for `utility.PetHP` (`GEO.lua:221`) (`23c7d46`)
+- [x] Add `'Refresh'` to `mode_order.Idle` so `idle.Pet.Refresh` is reachable (`GEO.lua:14`) (`23c7d46`)
 
 ## BRD (`jobs/BRD.lua`)
 - [ ] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BRD.lua:28`)
