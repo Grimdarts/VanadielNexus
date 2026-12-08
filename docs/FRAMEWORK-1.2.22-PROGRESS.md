@@ -35,7 +35,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Wire declared `precast.FC.HP` (`RUN.lua:43`) (`27951eb`)
 
 ## DRG (`jobs/DRG.lua`)
-- [ ] Add `'Steady Wing'` to `M.pet_action` so precast gear holds until the wyvern acts (`DRG.lua:85-88`)
+- [x] Add `'Steady Wing'` to `M.pet_action` so precast gear holds until the wyvern acts (`DRG.lua:85-88`) (`7129ba4`)
 
 ## DRK (`jobs/DRK.lua`)
 - [ ] Exclude `midcast.Nether Void` overlay on `Dread Spikes` (`DRK.lua:113-116`)
