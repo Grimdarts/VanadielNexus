@@ -52,7 +52,7 @@ Jason tests these when he plays the job; same framework code as the jobs already
 | Agent | Work |
 |---|---|
 | Vesper | S12 loading screen and the S13 22-job audit **done and merged** (`9d28f83`). Next: S13 batches after your decision VESPER-20261208-02, with S1 and S3 in the first batch. Later: the look of the live skillchain display (on hold for a design talk) |
-| Nova | Inventory moves M1-M5 **done and merged** (`1932f23`, `ac521e1`). Free for the next batch |
+| Nova | Inventory moves M1-M5 **done and merged** (`1932f23`, `ac521e1`). Next: pre-test check (cross-check S9-S11/I1-I3, read sheets 1-5 against the build, 2.6.0 release-notes draft), prompt `PROMPT-NOVA-2026-12-08-pre-test-check.md` |
 | Claude | S11 JSE armour and weapons (built), merging everyone's work into `next/app`, keeping this list, and your test session |
 | Jason | Decision VESPER-20261208-02 (framework coverage), CLAUDE-20261208-01 (JSE weapons), I4 (RDM Telchine set edit), checks saved for play time |
 
