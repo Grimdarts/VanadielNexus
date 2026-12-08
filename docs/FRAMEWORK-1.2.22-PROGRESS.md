@@ -11,8 +11,8 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`RDM.lua:68`) (`ce0d10a`)
 
 ## BLM (`jobs/BLM.lua`)
-- [ ] 1.2.21 mode-over-base consistency for `midcast.Elemental.Spaekona` (`BLM.lua:194`) and `idle.{Refresh,Death,ManaWall}` (`BLM.lua:229-235`)
-- [ ] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BLM.lua:50`)
+- [x] 1.2.21 mode-over-base consistency for `midcast.Elemental.Spaekona` (`BLM.lua:194`) and `idle.{Refresh,Death,ManaWall}` (`BLM.lua:229-235`) (`8a86531`)
+- [x] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BLM.lua:50`) (`8a86531`)
 
 ## WHM (`jobs/WHM.lua`)
 - [ ] 1.2.21 mode-over-base consistency for `idle.Refresh` (`WHM.lua:234-236`)
