@@ -1,3 +1,5 @@
+Replaced by the [app-only live checks](../LIVE-CHECKS-2026-12-08-MOVES-APP.md).
+
 # Inventory moves M1 live checks
 
 Run this on one character after Claude installs the 1.8.0 test addon and reloads it in Windower. Use cheap items. Keep other addon and manual bag moves paused while each check runs. The move reports appear in Vana'diel Nexus chat lines in game. The test app can still scan your bags as usual. If Setup offers to install its bundled addon, leave it alone during this check.
