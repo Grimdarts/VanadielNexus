@@ -31,8 +31,8 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Add `'Recovery'` to `mode_order.Idle` to match declared `idle.Recovery` (`SMN.lua:48`) (`99353ba`)
 
 ## RUN (`jobs/RUN.lua`)
-- [ ] Add `'Defensive'` to `mode_order.Engaged` to match declared `engaged.Defensive` (`RUN.lua:36`)
-- [ ] Wire declared `precast.FC.HP` (`RUN.lua:43`)
+- [x] Add `'Defensive'` to `mode_order.Engaged` to match declared `engaged.Defensive` (`RUN.lua:36`) (`27951eb`)
+- [x] Wire declared `precast.FC.HP` (`RUN.lua:43`) (`27951eb`)
 
 ## DRG (`jobs/DRG.lua`)
 - [ ] Add `'Steady Wing'` to `M.pet_action` so precast gear holds until the wyvern acts (`DRG.lua:85-88`)
