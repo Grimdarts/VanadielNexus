@@ -42,11 +42,13 @@ TRUSTED_MANIFESTS = {
     # 1.2.20 = 1.2.19 + RDM/SCH midcast & precast fixes: gate Enhancing.Duration off skill/potency sets, drop RDM QuickMagic dead branch, route SCH StatusRemoval, weather-gate SCH Grimoire Celerity/Alacrity.
     # 1.2.21 = 1.2.20 + a mode set (Regen.Duration, Enfeebling.Skill, idle.Defensive...) is laid over its base set
     # instead of replacing it (live test 2026-12-08: SCH Regen V went off in fast-cast gear).
-    '1.2.21': '52e4b83cff62094d958d3309cf8a0c6a8a2f8bb51ca0ccc1fb8d56ef18fbf978',
+    # 1.2.22 = 1.2.21 + Batch 1 bug fixes: S1/S3 hotkey lines, mode-over-base on RDM/BLM/WHM/BLU, GEO PetHP/Refresh, StatusRemoval on RDM/BLM/BRD, and declared-set/mode routing fixes across 12 jobs.
+    '1.2.22': '116a9d52c7ff344bdf7905326a3abb5b2ebf0a43e8a15f78503fb84bc4b93c69',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '52e4b83cff62094d958d3309cf8a0c6a8a2f8bb51ca0ccc1fb8d56ef18fbf978': '1.2.21',
     'e58565bbd1c2bd10c6836b5356a7012336e8f5eeb2b04d9f99310f3bc4fb622c': '1.2.20',
     '863a0ee0673c29b885a25d02dcbf5def115ca4d6dbde0e02a78a9a205295d098': '1.2.19',
     '4daad08e58559887b1cad2a690bfe5306717df99866e535f8d86e24bf33313d2': '1.2.18',
