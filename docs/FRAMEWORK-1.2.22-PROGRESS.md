@@ -57,7 +57,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Wire declared `precast.RA.Velocity` (`RNG.lua:20`) (`1a27e13`)
 
 ## COR (`jobs/COR.lua`)
-- [ ] Wire declared `precast.JA.Fold.DoubleBust` on 2+ Bust stacks (`COR.lua:51`)
+- [x] Wire declared `precast.JA.Fold.DoubleBust` on 2+ Bust stacks (`COR.lua:51`) (`0dbdf0e`)
 
 ## BST (`jobs/BST.lua`)
 - [ ] Wire declared `engaged.KillerDW` when dual-wielding with Killer Instinct active (`BST.lua:43`)
