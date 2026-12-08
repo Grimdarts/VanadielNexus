@@ -5727,3 +5727,32 @@ def test_cor_fold_double_bust_overlays_on_two_busts(lua):
     assert _last_paths(host) == [(b'precast', b'JA', b'Fold'), (b'precast', b'JA', b'Fold', b'DoubleBust')]
     assert _latest_gear(host) == {b'head': b'CorFoldHead', b'hands': b'CorDoubleBustHands'}
     env[b'aftercast'](fold)
+
+
+def test_bst_engaged_killer_dw_overlays_when_dual_wielding(lua):
+    host = _wave1_host(lua, 'BST', {
+        ('idle',): {'head': 'BstIdleHead'},
+        ('engaged',): {'head': 'BstEngHead'},
+        ('engaged', 'Killer'): {'body': 'BstKillerBody'},
+        ('engaged', 'KillerDW'): {'ear1': 'BstKillerDwEar'},
+        ('utility', 'Killer'): {'neck': 'BstKillerNeck'},
+    }, sub_job='NIN', sub_job_id=13)
+    env, player = host[b'env'], host[b'player']
+    player[b'status'] = b'Engaged'
+    host[b'buffactive'][b'killer instinct'] = True
+
+    env[b'status_change'](b'Engaged')
+    assert (b'engaged', b'Killer') in _last_paths(host)
+    assert (b'engaged', b'KillerDW') in _last_paths(host)
+    assert _latest_gear(host)[b'ear1'] == b'BstKillerDwEar'
+
+    env[b'self_command'](b'ps mode wield Single')
+    assert (b'engaged', b'Killer') in _last_paths(host)
+    assert (b'engaged', b'KillerDW') not in _last_paths(host)
+    assert b'ear1' not in _latest_gear(host)
+
+    env[b'self_command'](b'ps mode wield Auto')
+    player[b'sub_job'], player[b'sub_job_id'] = b'WAR', 1
+    env[b'sub_job_change']()
+    assert (b'engaged', b'Killer') in _last_paths(host)
+    assert (b'engaged', b'KillerDW') not in _last_paths(host)
