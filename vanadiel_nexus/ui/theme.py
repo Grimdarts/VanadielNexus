@@ -69,6 +69,7 @@ QPushButton[kind="primary"]:disabled {{ background: {SURFACE_2}; color: {FAINT};
 QPushButton[kind="ghost"] {{ background: transparent; border-color: transparent; color: {MUTED}; }}
 QPushButton[kind="ghost"]:hover {{ background: {SURFACE_2}; color: {TEXT}; }}
 QPushButton[kind="danger"] {{ color: {DANGER}; }}
+QPushButton[ownArrow="true"]::menu-indicator {{ image: none; width: 0px; }}
 QPushButton[kind="danger-fill"] {{ background: {DANGER}; color: {BG}; border-color: {DANGER}; font-weight: 600; }}
 /* Keyboard focus (A8): after the hover rules so it still shows under the mouse. Filled buttons invert, since a
    cyan focus ring is invisible on a cyan button. */
@@ -109,6 +110,10 @@ QCheckBox::indicator, QListWidget::indicator {{ width: 16px; height: 16px; borde
     border: 1px solid #4A5D85; background: {SURFACE_2}; }}
 QCheckBox::indicator:hover, QListWidget::indicator:hover {{ border-color: {ACCENT}; }}
 QCheckBox::indicator:checked, QListWidget::indicator:checked {{ background: {ACCENT}; border-color: {ACCENT}; }}
+/* I3: a box that can't be ticked yet looks it (faint text, flat outline, no hover glow) */
+QCheckBox:disabled, QRadioButton:disabled {{ color: {FAINT}; }}
+QCheckBox::indicator:disabled {{ border-color: {BORDER}; background: {SURFACE}; }}
+QCheckBox::indicator:checked:disabled {{ background: {BORDER}; border-color: {BORDER}; }}
 QSlider::groove:horizontal {{ height: 4px; background: {SURFACE_2}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ background: {ACCENT}; width: 14px; margin: -6px 0; border-radius: 7px; }}
 

@@ -18,9 +18,21 @@ join this update, bigger ones go to the next.
 
 ## Test order
 
-| # | Sheet (in `VN-app\docs\`) | What it covers | Status |
-|---|---|---|---|
-| 1 | [Inventory moves M1](LIVE-CHECKS-2026-12-08-MOVES-M1.md) | Satchel to Case, stack merge, full Case, result replay and zoning | Pending. Run before M2. |
+Everything being built for this update, in the order we test it. A row is ready to test once its work is merged
+into `next/app` and its sheet exists. We don't test anything until all building is done (Jason, 2026-12-08).
+
+| # | What | Who | Where it stands | Sheet (in `VN-app\docs\`) |
+|---|---|---|---|---|
+| 1 | S10 Upgrade (have +2), S9 Wishlist Missing for hand-added items, I1 sidebar at 130%, I2 one arrow, I3 greyed subjob boxes | Claude | Built and merged | `LIVE-CHECKS-2026-12-08-GUIDES-WISHLIST-SCREEN-FIXES.md` |
+| 2 | S12 crystal loading screen (Option A v4): floats while the app starts, fades out, never sticks on top of the game | Vesper | Built and merged (`9d28f83`). The test exe picks it up at the next app build | `LIVE-CHECKS-2026-12-08-LOADING-SCREEN.md` |
+| 3 | S11 JSE & PREMA page fills armour from the game (every job's AF/Relic/Empyrean, real tier from the bag scan) | Claude (another window) | Armour part being built now in `VN-app`; weapons wait for decision CLAUDE-20261208-01 | Written when it lands |
+| 4 | Inventory moves from the app (S6, M1-M3): tick items, **Move to…**, the anywhere list runs in the field, the Mog House list only lights up in the Mog House, Stop, short report. Includes Satchel → Case with stack merge, a full bag, zoning mid-move, and Safe → Wardrobe in the Mog House | Nova | M1 (addon 1.8.0) built, not merged. M2 (app lists and runner) and M3 (Inventory page) still to build | One app-only sheet after M3. It replaces `LIVE-CHECKS-2026-12-08-MOVES-M1.md`, so you never type a move command |
+| 5 | Field items (S7, M4-M5): `/item "Echo Drops" <me>` pulls from Satchel/Sack/Case, leftovers go back, Itemizer notice | Nova | Not started (after M3) | After M5 |
+| 6 | Framework batch 1: S1 (SCH Win+C line once, not every load) and S3 (Win+K says what to do) | Vesper | Not started; first S13 batch | With the batch |
+| 7 | S13 framework coverage, job by job (1.2.22, 1.2.23...) | Vesper | Audit done (`5c98692`, `docs/FRAMEWORK-COVERAGE-1.2.21.md`). You're filling in decision VESPER-20261208-02; building starts after your answers | A short sheet per batch; jobs you don't play that day move to "Checks saved for play time" |
+
+Windower already has addon 1.8.0 from Nova's M1, installed 2026-12-08. It works with the released app too, and
+1.7.0 is backed up in `FFXI-Backups\vn-addon-1.7.0-before-M1-2026-12-08`.
 
 ## Checks saved for play time (carried over from 2.5.0)
 
@@ -35,14 +47,14 @@ Jason tests these when he plays the job; same framework code as the jobs already
 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry and BLU Tizona Aftermath 3 sets |
 | `LIVE-CHECKS-2026-11-29-BATCH5-SMN.md`, `...BATCH6-SMN.md`, `LIVE-CHECKS-2026-11-30-BATCH8-SMN-HYBRID.md` | SMN avatar and spirit idle sets, Ifrit pact accuracy, Perpetuation switch, hybrid pacts |
 
-## Who is working on what (Jason, 2026-12-08)
+## Who is working on what (updated 2026-12-08 afternoon)
 
 | Agent | Work |
 |---|---|
-| Vesper | S12 loading screen (options ready, waiting on Jason's pick: decision VESPER-20261208-01), then S13 framework coverage for every job, with S1 and S3 (chat lines, framework files) in its first batch. Later: the look of the live skillchain display (on hold for a design talk with Jason) |
-| Nova | S6 and S7 inventory moves (plan `docs/INVENTORY-MOVES-PLAN.md`, she reviewed it) |
-| Claude | S11 JSE page plan, S9, S10, the small screen fixes I1-I3, merging everyone's work, and Jason's test session |
-| Jason | I4 (RDM Telchine set edit), checks saved for play time |
+| Vesper | S12 loading screen and the S13 22-job audit **done and merged** (`9d28f83`). Next: S13 batches after your decision VESPER-20261208-02, with S1 and S3 in the first batch. Later: the look of the live skillchain display (on hold for a design talk) |
+| Nova | Inventory moves: M1 **done** (addon 1.8.0). Next: M2 and M3 with the two app lists (anywhere / Mog House), then M4-M5 field items |
+| Claude | S11 JSE armour (another window, building now), merging everyone's work into `next/app`, keeping this list, and your test session |
+| Jason | Decision VESPER-20261208-02 (framework coverage), CLAUDE-20261208-01 (JSE weapons), I4 (RDM Telchine set edit), checks saved for play time |
 
 ## Suggestions for the next update
 
@@ -54,9 +66,9 @@ Open items carried over from 2.5.0, plus new ones.
 | S3 | 0b A3 (2026-12-06, screenshot) | The Win+K line on RDM ends `Kiting set is missing.` while the Win+C line says what to do. Match it: `RDM has no Kiting set, so movement-speed gear cannot be turned on. Add a Kiting set (Utility > Kiting) in Vana'diel Nexus.` (`controls.supports_hotkey`, plus `routing.supports_command` if it has its own wording) | Small; batch with the next framework fix this session |
 | S6 | Jason's request (2026-12-07) | **Move items between bags from the app (Jason: next update).** Inventory page gets "Move to…" (and later drag-and-drop): pick items, pick a destination bag, the app sends one move over the bridge and the VanadielNexus addon tries Windower’s direct bag transfer. The Inventory fallback applies if Windower lacks the direct move call. Pace moves like Itemizer (about 0.5 s each) and confirm each item arrived before sending the next; stop and report if one fails. Before moving, check and say in plain words: Mog House needed for Safe/Storage/Locker (Satchel, Sack, Case and Wardrobes work anywhere), a free Inventory slot for the fallback, room in the target bag, equipped or bazaar items can't move. Start with picked moves the player watches happen, no "organize everything" button (Jason doesn't use `//gs org`). Built into Nexus so players don't need Organizer/Itemizer for this. **Design for the phone app later:** keep moves as a saved queue ("planned moves") that can be made while offline and run with one button when the player is back in game, re-checking each item first because bags may have changed | Medium-large; plan agreed 2026-12-07: `docs/INVENTORY-MOVES-PLAN.md` (slices M1-M3) |
 | S7 | Jason's request (2026-12-07) | **Use items straight from Satchel/Sack/Case in the field.** Today this is Itemizer's AutoItems (installed, setting on, but **not** in `init.txt`: it only loads when the RDM JSE scripts run, so it usually isn't active). When the player types `/item "Echo Drops" <me>` and the item isn't in inventory, it pulls one from a bag, then uses it. Build the same into the Nexus addon so it's always on: fetch from Satchel/Sack/Case (and Wardrobes for equipment) and use it. Rings (Warp Ring, Dim. Rings) stay with the framework's Win+W / Win+Q, Nexus never touches them. Optional extra: put leftovers back in their bag afterwards so inventory stays clear. Setting to turn it off, and don't run it alongside Itemizer (or both will grab the item) | Medium; `docs/INVENTORY-MOVES-PLAN.md` slices M4-M5 |
-| S9 | 13, S8 (2026-12-08) | Wishlist Have column: items added by hand show "In your bags" or nothing; only guide items can say Missing. Show Missing for hand-added items too, so the column reads the same everywhere | Small |
-| S10 | 13, S8 (2026-12-08) | Guide upgrades says a flat Missing for Leth. Fuseau +3 when Jason owns +2. Say "Upgrade (have +2)" when a lower tier of the same piece is owned | Small |
-| S11 | 13, JSE page (2026-12-08) | JSE & PREMA page is hand-entered records (`ffxi_database.json` jse_by_job / rema_weapons), never read from the game; Jason's RDM rows said +3 for pieces that are +2 (early test data). Jason: load every job's AF/Relic/Empyrean automatically and read the real tier from the inventory scan. Weapons: auto-loading would flood WAR etc.; open question how (e.g. show only weapons you own at any stage, plus Add weapon for plans) | Medium; needs a short plan + Jason's call on weapons |
+| S9 | 13, S8 (2026-12-08) | Wishlist Have column: items added by hand show "In your bags" or nothing; only guide items can say Missing. Show Missing for hand-added items too, so the column reads the same everywhere | Small. **Built 2026-12-08** (sheet 1) |
+| S10 | 13, S8 (2026-12-08) | Guide upgrades says a flat Missing for Leth. Fuseau +3 when Jason owns +2. Say "Upgrade (have +2)" when a lower tier of the same piece is owned | Small. **Built 2026-12-08** (sheet 1; Wishlist says it too) |
+| S11 | 13, JSE page (2026-12-08) | JSE & PREMA page is hand-entered records (`ffxi_database.json` jse_by_job / rema_weapons), never read from the game; Jason's RDM rows said +3 for pieces that are +2 (early test data). Jason: load every job's AF/Relic/Empyrean automatically and read the real tier from the inventory scan. Weapons: auto-loading would flood WAR etc.; open question how (e.g. show only weapons you own at any stage, plus Add weapon for plans) | Medium. Plan written 2026-12-08: `docs/S11-JSE-FROM-GAME-PLAN.md`; on hold for Jason's weapons call, decision CLAUDE-20261208-01 |
 | S12 | Jason's request (2026-12-08) | **Loading screen: the app icon's crystal floating and slowly spinning while the app starts.** A small borderless, see-through window in the middle of the screen with the blue crystal from the app icon (`assets/icon-512.png`), drifting up and down and turning slowly with a soft glow and sparkles, then fading out when the main window is ready. The exe is a single PyInstaller file, so Windows unpacks it for a second or two before any of our code can draw: start with the animated crystal from the moment Qt starts (covers most of the wait); a still crystal picture during the unpack (PyInstaller's own splash) only if the gap bothers Jason. Art is our own (public repo). Mock-up first, then Jason picks | Small-medium. Claude's rough mock-ups 2026-12-08; **Jason handed the design to Vesper** (prompt `PROMPT-VESPER-2026-12-08-crystal-loading-screen.md` in the Hub review folder): options first, Jason picks, then she builds |
 | S13 | Jason's request (2026-12-08) | **Framework covers every job as well as the best community job files.** Vesper's research (Hub `Projects/Vana'diel Nexus/Lua Research/`: 372 Lua files from 12 public repos compared job by job, baseline framework 1.0.15, 2026-11-26) found what other frameworks do that ours didn't. Much of it is in the framework now (Kiting, Town, Obi/Orpheus, Moonshade, Spaekona, Astral Conduit, Dispelga...), but the job-by-job pass asked of Vesper on 2026-12-07 hasn't been done yet. Vesper: (1) update the 22-job gap table against framework 1.2.21 (covered / still missing), (2) put every proposed addition in ONE decision file with a yes/no each, (3) after Jason answers, build them in small job-sized batches (1.2.22, 1.2.23...), each with runtime tests and a short live check Jason runs when he plays that job. Automatic combat bots (AutoWS, AutoStun and the like) stay out | Large; spread over the next updates, a few jobs per batch |
 
@@ -64,7 +76,7 @@ Open items carried over from 2.5.0, plus new ones.
 
 | # | From check | What | Fix |
 |---|---|---|---|
-| I1 | 11 D1 | At 130% the sidebar clips "VANA'DIEL NEXU" and "Skillchain Calculat" | Small |
-| I2 | 11 D1 | Fill from Guides ▾ and Weapon Sets ▾ show two arrows (our ▾ plus Qt's menu arrow) | Small |
-| I3 | 11 A2 | New Weapon Set: subjob boxes look clickable while "Every subjob it fits" is picked; grey them until "Only on:" | Small |
+| I1 | 11 D1 | At 130% the sidebar clips "VANA'DIEL NEXU" and "Skillchain Calculat" | **Built 2026-12-08**: sidebar widens to fit at large text (sheet 1) |
+| I2 | 11 D1 | Fill from Guides ▾ and Weapon Sets ▾ show two arrows (our ▾ plus Qt's menu arrow) | **Built 2026-12-08**: one arrow (sheet 1) |
+| I3 | 11 A2 | New Weapon Set: subjob boxes look clickable while "Every subjob it fits" is picked; grey them until "Only on:" | **Built 2026-12-08**: they were already off; now they look it (sheet 1) |
 | I4 | 12 check 4 | RDM Flurry II/Haste II on others gets no Telchine: Telchine Cap/Braconi live only in base `midcast.Enhancing`; `Enhancing.Others` replaces it and there is no `Enhancing.Duration` set to layer. Set content, not framework. Option: add an Enhancing.Duration set (Telchine) so every duration buff, self or others, gets it | Jason's call (set edit) |

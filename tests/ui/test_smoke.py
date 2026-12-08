@@ -8,6 +8,19 @@ from tests.conftest import dispose_qobject
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
+def _load_real_fonts(app):
+    """Cinzel ships with the app; Windows' offscreen plugin has no font fallback, so add Segoe UI by hand."""
+    import sys
+    from pathlib import Path
+    from PySide6.QtGui import QFontDatabase
+    from vanadiel_nexus.core import paths
+    QFontDatabase.addApplicationFont(paths.resource_path('fonts', 'Cinzel.ttf'))
+    if sys.platform == "win32" and app.platformName() == "offscreen":
+        fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+        for name in ("SegUIVar.ttf", "segoeui.ttf", "seguisb.ttf"):
+            QFontDatabase.addApplicationFont(str(fonts / name))
+
+
 @pytest.fixture
 def window(qapp, qtbot, tmp_path, monkeypatch):
     import json
@@ -25,6 +38,7 @@ def window(qapp, qtbot, tmp_path, monkeypatch):
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.main_window import MainWindow
 
+    _load_real_fonts(qapp)  # the sidebar sizes itself to its text (I1), so measure with the app's fonts
     ctx = AppContext(__version__)
     if qapp.styleSheet() != theme.stylesheet():
         theme.apply(qapp)
@@ -52,6 +66,23 @@ def test_sidebar_collapses_in_narrow_window(window, qtbot):
     window.resize(950, 700)
     qtbot.waitUntil(lambda: window.sidebar.width() == 64, timeout=2000)
     window.resize(1300, 800)
+    qtbot.waitUntil(lambda: window.sidebar.width() == 220, timeout=2000)
+
+
+def test_sidebar_fits_its_text_at_130_percent(window, qtbot):
+    """I1 (2026-12-08): at 130% the brand and "Skillchain Calculator" were cut off in a 220px sidebar."""
+    from PySide6.QtWidgets import QApplication
+    from vanadiel_nexus.ui import theme
+    window.resize(1300, 800)
+    try:
+        window.apply_text_scale(1.3)
+        qtbot.waitUntil(lambda: window.sidebar.width() > 220, timeout=2000)
+        room = window.sidebar.width() - 20  # the sidebar's left and right margins
+        assert window.brand.sizeHint().width() <= room
+        assert all(b.sizeHint().width() <= room for b in window.nav_buttons)
+    finally:
+        window.apply_text_scale(1.0)
+        QApplication.instance().setStyleSheet(theme.stylesheet())
     qtbot.waitUntil(lambda: window.sidebar.width() == 220, timeout=2000)
 
 

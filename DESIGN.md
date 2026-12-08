@@ -105,7 +105,9 @@ Scaled text never goes below 12px, and descriptions, augments and problem explan
 
 ## Motion
 
-Minimal: 120ms color fades on hover and focus, 160ms slide for the detail panel. No bouncing, no glow animations.
+Minimal: 120ms color fades on hover and focus, 160ms slide for the detail panel. No bouncing, no glow animations inside the working app.
+
+- **Loading screen exception (S12, approved 2026-12-08):** While the app starts, a borderless transparent window shows the icon's glowing blue crystal slowly floating and turning with gentle stardust, then fades out cleanly as soon as the main window opens.
 
 ## Icon
 

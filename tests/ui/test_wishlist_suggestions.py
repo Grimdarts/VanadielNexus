@@ -67,3 +67,20 @@ def test_the_logged_in_character_beats_the_last_guide_pick(qtbot, tmp_path, monk
     ctx.bridge.state = {}
     page.on_shown()  # the character changed, so the Have column is worked out again (now for Alt)
     assert page._ownership(page.table.model_.rows[0]) == 'Other character'
+
+
+def test_s9_hand_added_items_read_the_same_as_guide_items(qtbot, tmp_path, monkeypatch):
+    """S9 (2026-12-08): a hand-added item says Missing / Owned / Other character / Upgrade like a guide item."""
+    ctx, page = page_with(tmp_path, monkeypatch, FIXTURE)
+    qtbot.addWidget(page)
+    ctx.inventory_snapshot = {'Main': [{'name': 'Nyame Mail', 'count': 1, 'character': 'Main', 'bag': 'Wardrobe'},
+                                       {'name': 'Leth. Fuseau +2', 'count': 1, 'character': 'Main', 'bag': 'Wardrobe'}],
+                              'Alt': [{'name': 'Moonshade Earring', 'count': 1, 'character': 'Alt', 'bag': 'Safe'}]}
+    ctx.bridge.state = {'player_name': 'Main'}
+    for i, name in enumerate(('Nyame Mail', 'Sroda Belt', 'Moonshade Earring', 'Leth. Fuseau +3')):
+        ctx.db.data['wishlist'].append({'id': f'h{i}', 'name': name, 'job': 'All'})
+    page.refresh()
+    have = {r['name']: page._ownership(r) for r in page.table.model_.rows}
+    assert have == {'Nyame Mail': 'Owned', 'Sroda Belt': 'Missing', 'Moonshade Earring': 'Other character',
+                    'Leth. Fuseau +3': 'Upgrade (have +2)'}
+    assert '1 already in your bags' in page.count.text()

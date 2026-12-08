@@ -69,13 +69,31 @@ Inventory page ──tick + Move to…──► Planned moves (saved in data/, p
 Moves that would fail on location (e.g. Safe while in the field) stay in Planned moves instead of being skipped,
 and the page says "Waiting for the Mog House".
 
-### Planned moves list
+### Planned moves: two lists (Jason, 2026-12-08)
 
-- Saved per character in `data/` so it survives restarts (and later syncs with the phone app).
-- Each row: item, count, from bag, to bag, status (waiting / ready / done / skipped + reason).
-- Buttons: Run now, Remove, Clear finished.
-- When the game connects, the page says how many moves are ready ("6 planned moves ready. Run now?"). It never
-  starts moves on its own.
+Players make every move in the app. Nobody types a move command in game. When you pick **Move to…**, the app
+sorts the move into one of two lists by the bags it needs:
+
+| List | Which moves | When its button works |
+|---|---|---|
+| **Moves you can do anywhere** | Only Inventory, Satchel, Sack, Case and Wardrobes 1-8 | Whenever you're logged in and your bags have loaded. **Run these moves** is lit. |
+| **Moves for your Mog House** | Anything to or from Safe, Safe 2, Storage or Locker | Only when the game says those bags are open (your Mog House, or a Nomad Moogle). Until then the button stays grey and reads *Go to your Mog House to run these*. |
+
+- The addon reports whether the Mog House bags are open with each state update. It reads this from Windower's
+  bag info (`enabled`), so a Nomad Moogle counts too. When that changes, the app lights or greys the button.
+- Moves never start by themselves. Entering the Mog House only lights the button. The player presses it.
+- A Mog House move that has its own field leg, such as Safe → Wardrobe 3, stays one move on the Mog House list.
+- Each list is saved per character in `data/`, so the lists survive restarts. The phone app reuses them later.
+- Each row shows the item, count, from bag, to bag and status (waiting / ready / moving / done / skipped + reason).
+- Buttons: Run these moves, Stop, Remove, Clear finished. After a run, the app shows a short report
+  ("13 moved, 2 skipped: Wardrobe 3 is full").
+
+### No in-game command for players
+
+Addon 1.8.0 (M1) has a `//vn move <bag> <bag> <item id> <count>` chat command. Nova built it for testing the
+addon on its own. Players should not need it, and it should not appear in `//vn help`. M2 takes it out of the help
+line and keeps it as a hidden developer command, or removes it. The M1 behaviour gets its live test through the app
+in M3, not by typing the command.
 
 ### Field items (S7)
 
@@ -92,9 +110,9 @@ and the page says "Waiting for the Mog House".
 
 | Slice | What | Done when |
 |---|---|---|
-| M1 | Addon: `move` command, one item, with pacing, stack merge in the target bag, arrival check and result message back to the app. Lua tests (lupa) for the step logic. Addon version bump. | One move works live, failure reasons come back |
-| M2 | App core: Planned moves model + saving, checks table above, job runner over the bridge. Tests with a fake bridge. | Suite green, no UI yet |
-| M3 | Inventory page: tick items, Move to…, Planned moves panel, Run now, report. Design review first. | Live check: move 5 items Safe → Wardrobe, one deliberate failure |
+| M1 | Addon: `move` command, one item, with pacing, stack merge in the target bag, arrival check and result message back to the app. Lua tests (lupa) for the step logic. Addon version bump. | **Built** 2026-12-08 (Nova, addon 1.8.0, `af82899`). Live test happens through the app in M3 (Jason, 2026-12-08) |
+| M2 | App core: the two lists (anywhere / Mog House) with saving, the checks table above, and a job runner over the bridge. Addon reports whether the Mog House bags are open, and the chat command leaves `//vn help`. Tests with a fake bridge. | Suite green, no UI yet |
+| M3 | Inventory page: tick items, Move to…, the two lists with their buttons (Mog House button grey outside), Stop, report. Design review first. | Live check, all from the app: a field move (Satchel → Case with stack merge), a full bag, zoning mid-move, then 5 items Safe → Wardrobe in the Mog House with one deliberate failure |
 | M4 | Field items in the addon: pull-then-use for `/item`, put leftovers back, setting. | Live check: Echo Drops from Satchel in the field, leftovers return |
 | M5 | Itemizer notice, User Guide section, release notes, live-check sheet. | Jason's live test |
 
@@ -107,3 +125,6 @@ Drag and drop and the phone app come later and reuse M2's Planned moves list.
 | 8 | Merge stacks | **Yes.** After a move or a leftover put-back, merge partial stacks of the same item in the target bag into as few stacks as possible, so the player ends with one partial stack, not several. Done by the addon as part of the same job (same pacing and arrival checks). Applies to field-item leftovers too. |
 | 9 | Pacing | Start at 0.5 s per step; tune during Jason's in-game live test (M1/M3 live checks). |
 | 10 | Characters | One character at a time. Multibox moves are out of scope until Blunt can test them. |
+| 11 | How players start moves | **From the app only.** No in-game typing. (Jason, 2026-12-08) |
+| 12 | Field vs Mog House | Moves between bags you can open anywhere run in the field. Moves that need Safe, Storage or Locker go on their own list, and its button only works in the Mog House. (Jason, 2026-12-08) |
+| 13 | When to live test | After all building is done, in one session from `docs/LIVE-TEST-RUNNING-LIST.md`. M1 isn't tested on its own. (Jason, 2026-12-08) |
