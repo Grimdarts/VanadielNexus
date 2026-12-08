@@ -4,6 +4,7 @@
 
 Optional environment variables:
     VN_TEXT_SCALE=0.9    text size (0.9 to 1.3), as the Settings option sets it
+    VN_MOVES_DEMO=1      capture Inventory moves with synthetic offline data
     VN_PAGES=sets        only these pages (comma-separated page keys)
     VN_SETS=RUN:sets.Utility.MDTTank[:head]   on the Sets page, open this job and set (and slot) first
     VN_GEAR_POPUP=1      capture the gear popup states (single, compare, long-name, no-scan)
@@ -96,7 +97,7 @@ def _fit_guide_page(page):
         page.splitter.setSizes([action_space, total - action_space])
 
 
-def main(*, demo=False, guide_sizes=None):
+def main(*, demo=False, guide_sizes=None, moves_demo=False):
     tmp = tempfile.mkdtemp(prefix="vn-guide-demo-" if demo else "vn-shot-")
     default_out = os.path.join(tmp, "screens") if demo else "screens"
     out = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else default_out)
@@ -142,9 +143,11 @@ def main(*, demo=False, guide_sizes=None):
                 # Close the temporary endpoint while preserving the normal
                 # disconnected display, which has no port-conflict warning.
                 self._sock.close()
+                self._sweep.stop()
+                self.sent = []
 
             def _send_port(self, message, port):
-                pass  # Keep the capture disconnected from any running game.
+                self.sent.append((message, port))  # No game connection.
 
         context.GameBridge = DemoBridge
     ctx = context.AppContext(__version__)
@@ -152,6 +155,9 @@ def main(*, demo=False, guide_sizes=None):
     win = MainWindow(ctx)
     win.resize(width, height)
     win.show()
+    if moves_demo:
+        _capture_inventory_moves(app, win, ctx, Path(out), scale)
+        return
     if not demo and os.environ.get("VN_GEAR_POPUP"):
         _capture_gear_popup(app, win, ctx, out)
         shutil.rmtree(tmp, ignore_errors=True)
@@ -252,6 +258,74 @@ def main(*, demo=False, guide_sizes=None):
         shutil.rmtree(tmp, ignore_errors=True)
     if errors:
         raise SystemExit(errors[0])
+    print(out)
+
+
+def _capture_inventory_moves(app, win, ctx, out, scale):
+    """Exercise the normal Inventory views with a synthetic addon session."""
+    from dataclasses import replace
+    from PySide6.QtCore import Qt
+    from vanadiel_nexus.core.planned_moves import Move, owner_key
+
+    bridge = ctx.bridge
+    items = [
+        {"name": "Echo Drops", "item_id": 4151, "bag": "Mog Satchel", "count": 3, "move_stack": 12, "move_copy": "-"},
+        {"name": "Silent Oil", "item_id": 4165, "bag": "Mog Sack", "count": 7, "move_stack": 12, "move_copy": "-"},
+        {"name": "Remedy", "item_id": 4155, "bag": "Mog Case", "count": 5, "move_stack": 12, "move_copy": "-"},
+        {"name": "Warp Ring", "item_id": 28540, "bag": "Mog Safe 1", "count": 1, "move_stack": 1,
+         "move_copy": "da" * 24, "move_gear": True},
+        {"name": "Aettir", "item_id": 20756, "bag": "Mog Safe 2", "count": 1, "move_stack": 1,
+         "move_copy": "ad" * 24, "move_gear": True, "augments": "Rank 15"},
+    ]
+    for item in items:
+        item["character"] = "Adventurer"
+    owner = owner_key("Adventurer", 28)
+    state = {"player_name": "Adventurer", "server": 28, "main_job": "RDM", "main_job_lvl": 99,
+             "zone_name": "Lower Jeuno", "move_bags_loaded": True, "move_zone": 0, "move_protocol": 1,
+             "move_last_job_id": 0, "mog_house_bags_open": False}
+    packet = {"type": "STATE_UPDATE", "session_id": "capture", "listen_port": 55555, "challenge": "",
+              "update_seq": 1, "state": state | {"snapshot_complete": False}}
+    bridge._handle_payload(packet)
+    challenge = bridge.sent[-1][0].split("|")[1]
+    packet.update(challenge=challenge, update_seq=2,
+                  state=state | {"snapshot_complete": True, "inventory": items})
+    bridge._handle_payload(packet)
+
+    win.show_page("inventory")
+    page = next(p for p in win.pages if p.key == "inventory")
+    suffix = f"{round(scale * 100)}"
+    page.select_moves.setChecked(True)
+    page.destination.setCurrentIndex(page.destination.findData(7))
+    model = page.move_table.model_
+    for index, row in enumerate(model.rows):
+        if row["item_id"] in (4151, 4165):
+            model.setData(model.index(index, 0), Qt.Checked.value, Qt.CheckStateRole)
+
+    def capture(name):
+        app.processEvents()
+        filename = out / f"{name}-{suffix}.png"
+        if not win.grab().save(str(filename)):
+            raise SystemExit(f"Could not save {filename}")
+
+    capture("choose-items")
+    page.queue_moves.click()
+    runner = page.runner
+    runner.store.add(owner, [Move.from_inventory(items[3], 8), Move.from_inventory(items[4], 11)])
+    runner.changed.emit()
+    capture("planned-field")
+
+    rows = runner.store.rows(owner)
+    runner.store.save(owner, [
+        replace(row, status="done") if row.item_id == 4151
+        else replace(row, status="skipped", reason="Case is full.") if row.item_id == 4165
+        else row for row in rows
+    ])
+    runner.reports[owner, "anywhere"] = "1 moved, 1 skipped: Case is full."
+    bridge._handle_payload(packet | {"update_seq": 3, "state": state | {
+        "snapshot_complete": False, "mog_house_bags_open": True, "zone_name": "Mog House",
+    }})
+    capture("planned-mog-house")
+    win.close()
     print(out)
 
 
@@ -420,4 +494,5 @@ def _capture_gear_popup(app, win, ctx, out):
 
 
 if __name__ == "__main__":
-    main()
+    moves_demo = os.environ.get("VN_MOVES_DEMO") == "1"
+    main(demo=moves_demo, moves_demo=moves_demo)

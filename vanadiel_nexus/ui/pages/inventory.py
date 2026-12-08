@@ -4,15 +4,19 @@ import os
 import time
 
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFileDialog, QMenu, QStackedWidget
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QFileDialog, QMenu, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
+)
 
 from ...core.database import new_id
 from ...core.inventory import ITEM_CATEGORIES, consolidate_inventory_items
 from ...core.jsonfile import write_json
+from ...core.planned_moves import BAG_IDS, BAGS, Move, owner_key
 from .. import theme, widgets
 from ..item_links import add_open_actions, open_item
 from ..widgets import Column, DataTable
 from .base import Page
+from .inventory_moves import MoveCopyModel, PlannedMovesPanel, copy_key
 
 
 def parse_inventory_csv(path: str) -> list:
@@ -46,11 +50,13 @@ class InventoryPage(Page):
         self.character = QComboBox()
         self.character.setMaximumWidth(200)
         self.scattered = QCheckBox("Split across bags")
-        self.toolbar = widgets.SearchToolbar("Search items, augments or bags…")
-        self.toolbar.add(self.category, self.character, self.scattered,
-                         widgets.button("Import CSV", "ghost", self._import_csv),
-                         widgets.button("Refresh from game", "primary", self._refresh_from_game))
+        self.toolbar = widgets.SearchToolbar("Search items, augments or bags…", flow=True)
+        self.import_csv = widgets.button("Import CSV", "ghost", self._import_csv)
+        self.toolbar.add(self.category, self.character, self.scattered, self.import_csv,
+                         widgets.button("Refresh from game", on_click=self._refresh_from_game))
 
+        self.runner = ctx.planned_moves
+        self.move_owner = None
         self.tracked = {}
         self.table = DataTable([
             Column("Item", "name", 230, tone=lambda r: theme.WARNING if r.get("scattered") else None),
@@ -78,11 +84,60 @@ class InventoryPage(Page):
         self.stack.addWidget(self.empty)
         self.count = widgets.label("", "Caption")
 
-        self.layout_.addWidget(self.toolbar)
-        self.layout_.addWidget(self.stack, 1)
-        self.layout_.addLayout(widgets.hbox(self.count, None,
-                                            widgets.button("Add to wishlist", on_click=self._to_wishlist),
-                                            widgets.button("Open wiki ↗", "ghost", self._open_wiki)))
+        self.move_table = DataTable([
+            Column("Item", "name", 230),
+            Column("Count", "count", 70, Qt.AlignRight),
+            Column("From bag", lambda row: BAGS[BAG_IDS[row["bag"]]], 144),
+            Column("Augments", "augments", stretch=True),
+        ], sort_column=0)
+        self.move_table.model_ = MoveCopyModel(self.move_table.model_.columns)
+        self.move_table.proxy.setSourceModel(self.move_table.model_)
+        self.toolbar.text_changed.connect(self.move_table.proxy.set_needle)
+        self.toolbar.text_changed.connect(self._move_action_state)
+        self.copy_view = QWidget()
+        copy_layout = QVBoxLayout(self.copy_view)
+        copy_layout.setContentsMargins(0, 0, 0, 0)
+        self.move_hint = widgets.label("", "Caption")
+        self.move_hint.setWordWrap(True)
+        copy_layout.addWidget(self.move_hint)
+        copy_layout.addWidget(self.move_table, 1)
+        self.stack.addWidget(self.copy_view)
+
+        self.select_moves = QCheckBox("Choose items to move")
+        self.select_moves.toggled.connect(self._apply_filters)
+        self.destination = QComboBox()
+        self.destination.setAccessibleName("Destination bag")
+        self.destination.addItem("Choose bag", None)
+        for bag, name in BAGS.items():
+            self.destination.addItem(name, bag)
+        self.queue_moves = widgets.button("Move to…", "primary", self._queue_moves)
+        self.move_table.model_.checked_changed.connect(self._move_action_state)
+        self.destination.currentIndexChanged.connect(self._move_action_state)
+        self.move_actions = QWidget()
+        self.move_actions.setLayout(widgets.hbox(self.destination, self.queue_moves))
+        self.item_actions = QWidget()
+        self.item_actions.setLayout(widgets.hbox(
+            widgets.button("Add to wishlist", on_click=self._to_wishlist),
+            widgets.button("Open wiki ↗", "ghost", self._open_wiki),
+        ))
+        self.count.setWordWrap(True)
+
+        items = QWidget()
+        layout = QVBoxLayout(items)
+        layout.setContentsMargins(0, 10, 0, 0)
+        layout.addWidget(self.toolbar)
+        layout.addWidget(self.stack, 1)
+        layout.addLayout(widgets.hbox(self.select_moves, None, self.move_actions, self.item_actions))
+        layout.addWidget(self.count)
+        self.tabs = QTabWidget()
+        self.tabs.setObjectName("InventoryTabs")
+        self.tabs.setStyleSheet("QTabWidget#InventoryTabs::pane { border: none; background: transparent; }")
+        self.tabs.addTab(items, "Inventory")
+        self.planned = PlannedMovesPanel(self.runner, self._refresh_from_game)
+        self.tabs.addTab(self.planned, "Planned moves")
+        self.layout_.addWidget(self.tabs, 1)
+
+        self.runner.changed.connect(self._refresh_move_views)
         ctx.inventory_changed.connect(self.refresh)
         ctx.db_changed.connect(self.refresh)
         self.refresh()
@@ -108,10 +163,86 @@ class InventoryPage(Page):
         self.table.proxy.set_predicate(lambda r: (cat == "All categories" or r.get("category") == cat)
                                        and (not only_split or r.get("scattered")))
         self.table.set_rows(rows)
-        self.stack.setCurrentIndex(0 if self._raw else 1)
+        choosing = self.select_moves.isChecked()
+        self.stack.setCurrentIndex(2 if choosing else 0 if self._raw else 1)
+        self.scattered.setVisible(not choosing)
+        self.import_csv.setVisible(not choosing)
+        self.item_actions.setVisible(not choosing)
+        self.move_actions.setVisible(choosing)
+        self._refresh_move_views()
         split = sum(1 for r in rows if r.get("scattered"))
+        self.count.setVisible(not choosing)
         self.count.setText(f"{self.table.visible_count():,} items shown · {split} split across bags"
                            f"{self._updated_text(char)}")
+
+    def _move_character(self):
+        state = self.ctx.bridge.state
+        name = self.character.currentText()
+        if name in ("", "All characters"):
+            name = state.get("player_name") or ""
+            if not name:
+                known = [self.character.itemText(i) for i in range(1, self.character.count())
+                         if self.ctx.snapshot_server(self.character.itemText(i))]
+                name = known[0] if len(known) == 1 else ""
+        if name and name.casefold() == str(state.get("player_name", "")).casefold() and self.runner.active_owner:
+            return name, self.runner.active_owner
+        return name, owner_key(name, self.ctx.snapshot_server(name))
+
+    def _refresh_move_views(self):
+        name, owner = self._move_character()
+        if self.move_owner != owner:
+            self.move_table.model_.checked.clear()
+        self.move_owner = owner
+        if self.select_moves.isChecked():
+            rows = self._raw
+            state = self.ctx.bridge.state
+            if (owner and owner == self.runner.active_owner and "inventory" in state):
+                rows = state["inventory"]
+            candidates = [row for row in rows if owner
+                          and str(row.get("character", name)).casefold() == name.casefold()
+                          and Move.from_inventory(row, 5 if BAG_IDS.get(row.get("bag")) == 0 else 0)]
+            category = self.category.currentText()
+            self.move_table.proxy.set_predicate(lambda row: category == "All categories"
+                                                or row.get("category") == category)
+            self.move_table.set_rows(candidates)
+            if not name:
+                hint = "Choose a character to plan moves."
+            elif not candidates:
+                hint = "Refresh from game to see which items you can move."
+            else:
+                hint = f"Tick items for {name}, then choose a destination bag."
+            self.move_hint.setText(hint)
+        self._move_action_state()
+        self.planned.refresh(owner, name if owner else "")
+
+    def _chosen_moves(self):
+        destination = self.destination.currentData()
+        if destination is None:
+            return []
+        model = self.move_table.model_
+        moves = []
+        for index in range(self.move_table.proxy.rowCount()):
+            row = self.move_table._row_at(self.move_table.proxy.index(index, 0))
+            if copy_key(row) in model.checked:
+                move = Move.from_inventory(row, destination)
+                if move:
+                    moves.append(move)
+        return moves
+
+    def _move_action_state(self, *_args):
+        self.queue_moves.setEnabled(bool(self.move_owner and self.move_owner != self.runner.owner
+                                         and self.select_moves.isChecked() and self._chosen_moves()))
+
+    def _queue_moves(self):
+        if not self.move_owner or self.runner.owner == self.move_owner:
+            return
+        moves = self._chosen_moves()
+        added = self.runner.store.add(self.move_owner, moves)
+        self.move_table.model_.checked.difference_update(move.source for move in moves)
+        self.runner.changed.emit()
+        self.tabs.setCurrentWidget(self.planned)
+        self.status(f"Added {added} {'move' if added == 1 else 'moves'} to Planned moves."
+                    if added else "Those moves are already planned.")
 
     def _updated_text(self, char: str) -> str:
         updated = {c.casefold(): t for c, t in (self.ctx.settings.get("inventory_updated") or {}).items()
@@ -133,7 +264,7 @@ class InventoryPage(Page):
     def _refresh_from_game(self) -> None:
         if not self.ctx.bridge.connected:
             self.status("Asking the game for your bags. If nothing happens, check the Nexus addon is loaded.")
-        self.ctx.bridge.request_scan()
+        self.runner.refresh_bags()
 
     def _import_csv(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Import inventory CSV", "", "CSV or text (*.csv *.txt)")
