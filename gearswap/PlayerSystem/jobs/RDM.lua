@@ -2,6 +2,10 @@
 local M={id=5}
 local light_element=6
 local cures={[1]=true,[2]=true,[3]=true,[4]=true,[5]=true,[6]=true}
+local status_removals={
+    ['Poisona']=true,['Paralyna']=true,['Blindna']=true,['Silena']=true,
+    ['Stona']=true,['Viruna']=true,['Erase']=true,
+}
 
 local fast_cast={{'precast','FC'}}
 local cure={{'midcast','Cure'}}
@@ -194,6 +198,9 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     if name=='Cursna' then
         return append_sird({{'midcast','Cursna'}},context)
     end
+    if status_removals[name] and has_set and has_set({'midcast','StatusRemoval'}) then
+        return append_sird({{'midcast','StatusRemoval'}},context)
+    end
 
     if skill=='Enhancing Magic' or enspell_spells[name] or name:match('^Refresh')
         or name:match('^Phalanx') or name=='Stoneskin' or name=='Aquaveil' or name:match('^Gain%-') then
@@ -229,28 +236,22 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     if skill=='Enfeebling Magic' or enfeeb_mnd[name] or enfeeb_int[name] then
         local enf_mode=modes and modes.Enfeebling or 'Potency'
         local casting_mode=modes and modes.Casting or 'Normal'
-        local base={'midcast','Enfeebling'}
+        local paths={{'midcast','Enfeebling'}}
         local chosen_mode='Enfeebling'
         if casting_mode=='MagicAccuracy' and enf_mode=='Potency' then
+            chosen_mode='Casting'
             if has_set and has_set({'midcast','Enfeebling','Accuracy'}) then
-                base={'midcast','Enfeebling','Accuracy'}
-                chosen_mode='Casting'
-            else
-                chosen_mode='Casting'
+                paths[#paths+1]={'midcast','Enfeebling','Accuracy'}
             end
-        elseif enf_mode=='Duration' or enf_mode=='Immunobreak' then
-            local variant={'midcast','Enfeebling',enf_mode}
-            if not has_set or has_set(variant) then base=variant end
         elseif enf_mode=='Potency' then
             if enfeeb_skill[name] and (not has_set or has_set({'midcast','Enfeebling','Skill'})) then
-                base={'midcast','Enfeebling','Skill'}
+                paths[#paths+1]={'midcast','Enfeebling','Skill'}
             elseif enfeeb_mnd[name] and (not has_set or has_set({'midcast','Enfeebling','MND'})) then
-                base={'midcast','Enfeebling','MND'}
+                paths[#paths+1]={'midcast','Enfeebling','MND'}
             elseif enfeeb_int[name] and (not has_set or has_set({'midcast','Enfeebling','INT'})) then
-                base={'midcast','Enfeebling','INT'}
+                paths[#paths+1]={'midcast','Enfeebling','INT'}
             end
         end
-        local paths={base}
         if has_buff(buffs,454,'Saboteur') then
             paths[#paths+1]={'midcast','Enfeebling','Saboteur'}
         end
@@ -292,7 +293,7 @@ function M.action_overlays(phase,spell,ctx,add)
     if phase=='precast' and spell.action_type=='Magic' then
         if name:match('^Cure') or name:match('^Curaga') then add('precast','FC','Cure')
         elseif name:match('storm') then add('precast','FC','Storm')
-        elseif skill=='Enhancing Magic' then add('precast','FC','Enhancing')
+        elseif skill=='Enhancing Magic' and not (status_removals[name] and ctx.has_set({'midcast','StatusRemoval'})) then add('precast','FC','Enhancing')
         elseif skill=='Elemental Magic' then add('precast','FC','Elemental') end
     elseif phase=='precast' and name=='Convert' then
         add('precast','JA','Convert','Murgleis')
@@ -310,7 +311,7 @@ function M.action_overlays(phase,spell,ctx,add)
             for _,family in ipairs({'Drain','Aspir','Stun','Absorb-TP'}) do
                 if name==family or name:sub(1,#family+1)==family..' ' then add('midcast',family) end
             end
-        elseif skill=='Enhancing Magic' then
+        elseif skill=='Enhancing Magic' and not (status_removals[name] and ctx.has_set({'midcast','StatusRemoval'})) then
             local is_skill_or_potency=name:match('^Phalanx') or name=='Stoneskin' or name=='Aquaveil'
                 or name:match('^Gain%-') or enspell_spells[name]
             local has_refresh=name:match('^Refresh') and (ctx.has_set({'midcast','Refresh'})

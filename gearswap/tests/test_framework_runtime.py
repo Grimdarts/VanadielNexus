@@ -1182,10 +1182,11 @@ def test_phase1_job_routes_in_stock_lua51():
         for _, mode in ipairs({'Duration','Immunobreak'}) do
             ctx.modes.Enfeebling = mode
             local paths = rdm.action_paths('midcast', distract, nil, nil, ctx)
-            assert(path(paths, 1) == 'midcast.Enfeebling.' .. mode)
+            assert(#paths == 1 and path(paths, 1) == 'midcast.Enfeebling')
         end
         ctx.modes.Enfeebling = 'Potency'
-        assert(path(rdm.action_paths('midcast', distract, nil, nil, ctx), 1) == 'midcast.Enfeebling.Skill')
+        local skill_paths = rdm.action_paths('midcast', distract, nil, nil, ctx)
+        assert(#skill_paths == 2 and path(skill_paths, 1) == 'midcast.Enfeebling' and path(skill_paths, 2) == 'midcast.Enfeebling.Skill')
 
         local blm = job('BLM')
         local fire = {english='Fire VI', action_type='Magic', skill='Elemental Magic'}
@@ -1288,15 +1289,15 @@ def test_wave1_rdm_routing_modes_and_overlays(lua):
         env[b'aftercast'](sp)
 
     enfeeb_cases = [
-        ('Paralyze II', {}, [], [(b'midcast', b'Enfeebling', b'MND')]),
-        ('Blind II', {}, [], [(b'midcast', b'Enfeebling', b'INT')]),
-        ('Frazzle III', {}, [], [(b'midcast', b'Enfeebling', b'Skill')]),
-        ('Paralyze II', {b'Saboteur': True}, [], [(b'midcast', b'Enfeebling', b'MND'), (b'midcast', b'Enfeebling', b'Saboteur')]),
+        ('Paralyze II', {}, [], [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'MND')]),
+        ('Blind II', {}, [], [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'INT')]),
+        ('Frazzle III', {}, [], [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'Skill')]),
+        ('Paralyze II', {b'Saboteur': True}, [], [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'MND'), (b'midcast', b'Enfeebling', b'Saboteur')]),
         ('Paralyze II', {}, [b'ps mode enfeebling Skill'], [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'Skill')]),
         ('Paralyze II', {b'Saboteur': True}, [b'ps mode enfeebling Duration'],
-         [(b'midcast', b'Enfeebling', b'Duration'), (b'midcast', b'Enfeebling', b'Saboteur')]),
-        ('Distract', {}, [b'ps mode enfeebling Immunobreak'], [(b'midcast', b'Enfeebling', b'Immunobreak')]),
-        ('Paralyze II', {}, [b'ps mode enfeebling Potency', b'ps mode casting MagicAccuracy'], [(b'midcast', b'Enfeebling', b'Accuracy')]),
+         [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'Duration'), (b'midcast', b'Enfeebling', b'Saboteur')]),
+        ('Distract', {}, [b'ps mode enfeebling Immunobreak'], [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'Immunobreak')]),
+        ('Paralyze II', {}, [b'ps mode enfeebling Potency', b'ps mode casting MagicAccuracy'], [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'Accuracy')]),
     ]
     for name, buffs, cmds, expected_paths in enfeeb_cases:
         _clear_lua_table(host[b'buffactive'])
@@ -5246,3 +5247,67 @@ def test_s3_missing_kiting_set_hotkey_wording_matches_cp(create_host):
     )
     assert any(expected in m for m in host[b'messages'].values()), list(host[b'messages'].values())
     assert b'bind @%k gs c ps hotkey @%k' not in host[b'sent'].values()
+
+
+def test_rdm_enfeebling_modes_lay_over_base_and_status_removal_routes(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Enfeebling'): {'head': 'EnfBaseHead', 'body': 'EnfBaseBody', 'legs': 'EnfBaseLegs'},
+        ('midcast', 'Enfeebling', 'Duration'): {'head': 'EnfDurHead'},
+        ('midcast', 'Enfeebling', 'Immunobreak'): {'head': 'EnfImmHead'},
+        ('midcast', 'Enfeebling', 'MND'): {'head': 'EnfMndHead'},
+        ('midcast', 'Enfeebling', 'INT'): {'head': 'EnfIntHead'},
+        ('midcast', 'Enfeebling', 'Skill'): {'head': 'EnfSkillHead'},
+        ('midcast', 'Enfeebling', 'Accuracy'): {'head': 'EnfAccHead'},
+        ('midcast', 'Enhancing'): {'body': 'EnhBody'},
+        ('midcast', 'Enhancing', 'Duration'): {'legs': 'EnhDurLegs'},
+        ('midcast', 'StatusRemoval'): {'head': 'SrHead', 'neck': 'SrNeck'},
+    })
+    env = host[b'env']
+
+    paralyze = _mk_spell(lua, 'Paralyze II', skill='Enfeebling Magic')
+    blind = _mk_spell(lua, 'Blind II', skill='Enfeebling Magic')
+    frazzle = _mk_spell(lua, 'Frazzle III', skill='Enfeebling Magic')
+    for mode, spell_obj, expected_head in [
+        ('Duration', paralyze, b'EnfDurHead'),
+        ('Immunobreak', paralyze, b'EnfImmHead'),
+        ('Skill', paralyze, b'EnfSkillHead'),
+        ('Accuracy', paralyze, b'EnfAccHead'),
+        ('Potency', paralyze, b'EnfMndHead'),
+        ('Potency', blind, b'EnfIntHead'),
+        ('Potency', frazzle, b'EnfSkillHead'),
+    ]:
+        env[b'self_command'](f'ps mode enfeebling {mode}'.encode())
+        env[b'midcast'](spell_obj)
+        gear = _latest_gear(host)
+        assert gear[b'head'] == expected_head
+        assert gear[b'body'] == b'EnfBaseBody' and gear[b'legs'] == b'EnfBaseLegs'
+        env[b'aftercast'](spell_obj)
+
+    env[b'self_command'](b'ps mode enfeebling Potency')
+    env[b'self_command'](b'ps mode casting MagicAccuracy')
+    env[b'midcast'](paralyze)
+    gear = _latest_gear(host)
+    assert gear[b'head'] == b'EnfAccHead' and gear[b'body'] == b'EnfBaseBody'
+    env[b'aftercast'](paralyze)
+
+    paralyna = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    env[b'midcast'](paralyna)
+    assert _last_paths(host) == [(b'midcast', b'StatusRemoval')]
+    assert _latest_gear(host) == {b'head': b'SrHead', b'neck': b'SrNeck'}
+    env[b'aftercast'](paralyna)
+
+    erase = _mk_spell(lua, 'Erase', skill='Enhancing Magic')
+    env[b'midcast'](erase)
+    assert _last_paths(host) == [(b'midcast', b'StatusRemoval')]
+    assert _latest_gear(host) == {b'head': b'SrHead', b'neck': b'SrNeck'}
+    env[b'aftercast'](erase)
+
+    # Empty StatusRemoval falls back to prior behavior (Erase -> Enhancing + Enhancing.Duration).
+    host2 = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Enhancing'): {'body': 'EnhBody'},
+        ('midcast', 'Enhancing', 'Duration'): {'legs': 'EnhDurLegs'},
+    })
+    host2[b'env'][b'midcast'](erase)
+    assert _last_paths(host2) == [(b'midcast', b'Enhancing'), (b'midcast', b'Enhancing', b'Duration')]
