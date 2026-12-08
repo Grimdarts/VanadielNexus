@@ -1,6 +1,6 @@
 # Inventory moves live checks from the app
 
-Use the Inventory page with the 1.8.1 addon installed and the M2/M3 app running. Use one character and cheap items. Open **Inventory**, pick **Choose items to move**, tick the items, choose a destination, and click **Move to…**. Each check starts with the relevant list in **Planned moves**. Use **Refresh from game** to update the app or recover after an uncertain result. Use the app for any bag moves made during setup.
+Use the Inventory page with the 1.8.2 addon installed and the M2/M3 app running. Use one character and cheap items. Open **Inventory**, pick **Choose items to move**, tick the items, choose a destination, and click **Move to…**. Each check starts with the relevant list in **Planned moves**. Use **Refresh from game** to update the app or recover after an uncertain result. Use the app for any bag moves made during setup.
 
 1. **Field stack merge.** Start with one Satchel stack of three Echo Drops and one Case stack of five, with a free slot in Case. Plan the Satchel stack for Case and click **Run these moves** under **Moves you can do anywhere**. Pass if the row says **Done**, the report says **1 moved, 0 skipped**, and Case has one stack of eight. Verify that the Inventory count stayed the same.
 2. **Full destination.** With Case full, plan a move from Satchel or Sack to Case. Run the anywhere list. Pass if the row says **Skipped**, the report says **Case is full**, and the source stack stays where it was. Free a Case slot before continuing.

@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Vana\'diel Nexus'
-_addon.version = '1.8.1'
+_addon.version = '1.8.2'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -776,7 +776,7 @@ end
 local function move_transfer(job, now)
     local ffxi = windower.ffxi
     local from_bag, to_bag = job.location, job.destination
-    if job.via_inventory and from_bag == job.source then to_bag = 0 end
+    if job.via_inventory and from_bag == job.source and from_bag ~= 0 then to_bag = 0 end
     local from, reason = move_read(from_bag, true)
     if not from then return move_finish(job, 'skipped', move_partial_message(job, reason)) end
     local target, target_reason, free = move_read(to_bag, true)

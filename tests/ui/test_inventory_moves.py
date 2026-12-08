@@ -56,6 +56,18 @@ def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, mo
         assert page.tabs.currentWidget() is page.planned
         page.tabs.setCurrentIndex(0)
 
+    said = []
+    page.status = said.append
+    row = next(i for i, entry in enumerate(model.rows) if entry["name"] == "Echo Drops")
+    model.setData(model.index(row, 0), Qt.Checked.value, Qt.CheckStateRole)
+    page.destination.setCurrentIndex(page.destination.findData(5))
+    assert page.queue_moves.isEnabled()
+    page.queue_moves.click()
+    assert said[-1] == "That item is already in Satchel."
+    assert page.tabs.currentIndex() == 0
+    assert not ctx.planned_moves.store.rows(page.move_owner)
+    assert not page.queue_moves.isEnabled()
+
     queue("Echo Drops", 7)
     queue("Nexus Cape", 11)
     page.tabs.setCurrentWidget(page.planned)

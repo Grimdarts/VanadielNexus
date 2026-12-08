@@ -545,3 +545,13 @@ def test_mog_access_changes_without_scanning_and_move_help_stays_hidden(move_add
         events['addon command']('help')
     """)
     assert "//vn move" not in addon.globals().help
+
+
+def test_fallback_from_inventory_puts_straight_into_the_target(move_addon):
+    addon = move_addon
+    addon.execute("windower.ffxi.move_item=nil; bags[0][2], bags[0].count = {id=1, count=6, status=0}, 1")
+    move_request(addon, args="1|0|7|3|-")
+    assert move_calls(addon) == [[0, 7, 2, 3]]
+    addon.execute("submit(0,7,2,9); frame(.25); frame(.25)")
+    assert move_packets(addon, "MOVE_PROGRESS")[-1]["status"] in ("arrived", "merging")
+    assert move_calls(addon)[-1] == [7]

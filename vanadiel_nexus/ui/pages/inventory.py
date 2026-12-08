@@ -219,30 +219,43 @@ class InventoryPage(Page):
         destination = self.destination.currentData()
         if destination is None:
             return []
+        return [move for move in (Move.from_inventory(row, destination) for row in self._ticked_rows()) if move]
+
+    def _ticked_rows(self):
         model = self.move_table.model_
-        moves = []
-        for index in range(self.move_table.proxy.rowCount()):
-            row = self.move_table._row_at(self.move_table.proxy.index(index, 0))
-            if copy_key(row) in model.checked:
-                move = Move.from_inventory(row, destination)
-                if move:
-                    moves.append(move)
-        return moves
+        rows = (self.move_table._row_at(self.move_table.proxy.index(i, 0))
+                for i in range(self.move_table.proxy.rowCount()))
+        return [row for row in rows if copy_key(row) in model.checked]
 
     def _move_action_state(self, *_args):
+        # Stays lit when every ticked item is already in that bag, so the click can say so.
         self.queue_moves.setEnabled(bool(self.move_owner and self.move_owner != self.runner.owner
-                                         and self.select_moves.isChecked() and self._chosen_moves()))
+                                         and self.select_moves.isChecked()
+                                         and self.destination.currentData() is not None
+                                         and self._ticked_rows()))
 
     def _queue_moves(self):
         if not self.move_owner or self.runner.owner == self.move_owner:
             return
+        destination = self.destination.currentData()
+        if destination is None:
+            return
+        model = self.move_table.model_
+        same_bag = {copy_key(row) for row in self._ticked_rows() if copy_key(row)[1] == destination}
         moves = self._chosen_moves()
+        model.checked.difference_update(same_bag)
         added = self.runner.store.add(self.move_owner, moves)
-        self.move_table.model_.checked.difference_update(move.source for move in moves)
+        model.checked.difference_update(move.source for move in moves)
         self.runner.changed.emit()
-        self.tabs.setCurrentWidget(self.planned)
-        self.status(f"Added {added} {'move' if added == 1 else 'moves'} to Planned moves."
-                    if added else "Those moves are already planned.")
+        if added:
+            self.tabs.setCurrentWidget(self.planned)
+        parts = [f"Added {added} {'move' if added == 1 else 'moves'} to Planned moves." if added else ""]
+        if same_bag:
+            noun = "That item is" if len(same_bag) == 1 else f"{len(same_bag)} items are"
+            parts.append(f"{noun} already in {BAGS[destination]}.")
+        if not added and not same_bag:
+            parts.append("Those moves are already planned.")
+        self.status(" ".join(filter(None, parts)))
 
     def _updated_text(self, char: str) -> str:
         updated = {c.casefold(): t for c, t in (self.ctx.settings.get("inventory_updated") or {}).items()
