@@ -5675,3 +5675,24 @@ def test_dnc_closed_position_overlays_when_engaged_and_enabled(lua):
     host_off[b'player'][b'status'] = b'Engaged'
     host_off[b'env'][b'status_change'](b'Engaged')
     assert (b'utility', b'ClosedPosition') not in _last_paths(host_off)
+
+
+def test_rng_precast_ra_velocity_overlays_with_velocity_shot(lua):
+    host = _wave1_host(lua, 'RNG', {
+        ('idle',): {'head': 'RngIdleHead'},
+        ('precast', 'RA'): {'head': 'RngPreRaHead', 'body': 'RngPreRaBody'},
+        ('precast', 'RA', 'Velocity'): {'body': 'RngVelBody'},
+    })
+    env = host[b'env']
+    ra = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', prefix='/range')
+
+    env[b'precast'](ra)
+    assert _last_paths(host) == [(b'precast', b'RA')]
+    assert _latest_gear(host)[b'body'] == b'RngPreRaBody'
+    env[b'aftercast'](ra)
+
+    host[b'buffactive'][371] = True
+    env[b'precast'](ra)
+    assert _last_paths(host) == [(b'precast', b'RA'), (b'precast', b'RA', b'Velocity')]
+    assert _latest_gear(host) == {b'head': b'RngPreRaHead', b'body': b'RngVelBody'}
+    env[b'aftercast'](ra)
