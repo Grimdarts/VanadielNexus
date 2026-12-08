@@ -217,7 +217,7 @@ def test_route_variant_overlays_locks_and_native_disables(lua, create_host):
     env[b'midcast'](spell(lua))
     assert swaps[len(swaps)][b'head'] == b'Swiftspell Hood'
     assert swaps[len(swaps)][b'waist'][b'name'] == b'Dayglass Sash'
-    assert swaps[len(swaps)][b'body'] is None
+    assert swaps[len(swaps)][b'body'][b'name'] == b'Fableweave Coat'   # base midcast.Cure fills what the mode set leaves out (1.2.21)
     env[b'aftercast'](spell(lua))
     env[b'self_command'](b'ps weapon Sword')
     env[b'self_command'](b'ps lock weapon')
@@ -226,7 +226,7 @@ def test_route_variant_overlays_locks_and_native_disables(lua, create_host):
     env[b'midcast'](spell(lua))
     gear = swaps[len(swaps)]
     assert gear[b'head'] == b'Stillwind Hood' and gear[b'main'] is None
-    assert gear[b'waist'] == b'Stillwind Sash' and gear[b'body'] is None
+    assert gear[b'waist'] == b'Stillwind Sash' and gear[b'body'][b'name'] == b'Fableweave Coat'
     env[b'gearswap'][b'slot_map'] = lua.table_from({b'waist': 10})
     env[b'gearswap'][b'disable_table'] = lua.table_from({10: True})
     host[b'busy'] = True
@@ -1292,7 +1292,7 @@ def test_wave1_rdm_routing_modes_and_overlays(lua):
         ('Blind II', {}, [], [(b'midcast', b'Enfeebling', b'INT')]),
         ('Frazzle III', {}, [], [(b'midcast', b'Enfeebling', b'Skill')]),
         ('Paralyze II', {b'Saboteur': True}, [], [(b'midcast', b'Enfeebling', b'MND'), (b'midcast', b'Enfeebling', b'Saboteur')]),
-        ('Paralyze II', {}, [b'ps mode enfeebling Skill'], [(b'midcast', b'Enfeebling', b'Skill')]),
+        ('Paralyze II', {}, [b'ps mode enfeebling Skill'], [(b'midcast', b'Enfeebling'), (b'midcast', b'Enfeebling', b'Skill')]),
         ('Paralyze II', {b'Saboteur': True}, [b'ps mode enfeebling Duration'],
          [(b'midcast', b'Enfeebling', b'Duration'), (b'midcast', b'Enfeebling', b'Saboteur')]),
         ('Distract', {}, [b'ps mode enfeebling Immunobreak'], [(b'midcast', b'Enfeebling', b'Immunobreak')]),
@@ -1376,11 +1376,11 @@ def test_wave1_run_modes_runes_enmity_sird_embolden_and_ws(lua):
 
     host[b'player'][b'status'] = b'Engaged'
     env[b'status_change'](b'Engaged')
-    assert _last_paths(host) == [(b'engaged', b'Tank')]
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'Tank')]
     env[b'self_command'](b'ps mode engaged Damage')
-    assert _last_paths(host) == [(b'engaged', b'Damage')]
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'Damage')]
     env[b'self_command'](b'ps mode engaged Accuracy')
-    assert _last_paths(host) == [(b'engaged', b'Accuracy')]
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'Accuracy')]
     host[b'player'][b'status'] = b'Idle'
 
     action_cases = [
@@ -1411,7 +1411,7 @@ def test_wave1_run_modes_runes_enmity_sird_embolden_and_ws(lua):
     env[b'self_command'](b'ps mode ws Accuracy')
     res = _mk_spell(lua, 'Resolution', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill', id=224)
     env[b'precast'](res)
-    assert _last_paths(host) == [(b'precast', b'WS', b'Resolution', b'Accuracy')]
+    assert _last_paths(host) == [(b'precast', b'WS', b'Resolution'), (b'precast', b'WS', b'Resolution', b'Accuracy')]
 
 
 def test_wave1_sch_arts_commands_regen_helix_and_overlays(lua):
@@ -1474,7 +1474,7 @@ def test_wave1_sch_arts_commands_regen_helix_and_overlays(lua):
     env[b'status_change'](b'Idle')
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
     env[b'self_command'](b'ps mode idle Defensive')
-    assert _last_paths(host) == [(b'idle', b'Defensive')]
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Defensive')]
     env[b'self_command'](b'ps mode idle Normal')
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
 
@@ -1489,13 +1489,13 @@ def test_wave1_sch_arts_commands_regen_helix_and_overlays(lua):
     _clear_lua_table(host[b'buffactive'])
     regen5 = _mk_spell(lua, 'Regen V', skill='Enhancing Magic')
     env[b'midcast'](regen5)
-    assert _last_paths(host) == [(b'midcast', b'Regen', b'Duration')]
+    assert _last_paths(host) == [(b'midcast', b'Regen'), (b'midcast', b'Regen', b'Duration')]
     env[b'aftercast'](regen5)
 
     env[b'self_command'](b'ps cycle regen')
     host[b'buffactive'][b'Perpetuance'] = True
     env[b'midcast'](regen5)
-    assert _last_paths(host) == [(b'midcast', b'Regen', b'Potency'), (b'midcast', b'Enhancing', b'Perpetuance')]
+    assert _last_paths(host) == [(b'midcast', b'Regen'), (b'midcast', b'Regen', b'Potency'), (b'midcast', b'Enhancing', b'Perpetuance')]
     env[b'aftercast'](regen5)
 
     _clear_lua_table(host[b'buffactive'])
@@ -1662,7 +1662,7 @@ def test_wave1_smn_two_phase_blood_pacts_siphon_and_favor(lua):
     assert latest[b'head'] == b'SmnPerpHead' and latest[b'ring1'] == b'SmnFavorRing'
 
     env[b'self_command'](b'ps mode idle Defensive')
-    assert _last_paths(host) == [(b'idle', b'Defensive')]
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Defensive')]
     env[b'self_command'](b'ps mode idle Normal')
     _clear_lua_table(host[b'buffactive'])
 
@@ -1683,7 +1683,7 @@ def test_wave1_smn_two_phase_blood_pacts_siphon_and_favor(lua):
     env[b'precast'](predator)
     env[b'aftercast'](predator)
     env[b'pet_midcast'](predator)
-    assert _last_paths(host) == [(b'pet_midcast', b'Physical', b'Accuracy')]
+    assert _last_paths(host) == [(b'pet_midcast', b'Physical'), (b'pet_midcast', b'Physical', b'Accuracy')]
     env[b'pet_aftercast']()
     env[b'self_command'](b'ps mode pact Normal')
 
@@ -1764,7 +1764,7 @@ def test_smn_named_avatar_idle_overlays(lua, named_sets, idle_mode):
     ]
     if named_sets:
         expected.append((b'idle', b'Perpetuation', b'Ifrit'))
-    assert _last_paths(host) == expected
+    assert _last_paths(host) == ([(b'idle',)] if idle_mode == b'Perpetuation' else []) + expected
     gear = _latest_gear(host)
     assert (gear[b'hands'], gear[b'body'], gear[b'feet']) == (b'Pet Engaged', b'Day', b'Weather')
     assert gear[b'back'] == (b'Named Back' if named_sets else b'Weather Back')
@@ -1791,7 +1791,7 @@ def test_smn_named_avatar_idle_overlays(lua, named_sets, idle_mode):
     for spirit in (b'Air Spirit', b'Fire Spirit', b'Light Spirit', b'Dark Spirit'):
         pet[b'name'], pet[b'status'] = spirit, 1
         env[b'pet_change']()
-        assert _last_paths(host) == [(b'idle', b'Perpetuation'), (b'idle', b'Spirit')]
+        assert _last_paths(host) == ([(b'idle',)] if idle_mode == b'Perpetuation' else []) + [(b'idle', b'Perpetuation'), (b'idle', b'Spirit')]
     for skill, path in [('Healing Magic', b'WhiteMagic'), ('Elemental Magic', b'Elemental')]:
         cast = _mk_spell(lua, 'Spirit spell', skill=skill)
         env[b'pet_midcast'](cast)
@@ -1845,7 +1845,7 @@ def test_smn_ifrit_magical_accuracy_follows_eligible_overlays(lua, specializatio
                 env[b'pet_midcast'](pact)
                 base = (b'pet_midcast', b'Magical')
                 has_generic = mode == b'Accuracy' and generic_accuracy
-                paths = [base + (b'Accuracy',) if has_generic else base, base + (b'Ifrit',)]
+                paths = ([base, base + (b'Accuracy',)] if has_generic else [base]) + [base + (b'Ifrit',)]
                 expected = {b'head': b'Magical Accuracy' if has_generic else b'Magical',
                             b'body': b'Ifrit', b'hands': b'Ifrit Hands'}
                 if name == 'Meteor Strike':
@@ -1976,24 +1976,24 @@ def test_smn_named_spirit_idle_overlays(lua, overlays, idle_mode):
         pet[b'name'] = name
         env[b'pet_change']()
         named = overlays and name in names
-        assert _last_paths(host) == [base, generic] + ([generic + (name,)] if named else [])
+        assert _last_paths(host) == ([(b'idle',)] if idle_mode == b'Perpetuation' else []) + [base, generic] + ([generic + (name,)] if named else [])
         assert _latest_gear(host) == {
             b'head': b'Perpetuation', b'body': name if named else b'Generic Spirit', b'feet': b'Spirit Feet',
         }
 
     for mode, head in [(b'Defensive', b'Defensive'), (b'PetDT', b'Pet Defense')]:
         env[b'self_command'](b'ps mode Idle ' + mode)
-        assert _last_paths(host) == [(b'idle', mode)]
+        assert _last_paths(host) == [(b'idle',), (b'idle', mode)]
         assert _latest_gear(host) == {b'head': head}
     env[b'self_command'](b'ps mode Idle ' + idle_mode)
     pet[b'isvalid'] = False
     env[b'pet_change']()
-    assert _last_paths(host) == [((b'idle',) if idle_mode == b'Normal' else base)]
+    assert _last_paths(host) == ([(b'idle',)] if idle_mode == b'Normal' else [(b'idle',), base])
     assert _latest_gear(host) == {b'head': b'Idle' if idle_mode == b'Normal' else b'Perpetuation'}
 
     pet[b'isvalid'], pet[b'name'] = True, b'Carbuncle'
     env[b'pet_change']()
-    assert _last_paths(host) == [base]
+    assert _last_paths(host) == ([(b'idle',)] if idle_mode == b'Perpetuation' else []) + [base]
     assert _latest_gear(host) == {b'head': b'Perpetuation'}
 
 
@@ -2042,7 +2042,7 @@ def test_smn_engaged_perpetuation_opt_in_and_restore(lua, overlays):
     world[b'real_weather_id'], world[b'weather_id'] = 18, 16
     env[b'status_change'](1)
     base = (b'engaged', b'Perpetuation')
-    assert _last_paths(host) == [(b'engaged', b'Accuracy')] + ([
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'Accuracy')] + ([
         base, base + (b'AvatarEngaged',), base + (b'Weather',), base + (b'Carbuncle',),
     ] if overlays else [])
     assert _latest_gear(host).get(b'feet') == (b'Weather Feet' if overlays else None)
@@ -2163,7 +2163,7 @@ def test_wave2_geo_luopan_idle_geomancy_entrust_and_bolster(lua):
     env[b'status_change'](b'Idle')
     assert _last_paths(host) == [(b'idle', b'Pet')]
     env[b'self_command'](b'ps mode idle Defensive')
-    assert _last_paths(host) == [(b'idle', b'Defensive')]
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Defensive')]
     env[b'self_command'](b'ps mode idle Normal')
 
     geo_spell = _mk_spell(lua, 'Geo-Frailty', skill='Geomancy')
@@ -2264,7 +2264,7 @@ def test_wave2_brd_dummy_vs_potency_songs_debuffs_and_ja_overlays(lua):
     host[b'buffactive'][347] = True
     dummy_song = _mk_spell(lua, 'Valor Minuet', type='BardSong', skill='Singing')
     env[b'midcast'](dummy_song)
-    assert _last_paths(host) == [(b'midcast', b'Song', b'Dummy')]
+    assert _last_paths(host) == [(b'midcast', b'Song'), (b'midcast', b'Song', b'Dummy')]
     assert _latest_gear(host)[b'range'] == b'BrdDaurdabla'
     env[b'aftercast'](dummy_song)
 
@@ -2277,7 +2277,7 @@ def test_wave2_brd_dummy_vs_potency_songs_debuffs_and_ja_overlays(lua):
     env[b'self_command'](b'ps mode casting MagicAccuracy')
     threnody = _mk_spell(lua, 'Fire Threnody II', type='BardSong', skill='Singing')
     env[b'midcast'](threnody)
-    assert _last_paths(host) == [(b'midcast', b'Song', b'Debuff', b'MagicAccuracy'), (b'midcast', b'Song', b'Threnody')]
+    assert _last_paths(host) == [(b'midcast', b'Song', b'Debuff'), (b'midcast', b'Song', b'Debuff', b'MagicAccuracy'), (b'midcast', b'Song', b'Threnody')]
 
 
 def test_wave2_cor_rolls_luzaf_quick_draw_flurry_and_elemental_ws(lua):
@@ -2354,13 +2354,13 @@ def test_wave2_cor_rolls_luzaf_quick_draw_flurry_and_elemental_ws(lua):
     assert _last_paths(host) == [(b'precast', b'RA', b'Flurry2')]
     env[b'self_command'](b'ps mode flurry Flurry1')
     env[b'precast'](ra)
-    assert _last_paths(host) == [(b'precast', b'RA', b'Flurry1')]
+    assert _last_paths(host) == [(b'precast', b'RA'), (b'precast', b'RA', b'Flurry1')]
 
     host[b'buffactive'][b'Triple Shot'] = True
     host[b'buffactive'][b'Aftermath: Lv.3'] = True
     env[b'self_command'](b'ps mode ranged Accuracy')
     env[b'midcast'](ra)
-    assert _last_paths(host) == [(b'midcast', b'RA', b'Accuracy'), (b'midcast', b'RA', b'TripleShot'), (b'midcast', b'RA', b'Aftermath')]
+    assert _last_paths(host) == [(b'midcast', b'RA'), (b'midcast', b'RA', b'Accuracy'), (b'midcast', b'RA', b'TripleShot'), (b'midcast', b'RA', b'Aftermath')]
     env[b'aftercast'](ra)
 
     host[b'info'][b'day'] = 7
@@ -2509,7 +2509,7 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
 
     env[b'self_command'](b'ps mode casting MagicAccuracy')
     env[b'midcast'](fire6)
-    assert _last_paths(host) == [(b'midcast', b'Elemental', b'MagicAccuracy')]
+    assert _last_paths(host) == [(b'midcast', b'Elemental'), (b'midcast', b'Elemental', b'MagicAccuracy')]
     env[b'aftercast'](fire6)
 
     env[b'self_command'](b'ps mode casting Spaekona')
@@ -5078,7 +5078,7 @@ def test_sch_enhancing_duration_does_not_overwrite_specific_sets(lua):
     env = host[b'env']
 
     non_duration_cases = [
-        ('Regen V', [(b'midcast', b'Regen', b'Duration')], b'SchRegDurHead'),
+        ('Regen V', [(b'midcast', b'Regen'), (b'midcast', b'Regen', b'Duration')], b'SchRegDurHead'),
         ('Stoneskin', [(b'midcast', b'Stoneskin')], b'SchSsHead'),
         ('Aquaveil', [(b'midcast', b'Aquaveil')], b'SchAqHead'),
         ('Phalanx', [(b'midcast', b'Enhancing'), (b'midcast', b'Phalanx')], b'SchPhaHead'),
@@ -5096,6 +5096,24 @@ def test_sch_enhancing_duration_does_not_overwrite_specific_sets(lua):
     assert _last_paths(host) == [(b'midcast', b'Enhancing'), (b'midcast', b'Enhancing', b'Duration'), (b'midcast', b'Haste')]
     assert _latest_gear(host)[b'head'] == b'SchDurHead'
     env[b'aftercast'](haste)
+
+
+def test_sch_regen_mode_set_is_laid_over_the_regen_set(lua):
+    # Live test 2026-12-08: Jason's Regen.Duration lists 5 slots. Regen mode Duration used it *instead of*
+    # midcast.Regen, so Regen V went off in fast-cast gear. 1.2.21 lays any mode set over its base set.
+    host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead'},
+        ('midcast', 'Regen'): {'head': 'RegenHead', 'body': 'RegenBody', 'legs': 'RegenLegs', 'feet': 'RegenFeet'},
+        ('midcast', 'Regen', 'Duration'): {'head': 'DurationHead', 'feet': 'DurationFeet'},
+    })
+    env = host[b'env']
+    regen5 = _mk_spell(lua, 'Regen V', skill='Enhancing Magic')
+    env[b'midcast'](regen5)
+    assert _last_paths(host) == [(b'midcast', b'Regen'), (b'midcast', b'Regen', b'Duration')]
+    gear = _latest_gear(host)
+    assert (gear[b'head'], gear[b'feet']) == (b'DurationHead', b'DurationFeet')   # the mode set wins where it says
+    assert (gear[b'body'], gear[b'legs']) == (b'RegenBody', b'RegenLegs')         # the Regen set fills the rest
+    env[b'aftercast'](regen5)
 
 
 def test_sch_grimoire_celerity_and_alacrity_require_matching_weather(lua):

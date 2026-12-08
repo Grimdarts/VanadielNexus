@@ -264,7 +264,12 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             elseif variant and variant~='Normal' then
                 local qualified=reader.copy(base)
                 qualified[#qualified+1]=variant
-                if definition(candidate,qualified) then base=qualified end
+                -- A mode set holds only what changes, laid over its base set (Jason, 2026-12-08: SCH
+                -- Regen.Duration listed 5 slots and Regen V went off in fast-cast gear), as Town and DW are.
+                if definition(candidate,qualified) then
+                    if definition(candidate,base) then layer(base) end
+                    base=qualified
+                end
             end
             layer(base)
             for i=2,#paths do

@@ -201,7 +201,7 @@ def test_f6_rdm_nin_engaged_weapons_swap_once_unlocked(lua):
     assert _last_paths(host) == [(b'engaged',), (b'engaged', b'DW')]
     assert b'main' not in _latest_gear(host)
     _said(host, b'ps mode engaged Accuracy')
-    assert _last_paths(host) == [(b'engaged', b'Accuracy'), (b'engaged', b'DW', b'Accuracy')]
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'Accuracy'), (b'engaged', b'DW', b'Accuracy')]
     _said(host, b'ps lock weapon')
     gear = _latest_gear(host)
     assert gear[b'main'] == b'Naegling' and gear[b'sub'] == b'Genmei Shield'
