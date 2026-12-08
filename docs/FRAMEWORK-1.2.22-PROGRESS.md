@@ -1,0 +1,72 @@
+# Framework 1.2.22 Progress — Batch 1 Bug Fixes
+
+Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
+
+## Core (`modules/hotkeys.lua`, `modules/controls.lua`, `core/routing.lua`)
+- [ ] S1: Warn once per session on unsupported shared hotkeys (e.g., `Win+C` on SCH) instead of on every load (`modules/hotkeys.lua`)
+- [ ] S3: Match `Win+K` missing-Kiting-set wording to `Win+C` across `routing.supports_command` and `modules/controls.lua` (`<JOB> has no Kiting set, so movement-speed gear cannot be turned on. Add a Kiting set (Utility > Kiting) in Vana'diel Nexus.`)
+
+## RDM (`jobs/RDM.lua`)
+- [ ] 1.2.21 mode-over-base consistency for `midcast.Enfeebling` variants (`RDM.lua:234-251`)
+- [ ] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`RDM.lua:68`)
+
+## BLM (`jobs/BLM.lua`)
+- [ ] 1.2.21 mode-over-base consistency for `midcast.Elemental.Spaekona` (`BLM.lua:194`) and `idle.{Refresh,Death,ManaWall}` (`BLM.lua:229-235`)
+- [ ] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BLM.lua:50`)
+
+## WHM (`jobs/WHM.lua`)
+- [ ] 1.2.21 mode-over-base consistency for `idle.Refresh` (`WHM.lua:234-236`)
+
+## BLU (`jobs/BLU.lua`)
+- [ ] 1.2.21 mode-over-base consistency for `midcast.BlueMagic.Physical.Accuracy` and `midcast.BlueMagic.Magical.Accuracy` (`BLU.lua:232-235, 250-252`)
+
+## GEO (`jobs/GEO.lua`)
+- [ ] Fix inverted Luopan HP check (`hpp > pet_hpp_floor`) for `utility.PetHP` (`GEO.lua:221`)
+- [ ] Add `'Refresh'` to `mode_order.Idle` so `idle.Pet.Refresh` is reachable (`GEO.lua:14`)
+
+## BRD (`jobs/BRD.lua`)
+- [ ] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BRD.lua:28`)
+
+## SMN (`jobs/SMN.lua`)
+- [ ] Add `'Recovery'` to `mode_order.Idle` to match declared `idle.Recovery` (`SMN.lua:48`)
+
+## RUN (`jobs/RUN.lua`)
+- [ ] Add `'Defensive'` to `mode_order.Engaged` to match declared `engaged.Defensive` (`RUN.lua:36`)
+- [ ] Wire declared `precast.FC.HP` (`RUN.lua:43`)
+
+## DRG (`jobs/DRG.lua`)
+- [ ] Add `'Steady Wing'` to `M.pet_action` so precast gear holds until the wyvern acts (`DRG.lua:85-88`)
+
+## DRK (`jobs/DRK.lua`)
+- [ ] Exclude `midcast.Nether Void` overlay on `Dread Spikes` (`DRK.lua:113-116`)
+- [ ] Wire declared `engaged.Hasso` and `engaged.Seigan` into `status_overlays` (`DRK.lua:24-25`)
+
+## SAM (`jobs/SAM.lua`)
+- [ ] Align ranged precast overlay to declared `precast.RA.Flurry0` (`SAM.lua:16, 130`)
+
+## NIN (`jobs/NIN.lua`)
+- [ ] Add and wire `precast.RA` alongside `midcast.RA` (`NIN.lua:190-192`)
+
+## WAR (`jobs/WAR.lua`)
+- [ ] Wire declared `engaged.Fencer`, `engaged.TwoHanded`, and `engaged.DualWield` (`WAR.lua:31-33`)
+
+## DNC (`jobs/DNC.lua`)
+- [ ] Wire declared `utility.ClosedPosition` (`DNC.lua:16`)
+
+## RNG (`jobs/RNG.lua`)
+- [ ] Wire declared `precast.RA.Velocity` (`RNG.lua:20`)
+
+## COR (`jobs/COR.lua`)
+- [ ] Wire declared `precast.JA.Fold.DoubleBust` on 2+ Bust stacks (`COR.lua:51`)
+
+## BST (`jobs/BST.lua`)
+- [ ] Wire declared `engaged.KillerDW` when dual-wielding with Killer Instinct active (`BST.lua:43`)
+
+## PUP (`jobs/PUP.lua`)
+- [ ] Wire declared `Activate`/`Deus Ex Automata` `.Overload` and `Repair`/`Maintenance` `.Oil` JA overlays (`PUP.lua:26-29`)
+
+## Version Bump & Final Checks
+- [ ] Bump `1.2.21` -> `1.2.22` in `manifest.lua`, `framework_install.py`, and version-pinned tests; run full `gearswap/tests` and `tests` suites
+
+## Found while fixing
+- *(none yet)*
