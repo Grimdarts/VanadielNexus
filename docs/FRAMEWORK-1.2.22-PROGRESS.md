@@ -15,7 +15,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BLM.lua:50`) (`8a86531`)
 
 ## WHM (`jobs/WHM.lua`)
-- [ ] 1.2.21 mode-over-base consistency for `idle.Refresh` (`WHM.lua:234-236`)
+- [x] 1.2.21 mode-over-base consistency for `idle.Refresh` (`WHM.lua:234-236`) (`d1856ab`)
 
 ## BLU (`jobs/BLU.lua`)
 - [ ] 1.2.21 mode-over-base consistency for `midcast.BlueMagic.Physical.Accuracy` and `midcast.BlueMagic.Magical.Accuracy` (`BLU.lua:232-235, 250-252`)
