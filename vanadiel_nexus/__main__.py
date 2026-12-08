@@ -23,6 +23,11 @@ def startup_check(app, output):
     from vanadiel_nexus.ui import theme
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.main_window import MainWindow
+    from vanadiel_nexus.ui.splash import CrystalSplash
+
+    splash_probe = CrystalSplash()
+    splash_ok = splash_probe.is_valid
+    splash_probe.finish(fade_ms=0)
 
     root=Path(output).resolve().parent
     spawn=spawn_check(root/'spawn-check')
@@ -55,6 +60,7 @@ def startup_check(app, output):
         'retired':len(catalog.get('_retirements',{}))}
     Path(output).write_text(json.dumps({'ok':True,'version':__version__,
         'pyside':qt_binding_version,'pages':pages,'spawn':spawn,
+        'splash_ok':splash_ok,
         'guide_catalog':guide_check}),encoding='utf-8')
     return 0
 
@@ -103,6 +109,10 @@ def main() -> int:
     if _already_running():
         return 0
 
+    from vanadiel_nexus.ui.splash import show_splash
+
+    splash = show_splash()
+
     from vanadiel_nexus.ui import theme
     from vanadiel_nexus.ui.context import AppContext
     from vanadiel_nexus.ui.main_window import MainWindow
@@ -111,8 +121,12 @@ def main() -> int:
     QFontDatabase.addApplicationFont(font_file)  # optional: falls back to Cambria if absent
 
     ctx = AppContext(__version__)
+    if splash is not None:
+        app.processEvents()
     theme.apply(app, float(ctx.settings.get("text_scale") or 1.0))
     win = MainWindow(ctx)
+    if splash is not None:
+        app.processEvents()
 
     server = QLocalServer()
     QLocalServer.removeServer(INSTANCE_KEY)
@@ -128,6 +142,8 @@ def main() -> int:
 
     server.newConnection.connect(_raise)
     win.show()
+    if splash is not None:
+        splash.finish(win)
     return app.exec()
 
 
