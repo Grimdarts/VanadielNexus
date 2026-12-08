@@ -555,6 +555,29 @@ class GameBridge(QObject):
         else:
             self.send("SCAN")
 
+
+    @property
+    def active_move_session(self):
+        session = self._sessions.get(self._active_id)
+        if (self.connected and session is not None and session.key and session.key[1] is not None
+                and session.state.get("move_protocol") == 1
+                and type(session.state.get("move_zone")) is int):
+            return session.session_id
+        return None
+
+    def request_move_scan(self, session_id, token) -> None:
+        session = self._sessions.get(session_id)
+        if session is not None:
+            self._send_port(f"SCAN|{session._session_challenge}|{session_id}|{token}", session.port)
+
+    def send_inventory_move(self, session_id, action, job_id, *fields) -> None:
+        session = self._sessions.get(session_id)
+        if session is None or not session.key or session.key[1] is None:
+            return
+        parts = (action, session_id, session._session_challenge, job_id,
+                 session.state["player_name"], session.key[1], *fields)
+        self._send_port("|".join(map(str, parts)), session.port)
+
     def addon(self, action: str, name: str) -> None:
         """action: load | unload | reload"""
         self.send(f"ADDON|{action}|{name}")
