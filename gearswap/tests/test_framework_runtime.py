@@ -1208,8 +1208,10 @@ def test_phase1_job_routes_in_stock_lua51():
         ctx.modes.Casting = 'Damage'
         assert(path(blue('Cruel Joke'), 1) == 'midcast.BlueMagic.MagicAccuracy')
         ctx.modes.Casting = 'Accuracy'
-        assert(path(blue('Tenebral Crush'), 1) == 'midcast.BlueMagic.Magical.Accuracy')
-        assert(path(blue('Thrashing Assault'), 1) == 'midcast.BlueMagic.Physical.Accuracy')
+        local t_paths = blue('Tenebral Crush')
+        assert(#t_paths == 2 and path(t_paths, 1) == 'midcast.BlueMagic.Magical.Dark' and path(t_paths, 2) == 'midcast.BlueMagic.Magical.Accuracy')
+        local p_paths = blue('Thrashing Assault')
+        assert(#p_paths == 2 and path(p_paths, 1) == 'midcast.BlueMagic.Physical.STR' and path(p_paths, 2) == 'midcast.BlueMagic.Physical.Accuracy')
 
         local pup = job('PUP')
         assert(pup.pet_action({english='Bone Crusher', type='Monster'}))
@@ -1598,15 +1600,19 @@ def test_wave1_blu_families_affinities_and_th(lua):
     env[b'aftercast'](cruel_joke)
 
     env[b'self_command'](b'ps mode casting Accuracy')
-    for spell, family in ((thrash, b'Physical'), (tenebral, b'Magical')):
+    for spell, expected_paths in (
+        (thrash, [(b'midcast', b'BlueMagic', b'Physical', b'STR'), (b'midcast', b'BlueMagic', b'Physical', b'Accuracy')]),
+        (tenebral, [(b'midcast', b'BlueMagic', b'Magical', b'Dark'), (b'midcast', b'BlueMagic', b'Magical', b'Accuracy')]),
+    ):
         env[b'midcast'](spell)
-        assert _last_paths(host) == [(b'midcast', b'BlueMagic', family, b'Accuracy')]
+        assert _last_paths(host) == expected_paths
         env[b'aftercast'](spell)
 
     env[b'self_command'](b'ps mode th On')
     host[b'buffactive'][165] = True
     env[b'midcast'](spectral)
     assert _last_paths(host) == [
+        (b'midcast', b'BlueMagic', b'Magical'),
         (b'midcast', b'BlueMagic', b'Magical', b'Accuracy'),
         (b'midcast', b'BlueMagic', b'BurstAffinity'),
         (b'utility', b'TH'),
@@ -5381,3 +5387,46 @@ def test_whm_idle_refresh_lays_over_base_idle(lua):
     host[b'env'][b'self_command'](b'ps mode idle Refresh')
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Refresh')]
     assert _latest_gear(host) == {b'head': b'WhmRefHead', b'body': b'WhmIdleBody'}
+
+
+def test_blu_accuracy_mode_lays_over_physical_and_magical_base_sets(lua):
+    host = _wave1_host(lua, 'BLU', {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('midcast', 'BlueMagic', 'Physical'): {'head': 'PhysHead', 'body': 'PhysBody'},
+        ('midcast', 'BlueMagic', 'Physical', 'STR'): {'head': 'StrHead', 'legs': 'StrLegs'},
+        ('midcast', 'BlueMagic', 'Physical', 'Accuracy'): {'head': 'PhysAccHead'},
+        ('midcast', 'BlueMagic', 'Magical'): {'head': 'MagHead', 'body': 'MagBody'},
+        ('midcast', 'BlueMagic', 'Magical', 'Dark'): {'head': 'DarkHead', 'legs': 'DarkLegs'},
+        ('midcast', 'BlueMagic', 'Magical', 'Accuracy'): {'head': 'MagAccHead'},
+    })
+    env = host[b'env']
+    env[b'self_command'](b'ps mode casting Accuracy')
+
+    thrash = _mk_spell(lua, 'Thrashing Assault', skill='Blue Magic')
+    env[b'midcast'](thrash)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Physical', b'STR'), (b'midcast', b'BlueMagic', b'Physical', b'Accuracy')]
+    assert _latest_gear(host) == {b'head': b'PhysAccHead', b'legs': b'StrLegs'}
+    env[b'aftercast'](thrash)
+
+    tenebral = _mk_spell(lua, 'Tenebral Crush', skill='Blue Magic')
+    env[b'midcast'](tenebral)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Magical', b'Dark'), (b'midcast', b'BlueMagic', b'Magical', b'Accuracy')]
+    assert _latest_gear(host) == {b'head': b'MagAccHead', b'legs': b'DarkLegs'}
+    env[b'aftercast'](tenebral)
+
+    spectral = _mk_spell(lua, 'Spectral Floe', skill='Blue Magic')
+    env[b'midcast'](spectral)
+    assert _last_paths(host) == [(b'midcast', b'BlueMagic', b'Magical'), (b'midcast', b'BlueMagic', b'Magical', b'Accuracy')]
+    assert _latest_gear(host) == {b'head': b'MagAccHead', b'body': b'MagBody'}
+    env[b'aftercast'](spectral)
+
+    # Without Physical.STR, Physical.Accuracy still lays over Physical with no duplicate path.
+    host2 = _wave1_host(lua, 'BLU', {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('midcast', 'BlueMagic', 'Physical'): {'head': 'PhysHead', 'body': 'PhysBody'},
+        ('midcast', 'BlueMagic', 'Physical', 'Accuracy'): {'head': 'PhysAccHead'},
+    })
+    host2[b'env'][b'self_command'](b'ps mode casting Accuracy')
+    host2[b'env'][b'midcast'](thrash)
+    assert _last_paths(host2) == [(b'midcast', b'BlueMagic', b'Physical'), (b'midcast', b'BlueMagic', b'Physical', b'Accuracy')]
+    assert _latest_gear(host2) == {b'head': b'PhysAccHead', b'body': b'PhysBody'}
