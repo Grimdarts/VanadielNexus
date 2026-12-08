@@ -5484,3 +5484,16 @@ def test_brd_status_removal_routes_and_falls_back(lua):
     })
     host2[b'env'][b'midcast'](erase)
     assert _last_paths(host2) == [(b'midcast', b'Enhancing')]
+
+
+def test_smn_idle_recovery_choice_is_selectable(lua):
+    host = _wave1_host(lua, 'SMN', {
+        ('idle',): {'head': 'SmnIdleHead', 'body': 'SmnIdleBody'},
+        ('idle', 'Recovery'): {'head': 'SmnRecHead'},
+        ('idle', 'Perpetuation', 'Ifrit'): {'feet': 'SmnIfritFeet'},
+    })
+    host[b'pet'][b'isvalid'] = True
+    host[b'pet'][b'name'] = b'Ifrit'
+    host[b'env'][b'self_command'](b'ps mode idle Recovery')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Recovery')]
+    assert _latest_gear(host) == {b'head': b'SmnRecHead', b'body': b'SmnIdleBody'}
