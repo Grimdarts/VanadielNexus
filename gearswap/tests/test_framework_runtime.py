@@ -5788,3 +5788,24 @@ def test_pup_overload_and_oil_ja_overlays(lua):
         assert _last_paths(host) == expected_paths
         assert _latest_gear(host) == expected_gear
         env[b'aftercast'](sp)
+
+
+def test_rdm_enfeebling_without_a_base_set_matches_1_2_21(lua):
+    # Jason's real RDM has stat/mode Enfeebling sets but no base midcast.Enfeebling (Claude, 1.2.22 review).
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Enfeebling', 'MND'): {'head': 'RdmMndHead'},
+        ('midcast', 'Enfeebling', 'Duration'): {'ring1': 'RdmDurRing'},
+    })
+    env = host[b'env']
+    before = len(host[b'messages'])
+    para = _mk_spell(lua, 'Paralyze II', skill='Enfeebling Magic')
+    env[b'midcast'](para)
+    assert _latest_gear(host)[b'head'] == b'RdmMndHead'
+    env[b'aftercast'](para)
+    env[b'self_command'](b'ps mode enfeebling Duration')
+    env[b'midcast'](para)
+    assert _latest_gear(host)[b'ring1'] == b'RdmDurRing'
+    env[b'aftercast'](para)
+    new = [host[b'messages'][i] for i in range(before + 1, len(host[b'messages']) + 1)]
+    assert not any(b'Enfeebling' in m and (b'missing' in m or b'no ' in m) for m in new), new
