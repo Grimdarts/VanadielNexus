@@ -76,8 +76,9 @@ def test_itemizer_notice_and_button_disable_saved_autoitems(qtbot, tmp_path, mon
     result = itemizer_xml.read_bytes()
     assert result.count(b"<AutoItems>false</AutoItems>") == 2
     assert b"<AutoStack>true</AutoStack>" in result and b"<Delay>1</Delay>" in result
-    backup_dir = tmp_path / "Games/FFXI-Backups"
-    (backup,) = backup_dir.glob("itemizer-settings-*.xml")
+    backup_dir = itemizer_xml.parent
+    assert not (tmp_path / "Games").exists()
+    (backup,) = backup_dir.glob("settings.xml.*.bak")
     assert backup.read_bytes() == original
     assert bridge.out[-1] == ("ADDON|reload|itemizer", 50001)
 
@@ -90,5 +91,5 @@ def test_itemizer_notice_and_button_disable_saved_autoitems(qtbot, tmp_path, mon
     page.itemizer_turn_off.click()
     assert page.itemizer_notice.isHidden()
     assert bridge.out == before
-    assert list(backup_dir.glob("*.xml")) == [backup]
+    assert list(backup_dir.glob("*.bak")) == [backup]
     assert itemizer_xml.read_bytes() == result

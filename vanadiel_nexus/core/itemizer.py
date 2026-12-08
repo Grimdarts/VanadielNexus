@@ -52,10 +52,13 @@ def disable_auto_items(windower_dir: str) -> Path | None:
             node.text = "false"
     updated = settings.render().encode("utf-8")
 
-    backup_dir = Path.home() / "Games" / "FFXI-Backups"
-    backup_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-    backup = backup_dir / f"itemizer-settings-{stamp}.xml"
+    # Players have no fixed backup folder: keep the copy beside the file, like every other Nexus settings edit.
+    stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backup = path.with_name(f"{path.name}.{stamp}.bak")
+    n = 2
+    while backup.exists():
+        backup = path.with_name(f"{path.name}.{stamp}-{n}.bak")
+        n += 1
     with backup.open("xb") as saved:
         saved.write(original)
 
