@@ -1,7 +1,7 @@
 """Talks to the VanadielNexus Windower addon over localhost UDP, on Qt's event loop (no threads).
 
     addon --(5017: JSON {"type":"STATE_UPDATE","state":{...}} | LAYOUT_REQUEST | LAYOUT_RESULT
-                   | HEARTBEAT | GOODBYE)--> app
+                   | HEARTBEAT | GOODBYE | MOVE_PROGRESS | MOVE_RESULT)--> app
     app   --(listen port: "SCAN" | "ADDON|load|name" | "CMD|<windower command>" | "LAYOUT_*|...")--> addon
 
 Addon 1.7.0 binds an OS-assigned port and reports it as "listen_port", so up to six Windower instances
@@ -34,6 +34,7 @@ SEND_PORT = 5018
 
 LAYOUT_MESSAGES = ("LAYOUT_REQUEST", "LAYOUT_RESULT")
 PRESENCE_MESSAGES = ("HEARTBEAT", "GOODBYE")
+MOVE_MESSAGES = ("MOVE_PROGRESS", "MOVE_RESULT")
 
 
 def _listen_port(packet):
@@ -64,6 +65,7 @@ class _Session:
     def __init__(self, session_id, challenge, port, now):
         self.session_id = session_id
         self._session_challenge = challenge
+        self.move_revisions = {}
         self.port = port
         self.last_seen = now
         self.key = None
@@ -80,6 +82,7 @@ class GameBridge(QObject):
     background_state = Signal(dict)     # another online character's state (multibox)
     connection_changed = Signal(bool)
     layout_message = Signal(dict)
+    move_message = Signal(dict)         # verified move update, independent of active character
     sessions_changed = Signal()         # roster changed: a box joined/left, the selection or a job changed
     notice = Signal(str)                # one-line player-facing message
     _active_id = None                   # class default keeps legacy-only test doubles working
@@ -312,6 +315,8 @@ class GameBridge(QObject):
     def _handle_multi(self, payload: dict, port: int, kind) -> None:
         if kind in PRESENCE_MESSAGES:
             self._presence(payload, port)
+        elif kind in MOVE_MESSAGES:
+            self._handle_move_update(payload, port)
         elif kind == "SNAPSHOT_CHUNK":
             if not _valid_order(payload):
                 return
@@ -335,6 +340,32 @@ class GameBridge(QObject):
             # Layout belongs to the character the player is looking at.
             if session is not None and session.session_id == self._active_id:
                 self.layout_message.emit(payload)
+
+    def _handle_move_update(self, payload: dict, port: int) -> None:
+        session_id = payload.get("session_id")
+        if not isinstance(session_id, str):
+            return
+        session = self._sessions.get(session_id)
+        if (session is None or session.port != port
+                or payload.get("challenge") != session._session_challenge):
+            return
+        state = session.state
+        job, revision = payload.get("job_id"), payload.get("revision")
+        if (type(state.get("move_protocol")) is not int or state["move_protocol"] != 1 or not session.key or session.key[1] is None
+                or payload.get("character") != state.get("player_name")
+                or type(payload.get("server")) is not int or payload["server"] != session.key[1]
+                or not isinstance(job, str) or not 1 <= len(job) <= 16
+                or type(revision) is not int or not 1 <= revision <= 32):
+            return
+        terminal = payload['type'] == 'MOVE_RESULT'
+        last_revision, finished = session.move_revisions.get(job, (0, False))
+        if revision < last_revision or (finished and not terminal):
+            return
+        if job not in session.move_revisions and len(session.move_revisions) >= 64:
+            del session.move_revisions[next(iter(session.move_revisions))]
+        session.move_revisions[job] = (revision, terminal)
+        # Move datagrams never advance inventory ordering. Equal results can answer a status query.
+        self.move_message.emit(payload)
 
     def _chunk(self, packet: dict, holder, accept) -> None:
         now = time.monotonic()

@@ -47,3 +47,22 @@ Keep M1 → M2 → M3 → M4 → M5. Define the single-move session and result c
 1. On one character, use an addon command to move a specified quantity of a cheap stackable from Satchel to Case. Give Case one free slot and an existing partial stack. Prove the direct transfer and subsequent merge using before and after counts and a result the desktop bridge can receive.
 2. Repeat with a full destination and verify a readable skip while the source count stays the same. Query an already completed job again and verify the cached result returns with zero additional items moved.
 3. Cover delayed cache updates, a silent move, cancellation, zoning, and the Inventory intermediate state of any fallback with the offline Lua harness. In the live run, interrupt a paced test with a zone change and confirm the report and refreshed bags agree about the item's location.
+
+
+## M1 wire contract
+
+The verified state from addon 1.8.0 advertises `move_protocol: 1` and `move_last_job_id`. The second field is the latest accepted numeric start ID for this addon load. Send only to the port of the verified character session.
+
+```text
+MOVE_START|session_id|challenge|job_id|character|server|item_id|source_bag|destination_bag|count|extdata
+MOVE_STATUS|session_id|challenge|job_id|character|server
+MOVE_CANCEL|session_id|challenge|job_id|character|server
+```
+
+Use increasing job IDs from 1 through 2147483647. Keep the same ID when asking about a submitted move. The addon keeps its latest 32 results. It ignores an already used ID after its result leaves the cache. Start IDs are scoped to the addon load. If the challenge changes, the old job can finish observing the submitted step, but it will send no new steps and the new challenge cannot resume it. A start accepted while another move is running returns a skip. M2 should use one outstanding job at a time and refresh before letting the player explicitly retry an uncertain result.
+
+Use `-` for an unspecified copy discriminator on stackable items. Nonstackable items require the exact 24-byte Windower extdata as 48 hex digits. A request with more than one matching stack or copy is skipped. Counts apply to one source stack. The in-game M1 command is limited to stackable items from Satchel, Sack and Case, with one matching source stack.
+
+`MOVE_PROGRESS` and `MOVE_RESULT` carry `session_id`, `challenge`, `listen_port`, `job_id`, `revision`, `character`, `server`, `item_id`, `count`, `last_confirmed_bag`, `status` and `message`. The bridge receives these on `move_message` for the originating verified session. The job revision is independent of inventory snapshot ordering. A `MOVE_RESULT` is terminal. Status queries replay the current message and preserve its revision. Terminal statuses include `moved`, `skipped`, `stopped`, `unconfirmed`, `merge_unconfirmed` and `uncertain_session`. `merge_unconfirmed` preserves a confirmed transfer to the destination. `last_confirmed_bag` is the source until arrival is proven, and is a last observation if the next step could not be confirmed.
+
+Windower’s stack operation applies to the whole destination bag. M1 only submits it when other item types have no competing partial stacks and their stack limits are known. If those checks block a merge, the addon reports where the items arrived and leaves the stacks alone. [Windower Itemizer source](https://github.com/Windower/Lua/blob/dev/addons/itemizer/itemizer.lua)

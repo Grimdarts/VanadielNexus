@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Vana\'diel Nexus'
-_addon.version = '1.7.0'
+_addon.version = '1.8.0'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -260,6 +260,8 @@ end
 -- clocks; it is an ordering namespace, not a security credential.
 local session_id = string.format('%.6f-%.6f-%s-%s', socket.gettime(), os.clock(), tostring({}), tostring(udp_out))
 local update_sequence = 0
+local last_move_id = 0
+local move_needs_scan = false
 local bridge_challenge = ''
 local function send_snapshot(payload, sequence)
     -- Stay below the UDP maximum even with the JSON envelope. Hex encoding
@@ -352,6 +354,9 @@ local function build_and_send_state(include_bags)
         payload = payload:sub(1, -3) .. string.format(',"server":%d}}', server)
     end
     payload = payload:sub(1, -3) .. ',"snapshot_complete":' .. tostring(include_bags) .. '}}'
+    if listen_port and bridge_challenge ~= '' then
+        payload = payload:sub(1, -3) .. string.format(',"move_protocol":1,"move_last_job_id":%d}}', last_move_id)
+    end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
     if include_bags then
@@ -359,6 +364,7 @@ local function build_and_send_state(include_bags)
     else
         pcall(function() udp_out:sendto(payload, UDP_HOST, UDP_SEND_PORT) end)
     end
+    return include_bags
 end
 
 -- Layout mode (//vn layout): labeled frames stand in for every addon window, because one addon
@@ -528,12 +534,385 @@ windower.register_event('keyboard', function(dik, pressed, flags, blocked)
     return true
 end)
 
+
+-- Single-item move runner. Only this state machine submits inventory mutations.
+local MOVE_GAP, MOVE_TIMEOUT, MOVE_POLL = 0.5, 5, 0.1
+local move_bags = {}
+for _, bag in ipairs(BAG_DEFS) do
+    if bag.id ~= 17 then move_bags[bag.id] = bag.name end
+end
+local move_job, last_move_at, next_move_poll = nil, -math.huge, 0
+local move_results, move_result_order = {}, {}
+local last_chat_move_id = 0
+
+local function move_integer(value, minimum, maximum)
+    if type(value) == 'string' and not value:match('^%d+$') then return nil end
+    local number = tonumber(value)
+    if number and number >= minimum and number <= maximum and number % 1 == 0 then return number end
+end
+
+local function move_identity()
+    local info, player = windower.ffxi.get_info(), windower.ffxi.get_player()
+    if info and info.logged_in and player and player.name and move_integer(info.server, 1, 255) then
+        return player.name, info.server
+    end
+end
+
+local function move_chat(message)
+    windower.add_to_chat(207, '[VanadielNexus] ' .. message)
+end
+
+local function send_move(job, replay)
+    local kind = job.done and 'MOVE_RESULT' or 'MOVE_PROGRESS'
+    local packet = string.format(
+        '{"type":"%s","session_id":"%s","challenge":"%s"%s,"job_id":"%s","revision":%d,"character":"%s","server":%d,"item_id":%d,"count":%d,"last_confirmed_bag":%d,"status":"%s","message":"%s"}',
+        kind, json_escape(session_id), job.challenge, port_field(), job.id, job.revision,
+        json_escape(job.character), job.server, job.item_id, job.count, job.location,
+        job.status, json_escape(job.message))
+    pcall(function() udp_out:sendto(packet, UDP_HOST, UDP_SEND_PORT) end)
+    if job.chat or replay then move_chat('Move ' .. job.id .. ': ' .. job.message) end
+end
+
+local function move_update(job, status, message, done)
+    job.revision = job.revision + 1
+    job.status, job.message, job.done = status, message, done
+    if done then
+        move_results[job.id] = job
+        table.insert(move_result_order, job.id)
+        if #move_result_order > 32 then move_results[table.remove(move_result_order, 1)] = nil end
+        if move_job == job then move_job = nil end
+    end
+    send_move(job)
+    if done and job.refresh and inventory_ready then
+        local character, server = move_identity()
+        if character == job.character and server == job.server then build_and_send_state(true) end
+    end
+end
+
+local function move_read(bag, access)
+    local ok, items = pcall(windower.ffxi.get_items, bag)
+    if not ok or type(items) ~= 'table' then return nil, 'Could not read ' .. move_bags[bag] .. '.' end
+    local used = 0
+    for slot, item in pairs(items) do
+        if type(slot) == 'number' then
+            if type(item) ~= 'table' or type(item.id) ~= 'number' or type(item.count) ~= 'number'
+                or item.id < 0 or item.count < 0 or (item.id == 0) ~= (item.count == 0) then
+                return nil, 'Could not read ' .. move_bags[bag] .. '.'
+            end
+            if item.id > 0 then used = used + 1 end
+        end
+    end
+    if items.count ~= nil and items.count ~= used then return nil, 'Waiting for the bag to update.' end
+    if not access then return items end
+    local ok_info, info = pcall(windower.ffxi.get_bag_info, bag)
+    if not ok_info or type(info) ~= 'table' or type(info.max) ~= 'number' then
+        return nil, 'Could not check access to ' .. move_bags[bag] .. '.'
+    end
+    if info.max <= 0 then return nil, move_bags[bag] .. ' is locked or unavailable.' end
+    if info.enabled ~= true then return nil, move_bags[bag] .. ' is not accessible here.' end
+    if info.count ~= used or info.max < used then return nil, 'Waiting for the bag to update.' end
+    return items, nil, info.max - used
+end
+
+local function move_ext(item)
+    if type(item.extdata) ~= 'string' then return nil end
+    return (item.extdata:gsub('.', function(byte) return string.format('%02x', byte:byte()) end))
+end
+
+local function move_counts(items, job)
+    local counts, total, slots = {}, 0, 0
+    for slot, item in pairs(items) do
+        if type(slot) == 'number' and item.id == job.item_id and (not job.ext or move_ext(item) == job.ext) then
+            counts[slot] = item.count
+            total, slots = total + item.count, slots + 1
+        end
+    end
+    return counts, total, slots
+end
+
+local function move_available(items, bag, slot)
+    local item = items[slot]
+    if (item.bazaar or 0) > 0 then return 'That copy is in your bazaar.' end
+    if item.status ~= 0 then return 'That copy is equipped or in use.' end
+    local all = windower.ffxi.get_items()
+    if not all or type(all.equipment) ~= 'table' then return 'Could not check your equipped gear.' end
+    for _, name in pairs(SLOT_NAMES) do
+        if all.equipment[name .. '_bag'] == bag and all.equipment[name] == slot then
+            return 'That copy is equipped.'
+        end
+    end
+end
+
+local function move_finish(job, status, message)
+    if status == 'unconfirmed' or status == 'uncertain_session' then move_needs_scan = true end
+    job.pending = nil
+    move_update(job, status, message, true)
+end
+
+local function move_arrival(job, pending, source, target)
+    local from, from_total = move_counts(source, job)
+    local to, to_total = move_counts(target, job)
+    if from_total ~= pending.from_total - job.count or to_total ~= pending.to_total + job.count then return nil end
+    if (from[pending.slot] or 0) ~= pending.from_count - job.count then return nil end
+    for slot, count in pairs(from) do
+        if slot ~= pending.slot and pending.from[slot] ~= count then return nil end
+    end
+    for slot, count in pairs(pending.from) do
+        if slot ~= pending.slot and from[slot] ~= count then return nil end
+    end
+    local arrival
+    for slot, count in pairs(to) do
+        if pending.to[slot] ~= count then
+            if arrival or count - (pending.to[slot] or 0) ~= job.count then return nil end
+            arrival = slot
+        end
+    end
+    for slot in pairs(pending.to) do
+        if not to[slot] then return nil end
+    end
+    return arrival
+end
+
+local function move_partial_message(job, reason)
+    if job.location == job.destination then
+        return 'Moved to ' .. move_bags[job.location] .. '. ' .. reason
+    end
+    if job.location ~= job.source then
+        return 'Last confirmed: ' .. job.count .. ' in ' .. move_bags[job.location] .. '. ' .. reason
+    end
+    return reason
+end
+
+local function stop_inventory_move(reason)
+    if move_job then move_job.stop = move_job.stop or reason end
+end
+
+local function move_observe(job, now)
+    local pending = job.pending
+    local target = move_read(pending.to_bag)
+    if pending.merge then
+        if target then
+            local _, total, slots = move_counts(target, job)
+            if total == pending.to_total and slots == math.ceil(total / job.stack) then
+                return move_finish(job, 'moved', 'Moved to ' .. move_bags[job.location] .. ' and merged stacks.')
+            end
+        end
+    elseif target then
+        local source = move_read(pending.from_bag)
+        local arrival = source and move_arrival(job, pending, source, target)
+        if arrival then
+            job.location, job.slot, job.pending = pending.to_bag, arrival, nil
+            job.arrival_count, job.arrival_ext = target[arrival].count, move_ext(target[arrival])
+            move_update(job, 'arrived', job.count .. ' confirmed in ' .. move_bags[job.location] .. '.')
+            return
+        end
+    end
+    if now >= pending.deadline then
+        if pending.merge then
+            move_finish(job, 'merge_unconfirmed', move_partial_message(job, 'Stacks could not be confirmed.'))
+        else
+            move_finish(job, 'unconfirmed', move_partial_message(job,
+                'The game did not confirm the transfer. Check your bags before trying again.'))
+        end
+    end
+end
+
+local function move_transfer(job, now)
+    local ffxi = windower.ffxi
+    local from_bag, to_bag = job.location, job.destination
+    if job.via_inventory and from_bag == job.source then to_bag = 0 end
+    local from, reason = move_read(from_bag, true)
+    if not from then return move_finish(job, 'skipped', move_partial_message(job, reason)) end
+    local target, target_reason, free = move_read(to_bag, true)
+    if not target then return move_finish(job, 'skipped', move_partial_message(job, target_reason)) end
+    if free == 0 then return move_finish(job, 'skipped', move_partial_message(job, move_bags[to_bag] .. ' is full.')) end
+    local from_counts, from_total, matches = move_counts(from, job)
+    local slot = job.slot
+    if not slot then
+        if matches ~= 1 then
+            local message = matches == 0 and 'That item is no longer in ' .. move_bags[from_bag] .. '.'
+                or 'More than one copy matches. Pick the exact copy.'
+            return move_finish(job, 'skipped', message)
+        end
+        slot = next(from_counts)
+    end
+    if (from_counts[slot] or 0) < job.count or (job.slot and
+        (from[slot].count ~= job.arrival_count or move_ext(from[slot]) ~= job.arrival_ext)) then
+        return move_finish(job, 'skipped', move_partial_message(job, 'The selected stack changed.'))
+    end
+    local unavailable = move_available(from, from_bag, slot)
+    if unavailable then return move_finish(job, 'skipped', move_partial_message(job, unavailable)) end
+    local to_counts, to_total = move_counts(target, job)
+    job.pending = {from_bag=from_bag, to_bag=to_bag, slot=slot, from=from_counts, from_total=from_total,
+        from_count=from_counts[slot], to=to_counts, to_total=to_total, deadline=now + MOVE_TIMEOUT}
+    job.refresh, last_move_at = true, now
+    -- A call can fail after reaching Windower. Observe the bags even if Lua raises.
+    if not job.via_inventory then
+        pcall(ffxi.move_item, from_bag, to_bag, slot, job.count)
+    elseif to_bag == 0 then
+        pcall(ffxi.get_item, from_bag, slot, job.count)
+    else
+        pcall(ffxi.put_item, to_bag, slot, job.count)
+    end
+    move_update(job, 'transferring', 'Waiting for ' .. move_bags[to_bag] .. ' to update.')
+end
+
+local function move_merge(job, now)
+    if job.stack == 1 then
+        return move_finish(job, 'moved', 'Moved to ' .. move_bags[job.location] .. '.')
+    end
+    local target = move_read(job.location, true)
+    if target then
+        local _, total, slots = move_counts(target, job)
+        if total > 0 and slots == math.ceil(total / job.stack) then
+            return move_finish(job, 'moved', 'Moved to ' .. move_bags[job.location] .. '.')
+        end
+        -- Windower's stack_items operates on the entire bag. Leave it alone if
+        -- another item could be consolidated or its stack limit is unknown.
+        local partial = {}
+        for slot, item in pairs(target) do
+            if type(slot) == 'number' and item.id > 0 and item.id ~= job.item_id then
+                local resource = res.items[item.id]
+                local limit = resource and resource.stack
+                if type(limit) ~= 'number' or (item.count < limit and partial[item.id]) then
+                    target = nil
+                    break
+                end
+                if item.count < limit then partial[item.id] = true end
+            elseif type(slot) == 'number' and item.id == job.item_id and item.count < job.stack
+                and (item.status ~= 0 or (item.bazaar or 0) > 0) then
+                target = nil
+                break
+            end
+        end
+        if target and type(windower.ffxi.stack_items) == 'function' then
+            job.pending = {merge=true, to_bag=job.location, to_total=total, deadline=now + MOVE_TIMEOUT}
+            last_move_at = now
+            pcall(windower.ffxi.stack_items, job.location)
+            return move_update(job, 'merging', 'Waiting for stacks to merge in ' .. move_bags[job.location] .. '.')
+        end
+    end
+    move_finish(job, 'merge_unconfirmed', move_partial_message(job, 'Stacks were left as they were.'))
+end
+
+local function tick_inventory_move(now)
+    local job = move_job
+    if not job or now < next_move_poll then return end
+    next_move_poll = now + MOVE_POLL
+    if not inventory_ready then return end
+    local character, server = move_identity()
+    if character ~= job.character or server ~= job.server then
+        return move_finish(job, 'uncertain_session', move_partial_message(job, 'The character changed. Check your bags.'))
+    end
+    if job.pending then return move_observe(job, now) end
+    if job.stop then
+        local status = job.location == job.destination and 'moved' or 'stopped'
+        return move_finish(job, status, move_partial_message(job, job.stop))
+    end
+    if now < last_move_at + MOVE_GAP then return end
+    if job.location == job.destination then return move_merge(job, now) end
+    move_transfer(job, now)
+end
+
+local function find_move(id)
+    return (move_job and move_job.id == id and move_job) or move_results[id]
+end
+
+local function start_inventory_move(id, character, server, item_id, from_bag, to_bag, count, ext, chat)
+    local previous = find_move(id)
+    if previous then
+        if previous.character == character and previous.server == server and previous.challenge == bridge_challenge then
+            send_move(previous)
+        end
+        return
+    end
+    local serial = tonumber(chat and id:sub(6) or id)
+    if not serial or (not chat and serial <= last_move_id) then return end
+    if not chat then last_move_id = serial end
+    local job = {id=id, revision=0, character=character, server=server, item_id=item_id, source=from_bag,
+        destination=to_bag, count=count, location=from_bag, ext=ext, chat=chat, challenge=bridge_challenge}
+    if move_job then return move_finish(job, 'skipped', 'Another move is already running.') end
+    if move_needs_scan then
+        return move_finish(job, 'skipped', 'Scan your bags and check where the last move ended first.')
+    end
+    if not inventory_ready then return move_finish(job, 'skipped', 'Wait for your bags to finish loading.') end
+    local resource = res.items[item_id]
+    if not resource or not move_integer(resource.stack, 1, 99) or count > resource.stack then
+        return move_finish(job, 'skipped', 'That item or amount cannot be moved in one step.')
+    end
+    job.stack = resource.stack
+    if job.stack == 1 and not ext then
+        return move_finish(job, 'skipped', 'Pick the exact copy of that item first.')
+    end
+    if to_bag >= 8 and to_bag ~= 9 and not (resource.slots and next(resource.slots)) then
+        return move_finish(job, 'skipped', 'Wardrobes only hold gear.')
+    end
+    local ffxi = windower.ffxi
+    job.via_inventory = type(ffxi.move_item) ~= 'function'
+    if job.via_inventory and ((from_bag ~= 0 and type(ffxi.get_item) ~= 'function')
+        or (to_bag ~= 0 and type(ffxi.put_item) ~= 'function')) then
+        return move_finish(job, 'skipped', 'This Windower build cannot move between those bags.')
+    end
+    -- Verify the final destination before pulling anything via Inventory.
+    if job.via_inventory and from_bag ~= 0 and to_bag ~= 0 then
+        local target, reason, free = move_read(to_bag, true)
+        if not target or free == 0 then
+            return move_finish(job, 'skipped', reason or (move_bags[to_bag] .. ' is full.'))
+        end
+    end
+    move_job = job
+    next_move_poll = 0
+    move_update(job, 'queued', 'Preparing the move.')
+end
+
+local function move_request(action, parts)
+    local character, server = move_identity()
+    local serial = move_integer(parts[4], 1, 2147483647)
+    if not listen_port or bridge_challenge == '' or parts[2] ~= session_id or parts[3] ~= bridge_challenge
+        or not serial or not character or parts[5] ~= character or parts[6] ~= tostring(server) then return end
+    local id = tostring(serial)
+    if action == 'MOVE_START' and #parts == 11 then
+        local item = move_integer(parts[7], 1, 65535)
+        local from, to = move_integer(parts[8], 0, 16), move_integer(parts[9], 0, 16)
+        local count, ext = move_integer(parts[10], 1, 99), parts[11]
+        if item and count and move_bags[from] and move_bags[to] and from ~= to
+            and (ext == '-' or (#ext == 48 and ext:match('^%x+$'))) then
+            start_inventory_move(id, character, server, item, from, to, count, ext ~= '-' and ext:lower() or nil)
+        end
+    elseif action ~= 'MOVE_START' and #parts == 6 then
+        local job = find_move(id)
+        if not job or job.character ~= character or job.server ~= server or job.challenge ~= bridge_challenge then return end
+        if action == 'MOVE_CANCEL' and not job.done then stop_inventory_move('Move cancelled.') end
+        send_move(job)
+    end
+end
+
+local function chat_move(args)
+    local character, server = move_identity()
+    if not character then return move_chat('Log in before moving an item.') end
+    if args[1] == 'status' or args[1] == 'cancel' then
+        local id = args[2] or ('chat-' .. last_chat_move_id)
+        local job = find_move(id)
+        if not job or job.character ~= character or job.server ~= server then return move_chat('Move not found.') end
+        if args[1] == 'cancel' and not job.done then stop_inventory_move('Move cancelled.') end
+        return send_move(job, true)
+    end
+    local from, to = move_integer(args[1], 5, 7), move_integer(args[2], 5, 7)
+    local item, count = move_integer(args[3], 1, 65535), move_integer(args[4], 1, 99)
+    if #args ~= 4 or not from or not to or from == to or not item or not count then
+        return move_chat('Use //vn move <from bag> <to bag> <item ID> <count>. Satchel 5, Sack 6, Case 7.')
+    end
+    last_chat_move_id = last_chat_move_id + 1
+    start_inventory_move('chat-' .. last_chat_move_id, character, server, item, from, to, count, nil, true)
+end
+
 windower.register_event('incoming chunk', function(id, original, modified, injected, blocked)
     if injected or blocked then return end
     local lo, hi
     if type(original) == 'string' then lo, hi = original:byte(3, 4) end
     local sequence = lo and hi and (lo + 256 * hi) or nil
     if id == 0x00A or id == 0x00B then
+        stop_inventory_move('Zone changed. The move stopped.')
         inventory_ready = false
         inventory_commit_pending = false
     elseif inventory_commit_pending and sequence and sequence ~= inventory_commit_pending then
@@ -541,6 +920,7 @@ windower.register_event('incoming chunk', function(id, original, modified, injec
         -- packet. get_items() must see the committed 0x01D data first.
         inventory_commit_pending = false
         inventory_ready = true
+        next_move_poll = 0
         build_and_send_state(true)
     elseif id == 0x01D and not inventory_ready and sequence then
         inventory_commit_pending = sequence
@@ -557,6 +937,7 @@ windower.register_event('job change', function()
 end)
 
 windower.register_event('zone change', function()
+    stop_inventory_move('Zone changed. The move stopped.')
     build_and_send_state(false)
 end)
 
@@ -565,7 +946,14 @@ windower.register_event('unload', function()
 end)
 
 windower.register_event('logout', function()
+    inventory_ready = false
+    inventory_commit_pending = false
+    if move_job then
+        local message = move_partial_message(move_job, 'Logged out. Check your bags before trying again.')
+        move_finish(move_job, move_job.pending and 'uncertain_session' or 'stopped', message)
+    end
     send_presence('GOODBYE')
+    bridge_challenge = ''
 end)
 
 windower.register_event('login', function()
@@ -576,8 +964,10 @@ windower.register_event('addon command', function(cmd, ...)
     cmd = cmd and cmd:lower() or 'help'
     local args = {...}
     if cmd == 'scan' then
-        build_and_send_state(true)
+        if build_and_send_state(true) then move_needs_scan = false end
         windower.add_to_chat(207, '[VanadielNexus] Scanned all 17 bags and your storage slips and sent update to overlay.')
+    elseif cmd == 'move' then
+        chat_move(args)
     elseif cmd == 'layout' then
         local sub = args[1] and args[1]:lower()
         if sub == 'save' or sub == 'cancel' then
@@ -589,9 +979,15 @@ windower.register_event('addon command', function(cmd, ...)
             windower.add_to_chat(207, '[VanadielNexus] Asking the app for your layout. Vana\'diel Nexus must be open.')
         end
     else
-        windower.add_to_chat(207, '[VanadielNexus] Commands: //vn scan | //vn layout (no keys are bound).')
+        windower.add_to_chat(207, '[VanadielNexus] Commands: //vn scan | //vn layout | //vn move (no keys are bound).')
     end
 end)
+
+local function wake_inventory_move()
+    next_move_poll = 0
+end
+windower.register_event('add item', wake_inventory_move)
+windower.register_event('remove item', wake_inventory_move)
 
 local last_poll = 0
 local last_heartbeat = 0
@@ -602,16 +998,19 @@ windower.register_event('prerender', function()
             f.label:pos(x + 4, y + 2)
         end
     end
-    local now = os.clock()
-    if now - last_poll < 0.25 then return end
-    last_poll = now
     local wall = socket.gettime()
+    local now = os.clock()
+    if now - last_poll < 0.25 then
+        tick_inventory_move(wall)
+        return
+    end
+    last_poll = now
     if wall - last_heartbeat >= HEARTBEAT_SECONDS or wall < last_heartbeat then
         last_heartbeat = wall
         send_presence('HEARTBEAT')
     end
 
-    while true do
+    for _ = 1, 32 do
         local msg = udp_in:receive()
         if not msg then break end
         local parts = {}
@@ -623,12 +1022,19 @@ windower.register_event('prerender', function()
             if not parts[2] then
                 build_and_send_state(true)
             elseif parts[3] == session_id and #parts[2] == 32 and parts[2]:match('^%x+$') then
+                if bridge_challenge ~= parts[2] and move_job and not move_job.chat then
+                    stop_inventory_move('The app connection changed. The move stopped.')
+                end
                 bridge_challenge = parts[2]
-                build_and_send_state(true)
+                if build_and_send_state(true) then move_needs_scan = false end
             elseif parts[3] ~= session_id then
                 -- A bridge still targeting the prior load needs discovery,
                 -- never adoption of a nonce meant for another Lua instance.
                 build_and_send_state(false)
+            end
+        elseif action == 'MOVE_START' or action == 'MOVE_STATUS' or action == 'MOVE_CANCEL' then
+            if #msg <= 512 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                move_request(action, parts)
             end
         elseif action == 'SCAN_GS' then
             windower.send_command('gs validate')
@@ -652,4 +1058,5 @@ windower.register_event('prerender', function()
             layout_show()
         end
     end
+    tick_inventory_move(wall)
 end)
