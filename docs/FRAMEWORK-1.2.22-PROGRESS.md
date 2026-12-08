@@ -25,7 +25,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Add `'Refresh'` to `mode_order.Idle` so `idle.Pet.Refresh` is reachable (`GEO.lua:14`) (`23c7d46`)
 
 ## BRD (`jobs/BRD.lua`)
-- [ ] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BRD.lua:28`)
+- [x] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BRD.lua:28`) (`2a6a6be`)
 
 ## SMN (`jobs/SMN.lua`)
 - [ ] Add `'Recovery'` to `mode_order.Idle` to match declared `idle.Recovery` (`SMN.lua:48`)
