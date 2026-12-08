@@ -5525,3 +5525,25 @@ def test_run_engaged_defensive_and_precast_fc_hp(lua):
     })
     host2[b'env'][b'precast'](phalanx)
     assert _last_paths(host2) == [(b'precast', b'FC')]
+
+
+def test_drg_steady_wing_holds_until_pet_aftercast(lua):
+    host = _wave1_host(lua, 'DRG', {
+        ('idle',): {'head': 'DrgIdleHead'},
+        ('idle', 'Wyvern'): {'head': 'DrgWyvernHead'},
+        ('precast', 'JA', 'Steady Wing'): {'head': 'DrgSwPreHead'},
+        ('pet_midcast', 'SteadyWing'): {'head': 'DrgSwPetHead'},
+    })
+    env = host[b'env']
+    host[b'pet'][b'isvalid'] = True
+    sw = _mk_spell(lua, 'Steady Wing', action_type='Ability', type='JobAbility', prefix='/jobability')
+
+    env[b'precast'](sw)
+    assert _latest_gear(host)[b'head'] == b'DrgSwPreHead'
+    env[b'aftercast'](sw)
+    # Must stay in Steady Wing precast gear while waiting for the wyvern to act.
+    assert _latest_gear(host)[b'head'] == b'DrgSwPreHead'
+    env[b'pet_midcast'](sw)
+    assert _latest_gear(host)[b'head'] == b'DrgSwPetHead'
+    env[b'pet_aftercast'](sw)
+    assert _latest_gear(host)[b'head'] == b'DrgWyvernHead'
