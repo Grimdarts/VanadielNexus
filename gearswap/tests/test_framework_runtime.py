@@ -5497,3 +5497,31 @@ def test_smn_idle_recovery_choice_is_selectable(lua):
     host[b'env'][b'self_command'](b'ps mode idle Recovery')
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Recovery')]
     assert _latest_gear(host) == {b'head': b'SmnRecHead', b'body': b'SmnIdleBody'}
+
+
+def test_run_engaged_defensive_and_precast_fc_hp(lua):
+    host = _wave1_host(lua, 'RUN', {
+        ('idle',): {'head': 'RunIdleHead'},
+        ('engaged',): {'head': 'RunEngHead', 'body': 'RunEngBody'},
+        ('engaged', 'Defensive'): {'head': 'RunEngDefHead'},
+        ('precast', 'FC'): {'head': 'RunFcHead', 'body': 'RunFcBody'},
+        ('precast', 'FC', 'HP'): {'body': 'RunFcHpBody', 'legs': 'RunFcHpLegs'},
+        ('precast', 'FC', 'Enhancing'): {'head': 'RunFcEnhHead'},
+    })
+    env = host[b'env']
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'self_command'](b'ps mode engaged Defensive')
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'Defensive')]
+    assert _latest_gear(host) == {b'head': b'RunEngDefHead', b'body': b'RunEngBody'}
+
+    phalanx = _mk_spell(lua, 'Phalanx', skill='Enhancing Magic')
+    env[b'precast'](phalanx)
+    assert _last_paths(host) == [(b'precast', b'FC'), (b'precast', b'FC', b'HP'), (b'precast', b'FC', b'Enhancing')]
+    assert _latest_gear(host) == {b'head': b'RunFcEnhHead', b'body': b'RunFcHpBody', b'legs': b'RunFcHpLegs'}
+    env[b'aftercast'](phalanx)
+
+    host2 = _wave1_host(lua, 'RUN', {
+        ('precast', 'FC'): {'head': 'RunFcHead', 'body': 'RunFcBody'},
+    })
+    host2[b'env'][b'precast'](phalanx)
+    assert _last_paths(host2) == [(b'precast', b'FC')]
