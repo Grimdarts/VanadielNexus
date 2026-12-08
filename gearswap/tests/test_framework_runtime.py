@@ -5632,3 +5632,22 @@ def test_sam_ranged_precast_routes_to_flurry0(lua):
     assert _last_paths(host) == [(b'midcast', b'RA')]
     assert _latest_gear(host)[b'head'] == b'SamMidRaHead'
     env[b'aftercast'](ra)
+
+
+def test_nin_ranged_precast_and_midcast_sange(lua):
+    host = _wave1_host(lua, 'NIN', {
+        ('idle',): {'head': 'NinIdleHead'},
+        ('precast', 'RA'): {'head': 'NinPreRaHead'},
+        ('midcast', 'RA'): {'head': 'NinMidRaHead'},
+        ('midcast', 'RA', 'Sange'): {'ammo': 'SangeAmmo'},
+    })
+    env = host[b'env']
+    ra = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', prefix='/range')
+    env[b'precast'](ra)
+    assert _last_paths(host) == [(b'precast', b'RA')]
+    assert _latest_gear(host)[b'head'] == b'NinPreRaHead'
+    host[b'buffactive'][b'sange'] = True
+    env[b'midcast'](ra)
+    assert _last_paths(host) == [(b'midcast', b'RA'), (b'midcast', b'RA', b'Sange')]
+    assert _latest_gear(host) == {b'head': b'NinMidRaHead', b'ammo': b'SangeAmmo'}
+    env[b'aftercast'](ra)
