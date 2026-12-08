@@ -166,6 +166,19 @@ case and the recycle bin) and your storage slips, for every character you've log
 Importing the same file again replaces its rows. A character who has logged in with the addon always uses
 the live data instead of an imported file.
 
+#### Moving items and using items from your bags
+
+On **Inventory**, click **Choose items to move**, tick the items, pick a bag and click **Move to…**.
+Open **Planned moves** and click **Run these moves** in the list you want. **Moves you can do anywhere**
+works once your bags have loaded. **Moves for your Mog House** waits until you can open those bags at
+your Mog House or a Nomad Moogle.
+
+Keep medicines, food and tools in your Satchel, Sack or Case and use your usual item macro or command,
+such as `/item "Echo Drops" <me>`. If you have none in Inventory, Nexus pulls a stack, uses the item
+and puts the rest back. In **Settings → Field items**, you can turn off **Use items from Satchel, Sack and Case**
+or untick **Put leftovers back** to keep the rest in Inventory. If you see the Itemizer notice, you can
+turn off Itemizer’s AutoItems from the same section.
+
 ### Wishlist
 
 Gear you want, where it comes from and what it costs.

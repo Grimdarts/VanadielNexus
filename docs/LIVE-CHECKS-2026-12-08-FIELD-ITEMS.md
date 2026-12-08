@@ -1,0 +1,23 @@
+# Field items live checks (S7)
+
+Use one character in the field with the Nexus 1.9.0 addon and the app connected. Start with both **Field items**
+boxes on in Settings, Itemizer’s AutoItems off, and a free Inventory slot. Use an Echo Drops macro with
+`/item "Echo Drops" <me>` and Silence when testing successful use. Allow the item action and bag updates to
+finish before reading the counts.
+
+1. [ ] **Echo Drops from Satchel.** Put two partial stacks of Echo Drops in Satchel, for example two and three,
+   with none in Inventory, Sack or Case. Run the macro in the field. Pass if one Echo Drops is used and Satchel
+   ends with one stack of four. With GearSwap active, also try `/item "Holy Water" <me>` from a bag under
+   a suitable status effect and check whether your item gear equips.
+2. [ ] **One already in Inventory.** Leave Echo Drops in Satchel and put one in Inventory. Run the macro again
+   while Silenced. Pass if Inventory supplies the item and the Satchel count and stacks stay the same.
+3. [ ] **Full Inventory.** Keep Echo Drops only in Satchel and fill Inventory. Try the macro. Pass if chat says
+   “Inventory is full: free one slot to use Echo Drops from your Satchel.” and the item command does not run.
+   Free a slot afterward.
+4. [ ] **Field items off.** Untick **Use items from Satchel, Sack and Case**. With Echo Drops in Satchel only,
+   type `/item "Echo Drops" <me>` or use the macro. Pass if the game gives its usual missing-item result
+   and Nexus leaves Satchel alone. Turn the setting back on.
+5. [ ] **Itemizer notice.** With Itemizer’s saved AutoItems on, open Settings while still in game. Pass if the
+   notice appears by the field-item boxes and **Turn off Itemizer AutoItems** saves it off and removes the notice.
+   If Itemizer is running, check it after the requested reload. Run the Echo Drops macro again to check that
+   Nexus alone pulls the item.

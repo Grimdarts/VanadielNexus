@@ -24,6 +24,13 @@
 - A piece already on your Wishlist for that job shows **On Wishlist** instead, in every set it appears in, so you
   never add it twice.
 
+## Move items and use supplies from your bags
+
+Tick items on **Inventory**, pick **Move to…**, then run the list for moves you can do anywhere or moves
+that need your Mog House. In the field, use your usual medicine, food or tool macro. If the item is in your
+Satchel, Sack or Case, Nexus can grab it and put any leftovers back. Both field-item options are on by
+default and live under **Settings → Field items**.
+
 ## Easier to read at large text sizes
 
 - At 130% text size the Sets page buttons now wrap onto a second line instead of being cut off.

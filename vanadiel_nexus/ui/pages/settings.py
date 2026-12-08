@@ -1,8 +1,12 @@
 """Settings: Windower folder, text size, where your data lives, version and updates."""
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QCheckBox, QComboBox, QFrame, QGridLayout, QMessageBox, QSlider, QVBoxLayout
+from xml.etree.ElementTree import ParseError
 
-from ...core import framework_install, framework_setup, paths
+from PySide6.QtCore import Qt
+from PySide6.QtWidgets import (
+    QCheckBox, QComboBox, QFrame, QGridLayout, QMessageBox, QScrollArea, QSizePolicy, QSlider, QVBoxLayout, QWidget,
+)
+
+from ...core import framework_install, framework_setup, itemizer, paths
 from ...core.wiki import SITES
 from .. import widgets
 from ..framework_setup import InstallDialog
@@ -16,6 +20,7 @@ WARNING = "#F59E0B"
 def _section(title: str) -> tuple:
     frame = QFrame()
     frame.setObjectName("Panel")
+    frame.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Minimum)
     outer = QVBoxLayout(frame)
     outer.setContentsMargins(18, 14, 18, 16)
     outer.setSpacing(10)
@@ -54,6 +59,12 @@ class SettingsPage(Page):
         self.field_put_back.setEnabled(self.field_items.isChecked())
         self.field_put_back.toggled.connect(lambda on: self._set_field_items("field_items_put_back", on))
         g.addWidget(self.field_put_back, 1, 0, 1, 3)
+        self.itemizer_notice = widgets.label(
+            "Itemizer’s AutoItems is on. If Itemizer is loaded, both addons can try to grab the same item.",
+            "Caption", wrap=True)
+        self.itemizer_turn_off = widgets.button("Turn off Itemizer AutoItems", on_click=self._disable_itemizer)
+        g.addWidget(self.itemizer_notice, 2, 0, 1, 3)
+        g.addWidget(self.itemizer_turn_off, 3, 0, 1, 3, Qt.AlignLeft)
 
         gs_frame, g = _section("GearSwap framework")
         g.addWidget(widgets.label("Status", "Caption"), 0, 0)
@@ -130,9 +141,19 @@ class SettingsPage(Page):
                                    lambda: ctx.open_url("https://github.com/Grimdarts/VanadielNexus")), 1, 1,
                     Qt.AlignLeft)
 
-        for f in (win_frame, field_frame, gs_frame, look_frame, data_frame, about_frame):
-            self.layout_.addWidget(f)
-        self.layout_.addStretch(1)
+        scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+        content = QWidget()
+        sections = QVBoxLayout(content)
+        sections.setContentsMargins(0, 0, 0, 0)
+        sections.setSpacing(self.layout_.spacing())
+        for frame in (win_frame, field_frame, gs_frame, look_frame, data_frame, about_frame):
+            sections.addWidget(frame)
+        sections.addStretch(1)
+        scroll.setWidget(content)
+        self.layout_.addWidget(scroll)
         ctx.windower_changed.connect(lambda _p: self.on_shown())
         self.on_shown()
 
@@ -140,6 +161,26 @@ class SettingsPage(Page):
         self.ctx.settings.set(key, enabled)
         self.field_put_back.setEnabled(self.field_items.isChecked())
         self.ctx.sync_field_items_settings()
+        self._refresh_itemizer_notice()
+
+    def _refresh_itemizer_notice(self) -> None:
+        show = self.field_items.isChecked() and itemizer.auto_items_on(self.ctx.windower_dir)
+        self.itemizer_notice.setVisible(show)
+        self.itemizer_turn_off.setVisible(show)
+
+    def _disable_itemizer(self) -> None:
+        try:
+            backup = itemizer.disable_auto_items(self.ctx.windower_dir)
+        except (OSError, ParseError) as error:
+            self.info("Itemizer settings", f"Couldn't turn off AutoItems. {error}")
+            self._refresh_itemizer_notice()
+            return
+        if backup and self.ctx.bridge.connected:
+            self.ctx.bridge.addon("reload", "itemizer")
+            self.status("Itemizer AutoItems is off in its settings. Asked Windower to reload Itemizer.")
+        elif backup:
+            self.status("Itemizer AutoItems is off for the next time Itemizer loads.")
+        self._refresh_itemizer_notice()
 
     def on_shown(self) -> None:
         self.windower_label.setText(self.ctx.windower_dir or "Not found")
@@ -148,6 +189,7 @@ class SettingsPage(Page):
             done, total = win.setup_summary()
             self.setup_label.setText("Complete" if done == total else f"{done} of {total} steps done")
         self.refresh_framework()
+        self._refresh_itemizer_notice()
 
     # ---- GearSwap framework ------------------------------------------------------------------------------------
 

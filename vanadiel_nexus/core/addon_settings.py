@@ -47,18 +47,21 @@ class SettingsFile:
         names = [c.tag for c in self.root if isinstance(c.tag, str)]
         return sorted(names, key=lambda n: (n.lower() != "global", n.lower()))
 
-    def save(self, backup: bool = True) -> str:
-        """Writes the file, after a timestamped backup unless backup=False. Returns the backup path ('' if none)."""
-        backup = backup_file(self.path) if backup else ""
+    def render(self) -> str:
+        """Serialize the edited settings with Windower's XML conventions."""
         ET.indent(self.root, space="    ")
         body = ET.tostring(self.root, encoding="unicode")
         body = _RESTORE_RE.sub(lambda mm: f"<{mm.group(1)}{mm.group(2)}{mm.group(3)}>", body)
         for char, entity in self._escape:
             body = body.replace(char, entity)
+        return (self.declaration + "\n" if self.declaration else "") + body + "\n"
+
+    def save(self, backup: bool = True) -> str:
+        """Writes the file, after a timestamped backup unless backup=False. Returns the backup path ('' if none)."""
+        backup = backup_file(self.path) if backup else ""
+        content = self.render()
         with open(self.path, "w", encoding="utf-8", newline="\n") as f:
-            if self.declaration:
-                f.write(self.declaration + "\n")
-            f.write(body + "\n")
+            f.write(content)
         return backup
 
 
