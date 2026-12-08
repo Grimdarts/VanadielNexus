@@ -18,7 +18,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] 1.2.21 mode-over-base consistency for `idle.Refresh` (`WHM.lua:234-236`) (`d1856ab`)
 
 ## BLU (`jobs/BLU.lua`)
-- [ ] 1.2.21 mode-over-base consistency for `midcast.BlueMagic.Physical.Accuracy` and `midcast.BlueMagic.Magical.Accuracy` (`BLU.lua:232-235, 250-252`)
+- [x] 1.2.21 mode-over-base consistency for `midcast.BlueMagic.Physical.Accuracy` and `midcast.BlueMagic.Magical.Accuracy` (`BLU.lua:232-235, 250-252`) (`711e9c1`)
 
 ## GEO (`jobs/GEO.lua`)
 - [ ] Fix inverted Luopan HP check (`hpp > pet_hpp_floor`) for `utility.PetHP` (`GEO.lua:221`)
