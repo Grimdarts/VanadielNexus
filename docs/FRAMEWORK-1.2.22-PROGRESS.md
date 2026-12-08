@@ -38,8 +38,8 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Add `'Steady Wing'` to `M.pet_action` so precast gear holds until the wyvern acts (`DRG.lua:85-88`) (`7129ba4`)
 
 ## DRK (`jobs/DRK.lua`)
-- [ ] Exclude `midcast.Nether Void` overlay on `Dread Spikes` (`DRK.lua:113-116`)
-- [ ] Wire declared `engaged.Hasso` and `engaged.Seigan` into `status_overlays` (`DRK.lua:24-25`)
+- [x] Exclude `midcast.Nether Void` overlay on `Dread Spikes` (`DRK.lua:113-116`) (`d26ae58`)
+- [x] Wire declared `engaged.Hasso` and `engaged.Seigan` into `status_overlays` (`DRK.lua:24-25`) (`d26ae58`)
 
 ## SAM (`jobs/SAM.lua`)
 - [ ] Align ranged precast overlay to declared `precast.RA.Flurry0` (`SAM.lua:16, 130`)
