@@ -45,7 +45,7 @@ M.options={
         Favor={'Normal','MPSaver','AllOut'},
         Conduit={'Normal','Hold'},
         EngagedPerpetuation={'Off','On'},
-        Idle={'Normal','Defensive','Perpetuation','PetDT'},
+        Idle={'Normal','Defensive','Recovery','Perpetuation','PetDT'},
         Pact={'Normal','Accuracy','ImpactDebuff'},
     },
     mode_defaults={Idle='Normal',Pact='Normal',EngagedPerpetuation='Off'},

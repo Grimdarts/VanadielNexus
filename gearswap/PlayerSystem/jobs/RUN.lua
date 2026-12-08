@@ -33,7 +33,7 @@ M.options={
     mode_order={
         Idle={'Normal','Defensive','Recovery','Refresh','Regen'},
         RunDefense={'Normal','DeathResist','MagicEvasion'},
-        Engaged={'Tank','Damage','Accuracy'},
+        Engaged={'Tank','Damage','Accuracy','Defensive'},
         AM3={'Default','AccuracyLite','AccuracyMid','AccuracyFull','CappedHaste'},
         Casting={'Normal','SIRD'},
     },
@@ -233,6 +233,7 @@ function M.action_overlays(phase,spell,ctx,add)
     local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
     if spell.action_type=='Magic' then
         if phase=='precast' then
+            add('precast','FC','HP')
             if skill=='Enhancing Magic' then add('precast','FC','Enhancing') end
             if (buffs[531] or buffs[535]) then add('precast','FC','Inspiration') end
             if name:match('^Utsusemi') then add('precast','FC','Utsusemi') end

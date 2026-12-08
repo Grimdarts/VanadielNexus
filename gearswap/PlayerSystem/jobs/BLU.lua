@@ -229,13 +229,14 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         elseif physical_agi[name] then sub='AGI'
         elseif physical_acc[name] then sub='Accuracy' end
         local base={'midcast','BlueMagic','Physical',sub}
-        local accuracy_path={'midcast','BlueMagic','Physical','Accuracy'}
-        if accuracy and (not has_set or has_set(accuracy_path)) then
-            base=accuracy_path
-        elseif has_set and not has_set(base) then
+        if has_set and not has_set(base) then
             base={'midcast','BlueMagic','Physical'}
         end
         local paths={base}
+        local accuracy_path={'midcast','BlueMagic','Physical','Accuracy'}
+        if accuracy and #base==4 and sub~='Accuracy' and (not has_set or has_set(accuracy_path)) then
+            paths[#paths+1]=accuracy_path
+        end
         if has_buff(buffs,164,'Chain Affinity') then
             paths[#paths+1]={'midcast','BlueMagic','ChainAffinity'}
         end
@@ -247,10 +248,7 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
 
     if magical_dark[name] or magical_light[name] or magical_earth[name] or magical_nuke[name] then
         local base={'midcast','BlueMagic','Magical'}
-        local accuracy_path={'midcast','BlueMagic','Magical','Accuracy'}
-        if accuracy and (not has_set or has_set(accuracy_path)) then
-            base=accuracy_path
-        elseif magical_dark[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Dark'})) then
+        if magical_dark[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Dark'})) then
             base={'midcast','BlueMagic','Magical','Dark'}
         elseif magical_light[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Light'})) then
             base={'midcast','BlueMagic','Magical','Light'}
@@ -258,6 +256,10 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
             base={'midcast','BlueMagic','Magical','Earth'}
         end
         local paths={base}
+        local accuracy_path={'midcast','BlueMagic','Magical','Accuracy'}
+        if accuracy and #base==4 and (not has_set or has_set(accuracy_path)) then
+            paths[#paths+1]=accuracy_path
+        end
         if has_buff(buffs,165,'Burst Affinity') then
             paths[#paths+1]={'midcast','BlueMagic','BurstAffinity'}
         end

@@ -230,10 +230,6 @@ function M.status_paths(status,context)
     if status==0 or status=='Idle' then
         local mode=context and context.modes and context.modes.Idle or 'Normal'
         local buffs=context and context.buffs
-        local has_set=context and context.has_set
-        if mode=='Refresh' and (not has_set or has_set({'idle','Refresh'})) then
-            return {{'idle','Refresh'}}
-        end
         if mode=='Normal' and has_buff(buffs,187,'Sublimation: Activated') then
             return {{'idle'},{'idle','Sublimation'}}
         end

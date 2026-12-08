@@ -562,6 +562,9 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
     local function no_cp()
         return job_name..' has no Capacity Point set, so CP gear cannot be turned on. Add a CP set (Utility > CP) in Vana\'diel Nexus.'
     end
+    local function no_kiting()
+        return job_name..' has no Kiting set, so movement-speed gear cannot be turned on. Add a Kiting set (Utility > Kiting) in Vana\'diel Nexus.'
+    end
     local function no_defense(side)
         local which=side=='idle' and 'an Idle Defensive set' or side=='engaged' and 'an Engaged Defensive set'
             or 'a defensive set (Idle Defensive or Engaged Defensive)'
@@ -776,8 +779,11 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             return true
         elseif command=='ps.lock' or command=='ps.toggle' then
             local target=tostring(args[1] or ''):lower()
-            if target=='weapon' or target=='reactions' or target=='controls'
-                or command=='ps.toggle' and target=='kiting' then return true end
+            if target=='weapon' or target=='reactions' or target=='controls' then return true end
+            if command=='ps.toggle' and target=='kiting' then
+                if definition(candidate,{'utility','Kiting'}) then return true end
+                return false,no_kiting()
+            end
             if command=='ps.toggle' and target=='cp' then
                 if candidate.settings.features.cp.enabled and definition(candidate,{'utility','CP'}) then return true end
                 return false,no_cp()

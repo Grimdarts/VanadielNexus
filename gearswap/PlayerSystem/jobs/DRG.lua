@@ -84,7 +84,7 @@ end
 
 function M.pet_action(spell)
     local name=spell and spell.english
-    return name=='Restoring Breath' or name=='Smiting Breath'
+    return name=='Restoring Breath' or name=='Smiting Breath' or name=='Steady Wing'
 end
 
 function M.action_paths(phase,spell,day,weather,ctx)

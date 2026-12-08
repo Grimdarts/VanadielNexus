@@ -161,16 +161,19 @@ function M.action_paths(phase,spell,day,weather,ctx)
     end
 end
 
+local function is_dual_wield(ctx)
+    local level=ctx.player and ctx.player.sub_job_level or 0
+    local dual_sub=(ctx.sub=='NIN' and level>=10) or (ctx.sub=='DNC' and level>=20)
+    local wield=ctx.modes and ctx.modes.Wield or 'Auto'
+    if wield=='Auto' then return dual_sub end
+    return wield=='Dual' and dual_sub
+end
+
 function M.status_paths(status,ctx)
     if status==0 or status=='Idle' then return {{'idle'}} end
     if status~=1 and status~='Engaged' then return end
     local paths={{'engaged'}}
-    local level=ctx.player.sub_job_level or 0
-    local dual_sub=(ctx.sub=='NIN' and level>=10) or (ctx.sub=='DNC' and level>=20)
-    local wield=ctx.modes.Wield
-    if wield=='Auto' then wield=dual_sub and 'Dual' or 'Single' end
-    if wield=='Dual' and not dual_sub then wield='Single' end
-    paths[#paths+1]={'engaged','Wield',wield}
+    paths[#paths+1]={'engaged','Wield',is_dual_wield(ctx) and 'Dual' or 'Single'}
     if ctx.pet and ctx.pet.isvalid then paths[#paths+1]={'engaged','Pet'} end
     return paths
 end
@@ -201,9 +204,12 @@ function M.status_overlays(phase,ctx,add)
     if phase=='idle' and ctx.pet and ctx.pet.isvalid and (ctx.pet.status=='Engaged' or ctx.pet.status==1) then
         add('idle','Pet','Engaged')
     end
-    if ctx.buffs['killer instinct'] then
+    if ctx.buffs[349] or ctx.buffs['Killer Instinct'] or ctx.buffs['killer instinct'] then
         add('utility','Killer')
-        if phase=='engaged' then add('engaged','Killer') end
+        if phase=='engaged' then
+            add('engaged','Killer')
+            if is_dual_wield(ctx) then add('engaged','KillerDW') end
+        end
     end
 end
 

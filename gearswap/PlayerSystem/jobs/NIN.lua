@@ -27,6 +27,7 @@ M.options={
         {path={'idle','DayMovement'},family='status',sparse=true},
         {path={'idle','NightMovement'},family='status',sparse=true},
         {path={'midcast','Utsusemi','Yonin'},family='action',sparse=true},
+        {path={'precast','RA'},family='action',sparse=true},
         {path={'midcast','RA'},family='action',sparse=true},
         {path={'midcast','RA','Sange'},family='action',sparse=true},
         {path={'utility','Migawari'},family='utility',sparse=true},
@@ -187,9 +188,12 @@ function M.action_overlays(phase,spell,ctx,add)
     local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
     if phase=='midcast' and name:match('^Utsusemi') and (buffs[420] or buffs.yonin) then
         add('midcast','Utsusemi','Yonin')
-    elseif phase=='midcast' and (spell.action_type=='Ranged Attack' or spell.prefix=='/range') then
-        add('midcast','RA')
-        if buffs.sange then add('midcast','RA','Sange') end
+    elseif spell.action_type=='Ranged Attack' or spell.type=='Ranged Attack' or spell.prefix=='/range' then
+        if phase=='precast' then add('precast','RA')
+        elseif phase=='midcast' then
+            add('midcast','RA')
+            if buffs.sange then add('midcast','RA','Sange') end
+        end
     elseif phase=='precast' and name=='Mijin Gakure' and ctx.settings.features.nin.nagi_swap then
         add('precast','JA',name,'Nagi')
     end

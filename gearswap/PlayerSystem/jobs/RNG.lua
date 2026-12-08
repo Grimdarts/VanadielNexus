@@ -145,8 +145,9 @@ end
 
 function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
-    if spell.action_type~='Ranged Attack' and spell.prefix~='/range' then return end
+    if spell.action_type~='Ranged Attack' and spell.type~='Ranged Attack' and spell.prefix~='/range' then return end
     if phase=='precast' then
+        if buffs[371] or buffs['Velocity Shot'] or buffs['velocity shot'] then add('precast','RA','Velocity') end
         if ctx.equipment.range=='Perun' or ctx.equipment.range=='Perun +1' then add('precast','RA','Perun') end
     elseif phase=='midcast' then
         for _,entry in ipairs({{'velocity shot','VelocityShot'},{'camouflage','Camouflage'},

@@ -11,7 +11,7 @@ M.options={
     },
     mode_order={
         Luopan={'Normal','HoldHP'},
-        Idle={'Normal','Defensive','Recovery','PetDT'},
+        Idle={'Normal','Defensive','Recovery','PetDT','Refresh'},
         Burst={'Off','On'},
     },
     mode_defaults={Idle='Normal',Burst='Off'},
@@ -218,7 +218,7 @@ function M.status_overlays(phase,ctx,add)
     elseif ctx.modes.Idle=='Defensive' then add('idle','Defensive','Pet')
     elseif ctx.modes.Idle=='Refresh' then add('idle','Pet','Refresh') end
     local hpp=ctx.pet.hpp
-    if ctx.modes.Luopan=='HoldHP' and type(hpp)=='number' and hpp<=ctx.settings.features.geo.pet_hpp_floor then
+    if ctx.modes.Luopan=='HoldHP' and type(hpp)=='number' and hpp>ctx.settings.features.geo.pet_hpp_floor then
         add('utility','PetHP')
     end
 end
