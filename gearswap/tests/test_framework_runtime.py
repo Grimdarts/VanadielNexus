@@ -5651,3 +5651,27 @@ def test_nin_ranged_precast_and_midcast_sange(lua):
     assert _last_paths(host) == [(b'midcast', b'RA'), (b'midcast', b'RA', b'Sange')]
     assert _latest_gear(host) == {b'head': b'NinMidRaHead', b'ammo': b'SangeAmmo'}
     env[b'aftercast'](ra)
+
+
+def test_dnc_closed_position_overlays_when_engaged_and_enabled(lua):
+    host = _wave1_host(lua, 'DNC', {
+        ('idle',): {'head': 'DncIdleHead'},
+        ('engaged',): {'head': 'DncEngHead'},
+        ('utility', 'ClosedPosition'): {'feet': 'DncCpFeet'},
+    }, settings_lua="return {schema=1,kind='settings',shared={},jobs={DNC={features={dnc={closed_position=true}}}}}")
+    env = host[b'env']
+    env[b'status_change'](b'Idle')
+    assert b'feet' not in _latest_gear(host)
+
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    assert (b'utility', b'ClosedPosition') in _last_paths(host)
+    assert _latest_gear(host)[b'feet'] == b'DncCpFeet'
+
+    host_off = _wave1_host(lua, 'DNC', {
+        ('engaged',): {'head': 'DncEngHead'},
+        ('utility', 'ClosedPosition'): {'feet': 'DncCpFeet'},
+    })
+    host_off[b'player'][b'status'] = b'Engaged'
+    host_off[b'env'][b'status_change'](b'Engaged')
+    assert (b'utility', b'ClosedPosition') not in _last_paths(host_off)

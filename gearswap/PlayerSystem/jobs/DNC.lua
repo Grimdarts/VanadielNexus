@@ -123,6 +123,7 @@ function M.status_overlays(phase,ctx,add)
         {'climactic flourish','ClimacticFlourish'}}) do
         if ctx.buffs[buff[1]] then add('utility',buff[2]) end
     end
+    if phase=='engaged' and ctx.settings.features.dnc.closed_position then add('utility','ClosedPosition') end
 end
 
 return M
