@@ -183,6 +183,13 @@ function M.status_paths(status,ctx)
     return paths
 end
 
+function M.action_overlays(phase,spell,ctx,add)
+    if phase~='precast' then return end
+    local name=spell.english or ''
+    if name=='Activate' or name=='Deus Ex Automata' then add('precast','JA',name,'Overload')
+    elseif name=='Repair' or name=='Maintenance' then add('precast','JA',name,'Oil') end
+end
+
 function M.status_overlays(phase,ctx,add)
     if ctx.buffs.overdrive and ctx.settings.features.pup.overdrive_hold then add('utility','Overdrive') end
     if phase=='engaged' and ctx.modes.MasterStyle and ctx.modes.MasterStyle~='Normal' then

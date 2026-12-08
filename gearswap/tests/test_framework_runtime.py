@@ -5756,3 +5756,35 @@ def test_bst_engaged_killer_dw_overlays_when_dual_wielding(lua):
     env[b'sub_job_change']()
     assert (b'engaged', b'Killer') in _last_paths(host)
     assert (b'engaged', b'KillerDW') not in _last_paths(host)
+
+
+def test_pup_overload_and_oil_ja_overlays(lua):
+    host = _wave1_host(lua, 'PUP', {
+        ('idle',): {'head': 'PupIdleHead'},
+        ('precast', 'JA', 'Activate'): {'head': 'ActHead', 'body': 'ActBody'},
+        ('precast', 'JA', 'Activate', 'Overload'): {'body': 'OverloadBody'},
+        ('precast', 'JA', 'Deus Ex Automata'): {'head': 'DeaHead', 'body': 'DeaBody'},
+        ('precast', 'JA', 'Deus Ex Automata', 'Overload'): {'body': 'DeaOverloadBody'},
+        ('precast', 'JA', 'Repair'): {'head': 'RepHead', 'ammo': 'RepAmmo'},
+        ('precast', 'JA', 'Repair', 'Oil'): {'ammo': 'OilAmmo'},
+        ('precast', 'JA', 'Maintenance'): {'head': 'MaintHead', 'ammo': 'MaintAmmo'},
+        ('precast', 'JA', 'Maintenance', 'Oil'): {'ammo': 'MaintOilAmmo'},
+        ('precast', 'JA', 'Deploy'): {'head': 'DeployHead'},
+    })
+    env = host[b'env']
+    for ja, expected_paths, expected_gear in [
+        ('Activate', [(b'precast', b'JA', b'Activate'), (b'precast', b'JA', b'Activate', b'Overload')],
+         {b'head': b'ActHead', b'body': b'OverloadBody'}),
+        ('Deus Ex Automata', [(b'precast', b'JA', b'Deus Ex Automata'), (b'precast', b'JA', b'Deus Ex Automata', b'Overload')],
+         {b'head': b'DeaHead', b'body': b'DeaOverloadBody'}),
+        ('Repair', [(b'precast', b'JA', b'Repair'), (b'precast', b'JA', b'Repair', b'Oil')],
+         {b'head': b'RepHead', b'ammo': b'OilAmmo'}),
+        ('Maintenance', [(b'precast', b'JA', b'Maintenance'), (b'precast', b'JA', b'Maintenance', b'Oil')],
+         {b'head': b'MaintHead', b'ammo': b'MaintOilAmmo'}),
+        ('Deploy', [(b'precast', b'JA', b'Deploy')], {b'head': b'DeployHead'}),
+    ]:
+        sp = _mk_spell(lua, ja, action_type='Ability', type='JobAbility', prefix='/jobability')
+        env[b'precast'](sp)
+        assert _last_paths(host) == expected_paths
+        assert _latest_gear(host) == expected_gear
+        env[b'aftercast'](sp)
