@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Vana\'diel Nexus'
-_addon.version = '1.8.0'
+_addon.version = '1.8.1'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -165,11 +165,33 @@ end
 local inventory_ready = windower.ffxi.get_info().logged_in == true
 local inventory_commit_pending = false
 
+local function move_ext(item)
+    if type(item.extdata) ~= 'string' then return nil end
+    return (item.extdata:gsub('.', function(byte) return string.format('%02x', byte:byte()) end))
+end
+
+local mog_bag_ids = {1, 2, 4, 9}
+local last_mog_access
+local move_zone = 0
+
+local function get_bag_info(id)
+    local ok, info = pcall(windower.ffxi.get_bag_info, id)
+    if ok and type(info) == 'table' then return info end
+end
+
+local function mog_bags_open()
+    for _, id in ipairs(mog_bag_ids) do
+        local info = get_bag_info(id)
+        if info and info.enabled == true then return true end
+    end
+    return false
+end
+
 local function scan_all_bags()
     if not inventory_ready then return nil end
     -- get_items() uses named keys, not numeric bag IDs (Windower Lua API).
     local items_data = windower.ffxi.get_items()
-    local bag_cache = {}
+    local bag_cache, move_capacity, equipped_slots = {}, {}, {}
     local player = windower.ffxi.get_player()
     local char_name = (player and player.name) or 'Main'
     local inv_list = {}
@@ -179,6 +201,16 @@ local function scan_all_bags()
 
     if not items_data then
         return nil
+    end
+
+    local eq_tbl = items_data.equipment
+    if type(eq_tbl) == 'table' then
+        for _, slot in pairs(SLOT_NAMES) do
+            local bag, index = eq_tbl[slot .. '_bag'], eq_tbl[slot]
+            if bag and index and index > 0 then
+                equipped_slots[bag .. ':' .. index] = true
+            end
+        end
     end
 
     for _, bdef in ipairs(BAG_DEFS) do
@@ -211,7 +243,13 @@ local function scan_all_bags()
                             bag = bdef.name,
                             augments = aug_str,
                             category = icat,
-                            item_id = itm.id
+                            item_id = itm.id,
+                            move_copy = bdef.id ~= 17 and move_ext(itm) or nil,
+                            move_stack = bdef.id ~= 17 and r_item.stack or nil,
+                            move_gear = r_item.slots and next(r_item.slots) ~= nil or false,
+                            move_equipped = equipped_slots[bdef.id .. ':' .. idx] == true or itm.status == 5,
+                            move_bazaar = (itm.bazaar or 0) > 0,
+                            move_busy = itm.status ~= 0
                         })
                         mat_counts[iname] = (mat_counts[iname] or 0) + itm.count
                     end
@@ -228,10 +266,15 @@ local function scan_all_bags()
         if bag_tbl.max ~= nil and (type(bag_tbl.max) ~= 'number'
             or bag_tbl.max < occupied or bag_tbl.max < 0
             or bag_tbl.max % 1 ~= 0) then return nil end
+        local info = get_bag_info(bdef.id)
+        if bdef.id ~= 17 and info and type(info.max) == 'number' and info.max >= occupied then
+            move_capacity[#move_capacity + 1] = string.format(
+                '"%d":{"max":%d,"free":%d,"enabled":%s}', bdef.id, info.max,
+                info.max - occupied, tostring(info.enabled == true))
+        end
     end
     add_slip_items(found_slips, char_name, inv_list, mat_counts)
 
-    local eq_tbl = items_data.equipment
     if type(eq_tbl) == 'table' then
         for slot_id = 0, 15 do
             local sname = SLOT_NAMES[slot_id]
@@ -253,7 +296,7 @@ local function scan_all_bags()
         end
     end
 
-    return inv_list, equipped_list, mat_counts
+    return inv_list, equipped_list, mat_counts, move_capacity
 end
 
 -- Nonce combines independent per-load VM/socket identity and high-resolution
@@ -282,7 +325,7 @@ local function send_snapshot(payload, sequence)
     end
 end
 
-local function build_and_send_state(include_bags)
+local function build_and_send_state(include_bags, scan_token)
     local p = windower.ffxi.get_player()
     local info = windower.ffxi.get_info()
     if not p then return end
@@ -296,19 +339,26 @@ local function build_and_send_state(include_bags)
     local eq_json = '[]'
     local mat_json = '{}'
 
-    local inv_list, eq_list, mat_counts
+    local inv_list, eq_list, mat_counts, move_capacity
     if include_bags then
-        inv_list, eq_list, mat_counts = scan_all_bags()
+        inv_list, eq_list, mat_counts, move_capacity = scan_all_bags()
         include_bags = inv_list ~= nil
     end
     if include_bags then
         local inv_parts = {}
         for _, it in ipairs(inv_list) do
+            local move_fields = ''
+            if type(it.move_stack) == 'number' then
+                move_fields = string.format(
+                    ',"move_copy":"%s","move_stack":%d,"move_gear":%s,"move_equipped":%s,"move_bazaar":%s,"move_busy":%s',
+                    it.move_stack > 1 and '-' or (it.move_copy or ''), it.move_stack,
+                    tostring(it.move_gear), tostring(it.move_equipped), tostring(it.move_bazaar), tostring(it.move_busy))
+            end
             table.insert(inv_parts, string.format(
-                '{"name":"%s","count":%d,"character":"%s","bag":"%s","augments":"%s","category":"%s","item_id":%d}',
+                '{"name":"%s","count":%d,"character":"%s","bag":"%s","augments":"%s","category":"%s","item_id":%d%s}',
                 json_escape(it.name), it.count, json_escape(it.character),
                 json_escape(it.bag), json_escape(it.augments),
-                json_escape(it.category), it.item_id or 0
+                json_escape(it.category), it.item_id or 0, move_fields
             ))
         end
         inv_json = '[' .. table.concat(inv_parts, ',') .. ']'
@@ -354,6 +404,17 @@ local function build_and_send_state(include_bags)
         payload = payload:sub(1, -3) .. string.format(',"server":%d}}', server)
     end
     payload = payload:sub(1, -3) .. ',"snapshot_complete":' .. tostring(include_bags) .. '}}'
+    last_mog_access = mog_bags_open()
+    payload = payload:sub(1, -3) .. string.format(
+        ',"mog_house_bags_open":%s,"move_bags_loaded":%s,"move_zone":%d,"move_via_inventory":%s}}',
+        tostring(last_mog_access), tostring(inventory_ready), move_zone,
+        tostring(type(windower.ffxi.move_item) ~= 'function'))
+    if include_bags then
+        payload = payload:sub(1, -3) .. ',"move_capacity":{' .. table.concat(move_capacity, ',') .. '}}}'
+        if scan_token then
+            payload = payload:sub(1, -3) .. ',"move_scan_token":"' .. scan_token .. '"}}'
+        end
+    end
     if listen_port and bridge_challenge ~= '' then
         payload = payload:sub(1, -3) .. string.format(',"move_protocol":1,"move_last_job_id":%d}}', last_move_id)
     end
@@ -612,11 +673,6 @@ local function move_read(bag, access)
     if info.enabled ~= true then return nil, move_bags[bag] .. ' is not accessible here.' end
     if info.count ~= used or info.max < used then return nil, 'Waiting for the bag to update.' end
     return items, nil, info.max - used
-end
-
-local function move_ext(item)
-    if type(item.extdata) ~= 'string' then return nil end
-    return (item.extdata:gsub('.', function(byte) return string.format('%02x', byte:byte()) end))
 end
 
 local function move_counts(items, job)
@@ -912,6 +968,7 @@ windower.register_event('incoming chunk', function(id, original, modified, injec
     if type(original) == 'string' then lo, hi = original:byte(3, 4) end
     local sequence = lo and hi and (lo + 256 * hi) or nil
     if id == 0x00A or id == 0x00B then
+        if inventory_ready then move_zone = move_zone + 1 end
         stop_inventory_move('Zone changed. The move stopped.')
         inventory_ready = false
         inventory_commit_pending = false
@@ -979,7 +1036,7 @@ windower.register_event('addon command', function(cmd, ...)
             windower.add_to_chat(207, '[VanadielNexus] Asking the app for your layout. Vana\'diel Nexus must be open.')
         end
     else
-        windower.add_to_chat(207, '[VanadielNexus] Commands: //vn scan | //vn layout | //vn move (no keys are bound).')
+        windower.add_to_chat(207, '[VanadielNexus] Commands: //vn scan | //vn layout (no keys are bound).')
     end
 end)
 
@@ -1005,6 +1062,7 @@ windower.register_event('prerender', function()
         return
     end
     last_poll = now
+    if last_mog_access ~= nil and last_mog_access ~= mog_bags_open() then build_and_send_state(false) end
     if wall - last_heartbeat >= HEARTBEAT_SECONDS or wall < last_heartbeat then
         last_heartbeat = wall
         send_presence('HEARTBEAT')
@@ -1026,7 +1084,9 @@ windower.register_event('prerender', function()
                     stop_inventory_move('The app connection changed. The move stopped.')
                 end
                 bridge_challenge = parts[2]
-                if build_and_send_state(true) then move_needs_scan = false end
+                local token = parts[4]
+                if token and (#token ~= 16 or not token:match('^%x+$')) then token = nil end
+                if build_and_send_state(true, token) then move_needs_scan = false end
             elseif parts[3] ~= session_id then
                 -- A bridge still targeting the prior load needs discovery,
                 -- never adoption of a nonce meant for another Lua instance.

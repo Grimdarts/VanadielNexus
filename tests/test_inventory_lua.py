@@ -516,3 +516,32 @@ def test_addon_result_reaches_verified_bridge_without_touching_snapshot_order(mo
     bridge._handle_datagram(json.dumps(updates[0]).encode())
     assert results == updates
     assert session._published_update_seq == previous
+
+
+
+def test_mog_access_changes_without_scanning_and_move_help_stays_hidden(move_addon):
+    addon = move_addon
+    addon.execute("""
+        sent = {}
+        mog_enabled = false
+        windower.ffxi.get_bag_info = function(id)
+            return {max=bags[id].max, count=bags[id].count, enabled=id == 4 and mog_enabled}
+        end
+        events.load()
+    """)
+    _, state = decode_sent(addon)
+    assert state["mog_house_bags_open"] is False
+    assert state["move_capacity"]["5"]["free"] == 79
+    assert next(item for item in state["inventory"] if item["bag"] == "Mog Satchel")["move_copy"] == "-"
+    for enabled in (True, False):
+        addon.globals().mog_enabled = enabled
+        addon.execute("sent={}; reads={}; frame(.3)")
+        state, = move_packets(addon, "STATE_UPDATE")
+        assert state["state"]["mog_house_bags_open"] is enabled
+        assert state["state"]["snapshot_complete"] is False
+        assert not list(addon.globals().reads.items())
+    addon.execute("""
+        windower.add_to_chat = function(_, text) help = text end
+        events['addon command']('help')
+    """)
+    assert "//vn move" not in addon.globals().help
