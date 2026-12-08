@@ -35,6 +35,15 @@ Jason tests these when he plays the job; same framework code as the jobs already
 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry and BLU Tizona Aftermath 3 sets |
 | `LIVE-CHECKS-2026-11-29-BATCH5-SMN.md`, `...BATCH6-SMN.md`, `LIVE-CHECKS-2026-11-30-BATCH8-SMN-HYBRID.md` | SMN avatar and spirit idle sets, Ifrit pact accuracy, Perpetuation switch, hybrid pacts |
 
+## Who is working on what (Jason, 2026-12-08)
+
+| Agent | Work |
+|---|---|
+| Vesper | S12 loading screen (options ready, waiting on Jason's pick: decision VESPER-20261208-01), then S13 framework coverage for every job. Later: the look of the live skillchain display (on hold for a design talk with Jason) |
+| Nova | S6 and S7 inventory moves (plan `docs/INVENTORY-MOVES-PLAN.md`, she reviewed it) |
+| Claude | S11 JSE page plan, S9, S10, S1, the small screen fixes I1-I3, S3 (Kiting chat line) unless Vesper takes it with S13, merging everyone's work, and Jason's test session |
+| Jason | I4 (RDM Telchine set edit), checks saved for play time |
+
 ## Suggestions for the next update
 
 Open items carried over from 2.5.0, plus new ones.
@@ -49,6 +58,7 @@ Open items carried over from 2.5.0, plus new ones.
 | S10 | 13, S8 (2026-12-08) | Guide upgrades says a flat Missing for Leth. Fuseau +3 when Jason owns +2. Say "Upgrade (have +2)" when a lower tier of the same piece is owned | Small |
 | S11 | 13, JSE page (2026-12-08) | JSE & PREMA page is hand-entered records (`ffxi_database.json` jse_by_job / rema_weapons), never read from the game; Jason's RDM rows said +3 for pieces that are +2 (early test data). Jason: load every job's AF/Relic/Empyrean automatically and read the real tier from the inventory scan. Weapons: auto-loading would flood WAR etc.; open question how (e.g. show only weapons you own at any stage, plus Add weapon for plans) | Medium; needs a short plan + Jason's call on weapons |
 | S12 | Jason's request (2026-12-08) | **Loading screen: the app icon's crystal floating and slowly spinning while the app starts.** A small borderless, see-through window in the middle of the screen with the blue crystal from the app icon (`assets/icon-512.png`), drifting up and down and turning slowly with a soft glow and sparkles, then fading out when the main window is ready. The exe is a single PyInstaller file, so Windows unpacks it for a second or two before any of our code can draw: start with the animated crystal from the moment Qt starts (covers most of the wait); a still crystal picture during the unpack (PyInstaller's own splash) only if the gap bothers Jason. Art is our own (public repo). Mock-up first, then Jason picks | Small-medium. Claude's rough mock-ups 2026-12-08; **Jason handed the design to Vesper** (prompt `PROMPT-VESPER-2026-12-08-crystal-loading-screen.md` in the Hub review folder): options first, Jason picks, then she builds |
+| S13 | Jason's request (2026-12-08) | **Framework covers every job as well as the best community job files.** Vesper's research (Hub `Projects/Vana'diel Nexus/Lua Research/`: 372 Lua files from 12 public repos compared job by job, baseline framework 1.0.15, 2026-11-26) found what other frameworks do that ours didn't. Much of it is in the framework now (Kiting, Town, Obi/Orpheus, Moonshade, Spaekona, Astral Conduit, Dispelga...), but the job-by-job pass asked of Vesper on 2026-12-07 hasn't been done yet. Vesper: (1) update the 22-job gap table against framework 1.2.21 (covered / still missing), (2) put every proposed addition in ONE decision file with a yes/no each, (3) after Jason answers, build them in small job-sized batches (1.2.22, 1.2.23...), each with runtime tests and a short live check Jason runs when he plays that job. Automatic combat bots (AutoWS, AutoStun and the like) stay out | Large; spread over the next updates, a few jobs per batch |
 
 ## Small notes carried over from 2.5.0
 
