@@ -3,8 +3,8 @@
 Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 
 ## Core (`modules/hotkeys.lua`, `modules/controls.lua`, `core/routing.lua`)
-- [ ] S1: Warn once per session on unsupported shared hotkeys (e.g., `Win+C` on SCH) instead of on every load (`modules/hotkeys.lua`)
-- [ ] S3: Match `Win+K` missing-Kiting-set wording to `Win+C` across `routing.supports_command` and `modules/controls.lua` (`<JOB> has no Kiting set, so movement-speed gear cannot be turned on. Add a Kiting set (Utility > Kiting) in Vana'diel Nexus.`)
+- [x] S1: Warn once per session on unsupported shared hotkeys (e.g., `Win+C` on SCH) instead of on every load (`modules/hotkeys.lua`) (`6152a9a`)
+- [x] S3: Match `Win+K` missing-Kiting-set wording to `Win+C` across `routing.supports_command` and `modules/controls.lua` (`<JOB> has no Kiting set, so movement-speed gear cannot be turned on. Add a Kiting set (Utility > Kiting) in Vana'diel Nexus.`) (`6152a9a`)
 
 ## RDM (`jobs/RDM.lua`)
 - [ ] 1.2.21 mode-over-base consistency for `midcast.Enfeebling` variants (`RDM.lua:234-251`)
