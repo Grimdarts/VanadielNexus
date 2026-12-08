@@ -5615,3 +5615,20 @@ def test_war_engaged_weapon_style_overlays(lua):
         equipment[b'main'], equipment[b'sub'] = main, sub
         env[b'status_change'](b'Engaged')
         assert _latest_gear(host)[b'body'] == expected_body
+
+
+def test_sam_ranged_precast_routes_to_flurry0(lua):
+    host = _wave1_host(lua, 'SAM', {
+        ('idle',): {'head': 'SamIdleHead'},
+        ('precast', 'RA', 'Flurry0'): {'head': 'SamPreRaHead'},
+        ('midcast', 'RA'): {'head': 'SamMidRaHead'},
+    })
+    env = host[b'env']
+    ra = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', prefix='/range')
+    env[b'precast'](ra)
+    assert _last_paths(host) == [(b'precast', b'RA', b'Flurry0')]
+    assert _latest_gear(host)[b'head'] == b'SamPreRaHead'
+    env[b'midcast'](ra)
+    assert _last_paths(host) == [(b'midcast', b'RA')]
+    assert _latest_gear(host)[b'head'] == b'SamMidRaHead'
+    env[b'aftercast'](ra)

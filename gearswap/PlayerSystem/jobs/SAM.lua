@@ -126,8 +126,8 @@ end
 
 function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
-    if spell.action_type=='Ranged Attack' or spell.prefix=='/range' then
-        if phase=='precast' then add('precast','RA') elseif phase=='midcast' then add('midcast','RA') end
+    if spell.action_type=='Ranged Attack' or spell.type=='Ranged Attack' or spell.prefix=='/range' then
+        if phase=='precast' then add('precast','RA','Flurry0') elseif phase=='midcast' then add('midcast','RA') end
     elseif phase=='precast' and (spell.type=='WeaponSkill' or spell.prefix=='/weaponskill')
         and buffs['meikyo shisui'] then add('precast','WS','Meikyo Shisui') end
 end
