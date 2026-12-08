@@ -54,7 +54,7 @@ Jason tests these when he plays the job; same framework code as the jobs already
 | Vesper | S12 loading screen and the S13 22-job audit **done and merged** (`9d28f83`). Next: S13 batches after your decision VESPER-20261208-02, with S1 and S3 in the first batch. Later: the look of the live skillchain display (on hold for a design talk) |
 | Nova | Inventory moves M1-M5 **done and merged** (`1932f23`, `ac521e1`). Next: pre-test check (cross-check S9-S11/I1-I3, read sheets 1-5 against the build, 2.6.0 release-notes draft), prompt `PROMPT-NOVA-2026-12-08-pre-test-check.md` |
 | Claude | S11 JSE armour and weapons (built), merging everyone's work into `next/app`, keeping this list, and your test session |
-| Jason | Decision VESPER-20261208-02 (framework coverage), CLAUDE-20261208-01 (JSE weapons), I4 (RDM Telchine set edit), checks saved for play time |
+| Jason | Decision VESPER-20261208-02 (framework coverage), CLAUDE-20261208-01 (JSE weapons), checks saved for play time |
 
 ## Suggestions for the next update
 
@@ -79,4 +79,4 @@ Open items carried over from 2.5.0, plus new ones.
 | I1 | 11 D1 | At 130% the sidebar clips "VANA'DIEL NEXU" and "Skillchain Calculat" | **Built 2026-12-08**: sidebar widens to fit at large text (sheet 1) |
 | I2 | 11 D1 | Fill from Guides ▾ and Weapon Sets ▾ show two arrows (our ▾ plus Qt's menu arrow) | **Built 2026-12-08**: one arrow (sheet 1) |
 | I3 | 11 A2 | New Weapon Set: subjob boxes look clickable while "Every subjob it fits" is picked; grey them until "Only on:" | **Built 2026-12-08**: they were already off; now they look it (sheet 1) |
-| I4 | 12 check 4 | RDM Flurry II/Haste II on others gets no Telchine: Telchine Cap/Braconi live only in base `midcast.Enhancing`; `Enhancing.Others` replaces it and there is no `Enhancing.Duration` set to layer. Set content, not framework. Option: add an Enhancing.Duration set (Telchine) so every duration buff, self or others, gets it | Jason's call (set edit) |
+| I4 | 12 check 4 | RDM Flurry II/Haste II on others gets no Telchine: Telchine Cap/Braconi live only in base `midcast.Enhancing`; `Enhancing.Others` replaces it and there is no `Enhancing.Duration` set to layer. Set content, not framework. Option: add an Enhancing.Duration set (Telchine) so every duration buff, self or others, gets it | **Done 2026-12-08** (Jason said yes): `midcastEnhancingDuration` added to Someonesmall's `Sets/RDM.lua` (head Telchine Cap, legs Telchine Braconi). Backups: profile `.backups/RDM.20261208T230201Z.lua` and `FFXI-Backups/rdm-enhancing-duration-2026-12-08`. Reader: 0 warnings. Check in play: Flurry II / Haste II on a party member shows Telchine in the midcast swap |
