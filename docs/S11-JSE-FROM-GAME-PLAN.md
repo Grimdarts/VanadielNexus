@@ -1,7 +1,22 @@
 # S11: JSE & PREMA page read from the game (plan)
 
-Claude, 2026-12-08. Status: **plan only.** Building starts after Jason answers
-decision `CLAUDE-20261208-01` (Hub `03 Decisions/Open/CLAUDE-20261208-01__jse-weapons.md`) about weapons.
+Claude, 2026-12-08. Status: **built 2026-12-08**, not live-tested yet (`LIVE-CHECKS-2026-12-08-S11-JSE-FROM-GAME.md`).
+Weapons: Jason answered decision `CLAUDE-20261208-01` "Owned + Add weapon" (option 1).
+
+## What changed from the plan while building
+
+- **Item IDs, not names.** The game's long names are not consistent between tiers ("heathen's flanchards +3",
+  "laksamana tricorne +4" next to "laksamana's gants +4", Spae. Gloves +4 whose long name has no "+4"), so
+  `tools/build_jse_armor.py` works out every tier's item ID once and the app matches scans by ID. DNC head and body
+  have one item per race; both count.
+- **Not owned reads "None"** in the Tier column: players' saved column widths keep that column narrow.
+- **Old records are never changed.** A hand-typed record lends its notes to its piece (matched by set and slot;
+  "Empy" counts as Empyrean) until the player edits notes here, which saves them in `jse_notes`. So no backup or
+  one-off migration is needed, and an older app version still reads the file.
+- **Weapons** (`tools/build_prema_weapons.py`, `core/prema_weapons.py`): 84 weapons (16 Relic, 20 Mythic,
+  16 Empyrean, 16 Aeonic, 2 Ergon, 14 Prime) with every stage's item ID and the jobs that can use them. The tab shows
+  owned weapons at their best stage, plus the weapons you saved; your own stage words ("iLvl 119 III") win over the
+  game's "Item level 119". Add weapon lists only the picked job's weapons.
 
 ## The problem
 
