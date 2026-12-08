@@ -7,8 +7,8 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] S3: Match `Win+K` missing-Kiting-set wording to `Win+C` across `routing.supports_command` and `modules/controls.lua` (`<JOB> has no Kiting set, so movement-speed gear cannot be turned on. Add a Kiting set (Utility > Kiting) in Vana'diel Nexus.`) (`6152a9a`)
 
 ## RDM (`jobs/RDM.lua`)
-- [ ] 1.2.21 mode-over-base consistency for `midcast.Enfeebling` variants (`RDM.lua:234-251`)
-- [ ] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`RDM.lua:68`)
+- [x] 1.2.21 mode-over-base consistency for `midcast.Enfeebling` variants (`RDM.lua:234-251`) (`ce0d10a`)
+- [x] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`RDM.lua:68`) (`ce0d10a`)
 
 ## BLM (`jobs/BLM.lua`)
 - [ ] 1.2.21 mode-over-base consistency for `midcast.Elemental.Spaekona` (`BLM.lua:194`) and `idle.{Refresh,Death,ManaWall}` (`BLM.lua:229-235`)
