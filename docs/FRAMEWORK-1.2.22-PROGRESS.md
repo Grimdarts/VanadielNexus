@@ -63,7 +63,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Wire declared `engaged.KillerDW` when dual-wielding with Killer Instinct active (`BST.lua:43`) (`b7feae0`)
 
 ## PUP (`jobs/PUP.lua`)
-- [ ] Wire declared `Activate`/`Deus Ex Automata` `.Overload` and `Repair`/`Maintenance` `.Oil` JA overlays (`PUP.lua:26-29`)
+- [x] Wire declared `Activate`/`Deus Ex Automata` `.Overload` and `Repair`/`Maintenance` `.Oil` JA overlays (`PUP.lua:26-29`) (`adc6ad3`)
 
 ## Version Bump & Final Checks
 - [ ] Bump `1.2.21` -> `1.2.22` in `manifest.lua`, `framework_install.py`, and version-pinned tests; run full `gearswap/tests` and `tests` suites
