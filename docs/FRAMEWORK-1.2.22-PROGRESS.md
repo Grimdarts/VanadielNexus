@@ -28,7 +28,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Route `midcast.StatusRemoval` on `-na` spells and `Erase` with fallback (`BRD.lua:28`) (`2a6a6be`)
 
 ## SMN (`jobs/SMN.lua`)
-- [ ] Add `'Recovery'` to `mode_order.Idle` to match declared `idle.Recovery` (`SMN.lua:48`)
+- [x] Add `'Recovery'` to `mode_order.Idle` to match declared `idle.Recovery` (`SMN.lua:48`) (`99353ba`)
 
 ## RUN (`jobs/RUN.lua`)
 - [ ] Add `'Defensive'` to `mode_order.Engaged` to match declared `engaged.Defensive` (`RUN.lua:36`)
