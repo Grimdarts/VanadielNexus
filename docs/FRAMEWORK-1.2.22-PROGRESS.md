@@ -66,7 +66,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Wire declared `Activate`/`Deus Ex Automata` `.Overload` and `Repair`/`Maintenance` `.Oil` JA overlays (`PUP.lua:26-29`) (`adc6ad3`)
 
 ## Version Bump & Final Checks
-- [ ] Bump `1.2.21` -> `1.2.22` in `manifest.lua`, `framework_install.py`, and version-pinned tests; run full `gearswap/tests` and `tests` suites
+- [x] Bump `1.2.21` -> `1.2.22` in `manifest.lua`, `framework_install.py`, and version-pinned tests; run full `gearswap/tests` (430 passed) and `tests` (2988 passed, 1 skipped, 4 xfailed) suites (`6a6fb8d`)
 
 ## Found while fixing
 - *(none yet)*
