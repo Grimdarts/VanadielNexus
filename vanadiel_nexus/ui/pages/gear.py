@@ -2,7 +2,7 @@
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QGridLayout, QMenu, QSplitter, QStackedWidget, QTabBar, QWidget
 
-from ...core import materials as mats
+from ...core import jse_armor, materials as mats, prema_weapons
 from ...core.database import new_id
 from ...core.equipment_matching import identity
 from ...core.jobs import ALL_FFXI_JOBS
@@ -75,13 +75,14 @@ class GearPage(Page):
         gold = lambda r: theme.GOLD if r.get("ready") or jse_at_max(r) else None  # noqa: E731
         self.jse = DataTable([
             Column("Job", "job", 60), Column("Set", "set", 90), Column("Slot", "slot", 80),
-            Column("Item", "name", 240, tone=gold), Column("Tier", "tier", 60),
+            Column("Item", "name", 240, tone=gold), Column("Tier", "tier", 95),
             Column("Where", "location", 120), Column("Next step", "mats", stretch=True),
         ], name="gear-jse")
         self.weapons = DataTable([
             Column("Weapon", "name", 160, tone=lambda r: theme.GOLD if _pct(r) >= 100 else None),
-            Column("Type", "type", 100), Column("Job", "job", 60), Column("Stage", "stage", 160),
-            Column("Progress", lambda r: int(_pct(r)), 90, Qt.AlignRight),
+            Column("Type", "type", 100), Column("Job", "job", 90), Column("Stage", "stage", 260),
+            Column("Progress", lambda r: int(_pct(r)) if r.get("progressPct") not in (None, "") else "", 90,
+                   Qt.AlignRight),
             Column("Details", "detail", stretch=True),
         ], name="gear-weapons")
         self.goals = DataTable([
@@ -120,10 +121,15 @@ class GearPage(Page):
         self.layout_.addLayout(widgets.hbox(self.tabs, None))
         self.layout_.addWidget(self.cards)
         self.layout_.addWidget(self.toolbar)
+        # S11: where the JSE tiers come from (the scan), or how to get them
+        self.jse_source = widgets.label("", "Caption")
+        self.jse_source.setWordWrap(True)
+        self.layout_.addWidget(self.jse_source)
         self.layout_.addWidget(self.split, 1)
         self.layout_.addLayout(widgets.hbox(self.count, None, self.minus_btn, self.plus_btn, self.edit_btn,
                                             self.item_details_btn, self.wiki_btn, self.remove_btn))
 
+        self._jse_character = None
         ctx.db_changed.connect(self.refresh)
         ctx.inventory_changed.connect(self.refresh)
         ctx.job_changed.connect(self._sync_job)
@@ -133,6 +139,8 @@ class GearPage(Page):
     # --- data -------------------------------------------------------------
     def on_shown(self):
         self.item_details.activate()
+        if self._jse_character != self._character():  # e.g. a different pick on Guide upgrades
+            self.refresh()
 
     @property
     def db(self):
@@ -152,7 +160,13 @@ class GearPage(Page):
         self.ctx.set_job("" if text == "All jobs" else text)
         self.refresh()
 
-    def _jse_rows(self):
+    def _character(self) -> str:
+        """Same order as Guide upgrades and the Wishlist: the character logged in now, then the last one picked
+        there. '' (no character known yet) reads every character's bags."""
+        return self.ctx.bridge.state.get("player_name", "") or self.ctx.settings.get("guide_character") or ""
+
+    def _typed_rows(self):
+        """The hand-typed jse_by_job records (kept as they are, so an older app version still reads them)."""
         rows = []
         for job, items in self.db["jse_by_job"].items():
             for it in items:
@@ -160,7 +174,34 @@ class GearPage(Page):
                 rows.append(it)
         return rows
 
-    def _apply_inventory_counts(self) -> None:
+    def _jse_rows(self, job: str = ""):
+        """S11: every piece of every job (or one job), tier and bag read from the scan, plus the player's notes.
+
+        Notes live in jse_notes by piece; a hand-typed record for the same piece (set + slot) lends its notes until
+        the player edits them here. Typed records that name no piece stay as their own rows."""
+        notes = self._jse_notes()
+        typed = {}
+        extra = []
+        for record in self._typed_rows():
+            key = jse_armor.match_old_record(record.get("job"), record)
+            if key:
+                typed.setdefault(key, record)
+            else:
+                extra.append(record)
+        inventory = self.ctx.all_inventory()
+        self._jse_character = self._character()
+        rows = []
+        for one in [job] if job else jse_armor.JOBS:
+            for row in jse_armor.rows(one, inventory, self._jse_character):
+                note = notes.get(row["id"]) or typed.get(row["id"]) or {}
+                row["mats"] = note.get("mats", "")
+                if note.get("materials"):
+                    row["materials"] = note["materials"]
+                row["from_game"] = True
+                rows.append(row)
+        return rows + [r for r in extra if not job or r.get("job") == job]
+
+    def _apply_inventory_counts(self, jse_rows=()) -> None:
         """Goals set to count an item take 'current' from your bags; material lists get a % for display."""
         totals = mats.inventory_totals(self.ctx.all_inventory())
         changed = False
@@ -169,19 +210,54 @@ class GearPage(Page):
             if cur is not None and cur != cp.get("current"):
                 cp["current"] = cur
                 changed = True
-        for row in self._jse_rows() + self.db["rema_weapons"] + self.db["checkpoints"]:
+        for row in list(jse_rows) + self.db["checkpoints"]:
             row.pop("_mat_pct", None)
             if row.get("materials"):
                 row["_mat_pct"] = mats.progress(mats.with_counts(row["materials"], totals))
         if changed:
             self.ctx.db.save()  # quiet save: the tables are about to refresh anyway
 
+    def _weapon_rows(self, job: str = ""):
+        """S11 (Jason's call, CLAUDE-20261208-01): weapons you own at any stage, read from the scan, plus the ones
+        you added to plan for. A saved record with the same name lends its notes to the owned weapon."""
+        records = {}
+        for record in self.db["rema_weapons"]:
+            records.setdefault(identity(record.get("name")), record)
+        rows, seen = [], set()
+        for weapon in prema_weapons.owned(self.ctx.all_inventory(), self._character()):
+            if job and job not in weapon["jobs"]:
+                continue
+            record = records.get(identity(weapon["name"]))
+            noted = str((record or {}).get("stage") or "").strip()
+            # Your own words ("iLvl 119 III") say more than the game's "Item level 119"
+            row = {**(record or {}), **weapon, "job": prema_weapons.job_label(weapon), "_record": record,
+                   "noted_stage": noted, "stage": f"Owned · {noted or weapon['stage']}", "from_game": True,
+                   "owned": True}
+            seen.add(identity(weapon["name"]))
+            rows.append(row)
+        for record in self.db["rema_weapons"]:
+            key = identity(record.get("name"))
+            if key in seen:
+                continue
+            known = prema_weapons.find(record.get("name") or "")
+            jobs = known["jobs"] if known else [record.get("job")]
+            if job and job not in jobs and record.get("job") not in (job, "All", "", None):
+                continue
+            noted = str(record.get("stage") or "").strip()
+            rows.append({**record, "_record": record, "owned": False, "noted_stage": noted,
+                         "item_id": known["stages"][-1][0] if known else record.get("item_id"),
+                         "stage": f"Not owned · {noted}" if noted else "Not owned"})
+        return rows
+
     def refresh(self) -> None:
-        self._apply_inventory_counts()
         job = self._job()
+        jse_rows = self._jse_rows(job)
+        weapon_rows = self._weapon_rows(job)
+        self._apply_inventory_counts(jse_rows + weapon_rows)
         match = lambda r: not job or r.get("job") in (job, "All", "", None)  # noqa: E731
-        self.jse.set_rows([r for r in self._jse_rows() if match(r)])
-        self.weapons.set_rows([r for r in self.db["rema_weapons"] if match(r)])
+        self.jse.set_rows(jse_rows)
+        self._show_jse_source()
+        self.weapons.set_rows(weapon_rows)
         self.goals.set_rows([r for r in self.db["checkpoints"] if match(r)])
         self._build_cards()
         self._update_footer()
@@ -198,7 +274,51 @@ class GearPage(Page):
                                 [Field("materials", "Materials needed", "materials")], row)
         if values is not None:
             row["materials"] = values["materials"]
+            if self._table() is self.weapons:
+                self._weapon_record(row)["materials"] = values["materials"]
+            elif row.get("from_game"):
+                self._note(row)["materials"] = values["materials"]
             self.ctx.save_db()
+
+    def _weapon_record(self, row) -> dict:
+        record = row.get("_record")
+        if record is None:
+            record = {"id": new_id("rema"), "name": row["name"], "type": row.get("type", ""),
+                      "job": (row.get("jobs") or [""])[0], "stage": ""}
+            self.db["rema_weapons"].append(record)
+        return record
+
+    def _jse_notes(self) -> dict:
+        """jse_notes: {piece key: {mats, materials}}. Kept here, not in core/database.py, which stays exactly as
+        older app versions wrote it (tests pin it); an older version simply leaves this key alone."""
+        notes = self.db.get("jse_notes")
+        if not isinstance(notes, dict):
+            notes = self.db["jse_notes"] = {}
+        return notes
+
+    def _note(self, row) -> dict:
+        """The player's own notes for one game piece, starting from a matching hand-typed record's."""
+        notes = self._jse_notes()
+        if row["id"] not in notes:
+            notes[row["id"]] = {"mats": row.get("mats", ""), "materials": row.get("materials", [])}
+        return notes[row["id"]]
+
+    def _show_jse_source(self) -> None:
+        snapshot = self.ctx.inventory_snapshot or {}
+        scanned = [k for k, v in snapshot.items() if not k.startswith("Imported: ") and isinstance(v, list)]
+        character = self._jse_character
+        if not scanned:
+            text = "Scan your inventory in game (//vn scan) to see which tier of each piece you have."
+        elif character and not any(k.casefold() == character.casefold() for k in scanned):
+            text = f"No inventory scan for {character} yet: log in on {character} and type //vn scan."
+        elif character:
+            text = f"Tiers come from {character}'s last inventory scan."
+        else:
+            text = "Tiers come from your last inventory scans (all characters)."
+        if self.tabs.currentIndex() == 1:
+            text = text.replace("which tier of each piece you have", "which weapons you have").replace(
+                "Tiers come from", "Owned weapons come from") + " Press Add weapon to plan one you don't have yet."
+        self.jse_source.setText(text)
 
     def _build_cards(self) -> None:
         while self.cards_grid.count():
@@ -214,8 +334,10 @@ class GearPage(Page):
                     cards.append(widgets.ProgressCard(f"{job} {s}", f"{done} / {len(items)} at {jse_max_tier(s)}",
                                                       100 * done / len(items), f"Next: {nxt}"))
         elif idx == 1:
-            for w in sorted(self.weapons.model_.rows, key=_pct)[:3]:
-                cards.append(widgets.ProgressCard(f"{w.get('name')} · {w.get('type', '')}", w.get("stage", ""),
+            tracked = [w for w in self.weapons.model_.rows if w.get("progressPct") not in (None, "")]
+            for w in sorted(tracked, key=_pct)[:3]:
+                cards.append(widgets.ProgressCard(f"{w.get('name')} · {w.get('type', '')}",
+                                                  w.get("noted_stage") or w.get("stage", ""),
                                                   _pct(w), w.get("detail", "")))
         elif idx == 2:
             pinned = [c for c in self.goals.model_.rows if c.get("pinned")] or self.goals.model_.rows
@@ -228,7 +350,11 @@ class GearPage(Page):
 
     def _switch(self, idx: int) -> None:
         self.stack.setCurrentIndex(idx)
-        self.add_btn.setText(["Add JSE piece", "Add weapon", "Add goal"][idx])
+        if hasattr(self, "_jse_character") and self._jse_character is not None:
+            self._show_jse_source()
+        self.add_btn.setText(["", "Add weapon", "Add goal"][idx])
+        self.add_btn.setVisible(idx != 0)  # S11: every JSE piece is listed already
+        self.jse_source.setVisible(idx in (0, 1))
         self.minus_btn.setVisible(idx == 2)
         self.plus_btn.setVisible(idx == 2)
         self.more_menu.clear()
@@ -294,7 +420,9 @@ class GearPage(Page):
             tier = str(row.get("tier") or "").strip()
             mats_text = str(row.get("mats") or "").strip()
             parts = []
-            if tier:
+            if row.get("from_game"):
+                parts.append(f"Best you own: {tier}" if row.get("owned") else "You don't have any tier of this yet")
+            elif tier:
                 parts.append(f"Tracker: {tier}")
             if mats_text:
                 parts.append(f"Next: {mats_text}")
@@ -316,7 +444,11 @@ class GearPage(Page):
     def _update_footer(self) -> None:
         t = self._table()
         self.item_details_btn.setVisible(t in self.item_details.tables)
-        self.count.setText(f"{t.visible_count()} shown")
+        if t is self.jse:
+            owned = sum(1 for r in t.model_.rows if r.get("owned"))
+            self.count.setText(f"{t.visible_count()} shown · {owned} owned")
+        else:
+            self.count.setText(f"{t.visible_count()} shown")
 
     # --- actions ----------------------------------------------------------
     def _fields(self):
@@ -344,7 +476,30 @@ class GearPage(Page):
     def _collection(self, idx=None):
         return [None, self.db["rema_weapons"], self.db["checkpoints"]][self.tabs.currentIndex() if idx is None else idx]
 
+    def _add_weapon(self) -> None:
+        """S11: pick a weapon this job can use from the game's list; it stays on the tab as a plan."""
+        job = self._job()
+        have = {identity(r.get("name")) for r in self.weapons.model_.rows}
+        choices = [w for w in prema_weapons.for_job(job) if identity(w["name"]) not in have]
+        if not choices:
+            self.status("Every weapon this job can use is on the list already.")
+            return
+        labels = {f"{w['name']} ({w['type']}, {prema_weapons.job_label(w)})": w for w in choices}
+        values = FormDialog.ask(self, "Add weapon", [Field("pick", "Weapon", "choice", list(labels)),
+                                                     Field("detail", "Next step", "long")], {})
+        if not values:
+            return
+        weapon = labels[values["pick"]]
+        self.db["rema_weapons"].append({"id": new_id("rema"), "name": weapon["name"], "type": weapon["type"],
+                                        "job": job if job in weapon["jobs"] else weapon["jobs"][0],
+                                        "stage": "", "detail": values.get("detail", "")})
+        self.ctx.save_db()
+        self.status(f"Added {weapon['name']}.")
+
     def _add(self) -> None:
+        if self.tabs.currentIndex() == 1:
+            self._add_weapon()
+            return
         fields, defaults = self._fields()
         values = FormDialog.ask(self, self.add_btn.text(), fields, defaults)
         if not values:
@@ -363,6 +518,23 @@ class GearPage(Page):
         row = self._table().selected_row()
         if row is None:
             return
+        if row.get("from_game"):  # S11: tier and bag come from the scan; only the notes are the player's
+            values = FormDialog.ask(self, f"Notes for {row['base_name']}",
+                                    [Field("mats", "Next step", "long"),
+                                     Field("materials", "Materials needed", "materials")], row)
+            if values:
+                note = self._note(row)
+                note.update(mats=values["mats"], materials=values["materials"])
+                self.ctx.save_db()
+            return
+        if self.tabs.currentIndex() == 1:  # S11: the weapon and its stage come from the game; notes are yours
+            values = FormDialog.ask(self, f"Notes for {row['name']}", [
+                Field("detail", "Next step", "long"), Field("progressPct", "Progress %", "int"),
+                Field("materials", "Materials needed", "materials"), Field("rp", "Notes")], row)
+            if values:
+                self._weapon_record(row).update(values)
+                self.ctx.save_db()
+            return
         fields, _ = self._fields()
         values = FormDialog.ask(self, "Edit", fields, row)
         if not values:
@@ -378,6 +550,21 @@ class GearPage(Page):
         if row is None:
             return
         name = row.get("name") or row.get("title") or "this item"
+        if self._table() is self.weapons:
+            record = row.get("_record")
+            if record is None:
+                self.status(f"You own {name}, so it stays on the list.")
+                return
+            question = (f"Clear your notes on {name}? You own it, so it stays on the list." if row.get("owned")
+                        else f"Remove {name} from your weapons?")
+            if self.confirm("Remove from tracker", question):
+                self.db["rema_weapons"].remove(record)
+                self.ctx.save_db()
+                self.status(f"Removed {name}." if not row.get("owned") else f"Cleared your notes on {name}.")
+            return
+        if row.get("from_game"):
+            self.status("This piece comes from the game's item list, so it can't be removed. Edit clears its notes.")
+            return
         if not self.confirm("Remove from tracker", f"Remove {name} from your tracker?"):
             return
         if self.tabs.currentIndex() == 0:

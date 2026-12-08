@@ -1,0 +1,3176 @@
+{
+ "about": "Relic, Mythic, Empyrean, Aeonic, Ergon and Prime weapons: item IDs per stage and the jobs that can use them. Built by tools/build_prema_weapons.py from Windower res/items.lua.",
+ "weapons": [
+  {
+   "name": "Spharai",
+   "type": "Relic",
+   "jobs": [
+    "MNK"
+   ],
+   "stages": [
+    [
+     18264,
+     "Level 75"
+    ],
+    [
+     18265,
+     "Level 80"
+    ],
+    [
+     18637,
+     "Level 85"
+    ],
+    [
+     18651,
+     "Level 90"
+    ],
+    [
+     18665,
+     "Level 95"
+    ],
+    [
+     19746,
+     "Level 99"
+    ],
+    [
+     19839,
+     "Level 99"
+    ],
+    [
+     20480,
+     "Item level 119"
+    ],
+    [
+     20481,
+     "Item level 119"
+    ],
+    [
+     20509,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Mandau",
+   "type": "Relic",
+   "jobs": [
+    "RDM",
+    "THF",
+    "BRD"
+   ],
+   "stages": [
+    [
+     18270,
+     "Level 75"
+    ],
+    [
+     18271,
+     "Level 80"
+    ],
+    [
+     18638,
+     "Level 85"
+    ],
+    [
+     18652,
+     "Level 90"
+    ],
+    [
+     18666,
+     "Level 95"
+    ],
+    [
+     19747,
+     "Level 99"
+    ],
+    [
+     19840,
+     "Level 99"
+    ],
+    [
+     20555,
+     "Item level 119"
+    ],
+    [
+     20556,
+     "Item level 119"
+    ],
+    [
+     20583,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Excalibur",
+   "type": "Relic",
+   "jobs": [
+    "RDM",
+    "PLD"
+   ],
+   "stages": [
+    [
+     18276,
+     "Level 75"
+    ],
+    [
+     18277,
+     "Level 80"
+    ],
+    [
+     18639,
+     "Level 85"
+    ],
+    [
+     18653,
+     "Level 90"
+    ],
+    [
+     18667,
+     "Level 95"
+    ],
+    [
+     19748,
+     "Level 99"
+    ],
+    [
+     19841,
+     "Level 99"
+    ],
+    [
+     20645,
+     "Item level 119"
+    ],
+    [
+     20646,
+     "Item level 119"
+    ],
+    [
+     20685,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Ragnarok",
+   "type": "Relic",
+   "jobs": [
+    "WAR",
+    "PLD",
+    "DRK"
+   ],
+   "stages": [
+    [
+     18282,
+     "Level 75"
+    ],
+    [
+     18283,
+     "Level 80"
+    ],
+    [
+     18640,
+     "Level 85"
+    ],
+    [
+     18654,
+     "Level 90"
+    ],
+    [
+     18668,
+     "Level 95"
+    ],
+    [
+     19749,
+     "Level 99"
+    ],
+    [
+     19842,
+     "Level 99"
+    ],
+    [
+     20745,
+     "Item level 119"
+    ],
+    [
+     20746,
+     "Item level 119"
+    ],
+    [
+     21683,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Guttler",
+   "type": "Relic",
+   "jobs": [
+    "BST"
+   ],
+   "stages": [
+    [
+     18288,
+     "Level 75"
+    ],
+    [
+     18289,
+     "Level 80"
+    ],
+    [
+     18641,
+     "Level 85"
+    ],
+    [
+     18655,
+     "Level 90"
+    ],
+    [
+     18669,
+     "Level 95"
+    ],
+    [
+     19750,
+     "Level 99"
+    ],
+    [
+     19843,
+     "Level 99"
+    ],
+    [
+     20790,
+     "Item level 119"
+    ],
+    [
+     20791,
+     "Item level 119"
+    ],
+    [
+     21750,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Bravura",
+   "type": "Relic",
+   "jobs": [
+    "WAR"
+   ],
+   "stages": [
+    [
+     18294,
+     "Level 75"
+    ],
+    [
+     18295,
+     "Level 80"
+    ],
+    [
+     18642,
+     "Level 85"
+    ],
+    [
+     18656,
+     "Level 90"
+    ],
+    [
+     18670,
+     "Level 95"
+    ],
+    [
+     19751,
+     "Level 99"
+    ],
+    [
+     19844,
+     "Level 99"
+    ],
+    [
+     20835,
+     "Item level 119"
+    ],
+    [
+     20836,
+     "Item level 119"
+    ],
+    [
+     21756,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Apocalypse",
+   "type": "Relic",
+   "jobs": [
+    "DRK"
+   ],
+   "stages": [
+    [
+     18306,
+     "Level 75"
+    ],
+    [
+     18307,
+     "Level 80"
+    ],
+    [
+     18644,
+     "Level 85"
+    ],
+    [
+     18658,
+     "Level 90"
+    ],
+    [
+     18672,
+     "Level 95"
+    ],
+    [
+     19753,
+     "Level 99"
+    ],
+    [
+     19846,
+     "Level 99"
+    ],
+    [
+     20880,
+     "Item level 119"
+    ],
+    [
+     20881,
+     "Item level 119"
+    ],
+    [
+     21808,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Gungnir",
+   "type": "Relic",
+   "jobs": [
+    "DRG"
+   ],
+   "stages": [
+    [
+     18300,
+     "Level 75"
+    ],
+    [
+     18301,
+     "Level 80"
+    ],
+    [
+     18643,
+     "Level 85"
+    ],
+    [
+     18657,
+     "Level 90"
+    ],
+    [
+     18671,
+     "Level 95"
+    ],
+    [
+     19752,
+     "Level 99"
+    ],
+    [
+     19845,
+     "Level 99"
+    ],
+    [
+     20925,
+     "Item level 119"
+    ],
+    [
+     20926,
+     "Item level 119"
+    ],
+    [
+     21857,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Kikoku",
+   "type": "Relic",
+   "jobs": [
+    "NIN"
+   ],
+   "stages": [
+    [
+     18312,
+     "Level 75"
+    ],
+    [
+     18313,
+     "Level 80"
+    ],
+    [
+     18645,
+     "Level 85"
+    ],
+    [
+     18659,
+     "Level 90"
+    ],
+    [
+     18673,
+     "Level 95"
+    ],
+    [
+     19754,
+     "Level 99"
+    ],
+    [
+     19847,
+     "Level 99"
+    ],
+    [
+     20970,
+     "Item level 119"
+    ],
+    [
+     20971,
+     "Item level 119"
+    ],
+    [
+     21906,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Amanomurakumo",
+   "type": "Relic",
+   "jobs": [
+    "SAM"
+   ],
+   "stages": [
+    [
+     18318,
+     "Level 75"
+    ],
+    [
+     18319,
+     "Level 80"
+    ],
+    [
+     18646,
+     "Level 85"
+    ],
+    [
+     18660,
+     "Level 90"
+    ],
+    [
+     18674,
+     "Level 95"
+    ],
+    [
+     19755,
+     "Level 99"
+    ],
+    [
+     19848,
+     "Level 99"
+    ],
+    [
+     21015,
+     "Item level 119"
+    ],
+    [
+     21016,
+     "Item level 119"
+    ],
+    [
+     21954,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Mjollnir",
+   "type": "Relic",
+   "jobs": [
+    "WHM"
+   ],
+   "stages": [
+    [
+     18324,
+     "Level 75"
+    ],
+    [
+     18325,
+     "Level 80"
+    ],
+    [
+     18647,
+     "Level 85"
+    ],
+    [
+     18661,
+     "Level 90"
+    ],
+    [
+     18675,
+     "Level 95"
+    ],
+    [
+     19756,
+     "Level 99"
+    ],
+    [
+     19849,
+     "Level 99"
+    ],
+    [
+     21060,
+     "Item level 119"
+    ],
+    [
+     21061,
+     "Item level 119"
+    ],
+    [
+     21077,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Claustrum",
+   "type": "Relic",
+   "jobs": [
+    "BLM",
+    "SMN"
+   ],
+   "stages": [
+    [
+     18330,
+     "Level 75"
+    ],
+    [
+     18331,
+     "Level 80"
+    ],
+    [
+     18648,
+     "Level 85"
+    ],
+    [
+     18662,
+     "Level 90"
+    ],
+    [
+     18676,
+     "Level 95"
+    ],
+    [
+     19757,
+     "Level 99"
+    ],
+    [
+     19850,
+     "Level 99"
+    ],
+    [
+     21135,
+     "Item level 119"
+    ],
+    [
+     21136,
+     "Item level 119"
+    ],
+    [
+     22060,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Annihilator",
+   "type": "Relic",
+   "jobs": [
+    "RNG"
+   ],
+   "stages": [
+    [
+     18336,
+     "Level 75"
+    ],
+    [
+     18337,
+     "Level 80"
+    ],
+    [
+     18649,
+     "Level 85"
+    ],
+    [
+     18663,
+     "Level 90"
+    ],
+    [
+     18677,
+     "Level 95"
+    ],
+    [
+     19758,
+     "Level 99"
+    ],
+    [
+     19851,
+     "Level 99"
+    ],
+    [
+     21260,
+     "Item level 119"
+    ],
+    [
+     21261,
+     "Item level 119"
+    ],
+    [
+     21267,
+     "Item level 119"
+    ],
+    [
+     22140,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Gjallarhorn",
+   "type": "Relic",
+   "jobs": [
+    "BRD"
+   ],
+   "stages": [
+    [
+     18342,
+     "Level 75"
+    ],
+    [
+     18577,
+     "Level 80"
+    ],
+    [
+     18578,
+     "Level 85"
+    ],
+    [
+     18579,
+     "Level 90"
+    ],
+    [
+     18580,
+     "Level 95"
+    ],
+    [
+     18572,
+     "Level 99"
+    ],
+    [
+     18840,
+     "Level 99"
+    ]
+   ]
+  },
+  {
+   "name": "Yoichinoyumi",
+   "type": "Relic",
+   "jobs": [
+    "RNG",
+    "SAM"
+   ],
+   "stages": [
+    [
+     18348,
+     "Level 75"
+    ],
+    [
+     18349,
+     "Level 80"
+    ],
+    [
+     18650,
+     "Level 85"
+    ],
+    [
+     18664,
+     "Level 90"
+    ],
+    [
+     18678,
+     "Level 95"
+    ],
+    [
+     19759,
+     "Level 99"
+    ],
+    [
+     19852,
+     "Level 99"
+    ],
+    [
+     21210,
+     "Item level 119"
+    ],
+    [
+     21211,
+     "Item level 119"
+    ],
+    [
+     22115,
+     "Item level 119"
+    ],
+    [
+     22129,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Aegis",
+   "type": "Relic",
+   "jobs": [
+    "PLD"
+   ],
+   "stages": [
+    [
+     15070,
+     "Level 75"
+    ],
+    [
+     16195,
+     "Level 80"
+    ],
+    [
+     16196,
+     "Level 85"
+    ],
+    [
+     16197,
+     "Level 90"
+    ],
+    [
+     16198,
+     "Level 95"
+    ],
+    [
+     11927,
+     "Level 99"
+    ],
+    [
+     16200,
+     "Level 99"
+    ]
+   ]
+  },
+  {
+   "name": "Conqueror",
+   "type": "Mythic",
+   "jobs": [
+    "WAR"
+   ],
+   "stages": [
+    [
+     18971,
+     "Level 75"
+    ],
+    [
+     18991,
+     "Level 75"
+    ],
+    [
+     19060,
+     "Level 80"
+    ],
+    [
+     19080,
+     "Level 85"
+    ],
+    [
+     19612,
+     "Level 90"
+    ],
+    [
+     19710,
+     "Level 95"
+    ],
+    [
+     19819,
+     "Level 99"
+    ],
+    [
+     19948,
+     "Level 99"
+    ],
+    [
+     20837,
+     "Item level 119"
+    ],
+    [
+     20838,
+     "Item level 119"
+    ],
+    [
+     21757,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Glanzfaust",
+   "type": "Mythic",
+   "jobs": [
+    "MNK"
+   ],
+   "stages": [
+    [
+     18972,
+     "Level 75"
+    ],
+    [
+     18992,
+     "Level 75"
+    ],
+    [
+     19061,
+     "Level 80"
+    ],
+    [
+     19081,
+     "Level 85"
+    ],
+    [
+     19613,
+     "Level 90"
+    ],
+    [
+     19711,
+     "Level 95"
+    ],
+    [
+     19820,
+     "Level 99"
+    ],
+    [
+     19949,
+     "Level 99"
+    ],
+    [
+     20482,
+     "Item level 119"
+    ],
+    [
+     20483,
+     "Item level 119"
+    ],
+    [
+     20510,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Yagrush",
+   "type": "Mythic",
+   "jobs": [
+    "WHM"
+   ],
+   "stages": [
+    [
+     18973,
+     "Level 75"
+    ],
+    [
+     18993,
+     "Level 75"
+    ],
+    [
+     19062,
+     "Level 80"
+    ],
+    [
+     19082,
+     "Level 85"
+    ],
+    [
+     19614,
+     "Level 90"
+    ],
+    [
+     19712,
+     "Level 95"
+    ],
+    [
+     19821,
+     "Level 99"
+    ],
+    [
+     19950,
+     "Level 99"
+    ],
+    [
+     21062,
+     "Item level 119"
+    ],
+    [
+     21063,
+     "Item level 119"
+    ],
+    [
+     21078,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Laevateinn",
+   "type": "Mythic",
+   "jobs": [
+    "BLM"
+   ],
+   "stages": [
+    [
+     18974,
+     "Level 75"
+    ],
+    [
+     18994,
+     "Level 75"
+    ],
+    [
+     19063,
+     "Level 80"
+    ],
+    [
+     19083,
+     "Level 85"
+    ],
+    [
+     19615,
+     "Level 90"
+    ],
+    [
+     19713,
+     "Level 95"
+    ],
+    [
+     19822,
+     "Level 99"
+    ],
+    [
+     19951,
+     "Level 99"
+    ],
+    [
+     21139,
+     "Item level 119"
+    ],
+    [
+     21140,
+     "Item level 119"
+    ],
+    [
+     22062,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Murgleis",
+   "type": "Mythic",
+   "jobs": [
+    "RDM"
+   ],
+   "stages": [
+    [
+     18975,
+     "Level 75"
+    ],
+    [
+     18995,
+     "Level 75"
+    ],
+    [
+     19064,
+     "Level 80"
+    ],
+    [
+     19084,
+     "Level 85"
+    ],
+    [
+     19616,
+     "Level 90"
+    ],
+    [
+     19714,
+     "Level 95"
+    ],
+    [
+     19823,
+     "Level 99"
+    ],
+    [
+     19952,
+     "Level 99"
+    ],
+    [
+     20647,
+     "Item level 119"
+    ],
+    [
+     20648,
+     "Item level 119"
+    ],
+    [
+     20686,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Vajra",
+   "type": "Mythic",
+   "jobs": [
+    "THF"
+   ],
+   "stages": [
+    [
+     18976,
+     "Level 75"
+    ],
+    [
+     18996,
+     "Level 75"
+    ],
+    [
+     19065,
+     "Level 80"
+    ],
+    [
+     19085,
+     "Level 85"
+    ],
+    [
+     19617,
+     "Level 90"
+    ],
+    [
+     19715,
+     "Level 95"
+    ],
+    [
+     19824,
+     "Level 99"
+    ],
+    [
+     19953,
+     "Level 99"
+    ],
+    [
+     20559,
+     "Item level 119"
+    ],
+    [
+     20560,
+     "Item level 119"
+    ],
+    [
+     20585,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Burtgang",
+   "type": "Mythic",
+   "jobs": [
+    "PLD"
+   ],
+   "stages": [
+    [
+     18977,
+     "Level 75"
+    ],
+    [
+     18997,
+     "Level 75"
+    ],
+    [
+     19066,
+     "Level 80"
+    ],
+    [
+     19086,
+     "Level 85"
+    ],
+    [
+     19618,
+     "Level 90"
+    ],
+    [
+     19716,
+     "Level 95"
+    ],
+    [
+     19825,
+     "Level 99"
+    ],
+    [
+     19954,
+     "Level 99"
+    ],
+    [
+     20649,
+     "Item level 119"
+    ],
+    [
+     20650,
+     "Item level 119"
+    ],
+    [
+     20687,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Liberator",
+   "type": "Mythic",
+   "jobs": [
+    "DRK"
+   ],
+   "stages": [
+    [
+     18978,
+     "Level 75"
+    ],
+    [
+     18998,
+     "Level 75"
+    ],
+    [
+     19067,
+     "Level 80"
+    ],
+    [
+     19087,
+     "Level 85"
+    ],
+    [
+     19619,
+     "Level 90"
+    ],
+    [
+     19717,
+     "Level 95"
+    ],
+    [
+     19826,
+     "Level 99"
+    ],
+    [
+     19955,
+     "Level 99"
+    ],
+    [
+     20882,
+     "Item level 119"
+    ],
+    [
+     20883,
+     "Item level 119"
+    ],
+    [
+     21809,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Aymur",
+   "type": "Mythic",
+   "jobs": [
+    "BST"
+   ],
+   "stages": [
+    [
+     18979,
+     "Level 75"
+    ],
+    [
+     18999,
+     "Level 75"
+    ],
+    [
+     19068,
+     "Level 80"
+    ],
+    [
+     19088,
+     "Level 85"
+    ],
+    [
+     19620,
+     "Level 90"
+    ],
+    [
+     19718,
+     "Level 95"
+    ],
+    [
+     19827,
+     "Level 99"
+    ],
+    [
+     19956,
+     "Level 99"
+    ],
+    [
+     20792,
+     "Item level 119"
+    ],
+    [
+     20793,
+     "Item level 119"
+    ],
+    [
+     21751,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Carnwenhan",
+   "type": "Mythic",
+   "jobs": [
+    "BRD"
+   ],
+   "stages": [
+    [
+     18980,
+     "Level 75"
+    ],
+    [
+     19000,
+     "Level 75"
+    ],
+    [
+     19069,
+     "Level 80"
+    ],
+    [
+     19089,
+     "Level 85"
+    ],
+    [
+     19621,
+     "Level 90"
+    ],
+    [
+     19719,
+     "Level 95"
+    ],
+    [
+     19828,
+     "Level 99"
+    ],
+    [
+     19957,
+     "Level 99"
+    ],
+    [
+     20561,
+     "Item level 119"
+    ],
+    [
+     20562,
+     "Item level 119"
+    ],
+    [
+     20586,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Gastraphetes",
+   "type": "Mythic",
+   "jobs": [
+    "RNG"
+   ],
+   "stages": [
+    [
+     18981,
+     "Level 75"
+    ],
+    [
+     19001,
+     "Level 75"
+    ],
+    [
+     19070,
+     "Level 80"
+    ],
+    [
+     19090,
+     "Level 85"
+    ],
+    [
+     19622,
+     "Level 90"
+    ],
+    [
+     19720,
+     "Level 95"
+    ],
+    [
+     19829,
+     "Level 99"
+    ],
+    [
+     19958,
+     "Level 99"
+    ],
+    [
+     21246,
+     "Item level 119"
+    ],
+    [
+     21247,
+     "Item level 119"
+    ],
+    [
+     21266,
+     "Item level 119"
+    ],
+    [
+     22139,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Kogarasumaru",
+   "type": "Mythic",
+   "jobs": [
+    "SAM"
+   ],
+   "stages": [
+    [
+     18982,
+     "Level 75"
+    ],
+    [
+     19002,
+     "Level 75"
+    ],
+    [
+     19071,
+     "Level 80"
+    ],
+    [
+     19091,
+     "Level 85"
+    ],
+    [
+     19623,
+     "Level 90"
+    ],
+    [
+     19721,
+     "Level 95"
+    ],
+    [
+     19830,
+     "Level 99"
+    ],
+    [
+     19959,
+     "Level 99"
+    ],
+    [
+     21017,
+     "Item level 119"
+    ],
+    [
+     21018,
+     "Item level 119"
+    ],
+    [
+     21955,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Nagi",
+   "type": "Mythic",
+   "jobs": [
+    "NIN"
+   ],
+   "stages": [
+    [
+     18983,
+     "Level 75"
+    ],
+    [
+     19003,
+     "Level 75"
+    ],
+    [
+     19072,
+     "Level 80"
+    ],
+    [
+     19092,
+     "Level 85"
+    ],
+    [
+     19624,
+     "Level 90"
+    ],
+    [
+     19722,
+     "Level 95"
+    ],
+    [
+     19831,
+     "Level 99"
+    ],
+    [
+     19960,
+     "Level 99"
+    ],
+    [
+     20972,
+     "Item level 119"
+    ],
+    [
+     20973,
+     "Item level 119"
+    ],
+    [
+     21907,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Ryunohige",
+   "type": "Mythic",
+   "jobs": [
+    "DRG"
+   ],
+   "stages": [
+    [
+     18984,
+     "Level 75"
+    ],
+    [
+     19004,
+     "Level 75"
+    ],
+    [
+     19073,
+     "Level 80"
+    ],
+    [
+     19093,
+     "Level 85"
+    ],
+    [
+     19625,
+     "Level 90"
+    ],
+    [
+     19723,
+     "Level 95"
+    ],
+    [
+     19832,
+     "Level 99"
+    ],
+    [
+     19961,
+     "Level 99"
+    ],
+    [
+     20927,
+     "Item level 119"
+    ],
+    [
+     20928,
+     "Item level 119"
+    ],
+    [
+     21858,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Nirvana",
+   "type": "Mythic",
+   "jobs": [
+    "SMN"
+   ],
+   "stages": [
+    [
+     18985,
+     "Level 75"
+    ],
+    [
+     19005,
+     "Level 75"
+    ],
+    [
+     19074,
+     "Level 80"
+    ],
+    [
+     19094,
+     "Level 85"
+    ],
+    [
+     19626,
+     "Level 90"
+    ],
+    [
+     19724,
+     "Level 95"
+    ],
+    [
+     19833,
+     "Level 99"
+    ],
+    [
+     19962,
+     "Level 99"
+    ],
+    [
+     21141,
+     "Item level 119"
+    ],
+    [
+     21142,
+     "Item level 119"
+    ],
+    [
+     22063,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Tizona",
+   "type": "Mythic",
+   "jobs": [
+    "BLU"
+   ],
+   "stages": [
+    [
+     18986,
+     "Level 75"
+    ],
+    [
+     19006,
+     "Level 75"
+    ],
+    [
+     19075,
+     "Level 80"
+    ],
+    [
+     19095,
+     "Level 85"
+    ],
+    [
+     19627,
+     "Level 90"
+    ],
+    [
+     19725,
+     "Level 95"
+    ],
+    [
+     19834,
+     "Level 99"
+    ],
+    [
+     19963,
+     "Level 99"
+    ],
+    [
+     20651,
+     "Item level 119"
+    ],
+    [
+     20652,
+     "Item level 119"
+    ],
+    [
+     20688,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Death Penalty",
+   "type": "Mythic",
+   "jobs": [
+    "COR"
+   ],
+   "stages": [
+    [
+     18987,
+     "Level 75"
+    ],
+    [
+     19007,
+     "Level 75"
+    ],
+    [
+     19076,
+     "Level 80"
+    ],
+    [
+     19096,
+     "Level 85"
+    ],
+    [
+     19628,
+     "Level 90"
+    ],
+    [
+     19726,
+     "Level 95"
+    ],
+    [
+     19835,
+     "Level 99"
+    ],
+    [
+     19964,
+     "Level 99"
+    ],
+    [
+     21262,
+     "Item level 119"
+    ],
+    [
+     21263,
+     "Item level 119"
+    ],
+    [
+     21268,
+     "Item level 119"
+    ],
+    [
+     22141,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Kenkonken",
+   "type": "Mythic",
+   "jobs": [
+    "PUP"
+   ],
+   "stages": [
+    [
+     18988,
+     "Level 75"
+    ],
+    [
+     19008,
+     "Level 75"
+    ],
+    [
+     19077,
+     "Level 80"
+    ],
+    [
+     19097,
+     "Level 85"
+    ],
+    [
+     19629,
+     "Level 90"
+    ],
+    [
+     19727,
+     "Level 95"
+    ],
+    [
+     19836,
+     "Level 99"
+    ],
+    [
+     19965,
+     "Level 99"
+    ],
+    [
+     20484,
+     "Item level 119"
+    ],
+    [
+     20485,
+     "Item level 119"
+    ],
+    [
+     20511,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Terpsichore",
+   "type": "Mythic",
+   "jobs": [
+    "DNC"
+   ],
+   "stages": [
+    [
+     18969,
+     "Level 75"
+    ],
+    [
+     18989,
+     "Level 75"
+    ],
+    [
+     19078,
+     "Level 80"
+    ],
+    [
+     19098,
+     "Level 85"
+    ],
+    [
+     19630,
+     "Level 90"
+    ],
+    [
+     19728,
+     "Level 95"
+    ],
+    [
+     19837,
+     "Level 99"
+    ],
+    [
+     19966,
+     "Level 99"
+    ],
+    [
+     20557,
+     "Item level 119"
+    ],
+    [
+     20558,
+     "Item level 119"
+    ],
+    [
+     20584,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Tupsimati",
+   "type": "Mythic",
+   "jobs": [
+    "SCH"
+   ],
+   "stages": [
+    [
+     18970,
+     "Level 75"
+    ],
+    [
+     18990,
+     "Level 75"
+    ],
+    [
+     19079,
+     "Level 80"
+    ],
+    [
+     19099,
+     "Level 85"
+    ],
+    [
+     19631,
+     "Level 90"
+    ],
+    [
+     19729,
+     "Level 95"
+    ],
+    [
+     19838,
+     "Level 99"
+    ],
+    [
+     19967,
+     "Level 99"
+    ],
+    [
+     21137,
+     "Item level 119"
+    ],
+    [
+     21138,
+     "Item level 119"
+    ],
+    [
+     22061,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Verethragna",
+   "type": "Empyrean",
+   "jobs": [
+    "MNK",
+    "PUP"
+   ],
+   "stages": [
+    [
+     19397,
+     "Level 80"
+    ],
+    [
+     19456,
+     "Level 85"
+    ],
+    [
+     19534,
+     "Level 90"
+    ],
+    [
+     19632,
+     "Level 95"
+    ],
+    [
+     19805,
+     "Level 99"
+    ],
+    [
+     19853,
+     "Level 99"
+    ],
+    [
+     20486,
+     "Item level 119"
+    ],
+    [
+     20487,
+     "Item level 119"
+    ],
+    [
+     20512,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Twashtar",
+   "type": "Empyrean",
+   "jobs": [
+    "THF",
+    "BRD",
+    "DNC"
+   ],
+   "stages": [
+    [
+     19398,
+     "Level 80"
+    ],
+    [
+     19457,
+     "Level 85"
+    ],
+    [
+     19535,
+     "Level 90"
+    ],
+    [
+     19633,
+     "Level 95"
+    ],
+    [
+     19806,
+     "Level 99"
+    ],
+    [
+     19854,
+     "Level 99"
+    ],
+    [
+     20563,
+     "Item level 119"
+    ],
+    [
+     20564,
+     "Item level 119"
+    ],
+    [
+     20587,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Almace",
+   "type": "Empyrean",
+   "jobs": [
+    "RDM",
+    "PLD",
+    "BLU"
+   ],
+   "stages": [
+    [
+     19399,
+     "Level 80"
+    ],
+    [
+     19458,
+     "Level 85"
+    ],
+    [
+     19536,
+     "Level 90"
+    ],
+    [
+     19634,
+     "Level 95"
+    ],
+    [
+     19807,
+     "Level 99"
+    ],
+    [
+     19855,
+     "Level 99"
+    ],
+    [
+     20653,
+     "Item level 119"
+    ],
+    [
+     20654,
+     "Item level 119"
+    ],
+    [
+     20689,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Caladbolg",
+   "type": "Empyrean",
+   "jobs": [
+    "PLD",
+    "DRK"
+   ],
+   "stages": [
+    [
+     19400,
+     "Level 80"
+    ],
+    [
+     19459,
+     "Level 85"
+    ],
+    [
+     19537,
+     "Level 90"
+    ],
+    [
+     19635,
+     "Level 95"
+    ],
+    [
+     19808,
+     "Level 99"
+    ],
+    [
+     19856,
+     "Level 99"
+    ],
+    [
+     20747,
+     "Item level 119"
+    ],
+    [
+     20748,
+     "Item level 119"
+    ],
+    [
+     21684,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Farsha",
+   "type": "Empyrean",
+   "jobs": [
+    "WAR",
+    "BST"
+   ],
+   "stages": [
+    [
+     19401,
+     "Level 80"
+    ],
+    [
+     19460,
+     "Level 85"
+    ],
+    [
+     19538,
+     "Level 90"
+    ],
+    [
+     19636,
+     "Level 95"
+    ],
+    [
+     19809,
+     "Level 99"
+    ],
+    [
+     19857,
+     "Level 99"
+    ],
+    [
+     20794,
+     "Item level 119"
+    ],
+    [
+     20795,
+     "Item level 119"
+    ],
+    [
+     21752,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Ukonvasara",
+   "type": "Empyrean",
+   "jobs": [
+    "WAR"
+   ],
+   "stages": [
+    [
+     19402,
+     "Level 80"
+    ],
+    [
+     19461,
+     "Level 85"
+    ],
+    [
+     19539,
+     "Level 90"
+    ],
+    [
+     19637,
+     "Level 95"
+    ],
+    [
+     19810,
+     "Level 99"
+    ],
+    [
+     19858,
+     "Level 99"
+    ],
+    [
+     20839,
+     "Item level 119"
+    ],
+    [
+     20840,
+     "Item level 119"
+    ],
+    [
+     21758,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Redemption",
+   "type": "Empyrean",
+   "jobs": [
+    "DRK"
+   ],
+   "stages": [
+    [
+     19403,
+     "Level 80"
+    ],
+    [
+     19462,
+     "Level 85"
+    ],
+    [
+     19540,
+     "Level 90"
+    ],
+    [
+     19638,
+     "Level 95"
+    ],
+    [
+     19811,
+     "Level 99"
+    ],
+    [
+     19859,
+     "Level 99"
+    ],
+    [
+     20884,
+     "Item level 119"
+    ],
+    [
+     20885,
+     "Item level 119"
+    ],
+    [
+     21810,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Rhongomiant",
+   "type": "Empyrean",
+   "jobs": [
+    "DRG"
+   ],
+   "stages": [
+    [
+     19404,
+     "Level 80"
+    ],
+    [
+     19463,
+     "Level 85"
+    ],
+    [
+     19541,
+     "Level 90"
+    ],
+    [
+     19639,
+     "Level 95"
+    ],
+    [
+     19812,
+     "Level 99"
+    ],
+    [
+     19860,
+     "Level 99"
+    ],
+    [
+     20929,
+     "Item level 119"
+    ],
+    [
+     20930,
+     "Item level 119"
+    ],
+    [
+     21859,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Kannagi",
+   "type": "Empyrean",
+   "jobs": [
+    "NIN"
+   ],
+   "stages": [
+    [
+     19405,
+     "Level 80"
+    ],
+    [
+     19464,
+     "Level 85"
+    ],
+    [
+     19542,
+     "Level 90"
+    ],
+    [
+     19640,
+     "Level 95"
+    ],
+    [
+     19813,
+     "Level 99"
+    ],
+    [
+     19861,
+     "Level 99"
+    ],
+    [
+     20974,
+     "Item level 119"
+    ],
+    [
+     20975,
+     "Item level 119"
+    ],
+    [
+     21908,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Masamune",
+   "type": "Empyrean",
+   "jobs": [
+    "SAM"
+   ],
+   "stages": [
+    [
+     19406,
+     "Level 80"
+    ],
+    [
+     19465,
+     "Level 85"
+    ],
+    [
+     19543,
+     "Level 90"
+    ],
+    [
+     19641,
+     "Level 95"
+    ],
+    [
+     19814,
+     "Level 99"
+    ],
+    [
+     19862,
+     "Level 99"
+    ],
+    [
+     21019,
+     "Item level 119"
+    ],
+    [
+     21020,
+     "Item level 119"
+    ],
+    [
+     21956,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Gambanteinn",
+   "type": "Empyrean",
+   "jobs": [
+    "WHM"
+   ],
+   "stages": [
+    [
+     19407,
+     "Level 80"
+    ],
+    [
+     19466,
+     "Level 85"
+    ],
+    [
+     19544,
+     "Level 90"
+    ],
+    [
+     19642,
+     "Level 95"
+    ],
+    [
+     19815,
+     "Level 99"
+    ],
+    [
+     19863,
+     "Level 99"
+    ],
+    [
+     21064,
+     "Item level 119"
+    ],
+    [
+     21065,
+     "Item level 119"
+    ],
+    [
+     21079,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Hvergelmir",
+   "type": "Empyrean",
+   "jobs": [
+    "BLM",
+    "SMN",
+    "SCH"
+   ],
+   "stages": [
+    [
+     19408,
+     "Level 80"
+    ],
+    [
+     19467,
+     "Level 85"
+    ],
+    [
+     19545,
+     "Level 90"
+    ],
+    [
+     19643,
+     "Level 95"
+    ],
+    [
+     19816,
+     "Level 99"
+    ],
+    [
+     19864,
+     "Level 99"
+    ],
+    [
+     21143,
+     "Item level 119"
+    ],
+    [
+     21144,
+     "Item level 119"
+    ],
+    [
+     22064,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Daurdabla",
+   "type": "Empyrean",
+   "jobs": [
+    "BRD"
+   ],
+   "stages": [
+    [
+     18574,
+     "Level 85"
+    ],
+    [
+     18575,
+     "Level 90"
+    ],
+    [
+     18576,
+     "Level 95"
+    ],
+    [
+     18571,
+     "Level 99"
+    ],
+    [
+     18839,
+     "Level 99"
+    ]
+   ]
+  },
+  {
+   "name": "Gandiva",
+   "type": "Empyrean",
+   "jobs": [
+    "RNG"
+   ],
+   "stages": [
+    [
+     19409,
+     "Level 80"
+    ],
+    [
+     19468,
+     "Level 85"
+    ],
+    [
+     19546,
+     "Level 90"
+    ],
+    [
+     19644,
+     "Level 95"
+    ],
+    [
+     19817,
+     "Level 99"
+    ],
+    [
+     19865,
+     "Level 99"
+    ],
+    [
+     21212,
+     "Item level 119"
+    ],
+    [
+     21213,
+     "Item level 119"
+    ],
+    [
+     22116,
+     "Item level 119"
+    ],
+    [
+     22130,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Armageddon",
+   "type": "Empyrean",
+   "jobs": [
+    "RNG",
+    "COR"
+   ],
+   "stages": [
+    [
+     19410,
+     "Level 80"
+    ],
+    [
+     19469,
+     "Level 85"
+    ],
+    [
+     19547,
+     "Level 90"
+    ],
+    [
+     19645,
+     "Level 95"
+    ],
+    [
+     19818,
+     "Level 99"
+    ],
+    [
+     19866,
+     "Level 99"
+    ],
+    [
+     21264,
+     "Item level 119"
+    ],
+    [
+     21265,
+     "Item level 119"
+    ],
+    [
+     21269,
+     "Item level 119"
+    ],
+    [
+     22142,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Ochain",
+   "type": "Empyrean",
+   "jobs": [
+    "PLD"
+   ],
+   "stages": [
+    [
+     16192,
+     "Level 85"
+    ],
+    [
+     16193,
+     "Level 90"
+    ],
+    [
+     16194,
+     "Level 95"
+    ],
+    [
+     11926,
+     "Level 99"
+    ],
+    [
+     16199,
+     "Level 99"
+    ]
+   ]
+  },
+  {
+   "name": "Godhands",
+   "type": "Aeonic",
+   "jobs": [
+    "MNK",
+    "PUP"
+   ],
+   "stages": [
+    [
+     20515,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Aeneas",
+   "type": "Aeonic",
+   "jobs": [
+    "THF",
+    "BRD",
+    "DNC"
+   ],
+   "stages": [
+    [
+     20594,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Sequence",
+   "type": "Aeonic",
+   "jobs": [
+    "RDM",
+    "PLD",
+    "BLU"
+   ],
+   "stages": [
+    [
+     20695,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Lionheart",
+   "type": "Aeonic",
+   "jobs": [
+    "RUN"
+   ],
+   "stages": [
+    [
+     21694,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Tri-edge",
+   "type": "Aeonic",
+   "jobs": [
+    "BST"
+   ],
+   "stages": [
+    [
+     21753,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Chango",
+   "type": "Aeonic",
+   "jobs": [
+    "WAR"
+   ],
+   "stages": [
+    [
+     20843,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Anguta",
+   "type": "Aeonic",
+   "jobs": [
+    "DRK"
+   ],
+   "stages": [
+    [
+     20890,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Trishula",
+   "type": "Aeonic",
+   "jobs": [
+    "DRG"
+   ],
+   "stages": [
+    [
+     20935,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Heishi Shorinken",
+   "type": "Aeonic",
+   "jobs": [
+    "NIN"
+   ],
+   "stages": [
+    [
+     20977,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Dojikiri Yasutsuna",
+   "type": "Aeonic",
+   "jobs": [
+    "SAM"
+   ],
+   "stages": [
+    [
+     21025,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Tishtrya",
+   "type": "Aeonic",
+   "jobs": [
+    "WHM",
+    "GEO"
+   ],
+   "stages": [
+    [
+     21082,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Khatvanga",
+   "type": "Aeonic",
+   "jobs": [
+    "BLM",
+    "SMN",
+    "SCH"
+   ],
+   "stages": [
+    [
+     21147,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Fail-Not",
+   "type": "Aeonic",
+   "jobs": [
+    "RNG"
+   ],
+   "stages": [
+    [
+     22117,
+     "Item level 119"
+    ],
+    [
+     22131,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Fomalhaut",
+   "type": "Aeonic",
+   "jobs": [
+    "RNG",
+    "COR"
+   ],
+   "stages": [
+    [
+     21485,
+     "Item level 119"
+    ],
+    [
+     22143,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Srivatsa",
+   "type": "Aeonic",
+   "jobs": [
+    "PLD"
+   ],
+   "stages": [
+    [
+     26403,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Marsyas",
+   "type": "Aeonic",
+   "jobs": [
+    "BRD"
+   ],
+   "stages": [
+    [
+     21398,
+     "Level 99"
+    ]
+   ]
+  },
+  {
+   "name": "Idris",
+   "type": "Ergon",
+   "jobs": [
+    "GEO"
+   ],
+   "stages": [
+    [
+     21070,
+     "Item level 119"
+    ],
+    [
+     21080,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Epeolatry",
+   "type": "Ergon",
+   "jobs": [
+    "RUN"
+   ],
+   "stages": [
+    [
+     20753,
+     "Item level 119"
+    ],
+    [
+     21685,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Caliburnus",
+   "type": "Prime",
+   "jobs": [
+    "RDM",
+    "PLD",
+    "BLU"
+   ],
+   "stages": [
+    [
+     21643,
+     "Item level 119"
+    ],
+    [
+     21644,
+     "Item level 119"
+    ],
+    [
+     21645,
+     "Item level 119"
+    ],
+    [
+     21646,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Mpu Gandring",
+   "type": "Prime",
+   "jobs": [
+    "RDM",
+    "THF",
+    "BRD",
+    "DNC"
+   ],
+   "stages": [
+    [
+     21587,
+     "Item level 119"
+    ],
+    [
+     21588,
+     "Item level 119"
+    ],
+    [
+     21589,
+     "Item level 119"
+    ],
+    [
+     21590,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Helheim",
+   "type": "Prime",
+   "jobs": [
+    "WAR",
+    "PLD",
+    "DRK",
+    "RUN"
+   ],
+   "stages": [
+    [
+     21649,
+     "Item level 119"
+    ],
+    [
+     21651,
+     "Item level 119"
+    ],
+    [
+     21652,
+     "Item level 119"
+    ],
+    [
+     21653,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Spalirisos",
+   "type": "Prime",
+   "jobs": [
+    "BST"
+   ],
+   "stages": [
+    [
+     21727,
+     "Item level 119"
+    ],
+    [
+     21728,
+     "Item level 119"
+    ],
+    [
+     21729,
+     "Item level 119"
+    ],
+    [
+     21730,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Varga Purnikawa",
+   "type": "Prime",
+   "jobs": [
+    "MNK",
+    "PUP"
+   ],
+   "stages": [
+    [
+     21532,
+     "Item level 119"
+    ],
+    [
+     21533,
+     "Item level 119"
+    ],
+    [
+     21534,
+     "Item level 119"
+    ],
+    [
+     21535,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Dokoku",
+   "type": "Prime",
+   "jobs": [
+    "NIN"
+   ],
+   "stages": [
+    [
+     21929,
+     "Item level 119"
+    ],
+    [
+     21930,
+     "Item level 119"
+    ],
+    [
+     21931,
+     "Item level 119"
+    ],
+    [
+     21932,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Gae Buide",
+   "type": "Prime",
+   "jobs": [
+    "DRG"
+   ],
+   "stages": [
+    [
+     21888,
+     "Item level 119"
+    ],
+    [
+     21889,
+     "Item level 119"
+    ],
+    [
+     21890,
+     "Item level 119"
+    ],
+    [
+     21891,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Earp",
+   "type": "Prime",
+   "jobs": [
+    "RNG",
+    "COR"
+   ],
+   "stages": [
+    [
+     22160,
+     "Item level 119"
+    ],
+    [
+     22161,
+     "Item level 119"
+    ],
+    [
+     22162,
+     "Item level 119"
+    ],
+    [
+     22164,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Opashoro",
+   "type": "Prime",
+   "jobs": [
+    "BLM",
+    "SMN",
+    "SCH"
+   ],
+   "stages": [
+    [
+     22103,
+     "Item level 119"
+    ],
+    [
+     22104,
+     "Item level 119"
+    ],
+    [
+     22105,
+     "Item level 119"
+    ],
+    [
+     22106,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Pinaka",
+   "type": "Prime",
+   "jobs": [
+    "RNG"
+   ],
+   "stages": [
+    [
+     22156,
+     "Item level 119"
+    ],
+    [
+     22157,
+     "Item level 119"
+    ],
+    [
+     22158,
+     "Item level 119"
+    ],
+    [
+     22163,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Lorg Mor",
+   "type": "Prime",
+   "jobs": [
+    "WHM",
+    "GEO"
+   ],
+   "stages": [
+    [
+     21998,
+     "Item level 119"
+    ],
+    [
+     22000,
+     "Item level 119"
+    ],
+    [
+     22001,
+     "Item level 119"
+    ],
+    [
+     22002,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Foenaria",
+   "type": "Prime",
+   "jobs": [
+    "DRK"
+   ],
+   "stages": [
+    [
+     21834,
+     "Item level 119"
+    ],
+    [
+     21835,
+     "Item level 119"
+    ],
+    [
+     21836,
+     "Item level 119"
+    ],
+    [
+     21837,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Kusanagi",
+   "type": "Prime",
+   "jobs": [
+    "SAM"
+   ],
+   "stages": [
+    [
+     21983,
+     "Item level 119"
+    ],
+    [
+     21984,
+     "Item level 119"
+    ],
+    [
+     21985,
+     "Item level 119"
+    ],
+    [
+     21986,
+     "Item level 119"
+    ]
+   ]
+  },
+  {
+   "name": "Laphria",
+   "type": "Prime",
+   "jobs": [
+    "WAR"
+   ],
+   "stages": [
+    [
+     21782,
+     "Item level 119"
+    ],
+    [
+     21783,
+     "Item level 119"
+    ],
+    [
+     21784,
+     "Item level 119"
+    ],
+    [
+     21785,
+     "Item level 119"
+    ]
+   ]
+  }
+ ]
+}
