@@ -54,7 +54,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Wire declared `utility.ClosedPosition` (`DNC.lua:16`) (`c31c19c`)
 
 ## RNG (`jobs/RNG.lua`)
-- [ ] Wire declared `precast.RA.Velocity` (`RNG.lua:20`)
+- [x] Wire declared `precast.RA.Velocity` (`RNG.lua:20`) (`1a27e13`)
 
 ## COR (`jobs/COR.lua`)
 - [ ] Wire declared `precast.JA.Fold.DoubleBust` on 2+ Bust stacks (`COR.lua:51`)
