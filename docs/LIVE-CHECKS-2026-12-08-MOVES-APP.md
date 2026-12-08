@@ -1,0 +1,12 @@
+# Inventory moves live checks from the app
+
+Use the Inventory page with the 1.8.1 addon installed and the M2/M3 app running. Use one character and cheap items. Open **Inventory**, pick **Choose items to move**, tick the items, choose a destination, and click **Move to…**. Each check starts with the relevant list in **Planned moves**. Use **Refresh from game** to update the app or recover after an uncertain result. Use the app for any bag moves made during setup.
+
+1. **Field stack merge.** Start with one Satchel stack of three Echo Drops and one Case stack of five, with a free slot in Case. Plan the Satchel stack for Case and click **Run these moves** under **Moves you can do anywhere**. Pass if the row says **Done**, the report says **1 moved, 0 skipped**, and Case has one stack of eight. Verify that the Inventory count stayed the same.
+2. **Full destination.** With Case full, plan a move from Satchel or Sack to Case. Run the anywhere list. Pass if the row says **Skipped**, the report says **Case is full**, and the source stack stays where it was. Free a Case slot before continuing.
+3. **Zone during a run.** Near a zone line, plan several field moves and click **Run these moves**. Cross the line once the first row says **Moving**. Pass if the run stops and leaves later rows ready to run again. Check the report against the bags after they load. A transfer already submitted can still arrive. If the report asks for a refresh, click **Refresh from game** and check the item's location before retrying.
+4. **Mog House list in the field.** From the field, plan four pieces of unequipped gear and one cheap non-gear item from Safe to a Wardrobe with enough space. Pass if all five appear under **Moves for your Mog House** and the button is grey with **Go to your Mog House to run these**.
+5. **Run the Mog House list.** Enter your Mog House. Pass if **Run these moves** lights up and the rows wait for your click. Run the list. Pass if the four gear moves reach the Wardrobe, the non-gear item stays in Safe, and the report says **4 moved, 1 skipped** with **Wardrobes only hold gear**.
+6. **Stop during a run.** Plan several more field moves. Click **Run these moves**, then click **Stop** while one row says **Moving**. Pass if confirmed moves stay **Done**, later rows wait, and the report agrees with the bags. A transfer already submitted can still arrive.
+
+For each check, record the report and the resulting bag counts. These checks run together from the app.

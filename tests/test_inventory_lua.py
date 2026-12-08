@@ -13,8 +13,7 @@ if os.environ.get('VN_LUA_RUNTIME'):
     sys.path.insert(0, os.environ['VN_LUA_RUNTIME'])
 
 
-@pytest.fixture
-def addon():
+def _load_addon(port=None):
     lupa = pytest.importorskip('lupa.lua51', reason='Lua harness requires lupa (VN_LUA_RUNTIME supported)')
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
     lua.execute('''
@@ -26,6 +25,7 @@ def addon():
         package.preload.socket = function() return {
             gettime=function() return 1000 end,
             udp=function() return {setsockname=function() end, settimeout=function() end,
+                getsockname=function() return '127.0.0.1', test_listen_port end,
                 receive=function() if queued then local m=queued; queued=nil; return m end end, sendto=function(self, data) sent[#sent+1] = data; return #data end} end} end
         package.preload.resources = function() return {
             items={[1]={en='Ore', category='General'}, [2]={en='Sword', category='Weapon'}}, zones={}} end
@@ -42,8 +42,14 @@ def addon():
             add_to_chat=function() end, send_command=function() end}
     ''')
     source = Path(__file__).parents[1] / 'vanadiel_nexus/resources/VanadielNexus.lua'
+    lua.globals().test_listen_port = port
     lua.execute(source.read_text(encoding='utf-8'))
     return lua
+
+
+@pytest.fixture
+def addon():
+    return _load_addon()
 
 
 def decode_sent(lua):
@@ -254,3 +260,288 @@ def test_state_omits_server_when_missing_or_invalid(addon, value):
     addon.execute("events['load']()")
     _, state = decode_sent(addon)
     assert 'server' not in state
+
+
+@pytest.fixture
+def move_addon():
+    addon = _load_addon(port=5555)
+    addon.execute("""
+        wall, cpu, server = 1000, 100, 28
+        package.loaded.socket.gettime = function() return wall end
+        package.loaded.resources.items[1].stack = 12
+        package.loaded.resources.items[2].stack = 1
+        windower.ffxi.get_info = function() return {logged_in=true, server=server} end
+        for id=0,17 do bags[id]={max=80, count=0} end
+        bags[5][1], bags[5].count = {id=1, count=6, status=0}, 1
+        bags[7][4], bags[7].count = {id=1, count=5, status=0}, 1
+        windower.ffxi.get_bag_info = function(id)
+            return {max=bags[id].max, count=bags[id].count, enabled=true}
+        end
+        calls = {}
+        windower.ffxi.move_item = function(from, to, slot, count)
+            calls[#calls+1] = {from, to, slot, count}
+        end
+        windower.ffxi.get_item = function(from, slot, count)
+            calls[#calls+1] = {from, 0, slot, count}
+        end
+        windower.ffxi.put_item = function(to, slot, count)
+            calls[#calls+1] = {0, to, slot, count}
+        end
+        windower.ffxi.stack_items = function(bag) calls[#calls+1] = {bag} end
+        os.clock = function() return cpu end
+        function frame(seconds)
+            wall, cpu = wall + seconds, cpu + math.max(seconds, .26)
+            events.prerender()
+        end
+        function submit(from, to, slot, arrival)
+            local input = bags[from]
+            local output = bags[to]
+            local item = input[slot]
+            item.count = item.count - 3
+            output[arrival] = {id=item.id, count=3, status=0, extdata=item.extdata}
+            output.count = output.count + 1
+            if item.count == 0 then input[slot], input.count = nil, input.count - 1 end
+        end
+        events['load']()
+    """)
+    session_id = json.loads(addon.globals().sent[1])["session_id"]
+    addon.globals().move_session = session_id
+    send_move_request(addon, f"SCAN|{'a' * 32}|{session_id}")
+    return addon
+
+
+def send_move_request(addon, request):
+    addon.globals().queued = request
+    addon.execute("frame(0.25)")
+
+
+def move_request(addon, action="MOVE_START", job=1, character="Alice", server=28, args="1|5|7|3|-"):
+    fields = [action, addon.globals().move_session, "a" * 32, str(job), character, str(server)]
+    if action == "MOVE_START":
+        fields.append(args)
+    send_move_request(addon, "|".join(fields))
+
+
+def move_packets(addon, kind="MOVE_RESULT"):
+    packets = (json.loads(raw) for _, raw in addon.globals().sent.items())
+    return [packet for packet in packets if packet["type"] == kind]
+
+
+def move_calls(addon):
+    return [list(call.values()) for _, call in addon.globals().calls.items()]
+
+
+def test_move_waits_for_both_cache_updates_and_confirms_merge_separately(move_addon):
+    addon = move_addon
+    move_request(addon)
+    assert move_calls(addon) == [[5, 7, 1, 3]]
+    addon.execute("bags[5][1].count = 3; events['remove item'](); frame(.1)")
+    assert not move_packets(addon)
+    assert move_calls(addon) == [[5, 7, 1, 3]]
+    addon.execute("bags[7][8]={id=1, count=3, status=0}; bags[7].count=2; frame(.1)")
+    assert move_packets(addon, "MOVE_PROGRESS")[-1]["status"] == "arrived"
+    addon.execute("frame(.1)")
+    assert move_calls(addon) == [[5, 7, 1, 3]]
+    addon.execute("frame(.25)")
+    assert move_calls(addon) == [[5, 7, 1, 3], [7]]
+    assert not move_packets(addon)
+    addon.execute("bags[7][4].count=8; bags[7][8]=nil; bags[7].count=1; frame(.25)")
+    result = move_packets(addon)[-1]
+    assert result["status"] == "moved"
+    assert result["last_confirmed_bag"] == 7
+    assert "merged stacks" in result["message"]
+    move_request(addon, "MOVE_STATUS")
+    move_request(addon)
+    assert move_packets(addon)[-3:] == [result, result, result]
+    assert move_calls(addon) == [[5, 7, 1, 3], [7]]
+
+
+def test_full_destination_skips_even_with_partial_stack(move_addon):
+    move_addon.execute("bags[7].max=1")
+    move_request(move_addon)
+    assert move_calls(move_addon) == []
+    assert move_packets(move_addon)[-1]["message"] == "Mog Case is full."
+
+
+def test_silent_move_remains_unconfirmed_and_replay_does_not_resubmit(move_addon):
+    move_request(move_addon)
+    move_addon.execute("frame(5.1)")
+    result = move_packets(move_addon)[-1]
+    assert result["status"] == "unconfirmed"
+    move_request(move_addon)
+    assert move_packets(move_addon)[-1] == result
+    assert move_calls(move_addon) == [[5, 7, 1, 3]]
+
+    move_request(move_addon, job=2)
+    assert "Scan your bags" in move_packets(move_addon)[-1]["message"]
+    assert move_calls(move_addon) == [[5, 7, 1, 3]]
+    move_addon.execute("events['addon command']('scan')")
+    move_request(move_addon, job=3)
+    assert move_calls(move_addon) == [[5, 7, 1, 3], [5, 7, 1, 3]]
+
+
+def test_evicted_move_job_id_cannot_run_again(move_addon):
+    move_addon.execute("bags[7].max=1")
+    for job in range(1, 34):
+        move_request(move_addon, job=job)
+    move_addon.execute("bags[7].max=80; sent={}")
+    move_request(move_addon, job=1)
+    assert not move_packets(move_addon)
+    assert not move_calls(move_addon)
+
+
+def test_cancel_observes_submitted_leg_and_leaves_stacks_alone(move_addon):
+    move_request(move_addon)
+    move_request(move_addon, "MOVE_CANCEL")
+    move_addon.execute("submit(5,7,1,8); frame(.25); frame(.25)")
+    result = move_packets(move_addon)[-1]
+    assert result["status"] == "moved"
+    assert result["last_confirmed_bag"] == 7
+    assert "cancelled" in result["message"]
+    assert move_calls(move_addon) == [[5, 7, 1, 3]]
+
+
+def test_zone_change_waits_for_committed_cache_and_stops_after_arrival(move_addon):
+    move_request(move_addon)
+    move_addon.execute("""
+        events['incoming chunk'](0x00B)
+        submit(5,7,1,8)
+        frame(6)
+        events['incoming chunk'](0x01D, string.char(0,0,11,0))
+        frame(.25)
+    """)
+    assert not move_packets(move_addon)
+    move_addon.execute("events['incoming chunk'](0x037, string.char(0,0,12,0)); frame(.25); frame(.25)")
+    assert "Zone changed" in move_packets(move_addon)[-1]["message"]
+    assert move_packets(move_addon)[-1]["last_confirmed_bag"] == 7
+    assert move_calls(move_addon) == [[5, 7, 1, 3]]
+
+
+@pytest.mark.parametrize("second_leg", ["cancel", "silent", "arrive", "changed"])
+def test_fallback_uses_observed_inventory_arrival(move_addon, second_leg):
+    addon = move_addon
+    addon.execute("windower.ffxi.move_item=nil")
+    move_request(addon)
+    addon.execute("submit(5,0,1,17); frame(.25)")
+    assert move_calls(addon) == [[5, 0, 1, 3]]
+    if second_leg == "cancel":
+        move_request(addon, "MOVE_CANCEL")
+    elif second_leg == "changed":
+        addon.execute("bags[0][17].count=4; frame(.26)")
+        assert move_calls(addon) == [[5, 0, 1, 3]]
+    else:
+        addon.execute("frame(.26)")
+        assert move_calls(addon) == [[5, 0, 1, 3], [0, 7, 17, 3]]
+        if second_leg == "arrive":
+            addon.execute("submit(0,7,17,9); frame(.25); frame(.25)")
+            assert move_calls(addon)[-1] == [7]
+            return
+        addon.execute("frame(5.1)")
+    result = move_packets(addon)[-1]
+    assert result["last_confirmed_bag"] == 0
+    assert "Last confirmed: 3 in Inventory" in result["message"]
+
+
+def test_gear_moves_require_the_exact_extdata_copy(move_addon):
+    addon = move_addon
+    addon.execute("""
+        bags[5][1]={id=2,count=1,status=0,extdata=string.rep('a',24)}
+        bags[5][2]={id=2,count=1,status=0,extdata=string.rep('b',24)}
+        bags[5].count=2
+    """)
+    move_request(addon, args="2|5|7|1|-")
+    assert move_calls(addon) == []
+    move_request(addon, job=2, args=f"2|5|7|1|{'62' * 24}")
+    assert move_calls(addon) == [[5, 7, 2, 1]]
+
+
+def test_move_auth_binds_session_challenge_player_and_world(move_addon):
+    addon = move_addon
+    move_request(addon, character="Bob")
+    move_request(addon, server=29)
+    for session, challenge in [("stale", "a" * 32), (addon.globals().move_session, "b" * 32)]:
+        send_move_request(addon, f"MOVE_START|{session}|{challenge}|1|Alice|28|1|5|7|3|-")
+    assert move_calls(addon) == []
+    move_request(addon)
+    assert move_calls(addon) == [[5, 7, 1, 3]]
+
+
+def test_stack_merge_does_not_change_unrelated_partial_stacks(move_addon):
+    addon = move_addon
+    addon.execute("""
+        package.loaded.resources.items[3]={en='Pebbles', stack=12}
+        bags[7][1], bags[7][2] = {id=3,count=1,status=0}, {id=3,count=2,status=0}
+        bags[7].count=3
+    """)
+    move_request(addon)
+    addon.execute("submit(5,7,1,8); frame(.25); frame(.25)")
+    assert move_calls(addon) == [[5, 7, 1, 3]]
+    assert move_packets(addon)[-1]["status"] == "merge_unconfirmed"
+
+
+def test_addon_result_reaches_verified_bridge_without_touching_snapshot_order(move_addon, qtbot):
+    from tests.conftest import register_for_disposal
+    from vanadiel_nexus.bridge.udp import GameBridge
+
+    addon = move_addon
+    bridge = register_for_disposal(GameBridge(listen_port=0))
+    requests = []
+    bridge._send_port = lambda message, port: requests.append(message)
+    results = []
+    bridge.move_message.connect(results.append)
+
+    def deliver():
+        for _, raw in addon.globals().sent.items():
+            bridge._handle_datagram(raw.encode())
+
+    addon.execute("sent={}; events.load()")
+    deliver()
+    assert requests
+    addon.execute("sent={}")
+    send_move_request(addon, requests[-1])
+    deliver()
+    assert bridge.state["move_protocol"] == 1
+    session = bridge._sessions[addon.globals().move_session]
+    previous = session._published_update_seq
+
+    addon.execute("sent={}; bags[7].max=1; events['addon command']('move', '5', '7', '1', '3'); frame(.25)")
+    result = move_packets(addon)[-1]
+    for override in ({"server": 29}, {"challenge": "stale"}, {"listen_port": 5018}):
+        bridge._handle_datagram(json.dumps(result | override).encode())
+    assert not results
+    deliver()
+    updates = results.copy()
+    assert [update['type'] for update in updates] == ['MOVE_PROGRESS', 'MOVE_RESULT']
+    assert updates[-1] == result
+    bridge._handle_datagram(json.dumps(updates[0]).encode())
+    assert results == updates
+    assert session._published_update_seq == previous
+
+
+
+def test_mog_access_changes_without_scanning_and_move_help_stays_hidden(move_addon):
+    addon = move_addon
+    addon.execute("""
+        sent = {}
+        mog_enabled = false
+        windower.ffxi.get_bag_info = function(id)
+            return {max=bags[id].max, count=bags[id].count, enabled=id == 4 and mog_enabled}
+        end
+        events.load()
+    """)
+    _, state = decode_sent(addon)
+    assert state["mog_house_bags_open"] is False
+    assert state["move_capacity"]["5"]["free"] == 79
+    assert next(item for item in state["inventory"] if item["bag"] == "Mog Satchel")["move_copy"] == "-"
+    for enabled in (True, False):
+        addon.globals().mog_enabled = enabled
+        addon.execute("sent={}; reads={}; frame(.3)")
+        state, = move_packets(addon, "STATE_UPDATE")
+        assert state["state"]["mog_house_bags_open"] is enabled
+        assert state["state"]["snapshot_complete"] is False
+        assert not list(addon.globals().reads.items())
+    addon.execute("""
+        windower.add_to_chat = function(_, text) help = text end
+        events['addon command']('help')
+    """)
+    assert "//vn move" not in addon.globals().help

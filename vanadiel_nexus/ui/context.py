@@ -12,6 +12,7 @@ from ..core import paths, windower
 from ..core.inventory_servers import ServerSnapshots, server_id
 from ..core.database import Database
 from ..core.jsonfile import read_json, write_json
+from ..core.planned_moves import PlannedMoves
 from ..core.settings import Settings
 from .widgets import DataTable
 
@@ -44,6 +45,7 @@ class AppContext(QObject):
         background = getattr(self.bridge, "background_state", None)
         if background is not None:
             background.connect(self._on_background_state)
+        self.planned_moves = PlannedMoves(self.bridge, self.data_dir, self)
 
     def _seed_inventory_from_addon_files(self) -> None:
         """Older addon versions saved addons/VanadielNexus/data/inventory_<name>.json; reuse them once."""
