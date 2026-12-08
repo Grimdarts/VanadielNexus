@@ -48,7 +48,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [ ] Add and wire `precast.RA` alongside `midcast.RA` (`NIN.lua:190-192`)
 
 ## WAR (`jobs/WAR.lua`)
-- [ ] Wire declared `engaged.Fencer`, `engaged.TwoHanded`, and `engaged.DualWield` (`WAR.lua:31-33`)
+- [x] Wire declared `engaged.Fencer`, `engaged.TwoHanded`, and `engaged.DualWield` (`WAR.lua:31-33`) (`bf98086`)
 
 ## DNC (`jobs/DNC.lua`)
 - [ ] Wire declared `utility.ClosedPosition` (`DNC.lua:16`)
