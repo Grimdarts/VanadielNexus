@@ -39,9 +39,9 @@ Jason tests these when he plays the job; same framework code as the jobs already
 
 | Agent | Work |
 |---|---|
-| Vesper | S12 loading screen (options ready, waiting on Jason's pick: decision VESPER-20261208-01), then S13 framework coverage for every job. Later: the look of the live skillchain display (on hold for a design talk with Jason) |
+| Vesper | S12 loading screen (options ready, waiting on Jason's pick: decision VESPER-20261208-01), then S13 framework coverage for every job, with S1 and S3 (chat lines, framework files) in its first batch. Later: the look of the live skillchain display (on hold for a design talk with Jason) |
 | Nova | S6 and S7 inventory moves (plan `docs/INVENTORY-MOVES-PLAN.md`, she reviewed it) |
-| Claude | S11 JSE page plan, S9, S10, S1, the small screen fixes I1-I3, S3 (Kiting chat line) unless Vesper takes it with S13, merging everyone's work, and Jason's test session |
+| Claude | S11 JSE page plan, S9, S10, the small screen fixes I1-I3, merging everyone's work, and Jason's test session |
 | Jason | I4 (RDM Telchine set edit), checks saved for play time |
 
 ## Suggestions for the next update
