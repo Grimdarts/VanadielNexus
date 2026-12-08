@@ -27,7 +27,7 @@ into `next/app` and its sheet exists. We don't test anything until all building 
 | 2 | S12 crystal loading screen (Option A v4): floats while the app starts, fades out, never sticks on top of the game | Vesper | Built and merged (`9d28f83`). The test exe picks it up at the next app build | `LIVE-CHECKS-2026-12-08-LOADING-SCREEN.md` |
 | 3 | S11 JSE & PREMA page reads from the game: every job's AF/Relic/Empyrean with the real tier and bag from the scan; Weapons tab shows weapons you own plus **Add weapon** (your answer to CLAUDE-20261208-01) | Claude | Built in `VN-app` (armour and weapons) | `LIVE-CHECKS-2026-12-08-S11-JSE-FROM-GAME.md` |
 | 4 | Inventory moves from the app (S6, M1-M3): tick items, **Move to…**, the anywhere list runs in the field, the Mog House list only lights up in the Mog House, Stop, short report. Includes Satchel → Case with stack merge, a full bag, zoning mid-move, and Safe → Wardrobe in the Mog House | Nova | Built and merged (`1932f23`, addon 1.8.2 with Claude's review fixes). Claude installs addon 1.8.2 in Windower before the session | `LIVE-CHECKS-2026-12-08-MOVES-APP.md` (replaces the archived M1 sheet; no typed commands) |
-| 5 | Field items (S7, M4-M5): `/item "Echo Drops" <me>` pulls from Satchel/Sack/Case, leftovers go back, Itemizer notice | Nova | Not started (after M3) | After M5 |
+| 5 | Field items (S7, M4-M5): `/item "Echo Drops" <me>` pulls from Satchel/Sack/Case, leftovers go back, Itemizer notice | Nova | Built and merged (`1c04e4a`..`ac521e1`, addon 1.9.0; Claude's fix `a75f353` keeps the Itemizer backup beside its settings.xml). Addon 1.9.0 installed in Windower 2026-12-08 (1.8.2 backup `FFXI-Backups/addon-vn-before-1.9.0-2026-12-08`) | `LIVE-CHECKS-2026-12-08-FIELD-ITEMS.md` |
 | 6 | Framework batch 1: S1 (SCH Win+C line once, not every load) and S3 (Win+K says what to do) | Vesper | Not started; first S13 batch | With the batch |
 | 7 | S13 framework coverage, job by job (1.2.22, 1.2.23...) | Vesper | Audit done (`5c98692`, `docs/FRAMEWORK-COVERAGE-1.2.21.md`). You're filling in decision VESPER-20261208-02; building starts after your answers | A short sheet per batch; jobs you don't play that day move to "Checks saved for play time" |
 
@@ -52,7 +52,7 @@ Jason tests these when he plays the job; same framework code as the jobs already
 | Agent | Work |
 |---|---|
 | Vesper | S12 loading screen and the S13 22-job audit **done and merged** (`9d28f83`). Next: S13 batches after your decision VESPER-20261208-02, with S1 and S3 in the first batch. Later: the look of the live skillchain display (on hold for a design talk) |
-| Nova | Inventory moves M1-M3 **done and merged** (`1932f23`). Next: M4-M5 field items (S7) |
+| Nova | Inventory moves M1-M5 **done and merged** (`1932f23`, `ac521e1`). Free for the next batch |
 | Claude | S11 JSE armour and weapons (built), merging everyone's work into `next/app`, keeping this list, and your test session |
 | Jason | Decision VESPER-20261208-02 (framework coverage), CLAUDE-20261208-01 (JSE weapons), I4 (RDM Telchine set edit), checks saved for play time |
 
