@@ -60,7 +60,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Wire declared `precast.JA.Fold.DoubleBust` on 2+ Bust stacks (`COR.lua:51`) (`0dbdf0e`)
 
 ## BST (`jobs/BST.lua`)
-- [ ] Wire declared `engaged.KillerDW` when dual-wielding with Killer Instinct active (`BST.lua:43`)
+- [x] Wire declared `engaged.KillerDW` when dual-wielding with Killer Instinct active (`BST.lua:43`) (`b7feae0`)
 
 ## PUP (`jobs/PUP.lua`)
 - [ ] Wire declared `Activate`/`Deus Ex Automata` `.Overload` and `Repair`/`Maintenance` `.Oil` JA overlays (`PUP.lua:26-29`)
