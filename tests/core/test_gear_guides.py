@@ -148,3 +148,30 @@ def test_wishlist_matches_older_rows_by_name_only_if_no_guide_item_id():
     assert not track_item(db, {'id': 'set'}, target, 'RDM')
     old['guideItemId'] = 2
     assert not is_item_wishlisted(db, target, 'RDM')
+
+
+def test_s10_lower_tier_owned_says_upgrade_not_missing():
+    """S10 (Jason, 2026-12-08): guide wants Leth. Fuseau +3, he owns +2 → "Upgrade (have +2)", not Missing."""
+    from types import SimpleNamespace
+    from vanadiel_nexus.core.gear_guides import lower_tier_owned, revision_rows
+    items = {1: SimpleNamespace(en='Leth. Fuseau +3'), 2: SimpleNamespace(en='Leth. Fuseau +2'),
+             3: SimpleNamespace(en='Leth. Fuseau +1'), 4: SimpleNamespace(en='Atrophy Tights'),
+             5: SimpleNamespace(en='Atrophy Tights +3'), 6: SimpleNamespace(en='Sroda Belt')}
+    bags = ({'id': 8, 'en': 'Wardrobe', 'equippable': True},)
+    revision = {'slots': [{'slot': 'legs', 'state': 'selected', 'item_id': 1, 'requirements': {}},
+                          {'slot': 'feet', 'state': 'selected', 'item_id': 5, 'requirements': {}},
+                          {'slot': 'waist', 'state': 'selected', 'item_id': 6, 'requirements': {}}]}
+    inventory = [{'character': 'Alice', 'item_id': 3, 'bag_id': 8, 'count': 1},
+                 {'character': 'Alice', 'item_id': 2, 'bag_id': 8, 'count': 1},
+                 {'character': 'Alice', 'item_id': 4, 'bag_id': 8, 'count': 1},
+                 {'character': 'Bob', 'item_id': 6, 'bag_id': 8, 'count': 1}]
+    rows = {r['canonical_slot']: r for r in revision_rows(revision, inventory, 'Alice', items=items, bags=bags,
+                                                          snapshot_available=True)}
+    assert rows['legs']['status'] == 'Upgrade (have +2)'          # best lower tier wins over +1
+    assert rows['legs']['detail'] == 'You have the +2 one; this set asks for Leth. Fuseau +3.'
+    assert rows['feet']['status'] == 'Upgrade (have base)'
+    assert rows['waist']['status'] == 'Missing'                     # Bob's copy doesn't count for Alice
+    # A plain-named target has no lower tier; a higher tier owned is not a "lower" one
+    assert lower_tier_owned('Atrophy Tights', [{'name': 'Atrophy Tights +1'}]) is None
+    assert lower_tier_owned('Leth. Fuseau +2', [{'name': 'Leth. Fuseau +3'}]) is None
+    assert lower_tier_owned('Leth. Fuseau +2', [{'name': 'Lethargy Fuseau +1'}]) is None  # different name

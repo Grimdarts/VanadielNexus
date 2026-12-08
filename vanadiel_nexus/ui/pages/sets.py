@@ -333,6 +333,7 @@ class SetsPage(Page):
         fill_menu.addAction('Auto-Build Job Sets from My Inventory…', self.open_auto_build)
         fill_menu.addSeparator()
         fill_menu.addAction('Use an Owned Item for a One-Piece Set…', self.open_overlay_item)
+        self.fill_btn.setProperty('ownArrow', True)  # I2: the ▾ in the label is the only arrow
         self.fill_btn.setMenu(fill_menu)
         self.fill_btn.hide()
         self.toolbar.add(self.fill_btn)
@@ -357,6 +358,7 @@ class SetsPage(Page):
         self.weapon_delete_action = self.weapon_menu.addAction('Delete Weapon Set…',
                                                                lambda: self.open_delete_weapon_set())
         self.weapon_menu.aboutToShow.connect(self._sync_weapon_menu)
+        self.weapon_btn.setProperty('ownArrow', True)  # I2: the ▾ in the label is the only arrow
         self.weapon_btn.setMenu(self.weapon_menu)
         self.weapon_btn.hide()
         self.toolbar.add(self.weapon_btn)

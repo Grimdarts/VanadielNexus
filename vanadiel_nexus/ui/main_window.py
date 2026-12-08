@@ -212,12 +212,22 @@ class MainWindow(QMainWindow):
         super().showEvent(event)
 
     def resizeEvent(self, event):
+        self._fit_sidebar()
+        super().resizeEvent(event)
+
+    def _fit_sidebar(self) -> None:
+        """Icon rail when narrow; otherwise 220px, or wider when large text needs it (I1: at 130% the brand
+        and "Skillchain Calculator" were cut off)."""
         compact = self.width() < COLLAPSE_BELOW
         self.brand.setVisible(not compact)
-        self.sidebar.setFixedWidth(64 if compact else 220)
         for b in self.nav_buttons:
             b.set_compact(compact)
-        super().resizeEvent(event)
+        if compact:
+            self.sidebar.setFixedWidth(64)
+            return
+        margins = self.sidebar.layout().contentsMargins()
+        widest = max([self.brand.sizeHint().width()] + [b.sizeHint().width() for b in self.nav_buttons])
+        self.sidebar.setFixedWidth(max(220, widest + margins.left() + margins.right()))
 
     def _sets_page(self):
         return next((page for page in self.pages if page.key == 'sets'), None)
@@ -284,6 +294,7 @@ class MainWindow(QMainWindow):
     def apply_text_scale(self, scale: float) -> None:
         self.ctx.settings.set("text_scale", scale)
         QApplication.instance().setStyleSheet(theme.stylesheet(scale))
+        QTimer.singleShot(0, self._fit_sidebar)  # sizes are only right once the new style is applied
 
     # --- game, setup and Windower folder ----------------------------------
     def _on_game_state(self, state: dict) -> None:

@@ -52,7 +52,7 @@ class WishlistPage(Page):
         self.table = DataTable([
             Column("Item", "name", 220, tone=lambda r: theme.ACCENT if r.get("pinned") else None),
             Column("Have", self._ownership, 145,
-                   tone=lambda r: theme.SUCCESS if self._ownership(r) in ('Owned', 'In your bags') else theme.WARNING),
+                   tone=lambda r: theme.SUCCESS if self._ownership(r) == 'Owned' else theme.WARNING),
             Column("Job", "job", 60), Column("Slot", "slot", 140), Column("Source", "sourceType", 160),
             Column("Zone", "zone", 160), Column("How to get it", "obtainHow", stretch=True),
         ], name="wishlist")
@@ -104,7 +104,12 @@ class WishlistPage(Page):
     def _compute_ownership(self, row, inventory) -> str:
         if row.get('guideTarget'):
             return gear_guides.equipment_status(row['guideTarget'], inventory, self._guide_character())[0]
-        return 'In your bags' if self.owned.get(str(row.get('name', '')).lower()) else ''
+        # S9: hand-added items read the same as guide items (Owned / Missing / Other character / Upgrade)
+        name = str(row.get('name') or '').strip()
+        if not name:
+            return ''
+        target = {'name': name, **({'item_id': row['item_id']} if isinstance(row.get('item_id'), int) else {})}
+        return gear_guides.equipment_status(target, inventory, self._guide_character())[0]
 
     def on_shown(self) -> None:
         if self._have_character != self._guide_character():  # e.g. a different pick on Guide upgrades
@@ -137,7 +142,7 @@ class WishlistPage(Page):
     def _apply_source(self) -> None:
         src = self.source_combo.currentText()
         self.table.proxy.set_predicate(None if src in ("", "All sources") else (lambda w: w.get("sourceType") == src))
-        have = sum(1 for r in self.table.model_.rows if self._ownership(r) in ('Owned', 'In your bags'))
+        have = sum(1 for r in self.table.model_.rows if self._ownership(r) == 'Owned')
         self.count.setText(f"{self.table.visible_count()} wanted" +
                            (f" · {have} already in your bags (click Got it! to clear them)" if have else ""))
         self._show_detail()

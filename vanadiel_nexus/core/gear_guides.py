@@ -108,6 +108,10 @@ def equipment_status(target, inventory, character='', required_count=1):
         elsewhere = candidates(target, inventory) if character else []
         if not matching and elsewhere:
             return 'Other character', 'Owned elsewhere; not available on this character.'
+        mine = [row for row in inventory if not character or identity(row.get('character')) == identity(character)]
+        lower = None if matching else lower_tier_owned(target.get('name'), mine)
+        if lower:
+            return f'Upgrade (have {lower})', f"You have the {lower} one; this asks for {target['name']}."
         return 'Missing', f'{total}/{required_count} copies in the selected character snapshot.'
     requirements = target.get('requirements', {})
     minimum_rank = requirements.get('rank')
@@ -228,6 +232,37 @@ def _unmet_reason(slot, record, expanded, allocation):
     return f"{own}, but this slot can't use that copy."
 
 
+_TIER_RE = re.compile(r'^(.*?)\s*\+(\d+)$')
+
+
+def _tier(name):
+    """('leth. fuseau', 3) for 'Leth. Fuseau +3'; a name with no +N is tier 0."""
+    name = str(name or '').strip()
+    match = _TIER_RE.match(name)
+    return (identity(match[1]), int(match[2])) if match else (identity(name), 0)
+
+
+def lower_tier_owned(name, rows, items=None):
+    """The best lower tier of the same piece in rows ('+2', or 'base' for the plain one), or None (S10).
+
+    Jason's example: the guide wants Leth. Fuseau +3 and he owns +2 → '+2'. Only a target that has a +N tier
+    can have a lower one; the plain piece never counts as an upgrade of something else.
+    """
+    base, tier = _tier(name)
+    if tier < 1 or not base:
+        return None
+    items = items or {}
+    best = None
+    for row in rows:
+        resource = items.get(row.get('item_id', row.get('id')))
+        own_base, own_tier = _tier(resource.en if resource is not None else row.get('name'))
+        if own_base == base and own_tier < tier and (best is None or own_tier > best):
+            best = own_tier
+    if best is None:
+        return None
+    return f'+{best}' if best else 'base'
+
+
 def revision_rows(revision, inventory, character, *, target=None, items=None, bags=(), snapshot_available=False):
     """Strict simultaneous comparison against one named snapshot; never name-match IDs.
 
@@ -280,8 +315,10 @@ def revision_rows(revision, inventory, character, *, target=None, items=None, ba
                     detail += ' You have more than one copy that fits.'
             else:
                 base = any(r['item_id'] == item_id for r in observed)
-                status = 'Upgrade / verify' if base else 'Missing'
+                lower = None if base else lower_tier_owned(name, observed, items)
+                status = 'Upgrade / verify' if base else f'Upgrade (have {lower})' if lower else 'Missing'
                 detail = (_unmet_reason(slot, record, expanded, allocation) if base
+                          else f"You have the {lower} one; this set asks for {name}." if lower
                           else "You don't have this (last inventory scan).")
         else:
             status = state.capitalize()
