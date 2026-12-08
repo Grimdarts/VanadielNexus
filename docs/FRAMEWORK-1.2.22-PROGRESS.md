@@ -51,7 +51,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Wire declared `engaged.Fencer`, `engaged.TwoHanded`, and `engaged.DualWield` (`WAR.lua:31-33`) (`bf98086`)
 
 ## DNC (`jobs/DNC.lua`)
-- [ ] Wire declared `utility.ClosedPosition` (`DNC.lua:16`)
+- [x] Wire declared `utility.ClosedPosition` (`DNC.lua:16`) (`c31c19c`)
 
 ## RNG (`jobs/RNG.lua`)
 - [ ] Wire declared `precast.RA.Velocity` (`RNG.lua:20`)
