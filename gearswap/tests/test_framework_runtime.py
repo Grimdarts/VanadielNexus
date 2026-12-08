@@ -1197,7 +1197,7 @@ def test_phase1_job_routes_in_stock_lua51():
             ctx.modes.Idle = mode
             assert(path(blm.status_paths('Idle', ctx), 1) == 'idle')
         end
-        assert(path(job('WHM').status_paths('Idle', ctx), 1) == 'idle.Refresh')
+        assert(path(job('WHM').status_paths('Idle', ctx), 1) == 'idle')
         assert(table.concat(job('SCH').options.mode_order.Idle, '/') == 'Normal/Defensive/Recovery/Refresh')
 
         local blu = job('BLU')
@@ -2401,7 +2401,7 @@ def test_wave2_whm_solace_cure_curaga_cursna_caress_and_bars(lua):
     env[b'status_change'](b'Idle')
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
     env[b'self_command'](b'ps mode idle Refresh')
-    assert _last_paths(host) == [(b'idle', b'Refresh')]
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Refresh')]
     env[b'self_command'](b'ps mode idle Normal')
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
 
@@ -5371,3 +5371,13 @@ def test_blm_spaekona_idle_modes_lay_over_base_and_status_removal(lua):
     })
     host2[b'env'][b'midcast'](erase)
     assert _last_paths(host2) == [(b'midcast', b'Enhancing'), (b'midcast', b'Enhancing', b'Duration')]
+
+
+def test_whm_idle_refresh_lays_over_base_idle(lua):
+    host = _wave1_host(lua, 'WHM', {
+        ('idle',): {'head': 'WhmIdleHead', 'body': 'WhmIdleBody'},
+        ('idle', 'Refresh'): {'head': 'WhmRefHead'},
+    })
+    host[b'env'][b'self_command'](b'ps mode idle Refresh')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Refresh')]
+    assert _latest_gear(host) == {b'head': b'WhmRefHead', b'body': b'WhmIdleBody'}
