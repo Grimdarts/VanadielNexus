@@ -13,7 +13,7 @@ if os.environ.get('VN_LUA_RUNTIME'):
     sys.path.insert(0, os.environ['VN_LUA_RUNTIME'])
 
 
-def _load_addon(port=None):
+def _load_addon(port=None, addon_path=None):
     lupa = pytest.importorskip('lupa.lua51', reason='Lua harness requires lupa (VN_LUA_RUNTIME supported)')
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
     lua.execute('''
@@ -43,6 +43,8 @@ def _load_addon(port=None):
     ''')
     source = Path(__file__).parents[1] / 'vanadiel_nexus/resources/VanadielNexus.lua'
     lua.globals().test_listen_port = port
+    lua.globals().windower.addon_path = addon_path
+    lua.execute("windower.dir_exists = function() return true end")
     lua.execute(source.read_text(encoding='utf-8'))
     return lua
 
@@ -263,8 +265,9 @@ def test_state_omits_server_when_missing_or_invalid(addon, value):
 
 
 @pytest.fixture
-def move_addon():
-    addon = _load_addon(port=5555)
+def move_addon(tmp_path):
+    (tmp_path / "data").mkdir()
+    addon = _load_addon(port=5555, addon_path=tmp_path.as_posix() + "/")
     addon.execute("""
         wall, cpu, server = 1000, 100, 28
         package.loaded.socket.gettime = function() return wall end
@@ -555,3 +558,170 @@ def test_fallback_from_inventory_puts_straight_into_the_target(move_addon):
     addon.execute("submit(0,7,2,9); frame(.25); frame(.25)")
     assert move_packets(addon, "MOVE_PROGRESS")[-1]["status"] in ("arrived", "merging")
     assert move_calls(addon)[-1] == [7]
+
+
+@pytest.fixture
+def field_addon(move_addon):
+    move_addon.execute("""
+        local resources = package.loaded.resources.items
+        resources[1].en, resources[1].category = 'Echo Drops', 'Usable'
+        resources[2].en, resources[2].category, resources[2].slots = 'Warp Ring', 'Armor', {left_ring=true}
+        resources[3] = {en='Sword', category='Weapon', stack=1, slots={main=true}}
+        bags[7][4].count = 8
+        commands, chat, gear_uses = {}, {}, {}
+        windower.add_to_chat = function(_, message) chat[#chat+1] = message end
+        windower.send_command = function(command)
+            commands[#commands+1] = command
+            local input = command:sub(7)
+            -- Replay through outgoing text before a GearSwap-style inventory lookup.
+            replay_blocked = events['outgoing text'](input, input, false)
+            if not replay_blocked and bags[0][2] and bags[0][2].id == 1 then
+                gear_uses[#gear_uses+1] = input
+            end
+        end
+    """)
+    return move_addon
+
+
+def field_command(addon, command='/item "Echo Drops" <me>'):
+    return addon.globals().events['outgoing text'](command, command, False)
+
+
+def send_field_settings(addon, enabled=1, put_back=1, challenge='a' * 32):
+    send_move_request(addon, f"FIELD_ITEMS|{addon.globals().move_session}|{challenge}|{enabled}|{put_back}")
+
+
+def observe_field_pull(addon):
+    addon.execute("""
+        local count = calls[1][4]
+        bags[5][1], bags[5].count = nil, bags[5].count - 1
+        bags[0][2], bags[0].count = {id=1, count=count, status=0}, 1
+        frame(.15)
+        frame(.15)
+    """)
+
+
+@pytest.mark.parametrize('command', ['/item "Echo Drops" <me>', '/i Echo Drops <stpc>', "/item 'Echo Drops' <t>"])
+def test_field_pull_use_return_and_merge(field_addon, command):
+    addon = field_addon
+    addon.execute("""
+        windower.ffxi.move_item = nil
+        bags[5][1].count = 3
+        bags[5][3], bags[5].count = {id=1, count=6, status=0}, 2
+        bags[6][1], bags[6].count = {id=1, count=4, status=0}, 1
+    """)
+    assert field_command(addon, command) is True
+    addon.execute('frame(.1)')
+    assert move_calls(addon) == [[5, 0, 1, 3]]
+    assert not list(addon.globals().commands.values())
+    observe_field_pull(addon)
+    assert list(addon.globals().commands.values()) == ['input ' + command]
+    assert list(addon.globals().gear_uses.values()) == [command]
+    assert addon.globals().replay_blocked is None
+    addon.execute("bags[0][2].count = 2; frame(.6)")
+    assert move_calls(addon)[-1] == [0, 5, 2, 2]
+    addon.execute("""
+        bags[0][2], bags[0].count = nil, 0
+        bags[5][1], bags[5].count = {id=1, count=2, status=0}, 2
+        frame(.15)
+        frame(.6)
+    """)
+    assert move_calls(addon)[-1] == [5]
+    addon.execute('bags[5][1], bags[5][3].count, bags[5].count = nil, 8, 1; frame(.2); frame(.2)')
+    assert not list(addon.globals().chat.values())
+    assert len(move_calls(addon)) == 3
+    assert len(addon.globals().commands) == 1
+
+
+def test_carried_field_item_is_untouched(field_addon):
+    field_addon.execute('bags[0][2], bags[0].count = {id=1, count=1, status=0}, 1')
+    assert field_command(field_addon) is None
+    field_addon.execute('frame(.6)')
+    assert not move_calls(field_addon)
+
+
+@pytest.mark.parametrize("name,item_id", [("Warp Ring", 2), ("Sword", 3), ("Missing item", 4)])
+def test_field_excludes_gear_and_missing_items(field_addon, name, item_id):
+    if item_id != 4:
+        field_addon.execute(f'bags[5][2], bags[5].count = {{id={item_id}, count=1, status=0}}, 2')
+    assert field_command(field_addon, f'/item "{name}" <me>') is None
+    field_addon.execute('frame(.6)')
+    assert not move_calls(field_addon)
+
+
+def test_inventory_full_blocks_field_item(field_addon):
+    field_addon.execute('bags[0][2], bags[0].count, bags[0].max = {id=2, count=1, status=0}, 1, 1')
+    assert field_command(field_addon) is True
+    assert list(field_addon.globals().chat.values()) == [
+        '[VanadielNexus] Inventory is full: free one slot to use Echo Drops from your Satchel.'
+    ]
+    field_addon.execute('frame(.6)')
+    assert not move_calls(field_addon)
+    assert not len(field_addon.globals().commands)
+
+
+@pytest.mark.parametrize('interrupt', [
+    """events['incoming chunk'](0x00A, string.char(0,0,10,0))""",
+    """events['zone change']()""",
+    """events.logout()""",
+    """windower.ffxi.get_player = function() return {name='Bob'} end""",
+])
+def test_field_interrupt_leaves_arrival_in_inventory(field_addon, interrupt):
+    assert field_command(field_addon) is True
+    field_addon.execute('frame(.2); ' + interrupt)
+    observe_field_pull(field_addon)
+    field_addon.execute('frame(30)')
+    assert move_calls(field_addon) == [[5, 0, 1, 6]]
+    assert not len(field_addon.globals().commands)
+    assert field_addon.globals().bags[0][2].count == 6
+
+
+def test_field_is_blocked_during_a_bag_move(field_addon):
+    move_request(field_addon)
+    assert field_command(field_addon) is True
+    assert list(field_addon.globals().chat.values()) == ['[VanadielNexus] Wait for your bag moves to finish.']
+    assert move_calls(field_addon) == [[5, 7, 1, 3]]
+
+
+def test_field_setting_persists_across_reload(field_addon, tmp_path):
+    send_field_settings(field_addon, enabled=0, challenge='b' * 32)
+    assert not (tmp_path / 'data/field-items.txt').exists()
+    send_field_settings(field_addon, enabled=0)
+    assert (tmp_path / 'data/field-items.txt').read_text().strip() == '01'
+    assert field_command(field_addon) is None
+    reloaded = _load_addon(port=5555, addon_path=tmp_path.as_posix() + "/")
+    reloaded.execute("""
+        package.loaded.resources.items[1].category = 'Usable'
+        bags[0][1] = nil
+        bags[5][1] = {id=1, count=2, status=0}
+        windower.ffxi.get_bag_info = function(id)
+            return {max=80, count=id == 5 and 1 or 0, enabled=true}
+        end
+    """)
+    assert field_command(reloaded, '/item Ore <me>') is None
+
+
+def test_leftovers_setting_off_keeps_arrival(field_addon):
+    send_field_settings(field_addon, put_back=0)
+    assert field_command(field_addon) is True
+    field_addon.execute('frame(.2)')
+    observe_field_pull(field_addon)
+    field_addon.execute('bags[0][2].count = 5; frame(1); frame(15)')
+    assert len(move_calls(field_addon)) == 1
+    assert field_addon.globals().bags[0][2].count == 5
+
+
+def test_field_timeout_returns_unused_stack(field_addon):
+    assert field_command(field_addon) is True
+    field_addon.execute('frame(.2)')
+    observe_field_pull(field_addon)
+    field_addon.execute('frame(15)')
+    assert move_calls(field_addon)[-1] == [0, 5, 2, 6]
+    field_addon.execute("""
+        bags[0][2], bags[0].count = nil, 0
+        bags[5][1], bags[5].count = {id=1, count=6, status=0}, 1
+        frame(.2)
+        frame(.6)
+        frame(.2)
+    """)
+    assert list(field_addon.globals().chat.values()) == ['[VanadielNexus] Could not confirm use of Echo Drops.']

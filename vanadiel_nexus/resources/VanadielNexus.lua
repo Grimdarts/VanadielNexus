@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Vana\'diel Nexus'
-_addon.version = '1.8.2'
+_addon.version = '1.9.0'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -416,7 +416,7 @@ local function build_and_send_state(include_bags, scan_token)
         end
     end
     if listen_port and bridge_challenge ~= '' then
-        payload = payload:sub(1, -3) .. string.format(',"move_protocol":1,"move_last_job_id":%d}}', last_move_id)
+        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"move_protocol":1,"move_last_job_id":%d}}', last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -605,6 +605,38 @@ end
 local move_job, last_move_at, next_move_poll = nil, -math.huge, 0
 local move_results, move_result_order = {}, {}
 local last_chat_move_id = 0
+local field_bags = {[5]='Satchel', [6]='Sack', [7]='Case'}
+local field_enabled, field_put_back = true, true
+local field_dir = windower.addon_path and windower.addon_path .. 'data/'
+local field_path = field_dir and field_dir .. 'field-items.txt'
+local field_saved
+
+if field_path then
+    local file = io.open(field_path, 'r')
+    if file then
+        local value = file:read('*l')
+        file:close()
+        if value and value:match('^[01][01]$') then
+            field_saved = value
+            field_enabled, field_put_back = value:sub(1, 1) == '1', value:sub(2) == '1'
+        end
+    end
+end
+
+local function field_settings(parts)
+    if #parts ~= 5 or parts[2] ~= session_id or bridge_challenge == '' or parts[3] ~= bridge_challenge
+        or not parts[4]:match('^[01]$') or not parts[5]:match('^[01]$') then return end
+    field_enabled, field_put_back = parts[4] == '1', parts[5] == '1'
+    local value = parts[4] .. parts[5]
+    if field_path and value ~= field_saved then
+        if not windower.dir_exists(field_dir) then windower.create_dir(field_dir) end
+        local file = io.open(field_path, 'w')
+        if file then
+            local written = file:write(value .. '\n')
+            if file:close() and written then field_saved = value end
+        end
+    end
+end
 
 local function move_integer(value, minimum, maximum)
     if type(value) == 'string' and not value:match('^%d+$') then return nil end
@@ -635,6 +667,10 @@ local function send_move(job, replay)
 end
 
 local function move_update(job, status, message, done)
+    if job.field then
+        job.status, job.message, job.done = status, message, done
+        return
+    end
     job.revision = job.revision + 1
     job.status, job.message, job.done = status, message, done
     if done then
@@ -700,7 +736,7 @@ local function move_available(items, bag, slot)
 end
 
 local function move_finish(job, status, message)
-    if status == 'unconfirmed' or status == 'uncertain_session' then move_needs_scan = true end
+    if not job.field and (status == 'unconfirmed' or status == 'uncertain_session') then move_needs_scan = true end
     job.pending = nil
     move_update(job, status, message, true)
 end
@@ -740,7 +776,11 @@ local function move_partial_message(job, reason)
 end
 
 local function stop_inventory_move(reason)
-    if move_job then move_job.stop = move_job.stop or reason end
+    if move_job and move_job.field then
+        move_job = nil
+    elseif move_job then
+        move_job.stop = move_job.stop or reason
+    end
 end
 
 local function move_observe(job, now)
@@ -799,6 +839,10 @@ local function move_transfer(job, now)
     local unavailable = move_available(from, from_bag, slot)
     if unavailable then return move_finish(job, 'skipped', move_partial_message(job, unavailable)) end
     local to_counts, to_total = move_counts(target, job)
+    if job.field == 'pull' and to_total > 0 then
+        -- A copy appeared since the key press. Do not claim any of that stack.
+        return move_finish(job, 'already_carried', '')
+    end
     job.pending = {from_bag=from_bag, to_bag=to_bag, slot=slot, from=from_counts, from_total=from_total,
         from_count=from_counts[slot], to=to_counts, to_total=to_total, deadline=now + MOVE_TIMEOUT}
     job.refresh, last_move_at = true, now
@@ -851,6 +895,122 @@ local function move_merge(job, now)
     move_finish(job, 'merge_unconfirmed', move_partial_message(job, 'Stacks were left as they were.'))
 end
 
+-- These gathering and lockpicking tools are classified as General in resources.
+local gathering_tools = {[605]=true, [1020]=true, [1021]=true, [1022]=true, [1023]=true}
+
+local function field_item(name, item)
+    local resource = res.items[item.id]
+    return resource and (not resource.slots or not next(resource.slots))
+        and (resource.category == 'Usable' or gathering_tools[item.id])
+        and ((resource.en and resource.en:lower() == name) or (resource.ja and resource.ja == name))
+end
+
+windower.register_event('outgoing text', function(original, modified, blocked)
+    if blocked or not original or modified == '' or not field_enabled or not inventory_ready then return end
+    if move_job and move_job.field and move_job.replay == original then
+        move_job.replay = nil
+        return
+    end
+    local command, args = original:match('^/(%a+)%s+(.+)$')
+    command = command and command:lower()
+    if command ~= 'item' and command ~= 'i' then return end
+    if original:find('[;\r\n]') then return end
+    args = args:gsub('%s*<wait[%s%d%.]*>%s*$', '')
+    local name = args:match('^"([^"]+)"%s+%S') or args:match("^'([^']+)'%s+%S")
+        or args:match('^(.-)%s+"[^"]+"%s*$') or args:match('^(.-)%s+%S+%s*$')
+    if not name then return end
+    if windower.from_shift_jis then name = windower.from_shift_jis(name) end
+    name = name:lower()
+
+    local inventory, _, free = move_read(0, true)
+    if not inventory then return end
+    for slot, item in pairs(inventory) do
+        if type(slot) == 'number' and field_item(name, item) then return end
+    end
+
+    local best
+    for bag = 5, 7 do
+        local items = move_read(bag, true)
+        for slot, item in pairs(items or {}) do
+            if type(slot) == 'number' and field_item(name, item)
+                and (not best or item.count < best.count) and not move_available(items, bag, slot) then
+                best = {bag=bag, slot=slot, id=item.id, count=item.count, ext=move_ext(item)}
+            end
+        end
+    end
+    if not best then return end
+    if move_job then
+        move_chat(move_job.field and 'Wait for your item to finish.' or 'Wait for your bag moves to finish.')
+        return true
+    end
+    local resource = res.items[best.id]
+    if free == 0 then
+        move_chat('Inventory is full: free one slot to use ' .. resource.en .. ' from your ' .. field_bags[best.bag] .. '.')
+        return true
+    end
+    local character, server = move_identity()
+    if not character or not move_integer(resource.stack, 1, 99) or best.count > resource.stack then return end
+    move_job = {field='pull', command=original, character=character, server=server, item_id=best.id,
+        source=best.bag, location=best.bag, destination=0, slot=best.slot, count=best.count,
+        arrival_count=best.count, arrival_ext=best.ext, stack=resource.stack,
+        via_inventory=type(windower.ffxi.move_item) ~= 'function'}
+    next_move_poll = 0
+    return true
+end)
+
+local function finish_field_item(job, message)
+    move_job = nil
+    if message then move_chat(message) end
+    if job.refresh then build_and_send_state(true) end
+end
+
+local function tick_field_item(job, now)
+    local resource = res.items[job.item_id]
+    local name = resource.en
+    if job.done then
+        if job.status == 'already_carried' then
+            move_job = nil
+            return windower.send_command('input ' .. job.command)
+        end
+        local message = job.failure
+        if job.status ~= 'moved' then message = name .. ': ' .. job.message end
+        return finish_field_item(job, message)
+    end
+    if job.pending then return move_observe(job, now) end
+    if job.field == 'pull' and job.location == 0 then
+        job.field, job.replay = 'use', job.command
+        job.deadline = now + 12 + (resource.cast_time or 0)
+        -- Use the normal text path so GearSwap can run its own item handling.
+        windower.send_command('input ' .. job.command)
+    elseif job.field == 'use' then
+        local items = move_read(0)
+        local item = items and items[job.slot]
+        local remaining = item and item.id == job.item_id and move_ext(item) == job.arrival_ext and item.count or 0
+        if not items or remaining >= job.count then
+            if now < job.deadline then return end
+            job.failure = 'Could not confirm use of ' .. name .. '.'
+            if not items or remaining > job.count or (item.status ~= 0 and now >= job.deadline + MOVE_TIMEOUT) then
+                return finish_field_item(job, job.failure .. ' Check your Inventory.')
+            end
+            if item.status ~= 0 then return end
+        end
+        if remaining == 0 or not field_put_back then return finish_field_item(job, job.failure) end
+        if item.status ~= 0 then
+            if now >= job.deadline + MOVE_TIMEOUT then
+                return finish_field_item(job, 'Could not put back ' .. name .. '. Check your Inventory.')
+            end
+            return
+        end
+        if now < last_move_at + MOVE_GAP then return end
+        job.field, job.source, job.destination = 'return', 0, job.source
+        job.count, job.arrival_count = remaining, remaining
+        move_transfer(job, now)
+    elseif now >= last_move_at + MOVE_GAP then
+        if job.location == job.destination then return move_merge(job, now) end
+        move_transfer(job, now)
+    end
+end
+
 local function tick_inventory_move(now)
     local job = move_job
     if not job or now < next_move_poll then return end
@@ -858,8 +1018,10 @@ local function tick_inventory_move(now)
     if not inventory_ready then return end
     local character, server = move_identity()
     if character ~= job.character or server ~= job.server then
+        if job.field then move_job = nil; return end
         return move_finish(job, 'uncertain_session', move_partial_message(job, 'The character changed. Check your bags.'))
     end
+    if job.field then return tick_field_item(job, now) end
     if job.pending then return move_observe(job, now) end
     if job.stop then
         local status = job.location == job.destination and 'moved' or 'stopped'
@@ -1005,7 +1167,9 @@ end)
 windower.register_event('logout', function()
     inventory_ready = false
     inventory_commit_pending = false
-    if move_job then
+    if move_job and move_job.field then
+        move_job = nil
+    elseif move_job then
         local message = move_partial_message(move_job, 'Logged out. Check your bags before trying again.')
         move_finish(move_job, move_job.pending and 'uncertain_session' or 'stopped', message)
     end
@@ -1080,7 +1244,7 @@ windower.register_event('prerender', function()
             if not parts[2] then
                 build_and_send_state(true)
             elseif parts[3] == session_id and #parts[2] == 32 and parts[2]:match('^%x+$') then
-                if bridge_challenge ~= parts[2] and move_job and not move_job.chat then
+                if bridge_challenge ~= parts[2] and move_job and not move_job.chat and not move_job.field then
                     stop_inventory_move('The app connection changed. The move stopped.')
                 end
                 bridge_challenge = parts[2]
@@ -1092,6 +1256,8 @@ windower.register_event('prerender', function()
                 -- never adoption of a nonce meant for another Lua instance.
                 build_and_send_state(false)
             end
+        elseif action == 'FIELD_ITEMS' then
+            if msg:match('^FIELD_ITEMS|[^|]+|[^|]+|[01]|[01]$') then field_settings(parts) end
         elseif action == 'MOVE_START' or action == 'MOVE_STATUS' or action == 'MOVE_CANCEL' then
             if #msg <= 512 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
                 move_request(action, parts)
