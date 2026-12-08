@@ -5587,3 +5587,31 @@ def test_drk_dread_spikes_skips_nether_void_and_engaged_stances_overlay(lua):
     host[b'buffactive'][354] = True
     env[b'status_change'](b'Engaged')
     assert _latest_gear(host)[b'body'] == b'DrkSeiganBody'
+
+
+def test_war_engaged_weapon_style_overlays(lua):
+    host = _wave1_host(lua, 'WAR', {
+        ('idle',): {'head': 'WarIdleHead'},
+        ('engaged',): {'head': 'WarEngHead'},
+        ('engaged', 'TwoHanded'): {'body': 'TwoHandBody'},
+        ('engaged', 'Fencer'): {'body': 'FencerBody'},
+        ('engaged', 'DualWield'): {'body': 'DwBody'},
+    })
+    env = host[b'env']
+    for item_id, name, fields in (
+        (1, b'Sword', {b'skill': 3}), (2, b'Great Axe', {b'skill': 6}),
+        (3, b'Shield', {b'shield_size': 3}),
+    ):
+        env[b'gearswap'][b'res'][b'items'][item_id] = lua.table_from({b'en': name, **fields})
+    equipment = host[b'player'][b'equipment']
+    host[b'player'][b'status'] = b'Engaged'
+
+    for main, sub, expected_body in (
+        (b'Great Axe', b'empty', b'TwoHandBody'),
+        (b'Sword', b'empty', b'FencerBody'),
+        (b'Sword', b'Shield', b'FencerBody'),
+        (b'Sword', b'Sword', b'DwBody'),
+    ):
+        equipment[b'main'], equipment[b'sub'] = main, sub
+        env[b'status_change'](b'Engaged')
+        assert _latest_gear(host)[b'body'] == expected_body

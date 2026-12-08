@@ -75,8 +75,9 @@ M.options={
     },
 }
 
--- Windower resource skill IDs for dagger, sword, axe, katana, and club.
+-- Windower resource skill IDs for dagger, sword, axe, katana, and club; and 2H weapons.
 local single_hand={[2]=true,[3]=true,[5]=true,[9]=true,[11]=true}
+local two_hand={[4]=true,[6]=true,[7]=true,[8]=true,[10]=true,[12]=true}
 
 local function fencer(ctx)
     if not ctx.equipped_resource then return false end
@@ -131,6 +132,20 @@ end
 
 function M.status_overlays(phase,ctx,add)
     if phase~='engaged' then return end
+    local main=ctx.equipped_resource and ctx.equipped_resource('main')
+    if main then
+        if two_hand[main.skill] then
+            add('engaged','TwoHanded')
+        elseif single_hand[main.skill] then
+            local sub=ctx.equipment and ctx.equipment.sub
+            local offhand=(sub and sub~='' and sub~='empty') and ctx.equipped_resource('sub') or nil
+            if not sub or sub=='' or sub=='empty' or (offhand and offhand.shield_size and offhand.shield_size>0) then
+                add('engaged','Fencer')
+            elseif offhand and single_hand[offhand.skill] then
+                add('engaged','DualWield')
+            end
+        end
+    end
     if ctx.buffs["warrior's charge"] then add('engaged',"Warrior's Charge") end
     if ctx.buffs['mighty strikes'] then add('engaged','Mighty Strikes') end
 end
