@@ -1,6 +1,10 @@
 -- Wave 2 BRD routes: Potency/Dummy song routing, song families, debuff songs, and Nightingale/Troubadour/Marcato overlays.
 local M={id=10}
 local light_element=6
+local status_removals={
+    ['Poisona']=true,['Paralyna']=true,['Blindna']=true,['Silena']=true,
+    ['Stona']=true,['Viruna']=true,['Erase']=true,
+}
 
 M.options={
     settings_schema={type='map',fields={}},
@@ -198,6 +202,9 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         return paths
     end
     if name=='Cursna' then return {{'midcast','Cursna'}} end
+    if status_removals[name] and has_set and has_set({'midcast','StatusRemoval'}) then
+        return {{'midcast','StatusRemoval'}}
+    end
     if name=='Stoneskin' then return {{'midcast','Stoneskin'}} end
     if skill=='Enhancing Magic' then return {{'midcast','Enhancing'}} end
     if name=='Dispelga' then return {{'midcast','Dispelga'}},'Casting' end

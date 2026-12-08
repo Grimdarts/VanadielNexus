@@ -5456,3 +5456,31 @@ def test_geo_luopan_pet_hp_threshold_and_idle_refresh(lua):
     env[b'self_command'](b'ps mode idle Refresh')
     assert (b'idle', b'Pet', b'Refresh') in _last_paths(host)
     assert _latest_gear(host)[b'body'] == b'GeoPetRefBody'
+
+
+def test_brd_status_removal_routes_and_falls_back(lua):
+    host = _wave1_host(lua, 'BRD', {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('midcast', 'Enhancing'): {'body': 'BrdEnhBody'},
+        ('midcast', 'StatusRemoval'): {'head': 'BrdSrHead', 'neck': 'BrdSrNeck'},
+    })
+    env = host[b'env']
+
+    paralyna = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    env[b'midcast'](paralyna)
+    assert _last_paths(host) == [(b'midcast', b'StatusRemoval')]
+    assert _latest_gear(host) == {b'head': b'BrdSrHead', b'neck': b'BrdSrNeck'}
+    env[b'aftercast'](paralyna)
+
+    erase = _mk_spell(lua, 'Erase', skill='Enhancing Magic')
+    env[b'midcast'](erase)
+    assert _last_paths(host) == [(b'midcast', b'StatusRemoval')]
+    assert _latest_gear(host) == {b'head': b'BrdSrHead', b'neck': b'BrdSrNeck'}
+    env[b'aftercast'](erase)
+
+    host2 = _wave1_host(lua, 'BRD', {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('midcast', 'Enhancing'): {'body': 'BrdEnhBody'},
+    })
+    host2[b'env'][b'midcast'](erase)
+    assert _last_paths(host2) == [(b'midcast', b'Enhancing')]
