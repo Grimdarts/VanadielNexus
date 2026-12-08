@@ -32,6 +32,7 @@ class AppContext(QObject):
         DataTable.store = self.settings  # tables remember the column widths you drag
         self.db = Database(self.data_dir)
         self.bridge = GameBridge(self)
+        self.sync_field_items_settings()
         self.windower_dir = windower.find_windower_dir(self.settings.get("windower_dir"), paths.app_dir())
         self.job = self.settings.get("job_filter") or ""
         self.zone_name = ""
@@ -69,6 +70,10 @@ class AppContext(QObject):
         self.windower_dir = path
         self.settings.set("windower_dir", path)
         self.windower_changed.emit(path)
+
+    def sync_field_items_settings(self) -> None:
+        self.bridge.configure_field_items(self.settings.get("field_items_enabled") is not False,
+                                          self.settings.get("field_items_put_back") is not False)
 
     def set_job(self, job: str) -> None:
         if job != self.job:

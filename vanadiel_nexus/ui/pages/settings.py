@@ -44,6 +44,17 @@ class SettingsPage(Page):
         g.addWidget(self.setup_label, 1, 1)
         g.addWidget(widgets.button("Open checklist", on_click=self._open_setup), 1, 2)
 
+        field_frame, g = _section("Field items")
+        self.field_items = QCheckBox("Use items from Satchel, Sack and Case")
+        self.field_items.setChecked(ctx.settings.get("field_items_enabled") is not False)
+        self.field_items.toggled.connect(lambda on: self._set_field_items("field_items_enabled", on))
+        g.addWidget(self.field_items, 0, 0, 1, 3)
+        self.field_put_back = QCheckBox("Put leftovers back")
+        self.field_put_back.setChecked(ctx.settings.get("field_items_put_back") is not False)
+        self.field_put_back.setEnabled(self.field_items.isChecked())
+        self.field_put_back.toggled.connect(lambda on: self._set_field_items("field_items_put_back", on))
+        g.addWidget(self.field_put_back, 1, 0, 1, 3)
+
         gs_frame, g = _section("GearSwap framework")
         g.addWidget(widgets.label("Status", "Caption"), 0, 0)
         self.framework_label = widgets.label("", wrap=True)
@@ -119,11 +130,16 @@ class SettingsPage(Page):
                                    lambda: ctx.open_url("https://github.com/Grimdarts/VanadielNexus")), 1, 1,
                     Qt.AlignLeft)
 
-        for f in (win_frame, gs_frame, look_frame, data_frame, about_frame):
+        for f in (win_frame, field_frame, gs_frame, look_frame, data_frame, about_frame):
             self.layout_.addWidget(f)
         self.layout_.addStretch(1)
         ctx.windower_changed.connect(lambda _p: self.on_shown())
         self.on_shown()
+
+    def _set_field_items(self, key: str, enabled: bool) -> None:
+        self.ctx.settings.set(key, enabled)
+        self.field_put_back.setEnabled(self.field_items.isChecked())
+        self.ctx.sync_field_items_settings()
 
     def on_shown(self) -> None:
         self.windower_label.setText(self.ctx.windower_dir or "Not found")

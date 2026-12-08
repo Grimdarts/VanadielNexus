@@ -66,6 +66,7 @@ class _Session:
         self.session_id = session_id
         self._session_challenge = challenge
         self.move_revisions = {}
+        self.field_items_sent = None
         self.port = port
         self.last_seen = now
         self.key = None
@@ -85,6 +86,7 @@ class GameBridge(QObject):
     move_message = Signal(dict)         # verified move update, independent of active character
     sessions_changed = Signal()         # roster changed: a box joined/left, the selection or a job changed
     notice = Signal(str)                # one-line player-facing message
+    _field_items_settings = None
     _active_id = None                   # class default keeps legacy-only test doubles working
 
     def __init__(self, parent=None, *, listen_port=LISTEN_PORT):
@@ -483,6 +485,7 @@ class GameBridge(QObject):
                           or (previous.get("main_job"), previous.get("sub_job"))
                           != (state.get("main_job"), state.get("sub_job")))
         session.key = key
+        self._send_field_items_settings(session)
         if self._active_id is None or self._active_id not in self._sessions:
             self._active_id = session.session_id
             roster_changed = True
@@ -577,6 +580,21 @@ class GameBridge(QObject):
         parts = (action, session_id, session._session_challenge, job_id,
                  session.state["player_name"], session.key[1], *fields)
         self._send_port("|".join(map(str, parts)), session.port)
+
+    def configure_field_items(self, enabled: bool, put_back: bool) -> None:
+        self._field_items_settings = (int(enabled), int(put_back))
+        for session in self._sessions.values():
+            self._send_field_items_settings(session)
+
+    def _send_field_items_settings(self, session) -> None:
+        values = self._field_items_settings
+        if (values is None or session.state.get("field_items_protocol") != 1
+                or session.field_items_sent == values):
+            return
+        enabled, put_back = values
+        self._send_port(f"FIELD_ITEMS|{session.session_id}|{session._session_challenge}|{enabled}|{put_back}",
+                        session.port)
+        session.field_items_sent = values
 
     def addon(self, action: str, name: str) -> None:
         """action: load | unload | reload"""
