@@ -2,7 +2,14 @@
 local M={}
 
 function M.new(env,controls,normalize,notify,wording,job_code)
-    local bound,warned={},{}
+    local bound,problem_warned={},{}
+    local session_warned
+    if type(env.gearswap)=='table' then
+        env.gearswap._ps_hotkey_warned=env.gearswap._ps_hotkey_warned or {}
+        session_warned=env.gearswap._ps_hotkey_warned
+    else
+        session_warned={}
+    end
     local last_candidate,last_sub
     local send=env.windower.send_command
     local hotkeys={}
@@ -35,7 +42,7 @@ function M.new(env,controls,normalize,notify,wording,job_code)
         if last_candidate==candidate and last_sub==identity.sub_id then return end
         local desired={}
         for _,problem in ipairs(candidate.hotkey_problems) do
-            if not warned[problem] then notify(plain_problem(problem)); warned[problem]=true end
+            if not problem_warned[problem] then notify(plain_problem(problem)); problem_warned[problem]=true end
         end
         for chord,action in pairs(candidate.hotkeys) do
             local ok,reason=controls.supports_hotkey(candidate,action)
@@ -44,7 +51,7 @@ function M.new(env,controls,normalize,notify,wording,job_code)
             else
                 local problem='Hotkey '..key_name(chord)..' ('..what(action)..') is off on '..(job_code or 'this job')
                     ..': '..tostring(reason)
-                if not warned[problem] then notify(problem); warned[problem]=true end
+                if not session_warned[problem] then notify(problem); session_warned[problem]=true end
             end
         end
         for chord in pairs(bound) do
@@ -61,7 +68,7 @@ function M.new(env,controls,normalize,notify,wording,job_code)
 
     function hotkeys.stop()
         for chord in pairs(bound) do send('unbind '..chord) end
-        bound,warned={},{}
+        bound,problem_warned={},{}
         last_candidate,last_sub=nil,nil
     end
 

@@ -5161,3 +5161,88 @@ def test_sch_grimoire_celerity_and_alacrity_require_matching_weather(lua):
     assert (b'midcast', b'Grimoire', b'Celerity') in _last_paths(host)
     assert _latest_gear(host)[b'feet'] == b'SchCelMidFeet'
     env[b'aftercast'](cure4)
+
+
+def test_s1_unsupported_shared_hotkey_warns_once_per_session(lua, tmp_path):
+    data = tmp_path / 'data'
+    (data / 'PlayerSystem').mkdir(parents=True)
+    shutil.copytree(PAYLOAD, data / 'PlayerSystem', dirs_exist_ok=True)
+    hotkeys = b"return {schema=1,kind='hotkeys',shared={['@%c']={command='ps.toggle',args={'cp'}}},jobs={}}"
+    sources = lua.table_from({
+        b'Profile.lua': (
+            b"return {schema=1,kind='profile',framework_version='1.2.0',profile_id='rdm_slice1',"
+            b"character='Fictionalred',server=123,created_by='nexus',jobs={'SCH','RDM'}}"
+        ),
+        b'Equipment.lua': (FIXTURE / 'Equipment.lua').read_bytes(),
+        b'Settings.lua': (FIXTURE / 'Settings.lua').read_bytes(),
+        b'Hotkeys.lua': hotkeys,
+        b'Controls.lua': b"return {schema=1,kind='controls',shared={},jobs={}}",
+        b'Sets/SCH.lua': b"return {schema=1,kind='sets',job='SCH',definitions={idle={path={'idle'},slots={}}}}",
+        b'Sets/RDM.lua': b"return {schema=1,kind='sets',job='RDM',definitions={idle={path={'idle'},slots={}}}}",
+    })
+    messages = []
+    shared_gearswap = lua.table_from({
+        b'require': lua.eval(b'require'),
+        b'res': lua.table_from({
+            b'items': lua.table_from({1: lua.table_from({b'en': b'Fableweave Coat', b'slots': lua.table_from({5: True}), b'jobs': lua.table_from({5: True, 20: True}), b'level': 99})}),
+            b'bags': lua.table(), b'days': lua.table(), b'weather': lua.table(),
+        }),
+    })
+
+    def load_job(job_name):
+        loader = lua.eval(b"""function(root, sources, job, shared_gs, on_msg)
+            local env = {
+                lua_base_path=root..'/', dofile=dofile, empty={}, bit=require('bit'),
+                gearswap=shared_gs,
+                player={status='Idle',equipment={}}, world={}, buffactive={},
+                equip=function() end, midaction=function() return false end, cancel_spell=function() end,
+            }
+            local p={name='Fictionalred',main_job_id=20,main_job_level=99,status=0,sub_job='RDM',sub_job_id=5}
+            env.windower={
+                ffxi={get_player=function() return p end,get_info=function() return {server=123} end},
+                add_to_chat=function(c,t) on_msg(t) end,
+                raw_register_event=function() return 1 end,
+                unregister_event=function() end,
+                send_command=function() end,
+            }
+            env._G=env
+            env.services={
+                now=function() return 0 end,
+                read_profile=function(_id, name) return sources[name] end,
+            }
+            local bootstrap=dofile(root..'/data/PlayerSystem/core/bootstrap.lua')
+            return setfenv(function()
+                local s=bootstrap.install(env, root..'/data', {
+                    profile_id='rdm_slice1', character='Fictionalred', server=123, job=job
+                }, env.services)
+                env.get_sets()
+                return env, s
+            end, env)()
+        end""")
+        return loader(str(tmp_path).encode(), sources, job_name.encode(), shared_gearswap, messages.append)
+
+    env1, _ = load_job('SCH')
+    assert sum(b'Hotkey Win+C (turn Capacity Point gear on or off) is off on SCH:' in m for m in messages) == 1, messages
+    env1[b'file_unload']()
+    # Same env reload (e.g., //gs reload or job change back to SCH) must not warn again.
+    env1[b'get_sets']()
+    assert sum(b'Hotkey Win+C (turn Capacity Point gear on or off) is off on SCH:' in m for m in messages) == 1, messages
+    env1[b'file_unload']()
+    load_job('SCH')
+    assert sum(b'Hotkey Win+C (turn Capacity Point gear on or off) is off on SCH:' in m for m in messages) == 1, messages
+
+
+def test_s3_missing_kiting_set_hotkey_wording_matches_cp(create_host):
+    host = create_host()
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['@%k']={command='ps.toggle',args={'kiting'}}},jobs={}}"
+    )
+    env = host[b'env']
+    env[b'get_sets']()
+    expected = (
+        b'Hotkey Win+K (turn movement-speed gear on or off) is off on RDM: '
+        b'RDM has no Kiting set, so movement-speed gear cannot be turned on. '
+        b"Add a Kiting set (Utility > Kiting) in Vana'diel Nexus."
+    )
+    assert any(expected in m for m in host[b'messages'].values()), list(host[b'messages'].values())
+    assert b'bind @%k gs c ps hotkey @%k' not in host[b'sent'].values()

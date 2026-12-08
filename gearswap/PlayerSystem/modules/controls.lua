@@ -501,8 +501,6 @@ function M.new(env,routing,services,notify,addon_operation)
 
     function controller.supports_hotkey(candidate,action)
         if not action.command:find('.',1,true) then return true end
-        if action.command=='ps.toggle' and action.args[1] and action.args[1]:lower()=='kiting'
-            and not candidate.lookup({'utility','Kiting'}) then return false,'Kiting set is missing.' end
         local player=windower.ffxi.get_player() or {}
         local ok,reason=routing.supports_command(candidate,action.command,action.args,player.main_job,player.sub_job)
         return ok,reason or 'Unavailable for this job.'
