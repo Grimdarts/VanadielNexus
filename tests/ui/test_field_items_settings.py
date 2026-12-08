@@ -1,5 +1,7 @@
 from pathlib import Path
 
+import pytest
+
 from tests.conftest import register_for_disposal
 from tests.test_bridge_multibox import join, update
 from vanadiel_nexus.core.settings import Settings
@@ -93,3 +95,27 @@ def test_itemizer_notice_and_button_disable_saved_autoitems(qtbot, tmp_path, mon
     assert bridge.out == before
     assert list(backup_dir.glob("*.bak")) == [backup]
     assert itemizer_xml.read_bytes() == result
+
+@pytest.mark.xfail(strict=True, reason="Connected app requests an Itemizer reload with no evidence it is loaded")
+def test_turning_off_autoitems_does_not_reload_an_unloaded_itemizer(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setenv("VN_DATA_DIR", str(tmp_path / "app"))
+    windower = tmp_path / "Windower"
+    itemizer_xml = windower / "addons/itemizer/data/settings.xml"
+    itemizer_xml.parent.mkdir(parents=True)
+    itemizer_xml.write_text("<settings><global><AutoItems>true</AutoItems></global></settings>", encoding="utf-8")
+
+    ctx = register_for_disposal(AppContext("test"))
+    ctx.set_windower_dir(str(windower))
+    bridge = ctx.bridge
+    sent = []
+    bridge._send_port = lambda message, port: sent.append((message, port))
+    join(bridge, "game", "Adventurer", 50001)
+    page = SettingsPage(ctx)
+    qtbot.addWidget(page)
+    assert bridge.connected and not page.itemizer_turn_off.isHidden()
+
+    page.itemizer_turn_off.click()
+
+    assert "<AutoItems>false</AutoItems>" in itemizer_xml.read_text(encoding="utf-8")
+    assert page.itemizer_notice.isHidden()
+    assert ("ADDON|reload|itemizer", 50001) not in sent

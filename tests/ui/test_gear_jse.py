@@ -1,6 +1,8 @@
 """S11: the JSE armor tab lists every piece with the tier from the scan; the player's notes survive."""
 import os
 
+import pytest
+
 os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 
@@ -93,3 +95,86 @@ def test_a_damaged_notes_entry_doesnt_break_the_page(qtbot, tmp_path, monkeypatc
     page = GearPage(ctx)
     qtbot.addWidget(page)
     assert len(page.jse.model_.rows) == 330 and ctx.db.data['jse_notes'] == {}
+
+@pytest.mark.xfail(strict=True, raises=KeyError, reason="Owned weapons enter the armour edit handler")
+def test_owned_weapon_edit_opens_the_notes_dialog(qtbot, tmp_path, monkeypatch):
+    from vanadiel_nexus.core.prema_weapons import find
+    from vanadiel_nexus.ui.forms import FormDialog
+
+    ctx, GearPage = make_page(tmp_path, monkeypatch)
+    weapon_id = find('Excalibur')['stages'][-1][0]
+    ctx.inventory_snapshot = {'Adventurer': [
+        {'character': 'Adventurer', 'item_id': weapon_id, 'name': 'Excalibur', 'bag': 'Wardrobe 1'},
+    ]}
+    ctx.bridge.state = {'player_name': 'Adventurer'}
+    page = GearPage(ctx)
+    qtbot.addWidget(page)
+    page.tabs.setCurrentIndex(1)
+    page.weapons.selectRow(0)
+    assert page.weapons.selected_row()['name'] == 'Excalibur'
+
+    dialogs = []
+    monkeypatch.setattr(FormDialog, 'ask', staticmethod(
+        lambda _parent, title, fields, _defaults: dialogs.append((title, [field.key for field in fields]))))
+
+    page._edit()
+    assert dialogs == [('Notes for Excalibur', ['detail', 'progressPct', 'materials', 'rp'])]
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="An old weapon note overrides the scanned level")
+def test_scanned_level_99_weapon_does_not_inherit_an_item_level_119_label(qtbot, tmp_path, monkeypatch):
+    from vanadiel_nexus.core.prema_weapons import find
+
+    ctx, GearPage = make_page(tmp_path, monkeypatch)
+    weapon_id = next(item_id for item_id, stage in find('Excalibur')['stages'] if stage == 'Level 99')
+    ctx.inventory_snapshot = {'Adventurer': [
+        {'character': 'Adventurer', 'item_id': weapon_id, 'name': 'Excalibur', 'bag': 'Safe'},
+    ]}
+    ctx.bridge.state = {'player_name': 'Adventurer'}
+    ctx.db.data['rema_weapons'] = [
+        {'id': 'plan', 'name': 'Excalibur', 'type': 'Relic', 'job': 'RDM',
+         'stage': 'iLvl 119 III', 'detail': 'Complete the upgrade'},
+    ]
+    page = GearPage(ctx)
+    qtbot.addWidget(page)
+    page.tabs.setCurrentIndex(1)
+    row, = page.weapons.model_.rows
+    assert row['item_id'] == weapon_id
+    assert row['detail'] == 'Complete the upgrade'
+    assert row['stage'] == 'Owned · Level 99'
+
+
+@pytest.mark.xfail(strict=True, raises=AssertionError, reason="The Where column hides the Wardrobe number at 130%")
+def test_armor_wardrobe_number_is_readable_at_130_percent(qtbot, qapp, tmp_path, monkeypatch):
+    from PySide6.QtCore import QRect
+    from PySide6.QtWidgets import QStyle, QStyleOptionViewItem
+    from vanadiel_nexus.core.jse_armor import catalog
+    from vanadiel_nexus.ui import theme
+
+    ctx, GearPage = make_page(tmp_path, monkeypatch)
+    item_id = catalog()['RDM']['AF']['Head']['ids']['+3'][0]
+    ctx.inventory_snapshot = {'Adventurer': [
+        {'character': 'Adventurer', 'item_id': item_id, 'name': 'Atrophy Chapeau +3', 'bag': 'Wardrobe 3'},
+    ]}
+    ctx.bridge.state = {'player_name': 'Adventurer'}
+    ctx.set_job('RDM')
+    original_style, original_font = qapp.styleSheet(), qapp.font()
+    try:
+        theme.apply(qapp, 1.3)
+        page = GearPage(ctx)
+        qtbot.addWidget(page)
+        page.resize(1300, 900)
+        page.show()
+        qapp.processEvents()
+        table = page.jse
+        row = next(i for i in range(table.proxy.rowCount()) if table.proxy.index(i, 5).data() == 'Wardrobe 3')
+        index = table.proxy.index(row, 5)
+        option = QStyleOptionViewItem()
+        option.initFrom(table)
+        table.itemDelegateForIndex(index).initStyleOption(option, index)
+        option.rect = QRect(0, 0, table.columnWidth(index.column()), table.rowHeight(row))
+        text_rect = table.style().subElementRect(QStyle.SE_ItemViewItemText, option, table)
+        assert option.fontMetrics.horizontalAdvance('Wardrobe 3') <= text_rect.width()
+    finally:
+        qapp.setStyleSheet(original_style)
+        qapp.setFont(original_font)
