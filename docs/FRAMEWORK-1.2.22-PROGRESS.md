@@ -42,7 +42,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`0b80b16`).
 - [x] Wire declared `engaged.Hasso` and `engaged.Seigan` into `status_overlays` (`DRK.lua:24-25`) (`d26ae58`)
 
 ## SAM (`jobs/SAM.lua`)
-- [ ] Align ranged precast overlay to declared `precast.RA.Flurry0` (`SAM.lua:16, 130`)
+- [x] Align ranged precast overlay to declared `precast.RA.Flurry0` (`SAM.lua:16, 130`) (`5458df5`)
 
 ## NIN (`jobs/NIN.lua`)
 - [ ] Add and wire `precast.RA` alongside `midcast.RA` (`NIN.lua:190-192`)
