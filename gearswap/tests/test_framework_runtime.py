@@ -5430,3 +5430,29 @@ def test_blu_accuracy_mode_lays_over_physical_and_magical_base_sets(lua):
     host2[b'env'][b'midcast'](thrash)
     assert _last_paths(host2) == [(b'midcast', b'BlueMagic', b'Physical'), (b'midcast', b'BlueMagic', b'Physical', b'Accuracy')]
     assert _latest_gear(host2) == {b'head': b'PhysAccHead', b'body': b'PhysBody'}
+
+
+def test_geo_luopan_pet_hp_threshold_and_idle_refresh(lua):
+    host = _wave1_host(lua, 'GEO', {
+        ('idle',): {'head': 'GeoIdleHead', 'body': 'GeoIdleBody'},
+        ('idle', 'Pet', 'Refresh'): {'body': 'GeoPetRefBody'},
+        ('utility', 'PetHP'): {'head': 'BaguaGalero'},
+    })
+    env = host[b'env']
+    host[b'pet'][b'isvalid'] = True
+
+    host[b'pet'][b'hpp'] = 74
+    env[b'self_command'](b'ps mode luopan HoldHP')
+    assert _latest_gear(host)[b'head'] == b'BaguaGalero'
+
+    host[b'pet'][b'hpp'] = 73
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host)[b'head'] == b'GeoIdleHead'
+
+    host[b'pet'][b'hpp'] = 50
+    env[b'status_change'](b'Idle')
+    assert _latest_gear(host)[b'head'] == b'GeoIdleHead'
+
+    env[b'self_command'](b'ps mode idle Refresh')
+    assert (b'idle', b'Pet', b'Refresh') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'GeoPetRefBody'
