@@ -235,7 +235,9 @@ end
 
 function M.action_overlays(phase,spell,ctx,add)
     local name,skill,buffs=spell.english or '',spell.skill,ctx.buffs
+    local bust_count=tonumber(buffs[309]) or tonumber(buffs.Bust) or tonumber(buffs.bust) or 0
     if phase=='precast' and name=='Double-Up' then add('precast','JA','Double-Up','LowEnmity')
+    elseif phase=='precast' and name=='Fold' and bust_count>=2 then add('precast','JA','Fold','DoubleBust')
     elseif phase=='precast' and name:match('Waltz') then
         add('precast','JA','Waltz',spell.target and spell.target.type=='SELF' and 'Self' or 'Other')
     elseif phase=='precast' and (name:match('Step$') or name=='Quickstep') then add('precast','JA','Step')

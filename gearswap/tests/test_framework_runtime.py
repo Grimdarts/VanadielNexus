@@ -5696,3 +5696,34 @@ def test_rng_precast_ra_velocity_overlays_with_velocity_shot(lua):
     assert _last_paths(host) == [(b'precast', b'RA'), (b'precast', b'RA', b'Velocity')]
     assert _latest_gear(host) == {b'head': b'RngPreRaHead', b'body': b'RngVelBody'}
     env[b'aftercast'](ra)
+
+
+def test_cor_fold_double_bust_overlays_on_two_busts(lua):
+    host = _wave1_host(lua, 'COR', {
+        ('idle',): {'head': 'CorIdleHead'},
+        ('precast', 'JA', 'Fold'): {'head': 'CorFoldHead', 'hands': 'CorFoldHands'},
+        ('precast', 'JA', 'Fold', 'DoubleBust'): {'hands': 'CorDoubleBustHands'},
+    })
+    env = host[b'env']
+    fold = _mk_spell(lua, 'Fold', action_type='Ability', type='JobAbility', prefix='/jobability')
+
+    env[b'precast'](fold)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Fold')]
+    assert _latest_gear(host) == {b'head': b'CorFoldHead', b'hands': b'CorFoldHands'}
+    env[b'aftercast'](fold)
+
+    host[b'buffactive'][309] = 1
+    env[b'precast'](fold)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Fold')]
+    env[b'aftercast'](fold)
+
+    host[b'buffactive'][309] = True
+    env[b'precast'](fold)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Fold')]
+    env[b'aftercast'](fold)
+
+    host[b'buffactive'][309] = 2
+    env[b'precast'](fold)
+    assert _last_paths(host) == [(b'precast', b'JA', b'Fold'), (b'precast', b'JA', b'Fold', b'DoubleBust')]
+    assert _latest_gear(host) == {b'head': b'CorFoldHead', b'hands': b'CorDoubleBustHands'}
+    env[b'aftercast'](fold)
