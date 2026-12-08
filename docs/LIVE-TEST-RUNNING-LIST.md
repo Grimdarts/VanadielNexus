@@ -18,9 +18,21 @@ join this update, bigger ones go to the next.
 
 ## Test order
 
-| # | Sheet (in `VN-app\docs\`) | What it covers | Status |
-|---|---|---|---|
-| 1 | `LIVE-CHECKS-2026-12-08-GUIDES-WISHLIST-SCREEN-FIXES.md` | S10 Upgrade (have +2), S9 Wishlist Have says Missing for hand-added items, I1 sidebar at 130%, I2 one arrow, I3 greyed subjob boxes | Built 2026-12-08 (Claude), not tested |
+Everything being built for this update, in the order we test it. A row is ready to test once its work is merged
+into `next/app` and its sheet exists. We don't test anything until all building is done (Jason, 2026-12-08).
+
+| # | What | Who | Where it stands | Sheet (in `VN-app\docs\`) |
+|---|---|---|---|---|
+| 1 | S10 Upgrade (have +2), S9 Wishlist Missing for hand-added items, I1 sidebar at 130%, I2 one arrow, I3 greyed subjob boxes | Claude | Built and merged | `LIVE-CHECKS-2026-12-08-GUIDES-WISHLIST-SCREEN-FIXES.md` |
+| 2 | S12 crystal loading screen (Option A v4): floats while the app starts, fades out, never sticks on top of the game | Vesper | Built (`1b0fec0` on `vesper/next`), **not merged yet** | `LIVE-CHECKS-2026-12-08-LOADING-SCREEN.md` (comes with the merge) |
+| 3 | S11 JSE & PREMA page fills armour from the game (every job's AF/Relic/Empyrean, real tier from the bag scan) | Claude (another window) | Armour part being built now in `VN-app`; weapons wait for decision CLAUDE-20261208-01 | Written when it lands |
+| 4 | Inventory moves from the app (S6, M1-M3): tick items, **Move to…**, the anywhere list runs in the field, the Mog House list only lights up in the Mog House, Stop, short report. Includes Satchel → Case with stack merge, a full bag, zoning mid-move, and Safe → Wardrobe in the Mog House | Nova | M1 (addon 1.8.0) built, not merged. M2 (app lists and runner) and M3 (Inventory page) still to build | One app-only sheet after M3. It replaces `LIVE-CHECKS-2026-12-08-MOVES-M1.md`, so you never type a move command |
+| 5 | Field items (S7, M4-M5): `/item "Echo Drops" <me>` pulls from Satchel/Sack/Case, leftovers go back, Itemizer notice | Nova | Not started (after M3) | After M5 |
+| 6 | Framework batch 1: S1 (SCH Win+C line once, not every load) and S3 (Win+K says what to do) | Vesper | Not started; first S13 batch | With the batch |
+| 7 | S13 framework coverage, job by job (1.2.22, 1.2.23...) | Vesper | Audit done (`5c98692`, `docs/FRAMEWORK-COVERAGE-1.2.21.md`). You're filling in decision VESPER-20261208-02; building starts after your answers | A short sheet per batch; jobs you don't play that day move to "Checks saved for play time" |
+
+Windower already has addon 1.8.0 from Nova's M1, installed 2026-12-08. It works with the released app too, and
+1.7.0 is backed up in `FFXI-Backups\vn-addon-1.7.0-before-M1-2026-12-08`.
 
 ## Checks saved for play time (carried over from 2.5.0)
 
@@ -35,14 +47,14 @@ Jason tests these when he plays the job; same framework code as the jobs already
 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry and BLU Tizona Aftermath 3 sets |
 | `LIVE-CHECKS-2026-11-29-BATCH5-SMN.md`, `...BATCH6-SMN.md`, `LIVE-CHECKS-2026-11-30-BATCH8-SMN-HYBRID.md` | SMN avatar and spirit idle sets, Ifrit pact accuracy, Perpetuation switch, hybrid pacts |
 
-## Who is working on what (Jason, 2026-12-08)
+## Who is working on what (updated 2026-12-08 afternoon)
 
 | Agent | Work |
 |---|---|
-| Vesper | S12 loading screen (options ready, waiting on Jason's pick: decision VESPER-20261208-01), then S13 framework coverage for every job, with S1 and S3 (chat lines, framework files) in its first batch. Later: the look of the live skillchain display (on hold for a design talk with Jason) |
-| Nova | S6 and S7 inventory moves (plan `docs/INVENTORY-MOVES-PLAN.md`, she reviewed it) |
-| Claude | S11 JSE page plan, S9, S10, the small screen fixes I1-I3, merging everyone's work, and Jason's test session |
-| Jason | I4 (RDM Telchine set edit), checks saved for play time |
+| Vesper | S12 loading screen **done**, and the S13 22-job audit **done**; both wait to be merged. Next: S13 batches after your decision VESPER-20261208-02, with S1 and S3 in the first batch. Later: the look of the live skillchain display (on hold for a design talk) |
+| Nova | Inventory moves: M1 **done** (addon 1.8.0). Next: M2 and M3 with the two app lists (anywhere / Mog House), then M4-M5 field items |
+| Claude | S11 JSE armour (another window, building now), merging everyone's work into `next/app`, keeping this list, and your test session |
+| Jason | Decision VESPER-20261208-02 (framework coverage), CLAUDE-20261208-01 (JSE weapons), I4 (RDM Telchine set edit), checks saved for play time |
 
 ## Suggestions for the next update
 
