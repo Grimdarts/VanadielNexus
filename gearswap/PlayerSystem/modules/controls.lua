@@ -46,8 +46,9 @@ local function has_inventory_item(inv,item_ids)
         end
         return false
     end
-    if inv.inventory or inv.temporary then
+    if inv.inventory or inv.temporary or inv.satchel or inv.sack or inv.case then
         return scan_bag(inv.inventory) or scan_bag(inv.temporary)
+            or scan_bag(inv.satchel) or scan_bag(inv.sack) or scan_bag(inv.case)
     end
     return scan_bag(inv)
 end

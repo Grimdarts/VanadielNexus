@@ -8590,6 +8590,51 @@ def test_pup_manual_maneuver_command_refreshes_shortest_and_guards_three(lua):
     assert any(b'Three maneuvers' in m for m in host[b'messages'].values())
 
 
+@pytest.mark.parametrize('bag', [b'inventory', b'satchel', b'sack', b'case'])
+def test_profile_item_hotkey_counts_field_bags(create_host, lua, bag):
+    host = create_host()
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['^e']={command='item',args={'Echo Drops','<me>'}}},jobs={}}"
+    )
+    add_resource(lua, host, b'Echo Drops', 0, 5)
+    items = host[b'env'][b'gearswap'][b'res'][b'items']
+    echo_id = next(key for key, row in items.items() if row[b'en'] == b'Echo Drops')
+    host[b'inventory'] = lua.table_from({
+        b'inventory': lua.table(),
+        b'temporary': lua.table(),
+        b'satchel': lua.table(),
+        b'sack': lua.table(),
+        b'case': lua.table(),
+    })
+    host[b'inventory'][bag][1] = lua.table_from({b'id': echo_id, b'count': 5})
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps hotkey ^e')
+    assert b'input /item "Echo Drops" <me>' in host[b'sent'].values()
+    assert not any(b'out of stock' in m for m in host[b'messages'].values())
+
+
+def test_profile_item_hotkey_out_of_stock_when_absent_from_all_field_bags(create_host, lua):
+    host = create_host()
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['^e']={command='item',args={'Echo Drops','<me>'}}},jobs={}}"
+    )
+    add_resource(lua, host, b'Echo Drops', 0, 5)
+    host[b'inventory'] = lua.table_from({
+        b'inventory': lua.table(),
+        b'temporary': lua.table(),
+        b'satchel': lua.table(),
+        b'sack': lua.table(),
+        b'case': lua.table(),
+    })
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps hotkey ^e')
+    assert b'Echo Drops is out of stock.' in host[b'messages'][len(host[b'messages'])]
+    assert list(host[b'sent'].values()) == [b'bind ^e gs c ps hotkey ^e']
+
+
+
 
 
 
