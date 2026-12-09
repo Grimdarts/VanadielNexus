@@ -20,6 +20,7 @@ local family_names={
     RunDefense='Rune Fencer defense', ImmanenceMode='Immanence gear', HelixMode='Helix gear',
     Regen='Regen gear', Favor="Avatar's Favor gear", Conduit='Conduit', EngagedPerpetuation='Perpetuation gear while fighting',
     Pact='Blood Pact gear', CursnaMode='Cursna gear', CureMode='Cure gear', RegenMode='Regen gear',
+    Ambush='Ambush gear', RollGear='Phantom Roll gear',
 }
 
 local value_names={
@@ -35,6 +36,7 @@ local value_names={
     DeathResist='Death resistance', MagicEvasion='Magic Evasion', MagicBurst='Magic Burst', Unset='keep what you hold',
     CappedHaste='capped Haste', DualWield='Dual Wield', AttackCapped='attack capped', HighAccuracy='high accuracy',
     HasteCap='capped Haste', ManaWall='Mana Wall', PetTank='pet tank', Single='single target', Lock='locked',
+    HighBuff='high buffs',
 }
 
 -- "AccuracyLite" -> "Accuracy Lite", "Haste15" -> "Haste 15"
@@ -76,6 +78,27 @@ local setting_names={
     dismiss_guard='Block Dismiss when your wyvern is below 100% HP',
     boost_grace='Seconds to hold Boost gear after pressing Boost (0 = off)',
     boost_warcry_guard='Warn when Boost and Warcry conflict',
+    duban_fallback_hp='Low-HP Duban fallback shield threshold (% max HP, 0 = off)',
+    impetus_hits='Impetus hits required before swapping WS body (normal)',
+    impetus_accuracy_hits='Impetus hits required before swapping WS body (Accuracy WS)',
+    sata_feint='Include Feint in Treasure Hunter SATA mode',
+    ni_cancel='Cancel 1-2 remaining shadows when casting Utsusemi: Ni',
+    waltz_full_hp_guard='Block Curing Waltz when target is already at 100% HP',
+    closed_position='Wear Closed Position gear while engaged',
+    true_shot='Equip True Shot gear inside sweet-spot ranged distance',
+    true_shot_min='True Shot minimum distance override in yalms (0 = weapon default)',
+    true_shot_max='True Shot maximum distance override in yalms (0 = weapon default)',
+    shadowbind_timer='Shadowbind 42-second countdown bar (Timers addon)',
+    light_shot_timer='Light Shot 60-second sleep countdown bar (Timers addon)',
+    jug_item_id='Jug broth item ID for Call Beast and Bestial Loyalty (0 = off)',
+    jug_prefer_hq='Prefer HQ jug broth on Bestial Loyalty when carried',
+    single_fallback_shield='Equip fallback shield when not dual wielding',
+    loyalty_call_beast_fallback='Use Call Beast when Bestial Loyalty is on cooldown',
+    pet_ws_tp='Automaton TP threshold for proactive Pet WS gear (0 = off)',
+    strobe_seconds='Seconds after Provoke before equipping Pet Enmity gear (Strobe)',
+    flashbulb_seconds='Seconds after Flashbulb before equipping Pet Enmity gear',
+    oil_item_id='Automaton Oil item ID to equip on Repair and Maintenance (0 = off)',
+    maneuver_command='Allow manual Maneuver refresh command (ps maneuver)',
 }
 
 function M.setting(key)
@@ -166,6 +189,7 @@ function M.action(action)
     elseif command=='ps.ring' then return 'use '..first
     elseif command=='ps.unpack' then return 'unpack '..first
     elseif command=='ps.siphon' then return 'summon spirit and use Elemental Siphon'
+    elseif command=='ps.maneuver' then return 'refresh shortest active Maneuver'
     elseif command=='run.rune.cycle' then return 'select next rune element'
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
     elseif command=='item' then return 'use '..first

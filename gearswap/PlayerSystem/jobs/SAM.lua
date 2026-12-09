@@ -48,6 +48,7 @@ M.options={
         {path={'precast','WS'},family='ws'},
         {path={'precast','WS','Accuracy'},family='ws',variant='Accuracy'},
         {path={'precast','WS','AttackCapped'},family='ws',variant='AttackCapped',sparse=true},
+        {path={'precast','WS','Proc'},family='ws',sparse=true},
         {path={'precast','WS','Tachi: Fudo'},family='ws'},
         {path={'precast','WS','Tachi: Fudo','Accuracy'},family='ws',variant='Accuracy'},
         {path={'precast','WS','Tachi: Fudo','AttackCapped'},family='ws',variant='AttackCapped',sparse=true},
@@ -157,9 +158,9 @@ function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
     if spell.action_type=='Ranged Attack' or spell.type=='Ranged Attack' or spell.prefix=='/range' then
         if phase=='precast' then add('precast','RA','Flurry0') elseif phase=='midcast' then add('midcast','RA') end
-    elseif phase=='precast' and (spell.type=='WeaponSkill' or spell.prefix=='/weaponskill')
-        and meikyo_active(buffs) then
-        add('precast','WS','Meikyo Shisui')
+    elseif phase=='precast' and (spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill') then
+        if meikyo_active(buffs) then add('precast','WS','Meikyo Shisui') end
+        if ctx.modes.Proc=='On' then add('precast','WS','Proc') end
     end
     if ctx.settings and ctx.settings.features and ctx.settings.features.sam
         and ctx.settings.features.sam.meikyo_hold and meikyo_active(buffs) then

@@ -635,8 +635,8 @@ local job_feature_defaults={
     thf={sata_feint=false},
     dnc={stance_cancel=false,waltz_full_hp_guard=false,closed_position=false},
     nin={migawari_notice=false,ni_cancel=false,nagi_swap=false,day_movement=false,tool_warning=10},
-    rng={camouflage_hold=false,true_shot=false,shadowbind_timer=false,snapshot_merits=0},
-    cor={roll_tp_ceiling=300,roll_restore_timeout=3,light_shot_timer=false,roll_hud=false,true_shot=false},
+    rng={camouflage_hold=false,true_shot=false,true_shot_min=0,true_shot_max=0,shadowbind_timer=false,snapshot_merits=0},
+    cor={roll_tp_ceiling=300,roll_restore_timeout=3,light_shot_timer=false,roll_hud=false,true_shot=false,true_shot_min=0,true_shot_max=0},
     rdm={instant_precise_gear=true,quick_magic=true,self_phalanx_upgrade=false,latent_refresh_mpp=50,
         enspell_tp_ceiling=0,buff_weapon_tp_ceiling=0,enfeeble_timers=false},
     blm={spaekona_auto=false,spaekona_mpp=40,seidr_mpp=0,quick_magic=true,latent_dt_hpp=25,
@@ -651,8 +651,9 @@ local job_feature_defaults={
     smn={enticer_merit_tp=749,enticer_rage_tp=2350,pet_gear_timeout=3,lag_retry=false,siphon_zodiac=false,
         avatar_macros={},siphon_command=false,pact_hud=false},
     bst={jug_item_id=0,jug_prefer_hq=false,ready_tp_bonus_below=1900,always_swap_moves={},
-        ready_charge_hud=false,single_fallback_shield=false},
-    pup={pet_ws_tp=1000,strobe_seconds=23,flashbulb_seconds=38,overdrive_hold=false,oil_item_id=0,maneuver_hud=false},
+        ready_charge_hud=false,single_fallback_shield=false,loyalty_call_beast_fallback=false},
+    pup={pet_ws_tp=1000,strobe_seconds=23,flashbulb_seconds=38,overdrive_hold=false,oil_item_id=0,maneuver_hud=false,
+        maneuver_command=false},
 }
 local string_list={type='array',item={type='string'}}
 local id_list={type='array',item=int(1,65535)}
@@ -663,6 +664,9 @@ local job_feature_fields={
     roll_tp_ceiling=int(0,3000),roll_restore_timeout=int(1,30),tool_warning=int(0,99),
     snapshot_merits=int(0,5),enticer_merit_tp=int(0,3000),enticer_rage_tp=int(0,3000),
     ready_tp_bonus_below=int(0,3000),buff_weapon_tp_ceiling=int(0,3000),enspell_tp_ceiling=int(0,3000),
+    duban_fallback_hp=int(0,100),impetus_hits=int(0,50),impetus_accuracy_hits=int(0,50),
+    true_shot_min={type='number',min=0,max=30},true_shot_max={type='number',min=0,max=30},
+    pet_ws_tp=int(0,3000),strobe_seconds=int(1,60),flashbulb_seconds=int(1,60),
 }
 local ammo_options={ranged_id=0,accuracy_id=0,ws_id=0,magic_id=0,qd_id=0,melee_ws_id=0,reserve=0}
 
@@ -709,16 +713,18 @@ local protection_schema=record({crisis_defense=boolean,doom_hold=boolean,ammo_gu
     buff_cancel={type='boolean_or_map',map=record({monomi=boolean})}})
 -- Keep accepting existing draft settings, but expose only job fields with a runtime consumer.
 local live_job_settings={
-    pld='latch_seconds rampart_sird_merits',
+    pld='latch_seconds rampart_sird_merits duban_fallback_hp',
     run='ignore_sird embolden_hold ward_cancel rayke_gambit_timers',
     sam='meikyo_hold meikyo_cancel_low_tp',
     war='stance_cancel',
     drk='spikes_hold drain_aspir_downgrade',
     drg='dismiss_guard high_tp spirit_bond_cancel',
-    mnk='boost_grace boost_warcry_guard',
-    nin='migawari_notice nagi_swap day_movement tool_warning',
-    rng='camouflage_hold',
-    cor='roll_tp_ceiling roll_restore_timeout',
+    mnk='impetus_hits impetus_accuracy_hits boost_grace boost_warcry_guard',
+    thf='sata_feint',
+    dnc='stance_cancel waltz_full_hp_guard closed_position',
+    nin='migawari_notice ni_cancel nagi_swap day_movement tool_warning',
+    rng='camouflage_hold true_shot true_shot_min true_shot_max shadowbind_timer',
+    cor='roll_tp_ceiling roll_restore_timeout light_shot_timer true_shot true_shot_min true_shot_max',
     rdm='instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
     blm='spaekona_auto spaekona_mpp seidr_mpp quick_magic latent_dt_hpp latent_refresh_mpp mana_wall_hold',
     whm='paralyna_no_swap latent_refresh_mpp devotion_min_hpp',
@@ -727,8 +733,8 @@ local live_job_settings={
     brd='nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
     geo='pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',
     smn='enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
-    bst='ready_tp_bonus_below always_swap_moves',
-    pup='overdrive_hold',
+    bst='jug_item_id jug_prefer_hq ready_tp_bonus_below always_swap_moves single_fallback_shield loyalty_call_beast_fallback',
+    pup='pet_ws_tp strobe_seconds flashbulb_seconds overdrive_hold oil_item_id maneuver_command',
 }
 for job,fields in pairs(live_job_settings) do
     local live={}
@@ -839,7 +845,7 @@ end
 local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
     ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},['run.rune.cycle']={0,0},
-    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.siphon']={0,0},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
+    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.siphon']={0,0},['ps.maneuver']={0,0},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
     ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
 local teleport_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,
     ['Dim. Ring (Dem)']=true,['Dim. Ring (Mea)']=true}

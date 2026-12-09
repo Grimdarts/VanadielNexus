@@ -396,6 +396,42 @@ Batch 4 (melee jobs: WAR #14, DRG #21-#24, PLD #7-#9, RUN #11-#13, DRK #17, SAM 
   - `DRG`: `midcast.HB_Trigger` equips on midcast when player HP% is within trigger threshold, raising thresholds from 50%/33% to 65%/45% when `HB_Trigger` is filled; optional `dismiss_guard` blocks `Dismiss` when wyvern HP < 100% with a chat warning; `precast.WS.Stardiver.DayBonus` layers over `Stardiver` on Earth (3), Light (6), and Dark (7) days; optional `spirit_bond_cancel` cancels active Spirit Bond (619) and cancels the JA on second press so it is not reapplied.
   - `MNK`: `boost_grace` holds `idle.Boost` / `engaged.Boost` for `boost_grace` seconds after an uninterrupted Boost until the buff arrives or expires; optional `boost_warcry_guard` prints a chat warning on Boost/Warcry conflicts without cancelling either ability.
 
+### Framework 1.2.26 additions (approved in VESPER-20261208-02 and NOVA-20261209-01)
+
+Batch 5 (final framework batch: Batch 4 leftovers PLD #10, SAM #20, MNK #26; plus THF #27-#29, NIN #30-#31, DNC #32-#34 + `closed_position` reader fix, RNG #35-#37, COR #38-#41, BST #66-#68, PUP #69-#72). Data `schema` stays 1 and `response_version` stays 2 (additive only).
+
+- **New destinations:**
+  - `SAM`: `precast.WS.Proc` (sparse).
+  - `THF`: `precast.FC.Utsusemi` (sparse), `midcast.Utsusemi` (sparse).
+  - `NIN`: `precast.WS.Proc` (sparse).
+  - `BST`: `utility.FallbackShield` (sparse).
+- **New modes / mode values:**
+  - `THF`: `Ambush` (`Off`, `On`; default `Off`) laying `engaged.Ambush` while engaged.
+  - `COR`: `RollGear` (`Normal`, `Duration`, `Recast`; default `Normal`), `WS` adds `HighBuff` and `PDL` (`Normal`, `Accuracy`, `HighBuff`, `PDL`), and `Flurry` adds `Auto` as default (`Auto`, `Flurry0`, `Flurry1`, `Flurry2`) so `Flurry0` forces 0-Flurry gear.
+- **New command:**
+  - `PUP`: `gs c ps maneuver` (`ps.maneuver`, arity `{0,0}`), manual hotkey/G13 command gated by `pup.maneuver_command` (default `false`) that reads cached incoming `0x063` (order 9) maneuver timers on keypress, refuses when timers are missing or 3 maneuvers are already active, and refreshes the shortest active maneuver once (no background loop). Needs app hotkey/G13 catalog support (queued for Nova).
+- **New live per-job settings (projected in `settings_schema`):**
+  - `PLD`: `pld.duban_fallback_hp` (int 0–100, default `0` = off; % of max HP).
+  - `MNK`: `mnk.impetus_hits` (int 0–50, default `6`), `mnk.impetus_accuracy_hits` (int 0–50, default `9`).
+  - `THF`: `thf.sata_feint` (bool, default `false`).
+  - `NIN`: `nin.ni_cancel` (bool, default `false`).
+  - `DNC`: `dnc.stance_cancel` (bool, default `false`), `dnc.waltz_full_hp_guard` (bool, default `false`), `dnc.closed_position` (bool, default `false` — reader schema fix).
+  - `RNG`: `rng.true_shot` (bool, default `false`), `rng.true_shot_min` (number 0–30, default `0`), `rng.true_shot_max` (number 0–30, default `0`), `rng.shadowbind_timer` (bool, default `false`).
+  - `COR`: `cor.true_shot` (bool, default `false`), `cor.true_shot_min` (number 0–30, default `0`), `cor.true_shot_max` (number 0–30, default `0`), `cor.light_shot_timer` (bool, default `false`).
+  - `BST`: `bst.jug_item_id` (int 0–65535, default `0`), `bst.jug_prefer_hq` (bool, default `false`), `bst.single_fallback_shield` (bool, default `false`), `bst.loyalty_call_beast_fallback` (bool, default `false`).
+  - `PUP`: `pup.pet_ws_tp` (int 0–3000, default `1000`), `pup.strobe_seconds` (int 1–60, default `23`), `pup.flashbulb_seconds` (int 1–60, default `38`), `pup.oil_item_id` (int 0–65535, default `0`), `pup.maneuver_command` (bool, default `false`).
+- **Behavior extensions:**
+  - Core: `tier2.equipped_item_id(slot)` exposed on `ctx` for stage-aware item identity; `tier1.true_shot(ctx, job_key)` shared between RNG and COR using weapon `range_type` bands (Gun `3.0–4.3`, Crossbow `4.3–7.5`, Bow `5.9–9.5`) with optional min/max overrides; `bootstrap.lua` passes `ctx` to `job.tick`, observes PLD `duban_fallback_hp` transitions, exposes `send_command` on `ctx`, and allows per-job `incoming_packets` (e.g., `0x063` on PUP).
+  - `PLD`: `duban_fallback_hp` swaps to `utility.FallbackShield` at or below `%` max HP when holding HP-draining early Duban stages (`26491` Prime Shield, `26492` Stage 2 Duban), latching without oscillating until HP recovers above threshold; non-draining Stages 3–5 (`26493`–`26495`) stay equipped.
+  - `SAM` & `NIN`: `Proc = On` lays `precast.WS.Proc` over regular WS gear when filled, and uses regular WS gear when empty.
+  - `MNK`: tracks confirmed melee hits (`action` cat 1, msg 1/67) and resets on misses (msg 15/63) during Impetus (461), gating `precast.WS.Impetus` to `Victory Smite` / `Ascetic's Fury` once hits reach `impetus_hits` (6) or `impetus_accuracy_hits` (9 in `WS = Accuracy`).
+  - `THF`: layers `precast.WS.Critical` on SA/TA (below SA/TA-specific sets) and `precast.WS.AttackCapped` over every physical WS; adds Utsusemi FC/midcast routes; optional `sata_feint` includes Feint (343) in `TH = SATA`; manual `Ambush` mode layers `engaged.Ambush`.
+  - `NIN`: optional `ni_cancel` cancels 1–2 remaining shadows (`66`/`444`) on `Utsusemi: Ni` midcast via `routing.buff_cancel`, leaving 3+ shadows untouched.
+  - `DNC`: optional `stance_cancel` cancels Saber Dance (410) on Waltz and Fan Dance (411) on Samba; `Wild Flourish` (10s window consumed on WS) and `Building Flourish` (375) arm `precast.WS.Skillchain`; `precast.JA.Waltz.Safe` layers at <=50% self-HP; optional `waltz_full_hp_guard` blocks `Curing Waltz` tiers on confirmed 100% HP targets.
+  - `RNG` & `COR`: shared `TrueShot` distance overlay; RNG layers `precast.WS.Critical` on `Jishnu's Radiance`/`Evisceration`/`Rampage` in `Ranged = Crit` or Armageddon AM3 and supports 42s `Shadowbind` Timers bar; COR supports `RollGear` (`Recast` on opening roll only), `WS` `HighBuff`/`PDL`, `Flurry = Auto` default, and 60s `Light Shot` Timers bar on landed sleep (`action` cat 6 param 131).
+  - `BST`: `utility.FallbackShield` when not dual-wielding (`single_fallback_shield`); `precast.WS.Mekira` on matching elemental days; `jug_item_id` / `jug_prefer_hq` ammo selection on `Bestial Loyalty` / `Call Beast`; optional `loyalty_call_beast_fallback` via `precast_intercept` and `filtered_intercept`.
+  - `PUP`: role-aware `idle.Pet.Engaged` (`Ranged`/`Magic`/`Nuke`); proactive `PetWSGear = Auto` at `pet_ws_tp` respecting Inhibitor/Speedloader hold until master WS; observed Strobe (`1945`) / Flashbulb (`1947`) enmity windows gated by Fire/Light Maneuver; `oil_item_id` ammo selection on `Repair`/`Maintenance` with prior-ammo restore; manual `ps maneuver` command (`maneuver_command`).
+
 ## 5. Write access (app edits)
 
 ### Eligibility

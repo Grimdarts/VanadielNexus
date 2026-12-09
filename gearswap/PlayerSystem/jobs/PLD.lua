@@ -87,7 +87,10 @@ M.options={
 local enmity={Sentinel=true,Rampart=true,['Shield Bash']=true,Provoke=true,Palisade=true,Invincible=true}
 local spell_sets={Phalanx='Phalanx',['Phalanx II']='Phalanx',Flash='Flash',Reprisal='Reprisal',Crusade='Crusade'}
 local blue_enmity={Jettatura=true,['Blank Gaze']=true,['Geist Wall']=true,['Sheep Song']=true,Soporific=true}
+-- Prime Shield (Stage 1) and Stage 2 Duban carry the HP drain ("Slowly devours your soul"); Stages 3-5 do not.
+local duban_draining={[26491]=true,[26492]=true}
 local latch_until
+local duban_fallback_active
 
 local function skip_sird(ctx)
     local pld=ctx.settings and ctx.settings.features and ctx.settings.features.pld
@@ -100,6 +103,7 @@ end
 
 function M.reset()
     latch_until=nil
+    duban_fallback_active=nil
 end
 
 function M.tick(now)
@@ -197,6 +201,21 @@ function M.status_overlays(phase,ctx,add)
         else
             latch_until=nil
         end
+    end
+    local pld=ctx.settings and ctx.settings.features and ctx.settings.features.pld
+    local floor=pld and pld.duban_fallback_hp or 0
+    local hpp=ctx.player and ctx.player.hpp
+    if floor>0 and type(hpp)=='number' and hpp<=floor and ctx.has_set({'utility','FallbackShield'}) then
+        local sub_id=ctx.equipped_item_id and ctx.equipped_item_id('sub')
+        if duban_draining[sub_id]
+            or (duban_fallback_active and (ctx.modes.Shield=='Duban' or ctx.modes.Shield=='Unset')) then
+            duban_fallback_active=true
+            add('utility','FallbackShield')
+        else
+            duban_fallback_active=nil
+        end
+    else
+        duban_fallback_active=nil
     end
 end
 

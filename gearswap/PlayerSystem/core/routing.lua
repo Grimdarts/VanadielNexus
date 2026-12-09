@@ -541,6 +541,16 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             end
             return
         end
+        if job_code=='DNC' and phase=='precast' and candidate.settings.features.dnc.stance_cancel
+            and (spell.action_type=='Ability' or spell.prefix=='/jobability') then
+            if (spell.type=='Waltz' or (name and name:match(' Waltz'))) and active('saber dance',410) then
+                state.cancel_buff(410)
+                return
+            elseif (spell.type=='Samba' or (name and name:match(' Samba'))) and active('fan dance',411) then
+                state.cancel_buff(411)
+                return
+            end
+        end
         if job_code=='DRG' and phase=='precast' and candidate.settings.features.drg.spirit_bond_cancel
             and (spell.action_type=='Ability' or spell.prefix=='/jobability')
             and name=='Spirit Bond' and active('spirit bond',619) then
@@ -557,6 +567,12 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         elseif phase=='midcast' and spell.english=='Utsusemi: Ichi' then
             for _,shadow in ipairs(shadow_buffs) do
                 if active(shadow[2],shadow[1]) then id=shadow[1]; break end
+            end
+        elseif job_code=='NIN' and phase=='midcast' and spell.english=='Utsusemi: Ni'
+            and candidate.settings.features.nin and candidate.settings.features.nin.ni_cancel then
+            if not active('copy image (4+)',446) and not active('copy image (3)',445) then
+                if active('copy image (2)',444) then id=444
+                elseif active('copy image',66) then id=66 end
             end
         elseif job_code=='BLU' and phase=='midcast' and candidate.settings.features.blu.replace_stoneskin
             and (name=='Diamondhide' or name=='Magic Barrier') and active('stoneskin',37) then
@@ -801,6 +817,12 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             if main_job~='SMN' then return false,'Elemental Siphon only works on Summoner.' end
             if not (candidate.settings.features.smn and candidate.settings.features.smn.siphon_command) then
                 return false,'The Elemental Siphon shortcut is turned off in your settings.'
+            end
+            return true
+        elseif command=='ps.maneuver' then
+            if main_job~='PUP' then return false,'Maneuver refresh only works on Puppetmaster.' end
+            if not (candidate.settings.features.pup and candidate.settings.features.pup.maneuver_command) then
+                return false,'The Maneuver shortcut is turned off in your settings.'
             end
             return true
         elseif command=='ps.ninjutsu' then

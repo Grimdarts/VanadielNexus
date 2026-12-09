@@ -34,7 +34,7 @@ M.options={
         {path={'engaged','SubtleBlow'},family='status',sparse=true},
         {path={'engaged','PDL'},family='status',sparse=true},
         {path={'precast','WS','MaxTP'},family='ws'},
-        {path={'precast','WS','Critical'},family='ws'},
+        {path={'precast','WS','Critical'},family='ws',sparse=true},
         {path={'precast','WS','Apex Arrow'},family='ws'},
         {path={'precast','WS','Evisceration'},family='ws'},
         {path={'precast','WS','Rampage'},family='ws'},
@@ -85,6 +85,23 @@ M.options={
 }
 
 local weather_ws={Trueflight=6,Wildfire=0}
+local crit_ws={["Jishnu's Radiance"]=true,Evisceration=true,Rampage=true}
+
+local function armageddon_am3(ctx)
+    local buffs=ctx.buffs
+    return ctx.equipment and ctx.equipment.range=='Armageddon'
+        and buffs and (buffs[272] or buffs['aftermath: lv.3'] or buffs['Aftermath: Lv.3'])
+end
+
+function M.aftercast(spell,ctx,env)
+    if not (ctx and ctx.settings and ctx.settings.features and ctx.settings.features.rng
+        and ctx.settings.features.rng.shadowbind_timer) then return end
+    if not spell or spell.interrupted or spell.english~='Shadowbind' then return end
+    local target_name=tostring((spell.target and spell.target.name) or 'Target'):gsub('"','')
+    if env and env.windower and env.windower.send_command then
+        pcall(env.windower.send_command,('timers c "Shadowbind [%s]" 42 down'):format(target_name))
+    end
+end
 
 function M.action_paths(phase,spell,day,weather,ctx)
     if not spell then return end
@@ -145,6 +162,12 @@ end
 
 function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
+    if phase=='precast' and (spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill') then
+        if crit_ws[name] and (ctx.modes.Ranged=='Crit' or armageddon_am3(ctx)) then
+            add('precast','WS','Critical')
+        end
+        return
+    end
     if spell.action_type~='Ranged Attack' and spell.type~='Ranged Attack' and spell.prefix~='/range' then return end
     if phase=='precast' then
         if buffs[371] or buffs['Velocity Shot'] or buffs['velocity shot'] then add('precast','RA','Velocity') end
@@ -154,8 +177,8 @@ function M.action_overlays(phase,spell,ctx,add)
             {'unlimited shot','UnlimitedShot'},{'overkill','Overkill'}}) do
             if buffs[entry[1]] then add('midcast','RA',entry[2]) end
         end
-        if buffs['double shot'] and ctx.equipment.range=='Armageddon'
-            and (buffs[272] or buffs['aftermath: lv.3']) then add('midcast','RA','DoubleShot','Critical') end
+        if ctx.true_shot and ctx.true_shot(ctx,'rng') then add('midcast','RA','TrueShot') end
+        if buffs['double shot'] and armageddon_am3(ctx) then add('midcast','RA','DoubleShot','Critical') end
     end
 end
 

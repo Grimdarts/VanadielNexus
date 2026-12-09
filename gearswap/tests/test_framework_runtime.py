@@ -1069,7 +1069,7 @@ def _lua_quote(value):
 
 def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
                 character='Fictional', settings_lua=None, controls_lua=None,
-                extra_res=None, disk_root=None, profile_jobs=None):
+                extra_res=None, extra_items=None, disk_root=None, profile_jobs=None):
     from pathlib import Path
     gearswap_root = Path(__file__).resolve().parents[1]
     examples_dir = gearswap_root / 'examples'
@@ -1097,6 +1097,8 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
             b'slots': lua.table_from({bit_idx: True for bit_idx in slot_bits}),
             b'jobs': all_jobs_table,
         })
+    for item_id, row in (extra_items or {}).items():
+        items_res[item_id] = row
 
     profile_lua = (
         "return {\n"
@@ -7632,6 +7634,967 @@ def test_mnk_boost_grace_hold_and_warcry_warning(lua):
     assert len(host2[b'messages']) > before_msgs
     assert b'Boost' in host2[b'messages'][len(host2[b'messages'])]
     assert host2[b'cancel_state'][b'count'] == 0
+
+
+def test_pld_duban_low_hp_fallback_covers_draining_stages_only(lua):
+    sets = {
+        ('idle',): {'head': 'PldIdleHead', 'sub': 'DefaultShield'},
+        ('engaged',): {'head': 'PldEngHead', 'sub': 'DefaultShield'},
+        ('idle', 'Shield', 'Duban'): {'sub': 'Duban'},
+        ('idle', 'Shield', 'Priwen'): {'sub': 'Priwen'},
+        ('utility', 'FallbackShield'): {'sub': 'Priwen'},
+    }
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={PLD={features={pld={duban_fallback_hp=30}}}}}"
+    )
+
+    def _run_stage(item_id, shield_name='Duban', setting_lua=on_settings, hpp=25, mode='Duban'):
+        host = _wave1_host(lua, 'PLD', sets, settings_lua=setting_lua)
+        env = host[b'env']
+        state = lua.table_from({b'sub_id': item_id})
+        env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(b'''function(state)
+            return function(bag, index)
+                if bag=='equipment' then return {sub=1, sub_bag=0} end
+                if bag==nil then return {equipment={sub=1, sub_bag=0}} end
+                if bag==0 and index==1 then return {id=state.sub_id, count=1} end
+            end
+        end''')(state)
+        host[b'player'][b'equipment'][b'sub'] = shield_name.encode()
+        host[b'player'][b'hpp'] = hpp
+        env[b'self_command'](f'ps mode shield {mode}'.encode())
+        return host, state
+
+    # Default duban_fallback_hp = 0 (off): Stage 2 Duban (26492) stays equipped even at 15% HP.
+    host_off, _ = _run_stage(26492, setting_lua=None, hpp=15)
+    assert _latest_gear(host_off)[b'sub'] == b'Duban'
+    assert (b'utility', b'FallbackShield') not in _last_paths(host_off)
+
+    # Stage 1 Prime Shield (26491) and Stage 2 Duban (26492) have HP drain -> swap at <=30% HP.
+    for drain_id, sname in [(26491, 'Prime Shield'), (26492, 'Duban')]:
+        host, state = _run_stage(drain_id, shield_name=sname, hpp=30)
+        assert (b'utility', b'FallbackShield') in _last_paths(host)
+        assert _latest_gear(host)[b'sub'] == b'Priwen'
+
+        # Once Priwen is equipped at 25% HP, re-evaluating status must NOT oscillate back to Duban.
+        state[b'sub_id'] = 28648
+        host[b'player'][b'equipment'][b'sub'] = b'Priwen'
+        host[b'player'][b'hpp'] = 25
+        host[b'env'][b'status_change'](b'Engaged', b'Idle')
+        assert (b'utility', b'FallbackShield') in _last_paths(host)
+        assert _latest_gear(host)[b'sub'] == b'Priwen'
+
+        # Recovering above 30% HP restores Duban.
+        host[b'player'][b'hpp'] = 50
+        host[b'env'][b'status_change'](b'Idle', b'Engaged')
+        assert (b'utility', b'FallbackShield') not in _last_paths(host)
+        assert _latest_gear(host)[b'sub'] == b'Duban'
+
+    # Stages 3-5 Duban (26493, 26494, 26495) have no HP drain -> stay on Duban even at 15% HP.
+    for safe_id in (26493, 26494, 26495):
+        host_safe, _ = _run_stage(safe_id, hpp=15)
+        assert (b'utility', b'FallbackShield') not in _last_paths(host_safe)
+        assert _latest_gear(host_safe)[b'sub'] == b'Duban'
+
+
+def test_sam_proc_ws_overlays_regular_ws_when_filled_and_falls_back_when_empty(lua):
+    # Empty Proc set: Proc=On uses regular WS gear.
+    sets_empty = {
+        ('idle',): {'head': 'SamIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'body': 'WsBody', 'hands': 'WsHands'},
+        ('precast', 'WS', 'Tachi: Fudo'): {'head': 'FudoHead', 'body': 'FudoBody'},
+    }
+    host_empty = _wave1_host(lua, 'SAM', sets_empty)
+    env_e = host_empty[b'env']
+    env_e[b'self_command'](b'ps mode proc On')
+    fudo = _mk_spell(lua, 'Tachi: Fudo', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env_e[b'precast'](fudo)
+    assert _latest_gear(host_empty)[b'head'] == b'FudoHead'
+    assert _latest_gear(host_empty)[b'body'] == b'FudoBody'
+    env_e[b'aftercast'](fudo)
+
+    # Filled sparse Proc set: lays over regular WS gear when Proc=On, ignored when Proc=Off.
+    sets_filled = dict(sets_empty)
+    sets_filled[('precast', 'WS', 'Proc')] = {'body': 'LowDmgBody'}
+    host = _wave1_host(lua, 'SAM', sets_filled)
+    env = host[b'env']
+
+    # Proc=Off (default): no Proc overlay.
+    env[b'precast'](fudo)
+    assert (b'precast', b'WS', b'Proc') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'FudoBody'
+    env[b'aftercast'](fudo)
+
+    # Proc=On: Proc lays over regular WS gear.
+    env[b'self_command'](b'ps mode proc On')
+    env[b'precast'](fudo)
+    assert (b'precast', b'WS', b'Proc') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'FudoHead'
+    assert _latest_gear(host)[b'body'] == b'LowDmgBody'
+    env[b'aftercast'](fudo)
+
+
+def test_mnk_impetus_hit_streak_gates_crit_ws_overlay(lua):
+    sets = {
+        ('idle',): {'head': 'MnkIdleHead'},
+        ('engaged',): {'body': 'MnkEngBody'},
+        ('engaged', 'Impetus'): {'body': 'Bhikku Cyclas +3'},
+        ('precast', 'WS'): {'body': 'WsBody', 'head': 'WsHead'},
+        ('precast', 'WS', 'Victory Smite'): {'body': 'VSmiteBody', 'head': 'VSmiteHead'},
+        ('precast', 'WS', "Ascetic's Fury"): {'body': 'AFuryBody', 'head': 'AFuryHead'},
+        ('precast', 'WS', 'Howling Fist'): {'body': 'HFistBody', 'head': 'HFistHead'},
+        ('precast', 'WS', 'Impetus'): {'body': 'Bhikku Cyclas +3'},
+    }
+    host = _wave1_host(lua, 'MNK', sets)
+    env = host[b'env']
+    host[b'player'][b'id'] = 1001
+    host[b'buffactive'][461] = True  # Impetus
+
+    def _melee(messages):
+        acts = [lua.table_from({b'message': m}) for m in messages]
+        action = lua.table_from({
+            b'actor_id': 1001,
+            b'category': 1,
+            b'targets': lua.table_from([lua.table_from({b'id': 2002, b'actions': lua.table_from(acts)})]),
+        })
+        host[b'events'][b'action'](action)
+
+    vsmite = _mk_spell(lua, 'Victory Smite', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    afury = _mk_spell(lua, "Ascetic's Fury", action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    hfist = _mk_spell(lua, 'Howling Fist', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # 5 hits (< 6): Victory Smite does NOT get Impetus body.
+    _melee([1, 1, 67, 1, 1])
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'VSmiteBody'
+    env[b'aftercast'](vsmite)
+
+    # 6th hit: Victory Smite and Ascetic's Fury get Impetus body; Howling Fist does NOT.
+    _melee([1])
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'Bhikku Cyclas +3'
+    env[b'aftercast'](vsmite)
+
+    env[b'precast'](afury)
+    assert (b'precast', b'WS', b'Impetus') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'Bhikku Cyclas +3'
+    env[b'aftercast'](afury)
+
+    env[b'precast'](hfist)
+    assert (b'precast', b'WS', b'Impetus') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'HFistBody'
+    env[b'aftercast'](hfist)
+
+    # In WS=Accuracy mode: requires 9 hits (6 is not enough, 9 is).
+    env[b'self_command'](b'ps mode ws Accuracy')
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') not in _last_paths(host)
+    env[b'aftercast'](vsmite)
+
+    _melee([1, 67, 1])  # now 9 hits
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') in _last_paths(host)
+    env[b'aftercast'](vsmite)
+
+    # A miss (message 15) resets the streak to 0.
+    _melee([15])
+    env[b'self_command'](b'ps mode ws Normal')
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') not in _last_paths(host)
+    env[b'aftercast'](vsmite)
+
+
+def test_thf_critical_sata_and_attack_capped_physical_ws(lua):
+    sets = {
+        ('idle',): {'head': 'ThfIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'body': 'WsBody', 'hands': 'WsHands', 'legs': 'WsLegs'},
+        ('precast', 'WS', "Rudra's Storm"): {'head': 'RudraHead', 'body': 'RudraBody'},
+        ('precast', 'WS', 'Aeolian Edge'): {'head': 'AeolianHead', 'body': 'AeolianBody'},
+        ('precast', 'WS', 'Critical'): {'body': 'CritBody', 'hands': 'CritHands'},
+        ('precast', 'WS', 'Sneak Attack'): {'hands': 'SaHands'},
+        ('precast', 'WS', 'AttackCapped'): {'legs': 'PdlLegs'},
+    }
+    host = _wave1_host(lua, 'THF', sets)
+    env = host[b'env']
+    rudra = _mk_spell(lua, "Rudra's Storm", action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    aeolian = _mk_spell(lua, 'Aeolian Edge', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    shark = _mk_spell(lua, 'Shark Bite', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # SA active: WS.Critical layers over Rudra's Storm, and WS['Sneak Attack'] layers over WS.Critical.
+    host[b'buffactive'][65] = True  # Sneak Attack
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Critical') in _last_paths(host)
+    assert (b'precast', b'WS', b'Sneak Attack') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'RudraHead'
+    assert _latest_gear(host)[b'body'] == b'CritBody'
+    assert _latest_gear(host)[b'hands'] == b'SaHands'
+    env[b'aftercast'](rudra)
+    _clear_lua_table(host[b'buffactive'])
+
+    # WS=AttackCapped: applies to named and unnamed physical WSs, NOT magical Aeolian Edge.
+    env[b'self_command'](b'ps mode ws AttackCapped')
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'AttackCapped') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'RudraHead'
+    assert _latest_gear(host)[b'legs'] == b'PdlLegs'
+    env[b'aftercast'](rudra)
+
+    env[b'precast'](shark)
+    assert _latest_gear(host)[b'legs'] == b'PdlLegs'
+    env[b'aftercast'](shark)
+
+    env[b'precast'](aeolian)
+    assert (b'precast', b'WS', b'AttackCapped') not in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'AeolianHead'
+    assert b'legs' not in _latest_gear(host)
+    env[b'aftercast'](aeolian)
+
+
+def test_thf_utsusemi_fc_and_midcast_sird(lua):
+    sets = {
+        ('idle',): {'head': 'ThfIdleHead'},
+        ('precast', 'FC'): {'head': 'FcHead', 'body': 'FcBody'},
+        ('precast', 'FC', 'Utsusemi'): {'body': 'UtsuFcBody'},
+        ('midcast', 'Utsusemi'): {'head': 'UtsuSirdHead'},
+        ('midcast', 'Enmity'): {'head': 'EnmityHead'},
+    }
+    host = _wave1_host(lua, 'THF', sets)
+    env = host[b'env']
+    ni = _mk_spell(lua, 'Utsusemi: Ni', action_type='Magic', skill='Ninjutsu')
+    env[b'precast'](ni)
+    assert (b'precast', b'FC', b'Utsusemi') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'FcHead'
+    assert _latest_gear(host)[b'body'] == b'UtsuFcBody'
+    env[b'midcast'](ni)
+    assert (b'midcast', b'Utsusemi') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'UtsuSirdHead'
+    env[b'aftercast'](ni)
+
+
+def test_thf_sata_feint_and_manual_ambush_mode(lua):
+    sets = {
+        ('idle',): {'head': 'ThfIdleHead'},
+        ('engaged',): {'head': 'ThfEngHead', 'body': 'ThfEngBody', 'hands': 'ThfEngHands'},
+        ('engaged', 'Ambush'): {'body': 'Plunderer Vest +3'},
+        ('utility', 'TH'): {'hands': 'Plun. Armlets +3'},
+    }
+    host = _wave1_host(lua, 'THF', sets)
+    env = host[b'env']
+    host[b'player'][b'status'] = b'Engaged'
+    host[b'player'][b'target'] = lua.table_from({b'id': 9001, b'type': b'MONSTER', b'spawn_type': 16})
+    host[b'buffactive'][343] = True  # Feint
+
+    # Default sata_feint=false: TH=SATA does not equip TH on Feint alone.
+    env[b'self_command'](b'ps mode th SATA')
+    assert _latest_gear(host)[b'hands'] == b'ThfEngHands'
+
+    # Default Ambush=Off: engaged.Ambush not active.
+    assert _latest_gear(host)[b'body'] == b'ThfEngBody'
+    # Manual Ambush=On layers engaged.Ambush while engaged.
+    env[b'self_command'](b'ps mode ambush On')
+    assert (b'engaged', b'Ambush') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'Plunderer Vest +3'
+
+    # With sata_feint=true: TH=SATA equips TH when Feint is active.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={THF={features={thf={sata_feint=true}}}}}"
+    host2 = _wave1_host(lua, 'THF', sets, settings_lua=on_settings)
+    host2[b'player'][b'status'] = b'Engaged'
+    host2[b'player'][b'target'] = lua.table_from({b'id': 9001, b'type': b'MONSTER', b'spawn_type': 16})
+    host2[b'buffactive'][343] = True
+    host2[b'env'][b'self_command'](b'ps mode th SATA')
+    assert _latest_gear(host2)[b'hands'] == b'Plun. Armlets +3'
+
+
+def test_nin_ni_cancel_only_cancels_one_or_two_shadows_when_enabled(lua):
+    sets = {
+        ('idle',): {'head': 'NinIdleHead'},
+        ('midcast', 'Utsusemi', 'Ni'): {'head': 'NiHead'},
+    }
+    ni = _mk_spell(lua, 'Utsusemi: Ni', action_type='Magic', skill='Ninjutsu')
+
+    def _capture(host):
+        packets = lua.table()
+        host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+            b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+        )(packets)
+        return packets
+
+    # Default ni_cancel=false: does not cancel 1 shadow.
+    host_off = _wave1_host(lua, 'NIN', sets)
+    pkts_off = _capture(host_off)
+    host_off[b'buffactive'][66] = True
+    host_off[b'env'][b'midcast'](ni)
+    assert len(pkts_off) == 0
+    host_off[b'env'][b'aftercast'](ni)
+
+    # With ni_cancel=true: cancels 1 shadow (66) and 2 shadows (444), leaves 3 shadows (445) alone.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={NIN={features={nin={ni_cancel=true}}}}}"
+    host = _wave1_host(lua, 'NIN', sets, settings_lua=on_settings)
+    env = host[b'env']
+    pkts = _capture(host)
+
+    host[b'buffactive'][66] = True
+    env[b'midcast'](ni)
+    assert len(pkts) == 1 and pkts[1][1] == 0x0F1
+    assert pkts[1][2][4] + pkts[1][2][5] * 256 == 66
+    env[b'aftercast'](ni)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][444] = True
+    env[b'midcast'](ni)
+    assert len(pkts) == 2 and pkts[2][1] == 0x0F1
+    assert pkts[2][2][4] + pkts[2][2][5] * 256 == 444
+    env[b'aftercast'](ni)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][445] = True  # 3 shadows -> do not cancel
+    env[b'midcast'](ni)
+    assert len(pkts) == 2
+    env[b'aftercast'](ni)
+
+
+def test_nin_proc_ws_overlays_regular_ws_when_filled_and_falls_back_when_empty(lua):
+    sets_empty = {
+        ('idle',): {'head': 'NinIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'body': 'WsBody'},
+        ('precast', 'WS', 'Blade: Shun'): {'head': 'ShunHead', 'body': 'ShunBody'},
+    }
+    shun = _mk_spell(lua, 'Blade: Shun', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Empty Proc set: Proc=On uses regular WS gear.
+    host_e = _wave1_host(lua, 'NIN', sets_empty)
+    host_e[b'env'][b'self_command'](b'ps mode proc On')
+    host_e[b'env'][b'precast'](shun)
+    assert _latest_gear(host_e)[b'head'] == b'ShunHead'
+    assert _latest_gear(host_e)[b'body'] == b'ShunBody'
+    host_e[b'env'][b'aftercast'](shun)
+
+    # Filled sparse Proc set: lays over regular WS gear when Proc=On.
+    sets_filled = dict(sets_empty)
+    sets_filled[('precast', 'WS', 'Proc')] = {'body': 'NinProcBody'}
+    host = _wave1_host(lua, 'NIN', sets_filled)
+    env = host[b'env']
+    env[b'precast'](shun)
+    assert (b'precast', b'WS', b'Proc') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'ShunBody'
+    env[b'aftercast'](shun)
+
+    env[b'self_command'](b'ps mode proc On')
+    env[b'precast'](shun)
+    assert (b'precast', b'WS', b'Proc') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'ShunHead'
+    assert _latest_gear(host)[b'body'] == b'NinProcBody'
+    env[b'aftercast'](shun)
+
+
+def test_dnc_stance_cancel_saber_on_waltz_and_fan_on_samba(lua):
+    sets = {
+        ('idle',): {'head': 'DncIdleHead'},
+        ('precast', 'JA', 'Waltz'): {'body': 'WaltzBody'},
+        ('precast', 'JA', 'Samba'): {'body': 'SambaBody'},
+    }
+    waltz = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability')
+    samba = _mk_spell(lua, 'Haste Samba', action_type='Ability', type='Samba', prefix='/jobability')
+
+    def _capture(host):
+        packets = lua.table()
+        host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+            b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+        )(packets)
+        return packets
+
+    # Default stance_cancel=false: does not cancel Saber Dance on Waltz.
+    host_off = _wave1_host(lua, 'DNC', sets)
+    pkts_off = _capture(host_off)
+    host_off[b'buffactive'][410] = True
+    host_off[b'env'][b'precast'](waltz)
+    assert len(pkts_off) == 0
+    host_off[b'env'][b'aftercast'](waltz)
+
+    # With stance_cancel=true: cancels Saber Dance (410) on Waltz and Fan Dance (411) on Samba.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={DNC={features={dnc={stance_cancel=true}}}}}"
+    host = _wave1_host(lua, 'DNC', sets, settings_lua=on_settings)
+    env = host[b'env']
+    pkts = _capture(host)
+
+    host[b'buffactive'][410] = True
+    env[b'precast'](waltz)
+    assert len(pkts) == 1 and pkts[1][1] == 0x0F1
+    assert pkts[1][2][4] + pkts[1][2][5] * 256 == 410
+    env[b'aftercast'](waltz)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][411] = True
+    env[b'precast'](samba)
+    assert len(pkts) == 2 and pkts[2][1] == 0x0F1
+    assert pkts[2][2][4] + pkts[2][2][5] * 256 == 411
+    env[b'aftercast'](samba)
+
+
+def test_dnc_flourish_skillchain_ws_and_low_hp_waltz_safe(lua):
+    sets = {
+        ('idle',): {'head': 'DncIdleHead'},
+        ('precast', 'WS', "Rudra's Storm"): {'head': 'RudraHead', 'legs': 'RudraLegs'},
+        ('precast', 'WS', 'Skillchain'): {'legs': 'ScBonusLegs'},
+        ('precast', 'JA', 'Waltz'): {'body': 'WaltzBody', 'feet': 'WaltzFeet'},
+        ('precast', 'JA', 'Waltz', 'Self'): {'head': 'WaltzSelfHead'},
+        ('precast', 'JA', 'Waltz', 'Safe'): {'feet': 'WaltzSafeFeet'},
+        ('precast', 'JA', 'Wild Flourish'): {'hands': 'WfHands'},
+    }
+    host = _wave1_host(lua, 'DNC', sets)
+    env = host[b'env']
+    rudra = _mk_spell(lua, "Rudra's Storm", action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    wf = _mk_spell(lua, 'Wild Flourish', action_type='Ability', prefix='/jobability')
+    waltz = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability',
+                      target=lua.table_from({b'type': b'SELF', b'id': 1}))
+
+    # Normal WS without flourish: no Skillchain overlay.
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Skillchain') not in _last_paths(host)
+    env[b'aftercast'](rudra)
+
+    # Building Flourish active -> WS.Skillchain overlays Rudra's Storm.
+    host[b'buffactive'][375] = True
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Skillchain') in _last_paths(host)
+    assert _latest_gear(host)[b'legs'] == b'ScBonusLegs'
+    env[b'aftercast'](rudra)
+    _clear_lua_table(host[b'buffactive'])
+
+    # Wild Flourish completed -> arms next WS within window, then consumes on WS completion.
+    host[b'set_time'](100.0)
+    env[b'precast'](wf)
+    env[b'aftercast'](wf)
+    host[b'set_time'](104.0)
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Skillchain') in _last_paths(host)
+    assert _latest_gear(host)[b'legs'] == b'ScBonusLegs'
+    env[b'aftercast'](rudra)
+
+    # Second WS after Wild Flourish is no longer armed.
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Skillchain') not in _last_paths(host)
+    env[b'aftercast'](rudra)
+
+    # Waltz.Safe: off at 51% HP, on at 50% HP.
+    host[b'player'][b'hpp'] = 51
+    env[b'precast'](waltz)
+    assert (b'precast', b'JA', b'Waltz', b'Safe') not in _last_paths(host)
+    assert _latest_gear(host)[b'feet'] == b'WaltzFeet'
+    env[b'aftercast'](waltz)
+
+    host[b'player'][b'hpp'] = 50
+    env[b'precast'](waltz)
+    assert (b'precast', b'JA', b'Waltz', b'Safe') in _last_paths(host)
+    assert _latest_gear(host)[b'feet'] == b'WaltzSafeFeet'
+    env[b'aftercast'](waltz)
+
+
+def test_dnc_waltz_full_hp_guard_blocks_curing_waltz_only_at_100_hpp(lua):
+    sets = {
+        ('idle',): {'head': 'DncIdleHead'},
+        ('precast', 'JA', 'Waltz'): {'body': 'WaltzBody'},
+    }
+    self_tgt = lua.table_from({b'type': b'SELF', b'id': 1})
+    other_full = lua.table_from({b'type': b'PLAYER', b'id': 2, b'hpp': 100})
+    other_hurt = lua.table_from({b'type': b'PLAYER', b'id': 2, b'hpp': 85})
+    other_unknown = lua.table_from({b'type': b'PLAYER', b'id': 2})
+
+    cw_self = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability', target=self_tgt)
+    cw_full = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability', target=other_full)
+    cw_hurt = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability', target=other_hurt)
+    cw_unk = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability', target=other_unknown)
+    hw = _mk_spell(lua, 'Healing Waltz', action_type='Ability', type='Waltz', prefix='/jobability', target=self_tgt)
+    dw = _mk_spell(lua, 'Divine Waltz', action_type='Ability', type='Waltz', prefix='/jobability', target=self_tgt)
+
+    # Default waltz_full_hp_guard=false: allows Curing Waltz at 100% HP.
+    host_off = _wave1_host(lua, 'DNC', sets)
+    host_off[b'player'][b'hpp'] = 100
+    host_off[b'env'][b'precast'](cw_self)
+    assert host_off[b'cancel_state'][b'count'] == 0
+    host_off[b'env'][b'aftercast'](cw_self)
+
+    # Enabled: blocks Curing Waltz on 100% self or 100% other; allows hurt, unknown HP, Healing Waltz, Divine Waltz.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={DNC={features={dnc={waltz_full_hp_guard=true}}}}}"
+    host = _wave1_host(lua, 'DNC', sets, settings_lua=on_settings)
+    env = host[b'env']
+    host[b'player'][b'hpp'] = 100
+
+    env[b'precast'](cw_self)
+    assert host[b'cancel_state'][b'count'] == 1
+    env[b'precast'](cw_full)
+    assert host[b'cancel_state'][b'count'] == 2
+
+    env[b'precast'](cw_hurt)
+    assert host[b'cancel_state'][b'count'] == 2
+    env[b'aftercast'](cw_hurt)
+
+    env[b'precast'](cw_unk)
+    assert host[b'cancel_state'][b'count'] == 2
+    env[b'aftercast'](cw_unk)
+
+    env[b'precast'](hw)
+    assert host[b'cancel_state'][b'count'] == 2
+    env[b'aftercast'](hw)
+
+    env[b'precast'](dw)
+    assert host[b'cancel_state'][b'count'] == 2
+    env[b'aftercast'](dw)
+
+
+def test_rng_and_cor_shared_true_shot_distance_helper_and_band_setting(lua):
+    rng_sets = {
+        ('idle',): {'head': 'RngIdleHead'},
+        ('midcast', 'RA'): {'body': 'RaBody', 'legs': 'RaLegs'},
+        ('midcast', 'RA', 'TrueShot'): {'body': 'TrueShotBody'},
+    }
+    cor_sets = {
+        ('idle',): {'head': 'CorIdleHead'},
+        ('midcast', 'RA'): {'body': 'CorRaBody', 'legs': 'CorRaLegs'},
+        ('midcast', 'RA', 'TrueShot'): {'body': 'CorTrueShotBody'},
+    }
+    ra = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range')
+
+    # Default true_shot=false: RNG does not equip TrueShot even inside Bow sweet spot (7.5y).
+    host_off = _wave1_host(lua, 'RNG', rng_sets)
+    host_off[b'env'][b'gearswap'][b'res'][b'items'][19409] = lua.table_from({b'en': b'Gandiva', b'range_type': b'Bow', b'skill': 25})
+    host_off[b'player'][b'equipment'][b'range'] = b'Gandiva'
+    ra_bow_ok = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range',
+                          target=lua.table_from({b'distance': 7.5 ** 2}))
+    host_off[b'env'][b'midcast'](ra_bow_ok)
+    assert (b'midcast', b'RA', b'TrueShot') not in _last_paths(host_off)
+    host_off[b'env'][b'aftercast'](ra_bow_ok)
+
+    # RNG with true_shot=true: Bow sweet spot (5.9-9.5y) equips TrueShot at 7.5y, not at 3.5y.
+    rng_on = "return {schema=1, kind='settings', shared={}, jobs={RNG={features={rng={true_shot=true}}}}}"
+    host_rng = _wave1_host(lua, 'RNG', rng_sets, settings_lua=rng_on)
+    host_rng[b'env'][b'gearswap'][b'res'][b'items'][19409] = lua.table_from({b'en': b'Gandiva', b'range_type': b'Bow', b'skill': 25})
+    host_rng[b'player'][b'equipment'][b'range'] = b'Gandiva'
+    host_rng[b'env'][b'midcast'](ra_bow_ok)
+    assert (b'midcast', b'RA', b'TrueShot') in _last_paths(host_rng)
+    assert _latest_gear(host_rng)[b'body'] == b'TrueShotBody'
+    host_rng[b'env'][b'aftercast'](ra_bow_ok)
+
+    ra_close = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range',
+                         target=lua.table_from({b'distance': 3.5 ** 2}))
+    host_rng[b'env'][b'midcast'](ra_close)
+    assert (b'midcast', b'RA', b'TrueShot') not in _last_paths(host_rng)
+    host_rng[b'env'][b'aftercast'](ra_close)
+
+    # COR with true_shot=true and custom distance band (5.0-6.5y) overrides Gun default (3.0-4.3y).
+    cor_on = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={COR={features={cor={true_shot=true, true_shot_min=5.0, true_shot_max=6.5}}}}}"
+    )
+    host_cor = _wave1_host(lua, 'COR', cor_sets, settings_lua=cor_on)
+    host_cor[b'env'][b'gearswap'][b'res'][b'items'][21482] = lua.table_from({b'en': b'Fomalhaut', b'range_type': b'Gun', b'skill': 26})
+    host_cor[b'player'][b'equipment'][b'range'] = b'Fomalhaut'
+    ra_mid = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range',
+                       target=lua.table_from({b'distance': 5.5 ** 2}))
+    host_cor[b'env'][b'midcast'](ra_mid)
+    assert (b'midcast', b'RA', b'TrueShot') in _last_paths(host_cor)
+    assert _latest_gear(host_cor)[b'body'] == b'CorTrueShotBody'
+    host_cor[b'env'][b'aftercast'](ra_mid)
+
+    host_cor[b'env'][b'midcast'](ra_close)  # 3.5y is outside custom 5.0-6.5y
+    assert (b'midcast', b'RA', b'TrueShot') not in _last_paths(host_cor)
+    host_cor[b'env'][b'aftercast'](ra_close)
+
+
+def test_rng_critical_ws_overlay_and_shadowbind_timer(lua):
+    sets = {
+        ('idle',): {'head': 'RngIdleHead'},
+        ('precast', 'WS', "Jishnu's Radiance"): {'head': 'JishnuHead', 'body': 'JishnuBody'},
+        ('precast', 'WS', 'Last Stand'): {'head': 'LsHead', 'body': 'LsBody'},
+        ('precast', 'WS', 'Critical'): {'body': 'CritWsBody'},
+        ('precast', 'JA', 'Shadowbind'): {'hands': 'SbHands'},
+    }
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={RNG={features={rng={shadowbind_timer=true}}}}}"
+    host = _wave1_host(lua, 'RNG', sets, settings_lua=on_settings)
+    env = host[b'env']
+    jishnu = _mk_spell(lua, "Jishnu's Radiance", action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    ls = _mk_spell(lua, 'Last Stand', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    sb = _mk_spell(lua, 'Shadowbind', action_type='Ability', prefix='/jobability',
+                   target=lua.table_from({b'name': b'Apex Crab', b'id': 500}))
+
+    # Normal Ranged mode without Armageddon AM3 -> no WS.Critical.
+    env[b'precast'](jishnu)
+    assert (b'precast', b'WS', b'Critical') not in _last_paths(host)
+    env[b'aftercast'](jishnu)
+
+    # Ranged=Crit -> Jishnu's Radiance gets WS.Critical, Last Stand does not.
+    env[b'self_command'](b'ps mode ranged Crit')
+    env[b'precast'](jishnu)
+    assert (b'precast', b'WS', b'Critical') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'CritWsBody'
+    env[b'aftercast'](jishnu)
+
+    env[b'precast'](ls)
+    assert (b'precast', b'WS', b'Critical') not in _last_paths(host)
+    env[b'aftercast'](ls)
+
+    # Ranged=Normal + Armageddon AM3 -> Jishnu's Radiance gets WS.Critical.
+    env[b'self_command'](b'ps mode ranged Normal')
+    host[b'player'][b'equipment'][b'range'] = b'Armageddon'
+    host[b'buffactive'][272] = True
+    env[b'precast'](jishnu)
+    assert (b'precast', b'WS', b'Critical') in _last_paths(host)
+    env[b'aftercast'](jishnu)
+
+    # Shadowbind timer (42s) sent on completed Shadowbind.
+    env[b'precast'](sb)
+    env[b'aftercast'](sb)
+    assert b'timers c "Shadowbind [Apex Crab]" 42 down' in host[b'sent'].values()
+
+
+def test_cor_roll_gear_ws_modes_auto_flurry_and_light_shot_timer(lua):
+    sets = {
+        ('idle',): {'head': 'CorIdleHead'},
+        ('precast', 'RA'): {'body': 'Flurry0Body'},
+        ('precast', 'RA', 'Flurry1'): {'body': 'Flurry1Body'},
+        ('precast', 'RA', 'Flurry2'): {'body': 'Flurry2Body'},
+        ('precast', 'JA', 'Phantom Roll'): {'head': 'RollHead', 'hands': 'RollHands'},
+        ('precast', 'JA', 'Phantom Roll', 'Duration'): {'hands': 'DurHands'},
+        ('precast', 'JA', 'Phantom Roll', 'Recast'): {'hands': 'RecastHands'},
+        ('precast', 'WS', 'Savage Blade'): {'head': 'SbHead', 'legs': 'SbLegs'},
+        ('precast', 'WS', 'HighBuff'): {'legs': 'HighBuffLegs'},
+        ('precast', 'WS', 'PDL'): {'legs': 'PdlLegs'},
+    }
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={COR={features={cor={light_shot_timer=true}}}}}"
+    host = _wave1_host(lua, 'COR', sets, settings_lua=on_settings)
+    env = host[b'env']
+    host[b'player'][b'id'] = 1001
+
+    ra = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range')
+    roll = _mk_spell(lua, "Samurai Roll", action_type='Ability', type='CorsairRoll', prefix='/jobability')
+    dup = _mk_spell(lua, 'Double-Up', action_type='Ability', type='CorsairRoll', prefix='/jobability')
+    savage = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Flurry defaults to Auto (detects Flurry II); Flurry0 forces 0-Flurry gear even with Flurry II active.
+    host[b'buffactive'][581] = True
+    env[b'precast'](ra)
+    assert _latest_gear(host)[b'body'] == b'Flurry2Body'
+    env[b'aftercast'](ra)
+
+    env[b'self_command'](b'ps mode flurry Flurry0')
+    env[b'precast'](ra)
+    assert _latest_gear(host)[b'body'] == b'Flurry0Body'
+    env[b'aftercast'](ra)
+    _clear_lua_table(host[b'buffactive'])
+
+    # RollGear defaults to Normal (no Duration/Recast overlay).
+    env[b'precast'](roll)
+    assert _latest_gear(host)[b'hands'] == b'RollHands'
+    env[b'aftercast'](roll)
+
+    # RollGear=Duration applies to both roll and Double-Up.
+    env[b'self_command'](b'ps mode rollgear Duration')
+    env[b'precast'](roll)
+    assert _latest_gear(host)[b'hands'] == b'DurHands'
+    env[b'aftercast'](roll)
+    env[b'precast'](dup)
+    assert _latest_gear(host)[b'hands'] == b'DurHands'
+    env[b'aftercast'](dup)
+
+    # RollGear=Recast applies to opening roll ONLY, NOT Double-Up.
+    env[b'self_command'](b'ps mode rollgear Recast')
+    env[b'precast'](roll)
+    assert _latest_gear(host)[b'hands'] == b'RecastHands'
+    env[b'aftercast'](roll)
+    env[b'precast'](dup)
+    assert _latest_gear(host)[b'hands'] == b'RollHands'
+    env[b'aftercast'](dup)
+
+    # WS=HighBuff and WS=PDL layer over named WS.
+    env[b'self_command'](b'ps mode ws HighBuff')
+    env[b'precast'](savage)
+    assert _latest_gear(host)[b'head'] == b'SbHead'
+    assert _latest_gear(host)[b'legs'] == b'HighBuffLegs'
+    env[b'aftercast'](savage)
+
+    env[b'self_command'](b'ps mode ws PDL')
+    env[b'precast'](savage)
+    assert _latest_gear(host)[b'legs'] == b'PdlLegs'
+    env[b'aftercast'](savage)
+
+    # Light Shot timer: fires 60s bar only when Light Shot lands (message 320), not on resist (85).
+    host[b'player'][b'target'] = lua.table_from({b'id': 3003, b'name': b'Apex Bats'})
+    resist_act = lua.table_from({
+        b'actor_id': 1001, b'category': 6, b'param': 131,
+        b'targets': lua.table_from([lua.table_from({b'id': 3003, b'actions': lua.table_from([lua.table_from({b'message': 85, b'param': 2})])})]),
+    })
+    host[b'events'][b'action'](resist_act)
+    assert not any(b'Light Shot' in cmd for cmd in host[b'sent'].values())
+
+    landed_act = lua.table_from({
+        b'actor_id': 1001, b'category': 6, b'param': 131,
+        b'targets': lua.table_from([lua.table_from({b'id': 3003, b'actions': lua.table_from([lua.table_from({b'message': 320, b'param': 2})])})]),
+    })
+    host[b'events'][b'action'](landed_act)
+    assert b'timers c "Light Shot [Apex Bats]" 60 down' in host[b'sent'].values()
+
+
+def test_bst_single_fallback_shield_and_mekira_day_overlay(lua):
+    sets = {
+        ('idle',): {'head': 'BstIdleHead', 'sub': 'DefaultSub'},
+        ('engaged',): {'head': 'BstEngHead', 'sub': 'DefaultSub'},
+        ('utility', 'FallbackShield'): {'sub': 'Adapa Shield'},
+        ('precast', 'WS', 'Decimation'): {'head': 'DeciHead', 'body': 'DeciBody'},
+        ('precast', 'WS', 'Mekira'): {'head': 'Mekira-oto +1'},
+    }
+    deci = _mk_spell(lua, 'Decimation', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Default single_fallback_shield=false: no FallbackShield even when single-wielding (/WAR).
+    host_off = _wave1_host(lua, 'BST', sets)
+    host_off[b'player'][b'sub_job'] = b'WAR'
+    host_off[b'player'][b'sub_job_level'] = 49
+    host_off[b'env'][b'status_change'](b'Engaged', b'Idle')
+    assert (b'utility', b'FallbackShield') not in _last_paths(host_off)
+
+    # Mekira day overlay is gear-only (on when filled): Decimation matches Fire (0), Water (5), Light (6), not Earth (3).
+    host_off[b'info'][b'day'] = 0  # Firesday
+    host_off[b'env'][b'precast'](deci)
+    assert (b'precast', b'WS', b'Mekira') in _last_paths(host_off)
+    assert _latest_gear(host_off)[b'head'] == b'Mekira-oto +1'
+    host_off[b'env'][b'aftercast'](deci)
+
+    host_off[b'info'][b'day'] = 3  # Earthsday
+    host_off[b'env'][b'precast'](deci)
+    assert (b'precast', b'WS', b'Mekira') not in _last_paths(host_off)
+    assert _latest_gear(host_off)[b'head'] == b'DeciHead'
+    host_off[b'env'][b'aftercast'](deci)
+
+    # With single_fallback_shield=true: equips FallbackShield on /WAR, NOT on /NIN (dual wield).
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={BST={features={bst={single_fallback_shield=true}}}}}"
+    host = _wave1_host(lua, 'BST', sets, settings_lua=on_settings)
+    host[b'player'][b'sub_job'] = b'WAR'
+    host[b'player'][b'sub_job_level'] = 49
+    host[b'env'][b'status_change'](b'Engaged', b'Idle')
+    assert (b'utility', b'FallbackShield') in _last_paths(host)
+    assert _latest_gear(host)[b'sub'] == b'Adapa Shield'
+
+    host[b'player'][b'sub_job'] = b'NIN'
+    host[b'player'][b'sub_job_level'] = 49
+    host[b'env'][b'status_change'](b'Idle', b'Engaged')
+    assert (b'utility', b'FallbackShield') not in _last_paths(host)
+    assert _latest_gear(host)[b'sub'] == b'DefaultSub'
+
+
+def test_bst_jug_item_id_hq_preference_and_loyalty_call_beast_fallback(lua):
+    sets = {
+        ('idle',): {'head': 'BstIdleHead'},
+        ('precast', 'JA', 'Bestial Loyalty'): {'hands': 'Ankusa Gloves +3'},
+        ('precast', 'JA', 'Call Beast'): {'hands': 'Ankusa Gloves +3'},
+    }
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={BST={features={bst={jug_item_id=17860, jug_prefer_hq=true, loyalty_call_beast_fallback=true}}}}}"
+    )
+    extra_items = {
+        17860: lua.table_from({
+            b'id': 17860, b'en': b'Carrot Broth', b'slots': lua.table_from({3: True}),
+            b'jobs': lua.table_from({9: True}), b'damage': 257,
+        }),
+        17861: lua.table_from({
+            b'id': 17861, b'en': b'F. Carrot Broth', b'slots': lua.table_from({3: True}),
+            b'jobs': lua.table_from({9: True}), b'damage': 258,
+        }),
+    }
+    host = _wave1_host(lua, 'BST', sets, settings_lua=on_settings, extra_items=extra_items)
+    env = host[b'env']
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(
+        b'function(bag) if bag==0 then return {{id=17860,count=5},{id=17861,count=2}} end end'
+    )
+    recasts = lua.table_from({94: 0, 104: 0})
+    env[b'windower'][b'ffxi'][b'get_ability_recasts'] = lua.eval(b'function(r) return function() return r end end')(recasts)
+
+    loyalty = _mk_spell(lua, 'Bestial Loyalty', action_type='Ability', prefix='/jobability')
+    call = _mk_spell(lua, 'Call Beast', action_type='Ability', prefix='/jobability')
+
+    # JugMode=Selected: Bestial Loyalty equips HQ broth (F. Carrot Broth); Call Beast equips NQ (Carrot Broth).
+    env[b'self_command'](b'ps mode jugmode Selected')
+    env[b'precast'](loyalty)
+    assert host[b'equipped'][len(host[b'equipped'])][b'ammo'] == b'F. Carrot Broth'
+    env[b'aftercast'](loyalty)
+
+    env[b'precast'](call)
+    assert host[b'equipped'][len(host[b'equipped'])][b'ammo'] == b'Carrot Broth'
+    env[b'aftercast'](call)
+
+    # Loyalty on cooldown (94 > 0) and Call Beast ready (104 == 0): cancels Loyalty and sends Call Beast.
+    recasts[94] = 120
+    recasts[104] = 0
+    env[b'precast'](loyalty)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert b'input /ja "Call Beast" <me>' in host[b'sent'].values()
+
+
+def test_pup_pet_role_idle_and_proactive_pet_ws_gear_with_inhibitor(lua):
+    sets = {
+        ('idle',): {'head': 'PupIdleHead', 'hands': 'PupIdleHands'},
+        ('engaged',): {'head': 'PupEngHead', 'hands': 'PupEngHands'},
+        ('idle', 'Pet', 'Engaged', 'Ranged'): {'head': 'RangedPetHead'},
+        ('idle', 'Pet', 'Engaged', 'Magic'): {'head': 'MagicPetHead'},
+        ('idle', 'Pet', 'Engaged', 'Nuke'): {'head': 'NukePetHead'},
+        ('idle', 'PetWSGear'): {'hands': 'PetWsHands'},
+        ('engaged', 'PetWSGear'): {'hands': 'PetWsHands'},
+        ('precast', 'WS', 'Victory Smite'): {'body': 'VSmiteBody'},
+    }
+    host = _wave1_host(lua, 'PUP', sets)
+    env = host[b'env']
+    host[b'set_time'](10.0)
+
+    # Role-aware idle.Pet.Engaged: Sharpshot -> Ranged, Stormwaker -> Magic, Spiritreaver -> Nuke.
+    host[b'pet'][b'isvalid'] = True
+    host[b'pet'][b'status'] = b'Engaged'
+    host[b'pet'][b'head'] = b'Sharpshot Head'
+    host[b'pet'][b'frame'] = b'Sharpshot Frame'
+    host[b'pet'][b'tp'] = 500
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'Pet', b'Engaged', b'Ranged') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'RangedPetHead'
+
+    host[b'pet'][b'head'] = b'Spiritreaver Head'
+    host[b'pet'][b'frame'] = b'Stormwaker Frame'
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'Pet', b'Engaged', b'Nuke') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'NukePetHead'
+
+    # PetWSGear=Auto: equips at >=1000 TP when no Inhibitor/Speedloader.
+    env[b'self_command'](b'ps mode petwsgear Auto')
+    host[b'pet'][b'tp'] = 1000
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetWSGear') in _last_paths(host)
+    assert _latest_gear(host)[b'hands'] == b'PetWsHands'
+
+    # With Inhibitor attached: holds off PetWSGear until master uses a WS.
+    host[b'pet'][b'attachments'] = lua.table_from({b'Inhibitor': True})
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetWSGear') not in _last_paths(host)
+
+    vsmite = _mk_spell(lua, 'Victory Smite', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](vsmite)
+    env[b'aftercast'](vsmite)
+    assert (b'idle', b'PetWSGear') in _last_paths(host)
+    assert _latest_gear(host)[b'hands'] == b'PetWsHands'
+
+
+def test_pup_observed_strobe_flashbulb_enmity_windows(lua):
+    sets = {
+        ('idle',): {'head': 'PupIdleHead', 'body': 'PupIdleBody'},
+        ('idle', 'PetEnmityGear'): {'body': 'PetEnmityBody'},
+        ('engaged', 'PetEnmityGear'): {'body': 'PetEnmityBody'},
+    }
+    host = _wave1_host(lua, 'PUP', sets)
+    env = host[b'env']
+    host[b'pet'][b'isvalid'] = True
+    host[b'pet'][b'id'] = 7001
+    host[b'pet'][b'attachments'] = lua.table_from({b'Strobe': True, b'Flashbulb': True})
+    env[b'self_command'](b'ps mode petenmitygear Observe')
+
+    # Observe Strobe (Provoke = 1945) at t=100. Default strobe_seconds=23 -> window opens at t=123.
+    host[b'set_time'](100.0)
+    host[b'buffactive'][300] = True  # Fire Maneuver
+    strobe_act = lua.table_from({b'actor_id': 7001, b'category': 11, b'param': 1945})
+    host[b'events'][b'action'](strobe_act)
+
+    # At t=120 (< 123): window not open yet.
+    host[b'set_time'](120.0)
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetEnmityGear') not in _last_paths(host)
+
+    # At t=124 (>= 123) with Fire Maneuver: PetEnmityGear equips.
+    host[b'set_time'](124.0)
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetEnmityGear') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'PetEnmityBody'
+
+    # Drop Fire Maneuver -> PetEnmityGear no longer active.
+    _clear_lua_table(host[b'buffactive'])
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetEnmityGear') not in _last_paths(host)
+
+
+def test_pup_oil_item_id_on_repair_and_maintenance(lua):
+    sets = {
+        ('idle',): {'head': 'PupIdleHead'},
+        ('precast', 'JA', 'Repair'): {'feet': 'Foire Bab. +3'},
+        ('precast', 'JA', 'Maintenance'): {'feet': 'Foire Bab. +3'},
+    }
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={PUP={features={pup={oil_item_id=19185}}}}}"
+    extra_items = {
+        19185: lua.table_from({
+            b'id': 19185, b'en': b'Automat. Oil +3', b'slots': lua.table_from({3: True}),
+            b'jobs': lua.table_from({18: True}),
+        }),
+    }
+    host = _wave1_host(lua, 'PUP', sets, settings_lua=on_settings, extra_items=extra_items)
+    env = host[b'env']
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(
+        b'function(bag) if bag==0 then return {{id=19185,count=12}} end end'
+    )
+    host[b'player'][b'equipment'][b'ammo'] = b'Animator P +1'
+    repair = _mk_spell(lua, 'Repair', action_type='Ability', prefix='/jobability')
+    env[b'precast'](repair)
+    assert host[b'equipped'][len(host[b'equipped'])][b'ammo'] == b'Automat. Oil +3'
+    env[b'aftercast'](repair)
+    # Prior ammo restored because idle has no ammo slot.
+    assert any(eq[b'ammo'] == b'Animator P +1' for eq in host[b'equipped'].values())
+
+
+def test_pup_manual_maneuver_command_refreshes_shortest_and_guards_three(lua):
+    sets = {('idle',): {'head': 'PupIdleHead'}}
+
+    # Default maneuver_command=false: refuses cleanly.
+    host_off = _wave1_host(lua, 'PUP', sets)
+    host_off[b'env'][b'self_command'](b'ps maneuver')
+    assert any(b'turned off' in m for m in host_off[b'messages'].values())
+    assert len(host_off[b'sent']) == 0
+
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={PUP={features={pup={maneuver_command=true}}}}}"
+    host = _wave1_host(lua, 'PUP', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # No 0x063 timers yet: refuses cleanly.
+    env[b'self_command'](b'ps maneuver')
+    assert any(b'No active maneuver' in m for m in host[b'messages'].values())
+    assert len(host[b'sent']) == 0
+
+    def _pack_063(entries):
+        # 4-byte header + order=9 + 3 padding + 32*2 buff IDs + 32*4 expiries
+        buf = bytearray(200)
+        buf[4] = 9
+        for i, (bid, exp) in enumerate(entries):
+            buf[8 + i * 2] = bid & 0xFF
+            buf[9 + i * 2] = (bid >> 8) & 0xFF
+            buf[72 + i * 4] = exp & 0xFF
+            buf[73 + i * 4] = (exp >> 8) & 0xFF
+            buf[74 + i * 4] = (exp >> 16) & 0xFF
+            buf[75 + i * 4] = (exp >> 24) & 0xFF
+        return bytes(buf)
+
+    # 2 active maneuvers: Fire (300, exp=5000) and Light (306, exp=2000) -> refreshes Light Maneuver.
+    pkt2 = _pack_063([(300, 5000), (306, 2000)])
+    host[b'events'][b'incoming chunk'](0x063, pkt2, pkt2, False, False)
+    env[b'self_command'](b'ps maneuver')
+    assert b'input /ja "Light Maneuver" <me>' in host[b'sent'].values()
+
+    # 3 active maneuvers: refuses to avoid unsafe 4th maneuver overload.
+    before_sent = len(host[b'sent'])
+    pkt3 = _pack_063([(300, 5000), (306, 2000), (302, 4000)])
+    host[b'events'][b'incoming chunk'](0x063, pkt3, pkt3, False, False)
+    env[b'self_command'](b'ps maneuver')
+    assert len(host[b'sent']) == before_sent
+    assert any(b'Three maneuvers' in m for m in host[b'messages'].values())
+
+
+
+
+
+
+
 
 
 

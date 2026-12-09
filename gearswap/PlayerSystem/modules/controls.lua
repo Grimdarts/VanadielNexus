@@ -299,7 +299,7 @@ function M.new(env,routing,services,notify,addon_operation,on_addon)
             or cmd=='ps.enchant' or cmd=='ps.step' or cmd=='ps.rune' or cmd=='ps.qd'
             or cmd=='ps.ready' or cmd=='ps.pact' or cmd=='ps.ninjutsu' or cmd=='ps.ring' or cmd=='ps.unpack' then
             return 'gs c ps '..cmd:sub(4)..' '..tostring(args[1] or '')
-        elseif cmd=='ps.overlay' or cmd=='ps.help' or cmd=='ps.status' or cmd=='ps.siphon' then
+        elseif cmd=='ps.overlay' or cmd=='ps.help' or cmd=='ps.status' or cmd=='ps.siphon' or cmd=='ps.maneuver' then
             return 'gs c ps '..cmd:sub(4)
         elseif cmd=='run.rune.use' or cmd=='run.rune.select' then
             return 'gs c ps rune '..cmd:sub(10)..' '..tostring(args[1] or '')

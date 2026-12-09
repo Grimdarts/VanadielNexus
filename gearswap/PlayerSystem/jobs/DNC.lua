@@ -28,7 +28,7 @@ M.options={
         {path={'precast','JA','Presto'},family='action'},
         {path={'precast','JA','Waltz','Safe'},family='action',sparse=true},
         {path={'precast','JA','Healing Waltz','Self'},family='action',sparse=true},
-        {path={'precast','WS','Skillchain'},family='ws'},
+        {path={'precast','WS','Skillchain'},family='ws',sparse=true},
         {path={'precast','WS','Aeolian Edge'},family='ws'},
         {path={'precast','WS','Shark Bite'},family='ws'},
         {path={'precast','WS','Dancing Edge'},family='ws'},
@@ -70,6 +70,40 @@ M.options={
 }
 
 local flourishes={'Climactic Flourish','Striking Flourish','Building Flourish','Ternary Flourish'}
+local wild_flourish_until
+
+local function building_active(buffs)
+    return buffs and (buffs[375] or buffs['Building Flourish'] or buffs['building flourish'])
+end
+
+function M.reset()
+    wild_flourish_until=nil
+end
+
+function M.precast_intercept(spell,ctx,env,notify)
+    local dnc=ctx and ctx.settings and ctx.settings.features and ctx.settings.features.dnc
+    if not (dnc and dnc.waltz_full_hp_guard and spell) then return end
+    local name=spell.english or ''
+    if not name:match('^Curing Waltz') then return end
+    local target=ctx.target or spell.target
+    local is_self=target and (target.type=='SELF' or (target.id and ctx.player and target.id==ctx.player.id))
+    local hpp=is_self and (ctx.player and ctx.player.hpp or (target and target.hpp)) or (target and target.hpp)
+    if type(hpp)=='number' and hpp>=100 then
+        if env and env.cancel_spell then env.cancel_spell() end
+        if notify then notify('Curing Waltz blocked: target is already at 100% HP.') end
+        return true
+    end
+end
+
+function M.aftercast(spell,ctx)
+    if not spell or spell.interrupted then return end
+    local name=spell.english or ''
+    if name=='Wild Flourish' and ctx and ctx.now then
+        wild_flourish_until=ctx.now()+10
+    elseif spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
+        wild_flourish_until=nil
+    end
+end
 
 function M.action_paths(phase,spell,day,weather,ctx)
     if not spell then return end
@@ -113,8 +147,19 @@ end
 
 function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
-    if phase=='precast' and name=='Healing Waltz' and spell.target and spell.target.type=='SELF' then
+    if phase~='precast' then return end
+    if name=='Healing Waltz' and spell.target and spell.target.type=='SELF' then
         add('precast','JA','Healing Waltz','Self')
+    end
+    if (spell.type=='Waltz' or name:match(' Waltz')) and ctx.player and type(ctx.player.hpp)=='number'
+        and ctx.player.hpp<=50 then
+        add('precast','JA','Waltz','Safe')
+    end
+    if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
+        local wild_armed=wild_flourish_until and ctx.now and ctx.now()<wild_flourish_until
+        if building_active(buffs) or wild_armed then
+            add('precast','WS','Skillchain')
+        end
     end
 end
 
