@@ -142,6 +142,7 @@ The shared integration points are `core/bootstrap.lua:393` (action routes), `:46
 
 - **Already there.** `jobs/DNC.lua:89–93` distinguishes self and other Waltz targets. Draft `waltz_full_hp_guard=false` at `core/managed_data.lua:635`.
 - **Missing / where it plugs in.** Expose the off-by-default setting and use `precast_intercept` like `jobs/WHM.lua:129`. Match Curing Waltz tiers only and cancel only at confirmed 100% HP for the actual target. No change for missing/unknown HP, Healing Waltz or party-wide Waltz.
+- **Found by Nova: fix in Batch 5**. The reader omits DNC's existing `closed_position` setting from the GearSwap settings dialog. In 1.2.22, `core/managed_data.lua:707` (`live_job_settings`) leaves it out and `:737` filters it. In 1.2.23 and 1.2.24 the corresponding lines are `:710` and `:740`. In 1.2.25 they are `:711` and `:745`. Add `closed_position` to the DNC projection and verify the reader emits the field. The app already labels it **Use Closed Position gear**.
 
 ### #35 RNG · True Shot distance gear
 
