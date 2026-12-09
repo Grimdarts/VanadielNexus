@@ -20,7 +20,7 @@ local family_names={
     RunDefense='Rune Fencer defense', ImmanenceMode='Immanence gear', HelixMode='Helix gear',
     Regen='Regen gear', Favor="Avatar's Favor gear", Conduit='Conduit', EngagedPerpetuation='Perpetuation gear while fighting',
     Pact='Blood Pact gear', CursnaMode='Cursna gear', CureMode='Cure gear', RegenMode='Regen gear',
-    Ambush='Ambush gear',
+    Ambush='Ambush gear', RollGear='Phantom Roll gear',
 }
 
 local value_names={
@@ -36,6 +36,7 @@ local value_names={
     DeathResist='Death resistance', MagicEvasion='Magic Evasion', MagicBurst='Magic Burst', Unset='keep what you hold',
     CappedHaste='capped Haste', DualWield='Dual Wield', AttackCapped='attack capped', HighAccuracy='high accuracy',
     HasteCap='capped Haste', ManaWall='Mana Wall', PetTank='pet tank', Single='single target', Lock='locked',
+    HighBuff='high buffs',
 }
 
 -- "AccuracyLite" -> "Accuracy Lite", "Haste15" -> "Haste 15"
@@ -84,6 +85,11 @@ local setting_names={
     ni_cancel='Cancel 1-2 remaining shadows when casting Utsusemi: Ni',
     waltz_full_hp_guard='Block Curing Waltz when target is already at 100% HP',
     closed_position='Wear Closed Position gear while engaged',
+    true_shot='Equip True Shot gear inside sweet-spot ranged distance',
+    true_shot_min='True Shot minimum distance override in yalms (0 = weapon default)',
+    true_shot_max='True Shot maximum distance override in yalms (0 = weapon default)',
+    shadowbind_timer='Shadowbind 42-second countdown bar (Timers addon)',
+    light_shot_timer='Light Shot 60-second sleep countdown bar (Timers addon)',
 }
 
 function M.setting(key)

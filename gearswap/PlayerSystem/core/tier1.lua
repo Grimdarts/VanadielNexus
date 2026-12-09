@@ -101,6 +101,25 @@ function M.new(env,job,now,notify)
         return ffxi.get_mob_by_target and ffxi.get_mob_by_target('me')
     end
 
+    local true_shot_bands={Gun={3.0,4.3},Crossbow={4.3,7.5},Bow={5.9,9.5}}
+    function state.true_shot(ctx,job_key)
+        local policy=ctx and ctx.settings and ctx.settings.features and ctx.settings.features[job_key]
+        if not (policy and policy.true_shot) then return false end
+        local me=player_mob() or ctx.player
+        local target=ctx.target or ctx.current_target
+        local dist=distance(me,target)
+        if not dist then return false end
+        local adjust=(target and type(target.model_size)=='number' and target.model_size or 0)
+            +(me and type(me.model_size)=='number' and me.model_size or 0)
+        dist=math.max(0,dist-adjust)
+        local item=ctx.equipped_resource and ctx.equipped_resource('range')
+        local band=item and true_shot_bands[item.range_type]
+            or (item and item.skill==25 and true_shot_bands.Bow) or true_shot_bands.Gun
+        local lo=(type(policy.true_shot_min)=='number' and policy.true_shot_min>0) and policy.true_shot_min or band[1]
+        local hi=(type(policy.true_shot_max)=='number' and policy.true_shot_max>0) and policy.true_shot_max or band[2]
+        return dist>=lo and dist<=hi
+    end
+
     function state.zone()
         local had_status=moving or (incoming and next(incoming)) or next(tagged)
         tagged,accession,incoming={},{},{}

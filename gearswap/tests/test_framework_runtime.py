@@ -8142,6 +8142,199 @@ def test_dnc_waltz_full_hp_guard_blocks_curing_waltz_only_at_100_hpp(lua):
     env[b'aftercast'](dw)
 
 
+def test_rng_and_cor_shared_true_shot_distance_helper_and_band_setting(lua):
+    rng_sets = {
+        ('idle',): {'head': 'RngIdleHead'},
+        ('midcast', 'RA'): {'body': 'RaBody', 'legs': 'RaLegs'},
+        ('midcast', 'RA', 'TrueShot'): {'body': 'TrueShotBody'},
+    }
+    cor_sets = {
+        ('idle',): {'head': 'CorIdleHead'},
+        ('midcast', 'RA'): {'body': 'CorRaBody', 'legs': 'CorRaLegs'},
+        ('midcast', 'RA', 'TrueShot'): {'body': 'CorTrueShotBody'},
+    }
+    ra = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range')
+
+    # Default true_shot=false: RNG does not equip TrueShot even inside Bow sweet spot (7.5y).
+    host_off = _wave1_host(lua, 'RNG', rng_sets)
+    host_off[b'env'][b'gearswap'][b'res'][b'items'][19409] = lua.table_from({b'en': b'Gandiva', b'range_type': b'Bow', b'skill': 25})
+    host_off[b'player'][b'equipment'][b'range'] = b'Gandiva'
+    ra_bow_ok = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range',
+                          target=lua.table_from({b'distance': 7.5 ** 2}))
+    host_off[b'env'][b'midcast'](ra_bow_ok)
+    assert (b'midcast', b'RA', b'TrueShot') not in _last_paths(host_off)
+    host_off[b'env'][b'aftercast'](ra_bow_ok)
+
+    # RNG with true_shot=true: Bow sweet spot (5.9-9.5y) equips TrueShot at 7.5y, not at 3.5y.
+    rng_on = "return {schema=1, kind='settings', shared={}, jobs={RNG={features={rng={true_shot=true}}}}}"
+    host_rng = _wave1_host(lua, 'RNG', rng_sets, settings_lua=rng_on)
+    host_rng[b'env'][b'gearswap'][b'res'][b'items'][19409] = lua.table_from({b'en': b'Gandiva', b'range_type': b'Bow', b'skill': 25})
+    host_rng[b'player'][b'equipment'][b'range'] = b'Gandiva'
+    host_rng[b'env'][b'midcast'](ra_bow_ok)
+    assert (b'midcast', b'RA', b'TrueShot') in _last_paths(host_rng)
+    assert _latest_gear(host_rng)[b'body'] == b'TrueShotBody'
+    host_rng[b'env'][b'aftercast'](ra_bow_ok)
+
+    ra_close = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range',
+                         target=lua.table_from({b'distance': 3.5 ** 2}))
+    host_rng[b'env'][b'midcast'](ra_close)
+    assert (b'midcast', b'RA', b'TrueShot') not in _last_paths(host_rng)
+    host_rng[b'env'][b'aftercast'](ra_close)
+
+    # COR with true_shot=true and custom distance band (5.0-6.5y) overrides Gun default (3.0-4.3y).
+    cor_on = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={COR={features={cor={true_shot=true, true_shot_min=5.0, true_shot_max=6.5}}}}}"
+    )
+    host_cor = _wave1_host(lua, 'COR', cor_sets, settings_lua=cor_on)
+    host_cor[b'env'][b'gearswap'][b'res'][b'items'][21482] = lua.table_from({b'en': b'Fomalhaut', b'range_type': b'Gun', b'skill': 26})
+    host_cor[b'player'][b'equipment'][b'range'] = b'Fomalhaut'
+    ra_mid = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range',
+                       target=lua.table_from({b'distance': 5.5 ** 2}))
+    host_cor[b'env'][b'midcast'](ra_mid)
+    assert (b'midcast', b'RA', b'TrueShot') in _last_paths(host_cor)
+    assert _latest_gear(host_cor)[b'body'] == b'CorTrueShotBody'
+    host_cor[b'env'][b'aftercast'](ra_mid)
+
+    host_cor[b'env'][b'midcast'](ra_close)  # 3.5y is outside custom 5.0-6.5y
+    assert (b'midcast', b'RA', b'TrueShot') not in _last_paths(host_cor)
+    host_cor[b'env'][b'aftercast'](ra_close)
+
+
+def test_rng_critical_ws_overlay_and_shadowbind_timer(lua):
+    sets = {
+        ('idle',): {'head': 'RngIdleHead'},
+        ('precast', 'WS', "Jishnu's Radiance"): {'head': 'JishnuHead', 'body': 'JishnuBody'},
+        ('precast', 'WS', 'Last Stand'): {'head': 'LsHead', 'body': 'LsBody'},
+        ('precast', 'WS', 'Critical'): {'body': 'CritWsBody'},
+        ('precast', 'JA', 'Shadowbind'): {'hands': 'SbHands'},
+    }
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={RNG={features={rng={shadowbind_timer=true}}}}}"
+    host = _wave1_host(lua, 'RNG', sets, settings_lua=on_settings)
+    env = host[b'env']
+    jishnu = _mk_spell(lua, "Jishnu's Radiance", action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    ls = _mk_spell(lua, 'Last Stand', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    sb = _mk_spell(lua, 'Shadowbind', action_type='Ability', prefix='/jobability',
+                   target=lua.table_from({b'name': b'Apex Crab', b'id': 500}))
+
+    # Normal Ranged mode without Armageddon AM3 -> no WS.Critical.
+    env[b'precast'](jishnu)
+    assert (b'precast', b'WS', b'Critical') not in _last_paths(host)
+    env[b'aftercast'](jishnu)
+
+    # Ranged=Crit -> Jishnu's Radiance gets WS.Critical, Last Stand does not.
+    env[b'self_command'](b'ps mode ranged Crit')
+    env[b'precast'](jishnu)
+    assert (b'precast', b'WS', b'Critical') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'CritWsBody'
+    env[b'aftercast'](jishnu)
+
+    env[b'precast'](ls)
+    assert (b'precast', b'WS', b'Critical') not in _last_paths(host)
+    env[b'aftercast'](ls)
+
+    # Ranged=Normal + Armageddon AM3 -> Jishnu's Radiance gets WS.Critical.
+    env[b'self_command'](b'ps mode ranged Normal')
+    host[b'player'][b'equipment'][b'range'] = b'Armageddon'
+    host[b'buffactive'][272] = True
+    env[b'precast'](jishnu)
+    assert (b'precast', b'WS', b'Critical') in _last_paths(host)
+    env[b'aftercast'](jishnu)
+
+    # Shadowbind timer (42s) sent on completed Shadowbind.
+    env[b'precast'](sb)
+    env[b'aftercast'](sb)
+    assert b'timers c "Shadowbind [Apex Crab]" 42 down' in host[b'sent'].values()
+
+
+def test_cor_roll_gear_ws_modes_auto_flurry_and_light_shot_timer(lua):
+    sets = {
+        ('idle',): {'head': 'CorIdleHead'},
+        ('precast', 'RA'): {'body': 'Flurry0Body'},
+        ('precast', 'RA', 'Flurry1'): {'body': 'Flurry1Body'},
+        ('precast', 'RA', 'Flurry2'): {'body': 'Flurry2Body'},
+        ('precast', 'JA', 'Phantom Roll'): {'head': 'RollHead', 'hands': 'RollHands'},
+        ('precast', 'JA', 'Phantom Roll', 'Duration'): {'hands': 'DurHands'},
+        ('precast', 'JA', 'Phantom Roll', 'Recast'): {'hands': 'RecastHands'},
+        ('precast', 'WS', 'Savage Blade'): {'head': 'SbHead', 'legs': 'SbLegs'},
+        ('precast', 'WS', 'HighBuff'): {'legs': 'HighBuffLegs'},
+        ('precast', 'WS', 'PDL'): {'legs': 'PdlLegs'},
+    }
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={COR={features={cor={light_shot_timer=true}}}}}"
+    host = _wave1_host(lua, 'COR', sets, settings_lua=on_settings)
+    env = host[b'env']
+    host[b'player'][b'id'] = 1001
+
+    ra = _mk_spell(lua, 'Ranged', action_type='Ranged Attack', type='Ranged Attack', prefix='/range')
+    roll = _mk_spell(lua, "Samurai Roll", action_type='Ability', type='CorsairRoll', prefix='/jobability')
+    dup = _mk_spell(lua, 'Double-Up', action_type='Ability', type='CorsairRoll', prefix='/jobability')
+    savage = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Flurry defaults to Auto (detects Flurry II); Flurry0 forces 0-Flurry gear even with Flurry II active.
+    host[b'buffactive'][581] = True
+    env[b'precast'](ra)
+    assert _latest_gear(host)[b'body'] == b'Flurry2Body'
+    env[b'aftercast'](ra)
+
+    env[b'self_command'](b'ps mode flurry Flurry0')
+    env[b'precast'](ra)
+    assert _latest_gear(host)[b'body'] == b'Flurry0Body'
+    env[b'aftercast'](ra)
+    _clear_lua_table(host[b'buffactive'])
+
+    # RollGear defaults to Normal (no Duration/Recast overlay).
+    env[b'precast'](roll)
+    assert _latest_gear(host)[b'hands'] == b'RollHands'
+    env[b'aftercast'](roll)
+
+    # RollGear=Duration applies to both roll and Double-Up.
+    env[b'self_command'](b'ps mode rollgear Duration')
+    env[b'precast'](roll)
+    assert _latest_gear(host)[b'hands'] == b'DurHands'
+    env[b'aftercast'](roll)
+    env[b'precast'](dup)
+    assert _latest_gear(host)[b'hands'] == b'DurHands'
+    env[b'aftercast'](dup)
+
+    # RollGear=Recast applies to opening roll ONLY, NOT Double-Up.
+    env[b'self_command'](b'ps mode rollgear Recast')
+    env[b'precast'](roll)
+    assert _latest_gear(host)[b'hands'] == b'RecastHands'
+    env[b'aftercast'](roll)
+    env[b'precast'](dup)
+    assert _latest_gear(host)[b'hands'] == b'RollHands'
+    env[b'aftercast'](dup)
+
+    # WS=HighBuff and WS=PDL layer over named WS.
+    env[b'self_command'](b'ps mode ws HighBuff')
+    env[b'precast'](savage)
+    assert _latest_gear(host)[b'head'] == b'SbHead'
+    assert _latest_gear(host)[b'legs'] == b'HighBuffLegs'
+    env[b'aftercast'](savage)
+
+    env[b'self_command'](b'ps mode ws PDL')
+    env[b'precast'](savage)
+    assert _latest_gear(host)[b'legs'] == b'PdlLegs'
+    env[b'aftercast'](savage)
+
+    # Light Shot timer: fires 60s bar only when Light Shot lands (message 320), not on resist (85).
+    host[b'player'][b'target'] = lua.table_from({b'id': 3003, b'name': b'Apex Bats'})
+    resist_act = lua.table_from({
+        b'actor_id': 1001, b'category': 6, b'param': 131,
+        b'targets': lua.table_from([lua.table_from({b'id': 3003, b'actions': lua.table_from([lua.table_from({b'message': 85, b'param': 2})])})]),
+    })
+    host[b'events'][b'action'](resist_act)
+    assert not any(b'Light Shot' in cmd for cmd in host[b'sent'].values())
+
+    landed_act = lua.table_from({
+        b'actor_id': 1001, b'category': 6, b'param': 131,
+        b'targets': lua.table_from([lua.table_from({b'id': 3003, b'actions': lua.table_from([lua.table_from({b'message': 320, b'param': 2})])})]),
+    })
+    host[b'events'][b'action'](landed_act)
+    assert b'timers c "Light Shot [Apex Bats]" 60 down' in host[b'sent'].values()
+
+
+
 
 
 

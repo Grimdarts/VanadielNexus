@@ -635,8 +635,8 @@ local job_feature_defaults={
     thf={sata_feint=false},
     dnc={stance_cancel=false,waltz_full_hp_guard=false,closed_position=false},
     nin={migawari_notice=false,ni_cancel=false,nagi_swap=false,day_movement=false,tool_warning=10},
-    rng={camouflage_hold=false,true_shot=false,shadowbind_timer=false,snapshot_merits=0},
-    cor={roll_tp_ceiling=300,roll_restore_timeout=3,light_shot_timer=false,roll_hud=false,true_shot=false},
+    rng={camouflage_hold=false,true_shot=false,true_shot_min=0,true_shot_max=0,shadowbind_timer=false,snapshot_merits=0},
+    cor={roll_tp_ceiling=300,roll_restore_timeout=3,light_shot_timer=false,roll_hud=false,true_shot=false,true_shot_min=0,true_shot_max=0},
     rdm={instant_precise_gear=true,quick_magic=true,self_phalanx_upgrade=false,latent_refresh_mpp=50,
         enspell_tp_ceiling=0,buff_weapon_tp_ceiling=0,enfeeble_timers=false},
     blm={spaekona_auto=false,spaekona_mpp=40,seidr_mpp=0,quick_magic=true,latent_dt_hpp=25,
@@ -664,6 +664,7 @@ local job_feature_fields={
     snapshot_merits=int(0,5),enticer_merit_tp=int(0,3000),enticer_rage_tp=int(0,3000),
     ready_tp_bonus_below=int(0,3000),buff_weapon_tp_ceiling=int(0,3000),enspell_tp_ceiling=int(0,3000),
     duban_fallback_hp=int(0,100),impetus_hits=int(0,50),impetus_accuracy_hits=int(0,50),
+    true_shot_min={type='number',min=0,max=30},true_shot_max={type='number',min=0,max=30},
 }
 local ammo_options={ranged_id=0,accuracy_id=0,ws_id=0,magic_id=0,qd_id=0,melee_ws_id=0,reserve=0}
 
@@ -720,8 +721,8 @@ local live_job_settings={
     thf='sata_feint',
     dnc='stance_cancel waltz_full_hp_guard closed_position',
     nin='migawari_notice ni_cancel nagi_swap day_movement tool_warning',
-    rng='camouflage_hold',
-    cor='roll_tp_ceiling roll_restore_timeout',
+    rng='camouflage_hold true_shot true_shot_min true_shot_max shadowbind_timer',
+    cor='roll_tp_ceiling roll_restore_timeout light_shot_timer true_shot true_shot_min true_shot_max',
     rdm='instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
     blm='spaekona_auto spaekona_mpp seidr_mpp quick_magic latent_dt_hpp latent_refresh_mpp mana_wall_hold',
     whm='paralyna_no_swap latent_refresh_mpp devotion_min_hpp',

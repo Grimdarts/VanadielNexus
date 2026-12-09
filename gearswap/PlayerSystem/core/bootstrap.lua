@@ -356,6 +356,8 @@ function M.install(env,data_root,binding,services)
             equipment=env.player and env.player.equipment or {},
             equipped_resource=equipped_resource,
             equipped_item_id=tier2.equipped_item_id,
+            true_shot=tier.true_shot,
+            send_command=env.windower and env.windower.send_command,
             status=identity.status,settings=candidate.settings,world=env.world,now=host.now,
             has_set=function(path) return candidate.lookup(path)~=nil end,
         }

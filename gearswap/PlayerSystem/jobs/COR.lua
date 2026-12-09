@@ -26,14 +26,16 @@ M.options={
         Engaged={'Normal','Accuracy','Defensive','Safe','SubtleBlow','PDL'},
         Idle={'Normal','Defensive','Recovery','Regen','Refresh','TPGun'},
         RollMode={'Adaptive','PreserveTP','AllowSwap'},
+        RollGear={'Normal','Duration','Recast'},
+        WS={'Normal','Accuracy','HighBuff','PDL'},
         MainQD={'Light','Dark','Fire','Ice','Wind','Earth','Thunder','Water'},
         AltQD={'Dark','Light','Fire','Ice','Wind','Earth','Thunder','Water'},
         Ranged={'Normal','Accuracy','Crit','StoreTP','HighAccuracy'},
         QD={'Damage','Accuracy','StoreTP','Enhance','TH'},
         Luzaf={'On','Off'},
-        Flurry={'Flurry0','Flurry1','Flurry2'},
+        Flurry={'Auto','Flurry0','Flurry1','Flurry2'},
     },
-    mode_defaults={Ranged='Normal',QD='Damage',Luzaf='On',Flurry='Flurry0'},
+    mode_defaults={Ranged='Normal',QD='Damage',Luzaf='On',Flurry='Auto',RollGear='Normal'},
     destinations={
         {path={'midcast','RA','Ammo','Normal'},family='action',sparse=true},
         {path={'midcast','RA','Ammo','Accuracy'},family='action',sparse=true},
@@ -62,8 +64,8 @@ M.options={
         {path={'midcast','RA','StoreTP'},family='action',sparse=true},
         {path={'midcast','RA','HighAccuracy'},family='action',sparse=true},
         {path={'precast','WS','MaxTP'},family='ws',sparse=true},
-        {path={'precast','WS','HighBuff'},family='ws',sparse=true},
-        {path={'precast','WS','PDL'},family='ws',sparse=true},
+        {path={'precast','WS','HighBuff'},family='ws',variant='HighBuff',sparse=true},
+        {path={'precast','WS','PDL'},family='ws',variant='PDL',sparse=true},
         {path={'precast','JA','Phantom Roll','Weapon'},family='action',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
@@ -128,6 +130,27 @@ local function has_buff(buffs,id,name)
     return buffs[id] or buffs[name] or buffs[name:lower()]
 end
 
+local landed_sleep={[127]=true,[236]=true,[237]=true,[277]=true,[278]=true,[320]=true}
+
+M.events={
+    action=function(ctx,action)
+        local cor=ctx and ctx.settings and ctx.settings.features and ctx.settings.features.cor
+        if not (cor and cor.light_shot_timer and ctx.send_command) then return end
+        if not (action and ctx.player and action.actor_id==ctx.player.id
+            and action.category==6 and action.param==131) then return end
+        for _,target in ipairs(action.targets or {}) do
+            for _,act in ipairs(target.actions or {}) do
+                if landed_sleep[act.message] then
+                    local mob=(ctx.mob_by_id and target.id and ctx.mob_by_id(target.id)) or ctx.current_target
+                    local tname=tostring((mob and mob.name) or 'Target'):gsub('"','')
+                    pcall(ctx.send_command,('timers c "Light Shot [%s]" 60 down'):format(tname))
+                    return
+                end
+            end
+        end
+    end,
+}
+
 function M.action_paths(phase,spell,day_element,weather_element,context)
     if not spell then return end
     local name=spell.english or ''
@@ -137,8 +160,11 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
 
     if spell.action_type=='Ranged Attack' or spell.type=='Ranged Attack' or spell.prefix=='/range' then
         if phase=='precast' then
-            local flurry_mode=modes and modes.Flurry or 'Flurry0'
-            if flurry_mode~='Flurry0' then
+            local flurry_mode=modes and modes.Flurry or 'Auto'
+            if flurry_mode=='Flurry0' then
+                return {{'precast','RA'}}
+            end
+            if flurry_mode~='Auto' then
                 return {{'precast','RA'}},'Flurry'
             end
             if has_buff(buffs,581,'Flurry II') and (not has_set or has_set({'precast','RA','Flurry2'})) then
@@ -160,9 +186,15 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
 
     if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
         if phase=='precast' then
-            local base=(name~='' and (not has_set or has_set({'precast','WS',name}))) and {'precast','WS',name}
-                or {'precast','WS'}
+            local ws_mode=modes and modes.WS or 'Normal'
+            local has_named_variant=ws_mode~='Normal' and has_set and has_set({'precast','WS',name,ws_mode})
+            local base=(name~='' and (not has_set or has_set({'precast','WS',name}) or has_named_variant))
+                and {'precast','WS',name} or {'precast','WS'}
             local paths={base}
+            if (ws_mode=='HighBuff' or ws_mode=='PDL') and base[3]==name and not has_named_variant
+                and (not has_set or has_set({'precast','WS',ws_mode})) then
+                paths[#paths+1]={'precast','WS',ws_mode}
+            end
             local elem=ws_weather[name]
             if elem and (day_element==elem or weather_element==elem) and (not has_set or has_set({'precast','WS',name,'Weather'})) then
                 paths[#paths+1]={'precast','WS',name,'Weather'}
@@ -177,6 +209,13 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         if phase~='precast' then return end
         if spell.type=='CorsairRoll' or name:match('Roll$') or name=='Double-Up' then
             local paths={{'precast','JA','Phantom Roll'}}
+            local roll_gear=modes and modes.RollGear or 'Normal'
+            if roll_gear=='Duration' and (not has_set or has_set({'precast','JA','Phantom Roll','Duration'})) then
+                paths[#paths+1]={'precast','JA','Phantom Roll','Duration'}
+            elseif roll_gear=='Recast' and name~='Double-Up'
+                and (not has_set or has_set({'precast','JA','Phantom Roll','Recast'})) then
+                paths[#paths+1]={'precast','JA','Phantom Roll','Recast'}
+            end
             if not modes or modes.Luzaf=='On' then
                 paths[#paths+1]={'precast','JA','Phantom Roll','Luzaf'}
             end
@@ -244,6 +283,7 @@ function M.action_overlays(phase,spell,ctx,add)
     elseif phase=='precast' and shot_elements[name] and name~='Light Shot' and name~='Dark Shot' then
         add('precast','JA','Quick Draw','Elemental')
     elseif phase=='midcast' and (spell.action_type=='Ranged Attack' or spell.prefix=='/range') then
+        if ctx.true_shot and ctx.true_shot(ctx,'cor') then add('midcast','RA','TrueShot') end
         if ctx.equipment.range=='Armageddon' and has_buff(buffs,272,'Aftermath: Lv.3')
             and has_buff(buffs,467,'Triple Shot') then add('midcast','RA','TripleShot','Critical') end
     end
