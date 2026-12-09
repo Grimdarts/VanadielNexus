@@ -7027,6 +7027,620 @@ def test_smn_avatar_macros_and_manual_ps_siphon_command(lua):
     assert b'/pet "Release" <me>' in cmds[0]
 
 
+def test_war_stance_cancel_swaps_berserk_and_defender(lua):
+    sets = {
+        ('idle',): {'head': 'WarIdleHead'},
+        ('precast', 'JA', 'Berserk'): {'body': 'BerserkBody'},
+        ('precast', 'JA', 'Defender'): {'hands': 'DefenderHands'},
+    }
+    berserk = _mk_spell(lua, 'Berserk', action_type='Ability', prefix='/jobability')
+    defender = _mk_spell(lua, 'Defender', action_type='Ability', prefix='/jobability')
+
+    # Default off: no 0x0F1 cancel packet.
+    off_host = _wave1_host(lua, 'WAR', sets)
+    off_packets = lua.table()
+    off_host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(off_packets)
+    off_host[b'buffactive'][56] = True
+    off_host[b'env'][b'precast'](defender)
+    assert len(list(off_packets.values())) == 0
+    off_host[b'env'][b'aftercast'](defender)
+
+    # Enabled: Defender cancels Berserk (56), Berserk cancels Defender (57), neither cancels itself.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={WAR={features={war={stance_cancel=true}}}}}"
+    )
+    host = _wave1_host(lua, 'WAR', sets, settings_lua=on_settings)
+    env = host[b'env']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets)
+
+    host[b'buffactive'][56] = True
+    env[b'precast'](defender)
+    assert len(list(packets.values())) == 1
+    assert packets[1][1] == 0x0F1
+    assert packets[1][2][4] == 56
+    assert host[b'cancel_state'][b'count'] == 0
+    env[b'aftercast'](defender)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][57] = True
+    env[b'precast'](berserk)
+    assert len(list(packets.values())) == 2
+    assert packets[2][1] == 0x0F1
+    assert packets[2][2][4] == 57
+    assert host[b'cancel_state'][b'count'] == 0
+    env[b'aftercast'](berserk)
+
+    # Pressing Berserk when Berserk is active does not cancel Berserk.
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][56] = True
+    env[b'precast'](berserk)
+    assert len(list(packets.values())) == 2
+    env[b'aftercast'](berserk)
+
+
+def test_drg_spirit_bond_cancel_on_second_press(lua):
+    sets = {
+        ('idle',): {'head': 'DrgIdleHead'},
+        ('precast', 'JA'): {'hands': 'DrgJaHands'},
+    }
+    sb = _mk_spell(lua, 'Spirit Bond', action_type='Ability', prefix='/jobability')
+
+    # Default off: no cancel packet and spell not cancelled.
+    off_host = _wave1_host(lua, 'DRG', sets)
+    off_packets = lua.table()
+    off_host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(off_packets)
+    off_host[b'buffactive'][619] = True
+    off_host[b'env'][b'precast'](sb)
+    assert len(list(off_packets.values())) == 0
+    assert off_host[b'cancel_state'][b'count'] == 0
+    off_host[b'env'][b'aftercast'](sb)
+
+    # Enabled: pressing Spirit Bond while inactive lets it go through.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={DRG={features={drg={spirit_bond_cancel=true}}}}}"
+    )
+    host = _wave1_host(lua, 'DRG', sets, settings_lua=on_settings)
+    env = host[b'env']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets)
+
+    env[b'precast'](sb)
+    assert len(list(packets.values())) == 0
+    assert host[b'cancel_state'][b'count'] == 0
+    env[b'aftercast'](sb)
+
+    # Pressing Spirit Bond while active (buff 619) cancels buff 619 AND cancels the JA so it won't reapply.
+    host[b'buffactive'][619] = True
+    env[b'precast'](sb)
+    assert len(list(packets.values())) == 1
+    assert packets[1][1] == 0x0F1
+    assert packets[1][2][4] == (619 % 256)
+    assert packets[1][2][5] == (619 // 256)
+    assert host[b'cancel_state'][b'count'] == 1
+    # Restored to idle gear immediately after cancel.
+    assert _latest_gear(host)[b'head'] == b'DrgIdleHead'
+
+
+def test_pld_blue_magic_enmity_and_rampart_sird_skip(lua):
+    sets = {
+        ('idle',): {'head': 'PldIdleHead'},
+        ('midcast', 'Enmity'): {'head': 'EnmityHead', 'body': 'EnmityBody'},
+        ('midcast', 'Phalanx'): {'head': 'PhalHead', 'body': 'PhalBody'},
+        ('midcast', 'Phalanx', 'SIRD'): {'hands': 'PhalSirdHands'},
+        ('midcast', 'SIRD'): {'body': 'SirdBody'},
+    }
+    host = _wave1_host(lua, 'PLD', sets)
+    env = host[b'env']
+
+    # #7: Blue Magic hate spells use midcast.Enmity in Normal casting mode.
+    for spell_name in ('Jettatura', 'Blank Gaze', 'Geist Wall', 'Sheep Song', 'Soporific'):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic')
+        env[b'midcast'](sp)
+        assert _last_paths(host) == [(b'midcast', b'Enmity')]
+        assert _latest_gear(host)[b'head'] == b'EnmityHead'
+        env[b'aftercast'](sp)
+
+    # In SIRD mode, SIRD layers over Enmity.
+    env[b'self_command'](b'ps mode casting SIRD')
+    jet = _mk_spell(lua, 'Jettatura', skill='Blue Magic', type='BlueMagic')
+    env[b'midcast'](jet)
+    assert _last_paths(host) == [(b'midcast', b'Enmity'), (b'midcast', b'SIRD')]
+    assert _latest_gear(host)[b'head'] == b'EnmityHead'
+    assert _latest_gear(host)[b'body'] == b'SirdBody'
+    env[b'aftercast'](jet)
+
+    # #9 default off: Rampart active still uses SIRD.
+    host[b'buffactive'][623] = True
+    phal = _mk_spell(lua, 'Phalanx', skill='Enhancing Magic')
+    env[b'midcast'](phal)
+    assert (b'midcast', b'SIRD') in _last_paths(host)
+    assert (b'midcast', b'Phalanx', b'SIRD') in _last_paths(host)
+    env[b'aftercast'](phal)
+
+    # #9 enabled: Rampart active skips both SIRD layers.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={PLD={features={pld={rampart_sird_merits=true}}}}}"
+    )
+    host2 = _wave1_host(lua, 'PLD', sets, settings_lua=on_settings)
+    env2 = host2[b'env']
+    env2[b'self_command'](b'ps mode casting SIRD')
+    host2[b'buffactive'][623] = True
+    env2[b'midcast'](phal)
+    assert _last_paths(host2) == [(b'midcast', b'Phalanx')]
+    assert _latest_gear(host2)[b'body'] == b'PhalBody'
+    env2[b'aftercast'](phal)
+
+    env2[b'midcast'](jet)
+    assert _last_paths(host2) == [(b'midcast', b'Enmity')]
+    env2[b'aftercast'](jet)
+
+
+def test_pld_cure_cheat_latch_holds_max_hp_until_expiry(lua):
+    sets = {
+        ('idle',): {'head': 'PldIdleHead', 'body': 'PldIdleBody'},
+        ('idle', 'MaxHP'): {'body': 'MaxHpIdleBody'},
+        ('engaged',): {'head': 'PldEngHead', 'body': 'PldEngBody'},
+        ('engaged', 'MaxHP'): {'body': 'MaxHpEngBody'},
+        ('midcast', 'Cure'): {'head': 'CureHead'},
+        ('midcast', 'Cure', 'Self'): {'hands': 'CureSelfHands'},
+        ('midcast', 'Cure', 'Self', 'MaxHP'): {'body': 'CureMaxHpBody'},
+    }
+    host = _wave1_host(lua, 'PLD', sets)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+    self_target = lua.table_from({b'type': b'SELF', b'id': 1})
+    other_target = lua.table_from({b'type': b'PLAYER', b'id': 2})
+
+    # CureCheat Off: self-Cure does not latch MaxHP.
+    cure = _mk_spell(lua, 'Cure IV', skill='Healing Magic', target=self_target)
+    env[b'midcast'](cure)
+    env[b'aftercast'](cure)
+    assert _latest_gear(host)[b'body'] == b'PldIdleBody'
+
+    # CureCheat Latch: interrupted self-Cure does not latch.
+    env[b'self_command'](b'ps mode curecheat Latch')
+    cure_int = _mk_spell(lua, 'Cure IV', skill='Healing Magic', target=self_target)
+    cure_int[b'interrupted'] = True
+    env[b'midcast'](cure_int)
+    env[b'aftercast'](cure_int)
+    assert _latest_gear(host)[b'body'] == b'PldIdleBody'
+
+    # CureCheat Latch: Cure on another player does not latch.
+    cure_other = _mk_spell(lua, 'Cure IV', skill='Healing Magic', target=other_target)
+    env[b'midcast'](cure_other)
+    env[b'aftercast'](cure_other)
+    assert _latest_gear(host)[b'body'] == b'PldIdleBody'
+
+    # CureCheat Latch: uninterrupted self-Cure latches idle.MaxHP for latch_seconds (default 8s).
+    host[b'set_time'](10.0)
+    env[b'midcast'](cure)
+    env[b'aftercast'](cure)
+    assert _latest_gear(host)[b'body'] == b'MaxHpIdleBody'
+
+    # Still held at +5s, and swaps to engaged.MaxHP if engaged.
+    host[b'set_time'](15.0)
+    tick()
+    host[b'player'][b'status'] = 1
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'body'] == b'MaxHpEngBody'
+
+    # At +8.1s, tick expires the latch and requests status restore.
+    host[b'set_time'](18.1)
+    tick()
+    assert any(b'route-status' in cmd for cmd in host[b'sent'].values())
+    env[b'self_command'](b'ps route-status')
+    assert _latest_gear(host)[b'body'] == b'PldEngBody'
+
+
+def test_run_vivacious_pulse_status_and_rune_cycle(lua):
+    sets = {
+        ('idle',): {'head': 'RunIdleHead'},
+        ('precast', 'JA', 'Vivacious Pulse'): {'head': 'VpBaseHead', 'body': 'VpBody'},
+        ('precast', 'JA', 'Vivacious Pulse', 'Status'): {'head': 'ErilazGalea'},
+    }
+    host = _wave1_host(lua, 'RUN', sets)
+    env = host[b'env']
+    vp = _mk_spell(lua, 'Vivacious Pulse', action_type='Ability', prefix='/jobability')
+
+    # #11: Curse (9/20), Plague (31), Disease (8), Petrification (7) all trigger Status hood.
+    for buff_id in (7, 8, 9, 20, 31):
+        _clear_lua_table(host[b'buffactive'])
+        host[b'buffactive'][buff_id] = True
+        env[b'precast'](vp)
+        assert _latest_gear(host)[b'head'] == b'ErilazGalea', f'buff {buff_id}'
+        assert _latest_gear(host)[b'body'] == b'VpBody'
+        env[b'aftercast'](vp)
+
+    # Without ailments, Status hood is not equipped.
+    _clear_lua_table(host[b'buffactive'])
+    env[b'precast'](vp)
+    assert _latest_gear(host)[b'head'] == b'VpBaseHead'
+    env[b'aftercast'](vp)
+
+    # #12: ps rune cycle steps Ignis -> ... -> Tenebrae -> Ignis without sending /ja.
+    expected_order = [b'Ignis', b'Gelus', b'Flabra', b'Tellus', b'Sulpor', b'Unda', b'Lux', b'Tenebrae', b'Ignis']
+    before_sent = len(host[b'sent'])
+    for expected in expected_order:
+        env[b'self_command'](b'ps rune cycle')
+        assert len(host[b'sent']) == before_sent
+        assert b'Selected rune: ' + expected + b'.' in host[b'messages'][len(host[b'messages'])]
+
+    # Applying after cycling casts the selected rune (Ignis).
+    env[b'self_command'](b'ps rune apply')
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ja "Ignis" <me>'
+
+
+def test_run_rayke_and_gambit_timers_and_defeat_clear(lua):
+    sets = {
+        ('idle',): {'head': 'RunIdleHead'},
+        ('precast', 'JA', 'Rayke'): {'feet': 'Futhark Boots +3'},
+        ('precast', 'JA', 'Gambit'): {'hands': 'Runeist Mitons +3'},
+    }
+    mob = lua.table_from({b'id': 4242, b'name': b'Apex Eft'})
+    rayke = _mk_spell(lua, 'Rayke', action_type='Ability', prefix='/jobability', target=mob)
+    gambit = _mk_spell(lua, 'Gambit', action_type='Ability', prefix='/jobability', target=mob)
+
+    # Default off: no timers command.
+    off_host = _wave1_host(lua, 'RUN', sets)
+    off_host[b'env'][b'aftercast'](rayke)
+    off_host[b'env'][b'aftercast'](gambit)
+    assert not any(b'timers c' in cmd for cmd in off_host[b'sent'].values())
+
+    # Enabled: starts countdown bars on aftercast and clears them on target defeat (action message 6).
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={RUN={features={run={rayke_gambit_timers=true}}}}}"
+    )
+    host = _wave1_host(lua, 'RUN', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    host[b'player'][b'equipment'] = lua.table_from({b'feet': b'Futhark Boots +3', b'hands': b'Runeist Mitons +3'})
+    env[b'aftercast'](rayke)
+    env[b'aftercast'](gambit)
+    sent_cmds = list(host[b'sent'].values())
+    assert b'timers c "Rayke [Apex Eft]" 35 down' in sent_cmds
+    assert b'timers c "Gambit [Apex Eft]" 76 down' in sent_cmds
+
+    # Unrelated target defeat does not clear 4242's timers.
+    host[b'events'][b'action message'](1, 9999, 1, 2, 6, 0)
+    assert not any(b'timers d' in cmd for cmd in host[b'sent'].values())
+
+    # Target 4242 defeated (message 6) clears both timers.
+    host[b'events'][b'action message'](1, 4242, 1, 2, 6, 0)
+    sent_cmds = list(host[b'sent'].values())
+    assert b'timers d "Rayke [Apex Eft]"' in sent_cmds
+    assert b'timers d "Gambit [Apex Eft]"' in sent_cmds
+
+
+def test_drk_drain_and_aspir_auto_downgrade(lua):
+    sets = {
+        ('idle',): {'head': 'DrkIdleHead'},
+        ('precast', 'FC'): {'head': 'DrkFcHead'},
+    }
+    mob = lua.table_from({b'id': 500, b'raw': b'<t>', b'name': b'Apex Crab'})
+    drain3 = _mk_spell(lua, 'Drain III', skill='Dark Magic', target=mob)
+    aspir2 = _mk_spell(lua, 'Aspir II', skill='Dark Magic', target=mob)
+
+    # Default off: no downgrade even when Drain III is on recast.
+    off_host = _wave1_host(lua, 'DRK', sets)
+    off_host[b'env'][b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=120, [246]=0, [245]=0} end'
+    )
+    off_host[b'env'][b'precast'](drain3)
+    assert off_host[b'cancel_state'][b'count'] == 0
+    assert not any(b'Drain II' in cmd for cmd in off_host[b'sent'].values())
+    off_host[b'env'][b'aftercast'](drain3)
+
+    # Enabled: Drain III -> Drain II -> Drain; Aspir II -> Aspir; untouched when ready or all on recast.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={DRK={features={drk={drain_aspir_downgrade=true}}}}}"
+    )
+    host = _wave1_host(lua, 'DRK', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # Ready: Drain III goes through untouched.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=0, [246]=0, [245]=0} end'
+    )
+    env[b'precast'](drain3)
+    assert host[b'cancel_state'][b'count'] == 0
+    assert len(list(host[b'sent'].values())) == 0
+    env[b'aftercast'](drain3)
+
+    # Drain III on recast, Drain II ready -> cancels and casts Drain II.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=90, [246]=0, [245]=0} end'
+    )
+    env[b'precast'](drain3)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Drain II" <t>'
+
+    # Drain III and Drain II on recast, Drain ready -> via filtered_action, cancels and casts Drain.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=90, [246]=40, [245]=0} end'
+    )
+    env[b'filtered_action'](drain3)
+    assert host[b'cancel_state'][b'count'] == 2
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Drain" <t>'
+
+    # All Drain tiers on recast -> let original go through untouched.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=90, [246]=40, [245]=10} end'
+    )
+    before_sent = len(host[b'sent'])
+    env[b'precast'](drain3)
+    assert host[b'cancel_state'][b'count'] == 2
+    assert len(host[b'sent']) == before_sent
+    env[b'aftercast'](drain3)
+
+    # Aspir II on recast, Aspir ready -> cancels and casts Aspir.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[248]=5, [247]=0} end'
+    )
+    env[b'precast'](aspir2)
+    assert host[b'cancel_state'][b'count'] == 3
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Aspir" <t>'
+
+
+def test_sam_meikyo_hold_and_low_tp_cancel(lua):
+    sets = {
+        ('idle',): {'head': 'SamIdleHead', 'feet': 'SamIdleFeet'},
+        ('engaged',): {'head': 'SamEngHead', 'feet': 'SamEngFeet'},
+        ('precast', 'WS', 'Tachi: Fudo'): {'head': 'FudoHead', 'feet': 'FudoFeet'},
+        ('utility', 'Meikyo'): {'feet': 'Sakonji Sune-ate +3'},
+    }
+    fudo = _mk_spell(lua, 'Tachi: Fudo', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Default: meikyo_hold is ON (gear-only), meikyo_cancel_low_tp is OFF.
+    host = _wave1_host(lua, 'SAM', sets)
+    env = host[b'env']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets)
+
+    host[b'buffactive'][54] = True
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'feet'] == b'Sakonji Sune-ate +3'
+
+    env[b'precast'](fudo)
+    assert _latest_gear(host)[b'head'] == b'FudoHead'
+    assert _latest_gear(host)[b'feet'] == b'Sakonji Sune-ate +3'
+    host[b'player'][b'tp'] = 500
+    env[b'aftercast'](fudo)
+    assert len(list(packets.values())) == 0
+
+    # With meikyo_cancel_low_tp enabled: cancels buff 54 only when TP < 1000 after uninterrupted WS.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={SAM={features={sam={meikyo_hold=false, meikyo_cancel_low_tp=true}}}}}"
+    )
+    host2 = _wave1_host(lua, 'SAM', sets, settings_lua=on_settings)
+    env2 = host2[b'env']
+    packets2 = lua.table()
+    env2[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets2)
+    host2[b'buffactive'][54] = True
+
+    # meikyo_hold=false does not force utility.Meikyo.
+    env2[b'status_change'](b'Engaged')
+    assert _latest_gear(host2)[b'feet'] == b'SamEngFeet'
+
+    # TP >= 1000 after WS -> keep Meikyo.
+    host2[b'player'][b'tp'] = 1000
+    env2[b'aftercast'](fudo)
+    assert len(list(packets2.values())) == 0
+
+    # TP < 1000 after WS -> cancel buff 54 via 0x0F1.
+    host2[b'player'][b'tp'] = 750
+    env2[b'aftercast'](fudo)
+    assert len(list(packets2.values())) == 1
+    assert packets2[1][1] == 0x0F1
+    assert packets2[1][2][4] == 54
+
+
+def test_sam_ws_attack_capped_mode_layers_over_base(lua):
+    sets = {
+        ('idle',): {'head': 'SamIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'body': 'WsBody'},
+        ('precast', 'WS', 'AttackCapped'): {'body': 'GenericPdlBody'},
+        ('precast', 'WS', 'Tachi: Fudo'): {'head': 'FudoHead', 'body': 'FudoBody', 'hands': 'FudoHands'},
+        ('precast', 'WS', 'Tachi: Fudo', 'AttackCapped'): {'body': 'FudoPdlBody'},
+        ('precast', 'WS', 'Tachi: Shoha'): {'head': 'ShohaHead', 'body': 'ShohaBody'},
+    }
+    host = _wave1_host(lua, 'SAM', sets)
+    env = host[b'env']
+    fudo = _mk_spell(lua, 'Tachi: Fudo', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    shoha = _mk_spell(lua, 'Tachi: Shoha', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Default WS mode is Normal.
+    env[b'precast'](fudo)
+    assert _latest_gear(host)[b'body'] == b'FudoBody'
+    env[b'aftercast'](fudo)
+
+    # Switch to AttackCapped: named AttackCapped layers over named base.
+    env[b'self_command'](b'ps mode ws AttackCapped')
+    env[b'precast'](fudo)
+    assert _latest_gear(host)[b'head'] == b'FudoHead'
+    assert _latest_gear(host)[b'hands'] == b'FudoHands'
+    assert _latest_gear(host)[b'body'] == b'FudoPdlBody'
+    env[b'aftercast'](fudo)
+
+    # Named WS without a named AttackCapped set still gets generic precast.WS.AttackCapped over base.
+    env[b'precast'](shoha)
+    assert _latest_gear(host)[b'head'] == b'ShohaHead'
+    assert _latest_gear(host)[b'body'] == b'GenericPdlBody'
+    env[b'aftercast'](shoha)
+
+
+def test_drg_healing_breath_trigger_midcast_and_armet_thresholds(lua):
+    # With midcast.HB_Trigger filled, mage sub threshold is 65% (not 50%) and HB_Trigger equips on midcast.
+    sets = {
+        ('idle',): {'head': 'DrgIdleHead'},
+        ('precast', 'FC'): {'head': 'DrgFcHead'},
+        ('precast', 'FC', 'HealingBreath'): {'head': 'DrgHbFcHead'},
+        ('midcast', 'HB_Trigger'): {'head': 'Vishap Armet +3'},
+    }
+    host = _wave1_host(lua, 'DRG', sets, sub_job='WHM', sub_job_id=3)
+    env = host[b'env']
+    env[b'pet'][b'isvalid'] = True
+    dia = _mk_spell(lua, 'Dia', skill='Enfeebling Magic')
+
+    # At 60% HP with WHM sub and HB_Trigger filled -> triggers (<= 65%) on both FC and midcast.
+    host[b'player'][b'hpp'] = 60
+    env[b'precast'](dia)
+    assert _latest_gear(host)[b'head'] == b'DrgHbFcHead'
+    env[b'midcast'](dia)
+    assert _latest_gear(host)[b'head'] == b'Vishap Armet +3'
+    env[b'aftercast'](dia)
+
+    # At 70% HP -> above 65%, uses normal FC and does not equip HB_Trigger.
+    host[b'player'][b'hpp'] = 70
+    env[b'precast'](dia)
+    assert _latest_gear(host)[b'head'] == b'DrgFcHead'
+    env[b'midcast'](dia)
+    assert _latest_gear(host)[b'head'] == b'DrgFcHead'
+    env[b'aftercast'](dia)
+
+    # Hybrid sub (PLD) with HB_Trigger filled -> 45% threshold.
+    host_hyb = _wave1_host(lua, 'DRG', sets, sub_job='PLD', sub_job_id=7)
+    host_hyb[b'env'][b'pet'][b'isvalid'] = True
+    host_hyb[b'player'][b'hpp'] = 44
+    host_hyb[b'env'][b'midcast'](dia)
+    assert _latest_gear(host_hyb)[b'head'] == b'Vishap Armet +3'
+    host_hyb[b'env'][b'aftercast'](dia)
+
+
+def test_drg_dismiss_guard_and_stardiver_day_bonus(lua):
+    sets = {
+        ('idle',): {'head': 'DrgIdleHead'},
+        ('precast', 'JA'): {'hands': 'DrgJaHands'},
+        ('precast', 'WS', 'Stardiver'): {'head': 'StarHead', 'body': 'StarBody'},
+        ('precast', 'WS', 'Stardiver', 'DayBonus'): {'head': 'Gavialis Helm'},
+    }
+    dismiss = _mk_spell(lua, 'Dismiss', action_type='Ability', prefix='/jobability')
+    stardiver = _mk_spell(lua, 'Stardiver', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # #22 default off: Dismiss allowed even when wyvern is hurt.
+    off_host = _wave1_host(lua, 'DRG', sets)
+    off_host[b'env'][b'pet'][b'isvalid'] = True
+    off_host[b'env'][b'pet'][b'hpp'] = 80
+    off_host[b'env'][b'precast'](dismiss)
+    assert off_host[b'cancel_state'][b'count'] == 0
+    off_host[b'env'][b'aftercast'](dismiss)
+
+    # #22 enabled: blocks Dismiss when wyvern < 100% HP with chat warning; allows at 100%.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={DRG={features={drg={dismiss_guard=true}}}}}"
+    )
+    host = _wave1_host(lua, 'DRG', sets, settings_lua=on_settings)
+    env = host[b'env']
+    env[b'pet'][b'isvalid'] = True
+    env[b'pet'][b'hpp'] = 85
+    env[b'precast'](dismiss)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert any(b'Dismiss blocked' in m for m in host[b'messages'].values())
+
+    env[b'pet'][b'hpp'] = 100
+    env[b'precast'](dismiss)
+    assert host[b'cancel_state'][b'count'] == 1
+    env[b'aftercast'](dismiss)
+
+    # #23: Stardiver.DayBonus overlays on Earth (3), Light (6), Dark (7) days, not Fire (0).
+    env[b'gearswap'][b'res'][b'days'][3] = lua.table_from({b'element': 3})
+    for day_id, expected_head in [(0, b'StarHead'), (3, b'Gavialis Helm'), (6, b'Gavialis Helm'), (7, b'Gavialis Helm')]:
+        host[b'info'][b'day'] = day_id
+        env[b'precast'](stardiver)
+        assert _latest_gear(host)[b'head'] == expected_head, f'day {day_id}'
+        assert _latest_gear(host)[b'body'] == b'StarBody'
+        env[b'aftercast'](stardiver)
+
+
+def test_mnk_boost_grace_hold_and_warcry_warning(lua):
+    sets = {
+        ('idle',): {'head': 'MnkIdleHead', 'waist': 'MnkIdleWaist'},
+        ('idle', 'Boost'): {'waist': 'Ask Sash +1'},
+        ('engaged',): {'head': 'MnkEngHead', 'waist': 'MnkEngWaist'},
+        ('engaged', 'Boost'): {'waist': 'Ask Sash +1'},
+        ('precast', 'JA', 'Boost'): {'waist': 'Ask Sash +1'},
+    }
+    boost = _mk_spell(lua, 'Boost', action_type='Ability', prefix='/jobability')
+    warcry = _mk_spell(lua, 'Warcry', action_type='Ability', prefix='/jobability')
+
+    # Default: boost_grace=3 holds Ask Sash +1 for 3s without buffactive; boost_warcry_guard is off.
+    host = _wave1_host(lua, 'MNK', sets)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+
+    host[b'set_time'](20.0)
+    host[b'buffactive'][68] = True  # Warcry active
+    env[b'precast'](boost)
+    env[b'aftercast'](boost)
+    assert _latest_gear(host)[b'waist'] == b'Ask Sash +1'
+    assert not any(b'Warcry' in m for m in host[b'messages'].values())
+
+    # Still held at +2.0s.
+    host[b'set_time'](22.0)
+    tick()
+    assert not any(b'route-status' in cmd for cmd in host[b'sent'].values())
+
+    # Expires at +3.1s and requests status restore to drop back to normal idle waist.
+    host[b'set_time'](23.1)
+    tick()
+    assert any(b'route-status' in cmd for cmd in host[b'sent'].values())
+    env[b'self_command'](b'ps route-status')
+    assert _latest_gear(host)[b'waist'] == b'MnkIdleWaist'
+
+    # Interrupted Boost does not arm grace.
+    boost_int = _mk_spell(lua, 'Boost', action_type='Ability', prefix='/jobability')
+    boost_int[b'interrupted'] = True
+    host[b'set_time'](30.0)
+    env[b'aftercast'](boost_int)
+    assert _latest_gear(host)[b'waist'] == b'MnkIdleWaist'
+
+    # With boost_warcry_guard enabled: warns when Boost used under Warcry or Warcry under Boost (never cancels).
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={MNK={features={mnk={boost_warcry_guard=true}}}}}"
+    )
+    host2 = _wave1_host(lua, 'MNK', sets, settings_lua=on_settings)
+    env2 = host2[b'env']
+    host2[b'buffactive'][68] = True
+    env2[b'aftercast'](boost)
+    assert any(b'Warcry' in m for m in host2[b'messages'].values())
+    assert host2[b'cancel_state'][b'count'] == 0
+
+    _clear_lua_table(host2[b'buffactive'])
+    host2[b'buffactive'][45] = True
+    before_msgs = len(host2[b'messages'])
+    env2[b'aftercast'](warcry)
+    assert len(host2[b'messages']) > before_msgs
+    assert b'Boost' in host2[b'messages'][len(host2[b'messages'])]
+    assert host2[b'cancel_state'][b'count'] == 0
+
+
+
+
+
+
+
+
+
 
 
 

@@ -627,9 +627,10 @@ local job_feature_defaults={
     run={ignore_sird={'Phalanx','Temper','Refresh','Regen'},embolden_hold=false,ward_cancel=false,
         rune_hud=false,rayke_gambit_timers=false},
     war={stance_cancel=false,mighty_strikes_timer=false},
-    drk={spikes_hold=false},
-    sam={meikyo_hold=false,proc_weapon_ids={}},
-    drg={dismiss_guard=true,high_tp=2000,breath_hpp={mage=50,hybrid=33,mage_armet=65,hybrid_armet=45}},
+    drk={spikes_hold=false,drain_aspir_downgrade=false},
+    sam={meikyo_hold=true,meikyo_cancel_low_tp=false,proc_weapon_ids={}},
+    drg={dismiss_guard=false,high_tp=2000,spirit_bond_cancel=false,
+        breath_hpp={mage=50,hybrid=33,mage_armet=65,hybrid_armet=45}},
     mnk={impetus_hits=6,impetus_accuracy_hits=9,boost_grace=3,boost_warcry_guard=false},
     thf={sata_feint=false},
     dnc={stance_cancel=false,waltz_full_hp_guard=false,closed_position=false},
@@ -708,9 +709,13 @@ local protection_schema=record({crisis_defense=boolean,doom_hold=boolean,ammo_gu
     buff_cancel={type='boolean_or_map',map=record({monomi=boolean})}})
 -- Keep accepting existing draft settings, but expose only job fields with a runtime consumer.
 local live_job_settings={
-    run='ignore_sird embolden_hold ward_cancel',
-    drk='spikes_hold',
-    drg='high_tp',
+    pld='latch_seconds rampart_sird_merits',
+    run='ignore_sird embolden_hold ward_cancel rayke_gambit_timers',
+    sam='meikyo_hold meikyo_cancel_low_tp',
+    war='stance_cancel',
+    drk='spikes_hold drain_aspir_downgrade',
+    drg='dismiss_guard high_tp spirit_bond_cancel',
+    mnk='boost_grace boost_warcry_guard',
     nin='migawari_notice nagi_swap day_movement tool_warning',
     rng='camouflage_hold',
     cor='roll_tp_ceiling roll_restore_timeout',
@@ -833,7 +838,7 @@ end
 
 local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
-    ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},
+    ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},['run.rune.cycle']={0,0},
     ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.siphon']={0,0},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
     ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
 local teleport_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,

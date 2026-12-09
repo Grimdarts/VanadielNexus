@@ -520,6 +520,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
     end
 
     local wards={Vallation=531,Valiance=535}
+    local war_stances={Berserk=56,Defender=57}
     function state.buff_cancel(candidate,phase,spell)
         local enabled=candidate.settings.protections.buff_cancel
         if not enabled or not spell then return end
@@ -529,6 +530,23 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             and (wards[name] or name=='Liement') then
             for ward,id in pairs(wards) do
                 if ward~=name and active(ward:lower(),id) then state.cancel_buff(id) end
+            end
+            return
+        end
+        if job_code=='WAR' and phase=='precast' and candidate.settings.features.war.stance_cancel
+            and (spell.action_type=='Ability' or spell.prefix=='/jobability')
+            and war_stances[name] then
+            for stance,id in pairs(war_stances) do
+                if stance~=name and active(stance:lower(),id) then state.cancel_buff(id) end
+            end
+            return
+        end
+        if job_code=='DRG' and phase=='precast' and candidate.settings.features.drg.spirit_bond_cancel
+            and (spell.action_type=='Ability' or spell.prefix=='/jobability')
+            and name=='Spirit Bond' and active('spirit bond',619) then
+            if state.cancel_buff(619) then
+                if env.cancel_spell then env.cancel_spell() end
+                return 'cancelled'
             end
             return
         end
@@ -822,7 +840,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         elseif command=='ps.scholar' then
             if main_job=='SCH' or sub_job=='SCH' then return true end
             return false,'Scholar shortcuts only work when Scholar is your main job or subjob.'
-        elseif command=='run.rune.use' or command=='run.rune.select' or command=='run.rune.apply' then
+        elseif command=='run.rune.use' or command=='run.rune.select' or command=='run.rune.apply' or command=='run.rune.cycle' then
             if main_job=='RUN' or sub_job=='RUN' then return true end
             return false,'Rune commands only work when Rune Fencer is your main job or subjob.'
         elseif command=='ps.overlay' or command=='ps.help' or command=='ps.status' then

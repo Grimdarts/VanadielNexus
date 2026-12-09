@@ -65,6 +65,17 @@ local setting_names={
     lag_retry='Re-apply Blood Pact midcast gear once after 0.5s while pending',
     avatar_macros='Macro book and set per summoned avatar',
     siphon_command='Allow manual Elemental Siphon command (ps siphon)',
+    stance_cancel='Cancel Berserk when using Defender and vice versa',
+    spirit_bond_cancel='Cancel active Spirit Bond on second press',
+    latch_seconds='Seconds to hold Max HP gear after a Cure-cheat self-Cure (0 = off)',
+    rampart_sird_merits='Skip SIRD gear while Rampart is active (requires full Iron Will merits)',
+    rayke_gambit_timers='Rayke and Gambit countdown bars (Timers addon)',
+    drain_aspir_downgrade='Cast a lower Drain or Aspir tier when the requested tier is on cooldown',
+    meikyo_hold='Hold Meikyo Shisui feet while Meikyo Shisui is active',
+    meikyo_cancel_low_tp='Cancel Meikyo Shisui after a weapon skill when TP drops below 1000',
+    dismiss_guard='Block Dismiss when your wyvern is below 100% HP',
+    boost_grace='Seconds to hold Boost gear after pressing Boost (0 = off)',
+    boost_warcry_guard='Warn when Boost and Warcry conflict',
 }
 
 function M.setting(key)
@@ -155,6 +166,7 @@ function M.action(action)
     elseif command=='ps.ring' then return 'use '..first
     elseif command=='ps.unpack' then return 'unpack '..first
     elseif command=='ps.siphon' then return 'summon spirit and use Elemental Siphon'
+    elseif command=='run.rune.cycle' then return 'select next rune element'
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
     elseif command=='item' then return 'use '..first
     elseif command=='ma' then return 'cast '..first

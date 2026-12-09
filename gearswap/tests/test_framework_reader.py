@@ -351,7 +351,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.24'
+    assert result[b'framework_version'] == b'1.2.25'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -1132,16 +1132,20 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'BRD': 'nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
         'BST': 'ready_tp_bonus_below always_swap_moves',
         'COR': 'roll_tp_ceiling roll_restore_timeout',
-        'DRG': 'high_tp',
-        'DRK': 'spikes_hold',
+        'DRG': 'dismiss_guard high_tp spirit_bond_cancel',
+        'DRK': 'spikes_hold drain_aspir_downgrade',
         'GEO': 'pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',
+        'MNK': 'boost_grace boost_warcry_guard',
         'NIN': 'migawari_notice nagi_swap day_movement tool_warning',
+        'PLD': 'latch_seconds rampart_sird_merits',
         'PUP': 'overdrive_hold',
         'RDM': 'instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
         'RNG': 'camouflage_hold',
-        'RUN': 'ignore_sird embolden_hold ward_cancel',
+        'RUN': 'ignore_sird embolden_hold ward_cancel rayke_gambit_timers',
+        'SAM': 'meikyo_hold meikyo_cancel_low_tp',
         'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',
         'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
+        'WAR': 'stance_cancel',
         'WHM': 'paralyna_no_swap latent_refresh_mpp devotion_min_hpp',
     }
     ammo_fields = {'ranged_id', 'accuracy_id', 'ws_id', 'magic_id', 'qd_id', 'melee_ws_id', 'reserve'}
