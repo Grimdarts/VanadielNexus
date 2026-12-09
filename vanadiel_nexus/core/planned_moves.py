@@ -24,6 +24,7 @@ BAG_IDS.update({"Mog Safe 1": 1, "Mog Safe 2": 9, "Mog Storage": 2, "Mog Locker"
 LISTS = ("anywhere", "mog_house")
 FINISHED = ("done", "skipped")
 COPY = re.compile(r"-|[0-9a-f]{48}")
+BAGS_LOADING = "Wait for your bags to finish loading."
 RESCAN = "Refresh from game and check where the last move ended before running more moves."
 
 
@@ -303,6 +304,7 @@ class PlannedMoves(QObject):
                 and self.bridge.active_move_session == self.rescan_session):
             self.uncertain_owner = self.rescan_token = self.rescan_session = None
         if not self.group:
+            self._recover_loading_skips(state)
             self.changed.emit()
             return
         if self.bridge.active_move_session != self.session:
@@ -317,6 +319,31 @@ class PlannedMoves(QObject):
               and state.get("snapshot_complete") is True):
             self._checked_scan(state)
         self.changed.emit()
+
+    def _recover_loading_skips(self, state):
+        owner = self.active_owner
+        if (not owner or state.get("move_bags_loaded") is not True
+                or state.get("snapshot_complete") is not True or "inventory" not in state):
+            return
+        capacity = state.get("move_capacity", {})
+        rows = list(self.store.rows(owner))
+        changed = False
+        for index, row in enumerate(rows):
+            bag = capacity.get(str(row.from_bag), {})
+            if row.status != "skipped" or row.reason != BAGS_LOADING or bag.get("enabled") is not True:
+                continue
+            matches = source_items(row, state)
+            if row.stack_count is not None:
+                present = any(item["count"] == row.stack_count for item in matches)
+            else:
+                present = len(matches) == 1 and matches[0]["count"] >= row.count
+            if present:
+                rows[index] = replace(row, status="ready", reason="Still in its bag. Run to try again.")
+            else:
+                rows[index] = replace(row, reason="The selected item or stack is no longer in its original bag.")
+            changed = True
+        if changed:
+            self.store.save(owner, rows)
 
     def _checked_scan(self, state):
         self.scan_token = None
@@ -370,10 +397,16 @@ class PlannedMoves(QObject):
         else:
             self._save_status(row, "skipped", reason)
             self.skips[reason] += 1
-        if status == "stopped" or "Zone changed" in reason:
+        loading_skip = status == "skipped" and reason == BAGS_LOADING
+        if status == "stopped" or "Zone changed" in reason or loading_skip:
             self.stopping = self.stopping or reason
+        owner, session = self.owner, self.session
         self.current = None
         self._scan_next()
+        if (loading_skip and self.active_owner == owner and self.bridge.active_move_session == session
+                and self.bridge.state.get("move_bags_loaded") is True):
+            # If the loaded snapshot beat the result, ask for another one.
+            self.bridge.request_move_scan(session, secrets.token_hex(8))
 
     def _pause(self, reason):
         self._save_status(self.current, "skipped", reason)

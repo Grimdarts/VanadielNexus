@@ -172,6 +172,36 @@ def test_zone_change_after_dispatch_stops_queue_but_counts_arrival(qtbot, tmp_pa
     assert len(bridge.scans) == 1
 
 
+@pytest.mark.parametrize("location", ["Mog Satchel", "Mog Case", None])
+def test_loading_skip_is_retriable_only_if_the_stack_is_still_in_its_bag(qtbot, tmp_path, location):
+    runner, bridge = make_runner(tmp_path)
+    runner.start("anywhere", OWNER)
+    bridge.scan()
+    bridge.publish(move_zone=1, move_bags_loaded=False)
+    bridge.result("skipped", last_confirmed_bag=5, message="Wait for your bags to finish loading.")
+    assert runner.group is None
+    assert runner.store.rows(OWNER)[0].status == "skipped"
+
+    bridge.publish(move_bags_loaded=True, snapshot_complete=False)
+    assert runner.store.rows(OWNER)[0].status == "skipped"
+    inventory = [item(bag=location)] if location else []
+    bridge.publish(snapshot_complete=True, inventory=inventory)
+    row = runner.store.rows(OWNER)[0]
+    assert len(bridge.requests) == 2  # MOVE_START and MOVE_CANCEL only.
+    if location == "Mog Satchel":
+        assert row.status == "ready" and "Run to try again" in row.reason
+        runner.start("anywhere", OWNER)
+        bridge.scan()
+        assert bridge.requests[-1][3] == row.item_id
+        bridge.result()
+        runner.stop()
+    else:
+        assert row.status == "skipped"
+        assert "no longer" in row.reason
+        bridge.publish(inventory=[item()])
+        assert runner.store.rows(OWNER)[0] == row
+
+
 def test_retry_reuses_id_and_recovers_lost_terminal_result(qtbot, tmp_path):
     runner, bridge = make_runner(tmp_path)
     runner.start("anywhere", OWNER)
