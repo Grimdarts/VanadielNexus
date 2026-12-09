@@ -70,6 +70,7 @@ local setting_names={
     latch_seconds='Seconds to hold Max HP gear after a Cure-cheat self-Cure (0 = off)',
     rampart_sird_merits='Skip SIRD gear while Rampart is active (requires full Iron Will merits)',
     rayke_gambit_timers='Rayke and Gambit countdown bars (Timers addon)',
+    drain_aspir_downgrade='Cast a lower Drain or Aspir tier when the requested tier is on cooldown',
 }
 
 function M.setting(key)

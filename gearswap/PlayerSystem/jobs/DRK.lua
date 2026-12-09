@@ -85,6 +85,35 @@ M.options={
 }
 
 local spell_sets={['Dread Spikes']='Dread Spikes',Endark='Endark',['Endark II']='Endark'}
+local downgrade_chains={
+    ['Drain III']={id=880,lower={{name='Drain II',id=246},{name='Drain',id=245}}},
+    ['Drain II']={id=246,lower={{name='Drain',id=245}}},
+    ['Aspir II']={id=248,lower={{name='Aspir',id=247}}},
+}
+
+function M.precast_intercept(spell,ctx,env)
+    if not (ctx and ctx.settings and ctx.settings.features and ctx.settings.features.drk
+        and ctx.settings.features.drk.drain_aspir_downgrade) then return false end
+    if not spell or spell.action_type~='Magic' then return false end
+    local chain=downgrade_chains[spell.english]
+    if not chain then return false end
+    local ffxi=env and env.windower and env.windower.ffxi
+    if not (ffxi and ffxi.get_spell_recasts) then return false end
+    local recasts=ffxi.get_spell_recasts() or {}
+    if (recasts[chain.id] or 0)<=0 then return false end
+    for _,tier in ipairs(chain.lower) do
+        if (recasts[tier.id] or 0)<=0 then
+            if env.cancel_spell then env.cancel_spell() end
+            local target=(spell.target and spell.target.raw) or (spell.target and spell.target.id) or '<t>'
+            if env.windower and env.windower.send_command then
+                env.windower.send_command(('input /ma "%s" %s'):format(tier.name,tostring(target)))
+            end
+            return true
+        end
+    end
+    return false
+end
+M.filtered_intercept=M.precast_intercept
 
 function M.action_paths(phase,spell,day,weather,ctx)
     if not spell then return end

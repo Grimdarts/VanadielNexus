@@ -607,6 +607,10 @@ function M.install(env,data_root,binding,services)
                 local _,_,ctx=action_context(candidate,identity,spell)
                 job.warn_unbridled(spell,ctx,notify)
             end
+            if job.filtered_intercept then
+                local _,_,ctx=action_context(candidate,identity,spell)
+                if job.filtered_intercept(spell,ctx,env,notify) then return end
+            end
             if routing.required_slot_disabled(candidate,spell) then
                 env.cancel_spell()
                 notify(spell.english..' cancelled: a required equipment slot is disabled.')

@@ -7324,6 +7324,78 @@ def test_run_rayke_and_gambit_timers_and_defeat_clear(lua):
     assert b'timers d "Gambit [Apex Eft]"' in sent_cmds
 
 
+def test_drk_drain_and_aspir_auto_downgrade(lua):
+    sets = {
+        ('idle',): {'head': 'DrkIdleHead'},
+        ('precast', 'FC'): {'head': 'DrkFcHead'},
+    }
+    mob = lua.table_from({b'id': 500, b'raw': b'<t>', b'name': b'Apex Crab'})
+    drain3 = _mk_spell(lua, 'Drain III', skill='Dark Magic', target=mob)
+    aspir2 = _mk_spell(lua, 'Aspir II', skill='Dark Magic', target=mob)
+
+    # Default off: no downgrade even when Drain III is on recast.
+    off_host = _wave1_host(lua, 'DRK', sets)
+    off_host[b'env'][b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=120, [246]=0, [245]=0} end'
+    )
+    off_host[b'env'][b'precast'](drain3)
+    assert off_host[b'cancel_state'][b'count'] == 0
+    assert not any(b'Drain II' in cmd for cmd in off_host[b'sent'].values())
+    off_host[b'env'][b'aftercast'](drain3)
+
+    # Enabled: Drain III -> Drain II -> Drain; Aspir II -> Aspir; untouched when ready or all on recast.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={DRK={features={drk={drain_aspir_downgrade=true}}}}}"
+    )
+    host = _wave1_host(lua, 'DRK', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # Ready: Drain III goes through untouched.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=0, [246]=0, [245]=0} end'
+    )
+    env[b'precast'](drain3)
+    assert host[b'cancel_state'][b'count'] == 0
+    assert len(list(host[b'sent'].values())) == 0
+    env[b'aftercast'](drain3)
+
+    # Drain III on recast, Drain II ready -> cancels and casts Drain II.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=90, [246]=0, [245]=0} end'
+    )
+    env[b'precast'](drain3)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Drain II" <t>'
+
+    # Drain III and Drain II on recast, Drain ready -> via filtered_action, cancels and casts Drain.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=90, [246]=40, [245]=0} end'
+    )
+    env[b'filtered_action'](drain3)
+    assert host[b'cancel_state'][b'count'] == 2
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Drain" <t>'
+
+    # All Drain tiers on recast -> let original go through untouched.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[880]=90, [246]=40, [245]=10} end'
+    )
+    before_sent = len(host[b'sent'])
+    env[b'precast'](drain3)
+    assert host[b'cancel_state'][b'count'] == 2
+    assert len(host[b'sent']) == before_sent
+    env[b'aftercast'](drain3)
+
+    # Aspir II on recast, Aspir ready -> cancels and casts Aspir.
+    env[b'windower'][b'ffxi'][b'get_spell_recasts'] = lua.eval(
+        b'function() return {[248]=5, [247]=0} end'
+    )
+    env[b'precast'](aspir2)
+    assert host[b'cancel_state'][b'count'] == 3
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Aspir" <t>'
+
+
+
 
 
 
