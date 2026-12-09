@@ -4,7 +4,7 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`3d6a583`).
 Approved items from `VESPER-20261208-02` (Batch 3: BLU #53-#56; BRD #57-#59; GEO #60-#62; SMN #63-#65) plus 1.2.23 review fix #0.
 
 ## 0. Review Fix (`core/tier1.lua`)
-- [ ] #0: Cache `lookup_item` rows by lowercase name (including misses) inside `M.new` so `state.max_tp` does not scan `res.items` twice per weapon skill
+- [x] #0: Cache `lookup_item` rows by lowercase name (including misses) inside `M.new` so `state.max_tp` does not scan `res.items` twice per weapon skill (`d5b7d52`)
 
 ## 1. BLU (`jobs/BLU.lua`)
 - [ ] #53: Wire `FastRecast` (Feather Tickle, Reaving Wind, Osmosis), secondary Physical/Magical stat sets, new `Stun.Accuracy` set, and `engaged.DW` alongside `DWTier`
