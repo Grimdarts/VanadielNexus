@@ -19,9 +19,9 @@ Approved items from `VESPER-20261208-02` (Batch 2: All jobs #1-#4, #6; RDM #42-#
 - [x] #6: `ps unpack <item>` opens one ammo pouch, quiver, or toolbag when pressed (hotkey/G13 only, setting, off by default) (`b332e78`)
 
 ## 4. BLM (`jobs/BLM.lua`)
-- [ ] #45: Finish `DeathMode`: idle uses `idle.Death` while `DeathMode` is `Single` or `Lock`, and `Single` resets to `Off` after Death
-- [ ] #46: `buff.Mana Wall` held across precast, Cure, Stoneskin, Aquaveil, and Enhancing, plus optional `mana_wall_hold` setting
-- [ ] #47: Low-MP `Seidr` body threshold (like SCH and GEO) and optional Quick Magic on non-burst utility casts
+- [x] #45: Finish `DeathMode`: idle uses `idle.Death` while `DeathMode` is `Single` or `Lock`, and `Single` resets to `Off` after Death (`ffc05e5`)
+- [x] #46: `buff.Mana Wall` held across precast, Cure, Stoneskin, Aquaveil, and Enhancing, plus optional `mana_wall_hold` setting (`ffc05e5`)
+- [x] #47: Low-MP `Seidr` body threshold (like SCH and GEO) and optional Quick Magic on non-burst utility casts (`ffc05e5`)
 
 ## 5. WHM (`jobs/WHM.lua`)
 - [ ] #48: Quick Magic (`precast.FC.QuickStatusRemoval`) on `-na` spells, skipped on `Erase` and while `Divine Caress` is up
