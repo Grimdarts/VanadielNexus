@@ -8,10 +8,13 @@ return {
         engagedAccuracy = { path = {'engaged', 'Accuracy'}, slots = {} },
         tachiFudo = { path = {'precast', 'WS', 'Tachi: Fudo'}, slots = {} },
         tachiFudoAccuracy = { path = {'precast', 'WS', 'Tachi: Fudo', 'Accuracy'}, slots = {} },
+        tachiFudoAttackCapped = { path = {'precast', 'WS', 'Tachi: Fudo', 'AttackCapped'}, slots = {} },
+        wsAttackCapped = { path = {'precast', 'WS', 'AttackCapped'}, slots = {} },
         tachiShoha = { path = {'precast', 'WS', 'Tachi: Shoha'}, slots = {} },
         tachiKasha = { path = {'precast', 'WS', 'Tachi: Kasha'}, slots = {} },
         tachiGekko = { path = {'precast', 'WS', 'Tachi: Gekko'}, slots = {} },
         tachiJinpu = { path = {'precast', 'WS', 'Tachi: Jinpu'}, slots = {} },
         meditate = { path = {'precast', 'JA', 'Meditate'}, slots = {} },
+        utilityMeikyo = { path = {'utility', 'Meikyo'}, slots = {} },
     },
 }

@@ -628,7 +628,7 @@ local job_feature_defaults={
         rune_hud=false,rayke_gambit_timers=false},
     war={stance_cancel=false,mighty_strikes_timer=false},
     drk={spikes_hold=false,drain_aspir_downgrade=false},
-    sam={meikyo_hold=false,proc_weapon_ids={}},
+    sam={meikyo_hold=true,meikyo_cancel_low_tp=false,proc_weapon_ids={}},
     drg={dismiss_guard=true,high_tp=2000,spirit_bond_cancel=false,
         breath_hpp={mage=50,hybrid=33,mage_armet=65,hybrid_armet=45}},
     mnk={impetus_hits=6,impetus_accuracy_hits=9,boost_grace=3,boost_warcry_guard=false},
@@ -711,6 +711,7 @@ local protection_schema=record({crisis_defense=boolean,doom_hold=boolean,ammo_gu
 local live_job_settings={
     pld='latch_seconds rampart_sird_merits',
     run='ignore_sird embolden_hold ward_cancel rayke_gambit_timers',
+    sam='meikyo_hold meikyo_cancel_low_tp',
     war='stance_cancel',
     drk='spikes_hold drain_aspir_downgrade',
     drg='high_tp spirit_bond_cancel',

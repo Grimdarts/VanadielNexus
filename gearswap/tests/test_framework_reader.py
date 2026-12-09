@@ -1141,6 +1141,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'RDM': 'instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
         'RNG': 'camouflage_hold',
         'RUN': 'ignore_sird embolden_hold ward_cancel rayke_gambit_timers',
+        'SAM': 'meikyo_hold meikyo_cancel_low_tp',
         'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',
         'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
         'WAR': 'stance_cancel',

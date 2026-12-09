@@ -7395,6 +7395,99 @@ def test_drk_drain_and_aspir_auto_downgrade(lua):
     assert host[b'sent'][len(host[b'sent'])] == b'input /ma "Aspir" <t>'
 
 
+def test_sam_meikyo_hold_and_low_tp_cancel(lua):
+    sets = {
+        ('idle',): {'head': 'SamIdleHead', 'feet': 'SamIdleFeet'},
+        ('engaged',): {'head': 'SamEngHead', 'feet': 'SamEngFeet'},
+        ('precast', 'WS', 'Tachi: Fudo'): {'head': 'FudoHead', 'feet': 'FudoFeet'},
+        ('utility', 'Meikyo'): {'feet': 'Sakonji Sune-ate +3'},
+    }
+    fudo = _mk_spell(lua, 'Tachi: Fudo', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Default: meikyo_hold is ON (gear-only), meikyo_cancel_low_tp is OFF.
+    host = _wave1_host(lua, 'SAM', sets)
+    env = host[b'env']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets)
+
+    host[b'buffactive'][54] = True
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'feet'] == b'Sakonji Sune-ate +3'
+
+    env[b'precast'](fudo)
+    assert _latest_gear(host)[b'head'] == b'FudoHead'
+    assert _latest_gear(host)[b'feet'] == b'Sakonji Sune-ate +3'
+    host[b'player'][b'tp'] = 500
+    env[b'aftercast'](fudo)
+    assert len(list(packets.values())) == 0
+
+    # With meikyo_cancel_low_tp enabled: cancels buff 54 only when TP < 1000 after uninterrupted WS.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={SAM={features={sam={meikyo_hold=false, meikyo_cancel_low_tp=true}}}}}"
+    )
+    host2 = _wave1_host(lua, 'SAM', sets, settings_lua=on_settings)
+    env2 = host2[b'env']
+    packets2 = lua.table()
+    env2[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets2)
+    host2[b'buffactive'][54] = True
+
+    # meikyo_hold=false does not force utility.Meikyo.
+    env2[b'status_change'](b'Engaged')
+    assert _latest_gear(host2)[b'feet'] == b'SamEngFeet'
+
+    # TP >= 1000 after WS -> keep Meikyo.
+    host2[b'player'][b'tp'] = 1000
+    env2[b'aftercast'](fudo)
+    assert len(list(packets2.values())) == 0
+
+    # TP < 1000 after WS -> cancel buff 54 via 0x0F1.
+    host2[b'player'][b'tp'] = 750
+    env2[b'aftercast'](fudo)
+    assert len(list(packets2.values())) == 1
+    assert packets2[1][1] == 0x0F1
+    assert packets2[1][2][4] == 54
+
+
+def test_sam_ws_attack_capped_mode_layers_over_base(lua):
+    sets = {
+        ('idle',): {'head': 'SamIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'body': 'WsBody'},
+        ('precast', 'WS', 'AttackCapped'): {'body': 'GenericPdlBody'},
+        ('precast', 'WS', 'Tachi: Fudo'): {'head': 'FudoHead', 'body': 'FudoBody', 'hands': 'FudoHands'},
+        ('precast', 'WS', 'Tachi: Fudo', 'AttackCapped'): {'body': 'FudoPdlBody'},
+        ('precast', 'WS', 'Tachi: Shoha'): {'head': 'ShohaHead', 'body': 'ShohaBody'},
+    }
+    host = _wave1_host(lua, 'SAM', sets)
+    env = host[b'env']
+    fudo = _mk_spell(lua, 'Tachi: Fudo', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    shoha = _mk_spell(lua, 'Tachi: Shoha', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Default WS mode is Normal.
+    env[b'precast'](fudo)
+    assert _latest_gear(host)[b'body'] == b'FudoBody'
+    env[b'aftercast'](fudo)
+
+    # Switch to AttackCapped: named AttackCapped layers over named base.
+    env[b'self_command'](b'ps mode ws AttackCapped')
+    env[b'precast'](fudo)
+    assert _latest_gear(host)[b'head'] == b'FudoHead'
+    assert _latest_gear(host)[b'hands'] == b'FudoHands'
+    assert _latest_gear(host)[b'body'] == b'FudoPdlBody'
+    env[b'aftercast'](fudo)
+
+    # Named WS without a named AttackCapped set still gets generic precast.WS.AttackCapped over base.
+    env[b'precast'](shoha)
+    assert _latest_gear(host)[b'head'] == b'ShohaHead'
+    assert _latest_gear(host)[b'body'] == b'GenericPdlBody'
+    env[b'aftercast'](shoha)
+
+
+
 
 
 
