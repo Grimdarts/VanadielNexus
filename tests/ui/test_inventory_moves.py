@@ -27,16 +27,18 @@ def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, mo
              "item_id": 4151, "move_stack": 12, "move_copy": "-"}
     cape = {"name": "Nexus Cape", "count": 1, "bag": "Mog Safe 1", "character": "Alice",
             "item_id": 11538, "move_stack": 1, "move_copy": "ab" * 24, "move_gear": True}
+    other_drops = drops | {"count": 12}
+    duplicate_cape = cape.copy()
     capacity = {str(n): {"max": 80, "free": 40, "enabled": True} for n in (1, 5, 7, 11)}
 
     def state(*, complete=False, open=False, **fields):
         nonlocal sequence
         sequence += 1
-        packet = update("game", sequence, "Alice", 50001, nonce, server=28, move_protocol=1,
+        packet = update("game", sequence, "Alice", 50001, nonce, server=28, move_protocol=1, move_stack_selection=True,
                         move_zone=0, move_bags_loaded=True, mog_house_bags_open=open,
                         move_last_job_id=0, **fields)
         if complete:
-            packet["state"].update(snapshot_complete=True, inventory=[drops, cape], move_capacity=capacity)
+            packet["state"].update(snapshot_complete=True, inventory=[drops, other_drops, cape, duplicate_cape], move_capacity=capacity)
         bridge._handle_payload(packet)
 
     state()
@@ -46,6 +48,21 @@ def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, mo
     page.tabs.setCurrentIndex(0)
     copy_table = page.move_table
     model = copy_table.model_
+
+    stacks = [i for i, entry in enumerate(model.rows) if entry["name"] == "Echo Drops"]
+    assert len(stacks) == 2
+    for row in stacks:
+        assert model.setData(model.index(row, 0), Qt.Checked.value, Qt.CheckStateRole)
+        assert model.data(model.index(stacks[1 - stacks.index(row)], 0), Qt.CheckStateRole) == Qt.Unchecked
+        model.setData(model.index(row, 0), Qt.Unchecked.value, Qt.CheckStateRole)
+    capes = [i for i, entry in enumerate(model.rows) if entry["name"] == "Nexus Cape"]
+    assert len(capes) == 2
+    for row in capes:
+        assert not model.flags(model.index(row, 0)) & Qt.ItemIsUserCheckable
+
+    # A scan with distinct augments still lets the player select an exact cape.
+    duplicate_cape["move_copy"] = "cd" * 24
+    state(complete=True)
 
     def queue(name, bag):
         row = next(i for i, entry in enumerate(model.rows) if entry["name"] == name)
@@ -88,7 +105,7 @@ def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, mo
     scan, challenge, session, token = command.split("|")
     assert (scan, challenge, session, target) == ("SCAN", nonce, "game", 50001)
     state(complete=True, move_scan_token=token)
-    assert bridge.out[-1] == (f"MOVE_START|game|{nonce}|1|Alice|28|4151|5|7|3|-", 50001)
+    assert bridge.out[-1] == (f"MOVE_START|game|{nonce}|1|Alice|28|4151|5|7|3|-|3", 50001)
     bridge._handle_datagram(json.dumps({
         "type": "MOVE_RESULT", "session_id": "game", "challenge": nonce, "listen_port": 50001,
         "job_id": "1", "revision": 2, "character": "Alice", "server": 28,

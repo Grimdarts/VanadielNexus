@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Vana\'diel Nexus'
-_addon.version = '1.9.0'
+_addon.version = '1.9.1'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -416,7 +416,7 @@ local function build_and_send_state(include_bags, scan_token)
         end
     end
     if listen_port and bridge_challenge ~= '' then
-        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"move_protocol":1,"move_last_job_id":%d}}', last_move_id)
+        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -824,7 +824,14 @@ local function move_transfer(job, now)
     if free == 0 then return move_finish(job, 'skipped', move_partial_message(job, move_bags[to_bag] .. ' is full.')) end
     local from_counts, from_total, matches = move_counts(from, job)
     local slot = job.slot
-    if not slot then
+    if not slot and job.stack_count then
+        for candidate, count in pairs(from_counts) do
+            if count == job.stack_count and not move_available(from, from_bag, candidate) then
+                if not slot or candidate < slot then slot = candidate end
+            end
+        end
+        if not slot then return move_finish(job, 'skipped', 'The selected stack changed or is in use.') end
+    elseif not slot then
         if matches ~= 1 then
             local message = matches == 0 and 'That item is no longer in ' .. move_bags[from_bag] .. '.'
                 or 'More than one copy matches. Pick the exact copy.'
@@ -1036,7 +1043,7 @@ local function find_move(id)
     return (move_job and move_job.id == id and move_job) or move_results[id]
 end
 
-local function start_inventory_move(id, character, server, item_id, from_bag, to_bag, count, ext, chat)
+local function start_inventory_move(id, character, server, item_id, from_bag, to_bag, count, ext, chat, stack_count)
     local previous = find_move(id)
     if previous then
         if previous.character == character and previous.server == server and previous.challenge == bridge_challenge then
@@ -1059,6 +1066,10 @@ local function start_inventory_move(id, character, server, item_id, from_bag, to
         return move_finish(job, 'skipped', 'That item or amount cannot be moved in one step.')
     end
     job.stack = resource.stack
+    if stack_count and (ext or job.stack == 1 or stack_count > job.stack) then
+        return move_finish(job, 'skipped', 'That stack size is not valid for this item.')
+    end
+    job.stack_count = stack_count
     if job.stack == 1 and not ext then
         return move_finish(job, 'skipped', 'Pick the exact copy of that item first.')
     end
@@ -1089,13 +1100,14 @@ local function move_request(action, parts)
     if not listen_port or bridge_challenge == '' or parts[2] ~= session_id or parts[3] ~= bridge_challenge
         or not serial or not character or parts[5] ~= character or parts[6] ~= tostring(server) then return end
     local id = tostring(serial)
-    if action == 'MOVE_START' and #parts == 11 then
+    if action == 'MOVE_START' and (#parts == 11 or #parts == 12) then
         local item = move_integer(parts[7], 1, 65535)
         local from, to = move_integer(parts[8], 0, 16), move_integer(parts[9], 0, 16)
         local count, ext = move_integer(parts[10], 1, 99), parts[11]
-        if item and count and move_bags[from] and move_bags[to] and from ~= to
+        local stack_count = count and move_integer(parts[12], count, 99)
+        if item and count and (#parts == 11 or stack_count) and move_bags[from] and move_bags[to] and from ~= to
             and (ext == '-' or (#ext == 48 and ext:match('^%x+$'))) then
-            start_inventory_move(id, character, server, item, from, to, count, ext ~= '-' and ext:lower() or nil)
+            start_inventory_move(id, character, server, item, from, to, count, ext ~= '-' and ext:lower() or nil, false, stack_count)
         end
     elseif action ~= 'MOVE_START' and #parts == 6 then
         local job = find_move(id)

@@ -219,13 +219,16 @@ class InventoryPage(Page):
         destination = self.destination.currentData()
         if destination is None:
             return []
-        return [move for move in (Move.from_inventory(row, destination) for row in self._ticked_rows()) if move]
+        model = self.move_table.model_
+        moves = (Move.from_inventory(row, destination, stack_index=model.key(row)[-1])
+                 for row in self._ticked_rows())
+        return [move for move in moves if move]
 
     def _ticked_rows(self):
         model = self.move_table.model_
         rows = (self.move_table._row_at(self.move_table.proxy.index(i, 0))
                 for i in range(self.move_table.proxy.rowCount()))
-        return [row for row in rows if copy_key(row) in model.checked]
+        return [row for row in rows if model.key(row) in model.checked]
 
     def _move_action_state(self, *_args):
         # Stays lit when every ticked item is already in that bag, so the click can say so.
@@ -241,11 +244,11 @@ class InventoryPage(Page):
         if destination is None:
             return
         model = self.move_table.model_
-        same_bag = {copy_key(row) for row in self._ticked_rows() if copy_key(row)[1] == destination}
+        same_bag = {model.key(row) for row in self._ticked_rows() if copy_key(row)[1] == destination}
         moves = self._chosen_moves()
         model.checked.difference_update(same_bag)
         added = self.runner.store.add(self.move_owner, moves)
-        model.checked.difference_update(move.source for move in moves)
+        model.checked.difference_update(move.selection for move in moves)
         self.runner.changed.emit()
         if added:
             self.tabs.setCurrentWidget(self.planned)

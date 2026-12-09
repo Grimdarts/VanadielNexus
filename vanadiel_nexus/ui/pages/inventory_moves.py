@@ -20,31 +20,48 @@ class MoveCopyModel(DictTableModel):
         super().__init__(columns)
         self.checked = set()
         self.match_counts = Counter()
+        self.keys = {}
 
     def set_rows(self, rows):
-        self.match_counts = Counter(map(copy_key, rows))
-        self.checked.intersection_update(key for key, count in self.match_counts.items() if count == 1)
+        match_counts = Counter(map(copy_key, rows))
+        stack_counts = Counter()
+        keys = {}
+        for row in rows:
+            key = copy_key(row)
+            if row["move_stack"] > 1 and key[2] == "-":
+                stack = (*key, row["count"])
+                keys[id(row)] = (*stack, stack_counts[stack])
+                stack_counts[stack] += 1
+            elif match_counts[key] == 1:
+                keys[id(row)] = (*key, None, 0)
+        self.match_counts = match_counts
+        self.keys = keys
+        self.checked.intersection_update(keys.values())
         super().set_rows(rows)
+
+    def key(self, row):
+        return self.keys.get(id(row))
 
     def flags(self, index):
         flags = super().flags(index)
-        if index.isValid() and index.column() == 0 and self.match_counts[copy_key(self.rows[index.row()])] == 1:
+        if index.isValid() and index.column() == 0 and self.key(self.rows[index.row()]) is not None:
             flags |= Qt.ItemIsUserCheckable
         return flags
 
     def data(self, index, role=Qt.DisplayRole):
         if index.isValid() and index.column() == 0:
-            key = copy_key(self.rows[index.row()])
-            if role == Qt.CheckStateRole and self.match_counts[key] == 1:
+            row = self.rows[index.row()]
+            key = self.key(row)
+            if role == Qt.CheckStateRole and key is not None:
                 return Qt.Checked if key in self.checked else Qt.Unchecked
-            if role == Qt.ToolTipRole and self.match_counts[key] > 1:
+            if role == Qt.ToolTipRole and key is None and self.match_counts[copy_key(row)] > 1:
                 return "More than one matching copy is in this bag. Separate the copies first."
         return super().data(index, role)
 
     def setData(self, index, value, role=Qt.EditRole):
         if role != Qt.CheckStateRole or not self.flags(index) & Qt.ItemIsUserCheckable:
             return False
-        key = copy_key(self.rows[index.row()])
+        key = self.key(self.rows[index.row()])
         if value in (Qt.Checked, Qt.CheckState.Checked.value):
             self.checked.add(key)
         else:
