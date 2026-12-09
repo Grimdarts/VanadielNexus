@@ -83,29 +83,39 @@ def test_unpack_refuses_bad_item_arguments(args):
                       Refusal)
 
 
-@pytest.mark.parametrize('installed_profile', ['SMN'], indirect=True)
-def test_siphon_round_trips_without_arguments(installed_profile, tmp_path):
+@pytest.mark.parametrize(('installed_profile', 'command'), [
+    ('SMN', 'ps.siphon'),
+    ('RUN', 'run.rune.cycle'),
+    ('RDM', 'run.rune.cycle'),
+], indirect=['installed_profile'])
+def test_shortcut_round_trips_without_arguments(installed_profile, command, tmp_path):
     windower, app, profile_dir = installed_profile
     ce.enable_controls_file(str(windower), str(app), str(profile_dir), reader=reader)
     profile = ce.discover_profiles(str(app), str(windower))[0]
-    entry = hp.HotkeyEntry('ps.siphon')
+    job, = profile.jobs
+    sub = 'RUN' if job == 'RDM' else ''
+    scope = 'sub' if sub else 'all'
+    entry = hp.HotkeyEntry(command)
     kw = dict(install_dir=str(app), windower_dir=str(windower), server=28, reader=reader)
-    doc = hp.set_key(hp.read_profile_hotkeys(str(profile_dir)), '%f9', entry, job='SMN')
+    doc = hp.set_key(hp.read_profile_hotkeys(str(profile_dir)), '%f9', entry, job=job)
     plan = hp.plan_hotkeys_save(profile, doc, **kw)
     assert isinstance(plan, hp.HotkeysSavePlan), plan
     hp.commit_hotkeys_save(plan, str(tmp_path / 'journal'), reader=reader)
-    assert hp.read_profile_hotkeys(str(profile_dir)).jobs['SMN']['%f9'] == entry
+    assert hp.read_profile_hotkeys(str(profile_dir)).jobs[job]['%f9'] == entry
 
-    edit = ce.KeyEdit('all', 'SMN', '', 'M1', 1, {'command': entry.command, 'args': []})
+    edit = ce.KeyEdit(scope, job, sub, 'M1', 1, {'command': command, 'args': []})
     plan = ce.plan_controls_edits(profile, [edit], **kw)
     assert isinstance(plan, ce.ControlsEditPlan), plan
     ce.commit_controls_edit(plan, str(tmp_path / 'journal'), reader=reader)
-    saved = ce.controls_from_response(reader(str(profile_dir))['response'])['jobs']['SMN']['all']['M1'][1]
-    assert (saved['command'], saved['args']) == ('ps.siphon', [])
+    saved_job = ce.controls_from_response(reader(str(profile_dir))['response'])['jobs'][job]
+    pages = saved_job['subjobs'][sub] if sub else saved_job['all']
+    saved = pages['M1'][1]
+    assert (saved['command'], saved['args']) == (command, [])
 
 
-def test_siphon_refuses_extra_arguments():
-    entry = hp.HotkeyEntry('ps.siphon', ('<me>',))
+@pytest.mark.parametrize('command', ['ps.siphon', 'run.rune.cycle'])
+def test_shortcut_refuses_extra_arguments(command):
+    entry = hp.HotkeyEntry(command, ('<me>',))
     assert hp.validate_entry(entry)
     assert isinstance(ce.validate_and_render_action({'command': entry.command, 'args': entry.args}, scope='all'),
                       Refusal)

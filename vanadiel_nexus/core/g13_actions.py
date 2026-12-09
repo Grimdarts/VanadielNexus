@@ -561,6 +561,15 @@ def siphon_available(windower_dir: str, main_job: str | None) -> bool:
         windower_dir, min_version=(1, 2, 24))
 
 
+RUNE_CYCLE_TITLE = "Next rune (select, don't cast)"
+RUNE_CYCLE_TIP = 'Steps to the next rune element. Press your Apply rune key to use it.'
+
+
+def rune_cycle_available(windower_dir: str, *jobs: str) -> bool:
+    return any((job or '').strip().upper() == 'RUN' for job in jobs) and 'run' in framework_read.installed_features(
+        windower_dir, min_version=(1, 2, 25))
+
+
 def _mode_words(mode: str) -> str:
     return re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', str(mode))
 
@@ -715,7 +724,7 @@ def _one_shot_subgroups(active, features, pacts=()) -> list:
 
 
 def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset(), mode_order=None,
-                             enchant_items=(), pacts=(), unpack_items=(), *, siphon=False) -> ActionCategory:
+                             enchant_items=(), pacts=(), unpack_items=(), *, siphon=False, rune_cycle=False) -> ActionCategory:
     modes = ActionSubgroup(
         id='gs:modes',
         title='Modes',
@@ -786,14 +795,14 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
         )))
     special_items = []
     if 'RUN' in active_codes:
-        # Framework 1.2.0's `ps.rune` keys (above) replace apply/use; "Next Rune" has no `ps.rune` form, so it stays.
+        # Framework 1.2.25 adds `ps rune cycle` as a zero-argument action.
         has_ps_rune = any(sub.id == 'gs:rune' for sub in one_shots)
         special_items.extend([
             *(() if has_ps_rune else (_spec('run.rune.apply', (), 'Use Rune', 'Use Selected Rune (RUN)',
                                             'Applies the elemental rune you currently have queued.',
                                             'run.rune.apply'),)),
-            _spec('run.rune.select', ('next',), 'Next Rune', 'Cycle Rune Element (RUN)',
-                  'Cycles through the eight elemental runes (Ignis to Tenebrae).', 'run.rune.select'),
+            *((_spec('run.rune.cycle', (), 'Next Rune', RUNE_CYCLE_TITLE, RUNE_CYCLE_TIP,
+                     'run.rune.cycle', extra_search='rune run select'),) if rune_cycle else ()),
             *(() if has_ps_rune else (
                 _spec('run.rune.use', (rune,), rune, f'{rune} Rune (RUN)',
                       f'Uses the {rune} elemental rune directly.', 'run.rune.use')
@@ -842,8 +851,10 @@ def build_action_tree(
     pacts = _blood_pacts(windower_dir, active, rules) if one_shot_available('ps.pact', active, features) else ()
     unpack_items = unpack_item_names(windower_dir) if 'unpack' in features else ()
     siphon = scope != 'shared' and siphon_available(windower_dir, main_job)
+    rune_cycle = rune_cycle_available(windower_dir, *(code for code, _id, _level, _main in active))
     categories: list[ActionCategory] = [_build_gearswap_controls(active, features, mode_order, enchant_items,
-                                                                 pacts, unpack_items, siphon=siphon)]
+                                                                 pacts, unpack_items, siphon=siphon,
+                                                                 rune_cycle=rune_cycle)]
 
     if scope != 'shared' and active:
         # 2. Spells

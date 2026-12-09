@@ -1,5 +1,6 @@
 """LC-47 H3: the redesigned Hotkeys page (action rows, key capture, staging, Apply, keyboard)."""
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from PySide6.QtCore import QEvent, Qt
@@ -485,6 +486,60 @@ def test_add_action_siphon_is_argument_free_and_only_offered_for_supported_smn(g
     assert page._capturing.action.args == ()
     page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
     assert all(action.command != 'ps.siphon' for action in page._my_actions())
+
+
+def test_add_action_next_rune_uses_selected_profiles_live_subjob(game, qtbot, monkeypatch):
+    page, _ctx, _pd = game
+    command = 'run.rune.cycle'
+    actions = page_mod.g13_actions
+    installed_version = (1, 2, 24)
+    live = SimpleNamespace(fresh=True, profile_id='hk_test', character='Testchar', server=28,
+                           main='RDM', sub='RUN')
+    monkeypatch.setattr(page_mod.controls_edit, 'read_live_state', lambda _path: live)
+    monkeypatch.setattr(page_mod.framework_read, 'installed_features',
+                        lambda _windower, *, min_version=(): {'run'} if installed_version >= min_version else set())
+
+    def picker():
+        dialogs = []
+
+        def open_dialog(dialog):
+            qtbot.addWidget(dialog)
+            dialogs.append(dialog)
+            return page_mod.QDialog.Rejected
+
+        monkeypatch.setattr(page_mod.AddActionDialog, 'exec', open_dialog)
+        page.open_add_action()
+        return dialogs[0]
+
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
+    assert picker().kind.findData(command) == -1
+    installed_version = (1, 2, 25)
+    live.sub = 'WHM'
+    assert picker().kind.findData(command) == -1
+    live.sub = 'RUN'
+    live.character = 'Otherchar'
+    assert picker().kind.findData(command) == -1
+    live.character = 'Testchar'
+
+    dialog = picker()
+    dialog.kind.setCurrentIndex(dialog.kind.findData(command))
+    assert dialog.kind.currentText() == actions.RUNE_CYCLE_TITLE
+    assert not dialog.form.isRowVisible(dialog.name)
+    assert not dialog.form.isRowVisible(dialog.target)
+    assert dialog.rune_cycle_tip.text() == actions.RUNE_CYCLE_TIP
+    dialog._accept()
+    page.add_game_action(*dialog.result_action)
+    assert page._capturing is _row(page, actions.RUNE_CYCLE_TITLE)
+    assert page._capturing.action.args == ()
+
+    live.fresh = False
+    assert picker().kind.findData(command) == -1
+    assert all(action.command != command for action in page._my_actions())
+    page.job_combo.addItem('RUN', 'RUN')
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RUN'))
+    assert picker().kind.findData(command) >= 0
+    page.job_combo.setCurrentIndex(page.job_combo.findData(''))
+    assert picker().kind.findData(command) == -1
 
 
 # ---- H6: unapplied changes are never lost silently ---------------------------------------------------------------

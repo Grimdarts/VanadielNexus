@@ -301,7 +301,7 @@ class GameRow(QFrame):
 class AddActionDialog(QDialog):
     """Add action…: pick what kind of action, its name from the game's list, and who it's used on."""
 
-    def __init__(self, parent, catalog, job: str = '', *, unpack_items=None, windower_dir: str = ''):
+    def __init__(self, parent, catalog, job: str = '', *, unpack_items=None, windower_dir: str = '', sub_job: str = ''):
         super().__init__(parent)
         self.setWindowTitle("Add action")
         self.catalog = catalog
@@ -314,6 +314,8 @@ class AddActionDialog(QDialog):
             self.kind.addItem("Unpack", "ps.unpack")
         if g13_actions.siphon_available(windower_dir, job):
             self.kind.addItem(g13_actions.SIPHON_TITLE, "ps.siphon")
+        if g13_actions.rune_cycle_available(windower_dir, job, sub_job):
+            self.kind.addItem(g13_actions.RUNE_CYCLE_TITLE, "run.rune.cycle")
         self.name = QLineEdit()
         self.name.setPlaceholderText("Start typing a name…")
         self.completer = QCompleter([], self)
@@ -328,6 +330,7 @@ class AddActionDialog(QDialog):
         self.problem = widgets.label("", "Caption", wrap=True)
         self.problem.hide()
         self.siphon_tip = widgets.label(g13_actions.SIPHON_TIP, "Caption", wrap=True)
+        self.rune_cycle_tip = widgets.label(g13_actions.RUNE_CYCLE_TIP, "Caption", wrap=True)
         form = self.form = QFormLayout()
         form.addRow("Kind", self.kind)
         form.addRow("Name", self.name)
@@ -344,6 +347,7 @@ class AddActionDialog(QDialog):
         lay.addWidget(widgets.label(intro, "Caption", wrap=True))
         lay.addLayout(form)
         lay.addWidget(self.siphon_tip)
+        lay.addWidget(self.rune_cycle_tip)
         lay.addWidget(self.problem)
         lay.addWidget(buttons)
         self.kind.currentIndexChanged.connect(self._kind_changed)
@@ -354,11 +358,14 @@ class AddActionDialog(QDialog):
         command = self.kind.currentData()
         unpack = command == "ps.unpack"
         siphon = command == "ps.siphon"
+        rune_cycle = command == "run.rune.cycle"
+        no_args = siphon or rune_cycle
         names = list(self.unpack_items) if unpack else hc.names_for(self.catalog, command)
         self.completer.setModel(QStringListModel(names, self.completer))
-        self.form.setRowVisible(self.name, not siphon)
-        self.form.setRowVisible(self.target, not (unpack or siphon))
+        self.form.setRowVisible(self.name, not no_args)
+        self.form.setRowVisible(self.target, not (unpack or no_args))
         self.siphon_tip.setVisible(siphon)
+        self.rune_cycle_tip.setVisible(rune_cycle)
         self.name.setToolTip(g13_actions.unpack_description("pouch, quiver, or toolbag") if unpack else "")
         if unpack:
             self.completer.setCompletionPrefix(self.name.text())
@@ -369,6 +376,8 @@ class AddActionDialog(QDialog):
         command, name = self.kind.currentData(), self.name.text().strip()
         if command == 'ps.siphon':
             return hc.GameAction(command, g13_actions.SIPHON_TITLE, ''), ''
+        if command == 'run.rune.cycle':
+            return hc.GameAction(command, g13_actions.RUNE_CYCLE_TITLE, ''), ''
         if not name:
             return None, "Type a name."
         if command == 'ps.unpack':
@@ -716,6 +725,16 @@ class HotkeysPage(Page):
     def job(self) -> str:
         return self.job_combo.currentData() or ''
 
+    def _live_sub_job(self) -> str:
+        profile, job = self._profile, self.job()
+        if not profile or not job or job == 'RUN':
+            return ''
+        live = controls_edit.read_live_state(profile.profile_dir)
+        if (live and live.fresh and live.profile_id == profile.profile_id and live.server == profile.server
+                and live.character.casefold() == profile.character.casefold() and live.main.upper() == job):
+            return live.sub.upper()
+        return ''
+
     def editable(self) -> bool:
         return self._profile is not None and not self._file_problem
 
@@ -768,6 +787,9 @@ class HotkeysPage(Page):
                 seen.add(info.id)
         for info in self._added:
             if info.command == 'ps.siphon' and not g13_actions.siphon_available(self.ctx.windower_dir, self.job()):
+                continue
+            if info.command == 'run.rune.cycle' and not g13_actions.rune_cycle_available(
+                    self.ctx.windower_dir, self.job(), self._live_sub_job()):
                 continue
             if info.id not in seen:
                 out.append(info)
@@ -989,7 +1011,8 @@ class HotkeysPage(Page):
         windower = self.ctx.windower_dir
         unpack_items = (g13_actions.unpack_item_names(windower)
                         if 'unpack' in framework_read.installed_features(windower) else None)
-        dialog = AddActionDialog(self, self.catalog(), self.job(), unpack_items=unpack_items, windower_dir=windower)
+        dialog = AddActionDialog(self, self.catalog(), self.job(), unpack_items=unpack_items,
+                                 windower_dir=windower, sub_job=self._live_sub_job())
         theme.dark_title_bar(dialog)
         if dialog.exec() == QDialog.Accepted and dialog.result_action:
             found, target = dialog.result_action
