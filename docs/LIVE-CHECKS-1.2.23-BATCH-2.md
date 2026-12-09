@@ -12,6 +12,7 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - Ensure `precast.FC.QuickMagic` has at least one Quick Magic piece in your RDM sets.
    - Cast `Raise`, `Paralyna`, `Erase`, or `Dispel` (with `Burst = Off`): verify Quick Magic precast swaps in.
    - Turn `Burst = On` and cast `Fire V` (or `Dispel`): verify Quick Magic does **not** swap in.
+   - **Result 2026-12-09: Pass.** RDM/WHM in Jeuno with the new `precast.FC.QuickMagic` (Impatiens). Burst Off: Paralyna and Erase put Impatiens on in precast. Burst On (`Magic Burst gear turned on.`): Paralyna precast kept Sapience Orb, no Impatiens. Paralyna stood in for Fire V/Dispel, which need a target in town; the Burst rule covers every spell.
 
 2. **RDM — Self-cast `Phalanx II` -> `Phalanx` (#43)** *(setting starts **off**)*
    - In Nexus (**Sets → GearSwap settings… → RDM**), turn on **Turn self-cast Phalanx II into Phalanx** and save.
