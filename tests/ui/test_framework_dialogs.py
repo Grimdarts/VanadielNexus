@@ -119,3 +119,144 @@ def test_job_tab_scrolls_escapes_ampersand_and_guards_unfocused_wheel(qtbot):
     QCoreApplication.sendEvent(dialog.lockstyle_spin, ev)
     assert ev.isAccepted()
     assert dialog.lockstyle_spin.value() == 12
+
+
+def _blu_smn_response(tmp_path, blu_macros=None, smn_macros=None):
+    gearswap = Path(__file__).resolve().parents[2] / 'gearswap'
+    profile = tmp_path / 'profile'
+    shutil.copytree(gearswap / 'examples', profile)
+    (profile / 'Profile.lua').write_text(
+        "return {kind='profile',schema=1,profile_id='macroui',character='Testchar',server=28,"
+        "created_by='nexus',framework_version='1.2.28',jobs={'BLU','SMN','RDM'}}",
+        encoding='utf-8',
+    )
+    blu_entries = ', '.join(
+        f"[{se._lua_string(k)}] = {{ book = {v['book']}, set = {v['set']} }}"
+        for k, v in (blu_macros or {}).items()
+    )
+    smn_entries = ', '.join(
+        f"[{se._lua_string(k)}] = {{ book = {v['book']}, set = {v['set']} }}"
+        for k, v in (smn_macros or {}).items()
+    )
+    (profile / 'Settings.lua').write_text(
+        "return {\n"
+        "    schema = 1, kind = 'settings', shared = {},\n"
+        "    jobs = {\n"
+        f"        BLU = {{ features = {{ blu = {{ spellset_macros = {{ {blu_entries} }} }} }} }},\n"
+        f"        SMN = {{ features = {{ smn = {{ avatar_macros = {{ {smn_entries} }} }} }} }},\n"
+        "    },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    resp = framework_read.run({'profile_dir': str(profile)})['response']
+    assert resp['ok'], resp['diagnostics']
+    gate = framework_read.manifest_features((gearswap / 'PlayerSystem/manifest.lua').read_bytes())
+    return resp, gate
+
+
+def test_macro_map_table_loads_edits_validates_and_checks_130_percent(tmp_path, qtbot):
+    from PySide6.QtWidgets import QComboBox, QLineEdit
+
+    resp, gate = _blu_smn_response(
+        tmp_path,
+        blu_macros={'AOE': {'book': 3, 'set': 2}},
+        smn_macros={'Ifrit': {'book': 6, 'set': 1}},
+    )
+    view = se.settings_view(resp)
+    dialog = FrameworkSettingsDialog(
+        'Testchar', resp['features'], gate, ['BLU', 'SMN', 'RDM'], {}, current_job='BLU', view=view,
+    )
+    qtbot.addWidget(dialog)
+    dialog.show()
+    qtbot.waitExposed(dialog)
+
+    # BLU tab shows Spell set macros table with plain headers and existing row loaded.
+    assert not dialog.macro_map_box.isHidden()
+    assert dialog.macro_map_box.title() == 'Spell set macros'
+    assert [dialog.macro_map_table.horizontalHeaderItem(i).text() for i in range(3)] == [
+        'Spell set', 'Macro book', 'Macro set',
+    ]
+    assert dialog.macro_map_table.rowCount() == 1
+    assert isinstance(dialog.macro_map_table.cellWidget(0, 0), QLineEdit)
+    assert dialog.macro_map_table.cellWidget(0, 0).text() == 'AOE'
+    assert dialog.macro_map_table.cellWidget(0, 1).value() == 3
+    assert dialog.macro_map_table.cellWidget(0, 2).value() == 2
+
+    # Edit existing BLU row and add a second row.
+    dialog.macro_map_table.cellWidget(0, 1).setValue(5)
+    dialog.add_macro_map_btn.click()
+    assert dialog.macro_map_table.rowCount() == 2
+    dialog.macro_map_table.cellWidget(1, 0).setText('Cleave')
+    dialog.macro_map_table.cellWidget(1, 1).setValue(4)
+    dialog.macro_map_table.cellWidget(1, 2).setValue(7)
+
+    # Switch to SMN: Avatar macros table offers known avatars and accepts free text.
+    dialog.job_combo.setCurrentText('SMN')
+    assert not dialog.macro_map_box.isHidden()
+    assert dialog.macro_map_box.title() == 'Avatar macros'
+    assert [dialog.macro_map_table.horizontalHeaderItem(i).text() for i in range(3)] == [
+        'Avatar', 'Macro book', 'Macro set',
+    ]
+    assert dialog.macro_map_table.rowCount() == 1
+    combo = dialog.macro_map_table.cellWidget(0, 0)
+    assert isinstance(combo, QComboBox) and combo.isEditable()
+    assert combo.currentText() == 'Ifrit'
+    assert combo.findText('Carbuncle') >= 0 and combo.findText('Cait Sith') >= 0
+
+    # Remove Ifrit and add a custom free-text avatar entry.
+    dialog.macro_map_table.selectRow(0)
+    dialog.remove_macro_map_btn.click()
+    assert dialog.macro_map_table.rowCount() == 0
+    dialog.add_macro_map_btn.click()
+    dialog.macro_map_table.cellWidget(0, 0).setCurrentText('Air Spirit')
+    dialog.macro_map_table.cellWidget(0, 1).setValue(8)
+    dialog.macro_map_table.cellWidget(0, 2).setValue(3)
+
+    # RDM tab hides the macro map box.
+    dialog.job_combo.setCurrentText('RDM')
+    assert dialog.macro_map_box.isHidden()
+
+    # Check 130% text size on BLU: headers stay visible and wider than their text.
+    dialog.job_combo.setCurrentText('BLU')
+    font = dialog.font()
+    font.setPointSizeF((font.pointSizeF() if font.pointSizeF() > 0 else 10.0) * 1.3)
+    dialog.setFont(font)
+    dialog.resize(660, 620)
+    qtbot.wait(20)
+    header = dialog.macro_map_table.horizontalHeader()
+    fm = dialog.macro_map_table.fontMetrics()
+    for col, label in enumerate(('Spell set', 'Macro book', 'Macro set')):
+        assert header.sectionSize(col) >= fm.horizontalAdvance(label), (col, label)
+
+    # Duplicate name is refused on accept() with a plain message and dialog stays open.
+    dialog.add_macro_map_btn.click()
+    dialog.macro_map_table.cellWidget(2, 0).setText('aoe')
+    dialog.accept()
+    assert dialog.result() == 0
+    assert 'twice' in dialog.macro_map_note.text().lower()
+
+    # Remove the duplicate row and confirm edits() emits both BLU and SMN changes.
+    dialog.macro_map_table.selectRow(2)
+    dialog.remove_macro_map_btn.click()
+    edits = dialog.edits()
+    assert se.SettingsEdit('job_feature', ('blu', 'spellset_macros'), {
+        'AOE': {'book': 5, 'set': 2},
+        'Cleave': {'book': 4, 'set': 7},
+    }, 'BLU') in edits
+    assert se.SettingsEdit('job_feature', ('smn', 'avatar_macros'), {
+        'Air Spirit': {'book': 8, 'set': 3},
+    }, 'SMN') in edits
+
+
+def test_macro_map_editor_shows_update_message_on_older_framework(tmp_path, qtbot):
+    resp, gate = _blu_smn_response(tmp_path, blu_macros={'AOE': {'book': 3, 'set': 2}})
+    older_gate = set(gate) - {se.MACRO_MAP_GATE}
+    view = se.settings_view(resp)
+    dialog = FrameworkSettingsDialog(
+        'Testchar', resp['features'], older_gate, ['BLU', 'SMN'], {}, current_job='BLU', view=view,
+    )
+    qtbot.addWidget(dialog)
+    assert not dialog.macro_map_box.isHidden()
+    assert dialog.macro_map_table.isHidden()
+    assert 'update' in dialog.macro_map_note.text().lower()
+    assert dialog.edits() == []

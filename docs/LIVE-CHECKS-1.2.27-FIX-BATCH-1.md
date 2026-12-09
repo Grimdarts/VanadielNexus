@@ -2,6 +2,8 @@
 
 Short in-town verification pass on **RDM** and **RUN** after updating the GearSwap framework to **1.2.27** from Vana'diel Nexus and running `//gs reload`.
 
+> **Note:** Framework **1.2.28** supersedes 1.2.27 (adds I18 macro map editing on top of all 1.2.27 fixes) — install **1.2.28** instead.
+
 ## Before you start
 
 1. Update the framework to **1.2.27** in Vana'diel Nexus, then run `//gs reload` in game.

@@ -129,7 +129,7 @@ LABELS.update({
     ('blu', 'unbridled_notice'): ('Warn when a spell needs Unbridled Learning', ''),
     ('blu', 'latent_refresh_mpp'): ('Idle Refresh gear MP threshold (%)', ''),
     ('blu', 'crowd_control_timers'): ('Blue Magic sleep and petrify timers', 'Shows countdowns in the Timers addon.'),
-    ('blu', 'spellset_macros'): ('Macro pages by Blue Magic spellset', ''),
+    ('blu', 'spellset_macros'): ('Spell set macros', ''),
     ('brd', 'auto_pianissimo'): ('Use Pianissimo for single-target songs', 'Applies when you sing a buff to a party member.'),
     ('brd', 'nightingale_instant'): ('Equip song gear early during Nightingale', ''),
     ('brd', 'troubadour_duration'): ('Use Lullaby duration gear during Troubadour', ''),
@@ -143,7 +143,7 @@ LABELS.update({
     ('smn', 'enticer_merit_tp'): ('Enticer gear maximum pet TP for merit Blood Pacts', ''),
     ('smn', 'enticer_rage_tp'): ('Enticer gear maximum pet TP for other magical Rage Blood Pacts', ''),
     ('smn', 'pet_gear_timeout'): ('Maximum time to hold Blood Pact gear (seconds)', ''),
-    ('smn', 'avatar_macros'): ('Macro pages by avatar', ''),
+    ('smn', 'avatar_macros'): ('Avatar macros', ''),
     ('smn', 'siphon_zodiac'): ('Use Zodiac Ring for Elemental Siphon', ''),
     ('smn', 'siphon_command'): ('Enable the Elemental Siphon shortcut', ''),
     # Framework 1.2.25 (melee jobs).
@@ -216,6 +216,34 @@ _WORDS = {'hp': 'HP', 'mp': 'MP', 'tp': 'TP', 'hpp': 'HP %', 'mpp': 'MP %', 'sir
           'hud': 'HUD', 'id': 'ID', 'ids': 'IDs', 'dw': 'DW', 'qd': 'QD', 'ja': 'JA', 'cp': 'CP', 'th': 'TH',
           'sata': 'SA/TA', 'am': 'AM'}
 _SCROLL_ENTRIES = 10           # shared rows before the Shared tab scrolls
+SMN_AVATARS = (
+    'Carbuncle', 'Cait Sith', 'Ifrit', 'Shiva', 'Garuda', 'Titan',
+    'Ramuh', 'Leviathan', 'Fenrir', 'Diabolos', 'Alexander', 'Siren',
+)
+MACRO_MAP_UI = {
+    'BLU': {
+        'path': ('blu', 'spellset_macros'),
+        'title': 'Spell set macros',
+        'column': 'Spell set',
+        'add_label': 'Add spell set',
+        'remove_label': 'Remove selected',
+        'placeholder': 'Spell set name',
+        'choices': (),
+        'caption': 'Switch macro book and set automatically when you load a Blue Magic spell set.',
+        'update_note': 'Update the GearSwap framework from Settings to edit spell set macros here.',
+    },
+    'SMN': {
+        'path': ('smn', 'avatar_macros'),
+        'title': 'Avatar macros',
+        'column': 'Avatar',
+        'add_label': 'Add avatar',
+        'remove_label': 'Remove selected',
+        'placeholder': 'Avatar name',
+        'choices': SMN_AVATARS,
+        'caption': 'Switch macro book and set automatically when you summon an avatar.',
+        'update_note': 'Update the GearSwap framework from Settings to edit avatar macros here.',
+    },
+}
 
 
 def plain_words(key: str) -> str:
@@ -390,6 +418,7 @@ class FrameworkSettingsDialog(QDialog):
         self._job_state = {j: {'lockstyle': (job_values.get(j) or {}).get('lockstyle'),
                                'macros': _copy_macros((job_values.get(j) or {}).get('macros'))} for j in self._jobs}
         self._feature_state = {}      # {JOB: {path: value}} per-job settings as last shown
+        self._macro_map_state = {}    # {JOB: [(name, book, set_no), ...]} per-job macro map rows
         self._mode_state = {}         # {JOB: {Mode: value or None}}
         self._shown_job = None
         self.switches, self.numbers, self.fields = {}, {}, {}
@@ -443,6 +472,31 @@ class FrameworkSettingsDialog(QDialog):
         self.job_box = QGroupBox('Job settings')
         self.job_form = QFormLayout(self.job_box)
         jlay.addWidget(self.job_box)
+
+        self.macro_map_box = QGroupBox('Spell set macros')
+        mmlay = QVBoxLayout(self.macro_map_box)
+        self.macro_map_caption = widgets.label('', 'Caption', wrap=True)
+        mmlay.addWidget(self.macro_map_caption)
+        self.macro_map_table = QTableWidget(0, 3)
+        self.macro_map_table.setMinimumHeight(120)
+        self.macro_map_table.setHorizontalHeaderLabels(['Name', 'Macro book', 'Macro set'])
+        mm_header = self.macro_map_table.horizontalHeader()
+        mm_header.setSectionResizeMode(0, QHeaderView.Stretch)
+        mm_header.setSectionResizeMode(1, QHeaderView.ResizeToContents)
+        mm_header.setSectionResizeMode(2, QHeaderView.ResizeToContents)
+        self.macro_map_table.verticalHeader().hide()
+        self.macro_map_table.verticalHeader().setDefaultSectionSize(36)
+        mmlay.addWidget(self.macro_map_table)
+        self.add_macro_map_btn = widgets.button('Add row', 'ghost', lambda _checked=False: self._add_macro_map_row())
+        self.remove_macro_map_btn = widgets.button('Remove selected', 'ghost',
+                                                   lambda _checked=False: self._remove_macro_map_row())
+        mmlay.addLayout(widgets.hbox(self.add_macro_map_btn, self.remove_macro_map_btn, None))
+        self.macro_map_note = widgets.label('', 'Caption', wrap=True)
+        self.macro_map_note.hide()
+        mmlay.addWidget(self.macro_map_note)
+        self.macro_map_box.hide()
+        jlay.addWidget(self.macro_map_box)
+
         self.modes_box = QGroupBox('Default modes')
         self.modes_form = QFormLayout(self.modes_box)
         jlay.addWidget(self.modes_box)
@@ -615,6 +669,8 @@ class FrameworkSettingsDialog(QDialog):
                 macros['subjobs'] = subjobs
         self._job_state[job] = {'lockstyle': lock, 'macros': macros}
         self._feature_state[job] = {path: field_value(spec, widget) for path, (spec, widget) in self.job_fields.items()}
+        if self._macro_map_editable(job):
+            self._macro_map_state[job] = self._read_macro_map_table()
         self._mode_state[job] = {mode: combo.currentData() for mode, combo in self.mode_combos.items()}
 
     def _clear_form(self, form) -> None:
@@ -651,6 +707,7 @@ class FrameworkSettingsDialog(QDialog):
             self.job_fields[path] = (spec, widget)
         self.job_box.setTitle(f'{job} settings')
         self.job_box.setVisible(bool(self.job_fields))
+        self._load_macro_map(job)
 
         self._clear_form(self.modes_form)
         self.mode_combos = {}
@@ -697,6 +754,153 @@ class FrameworkSettingsDialog(QDialog):
         if row >= 0:
             self.subjob_table.removeRow(row)
 
+    # --- declared macro map table (BLU spellset_macros, SMN avatar_macros) ---
+    def _macro_map_editable(self, job) -> bool:
+        cfg = MACRO_MAP_UI.get(job)
+        if not cfg or self._view.legacy:
+            return False
+        schema = self._view.job_schemas.get(job) or {}
+        if cfg['path'] not in schema:
+            return False
+        return (job or '').lower() in self._gate and settings_edit.MACRO_MAP_GATE in self._gate
+
+    def _macro_map_initial(self, job):
+        """(plain_dict, has_opaque) from the reader's effective features for `job`."""
+        cfg = MACRO_MAP_UI.get(job)
+        if not cfg:
+            return {}, False
+        raw = _get(self._view.job_features.get(job) or {}, cfg['path'])
+        if not isinstance(raw, dict):
+            return {}, False
+        plain, opaque = {}, False
+        for k, v in raw.items():
+            if settings_edit.is_plain_macro_entry(v):
+                plain[str(k)] = {'book': int(v['book']), 'set': int(v['set'])}
+            else:
+                opaque = True
+        return plain, opaque
+
+    def _load_macro_map(self, job) -> None:
+        cfg = MACRO_MAP_UI.get(job)
+        schema = self._view.job_schemas.get(job) or {}
+        if not cfg or self._view.legacy or cfg['path'] not in schema or (job or '').lower() not in self._gate:
+            self.macro_map_box.hide()
+            return
+        self.macro_map_box.setTitle(cfg['title'])
+        self.macro_map_box.show()
+        if not self._macro_map_editable(job):
+            self.macro_map_caption.hide()
+            self.macro_map_table.hide()
+            self.add_macro_map_btn.hide()
+            self.remove_macro_map_btn.hide()
+            self.macro_map_note.setText(cfg['update_note'])
+            self.macro_map_note.show()
+            return
+        self.macro_map_caption.setText(cfg['caption'])
+        self.macro_map_caption.show()
+        self.macro_map_table.setHorizontalHeaderLabels([cfg['column'], 'Macro book', 'Macro set'])
+        self.add_macro_map_btn.setText(cfg['add_label'])
+        self.remove_macro_map_btn.setText(cfg['remove_label'])
+        self.macro_map_table.show()
+        self.add_macro_map_btn.show()
+        self.remove_macro_map_btn.show()
+        self.macro_map_table.setRowCount(0)
+        plain, opaque = self._macro_map_initial(job)
+        rows = self._macro_map_state.get(job)
+        if rows is None:
+            rows = [(name, pair['book'], pair['set']) for name, pair in sorted(plain.items())]
+        for name, book, set_no in rows:
+            self._add_macro_map_row(name, book, set_no)
+        if opaque:
+            self.macro_map_note.setText('Some entries in Settings.lua use a format this table does not edit '
+                                        'and will be kept as they are.')
+            self.macro_map_note.show()
+        else:
+            self.macro_map_note.setText('')
+            self.macro_map_note.hide()
+
+    def _add_macro_map_row(self, name='', book=1, set_no=1) -> None:
+        job = self._shown_job
+        cfg = MACRO_MAP_UI.get(job) or {}
+        row = self.macro_map_table.rowCount()
+        self.macro_map_table.insertRow(row)
+        choices = cfg.get('choices') or ()
+        if choices:
+            name_w = _guard_wheel(QComboBox())
+            name_w.setEditable(True)
+            name_w.addItem('')
+            name_w.addItems(choices)
+            if name_w.lineEdit() is not None:
+                name_w.lineEdit().setPlaceholderText(cfg.get('placeholder', ''))
+            name_w.setCurrentText(str(name or ''))
+        else:
+            name_w = QLineEdit(str(name or ''))
+            name_w.setPlaceholderText(cfg.get('placeholder', ''))
+        book_w, set_w = _guard_wheel(QSpinBox()), _guard_wheel(QSpinBox())
+        book_w.setRange(settings_edit.BOOK_RANGE[0], settings_edit.BOOK_RANGE[1])
+        set_w.setRange(settings_edit.SET_RANGE[0], settings_edit.SET_RANGE[1])
+        book_w.setValue(max(settings_edit.BOOK_RANGE[0], min(settings_edit.BOOK_RANGE[1], int(book or 1))))
+        set_w.setValue(max(settings_edit.SET_RANGE[0], min(settings_edit.SET_RANGE[1], int(set_no or 1))))
+        self.macro_map_table.setCellWidget(row, 0, name_w)
+        self.macro_map_table.setCellWidget(row, 1, book_w)
+        self.macro_map_table.setCellWidget(row, 2, set_w)
+
+    def _remove_macro_map_row(self) -> None:
+        row = self.macro_map_table.currentRow()
+        if row < 0:
+            row = self.macro_map_table.rowCount() - 1
+        if row >= 0:
+            self.macro_map_table.removeRow(row)
+
+    def _read_macro_map_table(self) -> list:
+        rows = []
+        for row in range(self.macro_map_table.rowCount()):
+            name_w = self.macro_map_table.cellWidget(row, 0)
+            book_w = self.macro_map_table.cellWidget(row, 1)
+            set_w = self.macro_map_table.cellWidget(row, 2)
+            if isinstance(name_w, QComboBox):
+                name = name_w.currentText().strip()
+            elif isinstance(name_w, QLineEdit):
+                name = name_w.text().strip()
+            else:
+                name = ''
+            rows.append((name, book_w.value() if book_w else 1, set_w.value() if set_w else 1))
+        return rows
+
+    def _validate_macro_maps(self):
+        """(job, error_message) for the first invalid macro map row, or (None, '')."""
+        for job, rows in self._macro_map_state.items():
+            if not self._macro_map_editable(job):
+                continue
+            cfg = MACRO_MAP_UI[job]
+            seen = set()
+            for name, book, set_no in rows:
+                if not name:
+                    return job, f'Enter a {cfg["column"].lower()} name for every row, or remove blank rows.'
+                if len(name) > settings_edit.NAME_MAX or re.search(r'[\x00-\x1f\x7f]', name):
+                    return job, f'{cfg["column"]} names must be plain text up to {settings_edit.NAME_MAX} characters.'
+                key = name.casefold()
+                if key in seen:
+                    return job, f'{name} is listed twice.'
+                seen.add(key)
+                if not (settings_edit.BOOK_RANGE[0] <= book <= settings_edit.BOOK_RANGE[1]):
+                    return job, f'{name}: macro book must be {settings_edit.BOOK_RANGE[0]}–{settings_edit.BOOK_RANGE[1]}.'
+                if not (settings_edit.SET_RANGE[0] <= set_no <= settings_edit.SET_RANGE[1]):
+                    return job, f'{name}: macro set must be {settings_edit.SET_RANGE[0]}–{settings_edit.SET_RANGE[1]}.'
+        return None, ''
+
+    def accept(self) -> None:
+        self._store_job()
+        bad_job, problem = self._validate_macro_maps()
+        if problem:
+            if bad_job and bad_job != self._shown_job:
+                self.job_combo.setCurrentText(bad_job)
+            self.tabs.setCurrentIndex(self.job_tab_index)
+            self.macro_map_note.setText(problem)
+            self.macro_map_note.show()
+            return
+        super().accept()
+
     # --- result ----------------------------------------------------------
     def edits(self) -> list:
         """SettingsEdits for every value the player changed (nothing when unchanged)."""
@@ -719,6 +923,13 @@ class FrameworkSettingsDialog(QDialog):
                 spec = (self._view.job_schemas.get(job) or {}).get(path) or {}
                 if changed(spec, _value_or_default(spec, _get(self._view.job_features.get(job) or {}, path)), value):
                     out.append(settings_edit.SettingsEdit('job_feature', path, value, job))
+            if self._macro_map_editable(job) and job in self._macro_map_state:
+                cfg = MACRO_MAP_UI[job]
+                before_plain, _opaque = self._macro_map_initial(job)
+                after_plain = {name: {'book': book, 'set': set_no}
+                               for name, book, set_no in self._macro_map_state[job] if name}
+                if after_plain != before_plain:
+                    out.append(settings_edit.SettingsEdit('job_feature', cfg['path'], after_plain, job))
             saved = self._view.default_modes.get(job) or {}
             for mode, value in (self._mode_state.get(job) or {}).items():
                 if saved.get(mode) != value:
