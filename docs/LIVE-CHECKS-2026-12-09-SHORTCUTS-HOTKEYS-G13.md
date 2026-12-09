@@ -32,6 +32,7 @@ main only, `8cb8c32` Refresh Maneuver).
 4. **Not offered where it can't work.** Change to a job with RUN as the subjob (for example RDM/RUN).
    - **Pass:** neither **Add action…** nor the G13 list offers Next rune. (The framework can't run rune commands
      on /RUN yet, so the app hides it there.) On a job that isn't PUP, **Refresh Maneuver** isn't offered either.
+   - **Result 2026-12-09: Pass.** G13 page with Main RDM, Sub /RUN (in game RUN/BLU): GearSwap Controls lists Modes, Locks & Weapons, Protections & Reactions, Job Modes, Unpack: no Runes group, no Job Specials, no Next rune, no Refresh Maneuver. On Hotkeys, Add action… offered Next rune only with Job = RUN (Jason, check 3). The Hotkeys page picks a main job only, so /RUN can't be shown there.
 
 ## Play time (needs a pet)
 
