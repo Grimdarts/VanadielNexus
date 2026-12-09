@@ -36,6 +36,7 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - On Dark day/weather, cast `Drain` or `Aspir`: verify `Hachirin-no-Obi` (or `Orpheus's Sash` up close) equips.
    - If you have `overlay.Fotia` filled, use `Savage Blade` (physical -> Fotia equips) vs `Sanguine Blade` (magical -> Fotia does not equip).
    - *(Setting starts **off**)* In Nexus (**Sets → GearSwap settings… → Shared**), turn on **Enable Unpack hotkeys** and save. Press a hotkey/G13 key bound to `ps unpack <item>` (or run `//gs c ps unpack <item>`): verify it opens one pouch/quiver/toolbag.
+   - **Result 2026-12-09: Unpack part Skipped (Jason's choice).** Every pouch and toolbag he has is in the Mog Satchel, and he didn't want to use one up or add a new stack to his inventory. The command only sends `/item "<item>" <me>`, so the item has to be in Inventory. DW tiers, Dark-day Obi and Fotia stay on the field list.
 
 ---
 
