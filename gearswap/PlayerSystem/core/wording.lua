@@ -58,6 +58,10 @@ local setting_names={
     spellset_macros='Macro book and set per Blue Magic spellset',
     auto_pianissimo='Auto-use Pianissimo when casting a buff song on a party member',
     song_timers='Song duration countdown bars (Timers addon)',
+    blaze_hold='Hold Blaze of Glory hands until the Luopan appears',
+    entrust_self_guard='Block self-targeted Entrust Indicolure casts',
+    active_luopan_notice='Warn when a Luopan is already active or out of range',
+    pet_max_distance='Luopan out-of-range warning distance (yalms)',
 }
 
 function M.setting(key)

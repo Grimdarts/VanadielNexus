@@ -152,6 +152,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         return slot_id~=nil and (host.disable_table and host.disable_table[slot_id]
             or host.encumbrance_table and host.encumbrance_table[slot_id])
     end
+    state.slot_disabled=native_disabled
     function state.required_slot_disabled(candidate,spell)
         if not candidate.settings.features.required_gear.enabled then return false end
         for slot in pairs(tier2.required_slots(spell) or {}) do

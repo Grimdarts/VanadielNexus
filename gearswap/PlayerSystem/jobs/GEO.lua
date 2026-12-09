@@ -40,6 +40,7 @@ M.options={
         {path={'idle','PetDT'},family='status',variant='PetDT'},
         {path={'idle','Pet'},family='status'},
         {path={'engaged'},family='status'},
+        {path={'engaged','DW'},family='status',sparse=true},
         {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
         {path={'engaged','Defensive'},family='status',variant='Defensive'},
         {path={'precast','FC'},family='action'},
@@ -197,14 +198,25 @@ function M.status_paths(status,context)
         end
         return {{'idle'}}
     end
-    if status==1 or status=='Engaged' then return {{'engaged'}} end
+    if status==1 or status=='Engaged' then
+        local paths={{'engaged'}}
+        local sub=context and context.sub
+        local has_set=context and context.has_set
+        if (sub=='NIN' or sub=='DNC') and has_set and has_set({'engaged','DW'}) then
+            paths[#paths+1]={'engaged','DW'}
+        end
+        return paths
+    end
 end
 
 function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
     if phase=='precast' and name:match('^Cure') then add('precast','FC','Cure') end
     if phase~='midcast' then return end
-    if name:match('^Geo%-') and buffs['blaze of glory'] then add('midcast','Geomancy','BlazeOfGlory') end
+    if name:match('^Geo%-') and has_buff(buffs,569,'Blaze of Glory') then add('midcast','Geomancy','BlazeOfGlory') end
+    if spell.skill=='Enfeebling Magic' and ctx.slot_disabled and ctx.slot_disabled('head') then
+        add('utility','LockedEnfeebles')
+    end
     local mpp=ctx.player.mpp
     local threshold=ctx.settings.features.geo.seidr_mpp
     if spell.skill=='Elemental Magic' and threshold>0 and type(mpp)=='number' and mpp<=threshold then
@@ -213,7 +225,16 @@ function M.action_overlays(phase,spell,ctx,add)
 end
 
 function M.status_overlays(phase,ctx,add)
-    if not (ctx.pet and ctx.pet.isvalid) then return end
+    local has_pet=ctx.pet and ctx.pet.isvalid
+    if phase=='idle' and has_buff(ctx.buffs,612,'Colure Active') then
+        if has_pet and ctx.has_set({'idle','Pet','Indi'}) then add('idle','Pet','Indi')
+        else add('idle','Indi') end
+    end
+    if ctx.settings.features.geo.blaze_hold and has_buff(ctx.buffs,569,'Blaze of Glory') then
+        add('buff','Blaze of Glory')
+        add('midcast','Geomancy','BlazeOfGlory')
+    end
+    if not has_pet then return end
     if phase=='engaged' then add('engaged','Pet')
     elseif ctx.modes.Idle=='Defensive' then add('idle','Defensive','Pet')
     elseif ctx.modes.Idle=='Refresh' then add('idle','Pet','Refresh') end
@@ -221,6 +242,48 @@ function M.status_overlays(phase,ctx,add)
     if ctx.modes.Luopan=='HoldHP' and type(hpp)=='number' and hpp>ctx.settings.features.geo.pet_hpp_floor then
         add('utility','PetHP')
     end
+end
+
+local luopan_jas={
+    ['Full Circle']=true,['Life Cycle']=true,['Radial Arcana']=true,['Mending Halation']=true,
+    ['Concentric Pulse']=true,['Ecliptic Attrition']=true,['Lasting Emanation']=true,['Dematerialize']=true,
+}
+
+local function pet_distance(ctx,env)
+    if ctx.pet and type(ctx.pet.distance)=='number' then return ctx.pet.distance end
+    local get_mob=env.windower and env.windower.ffxi and env.windower.ffxi.get_mob_by_target
+    if type(get_mob)=='function' then
+        local mob=get_mob('pet')
+        if mob and type(mob.distance)=='number' and mob.distance>=0 then return math.sqrt(mob.distance) end
+    end
+end
+
+function M.precast_intercept(spell,ctx,env,notify)
+    if not (spell and ctx and ctx.settings) then return false end
+    local geo=ctx.settings.features.geo
+    local name=spell.english or ''
+    if geo.entrust_self_guard and spell.action_type=='Magic'
+        and (name:match('^Indi%-') or spell.skill=='Handbell')
+        and has_buff(ctx.buffs,584,'Entrust') then
+        local target=spell.target
+        if target and (target.type=='SELF' or (ctx.player and ctx.player.name and target.name==ctx.player.name)) then
+            env.cancel_spell()
+            if notify then notify('Entrust cannot target yourself. Target a party member.') end
+            return true
+        end
+    end
+    if geo.active_luopan_notice and ctx.pet and ctx.pet.isvalid then
+        local max_d=geo.pet_max_distance or 50
+        local dist=pet_distance(ctx,env)
+        local is_geo=spell.action_type=='Magic' and name:match('^Geo%-')
+        local is_pet_ja=(spell.action_type=='Ability' or spell.prefix=='/jobability') and luopan_jas[name]
+        if (is_geo or is_pet_ja) and dist and max_d>0 and dist>max_d then
+            if notify then notify(('Your Luopan is %.0f yalms away (over %d yalms).'):format(dist,max_d)) end
+        elseif is_geo then
+            if notify then notify('A Luopan is already active. Use Full Circle before casting '..name..'.') end
+        end
+    end
+    return false
 end
 
 return M

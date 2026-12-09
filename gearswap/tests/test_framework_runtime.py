@@ -6789,4 +6789,114 @@ def test_brd_song_timers_counts_troubadour_soul_voice_marcato_and_instrument(lua
     assert b'180 down' in cmds[1]
 
 
+def test_geo_indi_idle_blaze_hold_and_locked_enfeebles(lua):
+    sets = {
+        ('idle',): {'head': 'GeoIdleHead', 'body': 'GeoIdleBody'},
+        ('idle', 'Pet'): {'head': 'GeoPetHead', 'body': 'GeoPetBody'},
+        ('idle', 'Indi'): {'legs': 'IndiLegs'},
+        ('idle', 'Pet', 'Indi'): {'legs': 'PetIndiLegs'},
+        ('buff', 'Blaze of Glory'): {'hands': 'Bagua Mitaines +3'},
+        ('midcast', 'Enfeebling'): {'body': 'Cohort Cloak +1', 'head': 'EnfHead'},
+        ('utility', 'LockedEnfeebles'): {'body': 'FallbackEnfBody', 'legs': 'FallbackEnfLegs'},
+    }
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={GEO={features={geo={blaze_hold=true}}}}}"
+    )
+    host = _wave1_host(lua, 'GEO', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # Colure Active (612) without Luopan -> idle.Indi lays over idle.
+    host[b'buffactive'][612] = True
+    env[b'status_change'](b'Idle', b'Idle')
+    assert _latest_gear(host)[b'head'] == b'GeoIdleHead'
+    assert _latest_gear(host)[b'legs'] == b'IndiLegs'
+
+    # Colure Active with Luopan -> idle.Pet.Indi lays over idle.Pet.
+    env[b'pet'][b'isvalid'] = True
+    env[b'status_change'](b'Idle', b'Idle')
+    assert _latest_gear(host)[b'head'] == b'GeoPetHead'
+    assert _latest_gear(host)[b'legs'] == b'PetIndiLegs'
+
+    # Blaze of Glory (569) with blaze_hold=true holds Bagua Mitaines in idle until buff drops.
+    env[b'pet'][b'isvalid'] = False
+    host[b'buffactive'][569] = True
+    env[b'status_change'](b'Idle', b'Idle')
+    assert _latest_gear(host)[b'hands'] == b'Bagua Mitaines +3'
+    host[b'buffactive'][569] = None
+    env[b'status_change'](b'Idle', b'Idle')
+    assert b'hands' not in _latest_gear(host)
+
+    # LockedEnfeebles overlays Enfeebling when head slot is disabled.
+    enf = _mk_spell(lua, 'Paralyze', skill='Enfeebling Magic')
+    env[b'midcast'](enf)
+    assert _latest_gear(host)[b'body'] == b'Cohort Cloak +1'
+    env[b'aftercast'](enf)
+
+    env[b'gearswap'][b'slot_map'] = lua.table_from({b'head': 4})
+    env[b'gearswap'][b'disable_table'] = lua.table_from({4: True})
+    env[b'midcast'](enf)
+    assert _latest_gear(host)[b'body'] == b'FallbackEnfBody'
+    assert _latest_gear(host)[b'legs'] == b'FallbackEnfLegs'
+    env[b'aftercast'](enf)
+
+
+def test_geo_entrust_self_guard_luopan_notice_and_engaged_dw(lua):
+    sets = {
+        ('idle',): {'head': 'GeoIdleHead'},
+        ('engaged',): {'head': 'GeoEngHead', 'ear1': 'BaseEar'},
+        ('engaged', 'DW'): {'ear1': 'DwEar'},
+        ('midcast', 'Indicolure'): {'head': 'IndiHead'},
+        ('midcast', 'Geomancy'): {'head': 'GeoHead'},
+        ('precast', 'FC', 'Geomancy'): {'head': 'GeoFc'},
+    }
+    host = _wave1_host(lua, 'GEO', sets)
+    env = host[b'env']
+
+    # Default entrust_self_guard=true cancels self-targeted Indi- while Entrust (584) is active.
+    host[b'buffactive'][584] = True
+    self_indi = _mk_spell(lua, 'Indi-Haste', skill='Geomancy',
+                          target=lua.table_from({b'name': b'Fictional', b'type': b'SELF'}))
+    party_indi = _mk_spell(lua, 'Indi-Haste', skill='Geomancy',
+                           target=lua.table_from({b'name': b'Tank', b'type': b'PLAYER'}))
+    env[b'precast'](self_indi)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert any(b'Entrust cannot target yourself' in m for m in host[b'messages'].values())
+
+    # Party target is allowed.
+    env[b'precast'](party_indi)
+    assert host[b'cancel_state'][b'count'] == 1
+    env[b'aftercast'](party_indi)
+    host[b'buffactive'][584] = None
+
+    # active_luopan_notice warns when Luopan is already out or > pet_max_distance (default 50).
+    env[b'pet'][b'isvalid'] = True
+    env[b'pet'][b'distance'] = 10
+    geo_spell = _mk_spell(lua, 'Geo-Frailty', skill='Geomancy')
+    env[b'precast'](geo_spell)
+    assert any(b'Luopan is already active' in m for m in host[b'messages'].values())
+    env[b'aftercast'](geo_spell)
+
+    env[b'pet'][b'distance'] = 55
+    env[b'precast'](geo_spell)
+    assert any(b'55 yalms' in m for m in host[b'messages'].values())
+    env[b'aftercast'](geo_spell)
+
+    # engaged.DW on /NIN and /DNC, not /WHM.
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'BaseEar'
+
+    host[b'player'][b'sub_job'] = b'NIN'
+    env[b'sub_job_change'](b'NIN', b'WHM')
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+
+    host[b'player'][b'sub_job'] = b'DNC'
+    env[b'sub_job_change'](b'DNC', b'NIN')
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+
+
+
 

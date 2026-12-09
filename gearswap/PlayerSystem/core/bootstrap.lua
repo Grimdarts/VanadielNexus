@@ -344,6 +344,7 @@ function M.install(env,data_root,binding,services)
             sub=identity.sub,sub_id=identity.sub_id,
             can_dual_wield=tier2.can_dual_wield(identity.sub),
             request_macro=tier.request_macro,
+            slot_disabled=routing.slot_disabled,
             player=player,
             equipment=env.player and env.player.equipment or {},
             equipped_resource=equipped_resource,
