@@ -14,6 +14,7 @@ Jason plays RDM and SCH most, so these are mostly **play time** checks on a quic
 2. **RUN #12 — Cycle rune elements without casting (Mog House / town, quick job change to RUN):**
    - Run `//gs c ps rune cycle` twice (or press a hotkey bound to `run.rune.cycle`).
    - **Pass:** Chat prints `Selected rune: Ignis.` then `Selected rune: Gelus.` with no ability cast. Pressing `//gs c ps rune apply` then casts Gelus.
+   - **Result 2026-12-09: Pass.** RUN in Jeuno: two `ps rune cycle` printed `Selected rune: Ignis.` then `Selected rune: Gelus.` with nothing used; `ps rune apply` used Gelus (`Gelus -> Someonesmall`). The lines print in red (I19); Jason asked for each rune's resist element and ailments, in its element colour (S15).
 
 3. **DRG #24 — Second press cancels Spirit Bond (town / field, DRG with wyvern):**
    - In Nexus → GearSwap Settings → **DRG**, turn on **Cancel active Spirit Bond on second press** (`spirit_bond_cancel`) and apply. *(Starts off.)*
