@@ -28,6 +28,15 @@ join this update, bigger ones go to the next.
      Inventory slot, a way to get Silenced, Holy Water plus a matching status for the gear check. Both Field
      items boxes on, Itemizer AutoItems off and Itemizer unloaded (`//lua list`).
 
+## Fix scope for this update (Jason, 2026-12-09, after the field trip)
+
+Every check in the session has run. Jason put **all** open findings in this update:
+
+- Already planned: I5, I6 (crystal in its own process, then re-run row 2), I7, I8, I9, I11, I14, I15. I10 (test data in the live tracker) right after the release.
+- Picked now: **I16** (framework item hotkeys pull from Satchel/Sack/Case; most important), **I17** (empty set = no set; then fill RDM Kiting with Carmine Cuisses +1), **I12** (move part of a stack), **I13** (two stacks in one bag), **I19 + S15** (status lines in the normal colour; rune lines name the element resisted and ailments, in the element's colour, checked against BG-Wiki), **S16 + I20** (Add action… at the top of Hotkeys; Unpack lists owned bags first), **I21** (reader/Sets page warns about gear the job can't wear), **I18** (table editor for BLU spellset and SMN avatar macros).
+- Not this update: S14 (JSE upgrade stages, first item next update), S17 (EnemyHUD timers, later).
+- Then: rebuild, Jason re-checks only what changed, release on his word.
+
 ## Test order
 
 Everything being built for this update, in the order we test it. A row is ready to test once its work is merged
