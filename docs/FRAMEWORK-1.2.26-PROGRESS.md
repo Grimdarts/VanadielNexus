@@ -40,13 +40,13 @@ Declined (do not build): #5, #15, #16, #51.
 - [x] #68: Fall back from Bestial Loyalty to Call Beast when Loyalty is on cooldown (`loyalty_call_beast_fallback`, off) via `precast_intercept` (`ca8075a`)
 
 ## 6. PUP #69-#72 (`jobs/PUP.lua`)
-- [ ] #69: Role-aware `idle.Pet.Engaged` (`Ranged`/`Magic`/`Nuke`) + proactive `PetWSGear = Auto` at `pet_ws_tp` (respecting Inhibitor/Speedloader)
-- [ ] #70: Observed Strobe/Flashbulb enmity windows (`PetEnmityGear = Observe`, `strobe_seconds`/`flashbulb_seconds`, Fire/Light Maneuver)
-- [ ] #71: Auto-equip configured Automaton Oil (`oil_item_id`, 0) on Repair/Maintenance precast and restore prior ammo
-- [ ] #72: Manual `ps maneuver` command (gated by off-by-default setting) reading `0x063` maneuver timers to refresh shortest active maneuver
+- [x] #69: Role-aware `idle.Pet.Engaged` (`Ranged`/`Magic`/`Nuke`) + proactive `PetWSGear = Auto` at `pet_ws_tp` (respecting Inhibitor/Speedloader) (`1b52247`)
+- [x] #70: Observed Strobe/Flashbulb enmity windows (`PetEnmityGear = Observe`, `strobe_seconds`/`flashbulb_seconds`, Fire/Light Maneuver) (`1b52247`)
+- [x] #71: Auto-equip configured Automaton Oil (`oil_item_id`, 0) on Repair/Maintenance precast and restore prior ammo (`1b52247`)
+- [x] #72: Manual `ps maneuver` command (gated by off-by-default setting) reading `0x063` maneuver timers to refresh shortest active maneuver (`1b52247`)
 
 ## Contract, Version Bump & Final Checks
-- [ ] Add `1.2.26 additions (approved in VESPER-20261208-02 and NOVA-20261209-01)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
-- [ ] Bump `manifest.lua` to `1.2.26` with updated SHA-256 hashes, update `vanadiel_nexus/core/framework_install.py`, update version-pinned tests
-- [ ] Full pytest suites passing (`gearswap/tests` and `tests` — noting expected `test_framework_setting_names_have_dialog_labels` keys)
-- [ ] Write `docs/LIVE-CHECKS-1.2.26-BATCH-5.md` and `RETURN-TO-CLAUDE` handoff, retain in Hindsight
+- [x] Add `1.2.26 additions (approved in VESPER-20261208-02 and NOVA-20261209-01)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
+- [x] Bump `manifest.lua` to `1.2.26` with updated SHA-256 hashes, update `vanadiel_nexus/core/framework_install.py`, update version-pinned tests
+- [x] Full pytest suites passing (`gearswap/tests`: 490 passed, 0 failed; `tests`: 3000 passed, 1 skipped, 1 expected failure `test_framework_setting_names_have_dialog_labels`)
+- [x] Write `docs/LIVE-CHECKS-1.2.26-BATCH-5.md` and `RETURN-TO-CLAUDE` handoff, retain in Hindsight
