@@ -25,6 +25,7 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - Ensure the Windower `Timers` addon is loaded (`//lua load timers`).
    - In Nexus (**Sets → GearSwap settings… → RDM**), turn on **Enfeebling countdown bars** and save.
    - Cast `Sleep II` or `Gravity II` on a mob (try once with `Saboteur` and/or `Composure` up): verify a `Timers` countdown bar appears with the boosted duration. Unload `Timers` and cast again: verify nothing errors.
+   - **Result 2026-12-09: Pass.** RDM/NIN in the field, setting on, Timers loaded. Gravity II: `Gravity II [Sinewy Matam...]` bar from 2:00. With Saboteur: the bar restarted at 4:00 (one bar, not two). Timers unloaded, Gravity II again: no errors. Timers' fixed bar width cuts long mob names and custom bars show a `?` icon (Timers' own drawing). Found on the way: EnemyHUD doesn't count Saboteur and lost the Gravity II icon on recast (S17, later).
 
 4. **SCH — Sublimation over `Idle = Refresh` (#52)**
    - Switch to SCH, activate `Sublimation`, and cycle Idle mode to `Refresh`.
