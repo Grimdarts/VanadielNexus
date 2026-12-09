@@ -109,24 +109,25 @@ def main() -> int:
     if _already_running():
         return 0
 
-    from vanadiel_nexus.ui.splash import show_splash
+    from vanadiel_nexus.ui.splash import start_splash_process
 
-    splash = show_splash()
+    splash = start_splash_process()
 
-    from vanadiel_nexus.ui import theme
-    from vanadiel_nexus.ui.context import AppContext
-    from vanadiel_nexus.ui.main_window import MainWindow
+    try:
+        from vanadiel_nexus.ui import theme
+        from vanadiel_nexus.ui.context import AppContext
+        from vanadiel_nexus.ui.main_window import MainWindow
 
-    font_file = paths.resource_path("fonts", "Cinzel.ttf")  # SIL OFL, see Cinzel-OFL.txt
-    QFontDatabase.addApplicationFont(font_file)  # optional: falls back to Cambria if absent
+        font_file = paths.resource_path("fonts", "Cinzel.ttf")  # SIL OFL, see Cinzel-OFL.txt
+        QFontDatabase.addApplicationFont(font_file)  # optional: falls back to Cambria if absent
 
-    ctx = AppContext(__version__)
-    if splash is not None:
-        app.processEvents()
-    theme.apply(app, float(ctx.settings.get("text_scale") or 1.0))
-    win = MainWindow(ctx)
-    if splash is not None:
-        app.processEvents()
+        ctx = AppContext(__version__)
+        theme.apply(app, float(ctx.settings.get("text_scale") or 1.0))
+        win = MainWindow(ctx)
+    except BaseException:
+        if splash is not None:
+            splash.finish(fade_ms=0)
+        raise
 
     server = QLocalServer()
     QLocalServer.removeServer(INSTANCE_KEY)
@@ -149,4 +150,7 @@ def main() -> int:
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()  # first: a frozen child must never reach Qt or the single-instance check
+    if "--splash" in sys.argv:
+        from vanadiel_nexus.ui.splash import run_splash_process
+        sys.exit(run_splash_process(sys.argv[sys.argv.index("--splash") + 1:]))
     sys.exit(main())
