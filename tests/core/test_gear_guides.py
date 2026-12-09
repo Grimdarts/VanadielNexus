@@ -129,7 +129,7 @@ def test_track_item_preserves_augment_target_and_agrees_with_set_tracking():
     assert track_item(db, first, item, 'RDM')
     assert db['wishlist'] == [{
         'id': 'guide-RDM-first-1', 'name': 'Cape', 'job': 'RDM', 'slot': 'Back',
-        'sourceType': 'Guide target', 'obtainHow': 'Player target', 'wikiUrl': first['url'],
+        'sourceType': 'Guide target', 'obtainHow': '', 'wikiUrl': first['url'],
         'guideSet': 'first', 'guideItemId': 1, 'guideTarget': item, 'pinned': False,
     }]
     assert not track_item(db, first, item, 'RDM')

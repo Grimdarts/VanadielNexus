@@ -152,7 +152,8 @@ def test_track_carries_augment_targets_set_before_tracking(qtbot, tmp_path, monk
     page._track()
     tracked = next(w for w in ctx.db.data['wishlist'] if w.get('guideItemId') == item['item_id']
                    and w.get('guideSet') == entry['id'])
-    assert tracked['obtainHow'] == 'Player target: rank 15'
+    assert tracked['obtainHow'] == ''
+    assert tracked['guideTarget']['requirement_note'] == 'Player target: rank 15'
     assert tracked['guideTarget']['requirements'] == {'rank': 15}
 
 
