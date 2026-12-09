@@ -24,12 +24,12 @@ Approved items from `VESPER-20261208-02` (Batch 2: All jobs #1-#4, #6; RDM #42-#
 - [x] #47: Low-MP `Seidr` body threshold (like SCH and GEO) and optional Quick Magic on non-burst utility casts (`ffc05e5`)
 
 ## 5. WHM (`jobs/WHM.lua`)
-- [ ] #48: Quick Magic (`precast.FC.QuickStatusRemoval`) on `-na` spells, skipped on `Erase` and while `Divine Caress` is up
-- [ ] #49: `CureMode = Melee` keeps weapons locked while idle, plus new `engaged.DW` set
-- [ ] #50: Anti-blink `Paralyna` setting (no gear swap while paralyzed) and minimum-HP `Devotion` guard setting
+- [x] #48: Quick Magic (`precast.FC.QuickStatusRemoval`) on `-na` spells, skipped on `Erase` and while `Divine Caress` is up (`58defb7`)
+- [x] #49: `CureMode = Melee` keeps weapons locked while idle, plus new `engaged.DW` set (`58defb7`)
+- [x] #50: Anti-blink `Paralyna` setting (no gear swap while paralyzed) and minimum-HP `Devotion` guard setting (`58defb7`)
 
 ## Contract, Version Bump & Final Checks
-- [ ] Add `1.2.23 additions (approved in VESPER-20261208-02)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
-- [ ] Bump `manifest.lua` to `1.2.23` with updated SHA-256 hashes, update `vanadiel_nexus/core/framework_install.py` (`TRUSTED_MANIFESTS` / `PRIOR_MANIFESTS`), update version-pinned tests
-- [ ] Full pytest suites passing (`gearswap/tests` and `tests`)
-- [ ] Write `docs/LIVE-CHECKS-1.2.23-BATCH-2.md` and `RETURN-TO-CLAUDE` handoff, retain in Hindsight
+- [x] Add `1.2.23 additions (approved in VESPER-20261208-02)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
+- [x] Bump `manifest.lua` to `1.2.23` with updated SHA-256 hashes, update `vanadiel_nexus/core/framework_install.py` (`TRUSTED_MANIFESTS` / `PRIOR_MANIFESTS`), update version-pinned tests
+- [x] Full pytest suites passing (`gearswap/tests`: 446 passed; `tests`: 2992 passed, 1 skipped, 0 failed)
+- [x] Write `docs/LIVE-CHECKS-1.2.23-BATCH-2.md` and `RETURN-TO-CLAUDE` handoff, retain in Hindsight

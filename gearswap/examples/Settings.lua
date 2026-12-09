@@ -28,6 +28,7 @@ return {
             transport_lock = {enabled = false, window = 180},
             lockstyle = {enabled = false, delay = 4},
             macros = {enabled = false},
+            unpack = {enabled = false},
         },
     },
     jobs = {

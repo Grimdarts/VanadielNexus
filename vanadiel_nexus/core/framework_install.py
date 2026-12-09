@@ -43,11 +43,13 @@ TRUSTED_MANIFESTS = {
     # 1.2.21 = 1.2.20 + a mode set (Regen.Duration, Enfeebling.Skill, idle.Defensive...) is laid over its base set
     # instead of replacing it (live test 2026-12-08: SCH Regen V went off in fast-cast gear).
     # 1.2.22 = 1.2.21 + Batch 1 bug fixes: S1/S3 hotkey lines, mode-over-base on RDM/BLM/WHM/BLU, GEO PetHP/Refresh, StatusRemoval on RDM/BLM/BRD, and declared-set/mode routing fixes across 12 jobs.
-    '1.2.22': '116a9d52c7ff344bdf7905326a3abb5b2ebf0a43e8a15f78503fb84bc4b93c69',
+    # 1.2.23 = 1.2.22 + Batch 2 additions (VESPER-20261208-02): All jobs (#1-#4, #6), RDM (#42-#44), SCH (#52), BLM (#45-#47), WHM (#48-#50).
+    '1.2.23': 'fd853978cffb496ce38316f4c0efb5b2bd4a046e7a46626dae1b041c9a78127b',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '116a9d52c7ff344bdf7905326a3abb5b2ebf0a43e8a15f78503fb84bc4b93c69': '1.2.22',
     '52e4b83cff62094d958d3309cf8a0c6a8a2f8bb51ca0ccc1fb8d56ef18fbf978': '1.2.21',
     'e58565bbd1c2bd10c6836b5356a7012336e8f5eeb2b04d9f99310f3bc4fb622c': '1.2.20',
     '863a0ee0673c29b885a25d02dcbf5def115ca4d6dbde0e02a78a9a205295d098': '1.2.19',
