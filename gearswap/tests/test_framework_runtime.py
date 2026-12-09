@@ -5957,3 +5957,27 @@ def test_rdm_enfeebling_timers_bars(lua):
     env[b'aftercast'](sp_para)
     sent_after = [host[b'sent'][i] for i in range(before + 1, len(host[b'sent']) + 1)]
     assert not any(b'timers ' in cmd for cmd in sent_after)
+
+
+def test_sch_sublimation_lays_over_refresh_not_defensive(lua):
+    host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead', 'body': 'SchIdleBody', 'waist': 'SchIdleWaist'},
+        ('idle', 'Refresh'): {'body': 'SchRefreshBody'},
+        ('idle', 'Defensive'): {'head': 'SchDefHead', 'body': 'SchDefBody', 'waist': 'SchDefWaist'},
+        ('idle', 'Sublimation'): {'head': 'SchSubHead', 'waist': 'SchSubWaist'},
+    })
+    env = host[b'env']
+    host[b'buffactive'][187] = True
+
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
+    assert _latest_gear(host)[b'head'] == b'SchSubHead'
+
+    env[b'self_command'](b'ps mode idle Refresh')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Refresh'), (b'idle', b'Sublimation')]
+    assert _latest_gear(host) == {b'head': b'SchSubHead', b'body': b'SchRefreshBody', b'waist': b'SchSubWaist'}
+
+    env[b'self_command'](b'ps mode idle Defensive')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Defensive')]
+    assert _latest_gear(host)[b'head'] == b'SchDefHead'
+    assert _latest_gear(host)[b'waist'] == b'SchDefWaist'
