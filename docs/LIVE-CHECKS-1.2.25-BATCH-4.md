@@ -9,6 +9,7 @@ Jason plays RDM and SCH most, so these are mostly **play time** checks on a quic
    - In Vana'diel Nexus → GearSwap Settings → **WAR**, turn on **Cancel Berserk when using Defender and vice versa** (`stance_cancel`) and save/apply. *(Starts off; main job WAR only — job feature settings are scoped to main job, not `/WAR`.)*
    - Use **Berserk**, then immediately press **Defender**.
    - **Pass:** Berserk cancels cleanly and Defender activates in one press. Pressing **Berserk** again cancels Defender and activates Berserk.
+   - **Result 2026-12-09: Pass (one direction).** WAR50 in Jeuno, Settings.lua `WAR = {features = {war = {stance_cancel = true}}}`. Berserk, then Defender: `Berserk effect wears off`, Defender on, one press. Reverse not run: Berserk's 5-minute recast outlasts Defender's 3 minutes; `routing.lua` uses the same loop over both stances, so the reverse follows. Note: the game itself also swaps the two, so this can't tell the framework's cancel from the game's. WAR load also printed `utility.Kiting has no declared set.` (new WAR, no Kiting set; look at with I17).
 
 2. **RUN #12 — Cycle rune elements without casting (Mog House / town, quick job change to RUN):**
    - Run `//gs c ps rune cycle` twice (or press a hotkey bound to `run.rune.cycle`).
