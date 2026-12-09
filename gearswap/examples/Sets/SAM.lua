@@ -10,6 +10,7 @@ return {
         tachiFudoAccuracy = { path = {'precast', 'WS', 'Tachi: Fudo', 'Accuracy'}, slots = {} },
         tachiFudoAttackCapped = { path = {'precast', 'WS', 'Tachi: Fudo', 'AttackCapped'}, slots = {} },
         wsAttackCapped = { path = {'precast', 'WS', 'AttackCapped'}, slots = {} },
+        wsProc = { path = {'precast', 'WS', 'Proc'}, slots = {} },
         tachiShoha = { path = {'precast', 'WS', 'Tachi: Shoha'}, slots = {} },
         tachiKasha = { path = {'precast', 'WS', 'Tachi: Kasha'}, slots = {} },
         tachiGekko = { path = {'precast', 'WS', 'Tachi: Gekko'}, slots = {} },

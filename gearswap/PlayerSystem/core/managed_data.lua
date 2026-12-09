@@ -663,6 +663,7 @@ local job_feature_fields={
     roll_tp_ceiling=int(0,3000),roll_restore_timeout=int(1,30),tool_warning=int(0,99),
     snapshot_merits=int(0,5),enticer_merit_tp=int(0,3000),enticer_rage_tp=int(0,3000),
     ready_tp_bonus_below=int(0,3000),buff_weapon_tp_ceiling=int(0,3000),enspell_tp_ceiling=int(0,3000),
+    duban_fallback_hp=int(0,100),impetus_hits=int(0,50),impetus_accuracy_hits=int(0,50),
 }
 local ammo_options={ranged_id=0,accuracy_id=0,ws_id=0,magic_id=0,qd_id=0,melee_ws_id=0,reserve=0}
 
@@ -709,13 +710,13 @@ local protection_schema=record({crisis_defense=boolean,doom_hold=boolean,ammo_gu
     buff_cancel={type='boolean_or_map',map=record({monomi=boolean})}})
 -- Keep accepting existing draft settings, but expose only job fields with a runtime consumer.
 local live_job_settings={
-    pld='latch_seconds rampart_sird_merits',
+    pld='latch_seconds rampart_sird_merits duban_fallback_hp',
     run='ignore_sird embolden_hold ward_cancel rayke_gambit_timers',
     sam='meikyo_hold meikyo_cancel_low_tp',
     war='stance_cancel',
     drk='spikes_hold drain_aspir_downgrade',
     drg='dismiss_guard high_tp spirit_bond_cancel',
-    mnk='boost_grace boost_warcry_guard',
+    mnk='impetus_hits impetus_accuracy_hits boost_grace boost_warcry_guard',
     nin='migawari_notice nagi_swap day_movement tool_warning',
     rng='camouflage_hold',
     cor='roll_tp_ceiling roll_restore_timeout',

@@ -7634,6 +7634,177 @@ def test_mnk_boost_grace_hold_and_warcry_warning(lua):
     assert host2[b'cancel_state'][b'count'] == 0
 
 
+def test_pld_duban_low_hp_fallback_covers_draining_stages_only(lua):
+    sets = {
+        ('idle',): {'head': 'PldIdleHead', 'sub': 'DefaultShield'},
+        ('engaged',): {'head': 'PldEngHead', 'sub': 'DefaultShield'},
+        ('idle', 'Shield', 'Duban'): {'sub': 'Duban'},
+        ('idle', 'Shield', 'Priwen'): {'sub': 'Priwen'},
+        ('utility', 'FallbackShield'): {'sub': 'Priwen'},
+    }
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={PLD={features={pld={duban_fallback_hp=30}}}}}"
+    )
+
+    def _run_stage(item_id, shield_name='Duban', setting_lua=on_settings, hpp=25, mode='Duban'):
+        host = _wave1_host(lua, 'PLD', sets, settings_lua=setting_lua)
+        env = host[b'env']
+        state = lua.table_from({b'sub_id': item_id})
+        env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(b'''function(state)
+            return function(bag, index)
+                if bag=='equipment' then return {sub=1, sub_bag=0} end
+                if bag==nil then return {equipment={sub=1, sub_bag=0}} end
+                if bag==0 and index==1 then return {id=state.sub_id, count=1} end
+            end
+        end''')(state)
+        host[b'player'][b'equipment'][b'sub'] = shield_name.encode()
+        host[b'player'][b'hpp'] = hpp
+        env[b'self_command'](f'ps mode shield {mode}'.encode())
+        return host, state
+
+    # Default duban_fallback_hp = 0 (off): Stage 2 Duban (26492) stays equipped even at 15% HP.
+    host_off, _ = _run_stage(26492, setting_lua=None, hpp=15)
+    assert _latest_gear(host_off)[b'sub'] == b'Duban'
+    assert (b'utility', b'FallbackShield') not in _last_paths(host_off)
+
+    # Stage 1 Prime Shield (26491) and Stage 2 Duban (26492) have HP drain -> swap at <=30% HP.
+    for drain_id, sname in [(26491, 'Prime Shield'), (26492, 'Duban')]:
+        host, state = _run_stage(drain_id, shield_name=sname, hpp=30)
+        assert (b'utility', b'FallbackShield') in _last_paths(host)
+        assert _latest_gear(host)[b'sub'] == b'Priwen'
+
+        # Once Priwen is equipped at 25% HP, re-evaluating status must NOT oscillate back to Duban.
+        state[b'sub_id'] = 28648
+        host[b'player'][b'equipment'][b'sub'] = b'Priwen'
+        host[b'player'][b'hpp'] = 25
+        host[b'env'][b'status_change'](b'Engaged', b'Idle')
+        assert (b'utility', b'FallbackShield') in _last_paths(host)
+        assert _latest_gear(host)[b'sub'] == b'Priwen'
+
+        # Recovering above 30% HP restores Duban.
+        host[b'player'][b'hpp'] = 50
+        host[b'env'][b'status_change'](b'Idle', b'Engaged')
+        assert (b'utility', b'FallbackShield') not in _last_paths(host)
+        assert _latest_gear(host)[b'sub'] == b'Duban'
+
+    # Stages 3-5 Duban (26493, 26494, 26495) have no HP drain -> stay on Duban even at 15% HP.
+    for safe_id in (26493, 26494, 26495):
+        host_safe, _ = _run_stage(safe_id, hpp=15)
+        assert (b'utility', b'FallbackShield') not in _last_paths(host_safe)
+        assert _latest_gear(host_safe)[b'sub'] == b'Duban'
+
+
+def test_sam_proc_ws_overlays_regular_ws_when_filled_and_falls_back_when_empty(lua):
+    # Empty Proc set: Proc=On uses regular WS gear.
+    sets_empty = {
+        ('idle',): {'head': 'SamIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'body': 'WsBody', 'hands': 'WsHands'},
+        ('precast', 'WS', 'Tachi: Fudo'): {'head': 'FudoHead', 'body': 'FudoBody'},
+    }
+    host_empty = _wave1_host(lua, 'SAM', sets_empty)
+    env_e = host_empty[b'env']
+    env_e[b'self_command'](b'ps mode proc On')
+    fudo = _mk_spell(lua, 'Tachi: Fudo', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env_e[b'precast'](fudo)
+    assert _latest_gear(host_empty)[b'head'] == b'FudoHead'
+    assert _latest_gear(host_empty)[b'body'] == b'FudoBody'
+    env_e[b'aftercast'](fudo)
+
+    # Filled sparse Proc set: lays over regular WS gear when Proc=On, ignored when Proc=Off.
+    sets_filled = dict(sets_empty)
+    sets_filled[('precast', 'WS', 'Proc')] = {'body': 'LowDmgBody'}
+    host = _wave1_host(lua, 'SAM', sets_filled)
+    env = host[b'env']
+
+    # Proc=Off (default): no Proc overlay.
+    env[b'precast'](fudo)
+    assert (b'precast', b'WS', b'Proc') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'FudoBody'
+    env[b'aftercast'](fudo)
+
+    # Proc=On: Proc lays over regular WS gear.
+    env[b'self_command'](b'ps mode proc On')
+    env[b'precast'](fudo)
+    assert (b'precast', b'WS', b'Proc') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'FudoHead'
+    assert _latest_gear(host)[b'body'] == b'LowDmgBody'
+    env[b'aftercast'](fudo)
+
+
+def test_mnk_impetus_hit_streak_gates_crit_ws_overlay(lua):
+    sets = {
+        ('idle',): {'head': 'MnkIdleHead'},
+        ('engaged',): {'body': 'MnkEngBody'},
+        ('engaged', 'Impetus'): {'body': 'Bhikku Cyclas +3'},
+        ('precast', 'WS'): {'body': 'WsBody', 'head': 'WsHead'},
+        ('precast', 'WS', 'Victory Smite'): {'body': 'VSmiteBody', 'head': 'VSmiteHead'},
+        ('precast', 'WS', "Ascetic's Fury"): {'body': 'AFuryBody', 'head': 'AFuryHead'},
+        ('precast', 'WS', 'Howling Fist'): {'body': 'HFistBody', 'head': 'HFistHead'},
+        ('precast', 'WS', 'Impetus'): {'body': 'Bhikku Cyclas +3'},
+    }
+    host = _wave1_host(lua, 'MNK', sets)
+    env = host[b'env']
+    host[b'player'][b'id'] = 1001
+    host[b'buffactive'][461] = True  # Impetus
+
+    def _melee(messages):
+        acts = [lua.table_from({b'message': m}) for m in messages]
+        action = lua.table_from({
+            b'actor_id': 1001,
+            b'category': 1,
+            b'targets': lua.table_from([lua.table_from({b'id': 2002, b'actions': lua.table_from(acts)})]),
+        })
+        host[b'events'][b'action'](action)
+
+    vsmite = _mk_spell(lua, 'Victory Smite', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    afury = _mk_spell(lua, "Ascetic's Fury", action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    hfist = _mk_spell(lua, 'Howling Fist', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # 5 hits (< 6): Victory Smite does NOT get Impetus body.
+    _melee([1, 1, 67, 1, 1])
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'VSmiteBody'
+    env[b'aftercast'](vsmite)
+
+    # 6th hit: Victory Smite and Ascetic's Fury get Impetus body; Howling Fist does NOT.
+    _melee([1])
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'Bhikku Cyclas +3'
+    env[b'aftercast'](vsmite)
+
+    env[b'precast'](afury)
+    assert (b'precast', b'WS', b'Impetus') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'Bhikku Cyclas +3'
+    env[b'aftercast'](afury)
+
+    env[b'precast'](hfist)
+    assert (b'precast', b'WS', b'Impetus') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'HFistBody'
+    env[b'aftercast'](hfist)
+
+    # In WS=Accuracy mode: requires 9 hits (6 is not enough, 9 is).
+    env[b'self_command'](b'ps mode ws Accuracy')
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') not in _last_paths(host)
+    env[b'aftercast'](vsmite)
+
+    _melee([1, 67, 1])  # now 9 hits
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') in _last_paths(host)
+    env[b'aftercast'](vsmite)
+
+    # A miss (message 15) resets the streak to 0.
+    _melee([15])
+    env[b'self_command'](b'ps mode ws Normal')
+    env[b'precast'](vsmite)
+    assert (b'precast', b'WS', b'Impetus') not in _last_paths(host)
+    env[b'aftercast'](vsmite)
+
+
+
 
 
 

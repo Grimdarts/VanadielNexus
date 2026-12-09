@@ -71,15 +71,42 @@ M.options={
 }
 
 local kick_ws={['Tornado Kick']=true,['Dragon Kick']=true}
+local impetus_ws={['Victory Smite']=true,["Ascetic's Fury"]=true}
 local boost_until
+local impetus_hits=0
 
 local function boost_active(buffs)
     return buffs and (buffs[45] or buffs[615] or buffs.boost or buffs.Boost)
 end
 
+local function impetus_active(buffs)
+    return buffs and (buffs[461] or buffs.impetus or buffs.Impetus)
+end
+
 function M.reset()
     boost_until=nil
+    impetus_hits=0
 end
+
+M.events={
+    action=function(ctx,action)
+        if not impetus_active(ctx and ctx.buffs) then
+            impetus_hits=0
+            return
+        end
+        if not (action and ctx.player and action.actor_id==ctx.player.id and action.category==1) then return end
+        for _,target in ipairs(action.targets or {}) do
+            for _,act in ipairs(target.actions or {}) do
+                local msg=act.message
+                if msg==1 or msg==67 then
+                    impetus_hits=math.min(50,impetus_hits+1)
+                elseif msg==15 or msg==63 then
+                    impetus_hits=0
+                end
+            end
+        end
+    end,
+}
 
 function M.tick(now)
     if boost_until and now>=boost_until then
@@ -120,7 +147,14 @@ function M.action_paths(phase,spell,day,weather,ctx)
             local base=(ctx.has_set(named) or (ctx.modes.WS=='Accuracy'
                 and ctx.has_set({'precast','WS',name,'Accuracy'}))) and named or {'precast','WS'}
             local paths={base}
-            if (ctx.buffs['Impetus'] or ctx.buffs['impetus']) then paths[#paths+1]={'precast','WS','Impetus'} end
+            if not impetus_active(ctx.buffs) then
+                impetus_hits=0
+            elseif impetus_ws[name] then
+                local mnk=ctx.settings and ctx.settings.features and ctx.settings.features.mnk
+                local need=(ctx.modes.WS=='Accuracy') and (mnk and mnk.impetus_accuracy_hits or 9)
+                    or (mnk and mnk.impetus_hits or 6)
+                if impetus_hits>=need then paths[#paths+1]={'precast','WS','Impetus'} end
+            end
             if kick_ws[name] and (ctx.buffs['Footwork'] or ctx.buffs['footwork']) then paths[#paths+1]={'precast','WS','Footwork'} end
             return paths,'WS'
         end

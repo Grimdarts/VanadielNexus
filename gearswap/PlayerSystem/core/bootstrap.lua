@@ -355,6 +355,7 @@ function M.install(env,data_root,binding,services)
             player=player,
             equipment=env.player and env.player.equipment or {},
             equipped_resource=equipped_resource,
+            equipped_item_id=tier2.equipped_item_id,
             status=identity.status,settings=candidate.settings,world=env.world,now=host.now,
             has_set=function(path) return candidate.lookup(path)~=nil end,
         }
@@ -363,7 +364,7 @@ function M.install(env,data_root,binding,services)
     local latent_jobs={RDM=true,BLM=true,BLU=true,SCH=true,WHM=true}
     local observed_job=binding.job:lower()
     observe_status_thresholds=function(session,identity)
-        if not latent_jobs[binding.job] and binding.job~='NIN' then return end
+        if not latent_jobs[binding.job] and binding.job~='NIN' and binding.job~='PLD' then return end
         local now=host.now()
         if session.threshold_sample and now<session.threshold_sample then return end
         if session.in_action or session.in_pet_action or (env.midaction and env.midaction())
@@ -373,7 +374,15 @@ function M.install(env,data_root,binding,services)
         local policy=candidate.settings.features[observed_job]
         local previous=session.threshold_state
         local current
-        if identity.status==0 or identity.status=='Idle' then
+        if binding.job=='PLD' then
+            local player=identity.player or env.player or {}
+            local vitals=player.vitals or player
+            local floor=policy and policy.duban_fallback_hp or 0
+            if floor>0 and type(vitals.hpp)=='number' and vitals.hpp<=floor
+                and candidate.lookup({'utility','FallbackShield'}) then
+                current='DubanFallback'
+            end
+        elseif identity.status==0 or identity.status=='Idle' then
             if binding.job=='NIN' then
                 local clock=env.world and env.world.time
                 if policy.day_movement and type(clock)=='number' then

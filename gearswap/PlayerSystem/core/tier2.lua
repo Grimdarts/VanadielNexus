@@ -357,6 +357,11 @@ function M.new(env,job,now,notify)
         end
     end
 
+    function state.equipped_item_id(slot)
+        local item=equipped_item(slot)
+        return item and item.id or nil
+    end
+
     function state.aftermath(candidate,ctx,slot,base)
         local options=candidate.settings.features.aftermath
         if not (options and options.enabled and ctx and ctx.buffs) then return end

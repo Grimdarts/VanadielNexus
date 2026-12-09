@@ -76,6 +76,9 @@ local setting_names={
     dismiss_guard='Block Dismiss when your wyvern is below 100% HP',
     boost_grace='Seconds to hold Boost gear after pressing Boost (0 = off)',
     boost_warcry_guard='Warn when Boost and Warcry conflict',
+    duban_fallback_hp='Low-HP Duban fallback shield threshold (% max HP, 0 = off)',
+    impetus_hits='Impetus hits required before swapping WS body (normal)',
+    impetus_accuracy_hits='Impetus hits required before swapping WS body (Accuracy WS)',
 }
 
 function M.setting(key)
