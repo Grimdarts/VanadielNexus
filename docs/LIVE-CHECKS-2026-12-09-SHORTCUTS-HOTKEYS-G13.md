@@ -27,6 +27,7 @@ main only, `8cb8c32` Refresh Maneuver).
    **G13 → GearSwap Controls → Job Specials** and check the **Next Rune** keycap.
    - **Pass:** each press of either key prints the next rune in chat (Tenebrae wraps to Ignis) with no ability
      used. Your existing Apply rune key then uses only the selected rune. The title fits at your usual text size.
+   - **Result 2026-12-09 (Hotkeys half so far):** Kind list offers **Next rune (select, don't cast)** only with Job = RUN (Jason likes that); no Name/Use it on field; assigned **Alt+R**, shows under My actions with the tip line. Presses printed Flabra, Tellus, Sulpor, Unda, Lux, Tenebrae with no ability used. Still to see: the wrap to Ignis, the Apply key, the G13 half.
 
 4. **Not offered where it can't work.** Change to a job with RUN as the subjob (for example RDM/RUN).
    - **Pass:** neither **Add action…** nor the G13 list offers Next rune. (The framework can't run rune commands
