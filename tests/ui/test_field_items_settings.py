@@ -6,6 +6,7 @@ from tests.conftest import register_for_disposal
 from tests.test_bridge_multibox import join, update
 from vanadiel_nexus.core.settings import Settings
 from vanadiel_nexus.ui.context import AppContext
+from vanadiel_nexus.ui.main_window import MainWindow
 from vanadiel_nexus.ui.pages.settings import SettingsPage
 
 
@@ -109,8 +110,11 @@ def test_turning_off_autoitems_does_not_reload_an_unloaded_itemizer(qtbot, tmp_p
     sent = bridge.out = []
     bridge._send_port = lambda message, port: sent.append((message, port))
     join(bridge, "game", "Adventurer", 50001)
-    page = SettingsPage(ctx)
-    qtbot.addWidget(page)
+    ctx.settings.set("setup_dismissed", True)
+    win = MainWindow(ctx)
+    qtbot.addWidget(win)
+    win.show_page("settings")
+    page = win.stack.currentWidget()
     assert bridge.connected and not page.itemizer_turn_off.isHidden()
 
     page.itemizer_turn_off.click()
@@ -118,3 +122,20 @@ def test_turning_off_autoitems_does_not_reload_an_unloaded_itemizer(qtbot, tmp_p
     assert "<AutoItems>false</AutoItems>" in itemizer_xml.read_text(encoding="utf-8")
     assert page.itemizer_notice.isHidden()
     assert ("ADDON|reload|itemizer", 50001) not in sent
+    assert not page.itemizer_next_step.isHidden()
+    assert "//lua reload itemizer" in page.itemizer_next_step.text()
+
+    # Use the real window timer at a shorter interval.
+    win._status_timer.setInterval(20)
+    page.action_status("Reload the addon in game.")
+    win.show_status("Temporary window status.")
+    qtbot.waitUntil(lambda: not win.status_line.text())
+    assert not page.itemizer_next_step.isHidden()
+    assert not page._action_notice.isHidden()
+    page.on_shown()
+    assert not page.itemizer_next_step.isHidden()
+
+    page.field_put_back.click()
+    assert page.itemizer_next_step.isHidden()
+    page.status("Saved.")
+    assert page._action_notice.isHidden()

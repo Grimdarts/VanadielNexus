@@ -957,7 +957,6 @@ class HotkeysPage(Page):
         self.list_scroll.ensureWidgetVisible(row)
         QTimer.singleShot(0, lambda r=row: r in self._rows and self.list_scroll.ensureWidgetVisible(r))
         self.start_capture(row)
-        self.status(f"Press the key you want for {action.name}.")
 
     def _is_builtin(self, action: hp.HotkeyAction) -> bool:
         return any(a.id == action.id for a in hp.BUILTIN_ACTIONS)
@@ -1077,7 +1076,7 @@ class HotkeysPage(Page):
             self.list_scroll.ensureWidgetVisible(row)
             self.status(f"{hp.chord_display(chord)}: {row.action.name}")
         elif chord:
-            self.status(f"{hp.chord_display(chord)} is free. Click \"Set a key\" on an action to use it.")
+            self.action_status(f"{hp.chord_display(chord)} is free. Click \"Set a key\" on an action to use it.")
 
     # ---- capture -------------------------------------------------------------------------------------------------
     def start_capture(self, row: ActionRow) -> None:
@@ -1085,6 +1084,7 @@ class HotkeysPage(Page):
             return
         if self._capturing is not None and self._capturing is not row:
             self.cancel_capture(self._capturing)
+        self.clear_action_status()
         self._capturing = row
         row.fill(row.chords, self.conflicts(), set(), True)
         row.set_btn.arm(True)
@@ -1100,6 +1100,7 @@ class HotkeysPage(Page):
         self._replacing = ''
         row.set_btn.arm(False)
         self.capture_hint.hide()
+        self.clear_action_status()
         self.keyboard.set_pressed()
         QTimer.singleShot(0, self._rebuild)     # fresh rows (drops any "Change key" handler); not inside the event
 
@@ -1107,7 +1108,7 @@ class HotkeysPage(Page):
         chord = hp.make_chord(mods, key)
         self.keyboard.set_pressed(mods, key)
         if chord is None:
-            self.status(f"{(key or 'That key').upper() if len(key or '') == 1 else key} can't be used for a "
+            self.action_status(f"{(key or 'That key').upper() if len(key or '') == 1 else key} can't be used for a "
                         "hotkey. Try a letter, number, F-key or numpad key.")
             return
         row.set_btn.arm(False)
@@ -1168,7 +1169,7 @@ class HotkeysPage(Page):
                     self._doc = hp.set_key(self._doc, replace_chord, self._pending[under[-1]][1].entry, job=job)
         self.keyboard.set_pressed()
         self._rebuild()
-        self.status(f"{hp.chord_display(chord)} → {action.name}. Press Apply to use it.")
+        self.action_status(f"{hp.chord_display(chord)} → {action.name}. Press Apply to use it.")
         return True
 
     def _confirm_clash(self, key: str, clashes: list) -> bool:
@@ -1223,7 +1224,7 @@ class HotkeysPage(Page):
         self.remember_action(action)      # a spell you take the key off stays in My actions, ready for a new key
         self._doc = self._remove_from(self._doc, chord, action, self.job())
         self._rebuild()
-        self.status(f"Removed {hp.chord_display(chord)} from {action.name}. Press Apply to save.")
+        self.action_status(f"Removed {hp.chord_display(chord)} from {action.name}. Press Apply to save.")
 
     # ---- apply / revert ------------------------------------------------------------------------------------------
     def _update_footer(self) -> None:
@@ -1320,15 +1321,19 @@ class HotkeysPage(Page):
                 return
             self._saved, self._doc = plan.doc.copy(), plan.doc.copy()
             message = hp.apply_live(self.ctx.bridge, profile, plan.revisions_after)
-        message = ' '.join(filter(None, [message, self._finish_moves()]))
+        move_message, needs_review = self._finish_moves()
+        message = ' '.join(filter(None, [message, move_message]))
         self._rebuild()
-        self.status(message)
+        if needs_review:
+            self.action_status(message)
+        else:
+            self.status(message)
 
-    def _finish_moves(self) -> str:
+    def _finish_moves(self) -> tuple[str, bool]:
         """After the Nexus keys are saved: turn off each moved line in its file (a backup is kept). No unbind is
         sent: Nexus has just bound the same key, and an unbind would take its key away again."""
         if not self._pending:
-            return ''
+            return '', False
         done, changed, unsaved, kept = [], [], [], []
         digests = {}                     # file -> its fingerprint after this Apply's own edit of it
         for entry, plan, _prev in self._pending.values():
@@ -1368,7 +1373,7 @@ class HotkeysPage(Page):
             parts.append("Left on in their files: " + ", ".join(_key_text(e) for e in kept) +
                          ". Another action took over that Nexus key before Apply, so the file is still the only "
                          "place they work.")
-        return ' '.join(parts)
+        return ' '.join(parts), bool(changed or unsaved)
 
     # ---- "Already set by" tabs -----------------------------------------------------------------------------------
     def _source_entries(self, tab: str) -> list:
@@ -1573,7 +1578,7 @@ class HotkeysPage(Page):
         in_force = hp.resolve(self._doc, plan.job).get(plan.chord)       # an all-jobs key counts for a job too
         if in_force is not None and in_force.entry.same_as(plan.entry):
             self._rebuild()                  # Nexus already does this on that key: only the file line goes
-            self.status(f"{hp.chord_display(plan.chord)}: the line in {name} is turned off when you press Apply.")
+            self.action_status(f"{hp.chord_display(plan.chord)}: the line in {name} is turned off when you press Apply.")
             return
         if not self.assign(action, plan.chord, job=plan.job):
             self._pending.pop(eid, None)
@@ -1657,7 +1662,7 @@ class HotkeysPage(Page):
         if ok and new_key.strip():
             if hotkeys.rebind(e, new_key.strip()):
                 self.ctx.bridge.send(f"CMD|unbind {hotkeys.to_windower_bind_key(e['norm_key'])}")
-                self.status(f"Moved to {new_key.strip()}. It works in game after the file reloads (//gs r for job "
+                self.action_status(f"Moved to {new_key.strip()}. It works in game after the file reloads (//gs r for job "
                             "files, or restart the game).")
                 self.rescan()
             else:

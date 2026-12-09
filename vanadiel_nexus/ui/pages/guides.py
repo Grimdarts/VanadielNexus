@@ -413,7 +413,7 @@ class GuidesPage(RevisionGuideMixin, Page):
             self.ctx.save_db()
         except OSError:
             db['wishlist'].pop()
-            self.status('Could not save your Wishlist. Try again.')
+            self.action_status('Could not save your Wishlist. Try again.')
             return
         self.status(f"{target['name']} added to Wishlist.")
 

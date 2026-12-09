@@ -721,11 +721,10 @@ def test_a_file_that_cannot_be_written_does_not_break_apply(moving, monkeypatch)
         raise PermissionError('read-only')
 
     monkeypatch.setattr(page_mod.hotkeys, 'disable_bind', locked)
-    messages = []
-    monkeypatch.setattr(page, 'status', messages.append)
     page.apply()
     assert hp.parse_hotkeys((profile_dir / 'Hotkeys.lua').read_bytes()).shared['^%f12']
-    assert not page._pending and "Couldn't turn off Ctrl+F12" in messages[-1]
+    assert not page._pending
+    assert "Couldn't turn off Ctrl+F12" in page._action_notice.text()
 
 
 def test_a_capture_survives_the_page_redrawing(env):

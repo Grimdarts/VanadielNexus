@@ -65,6 +65,9 @@ class SettingsPage(Page):
         self.itemizer_turn_off = widgets.button("Turn off Itemizer AutoItems", on_click=self._disable_itemizer)
         g.addWidget(self.itemizer_notice, 2, 0, 1, 3)
         g.addWidget(self.itemizer_turn_off, 3, 0, 1, 3, Qt.AlignLeft)
+        self.itemizer_next_step = widgets.label("", "Caption", wrap=True)
+        self.itemizer_next_step.hide()
+        g.addWidget(self.itemizer_next_step, 4, 0, 1, 3)
 
         gs_frame, g = _section("GearSwap framework")
         g.addWidget(widgets.label("Status", "Caption"), 0, 0)
@@ -154,10 +157,15 @@ class SettingsPage(Page):
         sections.addStretch(1)
         scroll.setWidget(content)
         self.layout_.addWidget(scroll)
-        ctx.windower_changed.connect(lambda _p: self.on_shown())
+        ctx.windower_changed.connect(self._field_items_folder_changed)
+        self.on_shown()
+
+    def _field_items_folder_changed(self, *_args) -> None:
+        self.itemizer_next_step.hide()
         self.on_shown()
 
     def _set_field_items(self, key: str, enabled: bool) -> None:
+        self.itemizer_next_step.hide()
         self.ctx.settings.set(key, enabled)
         self.field_put_back.setEnabled(self.field_items.isChecked())
         self.ctx.sync_field_items_settings()
@@ -167,6 +175,8 @@ class SettingsPage(Page):
         show = self.field_items.isChecked() and itemizer.auto_items_on(self.ctx.windower_dir)
         self.itemizer_notice.setVisible(show)
         self.itemizer_turn_off.setVisible(show)
+        if show:
+            self.itemizer_next_step.hide()
 
     def _disable_itemizer(self) -> None:
         try:
@@ -177,7 +187,9 @@ class SettingsPage(Page):
             return
         # No reload from here: Nexus can't tell whether Itemizer is running, and a reload would load it if it isn't.
         if backup:
-            self.status("Itemizer AutoItems is off. If Itemizer is running now, type //lua reload itemizer in game.")
+            self.itemizer_next_step.setText(
+                "Itemizer AutoItems is off. If Itemizer is running, type //lua reload itemizer in game.")
+            self.itemizer_next_step.show()
         self._refresh_itemizer_notice()
 
     def on_shown(self) -> None:

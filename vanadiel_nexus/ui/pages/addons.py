@@ -166,8 +166,10 @@ class AddonsPage(Page):
     def _gearinfo_settings(self) -> None:
         row = self._gearinfo_row()
         if row and AddonSettingsDialog(self, self.ctx, row).exec():
-            self.status("Saved GearInfo settings" + (" and reloaded it." if self.ctx.bridge.connected
-                                                     else ". Reload GearInfo in game to apply."))
+            if self.ctx.bridge.connected:
+                self.status("Saved GearInfo settings and reloaded it.")
+            else:
+                self.action_status("Saved GearInfo settings. Reload GearInfo in game to apply.")
 
     def _gearinfo_live(self, action: str) -> None:
         self.ctx.bridge.addon(action, "GearInfo")
@@ -195,8 +197,10 @@ class AddonsPage(Page):
 
     def edit_settings_for(self, row: dict) -> None:
         if row.get("settings_file") and AddonSettingsDialog(self, self.ctx, row).exec():
-            self.status(f"Saved {row['name']} settings" +
-                        (" and reloaded it in game." if self.ctx.bridge.connected else ". Reload it in game to apply."))
+            if self.ctx.bridge.connected:
+                self.status(f"Saved {row['name']} settings and reloaded it in game.")
+            else:
+                self.action_status(f"Saved {row['name']} settings. Reload it in game to apply.")
         elif not row.get("settings_file"):
             self.info("No settings yet", f"{row['name']} hasn't saved a settings file yet. Load it in game once, "
                                          "then its settings show up here.")
@@ -342,8 +346,12 @@ class AddonsPage(Page):
                 failed.append(f"{name} ({e})")
         self.refresh()
         self._refresh_update_count()
-        self.status((f"Updated {', '.join(done)}." if done else "") +
-                    (f" Couldn't update: {'; '.join(failed)}" if failed else ""))
+        message = (f"Updated {', '.join(done)}." if done else "") + (
+            f" Couldn't update: {'; '.join(failed)}" if failed else "")
+        if done and not self.ctx.bridge.connected:
+            self.action_status(message + " Reload the updated addons in game or restart the game.")
+        else:
+            self.status(message)
 
     def _update_selected(self) -> None:
         row = self.table.selected_row()
@@ -379,7 +387,7 @@ class AddonsPage(Page):
         self.ctx.settings.set("addon_sources", sources)
         self.updates.pop(row["name"], None)
         self._refresh_update_count()
-        self.status(f"Update source for {row['name']} saved. Click Scan for updates to check it.")
+        self.action_status(f"Update source for {row['name']} saved. Click Scan for updates to check it.")
 
     def _choose_windower(self) -> None:
         win = self.window()

@@ -113,7 +113,7 @@ def test_new_weapon_set_from_the_page(page, monkeypatch):
     text = sets_file.read_bytes()
     assert b"path = {'weapons', 'Knife'}, slots = {main = 'Testknife', sub = 'Testsword'}" in text
     assert page._select_after_read == 'sets.weapons.Knife' and page.requests == [True]
-    assert any(t == 'status' and 'Made Weapon Set Knife in Sets/THF.lua' in m for t, m in page.messages)
+    assert 'Made Weapon Set Knife in Sets/THF.lua' in page._action_notice.text()
 
 
 def test_rename_and_delete_from_the_page_warn_about_a_named_hotkey(page, monkeypatch):
@@ -128,7 +128,7 @@ def test_rename_and_delete_from_the_page_warn_about_a_named_hotkey(page, monkeyp
     page.reread()
     assert page.open_delete_weapon_set('Dagger')
     assert b"'weapons', 'Dagger'" not in sets_file.read_bytes()
-    assert any(t == 'status' and 'Deleted Weapon Set Dagger' in m for t, m in page.messages)
+    assert 'Deleted Weapon Set Dagger' in page._action_notice.text()
 
 
 def test_hotkey_that_picks_a_set_by_name_is_found(page):
