@@ -16,9 +16,9 @@ Skipped (waiting for `NOVA-20261209-01`): #10 (PLD low-HP Duban fallback — Q1)
 - [ ] ~~#10: Skipped — waiting for `NOVA-20261209-01` Q1~~
 
 ## 3. RUN #11-#13 (`jobs/RUN.lua`)
-- [ ] #11: Vivacious Pulse swaps `precast.JA['Vivacious Pulse'].Status` on Curse, Plague, Disease, and Petrify too
-- [ ] #12: `ps rune cycle` cycles selected rune element Ignis -> ... -> Tenebrae without casting
-- [ ] #13: Rayke & Gambit `Timers` addon countdown bars (`rayke_gambit_timers`, off) with early clear on target defeat
+- [x] #11: Vivacious Pulse swaps `precast.JA['Vivacious Pulse'].Status` on Curse, Plague, Disease, and Petrify too (`1f58fa6`)
+- [x] #12: `ps rune cycle` cycles selected rune element Ignis -> ... -> Tenebrae without casting (`1f58fa6`)
+- [x] #13: Rayke & Gambit `Timers` addon countdown bars (`rayke_gambit_timers`, off) with early clear on target defeat (`1f58fa6`)
 
 ## 4. DRK #17 (`jobs/DRK.lua`)
 - [ ] #17: Auto-downgrade Drain III / Aspir II when on cooldown via `precast_intercept` (`drain_aspir_downgrade`, off)
