@@ -1136,7 +1136,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'DRK': 'spikes_hold drain_aspir_downgrade',
         'GEO': 'pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',
         'MNK': 'impetus_hits impetus_accuracy_hits boost_grace boost_warcry_guard',
-        'NIN': 'migawari_notice nagi_swap day_movement tool_warning',
+        'NIN': 'migawari_notice ni_cancel nagi_swap day_movement tool_warning',
         'PLD': 'latch_seconds rampart_sird_merits duban_fallback_hp',
         'PUP': 'overdrive_hold',
         'RDM': 'instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',

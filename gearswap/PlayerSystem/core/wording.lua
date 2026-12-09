@@ -81,6 +81,7 @@ local setting_names={
     impetus_hits='Impetus hits required before swapping WS body (normal)',
     impetus_accuracy_hits='Impetus hits required before swapping WS body (Accuracy WS)',
     sata_feint='Include Feint in Treasure Hunter SATA mode',
+    ni_cancel='Cancel 1-2 remaining shadows when casting Utsusemi: Ni',
 }
 
 function M.setting(key)

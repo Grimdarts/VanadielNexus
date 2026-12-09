@@ -558,6 +558,12 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             for _,shadow in ipairs(shadow_buffs) do
                 if active(shadow[2],shadow[1]) then id=shadow[1]; break end
             end
+        elseif job_code=='NIN' and phase=='midcast' and spell.english=='Utsusemi: Ni'
+            and candidate.settings.features.nin and candidate.settings.features.nin.ni_cancel then
+            if not active('copy image (4+)',446) and not active('copy image (3)',445) then
+                if active('copy image (2)',444) then id=444
+                elseif active('copy image',66) then id=66 end
+            end
         elseif job_code=='BLU' and phase=='midcast' and candidate.settings.features.blu.replace_stoneskin
             and (name=='Diamondhide' or name=='Magic Barrier') and active('stoneskin',37) then
             id=37

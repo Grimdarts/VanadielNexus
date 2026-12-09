@@ -56,6 +56,7 @@ M.options={
         {path={'engaged','Defensive'},family='status',variant='Defensive'},
         {path={'precast','WS'},family='ws'},
         {path={'precast','WS','Accuracy'},family='ws',variant='Accuracy'},
+        {path={'precast','WS','Proc'},family='ws',sparse=true},
         {path={'precast','WS','Blade: Shun'},family='ws'},
         {path={'precast','WS','Blade: Shun','Accuracy'},family='ws',variant='Accuracy'},
         {path={'precast','WS','Blade: Hi'},family='ws'},
@@ -196,6 +197,9 @@ function M.action_overlays(phase,spell,ctx,add)
         end
     elseif phase=='precast' and name=='Mijin Gakure' and ctx.settings.features.nin.nagi_swap then
         add('precast','JA',name,'Nagi')
+    elseif phase=='precast' and (spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill')
+        and ctx.modes.Proc=='On' then
+        add('precast','WS','Proc')
     end
 end
 

@@ -7905,6 +7905,89 @@ def test_thf_sata_feint_and_manual_ambush_mode(lua):
     assert _latest_gear(host2)[b'hands'] == b'Plun. Armlets +3'
 
 
+def test_nin_ni_cancel_only_cancels_one_or_two_shadows_when_enabled(lua):
+    sets = {
+        ('idle',): {'head': 'NinIdleHead'},
+        ('midcast', 'Utsusemi', 'Ni'): {'head': 'NiHead'},
+    }
+    ni = _mk_spell(lua, 'Utsusemi: Ni', action_type='Magic', skill='Ninjutsu')
+
+    def _capture(host):
+        packets = lua.table()
+        host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+            b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+        )(packets)
+        return packets
+
+    # Default ni_cancel=false: does not cancel 1 shadow.
+    host_off = _wave1_host(lua, 'NIN', sets)
+    pkts_off = _capture(host_off)
+    host_off[b'buffactive'][66] = True
+    host_off[b'env'][b'midcast'](ni)
+    assert len(pkts_off) == 0
+    host_off[b'env'][b'aftercast'](ni)
+
+    # With ni_cancel=true: cancels 1 shadow (66) and 2 shadows (444), leaves 3 shadows (445) alone.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={NIN={features={nin={ni_cancel=true}}}}}"
+    host = _wave1_host(lua, 'NIN', sets, settings_lua=on_settings)
+    env = host[b'env']
+    pkts = _capture(host)
+
+    host[b'buffactive'][66] = True
+    env[b'midcast'](ni)
+    assert len(pkts) == 1 and pkts[1][1] == 0x0F1
+    assert pkts[1][2][4] + pkts[1][2][5] * 256 == 66
+    env[b'aftercast'](ni)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][444] = True
+    env[b'midcast'](ni)
+    assert len(pkts) == 2 and pkts[2][1] == 0x0F1
+    assert pkts[2][2][4] + pkts[2][2][5] * 256 == 444
+    env[b'aftercast'](ni)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][445] = True  # 3 shadows -> do not cancel
+    env[b'midcast'](ni)
+    assert len(pkts) == 2
+    env[b'aftercast'](ni)
+
+
+def test_nin_proc_ws_overlays_regular_ws_when_filled_and_falls_back_when_empty(lua):
+    sets_empty = {
+        ('idle',): {'head': 'NinIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'body': 'WsBody'},
+        ('precast', 'WS', 'Blade: Shun'): {'head': 'ShunHead', 'body': 'ShunBody'},
+    }
+    shun = _mk_spell(lua, 'Blade: Shun', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Empty Proc set: Proc=On uses regular WS gear.
+    host_e = _wave1_host(lua, 'NIN', sets_empty)
+    host_e[b'env'][b'self_command'](b'ps mode proc On')
+    host_e[b'env'][b'precast'](shun)
+    assert _latest_gear(host_e)[b'head'] == b'ShunHead'
+    assert _latest_gear(host_e)[b'body'] == b'ShunBody'
+    host_e[b'env'][b'aftercast'](shun)
+
+    # Filled sparse Proc set: lays over regular WS gear when Proc=On.
+    sets_filled = dict(sets_empty)
+    sets_filled[('precast', 'WS', 'Proc')] = {'body': 'NinProcBody'}
+    host = _wave1_host(lua, 'NIN', sets_filled)
+    env = host[b'env']
+    env[b'precast'](shun)
+    assert (b'precast', b'WS', b'Proc') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'ShunBody'
+    env[b'aftercast'](shun)
+
+    env[b'self_command'](b'ps mode proc On')
+    env[b'precast'](shun)
+    assert (b'precast', b'WS', b'Proc') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'ShunHead'
+    assert _latest_gear(host)[b'body'] == b'NinProcBody'
+    env[b'aftercast'](shun)
+
+
+
 
 
 

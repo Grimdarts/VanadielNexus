@@ -11,6 +11,7 @@ return {
         bladeChi = { path = {'precast', 'WS', 'Blade: Chi'}, slots = {} },
         bladeChiAccuracy = { path = {'precast', 'WS', 'Blade: Chi', 'Accuracy'}, slots = {} },
         bladeTo = { path = {'precast', 'WS', 'Blade: To'}, slots = {} },
+        wsProc = { path = {'precast', 'WS', 'Proc'}, slots = {} },
         fastCastUtsusemi = { path = {'precast', 'FC', 'Utsusemi'}, slots = {} },
         utsusemi = { path = {'midcast', 'Utsusemi'}, slots = {} },
         ninjutsuElemental = { path = {'midcast', 'Ninjutsu', 'Elemental'}, slots = {} },
