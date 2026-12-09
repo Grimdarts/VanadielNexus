@@ -561,7 +561,17 @@ def siphon_available(windower_dir: str, main_job: str | None) -> bool:
         windower_dir, min_version=(1, 2, 24))
 
 
-RUNE_CYCLE_TITLE = "Next rune (select, don't cast)"
+MANEUVER_TITLE = 'Refresh Maneuver (shortest one left)'
+MANEUVER_TIP = ("Uses again the active Maneuver that has the least time left. Needs the Maneuver refresh "
+                "shortcut turned on in GearSwap settings.")
+
+
+def maneuver_available(windower_dir: str, main_job: str | None) -> bool:
+    return (main_job or '').strip().upper() == 'PUP' and 'pup' in framework_read.installed_features(
+        windower_dir, min_version=(1, 2, 26))
+
+
+RUNE_CYCLE_TITLE ="Next rune (select, don't cast)"
 RUNE_CYCLE_TIP = 'Steps to the next rune element. Press your Apply rune key to use it.'
 
 
@@ -725,7 +735,8 @@ def _one_shot_subgroups(active, features, pacts=()) -> list:
 
 
 def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset(), mode_order=None,
-                             enchant_items=(), pacts=(), unpack_items=(), *, siphon=False, rune_cycle=False) -> ActionCategory:
+                             enchant_items=(), pacts=(), unpack_items=(), *, siphon=False, rune_cycle=False,
+                             maneuver=False) -> ActionCategory:
     modes = ActionSubgroup(
         id='gs:modes',
         title='Modes',
@@ -794,6 +805,11 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
         subgroups.append(ActionSubgroup(id='gs:siphon', title='Elemental Siphon (SMN)', items=(
             _spec('ps.siphon', (), 'Siphon', SIPHON_TITLE, SIPHON_TIP, 'ps.siphon', extra_search='smn spirit mp'),
         )))
+    if maneuver:
+        subgroups.append(ActionSubgroup(id='gs:maneuver', title='Maneuver refresh (PUP)', items=(
+            _spec('ps.maneuver', (), 'Maneuver', MANEUVER_TITLE, MANEUVER_TIP, 'ps.maneuver',
+                  extra_search='pup puppetmaster automaton maneuver'),
+        )))
     special_items = []
     if 'RUN' in active_codes:
         # Framework 1.2.25 adds `ps rune cycle` as a zero-argument action.
@@ -853,9 +869,10 @@ def build_action_tree(
     unpack_items = unpack_item_names(windower_dir) if 'unpack' in features else ()
     siphon = scope != 'shared' and siphon_available(windower_dir, main_job)
     rune_cycle = scope != 'shared' and rune_cycle_available(windower_dir, main_job)
+    maneuver = scope != 'shared' and maneuver_available(windower_dir, main_job)
     categories: list[ActionCategory] = [_build_gearswap_controls(active, features, mode_order, enchant_items,
                                                                  pacts, unpack_items, siphon=siphon,
-                                                                 rune_cycle=rune_cycle)]
+                                                                 rune_cycle=rune_cycle, maneuver=maneuver)]
 
     if scope != 'shared' and active:
         # 2. Spells

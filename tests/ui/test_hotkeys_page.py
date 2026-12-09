@@ -488,6 +488,40 @@ def test_add_action_siphon_is_argument_free_and_only_offered_for_supported_smn(g
     assert all(action.command != 'ps.siphon' for action in page._my_actions())
 
 
+def test_add_action_maneuver_is_argument_free_and_only_offered_for_supported_pup(game, qtbot, monkeypatch):
+    page, _ctx, _pd = game
+    actions = page_mod.g13_actions
+    installed_version = (1, 2, 25)
+
+    def installed_features(_windower, *, min_version=()):
+        return {'pup'} if installed_version >= min_version else set()
+
+    monkeypatch.setattr(page_mod.framework_read, 'installed_features', installed_features)
+
+    def picker(job):
+        dialog = page_mod.AddActionDialog(page, page.catalog(), job, windower_dir='fixture')
+        qtbot.addWidget(dialog)
+        return dialog
+
+    assert picker('PUP').kind.findData('ps.maneuver') == -1
+    installed_version = (1, 2, 26)
+    assert picker('WAR').kind.findData('ps.maneuver') == -1
+    dialog = picker('PUP')
+    dialog.kind.setCurrentIndex(dialog.kind.findData('ps.maneuver'))
+    assert dialog.kind.currentText() == actions.MANEUVER_TITLE
+    assert not dialog.form.isRowVisible(dialog.name)
+    assert not dialog.form.isRowVisible(dialog.target)
+    assert not dialog.maneuver_tip.isHidden() and dialog.siphon_tip.isHidden()
+    dialog._accept()
+    page.job_combo.addItem('PUP', 'PUP')
+    page.job_combo.setCurrentIndex(page.job_combo.findData('PUP'))
+    page.add_game_action(*dialog.result_action)
+    assert page._capturing is _row(page, actions.MANEUVER_TITLE)
+    assert page._capturing.action.args == ()
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
+    assert all(action.command != 'ps.maneuver' for action in page._my_actions())
+
+
 def test_add_action_next_rune_is_run_main_only(game, qtbot, monkeypatch):
     page, _ctx, _pd = game
     command = 'run.rune.cycle'

@@ -464,6 +464,9 @@ wait while it is open.
 - **Elemental Siphon** summons the spirit that matches the weather or day, uses Elemental Siphon and releases
   the spirit. It needs SMN as your main job, framework 1.2.24 or later and **Enable the Elemental Siphon shortcut**
   turned on in GearSwap settings.
+- **Refresh Maneuver (shortest one left)** uses again the active Maneuver with the least time left. It does
+  nothing when no Maneuver is up or three are already active. It needs PUP as your main job, framework 1.2.26
+  or later and **Enable the Maneuver refresh shortcut** turned on in GearSwap settings.
 - **Next rune (select, don't cast)** steps to the next rune element. Press your Apply rune key to use it.
   It needs RUN as your main job, framework 1.2.25 or later and no settings change.
 
@@ -531,6 +534,9 @@ You can also assign these shortcuts under **GearSwap Controls**.
   **Enable Unpack hotkeys** turned on in GearSwap settings.
 - **Elemental Siphon** summons the matching spirit, uses Elemental Siphon and releases the spirit. It needs SMN
   as your main job, framework 1.2.24 or later and **Enable the Elemental Siphon shortcut** turned on in
+  GearSwap settings.
+- **Refresh Maneuver (shortest one left)** uses again the active Maneuver with the least time left. It needs PUP
+  as your main job, framework 1.2.26 or later and **Enable the Maneuver refresh shortcut** turned on in
   GearSwap settings.
 - **Next rune (select, don't cast)** steps to the next rune element. Press your Apply rune key to use it.
   It needs RUN as your main job, framework 1.2.25 or later and no settings change.

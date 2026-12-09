@@ -53,6 +53,33 @@ def test_siphon_catalog_requires_supported_manifest_and_smn_main(tmp_path, monke
     action, = actions('SMN')
     assert (action.args, action.title, action.description) == ((), ga.SIPHON_TITLE, ga.SIPHON_TIP)
 
+def test_maneuver_catalog_requires_trusted_126_and_pup_main(tmp_path, monkeypatch):
+    path = Path(framework_install.data_root(str(tmp_path))) / 'PlayerSystem' / 'manifest.lua'
+    path.parent.mkdir(parents=True)
+    bundled = (Path(framework_read.payload_dir()) / 'manifest.lua').read_bytes()
+
+    def actions(main, sub='', scope='all'):
+        tree = ga.build_action_tree(str(tmp_path), main_job=main, sub_job=sub, scope=scope)
+        return [item for cat in tree for group in cat.subgroups for item in group.items
+                if item.command == 'ps.maneuver']
+
+    assert actions('PUP') == []
+    old = bundled + b'\n-- older trusted fixture\n'
+    monkeypatch.setitem(framework_install.PRIOR_MANIFESTS, hashlib.sha256(old).hexdigest(), '1.2.25')
+    path.write_bytes(old)
+    assert 'pup' in framework_read.installed_features(str(tmp_path))
+    assert actions('PUP') == []
+    path.write_bytes(bundled + b'\n-- untrusted\n')
+    assert actions('PUP') == []
+
+    path.write_bytes(bundled)
+    assert actions(None) == []
+    assert actions('WAR', 'PUP', scope='sub') == []
+    assert actions('PUP', scope='shared') == []
+    action, = actions('PUP')
+    assert (action.args, action.title, action.description) == ((), ga.MANEUVER_TITLE, ga.MANEUVER_TIP)
+
+
 def test_next_rune_catalog_requires_trusted_125_and_run(tmp_path, monkeypatch):
     path = Path(framework_install.data_root(str(tmp_path))) / 'PlayerSystem' / 'manifest.lua'
     path.parent.mkdir(parents=True)

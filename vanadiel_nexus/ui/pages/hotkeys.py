@@ -298,6 +298,14 @@ class GameRow(QFrame):
         row.addWidget(self.add_btn)
 
 
+# Zero-argument framework shortcuts the Add action picker offers: command -> (title, tip, available(windower, job)).
+NO_ARG_SHORTCUTS = {
+    'ps.siphon': (g13_actions.SIPHON_TITLE, g13_actions.SIPHON_TIP, g13_actions.siphon_available),
+    'ps.maneuver': (g13_actions.MANEUVER_TITLE, g13_actions.MANEUVER_TIP, g13_actions.maneuver_available),
+    'run.rune.cycle': (g13_actions.RUNE_CYCLE_TITLE, g13_actions.RUNE_CYCLE_TIP, g13_actions.rune_cycle_available),
+}
+
+
 class AddActionDialog(QDialog):
     """Add action…: pick what kind of action, its name from the game's list, and who it's used on."""
 
@@ -312,10 +320,9 @@ class AddActionDialog(QDialog):
         self.unpack_items = unpack_items
         if unpack_items is not None:
             self.kind.addItem("Unpack", "ps.unpack")
-        if g13_actions.siphon_available(windower_dir, job):
-            self.kind.addItem(g13_actions.SIPHON_TITLE, "ps.siphon")
-        if g13_actions.rune_cycle_available(windower_dir, job):
-            self.kind.addItem(g13_actions.RUNE_CYCLE_TITLE, "run.rune.cycle")
+        for command, (title, _tip, available) in NO_ARG_SHORTCUTS.items():
+            if available(windower_dir, job):
+                self.kind.addItem(title, command)
         self.name = QLineEdit()
         self.name.setPlaceholderText("Start typing a name…")
         self.completer = QCompleter([], self)
@@ -329,8 +336,11 @@ class AddActionDialog(QDialog):
             self.target.addItem(words[:1].upper() + words[1:], t)
         self.problem = widgets.label("", "Caption", wrap=True)
         self.problem.hide()
-        self.siphon_tip = widgets.label(g13_actions.SIPHON_TIP, "Caption", wrap=True)
-        self.rune_cycle_tip = widgets.label(g13_actions.RUNE_CYCLE_TIP, "Caption", wrap=True)
+        self.tips = {command: widgets.label(tip, "Caption", wrap=True)
+                     for command, (_title, tip, _available) in NO_ARG_SHORTCUTS.items()}
+        self.siphon_tip = self.tips['ps.siphon']
+        self.maneuver_tip = self.tips['ps.maneuver']
+        self.rune_cycle_tip = self.tips['run.rune.cycle']
         form = self.form = QFormLayout()
         form.addRow("Kind", self.kind)
         form.addRow("Name", self.name)
@@ -346,8 +356,8 @@ class AddActionDialog(QDialog):
             intro += f" The list has every job's actions; {job} may not have them all."
         lay.addWidget(widgets.label(intro, "Caption", wrap=True))
         lay.addLayout(form)
-        lay.addWidget(self.siphon_tip)
-        lay.addWidget(self.rune_cycle_tip)
+        for tip in self.tips.values():
+            lay.addWidget(tip)
         lay.addWidget(self.problem)
         lay.addWidget(buttons)
         self.kind.currentIndexChanged.connect(self._kind_changed)
@@ -357,15 +367,13 @@ class AddActionDialog(QDialog):
     def _kind_changed(self, *_args) -> None:
         command = self.kind.currentData()
         unpack = command == "ps.unpack"
-        siphon = command == "ps.siphon"
-        rune_cycle = command == "run.rune.cycle"
-        no_args = siphon or rune_cycle
+        no_args = command in NO_ARG_SHORTCUTS
         names = list(self.unpack_items) if unpack else hc.names_for(self.catalog, command)
         self.completer.setModel(QStringListModel(names, self.completer))
         self.form.setRowVisible(self.name, not no_args)
         self.form.setRowVisible(self.target, not (unpack or no_args))
-        self.siphon_tip.setVisible(siphon)
-        self.rune_cycle_tip.setVisible(rune_cycle)
+        for tip_command, tip in self.tips.items():
+            tip.setVisible(tip_command == command)
         self.name.setToolTip(g13_actions.unpack_description("pouch, quiver, or toolbag") if unpack else "")
         if unpack:
             self.completer.setCompletionPrefix(self.name.text())
@@ -374,10 +382,8 @@ class AddActionDialog(QDialog):
     def picked(self):
         """(GameAction, target) for the form as filled in, or (None, plain reason)."""
         command, name = self.kind.currentData(), self.name.text().strip()
-        if command == 'ps.siphon':
-            return hc.GameAction(command, g13_actions.SIPHON_TITLE, ''), ''
-        if command == 'run.rune.cycle':
-            return hc.GameAction(command, g13_actions.RUNE_CYCLE_TITLE, ''), ''
+        if command in NO_ARG_SHORTCUTS:
+            return hc.GameAction(command, NO_ARG_SHORTCUTS[command][0], ''), ''
         if not name:
             return None, "Type a name."
         if command == 'ps.unpack':
@@ -776,9 +782,8 @@ class HotkeysPage(Page):
                 out.append(info)
                 seen.add(info.id)
         for info in self._added:
-            if info.command == 'ps.siphon' and not g13_actions.siphon_available(self.ctx.windower_dir, self.job()):
-                continue
-            if info.command == 'run.rune.cycle' and not g13_actions.rune_cycle_available(self.ctx.windower_dir, self.job()):
+            shortcut = NO_ARG_SHORTCUTS.get(info.command)
+            if shortcut and not shortcut[2](self.ctx.windower_dir, self.job()):
                 continue
             if info.id not in seen:
                 out.append(info)

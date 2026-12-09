@@ -85,6 +85,7 @@ def test_unpack_refuses_bad_item_arguments(args):
 
 @pytest.mark.parametrize(('installed_profile', 'command'), [
     ('SMN', 'ps.siphon'),
+    ('PUP', 'ps.maneuver'),
     ('RUN', 'run.rune.cycle'),
     ('RDM', 'run.rune.cycle'),
 ], indirect=['installed_profile'])
@@ -113,7 +114,7 @@ def test_shortcut_round_trips_without_arguments(installed_profile, command, tmp_
     assert (saved['command'], saved['args']) == (command, [])
 
 
-@pytest.mark.parametrize('command', ['ps.siphon', 'run.rune.cycle'])
+@pytest.mark.parametrize('command', ['ps.siphon', 'ps.maneuver', 'run.rune.cycle'])
 def test_shortcut_refuses_extra_arguments(command):
     entry = hp.HotkeyEntry(command, ('<me>',))
     assert hp.validate_entry(entry)
