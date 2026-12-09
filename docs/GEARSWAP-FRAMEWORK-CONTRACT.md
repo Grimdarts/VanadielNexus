@@ -368,6 +368,34 @@ Batch 3 (review fix #0 + BLU, BRD, GEO, SMN). Data `schema` stays 1 and `respons
   - `GEO`: `idle.Indi` and `idle.Pet.Indi` while `Colure Active` (buff 612) is up; optional `blaze_hold` holding Blaze of Glory hands until the Luopan spawns; `utility.LockedEnfeebles` fallback when `head` is disabled; self-targeted `Entrust` guard (`entrust_self_guard`, default on); active/out-of-range Luopan chat warning (`active_luopan_notice`, `pet_max_distance`); `engaged.DW` for `/NIN` and `/DNC`.
   - `SMN`: `pet_midcast.Physical.AM3` while Nirvana Aftermath Lv.3 (buff 272) is active; `pet_midcast.Rage.AstralFlow` on Astral Flow pacts; optional `lag_retry` re-applying pet midcast gear once 0.5 s later if still pending; optional `avatar_macros` on avatar summon and manual `ps siphon` command.
 
+### Framework 1.2.25 additions (approved in VESPER-20261208-02)
+
+Batch 4 (melee jobs: WAR #14, DRG #21-#24, PLD #7-#9, RUN #11-#13, DRK #17, SAM #18-#19, MNK #25; items #10, #20, and #26 skipped pending `NOVA-20261209-01`). Data `schema` stays 1 and `response_version` stays 2 (additive only).
+
+- **New destinations:**
+  - `SAM`: `utility.Meikyo`, `precast.WS.AttackCapped`, and named `AttackCapped` variants (`Tachi: Fudo`, `Tachi: Shoha`, `Tachi: Kasha`, `Tachi: Gekko`, `Tachi: Jinpu`).
+- **New mode value:**
+  - `SAM`: `WS` adds `AttackCapped` (`Normal`, `Accuracy`, `AttackCapped`; `Normal` remains default), laying `AttackCapped` WS gear over the base WS set (named variant or generic `precast.WS.AttackCapped`).
+- **New command:**
+  - `RUN`: `gs c ps rune cycle` (`run.rune.cycle`, arity `{0,0}`; also reachable via `ps.rune` with arg `cycle`), stepping selected rune element `Ignis` -> `Gelus` -> `Flabra` -> `Tellus` -> `Sulpor` -> `Unda` -> `Lux` -> `Tenebrae` -> `Ignis` without casting.
+- **New live per-job settings (projected in `settings_schema`):**
+  - `WAR`: `war.stance_cancel` (bool, default `false`).
+  - `PLD`: `pld.latch_seconds` (int, default `8`), `pld.rampart_sird_merits` (bool, default `false`).
+  - `RUN`: `run.rayke_gambit_timers` (bool, default `false`).
+  - `DRK`: `drk.drain_aspir_downgrade` (bool, default `false`).
+  - `SAM`: `sam.meikyo_hold` (bool, default `true`), `sam.meikyo_cancel_low_tp` (bool, default `false`).
+  - `DRG`: `drg.dismiss_guard` (bool, default `false`), `drg.spirit_bond_cancel` (bool, default `false`).
+  - `MNK`: `mnk.boost_grace` (int, default `3`), `mnk.boost_warcry_guard` (bool, default `false`).
+- **Behavior extensions:**
+  - Core: `bootstrap.lua` passes `now` in `action_context`, calls optional `job.tick(now)` in `host.tick` (reusing the `host.now()` deadline pattern for short holds), calls `job.reset()` on `zone change`, supports `job.filtered_intercept` in `filtered_action`, and restores gear immediately when `routing.buff_cancel` returns `'cancelled'`.
+  - `WAR`: optional `stance_cancel` via `routing.buff_cancel` cancels Berserk (56) on Defender and Defender (57) on Berserk.
+  - `PLD`: Blue Magic enmity spells (`Jettatura`, `Blank Gaze`, `Geist Wall`, `Sheep Song`, `Soporific`) equip `midcast.Enmity` in Normal casting mode and layer `midcast.SIRD` in SIRD mode; `CureCheat = Latch` holds `idle.MaxHP` / `engaged.MaxHP` for `latch_seconds` after an uninterrupted self-Cure; optional `rampart_sird_merits` skips both `midcast.SIRD` and `midcast.Phalanx.SIRD` while Rampart (623) is active.
+  - `RUN`: `Vivacious Pulse` widens its `Status` hood trigger to include Petrification (7), Disease (8), Curse (9/20), and Plague (31); `ps rune cycle` / `run.rune.cycle` cycles selected rune; optional `rayke_gambit_timers` starts `Timers` countdown bars for `Rayke` (30s base + 5s with Futhark Boots) and `Gambit` (60s base + 10/12/14/16s with Runeist Mitons) and clears them on target defeat (`action message` 6/20).
+  - `DRK`: optional `drain_aspir_downgrade` via `precast_intercept` and `filtered_action` cancels on-recast `Drain III` / `Drain II` / `Aspir II` and sends the highest ready lower tier (`Drain II` -> `Drain`, `Aspir`), leaving the cast untouched if no lower tier is ready.
+  - `SAM`: `utility.Meikyo` holds Meikyo Shisui feet across idle, engaged, and action swaps while Meikyo Shisui (54) is active (`meikyo_hold`, on); optional `meikyo_cancel_low_tp` cancels buff 54 via `routing.cancel_buff` after an uninterrupted WS when TP < 1000; `WS = AttackCapped` layers PDL gear over base WS sets.
+  - `DRG`: `midcast.HB_Trigger` equips on midcast when player HP% is within trigger threshold, raising thresholds from 50%/33% to 65%/45% when `HB_Trigger` is filled; optional `dismiss_guard` blocks `Dismiss` when wyvern HP < 100% with a chat warning; `precast.WS.Stardiver.DayBonus` layers over `Stardiver` on Earth (3), Light (6), and Dark (7) days; optional `spirit_bond_cancel` cancels active Spirit Bond (619) and cancels the JA on second press so it is not reapplied.
+  - `MNK`: `boost_grace` holds `idle.Boost` / `engaged.Boost` for `boost_grace` seconds after an uninterrupted Boost until the buff arrives or expires; optional `boost_warcry_guard` prints a chat warning on Boost/Warcry conflicts without cancelling either ability.
+
 ## 5. Write access (app edits)
 
 ### Eligibility

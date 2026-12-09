@@ -35,6 +35,7 @@ SHA_1221 = '52e4b83cff62094d958d3309cf8a0c6a8a2f8bb51ca0ccc1fb8d56ef18fbf978'
 SHA_1222 = '116a9d52c7ff344bdf7905326a3abb5b2ebf0a43e8a15f78503fb84bc4b93c69'
 SHA_1223 = 'fd853978cffb496ce38316f4c0efb5b2bd4a046e7a46626dae1b041c9a78127b'
 SHA_1224 = 'ab1261ce6f21c3b1cbb2d2d92fea3405f4920a3872c595e1d010c54c5ac0b3a4'
+SHA_1225 = '22e62b3a8ff0bc4e55c230c623c9fe4765353bcb191260b16b3a49877c47bbc0'
 SHA_120 = '77e8eeea0069b32af4c8059260410b0ff37ffd0316fc29665e8be0e376917b23'
 SHA_110 = '137c0ea43c1011176d5511fbc7419668482080625a923aaf0ba99e1cc1e8814b'
 MANIFEST_FEATURES = framework_read.manifest_features((PAYLOAD / 'manifest.lua').read_bytes())
@@ -83,8 +84,9 @@ def tier2(tmp_path):
 # ---- the bundled payload is the trusted 1.2.0 ---------------------------------------------------------------
 
 def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
-    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_1224
-    assert framework_install.TRUSTED_MANIFESTS == {'1.2.24': SHA_1224}
+    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_1225
+    assert framework_install.TRUSTED_MANIFESTS == {'1.2.25': SHA_1225}
+    assert framework_install.PRIOR_MANIFESTS[SHA_1224] == '1.2.24'
     assert framework_install.PRIOR_MANIFESTS[SHA_1223] == '1.2.23'
     assert framework_install.PRIOR_MANIFESTS[SHA_1222] == '1.2.22'
     assert framework_install.PRIOR_MANIFESTS[SHA_1221] == '1.2.21'
@@ -103,7 +105,7 @@ def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
     assert framework_install.PRIOR_MANIFESTS[SHA_120] == '1.2.0'
     assert framework_install.PRIOR_MANIFESTS[SHA_110] == '1.1.0'
     manifest = framework_install.verify_payload()
-    assert manifest.framework_version == '1.2.24'
+    assert manifest.framework_version == '1.2.25'
     assert (PAYLOAD / 'core' / 'tier2.lua').is_file()
 
 
@@ -121,7 +123,7 @@ def test_the_real_reader_projects_44_shared_and_102_job_rows(examples_response):
     response = examples_response
     assert response['response_version'] == 2
     assert len(response['settings_schema']) == 45
-    assert sum(len(response['jobs'][job].get('settings_schema', ())) for job in ALL_JOBS) == 122
+    assert sum(len(response['jobs'][job].get('settings_schema', ())) for job in ALL_JOBS) == 133
     for job in ALL_JOBS:
         paths = {tuple(row['path']) for row in response['jobs'][job]['settings_schema']}
         assert {('features', 'aftermath', 'enabled'), ('features', 'aftermath', 'weapon_ids')} <= paths, job
@@ -173,7 +175,7 @@ def test_the_real_reader_marks_effect_sets_sparse(examples_response):
 # ---- staged guide rows activate with 1.2.0 -------------------------------------------------------------------
 
 def test_the_staged_120_guide_rows_are_active_with_the_bundled_framework():
-    assert gd.bundled_framework_version() == '1.2.24'
+    assert gd.bundled_framework_version() == '1.2.25'
     assert gd.staged_active()
     routes = gd.load_routes()
     assert routes['RNG']['nexus:rng:preshot-gastraphetes-f1'].path == ('precast', 'RA', 'Gastraphetes', 'Flurry1')

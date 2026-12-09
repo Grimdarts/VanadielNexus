@@ -45,11 +45,13 @@ TRUSTED_MANIFESTS = {
     # 1.2.22 = 1.2.21 + Batch 1 bug fixes: S1/S3 hotkey lines, mode-over-base on RDM/BLM/WHM/BLU, GEO PetHP/Refresh, StatusRemoval on RDM/BLM/BRD, and declared-set/mode routing fixes across 12 jobs.
     # 1.2.23 = 1.2.22 + Batch 2 additions (VESPER-20261208-02): All jobs (#1-#4, #6), RDM (#42-#44), SCH (#52), BLM (#45-#47), WHM (#48-#50).
     # 1.2.24 = 1.2.23 + Batch 3 additions (VESPER-20261208-02): tier1 item lookup cache (#0), BLU (#53-#56), BRD (#57-#59), GEO (#60-#62), SMN (#63-#65).
-    '1.2.24': 'ab1261ce6f21c3b1cbb2d2d92fea3405f4920a3872c595e1d010c54c5ac0b3a4',
+    # 1.2.25 = 1.2.24 + Batch 4 additions (VESPER-20261208-02): WAR (#14), PLD (#7-#9), RUN (#11-#13), DRK (#17), SAM (#18-#19), DRG (#21-#24), MNK (#25); #10/#20/#26 pending NOVA-20261209-01.
+    '1.2.25': '22e62b3a8ff0bc4e55c230c623c9fe4765353bcb191260b16b3a49877c47bbc0',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    'ab1261ce6f21c3b1cbb2d2d92fea3405f4920a3872c595e1d010c54c5ac0b3a4': '1.2.24',
     'fd853978cffb496ce38316f4c0efb5b2bd4a046e7a46626dae1b041c9a78127b': '1.2.23',
     '116a9d52c7ff344bdf7905326a3abb5b2ebf0a43e8a15f78503fb84bc4b93c69': '1.2.22',
     '52e4b83cff62094d958d3309cf8a0c6a8a2f8bb51ca0ccc1fb8d56ef18fbf978': '1.2.21',

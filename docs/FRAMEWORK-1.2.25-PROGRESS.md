@@ -34,11 +34,11 @@ Skipped (waiting for `NOVA-20261209-01`): #10 (PLD low-HP Duban fallback — Q1)
 - [x] #23: Stardiver day-bonus helm overlay (`Stardiver.DayBonus`) on Earth, Light, and Dark days (`0807179`)
 
 ## 7. MNK #25 (`jobs/MNK.lua`)
-- [ ] #25: Keep Boost Regain gear on during 3s buff-icon delay (`boost_grace`), plus optional Warcry-conflict warning (`boost_warcry_guard`, off)
+- [x] #25: Keep Boost Regain gear on during 3s buff-icon delay (`boost_grace`), plus optional Warcry-conflict warning (`boost_warcry_guard`, off) (`08cf55f`)
 - [ ] ~~#26: Skipped — waiting for `NOVA-20261209-01` Q3~~
 
 ## Contract, Version Bump & Final Checks
-- [ ] Add `1.2.25 additions (approved in VESPER-20261208-02)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
-- [ ] Bump `manifest.lua` to `1.2.25` with updated SHA-256 hashes, update `vanadiel_nexus/core/framework_install.py` (`TRUSTED_MANIFESTS` / `PRIOR_MANIFESTS`), update version-pinned tests
-- [ ] Full pytest suites passing (`gearswap/tests` and `tests`)
-- [ ] Write `docs/LIVE-CHECKS-1.2.25-BATCH-4.md` and `RETURN-TO-CLAUDE` handoff, retain in Hindsight
+- [x] Add `1.2.25 additions (approved in VESPER-20261208-02)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
+- [x] Bump `manifest.lua` to `1.2.25` with updated SHA-256 hashes, update `vanadiel_nexus/core/framework_install.py` (`TRUSTED_MANIFESTS` / `PRIOR_MANIFESTS`), update version-pinned tests
+- [x] Full pytest suites passing (`gearswap/tests`: 470 passed; `tests`: 2992 passed, 1 skipped, 0 failed)
+- [x] Write `docs/LIVE-CHECKS-1.2.25-BATCH-4.md` and `RETURN-TO-CLAUDE` handoff, retain in Hindsight
