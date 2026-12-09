@@ -56,6 +56,8 @@ local setting_names={
     replace_stoneskin='Cancel leftover Stoneskin during Diamondhide or Magic Barrier',
     crowd_control_timers='Crowd-control countdown bars (Timers addon)',
     spellset_macros='Macro book and set per Blue Magic spellset',
+    auto_pianissimo='Auto-use Pianissimo when casting a buff song on a party member',
+    song_timers='Song duration countdown bars (Timers addon)',
 }
 
 function M.setting(key)

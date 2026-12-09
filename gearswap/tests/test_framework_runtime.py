@@ -6645,3 +6645,148 @@ def test_blu_spellset_macros_switches_macro_page_on_g13_load(lua):
     assert new_cmds == [b'lua c azuresets set unmapped']
 
 
+def test_brd_sird_mode_and_battle_mode_engaged_weapons(lua):
+    host = _wave1_host(lua, 'BRD', {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('engaged',): {'main': 'Naegling', 'sub': 'Centovente', 'head': 'BrdEngHead'},
+        ('midcast', 'Song', 'Duration'): {
+            'main': 'Carnwenhan', 'sub': 'Kali', 'range': 'Gjallarhorn', 'head': 'DurHead', 'body': 'DurBody',
+        },
+        ('midcast', 'SIRD'): {'body': 'SirdBody', 'legs': 'SirdLegs'},
+    })
+    env = host[b'env']
+    song = _mk_spell(lua, 'Victory March', skill='Singing', type='BardSong')
+
+    # SIRD mode Off by default: DurBody equipped; SIRD mode On: midcast.SIRD lays over song set.
+    env[b'midcast'](song)
+    assert _latest_gear(host)[b'head'] == b'DurHead'
+    assert _latest_gear(host)[b'body'] == b'DurBody'
+    env[b'aftercast'](song)
+
+    env[b'self_command'](b'ps mode SIRD On')
+    env[b'midcast'](song)
+    assert _latest_gear(host)[b'head'] == b'DurHead'
+    assert _latest_gear(host)[b'body'] == b'SirdBody'
+    assert _latest_gear(host)[b'legs'] == b'SirdLegs'
+    env[b'aftercast'](song)
+
+    # While engaged in BattleMode = PreserveTP (default), main/sub do not swap, range instrument still equips.
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged', b'Idle')
+    env[b'midcast'](song)
+    gear = _latest_gear(host)
+    assert b'main' not in gear
+    assert b'sub' not in gear
+    assert gear[b'range'] == b'Gjallarhorn'
+    env[b'aftercast'](song)
+
+    # BattleMode = Normal allows song-duration weapons to swap in while engaged.
+    env[b'self_command'](b'ps mode BattleMode Normal')
+    env[b'midcast'](song)
+    gear = _latest_gear(host)
+    assert gear[b'main'] == b'Carnwenhan'
+    assert gear[b'sub'] == b'Kali'
+    env[b'aftercast'](song)
+
+
+def test_brd_auto_pianissimo_precast_intercept(lua):
+    sets = {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('precast', 'FC', 'Song'): {'head': 'SongFc'},
+        ('midcast', 'Song', 'Duration'): {'head': 'SongMid'},
+    }
+    party_target = lua.table_from({b'name': b'Tank', b'type': b'PLAYER', b'in_party': True})
+    self_target = lua.table_from({b'name': b'Tester', b'type': b'SELF', b'in_party': True})
+    ballad = _mk_spell(lua, "Mage's Ballad III", skill='Singing', type='BardSong', target=party_target)
+    self_ballad = _mk_spell(lua, "Mage's Ballad III", skill='Singing', type='BardSong', target=self_target)
+    lullaby = _mk_spell(lua, 'Foe Lullaby II', skill='Singing', type='BardSong',
+                        target=lua.table_from({b'name': b'Apex Crab', b'type': b'MONSTER'}))
+
+    # Default off: no cancel, no Pianissimo command.
+    off_host = _wave1_host(lua, 'BRD', sets)
+    off_host[b'env'][b'precast'](ballad)
+    assert off_host[b'cancel_state'][b'count'] == 0
+    assert not any(b'Pianissimo' in cmd for cmd in off_host[b'sent'].values())
+
+    # Enabled: cancels buff song on party member, uses Pianissimo, then re-sings.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={BRD={features={brd={auto_pianissimo=true}}}}}"
+    )
+    host = _wave1_host(lua, 'BRD', sets, settings_lua=on_settings)
+    env = host[b'env']
+    recasts = lua.table_from({112: 0})
+    env[b'windower'][b'ffxi'][b'get_ability_recasts'] = lua.eval('function(r) return function() return r end end')(recasts)
+
+    env[b'precast'](ballad)
+    assert host[b'cancel_state'][b'count'] == 1
+    sent = list(host[b'sent'].values())
+    assert any(b'/ja "Pianissimo" <me>' in cmd and b'/ma "Mage\'s Ballad III" Tank' in cmd for cmd in sent)
+
+    # Self-target, debuff song, or Pianissimo already up -> no cancel.
+    env[b'precast'](self_ballad)
+    env[b'precast'](lullaby)
+    host[b'buffactive'][409] = True
+    env[b'precast'](ballad)
+    assert host[b'cancel_state'][b'count'] == 1
+    _clear_lua_table(host[b'buffactive'])
+
+    # Amnesia -> no cancel.
+    host[b'buffactive'][16] = True
+    env[b'precast'](ballad)
+    assert host[b'cancel_state'][b'count'] == 1
+    _clear_lua_table(host[b'buffactive'])
+
+    # Pianissimo on recast -> no cancel.
+    recasts[112] = 5
+    env[b'precast'](ballad)
+    assert host[b'cancel_state'][b'count'] == 1
+
+
+def test_brd_song_timers_counts_troubadour_soul_voice_marcato_and_instrument(lua):
+    sets = {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('midcast', 'Song', 'Duration'): {'head': 'DurHead'},
+    }
+    song = _mk_spell(lua, 'Victory March', skill='Singing', type='BardSong',
+                     target=lua.table_from({b'name': b'Tester', b'type': b'SELF'}))
+
+    # Default off: no timers sent.
+    off_host = _wave1_host(lua, 'BRD', sets)
+    off_host[b'env'][b'midcast'](song)
+    off_host[b'env'][b'aftercast'](song)
+    assert not any(b'timers c' in cmd for cmd in off_host[b'sent'].values())
+
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={BRD={features={brd={song_timers=true}}}}}"
+    )
+    host = _wave1_host(lua, 'BRD', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # Gjallarhorn (+40% -> 168s) + Troubadour (x2 -> 336s) + Soul Voice + Marcato.
+    host[b'player'][b'equipment'] = lua.table_from({b'range': b'Gjallarhorn'})
+    host[b'buffactive'][348] = True  # Troubadour
+    host[b'buffactive'][52] = True   # Soul Voice
+    host[b'buffactive'][231] = True  # Marcato
+    env[b'midcast'](song)
+    env[b'aftercast'](song)
+    cmds = [cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]
+    assert len(cmds) == 1
+    assert b'336 down' in cmds[0]
+    assert b'[SV]' in cmds[0]
+    assert b'[Marcato]' in cmds[0]
+
+    # Marsyas (+50% -> 180s) without Troubadour.
+    _clear_lua_table(host[b'buffactive'])
+    host[b'player'][b'equipment'] = lua.table_from({b'range': b'Marsyas'})
+    hm = _mk_spell(lua, 'Honor March', skill='Singing', type='BardSong',
+                   target=lua.table_from({b'name': b'Tester', b'type': b'SELF'}))
+    env[b'midcast'](hm)
+    env[b'aftercast'](hm)
+    cmds = [cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]
+    assert len(cmds) == 2
+    assert b'180 down' in cmds[1]
+
+
+

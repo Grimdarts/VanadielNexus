@@ -1129,7 +1129,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
     job_fields = {
         'BLM': 'spaekona_auto spaekona_mpp seidr_mpp quick_magic latent_dt_hpp latent_refresh_mpp mana_wall_hold',
         'BLU': 'unbridled_notice replace_stoneskin latent_refresh_mpp crowd_control_timers spellset_macros',
-        'BRD': 'nightingale_instant troubadour_duration miracle_cheer',
+        'BRD': 'nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
         'BST': 'ready_tp_bonus_below always_swap_moves',
         'COR': 'roll_tp_ceiling roll_restore_timeout',
         'DRG': 'high_tp',

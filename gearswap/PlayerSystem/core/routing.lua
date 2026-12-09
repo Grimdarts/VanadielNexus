@@ -225,8 +225,11 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         -- RDM's buff_weapon_tp_ceiling setting still lets a buff or Convert weapon swap in at or under that TP.
         local rdm_low_tp_swap=rdm and spell and not preserve_buff
             and (spell.english=='Convert' or spell.skill=='Enhancing Magic')
+        local brd_song=job_code=='BRD' and spell and (spell.type=='BardSong' or spell.skill=='Singing')
+        local brd_allow_song_weapon=brd_song and state.modes.BattleMode=='Normal'
         local whm_melee_hold=job_code=='WHM' and state.modes.CureMode=='Melee' and not context.deliberate_weapon
         local fighting=not context.restore and not context.deliberate_weapon and not rdm_low_tp_swap
+            and not brd_allow_song_weapon
             and (status_base(context.status)=='engaged' or whm_melee_hold)
         local function layer(path,only_weapons)
             local set=definition(candidate,path)
@@ -239,7 +242,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             for slot,provenance in pairs(set.provenance) do
                 if not provenance.omitted and (not only_weapons or weapon_slots[slot])
                     and (not preserve or not weapon_slots[slot])
-                    and not (keep_tp and (slot=='main' or slot=='sub' or slot=='range')) then
+                    and not (keep_tp and (slot=='main' or slot=='sub' or (slot=='range' and not brd_song))) then
                     gear[slot]=provenance.empty and env.empty or reader.copy(set.equipment[slot])
                 end
             end
