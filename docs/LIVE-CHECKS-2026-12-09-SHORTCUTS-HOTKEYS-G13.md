@@ -20,6 +20,7 @@ main only, `8cb8c32` Refresh Maneuver).
 2. **Unpack (any job).** In **Shared** settings turn on **Enable Unpack hotkeys** and save. On **Hotkeys**, use
    **Add action…**, pick **Unpack**, choose a pouch, quiver or toolbag you carry, and press a free key.
    - **Pass:** pressing the key in game opens one of that item.
+   - **Result 2026-12-09: app side Pass; key press Skipped (Jason's choice, no bags opened).** Hotkeys → Add action… offers **Unpack**; the Name list offered six items and took **Toolbag (Shihe)**; Cancel saved nothing. The list is six fixed examples (`g13_actions.py` `_UNPACK_EXAMPLE_IDS`), not what he owns (I20). Jason wants **Add action…** moved to the top of the page (S16).
 
 3. **Next rune on RUN main.** Change to RUN in town. On **Hotkeys → Add action…** pick
    **Next rune (select, don't cast)**: there's a tip and no Name or "Use it on" field. Assign a key. Do the same on
