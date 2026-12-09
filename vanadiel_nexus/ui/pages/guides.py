@@ -454,7 +454,6 @@ class GuidesPage(RevisionGuideMixin, Page):
         for target in self.ctx.db.data['wishlist']:
             if target.get('guideSet')==equipment_set['id'] and target.get('guideItemId')==row['item_id'] and target.get('job')==self.job_combo.currentText():
                 target['guideTarget'].update(override)
-                target['obtainHow']=override['requirement_note']
         self.ctx.save_db()
         self.refresh()
 

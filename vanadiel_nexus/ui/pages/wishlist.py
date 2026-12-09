@@ -54,7 +54,7 @@ class WishlistPage(Page):
             Column("Have", self._ownership, 145,
                    tone=lambda r: theme.SUCCESS if self._ownership(r) == 'Owned' else theme.WARNING),
             Column("Job", "job", 60), Column("Slot", "slot", 140), Column("Source", "sourceType", 160),
-            Column("Zone", "zone", 160), Column("How to get it", "obtainHow", stretch=True),
+            Column("Zone", "zone", 160), Column("How to get it", gear_guides.wishlist_obtain_how, stretch=True),
         ], name="wishlist")
         self.toolbar.text_changed.connect(self.table.proxy.set_needle)
         self.table.row_activated.connect(lambda _r: self._edit())
@@ -148,7 +148,8 @@ class WishlistPage(Page):
         self._show_detail()
 
     def _show_detail(self, *_args) -> None:
-        self.guide.show_row(self.table.selected_row())
+        row = self.table.selected_row()
+        self.guide.show_row({**row, "obtainHow": gear_guides.wishlist_obtain_how(row)} if row else None)
 
     def _edit_materials(self) -> None:
         row = self.table.selected_row()
@@ -170,7 +171,7 @@ class WishlistPage(Page):
             return
         goals.append({"id": new_id("cp"), "job": row.get("job") or "All", "category": row.get("sourceType", ""),
                       "title": row.get("name", ""), "current": 0, "target": 1, "unit": "obtained",
-                      "note": row.get("obtainHow", ""), "wikiUrl": row.get("wikiUrl", ""),
+                      "note": gear_guides.wishlist_obtain_how(row), "wikiUrl": row.get("wikiUrl", ""),
                       "materials": row.get("materials", []), "fromWishlist": row.get("id"), "pinned": True})
         self.ctx.save_db()
         self.status(f"{row.get('name')} added to JSE & PREMA → Goals.")
@@ -220,7 +221,8 @@ class WishlistPage(Page):
         row = self.table.selected_row()
         if row is None:
             return
-        values = FormDialog.ask(self, "Edit wishlist item", FIELDS, row)
+        values = FormDialog.ask(self, "Edit wishlist item", FIELDS,
+                                {**row, "obtainHow": gear_guides.wishlist_obtain_how(row)})
         if values:
             row.update(values)
             self.ctx.save_db()

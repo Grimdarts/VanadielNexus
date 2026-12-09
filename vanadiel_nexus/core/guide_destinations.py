@@ -300,7 +300,7 @@ def add_to_wishlist(db, job, guide_id, additions, url=''):
         if any(row.get('id') == key for row in db['wishlist']):
             continue
         db['wishlist'].append({'id': key, 'name': name, 'job': job, 'slot': slot, 'sourceType': 'Guide target',
-                               'obtainHow': 'Check the guide for augments and conditions.', 'wikiUrl': url,
+                               'obtainHow': '', 'wikiUrl': url,
                                'guideSet': guide_id, 'guideItemId': item_id, 'pinned': False})
         added += 1
     return added
