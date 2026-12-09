@@ -71,8 +71,9 @@ The whole profile before this change is in `C:\Users\Jason\Games\FFXI-Backups\rd
 
 Backup: `C:\Users\Jason\Games\FFXI-Backups\rdm-before-dw-tiers-2026-12-09\RDM.lua`. These layer over `engaged.DW` (Eabani, Reiki Yotai, Carmine Cuisses +1: DW 17) when `DWTier = Auto` picks a tier.
 
-- `engaged.DW.DWCap`: Suppanomimi (ear2) + Adhemar Jacket +1 (body): DW 28, everything he owns.
-- `engaged.DW.DW35`: Adhemar Jacket +1 (body): DW 23.
+- `engaged.DW.DWCap`: Suppanomimi (ear2): DW 22, all the Dual Wield gear RDM can wear.
+- `engaged.DW.DW35`: Suppanomimi in ear1 over Eabani (ear2 back to Telos): DW 18.
+- First version put Adhemar Jacket +1 in DWCap/DW35; RDM can't wear it, and the framework refused the file in game (`not eligible for this job`). The app's reader passed it (I21).
 - `engaged.DW.DW15`: Sherida Earring (ear1, over Eabani): DW 13.
 
 DW0 and DW30 left undeclared (DW30 falls back to plain `engaged.DW`). Reader: OK, no diagnostics. Note: `engaged.DW` feet are Taeon Boots with Phalanx +3, not Dual Wield; worth a look later.
