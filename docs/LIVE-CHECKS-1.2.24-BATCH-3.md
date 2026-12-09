@@ -8,6 +8,7 @@ Checks 1–2 can be done right away from RDM/WAR and Nexus. Checks 3–10 are **
 1. **Update & Settings check (Nexus)**
    - Update the installed framework to `1.2.24` from the Nexus Framework Setup page.
    - Open Settings for BLU, BRD, GEO, and SMN and confirm the new 1.2.24 settings appear with their defaults (`replace_stoneskin`, `crowd_control_timers`, `spellset_macros`, `auto_pianissimo`, `song_timers`, `blaze_hold`, `entrust_self_guard` on, `active_luopan_notice` on, `pet_max_distance` 50, `lag_retry`, `avatar_macros`, `siphon_command`).
+   - **Result 2026-12-09 (in progress):** update part covered (1.2.26 installed). BLU tab: Replace old Stoneskin off, Blue Magic sleep/petrify timers off (both right). No spellset macros row: map settings are hidden in the dialog (I18).
 2. **Fencer MaxTP cache check (`#0`, RDM/WAR)**
    - On `RDM/WAR` with a 1H weapon + shield and `overlay.MaxTP` filled, use two weapon skills in a row at ≥ 2550 TP (e.g., `Savage Blade`).
    - Confirm `MaxTP` swaps out `Moonshade Earring` on both weapon skills with no chat errors or hitching.
