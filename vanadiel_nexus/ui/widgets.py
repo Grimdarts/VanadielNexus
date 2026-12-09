@@ -266,10 +266,11 @@ class EmptyState(QWidget):
 class Column:
     """key: dict key or callable(row) -> value. tone: callable(row) -> color hex for the text."""
 
-    def __init__(self, title, key, width=None, align=Qt.AlignLeft, tone=None, stretch=False, tooltip=None, fit=None):
+    def __init__(self, title, key, width=None, align=Qt.AlignLeft, tone=None, stretch=False, tooltip=None, fit=None, fit_contents=False):
         """fit: sample text the column is always wide enough to show in full at the current text size."""
         self.title, self.key, self.width, self.align = title, key, width, align
         self.tone, self.stretch, self.tooltip, self.fit = tone, stretch, tooltip, fit
+        self.fit_contents = fit_contents
 
     def value(self, row):
         v = self.key(row) if callable(self.key) else row.get(self.key, "")
@@ -393,6 +394,9 @@ class DataTable(QTableView):
             self.sortByColumn(sort_column, Qt.AscendingOrder)
         self.doubleClicked.connect(lambda idx: self.row_activated.emit(self._row_at(idx)))
         self._restore_widths()
+        for i, column in enumerate(columns):
+            if column.fit_contents:
+                hdr.setSectionResizeMode(i, QHeaderView.ResizeToContents)
         self._save_timer = QTimer(self, singleShot=True, interval=600)
         self._save_timer.timeout.connect(self._save_widths)
         hdr.sectionResized.connect(lambda *_a: self._save_timer.start())

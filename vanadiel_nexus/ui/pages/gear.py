@@ -82,7 +82,8 @@ class GearPage(Page):
 
         gold = lambda r: theme.GOLD if r.get("ready") or jse_at_max(r) else None  # noqa: E731
         self.jse = DataTable([
-            Column("Job", "job", 60), Column("Set", "set", 90), Column("Slot", "slot", 80),
+            Column("Job", "job", fit_contents=True), Column("Set", "set", fit_contents=True),
+            Column("Slot", "slot", fit_contents=True),
             Column("Item", "name", 240, tone=gold), Column("Tier", "tier", 95),
             Column("Where", "location", 120, fit="Wardrobe 8"), Column("Next step", "mats", stretch=True),
         ], name="gear-jse")

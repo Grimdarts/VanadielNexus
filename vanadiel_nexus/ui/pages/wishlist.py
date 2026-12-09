@@ -51,10 +51,10 @@ class WishlistPage(Page):
         self._have_character = None
         self.table = DataTable([
             Column("Item", "name", 220, tone=lambda r: theme.ACCENT if r.get("pinned") else None),
-            Column("Have", self._ownership, 145,
+            Column("Have", self._ownership, fit_contents=True,
                    tone=lambda r: theme.SUCCESS if self._ownership(r) == 'Owned' else theme.WARNING),
-            Column("Job", "job", 60), Column("Slot", "slot", 140), Column("Source", "sourceType", 160),
-            Column("Zone", "zone", 160), Column("How to get it", gear_guides.wishlist_obtain_how, stretch=True),
+            Column("Job", "job", fit_contents=True), Column("Slot", "slot", fit_contents=True),
+            Column("Source", "sourceType", fit_contents=True), Column("Zone", "zone", fit_contents=True), Column("How to get it", gear_guides.wishlist_obtain_how, stretch=True),
         ], name="wishlist")
         self.toolbar.text_changed.connect(self.table.proxy.set_needle)
         self.table.row_activated.connect(lambda _r: self._edit())
