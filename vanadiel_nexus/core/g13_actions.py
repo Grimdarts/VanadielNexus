@@ -565,8 +565,9 @@ RUNE_CYCLE_TITLE = "Next rune (select, don't cast)"
 RUNE_CYCLE_TIP = 'Steps to the next rune element. Press your Apply rune key to use it.'
 
 
-def rune_cycle_available(windower_dir: str, *jobs: str) -> bool:
-    return any((job or '').strip().upper() == 'RUN' for job in jobs) and 'run' in framework_read.installed_features(
+def rune_cycle_available(windower_dir: str, main_job: str | None) -> bool:
+    # RUN main only: through 1.2.26 the framework loads only the main job's command handler, so /RUN can't run it.
+    return (main_job or '').strip().upper() == 'RUN' and 'run' in framework_read.installed_features(
         windower_dir, min_version=(1, 2, 25))
 
 
@@ -851,7 +852,7 @@ def build_action_tree(
     pacts = _blood_pacts(windower_dir, active, rules) if one_shot_available('ps.pact', active, features) else ()
     unpack_items = unpack_item_names(windower_dir) if 'unpack' in features else ()
     siphon = scope != 'shared' and siphon_available(windower_dir, main_job)
-    rune_cycle = rune_cycle_available(windower_dir, *(code for code, _id, _level, _main in active))
+    rune_cycle = scope != 'shared' and rune_cycle_available(windower_dir, main_job)
     categories: list[ActionCategory] = [_build_gearswap_controls(active, features, mode_order, enchant_items,
                                                                  pacts, unpack_items, siphon=siphon,
                                                                  rune_cycle=rune_cycle)]

@@ -301,7 +301,7 @@ class GameRow(QFrame):
 class AddActionDialog(QDialog):
     """Add action…: pick what kind of action, its name from the game's list, and who it's used on."""
 
-    def __init__(self, parent, catalog, job: str = '', *, unpack_items=None, windower_dir: str = '', sub_job: str = ''):
+    def __init__(self, parent, catalog, job: str = '', *, unpack_items=None, windower_dir: str = ''):
         super().__init__(parent)
         self.setWindowTitle("Add action")
         self.catalog = catalog
@@ -314,7 +314,7 @@ class AddActionDialog(QDialog):
             self.kind.addItem("Unpack", "ps.unpack")
         if g13_actions.siphon_available(windower_dir, job):
             self.kind.addItem(g13_actions.SIPHON_TITLE, "ps.siphon")
-        if g13_actions.rune_cycle_available(windower_dir, job, sub_job):
+        if g13_actions.rune_cycle_available(windower_dir, job):
             self.kind.addItem(g13_actions.RUNE_CYCLE_TITLE, "run.rune.cycle")
         self.name = QLineEdit()
         self.name.setPlaceholderText("Start typing a name…")
@@ -725,16 +725,6 @@ class HotkeysPage(Page):
     def job(self) -> str:
         return self.job_combo.currentData() or ''
 
-    def _live_sub_job(self) -> str:
-        profile, job = self._profile, self.job()
-        if not profile or not job or job == 'RUN':
-            return ''
-        live = controls_edit.read_live_state(profile.profile_dir)
-        if (live and live.fresh and live.profile_id == profile.profile_id and live.server == profile.server
-                and live.character.casefold() == profile.character.casefold() and live.main.upper() == job):
-            return live.sub.upper()
-        return ''
-
     def editable(self) -> bool:
         return self._profile is not None and not self._file_problem
 
@@ -788,8 +778,7 @@ class HotkeysPage(Page):
         for info in self._added:
             if info.command == 'ps.siphon' and not g13_actions.siphon_available(self.ctx.windower_dir, self.job()):
                 continue
-            if info.command == 'run.rune.cycle' and not g13_actions.rune_cycle_available(
-                    self.ctx.windower_dir, self.job(), self._live_sub_job()):
+            if info.command == 'run.rune.cycle' and not g13_actions.rune_cycle_available(self.ctx.windower_dir, self.job()):
                 continue
             if info.id not in seen:
                 out.append(info)
@@ -1012,7 +1001,7 @@ class HotkeysPage(Page):
         unpack_items = (g13_actions.unpack_item_names(windower)
                         if 'unpack' in framework_read.installed_features(windower) else None)
         dialog = AddActionDialog(self, self.catalog(), self.job(), unpack_items=unpack_items,
-                                 windower_dir=windower, sub_job=self._live_sub_job())
+                                 windower_dir=windower)
         theme.dark_title_bar(dialog)
         if dialog.exec() == QDialog.Accepted and dialog.result_action:
             found, target = dialog.result_action

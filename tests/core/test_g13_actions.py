@@ -76,9 +76,10 @@ def test_next_rune_catalog_requires_trusted_125_and_run(tmp_path, monkeypatch):
     assert actions('RDM', 'WAR', 'sub') == []
     assert actions('RDM', 'RUN', 'all') == []
     assert actions('RUN', scope='shared') == []
-    for found in (actions(), actions('RDM', 'RUN', 'sub')):
-        action, = found
-        assert (action.args, action.title, action.description) == ((), ga.RUNE_CYCLE_TITLE, ga.RUNE_CYCLE_TIP)
+    # The framework can't dispatch rune commands on /RUN yet, so the pairing gets no Next rune key.
+    assert actions('RDM', 'RUN', 'sub') == []
+    action, = actions()
+    assert (action.args, action.title, action.description) == ((), ga.RUNE_CYCLE_TITLE, ga.RUNE_CYCLE_TIP)
 
 
 EXPECTED_1_0_11_OPS = {

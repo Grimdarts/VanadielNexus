@@ -488,7 +488,7 @@ def test_add_action_siphon_is_argument_free_and_only_offered_for_supported_smn(g
     assert all(action.command != 'ps.siphon' for action in page._my_actions())
 
 
-def test_add_action_next_rune_uses_selected_profiles_live_subjob(game, qtbot, monkeypatch):
+def test_add_action_next_rune_is_run_main_only(game, qtbot, monkeypatch):
     page, _ctx, _pd = game
     command = 'run.rune.cycle'
     actions = page_mod.g13_actions
@@ -511,15 +511,14 @@ def test_add_action_next_rune_uses_selected_profiles_live_subjob(game, qtbot, mo
         page.open_add_action()
         return dialogs[0]
 
-    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
+    page.job_combo.addItem('RUN', 'RUN')
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RUN'))
     assert picker().kind.findData(command) == -1
     installed_version = (1, 2, 25)
-    live.sub = 'WHM'
+    # RDM/RUN, even live: the framework can't dispatch rune commands on /RUN yet.
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
     assert picker().kind.findData(command) == -1
-    live.sub = 'RUN'
-    live.character = 'Otherchar'
-    assert picker().kind.findData(command) == -1
-    live.character = 'Testchar'
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RUN'))
 
     dialog = picker()
     dialog.kind.setCurrentIndex(dialog.kind.findData(command))
@@ -532,12 +531,8 @@ def test_add_action_next_rune_uses_selected_profiles_live_subjob(game, qtbot, mo
     assert page._capturing is _row(page, actions.RUNE_CYCLE_TITLE)
     assert page._capturing.action.args == ()
 
-    live.fresh = False
-    assert picker().kind.findData(command) == -1
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
     assert all(action.command != command for action in page._my_actions())
-    page.job_combo.addItem('RUN', 'RUN')
-    page.job_combo.setCurrentIndex(page.job_combo.findData('RUN'))
-    assert picker().kind.findData(command) >= 0
     page.job_combo.setCurrentIndex(page.job_combo.findData(''))
     assert picker().kind.findData(command) == -1
 

@@ -465,8 +465,7 @@ wait while it is open.
   the spirit. It needs SMN as your main job, framework 1.2.24 or later and **Enable the Elemental Siphon shortcut**
   turned on in GearSwap settings.
 - **Next rune (select, don't cast)** steps to the next rune element. Press your Apply rune key to use it.
-  It needs framework 1.2.25 or later and no settings change. With 1.2.25, use it on RUN as your main job.
-  The action may appear with RUN as your subjob, but that version can't run it on /RUN.
+  It needs RUN as your main job, framework 1.2.25 or later and no settings change.
 
 **Keys set somewhere else**
 
@@ -534,8 +533,7 @@ You can also assign these shortcuts under **GearSwap Controls**.
   as your main job, framework 1.2.24 or later and **Enable the Elemental Siphon shortcut** turned on in
   GearSwap settings.
 - **Next rune (select, don't cast)** steps to the next rune element. Press your Apply rune key to use it.
-  It needs framework 1.2.25 or later and no settings change. With 1.2.25, use it on RUN as your main job.
-  The action may appear in a /RUN layout, but that version can't run it there.
+  It needs RUN as your main job, framework 1.2.25 or later and no settings change.
 
 **Page names and Controls:**
 
