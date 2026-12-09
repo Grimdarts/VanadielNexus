@@ -14,13 +14,13 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - Turn `Burst = On` and cast `Fire V` (or `Dispel`): verify Quick Magic does **not** swap in.
 
 2. **RDM — Self-cast `Phalanx II` -> `Phalanx` (#43)** *(setting starts **off**)*
-   - In Vana'diel Nexus (**Gear -> Settings -> RDM**), turn **on** `Turn self-cast Phalanx II into Phalanx` (`rdm.self_phalanx_upgrade`) and Apply.
+   - In Nexus (**Sets → GearSwap settings… → RDM**), turn on **Turn self-cast Phalanx II into Phalanx** and save.
    - Cast `Phalanx II` on `<me>`: verify it cancels and casts `Phalanx` on `<me>` instead.
    - Cast `Phalanx II` on a trust/party member: verify it casts `Phalanx II` normally.
 
 3. **RDM — Enfeebling Timers bars (#44)** *(setting starts **off**)*
    - Ensure the Windower `Timers` addon is loaded (`//lua load timers`).
-   - In Vana'diel Nexus (**Gear -> Settings -> RDM**), turn **on** `Enfeebling countdown bars (Timers addon)` (`rdm.enfeeble_timers`) and Apply.
+   - In Nexus (**Sets → GearSwap settings… → RDM**), turn on **Enfeebling countdown bars** and save.
    - Cast `Sleep II` or `Gravity II` on a mob (try once with `Saboteur` and/or `Composure` up): verify a `Timers` countdown bar appears with the boosted duration. Unload `Timers` and cast again: verify nothing errors.
 
 4. **SCH — Sublimation over `Idle = Refresh` (#52)**
@@ -32,7 +32,7 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - On RDM/NIN with `DWTier = Auto` and GearInfo/HasteInfo unloaded: engage with no haste (`DWCap`), cast `Haste II` (`DW35`), and add a March (`DW15`).
    - On Dark day/weather, cast `Drain` or `Aspir`: verify `Hachirin-no-Obi` (or `Orpheus's Sash` up close) equips.
    - If you have `overlay.Fotia` filled, use `Savage Blade` (physical -> Fotia equips) vs `Sanguine Blade` (magical -> Fotia does not equip).
-   - *(Setting starts **off**)* Turn **on** `Unpack ammo pouches, quivers, and toolbags` (`shared.features.unpack.enabled`) in Nexus, press a hotkey/G13 key bound to `ps unpack <item>` (or run `//gs c ps unpack <item>`): verify it opens one pouch/quiver/toolbag.
+   - *(Setting starts **off**)* In Nexus (**Sets → GearSwap settings… → Shared**), turn on **Enable Unpack hotkeys** and save. Press a hotkey/G13 key bound to `ps unpack <item>` (or run `//gs c ps unpack <item>`): verify it opens one pouch/quiver/toolbag.
 
 ---
 
@@ -44,10 +44,10 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
 
 7. **BLM — `Mana Wall` hold (#46)** *(Play time)*
    - Activate `Mana Wall`, then cast `Cure IV`, `Stoneskin`, and `Aquaveil`: verify `buff.Mana Wall` (feet/cape) stays on through precast and midcast.
-   - Optionally turn **on** `blm.mana_wall_hold` in Nexus and use `Myrkr`: verify `buff.Mana Wall` stays on during WS/JA precast too.
+   - Optionally turn on **Hold Mana Wall gear during WS and abilities** in Nexus (**Sets → GearSwap settings… → BLM**) and use `Myrkr`: verify `buff.Mana Wall` stays on during WS/JA precast too.
 
 8. **BLM — Low-MP `Seidr` body & Quick Magic (#47)** *(Play time)*
-   - Set `blm.seidr_mpp` (e.g., `50`) in Nexus. Drop below 50% MP and cast a nuke: verify `midcast.Elemental.Seidr` equips.
+   - Set **Seidr body MP threshold (%)** to 50 in Nexus (**Sets → GearSwap settings… → BLM**). Drop below 50% MP and cast a nuke: verify `midcast.Elemental.Seidr` equips.
    - Cast `Raise` or `Dispel` (with `Burst = Off`): verify `precast.FC.QuickMagic` equips if filled.
 
 9. **WHM — `QuickStatusRemoval` (#48), `CureMode = Melee` & `engaged.DW` (#49)** *(Play time)*
@@ -55,5 +55,5 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - Set `CureMode = Melee` while **idle** and cast `Cure IV`: verify your weapons stay locked (no TP wipe). On WHM/NIN engaged, verify `engaged.DW` layers over `engaged`.
 
 10. **WHM — Anti-blink `Paralyna` & `Devotion` HP floor (#50), plus Moonshade buffs (#2)** *(Play time)*
-    - *(Settings start **off**)* Turn **on** `whm.paralyna_no_swap` and set `whm.devotion_min_hpp` (e.g., `50`) in Nexus: verify `Paralyna` does not blink while paralyzed, and `Devotion` cancels below 50% HP.
+    - *(Settings start **off**)* In Nexus (**Sets → GearSwap settings… → WHM**), turn on **Skip Paralyna gear swaps while paralyzed** and set **Minimum HP (%) to use Devotion** to 50. Verify `Paralyna` does not blink while paralyzed, and `Devotion` cancels below 50% HP.
     - On WAR (`Warcry` or 1H + shield `Fencer`) or SAM (`Sekkanoki`), WS near 2300/1800 TP: verify `overlay.MaxTP` replaces Moonshade Earring.

@@ -26,5 +26,5 @@ Run after updating the GearSwap framework to **1.2.22** from Vana'diel Nexus and
 10. **Melee, Ranged & Pet Jobs *(play time)*:**
     - **DRG:** `Steady Wing` holds precast gear through `aftercast` until the wyvern finishes `pet_aftercast`.
     - **DRK:** `Dread Spikes` with `Nether Void` active does **not** equip `midcast.Nether Void`; engaged with `/SAM` `Hasso` or `Seigan` overlays `engaged.Hasso` / `engaged.Seigan`.
-    - **WAR / BST / DNC:** Engaged WAR overlays `engaged.TwoHanded`, `engaged.Fencer`, or `engaged.DualWield` matching weapon/offhand; engaged BST `/NIN` or `/DNC` with `Killer Instinct` adds `engaged.KillerDW`; engaged DNC with `dnc.closed_position = true` adds `utility.ClosedPosition`.
+    - **WAR / BST / DNC:** Engaged WAR overlays `engaged.TwoHanded`, `engaged.Fencer`, or `engaged.DualWield` matching weapon/offhand; engaged BST `/NIN` or `/DNC` with `Killer Instinct` adds `engaged.KillerDW`; engaged DNC with `dnc.closed_position = true` in `Settings.lua` adds `utility.ClosedPosition`.
     - **SAM / NIN / RNG / COR / PUP:** Ranged attacks use `precast.RA.Flurry0` (SAM), `precast.RA` (NIN), and `precast.RA.Velocity` with Velocity Shot up (RNG); COR `Fold` with 2 Busts overlays `precast.JA.Fold.DoubleBust`; PUP overlays `.Overload` on `Activate`/`Deus Ex Automata` and `.Oil` on `Repair`/`Maintenance`.

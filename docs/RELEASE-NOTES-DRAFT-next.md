@@ -37,4 +37,9 @@
   the item (if Itemizer is running, reload it in game afterwards).
 - How to [use items from your bags](https://github.com/Grimdarts/VanadielNexus/blob/main/docs/USER-GUIDE.md#moving-items-and-using-items-from-your-bags).
 
-<!-- framework 1.2.22+ goes here -->
+## GearSwap framework
+
+- **1.2.22** keeps base gear in slots your selected mode leaves empty, fixes gear swaps across multiple jobs, and gives clearer chat messages for unavailable hotkeys and movement-speed gear.
+- **1.2.23** adds a hotkey or G13 action to open one ammo pouch, quiver, or toolbag. Turn on **Enable Unpack hotkeys** in GearSwap settings to use it. This update also expands elemental belt and high-TP earring swaps and improves gear handling on RDM, SCH, BLM, and WHM.
+
+<!-- framework 1.2.24 goes here -->

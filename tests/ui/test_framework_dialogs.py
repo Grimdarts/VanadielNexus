@@ -1,12 +1,24 @@
 """Contract v1.3 dialogs: GearSwap settings (Tier 1 switches + Lockstyle & Macros) and Use owned item."""
+from pathlib import Path
+import re
 from types import SimpleNamespace
 
 from vanadiel_nexus.core import settings_edit as se
-from vanadiel_nexus.ui.framework_dialogs import FrameworkSettingsDialog, OverlayItemDialog
+from vanadiel_nexus.ui.framework_dialogs import LABELS, RECORD_TITLES, FrameworkSettingsDialog, OverlayItemDialog
 
 FEATURES = {'town_idle': True, 'kiting': {'movement_detect': False, 'engaged': False},
             'sleep_wakeup': {'enabled': False, 'hp_floor': 300, 'cancel_stoneskin': True},
             'transport_lock': {'enabled': False, 'window': 180}, 'moonshade': {'enabled': True, 'threshold': 2750}}
+
+
+def test_framework_setting_names_have_dialog_labels():
+    wording = Path(__file__).resolve().parents[2] / 'gearswap/PlayerSystem/core/wording.lua'
+    table = wording.read_text(encoding='utf-8').split('local setting_names={', 1)[1].split('}', 1)[0]
+    keys = set(re.findall(r"^\s*(\w+)=", table, flags=re.MULTILINE))
+    assert 'unpack' in keys
+    assert keys <= ({path[-1] for path in LABELS} | RECORD_TITLES.keys())
+    for path in (('unpack', 'enabled'), ('rdm', 'quick_magic'), ('blm', 'quick_magic')):
+        assert path in LABELS
 
 
 def test_settings_dialog_shows_only_installed_features_and_reports_changes(qtbot):
