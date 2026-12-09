@@ -299,8 +299,9 @@ def add_to_wishlist(db, job, guide_id, additions, url=''):
         key = f'guide-{job}-{guide_id}-{item_id}'
         if any(row.get('id') == key for row in db['wishlist']):
             continue
+        source = db.get('catalog_db', {}).get(name) or {}
         db['wishlist'].append({'id': key, 'name': name, 'job': job, 'slot': slot, 'sourceType': 'Guide target',
-                               'obtainHow': '', 'wikiUrl': url,
+                               'obtainHow': source.get('obtainHow') or '', 'wikiUrl': url,
                                'guideSet': guide_id, 'guideItemId': item_id, 'pinned': False})
         added += 1
     return added

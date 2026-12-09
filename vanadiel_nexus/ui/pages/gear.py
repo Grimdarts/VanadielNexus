@@ -33,7 +33,7 @@ def jse_at_max(row) -> bool:
 
 def _next_jse_name(row) -> str:
     tier = row.get("tier")
-    if tier not in JSE_TIERS or jse_at_max(row):
+    if tier not in JSE_TIERS[:-1] or jse_at_max(row):
         return row["name"]
     base = row.get("base_name") or row["name"].removesuffix(f" {tier}")
     return f"{base} {JSE_TIERS[JSE_TIERS.index(tier) + 1]}"

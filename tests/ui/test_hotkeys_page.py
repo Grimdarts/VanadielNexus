@@ -841,7 +841,7 @@ def test_apply_rechecks_a_staged_move_when_the_file_changed(qtbot, tmp_path, mon
 
 
 def test_add_action_sits_beside_job_above_search(env):
-    _, page = env
+    page, _, _ = env
     assert page.job_combo.geometry().right() < page.add_action_btn.geometry().left()
     assert page.add_action_btn.geometry().bottom() < page.search.geometry().top()
     page.search.setText("nothing matches this")

@@ -169,9 +169,10 @@ def track_item(db, equipment_set, target, job):
     if is_item_wishlisted(db, target, job):
         return False
     key = f"guide-{job}-{equipment_set['id']}-{target['item_id']}"
+    source = db.get('catalog_db', {}).get(target['name']) or {}
     db['wishlist'].append({'id': key, 'name': target['name'], 'job': job,
         'slot': target.get('slot', ''), 'sourceType': 'Guide target',
-        'obtainHow': target.get('obtainHow') or '',
+        'obtainHow': target.get('obtainHow') or source.get('obtainHow') or '',
         'wikiUrl': equipment_set['url'], 'guideSet': equipment_set['id'],
         'guideItemId': target['item_id'], 'guideTarget': deepcopy(target), 'pinned': False})
     return True
