@@ -299,11 +299,40 @@ function M.new(env,job,now,notify)
             and state.can_dual_wield(ctx.sub) then return dw.need end
     end
 
+    local function buff_active(buffs,id,name)
+        if not buffs then return false end
+        return buffs[id] or buffs[name] or buffs[name:lower()]
+    end
+
+    local function estimate_dw_need(ctx)
+        if not state.can_dual_wield(ctx.sub) then return end
+        local buffs=ctx.buffs or env.buffactive or {}
+        local mh=0
+        if buff_active(buffs,33,'Haste') then mh=mh+30 end
+        local march=buff_active(buffs,214,'March')
+        if march then
+            local count=type(march)=='number' and march or 1
+            mh=mh+count*15
+        end
+        if buff_active(buffs,228,'Embrava') then mh=mh+25 end
+        if buff_active(buffs,604,'Mighty Guard') then mh=mh+15 end
+        if mh>43.75 then mh=43.75 end
+        local total_haste=math.min(80,25+mh)
+        local total_dw_needed=(1-0.20/(1-total_haste/100))*100
+        local trait=0
+        if job=='NIN' or job=='DNC' then trait=35
+        elseif job=='THF' then trait=30
+        elseif ctx.sub=='NIN' then trait=25
+        elseif ctx.sub=='DNC' then trait=15
+        elseif job=='BLU' then trait=10 end
+        return math.max(0,math.ceil(total_dw_needed-trait))
+    end
+
     function state.dw(candidate,ctx,modes)
         local tier=modes.DWTier
         if not tier or tier=='Manual' then return end
         if tier=='Auto' then
-            local need=state.dw_need(candidate,ctx)
+            local need=state.dw_need(candidate,ctx) or estimate_dw_need(ctx)
             if not need then return end
             for _,row in ipairs(dw_tiers) do
                 if need<=row[1] then tier=row[2]; break end

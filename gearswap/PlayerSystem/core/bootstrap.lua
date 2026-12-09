@@ -794,6 +794,18 @@ function M.install(env,data_root,binding,services)
                     local ok,reason=routing.enchant(candidate,arguments,ctx,true)
                     if not ok then notify(reason) end
                 end
+            elseif verb=='unpack' then
+                reactions.manual_command()
+                if not candidate.settings.features.unpack.enabled then
+                    notify('Unpacking pouches, quivers, and toolbags is turned off in your settings.')
+                elseif arguments=='' then
+                    notify('Use gs c ps unpack <item>.')
+                elseif dead(identity.status) or busy(session) then
+                    notify('Cannot unpack '..arguments..' right now.')
+                else
+                    local item=arguments:gsub('"','')
+                    windower.send_command(('input /item "%s" <me>'):format(item))
+                end
             elseif verb=='enchant' then
                 if arguments:lower()=='cancel' then
                     tier2.enchant=nil

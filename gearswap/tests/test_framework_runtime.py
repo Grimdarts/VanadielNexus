@@ -5981,3 +5981,188 @@ def test_sch_sublimation_lays_over_refresh_not_defensive(lua):
     assert _last_paths(host) == [(b'idle',), (b'idle', b'Defensive')]
     assert _latest_gear(host)[b'head'] == b'SchDefHead'
     assert _latest_gear(host)[b'waist'] == b'SchDefWaist'
+
+
+def test_all_jobs_belt_blu_dark_divine_and_run_lunge(lua):
+    # BLU nuke (Tenebral Crush, Dark element) on Dark weather -> Hachirin.
+    blu_host = _wave1_host(lua, 'BLU', {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('midcast', 'BlueMagic', 'Magical'): {'head': 'BluNukeHead', 'waist': 'BaseWaist'},
+        ('overlay', 'Hachirin'): {'waist': 'Hachirin-no-Obi'},
+    })
+    blu_host[b'info'][b'day'] = 7
+    tenebral = _mk_spell(lua, 'Tenebral Crush', skill='Blue Magic', element='Dark')
+    blu_host[b'env'][b'midcast'](tenebral)
+    assert (b'overlay', b'Hachirin') in _last_paths(blu_host)
+    assert _latest_gear(blu_host)[b'waist'] == b'Hachirin-no-Obi'
+    blu_host[b'env'][b'aftercast'](tenebral)
+
+    # Dark Magic (Drain III, Aspir II, Absorb-TP) on Dark day -> Hachirin.
+    rdm_host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Dark'): {'head': 'DarkHead', 'waist': 'BaseWaist'},
+        ('overlay', 'Hachirin'): {'waist': 'Hachirin-no-Obi'},
+    })
+    rdm_host[b'info'][b'day'] = 7
+    for name in ('Drain III', 'Aspir II', 'Absorb-TP'):
+        sp = _mk_spell(lua, name, skill='Dark Magic')
+        rdm_host[b'env'][b'midcast'](sp)
+        assert (b'overlay', b'Hachirin') in _last_paths(rdm_host), name
+        rdm_host[b'env'][b'aftercast'](sp)
+
+    # Divine Magic (Banish III, Holy II) on Light day -> Hachirin.
+    whm_host = _wave1_host(lua, 'WHM', {
+        ('idle',): {'head': 'WhmIdleHead'},
+        ('midcast', 'Divine'): {'head': 'DivHead', 'waist': 'BaseWaist'},
+        ('overlay', 'Hachirin'): {'waist': 'Hachirin-no-Obi'},
+    })
+    whm_host[b'info'][b'day'] = 6
+    for name in ('Banish III', 'Holy II'):
+        sp = _mk_spell(lua, name, skill='Divine Magic')
+        whm_host[b'env'][b'midcast'](sp)
+        assert (b'overlay', b'Hachirin') in _last_paths(whm_host), name
+        whm_host[b'env'][b'aftercast'](sp)
+
+    # RUN Lunge & Swipe (precast JA) with Ignis rune on Fire day -> Hachirin.
+    run_host = _wave1_host(lua, 'RUN', {
+        ('idle',): {'head': 'RunIdleHead'},
+        ('precast', 'JA', 'Lunge'): {'head': 'LungeHead', 'waist': 'BaseWaist'},
+        ('precast', 'JA', 'Swipe'): {'head': 'SwipeHead', 'waist': 'BaseWaist'},
+        ('overlay', 'Hachirin'): {'waist': 'Hachirin-no-Obi'},
+    })
+    run_host[b'info'][b'day'] = 0  # Fire day
+    run_host[b'buffactive'][523] = True  # Ignis
+    for name in ('Lunge', 'Swipe'):
+        sp = _mk_spell(lua, name, action_type='Ability', type='JobAbility', prefix='/jobability')
+        run_host[b'env'][b'precast'](sp)
+        assert (b'overlay', b'Hachirin') in _last_paths(run_host), name
+        run_host[b'env'][b'aftercast'](sp)
+
+
+def test_all_jobs_moonshade_warcry_fencer_and_sekkanoki(lua):
+    # WAR with 2H weapon (no Fencer): Warcry (+500) pushes 2300 TP -> 2800 >= 2750 -> MaxTP.
+    war_host = _wave1_host(lua, 'WAR', {
+        ('idle',): {'head': 'WarIdleHead'},
+        ('precast', 'WS'): {'ear1': 'Moonshade Earring', 'ear2': 'Ishvara Earring'},
+        ('overlay', 'MaxTP'): {'ear1': 'Thrud Earring'},
+    })
+    war_host[b'env'][b'gearswap'][b'res'][b'items'][20001] = lua.table_from({
+        b'id': 20001, b'en': b'Chango', b'enl': b'Chango', b'category': b'Weapon', b'skill': 6,
+    })
+    war_host[b'env'][b'gearswap'][b'res'][b'items'][20002] = lua.table_from({
+        b'id': 20002, b'en': b'Naegling', b'enl': b'Naegling', b'category': b'Weapon', b'skill': 3,
+    })
+    war_host[b'env'][b'gearswap'][b'res'][b'items'][20003] = lua.table_from({
+        b'id': 20003, b'en': b'Blurred Shield +1', b'enl': b'Blurred Shield +1', b'category': b'Armor', b'shield_size': 2,
+    })
+    war_host[b'env'][b'gearswap'][b'res'][b'items'][20004] = lua.table_from({
+        b'id': 20004, b'en': b'Gleti Knife', b'enl': b'Gleti Knife', b'category': b'Weapon', b'skill': 2,
+    })
+    war_host[b'player'][b'tp'] = 2300
+    war_host[b'player'][b'equipment'] = lua.table_from({b'main': b'Chango', b'sub': b'Utu Grip'})
+    ws = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    war_host[b'env'][b'precast'](ws)
+    assert _latest_gear(war_host)[b'ear1'] == b'Moonshade Earring'
+    war_host[b'env'][b'aftercast'](ws)
+
+    # Warcry active -> +500 -> MaxTP.
+    war_host[b'buffactive'][68] = True
+    war_host[b'env'][b'precast'](ws)
+    assert _latest_gear(war_host)[b'ear1'] == b'Thrud Earring'
+    war_host[b'env'][b'aftercast'](ws)
+    _clear_lua_table(war_host[b'buffactive'])
+
+    # Fencer (1H + shield on WAR -> +450 -> 2750 >= 2750 -> MaxTP); dual-wield offhand -> no Fencer.
+    war_host[b'player'][b'equipment'] = lua.table_from({b'main': b'Naegling', b'sub': b'Blurred Shield +1'})
+    war_host[b'env'][b'precast'](ws)
+    assert _latest_gear(war_host)[b'ear1'] == b'Thrud Earring'
+    war_host[b'env'][b'aftercast'](ws)
+
+    war_host[b'player'][b'equipment'] = lua.table_from({b'main': b'Naegling', b'sub': b'Gleti Knife'})
+    war_host[b'env'][b'precast'](ws)
+    assert _latest_gear(war_host)[b'ear1'] == b'Moonshade Earring'
+    war_host[b'env'][b'aftercast'](ws)
+
+    # SAM with Sekkanoki (+1000) at 1800 TP -> 2800 >= 2750 -> MaxTP.
+    sam_host = _wave1_host(lua, 'SAM', {
+        ('idle',): {'head': 'SamIdleHead'},
+        ('precast', 'WS'): {'ear1': 'Moonshade Earring', 'ear2': 'Ishvara Earring'},
+        ('overlay', 'MaxTP'): {'ear1': 'Thrud Earring'},
+    })
+    sam_host[b'player'][b'tp'] = 1800
+    sam_host[b'env'][b'precast'](ws)
+    assert _latest_gear(sam_host)[b'ear1'] == b'Moonshade Earring'
+    sam_host[b'env'][b'aftercast'](ws)
+
+    sam_host[b'buffactive'][408] = True
+    sam_host[b'env'][b'precast'](ws)
+    assert _latest_gear(sam_host)[b'ear1'] == b'Thrud Earring'
+    sam_host[b'env'][b'aftercast'](ws)
+
+
+def test_all_jobs_dw_tier_auto_buff_haste_fallback(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('engaged',): {'head': 'EngHead', 'body': 'EngBody'},
+        ('engaged', 'DW', 'DWCap'): {'body': 'DwCapBody'},
+        ('engaged', 'DW', 'DW35'): {'body': 'Dw35Body'},
+        ('engaged', 'DW', 'DW30'): {'body': 'Dw30Body'},
+        ('engaged', 'DW', 'DW15'): {'body': 'Dw15Body'},
+    }, sub_job='NIN', sub_job_id=13)
+    env = host[b'env']
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'self_command'](b'ps mode dwtier Auto')
+
+    # No haste buffs (/NIN 25% trait) -> needs ~48% DW -> DWCap.
+    assert _latest_gear(host)[b'body'] == b'DwCapBody'
+
+    # Haste (30%) -> needs ~31% DW -> DW35.
+    host[b'buffactive'][33] = True
+    env[b'buff_change'](b'Haste', True)
+    assert _latest_gear(host)[b'body'] == b'Dw35Body'
+
+    # Haste + March (capped 43.75%) -> needs 11% DW -> DW15.
+    host[b'buffactive'][214] = True
+    env[b'buff_change'](b'March', True)
+    assert _latest_gear(host)[b'body'] == b'Dw15Body'
+
+    # Embrava (25%) + Mighty Guard (15%) -> 40% magic haste -> needs ~18% DW -> DW30.
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][228] = True
+    host[b'buffactive'][604] = True
+    env[b'buff_change'](b'Mighty Guard', True)
+    assert _latest_gear(host)[b'body'] == b'Dw30Body'
+
+
+def test_all_jobs_fotia_overlay_on_physical_ws_only(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'neck': 'WsNeck', 'waist': 'WsWaist'},
+        ('overlay', 'Fotia'): {'neck': 'Fotia Gorget', 'waist': 'Fotia Belt'},
+    })
+    env = host[b'env']
+
+    phys = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](phys)
+    assert (b'overlay', b'Fotia') in _last_paths(host)
+    assert _latest_gear(host)[b'neck'] == b'Fotia Gorget'
+    assert _latest_gear(host)[b'waist'] == b'Fotia Belt'
+    env[b'aftercast'](phys)
+
+    mag = _mk_spell(lua, 'Sanguine Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](mag)
+    assert (b'overlay', b'Fotia') not in _last_paths(host)
+    assert _latest_gear(host)[b'neck'] == b'WsNeck'
+    env[b'aftercast'](mag)
+
+
+def test_all_jobs_ps_unpack_setting_and_command(lua):
+    sets = {('idle',): {'head': 'RdmIdleHead'}}
+    host_off = _wave1_host(lua, 'RDM', sets)
+    host_off[b'env'][b'self_command'](b'ps unpack Toolbag (Shihe)')
+    assert not any(b'/item' in cmd for cmd in host_off[b'sent'].values())
+
+    on_settings = "return {schema=1, kind='settings', shared={features={unpack={enabled=true}}}, jobs={}}"
+    host_on = _wave1_host(lua, 'RDM', sets, settings_lua=on_settings)
+    host_on[b'env'][b'self_command'](b'ps unpack Toolbag (Shihe)')
+    assert any(b'input /item "Toolbag (Shihe)" <me>' == cmd for cmd in host_on[b'sent'].values())

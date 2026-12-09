@@ -344,4 +344,9 @@ function M.status_overlays(phase,ctx,add)
     if ctx.modes.Learning=='On' then add('utility','Learning') end
 end
 
+function M.is_magic_nuke(spell)
+    local name=spell and spell.english or ''
+    return (magical_dark[name] or magical_light[name] or magical_earth[name] or magical_nuke[name]) and true or false
+end
+
 return M

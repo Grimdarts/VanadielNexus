@@ -48,6 +48,7 @@ local setting_names={
     quick_magic='Quick Magic precast on utility spells',
     self_phalanx_upgrade='Turn self-cast Phalanx II into Phalanx',
     enfeeble_timers='Enfeebling countdown bars (Timers addon)',
+    unpack='Unpack ammo pouches, quivers, and toolbags (ps unpack)',
 }
 
 function M.setting(key)
@@ -136,6 +137,7 @@ function M.action(action)
         return toggle_words[first:lower()] or ('lock '..first)
     elseif command=='ps.toggle' then return toggle_words[first:lower()] or ('turn '..first..' on or off')
     elseif command=='ps.ring' then return 'use '..first
+    elseif command=='ps.unpack' then return 'unpack '..first
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
     elseif command=='item' then return 'use '..first
     elseif command=='ma' then return 'cast '..first

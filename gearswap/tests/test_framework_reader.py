@@ -855,7 +855,7 @@ def test_tier1_fixture_declares_routes_and_preserves_thf_alias(lua, reader, tier
         row['definition_id'] for row in destinations.values() if 'definition_id' in row
     }
     assert {path[1] for path, row in destinations.items() if row['family'] == 'overlay'} == {
-        'Hachirin', 'Orpheus', 'MaxTP', 'Lugra',
+        'Hachirin', 'Orpheus', 'MaxTP', 'Lugra', 'Fotia',
     }
     assert not data['features']['kiting']['engaged']
     assert thf['features']['kiting']['engaged']
@@ -1117,6 +1117,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'transport_lock': 'enabled window',
         'lockstyle': 'enabled delay',
         'macros': 'enabled',
+        'unpack': 'enabled',
     }
     expected = {f'features.{name}.{field}' if field else f'features.{name}'
                 for name, fields in shared_features.items() for field in fields.split() or ['']}

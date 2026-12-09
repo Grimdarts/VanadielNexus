@@ -283,10 +283,11 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             end
         end
         if not context.restore then
+            if tier.fotia(context.spell) then layer({'overlay','Fotia'}) end
             layer(tier.belt(candidate,context))
             local moonshade=lower_name(gear.ear1)=='moonshade earring' and 'ear1'
                 or lower_name(gear.ear2)=='moonshade earring' and 'ear2'
-            if moonshade and tier.max_tp(candidate,state.weapon,context.spell) then
+            if moonshade and tier.max_tp(candidate,state.weapon,context.spell,context) then
                 local path={'overlay','MaxTP'}
                 local overlay=definition(candidate,path)
                 if overlay then
@@ -749,6 +750,14 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         elseif command=='ps.enchant' then
             if candidate.settings.features.enchantment.enabled then return true end
             return false,'Item enchantments are turned off in your settings.'
+        elseif command=='ps.unpack' then
+            if not candidate.settings.features.unpack.enabled then
+                return false,'Unpacking pouches, quivers, and toolbags is turned off in your settings.'
+            end
+            if type(args[1])~='string' or args[1]=='' then
+                return false,'Choose an ammo pouch, quiver, or toolbag to unpack.'
+            end
+            return true
         elseif command=='ps.step' then
             if main_job=='DNC' or sub_job=='DNC' then return true end
             return false,'Steps only work when Dancer is your main job or subjob.'
