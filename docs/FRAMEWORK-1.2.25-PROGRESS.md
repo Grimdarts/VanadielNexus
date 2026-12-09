@@ -24,8 +24,8 @@ Skipped (waiting for `NOVA-20261209-01`): #10 (PLD low-HP Duban fallback — Q1)
 - [x] #17: Auto-downgrade Drain III / Aspir II when on cooldown via `precast_intercept` (`drain_aspir_downgrade`, off) (`bd796e2`)
 
 ## 5. SAM #18-#19 (`jobs/SAM.lua`)
-- [ ] #18: Hold `utility.Meikyo` feet while Meikyo Shisui is active (`meikyo_hold`, on), plus optional `< 1000` TP post-WS cancel (`meikyo_cancel_low_tp`, off)
-- [ ] #19: `WS = AttackCapped` mode laying `AttackCapped` WS sets over base WS sets
+- [x] #18: Hold `utility.Meikyo` feet while Meikyo Shisui is active (`meikyo_hold`, on), plus optional `< 1000` TP post-WS cancel (`meikyo_cancel_low_tp`, off) (`0b0e8df`)
+- [x] #19: `WS = AttackCapped` mode laying `AttackCapped` WS sets over base WS sets (`0b0e8df`)
 - [ ] ~~#20: Skipped — waiting for `NOVA-20261209-01` Q2~~
 
 ## 6. DRG #21-#23 (`jobs/DRG.lua`)
