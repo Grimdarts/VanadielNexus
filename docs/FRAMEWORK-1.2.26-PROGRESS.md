@@ -12,9 +12,9 @@ Declined (do not build): #5, #15, #16, #51.
 - [x] #26 (MNK): Track confirmed melee hit streaks during Impetus; gate `WS.Impetus` on Victory Smite / Ascetic's Fury (6 hits normal, 9 hits in WS Accuracy mode) (`5a88428`)
 
 ## 1. THF #27-#29 (`jobs/THF.lua`)
-- [ ] #27: Layer `WS.Critical` on SA/TA and `WS.AttackCapped` over every physical WS (including named WSs)
-- [ ] #28: Add `precast.FC.Utsusemi` and `midcast.Utsusemi` destinations and routing
-- [ ] #29: Expose `sata_feint` (off) for `TH = SATA` and add manual `Ambush` (`Off`/`On`) mode for `engaged.Ambush`
+- [x] #27: Layer `WS.Critical` on SA/TA and `WS.AttackCapped` over every physical WS (including named WSs) (`1314636`)
+- [x] #28: Add `precast.FC.Utsusemi` and `midcast.Utsusemi` destinations and routing (`1314636`)
+- [x] #29: Expose `sata_feint` (off) for `TH = SATA` and add manual `Ambush` (`Off`/`On`) mode for `engaged.Ambush` (`1314636`)
 
 ## 2. NIN #30-#31 (`jobs/NIN.lua`)
 - [ ] #30: Optional shadow cancel on `Utsusemi: Ni` when 1–2 shadows remain (`ni_cancel`, off) via `routing.buff_cancel`
