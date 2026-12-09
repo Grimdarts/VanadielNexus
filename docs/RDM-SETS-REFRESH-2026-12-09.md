@@ -66,3 +66,13 @@ Cuffs, Chirich Ring +1, Malignance Boots, Amar Cluster, Crepuscular Earring, Mim
 The whole profile before this change is in `C:\Users\Jason\Games\FFXI-Backups\rdm-full-refresh-before-2026-12-09`
 (with a hash list), plus the app-style copies `.backups\RDM.20261209T161757Z.lua` and
 `.backups\Equipment.20261209T161757Z.lua` in the profile.
+
+## Added later 2026-12-09: Dual Wield tier sets (Jason asked, for field check DW tiers)
+
+Backup: `C:\Users\Jason\Games\FFXI-Backups\rdm-before-dw-tiers-2026-12-09\RDM.lua`. These layer over `engaged.DW` (Eabani, Reiki Yotai, Carmine Cuisses +1: DW 17) when `DWTier = Auto` picks a tier.
+
+- `engaged.DW.DWCap`: Suppanomimi (ear2) + Adhemar Jacket +1 (body): DW 28, everything he owns.
+- `engaged.DW.DW35`: Adhemar Jacket +1 (body): DW 23.
+- `engaged.DW.DW15`: Sherida Earring (ear1, over Eabani): DW 13.
+
+DW0 and DW30 left undeclared (DW30 falls back to plain `engaged.DW`). Reader: OK, no diagnostics. Note: `engaged.DW` feet are Taeon Boots with Phalanx +3, not Dual Wield; worth a look later.
