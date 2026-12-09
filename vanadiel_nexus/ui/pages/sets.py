@@ -66,6 +66,20 @@ def _staged_dot() -> QIcon:
     return QIcon(pixmap)
 
 
+def _split_read_warnings(warnings) -> tuple[list[str], list[str]]:
+    """Separate gear eligibility warnings from skipped-hotkey warnings, stripping any `Sets/<JOB>.lua:line: ` prefix."""
+    gear, hotkeys = [], []
+    for raw in warnings or ():
+        text = str(raw or '')
+        if " can't be worn by " in text or " can't be equipped in " in text:
+            if text.startswith('Sets/') and ': ' in text:
+                text = text.split(': ', 1)[1]
+            gear.append(text)
+        else:
+            hotkeys.append(text)
+    return gear, hotkeys
+
+
 def staged_text(swaps: int, sets: int) -> str:
     return f"{swaps} staged swap{'' if swaps == 1 else 's'} on {sets} set{'' if sets == 1 else 's'}"
 
@@ -981,6 +995,17 @@ class SetsPage(Page):
         lines = [f'{short_path(plan.target_path)} · {label}', '', 'What changes:']
         lines += [f'• {short_path(c.path)}{" (also " + ", ".join(short_path(a) for a in c.aliases) + ")" if c.aliases else ""}'
                   f' · {SLOT_LABELS.get(c.slot, c.slot)}: {c.before} → {c.after}' for c in plan.changes]
+        where = 'Sets › ' + short_path(plan.target_path).replace('.', ' › ')
+        _reason, elig_warning = framework_read.check_item_eligibility(
+            new_row.get('name', ''), plan.slot, self.read.job,
+            game.items, game.by_name, game.job_ids.get(self.read.job), where,
+        )
+        if elig_warning:
+            lines += ['', f'⚠ Warning: {elig_warning} GearSwap in game will refuse it, but you can still save.']
+        existing_gear_warnings, _ = _split_read_warnings(self.read.warnings)
+        if existing_gear_warnings:
+            lines += ['', '⚠ Gear warnings in this job file (saving is still allowed):',
+                      *(f'• {w}' for w in existing_gear_warnings)]
         if plan.two_file:
             augments = new_row.get('augments') or ''
             piece = new_row.get('name', 'This piece') + (f' ({augments})' if augments else '')
@@ -1130,6 +1155,17 @@ class SetsPage(Page):
             sections.append((f'Also changes {len(heirs)} set{"" if len(heirs) == 1 else "s"} that inherit from '
                              'these', heirs))
         files = plan.file
+        where = 'Sets › ' + short_path(plan.target_path).replace('.', ' › ')
+        _reason, elig_warning = framework_read.check_item_eligibility(
+            new_row.get('name', ''), plan.slot, self.read.job,
+            game.items, game.by_name, game.job_ids.get(self.read.job), where,
+        )
+        if elig_warning:
+            lines += ['', f'⚠ Warning: {elig_warning} GearSwap in game will refuse it, but you can still save.']
+        existing_gear_warnings, _ = _split_read_warnings(self.read.warnings)
+        if existing_gear_warnings:
+            lines += ['', '⚠ Gear warnings in this job file (saving is still allowed):',
+                      *(f'• {w}' for w in existing_gear_warnings)]
         if plan.two_file:
             sections.append((f'Equipment.lua gets {len(plan.new_records)} new record'
                              f'{"" if len(plan.new_records) == 1 else "s"} for exact copies',
@@ -2037,17 +2073,37 @@ class SetsPage(Page):
         self.freshness.setText(' · '.join(parts))
 
     def _update_strip(self) -> None:
-        """One status strip, in priority order: read incomplete > skipped hotkeys > no snapshot > empty snapshot (D9)."""
+        """One status strip, in priority order: read incomplete > gear warnings > skipped hotkeys > no snapshot > empty snapshot (D9)."""
         details = ''
+        gear_warnings, hotkey_warnings = _split_read_warnings(self.read.warnings if self.read is not None else ())
         if self.read is not None and self.read.partial:
             text, colour, tint = 'Read incomplete: some sets may be missing', theme.WARNING, 'rgba(245, 158, 11, 0.08)'
             details = f'{self.read.error}\n\n{self.read.error_details}'.strip()
-        elif self.read is not None and self.read.warnings:
-            count = len(self.read.warnings)
+        elif gear_warnings:
+            colour, tint = theme.WARNING, 'rgba(245, 158, 11, 0.08)'
+            if len(gear_warnings) == 1 and not hotkey_warnings:
+                text = f'⚠ {gear_warnings[0]}'
+                details = (gear_warnings[0] + '\n\nGearSwap in game will refuse gear this job cannot wear or equip '
+                           'in that slot. You can still edit and save this set.')
+            else:
+                count = len(gear_warnings)
+                text = (f'⚠ {count} gear warning{"s" if count != 1 else ""}: GearSwap in game will refuse gear '
+                        "this job can't wear.")
+                if hotkey_warnings:
+                    hk = len(hotkey_warnings)
+                    text += f' ({hk} hotkey{"s" if hk != 1 else ""} also skipped.)'
+                parts = ['\n'.join(gear_warnings),
+                         'GearSwap in game will refuse gear this job cannot wear or equip in that slot. '
+                         'You can still edit and save these sets.']
+                if hotkey_warnings:
+                    parts.append('\n'.join(hotkey_warnings))
+                details = '\n\n'.join(parts)
+        elif hotkey_warnings:
+            count = len(hotkey_warnings)
             text = (f'{count} hotkey{"s" if count != 1 else ""} skipped: this version of Vana\'diel Nexus '
                     'doesn\'t know {}. Your sets are fine.'.format('them' if count != 1 else 'it'))
             colour, tint = theme.WARNING, 'rgba(245, 158, 11, 0.08)'
-            details = ('\n'.join(self.read.warnings) + '\n\nThe game still uses these keys if your installed '
+            details = ('\n'.join(hotkey_warnings) + '\n\nThe game still uses these keys if your installed '
                        'framework knows them. Updating Vana\'diel Nexus usually clears this.')
         elif self._snapshot_state == 'absent':
             text, colour, tint = 'Log in with the Nexus addon running to see what you own', theme.FAINT, theme.SURFACE

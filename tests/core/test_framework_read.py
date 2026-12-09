@@ -168,3 +168,102 @@ def test_v2_destinations_and_insertion_targets_reach_the_app(tmp_path):
     assert response['equipment']['items_table']['table_span']['file'] == 'Equipment.lua'
     base_only = rdm['edit_targets'][case['bases_only_id']]
     assert 'slots_table' not in base_only and base_only['slots_table_create'] and base_only['bases_span']
+
+
+def _write_fake_windower_res(windower_dir: Path) -> None:
+    res = windower_dir / 'res'
+    res.mkdir(parents=True, exist_ok=True)
+    # Job bitmasks: RDM = 5 (bit 5 = 32), THF = 6 (bit 6 = 64), NIN = 13 (bit 13 = 8192), BLU = 16 (bit 16 = 65536).
+    # Slot bitmasks: main = 1 (bit 0), body = 32 (bit 5), feet = 256 (bit 8), ear1/ear2 = 6144 (bits 11+12).
+    (res / 'jobs.lua').write_text(
+        'return {\n'
+        '    [5] = {id=5,en="Red Mage",ens="RDM"},\n'
+        '    [6] = {id=6,en="Thief",ens="THF"},\n'
+        '    [13] = {id=13,en="Ninja",ens="NIN"},\n'
+        '    [16] = {id=16,en="Blue Mage",ens="BLU"},\n'
+        '}\n',
+        encoding='utf-8',
+    )
+    (res / 'items.lua').write_text(
+        'return {\n'
+        '    [25692] = {id=25692,en="Adhemar Jacket +1",enl="Adhemar Jacket +1",category="Armor",slots=32,jobs=64+8192+65536,level=99},\n'
+        '    [27816] = {id=27816,en="Lethargy Sayon +3",enl="Lethargy Sayon +3",category="Armor",slots=32,jobs=32,level=99},\n'
+        '    [27496] = {id=27496,en="Carmine Cuisses +1",enl="Carmine Cuisses +1",category="Armor",slots=128,jobs=32,level=99},\n'
+        '    [10001] = {id=10001,en="Shared Relic Body",enl="Shared Relic Body",category="Armor",slots=32,jobs=64,level=75},\n'
+        '    [10002] = {id=10002,en="Shared Relic Body",enl="Shared Relic Body",category="Armor",slots=32,jobs=32,level=99},\n'
+        '}\n',
+        encoding='utf-8',
+    )
+
+
+def _inject_rdm_set(profile: Path, def_id: str, path_lua: str, slots_lua: str) -> None:
+    sets_file = profile / 'Sets' / 'RDM.lua'
+    text = sets_file.read_text(encoding='utf-8')
+    marker = 'definitions = {'
+    assert marker in text
+    snippet = f"\n        {def_id} = {{ path = {path_lua}, slots = {{ {slots_lua} }} }},"
+    sets_file.write_text(text.replace(marker, marker + snippet, 1), encoding='utf-8')
+
+
+def test_i21_ineligible_piece_warns_with_set_slot_and_item(profile, tmp_path):
+    windower = tmp_path / 'Windower4'
+    _write_fake_windower_res(windower)
+    _inject_rdm_set(profile, 'engagedDWDWCap', "{'engaged', 'DW', 'DWCap'}", "body = 'Adhemar Jacket +1'")
+    response = framework_read.run({'profile_dir': str(profile), 'windower_dir': str(windower)})['response']
+    assert response['ok'], response['diagnostics']
+    elig = [d for d in response['diagnostics'] if d.get('kind') == 'eligibility']
+    assert len(elig) == 1
+    diag = elig[0]
+    assert diag['severity'] == 'warning'
+    assert diag['reason'] == 'not_eligible_job'
+    assert diag['job'] == 'RDM' and diag['set'] == 'engagedDWDWCap' and diag['slot'] == 'body'
+    assert diag['item'] == 'Adhemar Jacket +1'
+    assert diag['message'] == "Adhemar Jacket +1 can't be worn by RDM (Sets › engaged › DW › DWCap, body)."
+
+
+def test_i21_wrong_slot_gives_its_own_message(profile, tmp_path):
+    windower = tmp_path / 'Windower4'
+    _write_fake_windower_res(windower)
+    _inject_rdm_set(profile, 'engagedTest', "{'engaged', 'Test'}", "body = 'Carmine Cuisses +1'")
+    response = framework_read.run({'profile_dir': str(profile), 'windower_dir': str(windower)})['response']
+    assert response['ok']
+    elig = [d for d in response['diagnostics'] if d.get('kind') == 'eligibility']
+    assert len(elig) == 1
+    assert elig[0]['reason'] == 'wrong_slot'
+    assert elig[0]['message'] == "Carmine Cuisses +1 can't be equipped in body (Sets › engaged › Test, body)."
+
+
+def test_i21_eligible_and_shared_name_items_and_unknown_items_give_no_error(profile, tmp_path):
+    windower = tmp_path / 'Windower4'
+    _write_fake_windower_res(windower)
+    _inject_rdm_set(
+        profile,
+        'eligibleSet',
+        "{'engaged', 'Good'}",
+        "body = 'Lethargy Sayon +3', legs = 'Carmine Cuisses +1', head = 'Brand New Mystery Hat'",
+    )
+    _inject_rdm_set(
+        profile,
+        'sharedNameSet',
+        "{'engaged', 'Shared'}",
+        "body = 'Shared Relic Body'",
+    )
+    response = framework_read.run({'profile_dir': str(profile), 'windower_dir': str(windower)})['response']
+    assert response['ok']
+    elig = [d for d in response['diagnostics'] if d.get('kind') == 'eligibility']
+    assert elig == []
+
+
+def test_i21_infers_windower_res_from_profile_ancestors(tmp_path):
+    windower = tmp_path / 'Windower4'
+    _write_fake_windower_res(windower)
+    target = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerProfiles' / 'rdm_slice1'
+    for name in FILES:
+        (target / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(FIXTURE / name, target / name)
+    _inject_rdm_set(target, 'engagedDWDWCap', "{'engaged', 'DW', 'DWCap'}", "body = 'Adhemar Jacket +1'")
+    response = framework_read.run({'profile_dir': str(target)})['response']
+    assert response['ok']
+    elig = [d for d in response['diagnostics'] if d.get('kind') == 'eligibility']
+    assert len(elig) == 1 and elig[0]['item'] == 'Adhemar Jacket +1'
+

@@ -26,6 +26,8 @@ import hashlib
 import os
 import sys
 
+from . import item_res
+
 PROFILE_FILES = ('Profile.lua', 'Equipment.lua', 'Settings.lua', 'Hotkeys.lua', 'Controls.lua')   # all optional but Profile
 MAX_FILE_BYTES = 2 * 1024 * 1024        # the reader's own `bytes` limit; larger files are refused before Lua
 SUPPORTED_RESPONSE_VERSIONS = (1, 2)
@@ -103,6 +105,114 @@ def _lua_value(lua, value):
     return value.encode('utf-8') if isinstance(value, str) else value
 
 
+def _find_windower_dir(profile_dir: str, windower_dir: str = None) -> str:
+    """Windower folder holding `res/items.lua`: explicit `windower_dir`, else an ancestor of `profile_dir`."""
+    if windower_dir and os.path.isfile(os.path.join(windower_dir, 'res', 'items.lua')):
+        return windower_dir
+    current = os.path.abspath(profile_dir)
+    for _ in range(7):
+        if os.path.isfile(os.path.join(current, 'res', 'items.lua')):
+            return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    return ''
+
+
+def _format_set_location(path, def_id: str) -> str:
+    segments = [str(p) for p in (path or ()) if p]
+    return 'Sets › ' + ' › '.join(segments) if segments else def_id
+
+
+def check_item_eligibility(name: str, slot: str, job: str, items_by_id: dict, names_index: dict,
+                           job_id: int | None, set_location: str = '') -> tuple[str, str]:
+    """Check one item against Windower resources using the same rule as `core/eligibility.lua`.
+
+    Several item IDs can share a name (e.g. Relic/Mythic/Empyrean stages), so a name passes when any
+    item with that name fits both `slot` and `job_id`. Unknown items (not in `names_index`) are skipped
+    so missing or older resource files never block a read.
+
+    Returns `(reason, message)` where `reason` is `''` (eligible or unknown), `'wrong_slot'`, or
+    `'not_eligible_job'`.
+    """
+    if not name or not names_index:
+        return '', ''
+    ids = names_index.get(name.casefold())
+    if not ids:
+        return '', ''
+    where = f' ({set_location}, {slot})' if set_location else f' ({slot})'
+    fitting = [items_by_id[i] for i in ids if i in items_by_id and item_res.fits(items_by_id[i], slot)]
+    if not fitting:
+        return 'wrong_slot', f"{name} can't be equipped in {slot}{where}."
+    if job_id is not None and not any(bool(item.jobs & (1 << job_id)) for item in fitting):
+        return 'not_eligible_job', f"{name} can't be worn by {job}{where}."
+    return '', ''
+
+
+def check_eligibility(response: dict, windower_dir: str, *, job: str = None) -> list[dict]:
+    """Return warning diagnostics for locally assigned pieces that the job cannot wear or equip in that slot.
+
+    Uses Windower's `res/items.lua` and `res/jobs.lua` via `item_res`. Skips when resources are absent
+    or an item name is unknown, so a read is never blocked.
+    """
+    if not windower_dir or not isinstance(response, dict) or not response.get('ok'):
+        return []
+    items_by_id = item_res.items(windower_dir)
+    job_map = item_res.jobs(windower_dir)
+    if not items_by_id or not job_map:
+        return []
+    names_index = item_res.by_name(windower_dir)
+    jobs_data = response.get('jobs') or {}
+    target_jobs = [job] if job and job in jobs_data else sorted(jobs_data)
+    diagnostics = []
+    for job_code in target_jobs:
+        job_entry = job_map.get(job_code)
+        if not job_entry:
+            continue
+        job_id = job_entry[0]
+        data = jobs_data.get(job_code) or {}
+        definitions = data.get('definitions') or {}
+        edit_targets = data.get('edit_targets') or {}
+        ordered_defs = sorted(
+            definitions.items(),
+            key=lambda kv: (tuple(str(p) for p in (kv[1].get('path') or ())), kv[0]),
+        )
+        for def_id, definition in ordered_defs:
+            path = list(definition.get('path') or [])
+            location = _format_set_location(path, def_id)
+            slots_map = definition.get('slots') or {}
+            target_slots = (edit_targets.get(def_id) or {}).get('slots') or {}
+            for slot in sorted(slots_map):
+                record = slots_map[slot]
+                if not isinstance(record, dict) or record.get('state') != 'set_here':
+                    continue
+                item = record.get('item') or {}
+                name = item.get('name') or ''
+                reason, message = check_item_eligibility(
+                    name, slot, job_code, items_by_id, names_index, job_id, location
+                )
+                if not reason:
+                    continue
+                diag = {
+                    'severity': 'warning',
+                    'kind': 'eligibility',
+                    'reason': reason,
+                    'file': f'Sets/{job_code}.lua',
+                    'job': job_code,
+                    'set': def_id,
+                    'path': path,
+                    'slot': slot,
+                    'item': name,
+                    'message': message,
+                }
+                span = (target_slots.get(slot) or {}).get('value_span') or {}
+                if span.get('line') is not None:
+                    diag['line'] = span['line']
+                diagnostics.append(diag)
+    return diagnostics
+
+
 def run(args: dict) -> dict:
     """args: profile_dir, expected (optional {profile_id, character, server, job}), payload (optional folder).
 
@@ -163,7 +273,15 @@ def run(args: dict) -> dict:
     except lupa.LuaError as error:
         text = str(error)
         return {'response': failure(text.splitlines()[0] if text else 'Lua error'), 'files': hashes}
-    return {'response': normalize_response(to_json(result)), 'files': hashes}
+    response = normalize_response(to_json(result))
+    if response.get('ok'):
+        wdir = _find_windower_dir(profile_dir, args.get('windower_dir'))
+        if wdir:
+            job_filter = expected.get('job') if isinstance(expected, dict) else None
+            eligibility = check_eligibility(response, wdir, job=job_filter)
+            if eligibility:
+                response.setdefault('diagnostics', []).extend(eligibility)
+    return {'response': response, 'files': hashes}
 
 
 def _list_of(value) -> list:
@@ -293,11 +411,15 @@ def normalize_response(response: dict) -> dict:
     return response
 
 
-def read(profile_dir: str, expected: dict = None, timeout: float = READ_TIMEOUT) -> dict:
+def read(profile_dir: str, expected: dict = None, timeout: float = READ_TIMEOUT,
+         windower_dir: str = None) -> dict:
     """Parent side: run `managed_read` in the spawned worker. Returns the same shape as `run`."""
     from .gearswap_reader import _spawn
-    result = _spawn({'op': 'managed_read', 'profile_dir': profile_dir, 'expected': expected,
-                     'payload': payload_dir()}, timeout)
+    payload_args = {'op': 'managed_read', 'profile_dir': profile_dir, 'expected': expected,
+                    'payload': payload_dir()}
+    if windower_dir:
+        payload_args['windower_dir'] = windower_dir
+    result = _spawn(payload_args, timeout)
     if 'response' not in result:   # the child failed to answer (timeout, crash)
         return {'response': failure(result.get('error') or 'The framework read did not answer'), 'files': {}}
     normalize_response(result.get('response'))
