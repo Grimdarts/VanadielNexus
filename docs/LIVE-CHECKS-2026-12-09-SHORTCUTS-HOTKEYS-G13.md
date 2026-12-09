@@ -15,6 +15,7 @@ main only, `8cb8c32` Refresh Maneuver).
 1. **Plain setting names.** Open **Sets → GearSwap settings…** on RDM, then switch to PUP and DNC.
    - **Pass:** every setting reads as plain words (for example **Enable the Maneuver refresh shortcut**,
      **Enable Unpack hotkeys**). No raw names like `maneuver_command`.
+   - **Result 2026-12-09: Pass.** RDM and PUP tabs (plus BLU, BRD, GEO, SMN, WAR, DNC earlier today): every setting reads as plain words, e.g. **Enable the Maneuver refresh shortcut**, **Turn self-cast Phalanx II into Phalanx**. Small polish only: a few Default modes labels still run words together (`DWTier`, `Pet WSGear`, `Song DWDuration`), and PUP's oil setting asks for an item ID.
 
 2. **Unpack (any job).** In **Shared** settings turn on **Enable Unpack hotkeys** and save. On **Hotkeys**, use
    **Add action…**, pick **Unpack**, choose a pouch, quiver or toolbag you carry, and press a free key.
