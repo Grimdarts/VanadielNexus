@@ -21,10 +21,10 @@ Declined (do not build): #5, #15, #16, #51.
 - [x] #31: Declare and apply `precast.WS.Proc` over regular WS gear when `Proc = On` (same rule as SAM #20) (`98b9577`)
 
 ## 3. DNC #32-#34 + `closed_position` reader fix (`jobs/DNC.lua`)
-- [ ] #32: Cancel Saber Dance on Waltz and Fan Dance on Samba (`stance_cancel`, off) via `routing.buff_cancel`
-- [ ] #33: Arm `WS.Skillchain` after Wild/Building Flourish (next eligible WS while active) + `Waltz.Safe` at <=50% self-HP
-- [ ] #34: Block Curing Waltz on a confirmed 100% HP target (`waltz_full_hp_guard`, off) via `precast_intercept`
-- [ ] Bugfix: Expose DNC `closed_position` in `live_job_settings` / `wording.lua` with reader test
+- [x] #32: Cancel Saber Dance on Waltz and Fan Dance on Samba (`stance_cancel`, off) via `routing.buff_cancel` (`8f9f7c3`)
+- [x] #33: Arm `WS.Skillchain` after Wild/Building Flourish (next eligible WS while active) + `Waltz.Safe` at <=50% self-HP (`8f9f7c3`)
+- [x] #34: Block Curing Waltz on a confirmed 100% HP target (`waltz_full_hp_guard`, off) via `precast_intercept` (`8f9f7c3`)
+- [x] Bugfix: Expose DNC `closed_position` in `live_job_settings` / `wording.lua` with reader test (`8f9f7c3`)
 
 ## 4. RNG #35-#37 & COR #38-#41 (shared True Shot helper)
 - [ ] #35 (RNG) & #38 (COR): Shared True Shot sweet-spot distance helper with configurable band (`true_shot`, off; distance band setting)
