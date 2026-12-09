@@ -4,9 +4,9 @@ Started from `vesper/next` after fast-forward merge of `next/app` (`9606e2a`).
 Approved items from `VESPER-20261208-02` (Batch 2: All jobs #1-#4, #6; RDM #42-#44; BLM #45-#47; WHM #48-#50; SCH #52).
 
 ## 1. RDM (`jobs/RDM.lua`)
-- [ ] #42: Quick Magic precast (`precast.FC.QuickMagic`) on non-timed utility spells (Raise, -na, Dispel), never on Magic Bursts (setting)
-- [ ] #43: Self-cast `Phalanx II` becomes `Phalanx` (action setting, off by default)
-- [ ] #44: Enfeebling duration bars through the `Timers` addon (Sleep, Bind, Break, Gravity, counting Saboteur and Composure) (action setting, off by default)
+- [x] #42: Quick Magic precast (`precast.FC.QuickMagic`) on non-timed utility spells (Raise, -na, Dispel), never on Magic Bursts (setting) (`d4087a8`)
+- [x] #43: Self-cast `Phalanx II` becomes `Phalanx` (action setting, off by default) (`d4087a8`)
+- [x] #44: Enfeebling duration bars through the `Timers` addon (Sleep, Bind, Break, Gravity, counting Saboteur and Composure) (action setting, off by default) (`d4087a8`)
 
 ## 2. SCH (`jobs/SCH.lua`)
 - [ ] #52: `idle.Sublimation` lays over `Idle = Refresh` as well as `Normal`, never over `Defensive` (`SCH.lua:324`)
