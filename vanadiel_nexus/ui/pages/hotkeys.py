@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...core import controls_edit, framework_read, hotkey_catalog as hc, hotkey_profile as hp
+from ...core import controls_edit, framework_read, g13_actions, hotkey_catalog as hc, hotkey_profile as hp
 from ...core import hotkey_sources as hs, hotkeys
 from ...core import keyboard_layouts as kl
 from ...core.framework_edit import Refusal
@@ -301,7 +301,7 @@ class GameRow(QFrame):
 class AddActionDialog(QDialog):
     """Add action…: pick what kind of action, its name from the game's list, and who it's used on."""
 
-    def __init__(self, parent, catalog, job: str = ''):
+    def __init__(self, parent, catalog, job: str = '', *, unpack_items=None):
         super().__init__(parent)
         self.setWindowTitle("Add action")
         self.catalog = catalog
@@ -309,6 +309,9 @@ class AddActionDialog(QDialog):
         self.kind = QComboBox()
         for command, word in hc.KINDS:
             self.kind.addItem(word, command)
+        self.unpack_items = unpack_items
+        if unpack_items is not None:
+            self.kind.addItem("Unpack", "ps.unpack")
         self.name = QLineEdit()
         self.name.setPlaceholderText("Start typing a name…")
         self.completer = QCompleter([], self)
@@ -322,7 +325,7 @@ class AddActionDialog(QDialog):
             self.target.addItem(words[:1].upper() + words[1:], t)
         self.problem = widgets.label("", "Caption", wrap=True)
         self.problem.hide()
-        form = QFormLayout()
+        form = self.form = QFormLayout()
         form.addRow("Kind", self.kind)
         form.addRow("Name", self.name)
         form.addRow("Use it on", self.target)
@@ -344,14 +347,26 @@ class AddActionDialog(QDialog):
         self.resize(480, self.sizeHint().height())
 
     def _kind_changed(self, *_args) -> None:
-        self.completer.setModel(QStringListModel(hc.names_for(self.catalog, self.kind.currentData()),
-                                                 self.completer))
+        command = self.kind.currentData()
+        unpack = command == "ps.unpack"
+        names = list(self.unpack_items) if unpack else hc.names_for(self.catalog, command)
+        self.completer.setModel(QStringListModel(names, self.completer))
+        self.form.setRowVisible(self.target, not unpack)
+        self.name.setToolTip(g13_actions.unpack_description("pouch, quiver, or toolbag") if unpack else "")
+        if unpack:
+            self.completer.setCompletionPrefix(self.name.text())
+            self.completer.complete()
 
     def picked(self):
         """(GameAction, target) for the form as filled in, or (None, plain reason)."""
         command, name = self.kind.currentData(), self.name.text().strip()
         if not name:
             return None, "Type a name."
+        if command == 'ps.unpack':
+            canonical = next((item for item in self.unpack_items if item.casefold() == name.casefold()), name)
+            found = hc.GameAction(command, canonical, '')
+            problem = hp.validate_entry(found.entry())
+            return (found, '') if not problem else (None, problem)
         found = hc.find(self.catalog, command, name)
         if found is None:
             if self.catalog:
@@ -960,7 +975,10 @@ class HotkeysPage(Page):
         self.status(f"Removed {action.name} from My actions.")
 
     def open_add_action(self) -> None:
-        dialog = AddActionDialog(self, self.catalog(), self.job())
+        windower = self.ctx.windower_dir
+        unpack_items = (g13_actions.unpack_item_names(windower)
+                        if 'unpack' in framework_read.installed_features(windower) else None)
+        dialog = AddActionDialog(self, self.catalog(), self.job(), unpack_items=unpack_items)
         theme.dark_title_bar(dialog)
         if dialog.exec() == QDialog.Accepted and dialog.result_action:
             found, target = dialog.result_action

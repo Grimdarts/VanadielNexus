@@ -11,7 +11,7 @@ import time
 
 from . import framework_install, framework_read, framework_writer
 from .framework_edit import Refusal, _apply_edits, _insertion, _lua_string, _profile_copy
-from .g13_actions import AZURESET_VALUE_RE, PICKED_ADDON_OPS, PICKED_VALUE_RE, load_rules
+from .g13_actions import AZURESET_VALUE_RE, PICKED_ADDON_OPS, PICKED_VALUE_RE, load_rules, unpack_item_valid
 
 CONTROLS_FILE = 'Controls.lua'
 PAGES = ('M1', 'M2', 'M3')
@@ -28,6 +28,7 @@ _PS_COMMAND_ARITY = {
     'ps.weapon': (1, 1),
     'ps.scholar': (1, 1),
     'ps.enchant': (1, 1),      # contract v1.4 (framework 1.2.0)
+    'ps.unpack': (1, 1),
     'ps.step': (1, 1),         # contract v1.4 Step 3: one-shot job commands, one string argument each
     'ps.rune': (1, 1),
     'ps.qd': (1, 1),
@@ -562,6 +563,8 @@ def validate_and_render_action(
         lo, hi = _PS_COMMAND_ARITY[cmd]
         if not lo <= len(raw_args) <= hi:
             return Refusal(f'{cmd} expects {lo}..{hi} arguments.')
+        if cmd == 'ps.unpack' and not unpack_item_valid(raw_args[0]):
+            return Refusal('Enter a valid pouch, quiver, or toolbag name.')
     elif cmd == 'follow':
         if len(raw_args) != 1 or not _CHARACTER_RE.match(raw_args[0]):
             return Refusal('Follow requires a valid character name (3 to 15 letters).')

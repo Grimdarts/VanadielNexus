@@ -2,6 +2,25 @@
 from pathlib import Path
 
 from vanadiel_nexus.core import g13_actions as ga
+from vanadiel_nexus.core import framework_read
+
+
+def test_unpack_catalog_requires_manifest_feature_and_checks_item_resources(tmp_path):
+    res = tmp_path / 'res'
+    res.mkdir()
+    (res / 'items.lua').write_text(
+        'return {\n[5314] = {id=5314,en="Toolbag (Shihe)",category="Usable"},\n'
+        '[6269] = {id=6269,en="Eminent Quiver",category="General"},\n}\n', encoding='utf-8')
+
+    def actions(manifest):
+        features = framework_read.manifest_features(manifest)
+        tree = ga.build_action_tree(windower_dir=str(tmp_path), main_job='RDM', sub_job='', scope='shared',
+                                    supported_features=features)
+        return [a for cat in tree for group in cat.subgroups for a in group.items if a.command == 'ps.unpack']
+
+    manifest = (Path(framework_read.payload_dir()) / 'manifest.lua').read_bytes()
+    assert actions(manifest.replace(b"'unpack',", b"")) == []
+    assert [a.args for a in actions(manifest)] == [('Toolbag (Shihe)',), ()]
 
 EXPECTED_1_0_11_OPS = {
     'checkparam.self',

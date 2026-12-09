@@ -434,6 +434,26 @@ def test_add_action_dialog_checks_the_name_and_target(game, qtbot):
     assert _row(page, 'Weapon skill: Savage Blade').action.args == ('Savage Blade', '<me>')
 
 
+def test_add_action_unpack_offers_presets_and_accepts_a_typed_name(game, qtbot):
+    page, _ctx, _pd = game
+    old = page_mod.AddActionDialog(page, page.catalog())
+    qtbot.addWidget(old)
+    assert old.kind.findData('ps.unpack') == -1
+
+    dialog = page_mod.AddActionDialog(page, page.catalog(), unpack_items=('Toolbag (Shihe)',))
+    qtbot.addWidget(dialog)
+    dialog.kind.setCurrentIndex(dialog.kind.findData('ps.unpack'))
+    assert dialog.completer.model().stringList() == ['Toolbag (Shihe)']
+    dialog.name.setText('toolbag (shihe)')
+    found, target = dialog.picked()
+    assert found.entry(target).args == ('Toolbag (Shihe)',)
+    dialog.name.setText('Bullet Pouch')
+    found, target = dialog.picked()
+    assert found.entry(target).args == ('Bullet Pouch',)
+    dialog.name.setText('Bullet Pouch <me>')
+    assert dialog.picked()[0] is None
+
+
 # ---- H6: unapplied changes are never lost silently ---------------------------------------------------------------
 
 def _answer(monkeypatch, button_text):

@@ -524,6 +524,31 @@ def _spec(command: str, args: tuple[str, ...], label: str, title: str, descripti
 _FIXED_MODES = frozenset({'Idle', 'Offense', 'WS', 'Casting', 'TH'})
 _MODE_LABEL_MAX = 12
 _ITEM_NAME_RE = re.compile(r"^[A-Za-z0-9 #'.()+:_-]{1,40}$")     # e.g. "Dim. Ring (Holla)"; never ; or "
+_UNPACK_EXAMPLE_IDS = (5363, 6271, 6269, 6137, 5314, 5867)  # bullet pouches, quivers, toolbags
+
+
+def unpack_item_valid(name: str) -> bool:
+    return bool(name.strip() and _ITEM_NAME_RE.fullmatch(name))
+
+
+def unpack_item_names(windower_dir: str) -> tuple[str, ...]:
+    """Offer a few containers only when the game resources confirm their names."""
+    if not windower_dir:
+        return ()
+    items = item_res.all_items(windower_dir)
+    return tuple(item.en for item_id in _UNPACK_EXAMPLE_IDS
+                 if (item := items.get(item_id)) and item.category == 'Usable' and unpack_item_valid(item.en))
+
+
+def unpack_description(name: str) -> str:
+    return f'Opens one {name} into your inventory. Needs Unpack turned on in GearSwap settings.'
+
+
+def unpack_spec(name: str = '') -> ActionSpec:
+    return _spec('ps.unpack', (name,) if name else (), (name or 'Unpack')[:_MODE_LABEL_MAX],
+                 f'Unpack {name}' if name else 'Unpack another item…',
+                 unpack_description(name or 'pouch, quiver, or toolbag'), 'ps.unpack',
+                 kind='controls' if name else 'unpack_input', extra_search='ammo pouch quiver toolbag')
 
 
 def _mode_words(mode: str) -> str:
@@ -680,7 +705,7 @@ def _one_shot_subgroups(active, features, pacts=()) -> list:
 
 
 def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset(), mode_order=None,
-                             enchant_items=(), pacts=()) -> ActionCategory:
+                             enchant_items=(), pacts=(), unpack_items=()) -> ActionCategory:
     modes = ActionSubgroup(
         id='gs:modes',
         title='Modes',
@@ -739,6 +764,9 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
     enchant = _enchant_specs(enchant_items) if 'enchantment' in features else ()
     if enchant:
         subgroups.append(ActionSubgroup(id='gs:enchant', title='Enchanted Items', items=enchant))
+    if 'unpack' in features:
+        subgroups.append(ActionSubgroup(id='gs:unpack', title='Unpack',
+                                       items=tuple(unpack_spec(name) for name in unpack_items) + (unpack_spec(),)))
     active_codes = {code for code, _jid, _lvl, _m in active}
     one_shots = _one_shot_subgroups(active, features, pacts)
     subgroups.extend(one_shots)
@@ -798,8 +826,9 @@ def build_action_tree(
     )
     features = frozenset(supported_features or ())
     pacts = _blood_pacts(windower_dir, active, rules) if one_shot_available('ps.pact', active, features) else ()
+    unpack_items = unpack_item_names(windower_dir) if 'unpack' in features else ()
     categories: list[ActionCategory] = [_build_gearswap_controls(active, features, mode_order, enchant_items,
-                                                                 pacts)]
+                                                                 pacts, unpack_items)]
 
     if scope != 'shared' and active:
         # 2. Spells
