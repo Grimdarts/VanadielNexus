@@ -29,9 +29,9 @@ Skipped (waiting for `NOVA-20261209-01`): #10 (PLD low-HP Duban fallback — Q1)
 - [ ] ~~#20: Skipped — waiting for `NOVA-20261209-01` Q2~~
 
 ## 6. DRG #21-#23 (`jobs/DRG.lua`)
-- [ ] #21: Healing Breath trigger helm (`midcast.HB_Trigger`) on midcast + Armet 65%/45% threshold when `HB_Trigger` is filled
-- [ ] #22: Block accidental Dismiss when wyvern is below 100% HP (`dismiss_guard`, off)
-- [ ] #23: Stardiver day-bonus helm overlay (`Stardiver.DayBonus`) on Earth, Light, and Dark days
+- [x] #21: Healing Breath trigger helm (`midcast.HB_Trigger`) on midcast + Armet 65%/45% threshold when `HB_Trigger` is filled (`0807179`)
+- [x] #22: Block accidental Dismiss when wyvern is below 100% HP (`dismiss_guard`, off) (`0807179`)
+- [x] #23: Stardiver day-bonus helm overlay (`Stardiver.DayBonus`) on Earth, Light, and Dark days (`0807179`)
 
 ## 7. MNK #25 (`jobs/MNK.lua`)
 - [ ] #25: Keep Boost Regain gear on during 3s buff-icon delay (`boost_grace`), plus optional Warcry-conflict warning (`boost_warcry_guard`, off)
