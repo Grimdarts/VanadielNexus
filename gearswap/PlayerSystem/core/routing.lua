@@ -225,15 +225,17 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         -- RDM's buff_weapon_tp_ceiling setting still lets a buff or Convert weapon swap in at or under that TP.
         local rdm_low_tp_swap=rdm and spell and not preserve_buff
             and (spell.english=='Convert' or spell.skill=='Enhancing Magic')
+        local whm_melee_hold=job_code=='WHM' and state.modes.CureMode=='Melee' and not context.deliberate_weapon
         local fighting=not context.restore and not context.deliberate_weapon and not rdm_low_tp_swap
-            and status_base(context.status)=='engaged'
+            and (status_base(context.status)=='engaged' or whm_melee_hold)
         local function layer(path,only_weapons)
             local set=definition(candidate,path)
             if not set then return end
             local preserve=preserve_buff and (path[1]=='precast' or path[1]=='midcast')
                 or preserve_enspell and path[1]=='engaged' and path[2]=='Enspell'
                 or preserve_ready and (path[1]=='precast' or path[1]=='pet_midcast')
-            local keep_tp=fighting and (path[1]=='precast' or path[1]=='midcast') and path[2]~='RA'
+            local keep_tp=(fighting and (path[1]=='precast' or path[1]=='midcast') and path[2]~='RA')
+                or (whm_melee_hold and not only_weapons and path[1]=='idle')
             for slot,provenance in pairs(set.provenance) do
                 if not provenance.omitted and (not only_weapons or weapon_slots[slot])
                     and (not preserve or not weapon_slots[slot])

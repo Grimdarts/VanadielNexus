@@ -51,6 +51,8 @@ local setting_names={
     unpack='Unpack ammo pouches, quivers, and toolbags (ps unpack)',
     mana_wall_hold='Hold Mana Wall gear across weapon skills and abilities',
     seidr_mpp='Low-MP Seidr body threshold (%)',
+    paralyna_no_swap='Skip gear swaps when casting Paralyna while paralyzed',
+    devotion_min_hpp='Minimum HP% to allow Devotion (0 = off)',
 }
 
 function M.setting(key)

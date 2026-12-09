@@ -6292,3 +6292,112 @@ def test_blm_seidr_mpp_and_quick_magic(lua):
     env[b'precast'](sp)
     assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host)
     env[b'aftercast'](sp)
+
+
+def test_whm_quick_status_removal_skips_erase_and_divine_caress(lua):
+    host = _wave1_host(lua, 'WHM', {
+        ('idle',): {'head': 'WhmIdleHead'},
+        ('precast', 'FC', 'StatusRemoval'): {'head': 'SrFcHead', 'back': 'SrFcBack'},
+        ('precast', 'FC', 'QuickStatusRemoval'): {'back': 'QmSrBack'},
+    })
+    env = host[b'env']
+
+    for name in ('Paralyna', 'Silena', 'Poisona', 'Blindna', 'Stona', 'Viruna'):
+        sp = _mk_spell(lua, name, skill='Healing Magic')
+        env[b'precast'](sp)
+        assert (b'precast', b'FC', b'QuickStatusRemoval') in _last_paths(host), name
+        assert _latest_gear(host)[b'back'] == b'QmSrBack', name
+        env[b'aftercast'](sp)
+
+    # Skipped on Erase.
+    erase = _mk_spell(lua, 'Erase', skill='Enhancing Magic')
+    env[b'precast'](erase)
+    assert (b'precast', b'FC', b'QuickStatusRemoval') not in _last_paths(host)
+    env[b'aftercast'](erase)
+
+    # Skipped while Divine Caress (453) is active.
+    host[b'buffactive'][453] = True
+    para = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    env[b'precast'](para)
+    assert (b'precast', b'FC', b'QuickStatusRemoval') not in _last_paths(host)
+    assert _latest_gear(host)[b'back'] == b'SrFcBack'
+    env[b'aftercast'](para)
+
+
+def test_whm_cure_mode_melee_holds_weapons_while_idle_and_engaged_dw(lua):
+    host = _wave1_host(lua, 'WHM', {
+        ('idle',): {'main': 'RefreshStaff', 'head': 'WhmIdleHead'},
+        ('engaged',): {'head': 'WhmEngHead', 'body': 'WhmEngBody'},
+        ('engaged', 'DW'): {'ear1': 'Suppanomimi'},
+        ('midcast', 'Cure'): {'main': 'CureClub', 'body': 'CureBody'},
+    }, sub_job='NIN', sub_job_id=13)
+    env = host[b'env']
+
+    # Normal CureMode while idle swaps weapons normally.
+    cure = _mk_spell(lua, 'Cure IV', skill='Healing Magic')
+    env[b'midcast'](cure)
+    assert _latest_gear(host)[b'main'] == b'CureClub'
+    env[b'aftercast'](cure)
+    assert _latest_gear(host)[b'main'] == b'RefreshStaff'
+
+    # CureMode = Melee keeps weapons locked on Cure and Idle even while idle.
+    env[b'self_command'](b'ps mode curemode Melee')
+    assert b'main' not in _latest_gear(host)
+    env[b'midcast'](cure)
+    assert b'main' not in _latest_gear(host)
+    assert _latest_gear(host)[b'body'] == b'CureBody'
+    env[b'aftercast'](cure)
+    assert b'main' not in _latest_gear(host)
+
+    # Engaged on /NIN lays engaged.DW over engaged; on /SCH it does not.
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'DW')]
+    assert _latest_gear(host)[b'ear1'] == b'Suppanomimi'
+
+    host[b'player'][b'sub_job'], host[b'player'][b'sub_job_id'] = b'SCH', 20
+    env[b'sub_job_change']()
+    assert _last_paths(host) == [(b'engaged',)]
+    assert b'ear1' not in _latest_gear(host)
+
+
+def test_whm_paralyna_no_swap_and_devotion_min_hpp(lua):
+    sets = {
+        ('idle',): {'head': 'WhmIdleHead'},
+        ('precast', 'FC', 'StatusRemoval'): {'head': 'SrFcHead'},
+        ('midcast', 'StatusRemoval'): {'head': 'SrMidHead'},
+        ('precast', 'JA', 'Devotion'): {'head': 'DevHead'},
+    }
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={WHM={features={whm={paralyna_no_swap=true, devotion_min_hpp=50}}}}}"
+    )
+    host = _wave1_host(lua, 'WHM', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # While paralyzed (buff 4), Paralyna suppresses gear swaps on precast and midcast.
+    host[b'buffactive'][4] = True
+    para = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    before_swaps = len(host[b'equipped'])
+    env[b'precast'](para)
+    env[b'midcast'](para)
+    assert len(host[b'equipped']) == before_swaps
+    env[b'aftercast'](para)
+
+    # Without paralysis, Paralyna swaps normally.
+    _clear_lua_table(host[b'buffactive'])
+    env[b'precast'](para)
+    assert len(host[b'equipped']) > before_swaps
+    env[b'aftercast'](para)
+
+    # Devotion below 50% HP is cancelled; at or above 50% HP is allowed.
+    dev = _mk_spell(lua, 'Devotion', action_type='Ability', type='JobAbility', prefix='/jobability')
+    host[b'player'][b'hpp'] = 40
+    env[b'precast'](dev)
+    assert host[b'cancel_state'][b'count'] == 1
+
+    host[b'player'][b'hpp'] = 60
+    env[b'precast'](dev)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert _latest_gear(host)[b'head'] == b'DevHead'
+    env[b'aftercast'](dev)
