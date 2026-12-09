@@ -1,0 +1,43 @@
+# Live checks: GearSwap shortcuts on Hotkeys and G13 (2026-12-09)
+
+Row 8 of `LIVE-TEST-RUNNING-LIST.md`. These check the app side: that **Hotkeys → Add action…** and
+**G13 → GearSwap Controls** offer the new framework shortcuts on the right jobs, and that a key you assign
+does what it says. The framework sheets (1.2.23-1.2.26) cover the gear rules behind them.
+
+Built by Nova (`a1d9017` Unpack, `c4a36c0` Siphon, `6521031` Next rune) and Claude (`bb7e5ce` Next rune on RUN
+main only, `8cb8c32` Refresh Maneuver).
+
+**Before you start:** the framework is updated to 1.2.26 from the app ("Before the session" step 3), and
+`//gs reload` is done. Checks 1-4 work in town. Checks 5-6 need a pet, so they wait for play time.
+
+## Now (in town)
+
+1. **Plain setting names.** Open **Sets → GearSwap settings…** on RDM, then switch to PUP and DNC.
+   - **Pass:** every setting reads as plain words (for example **Enable the Maneuver refresh shortcut**,
+     **Enable Unpack hotkeys**). No raw names like `maneuver_command`.
+
+2. **Unpack (any job).** In **Shared** settings turn on **Enable Unpack hotkeys** and save. On **Hotkeys**, use
+   **Add action…**, pick **Unpack**, choose a pouch, quiver or toolbag you carry, and press a free key.
+   - **Pass:** pressing the key in game opens one of that item.
+
+3. **Next rune on RUN main.** Change to RUN in town. On **Hotkeys → Add action…** pick
+   **Next rune (select, don't cast)**: there's a tip and no Name or "Use it on" field. Assign a key. Do the same on
+   **G13 → GearSwap Controls → Job Specials** and check the **Next Rune** keycap.
+   - **Pass:** each press of either key prints the next rune in chat (Tenebrae wraps to Ignis) with no ability
+     used. Your existing Apply rune key then uses only the selected rune. The title fits at your usual text size.
+
+4. **Not offered where it can't work.** Change to a job with RUN as the subjob (for example RDM/RUN).
+   - **Pass:** neither **Add action…** nor the G13 list offers Next rune. (The framework can't run rune commands
+     on /RUN yet, so the app hides it there.) On a job that isn't PUP, **Refresh Maneuver** isn't offered either.
+
+## Play time (needs a pet)
+
+5. **Refresh Maneuver on PUP.** In **GearSwap settings → PUP** turn on **Enable the Maneuver refresh shortcut**
+   and save. On **Hotkeys → Add action…** pick **Refresh Maneuver (shortest one left)** and assign a key; also try
+   it on **G13 → GearSwap Controls**. With your automaton out and 1-2 Maneuvers up, press the key.
+   - **Pass:** it uses again the Maneuver with the least time left, once. With 3 up, chat says to wait and
+     nothing is used. With the setting off, chat says the shortcut is turned off.
+
+6. **Elemental Siphon on SMN.** Turn on **Enable the Elemental Siphon shortcut**, assign
+   **Elemental Siphon (summon, siphon, release)** on Hotkeys or G13, and press it outside town.
+   - **Pass:** it summons the spirit for the weather or day, uses Elemental Siphon, and releases it.
