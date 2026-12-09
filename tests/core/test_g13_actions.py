@@ -1,8 +1,9 @@
 """Unit tests for G13 action catalog, strict main/subjob filtering, search, and Contract §11 addon gating."""
+import hashlib
 from pathlib import Path
 
 from vanadiel_nexus.core import g13_actions as ga
-from vanadiel_nexus.core import framework_read
+from vanadiel_nexus.core import framework_install, framework_read
 
 
 def test_unpack_catalog_requires_manifest_feature_and_checks_item_resources(tmp_path):
@@ -21,6 +22,36 @@ def test_unpack_catalog_requires_manifest_feature_and_checks_item_resources(tmp_
     manifest = (Path(framework_read.payload_dir()) / 'manifest.lua').read_bytes()
     assert actions(manifest.replace(b"'unpack',", b"")) == []
     assert [a.args for a in actions(manifest)] == [('Toolbag (Shihe)',), ()]
+
+
+def test_siphon_catalog_requires_supported_manifest_and_smn_main(tmp_path, monkeypatch):
+    path = Path(framework_install.data_root(str(tmp_path))) / 'PlayerSystem' / 'manifest.lua'
+    path.parent.mkdir(parents=True)
+    bundled = (Path(framework_read.payload_dir()) / 'manifest.lua').read_bytes()
+
+    def actions(main, sub='', scope='all'):
+        tree = ga.build_action_tree(str(tmp_path), main_job=main, sub_job=sub, scope=scope)
+        return [item for cat in tree for group in cat.subgroups for item in group.items if item.command == 'ps.siphon']
+
+    old = bundled + b'\n-- older trusted fixture\n'
+    monkeypatch.setitem(framework_install.PRIOR_MANIFESTS, hashlib.sha256(old).hexdigest(), '1.2.23')
+    path.write_bytes(old)
+    assert 'smn' in framework_read.installed_features(str(tmp_path))
+    assert actions('SMN') == []
+
+    missing_feature = bundled.replace(b"'smn',", b"")
+    with monkeypatch.context() as fixture_registry:
+        fixture_registry.setitem(framework_install.TRUSTED_MANIFESTS, '1.2.25',
+                                 hashlib.sha256(missing_feature).hexdigest())
+        path.write_bytes(missing_feature)
+        assert actions('SMN') == []
+
+    path.write_bytes(bundled)
+    assert actions(None) == []
+    assert actions('RDM', 'SMN', scope='sub') == []
+    assert actions('SMN', scope='shared') == []
+    action, = actions('SMN')
+    assert (action.args, action.title, action.description) == ((), ga.SIPHON_TITLE, ga.SIPHON_TIP)
 
 EXPECTED_1_0_11_OPS = {
     'checkparam.self',

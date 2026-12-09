@@ -29,6 +29,7 @@ _PS_COMMAND_ARITY = {
     'ps.scholar': (1, 1),
     'ps.enchant': (1, 1),      # contract v1.4 (framework 1.2.0)
     'ps.unpack': (1, 1),
+    'ps.siphon': (0, 0),      # framework 1.2.24, SMN main
     'ps.step': (1, 1),         # contract v1.4 Step 3: one-shot job commands, one string argument each
     'ps.rune': (1, 1),
     'ps.qd': (1, 1),

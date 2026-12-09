@@ -5,7 +5,7 @@ import os
 import re
 import xml.etree.ElementTree as ET
 
-from . import item_res, paths
+from . import framework_read, item_res, paths
 
 _RULES_CACHE = None
 _ADDON_CACHE = None
@@ -551,6 +551,16 @@ def unpack_spec(name: str = '') -> ActionSpec:
                  kind='controls' if name else 'unpack_input', extra_search='ammo pouch quiver toolbag')
 
 
+SIPHON_TITLE = 'Elemental Siphon (summon, siphon, release)'
+SIPHON_TIP = ("Summons the spirit for today's weather or day, uses Elemental Siphon, then releases it. "
+              "Needs the Elemental Siphon shortcut turned on in GearSwap settings.")
+
+
+def siphon_available(windower_dir: str, main_job: str | None) -> bool:
+    return (main_job or '').strip().upper() == 'SMN' and 'smn' in framework_read.installed_features(
+        windower_dir, min_version=(1, 2, 24))
+
+
 def _mode_words(mode: str) -> str:
     return re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', str(mode))
 
@@ -705,7 +715,7 @@ def _one_shot_subgroups(active, features, pacts=()) -> list:
 
 
 def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset(), mode_order=None,
-                             enchant_items=(), pacts=(), unpack_items=()) -> ActionCategory:
+                             enchant_items=(), pacts=(), unpack_items=(), *, siphon=False) -> ActionCategory:
     modes = ActionSubgroup(
         id='gs:modes',
         title='Modes',
@@ -770,6 +780,10 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
     active_codes = {code for code, _jid, _lvl, _m in active}
     one_shots = _one_shot_subgroups(active, features, pacts)
     subgroups.extend(one_shots)
+    if siphon:
+        subgroups.append(ActionSubgroup(id='gs:siphon', title='Elemental Siphon (SMN)', items=(
+            _spec('ps.siphon', (), 'Siphon', SIPHON_TITLE, SIPHON_TIP, 'ps.siphon', extra_search='smn spirit mp'),
+        )))
     special_items = []
     if 'RUN' in active_codes:
         # Framework 1.2.0's `ps.rune` keys (above) replace apply/use; "Next Rune" has no `ps.rune` form, so it stays.
@@ -827,8 +841,9 @@ def build_action_tree(
     features = frozenset(supported_features or ())
     pacts = _blood_pacts(windower_dir, active, rules) if one_shot_available('ps.pact', active, features) else ()
     unpack_items = unpack_item_names(windower_dir) if 'unpack' in features else ()
+    siphon = scope != 'shared' and siphon_available(windower_dir, main_job)
     categories: list[ActionCategory] = [_build_gearswap_controls(active, features, mode_order, enchant_items,
-                                                                 pacts, unpack_items)]
+                                                                 pacts, unpack_items, siphon=siphon)]
 
     if scope != 'shared' and active:
         # 2. Spells
