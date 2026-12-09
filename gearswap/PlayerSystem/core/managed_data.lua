@@ -709,6 +709,7 @@ local protection_schema=record({crisis_defense=boolean,doom_hold=boolean,ammo_gu
     buff_cancel={type='boolean_or_map',map=record({monomi=boolean})}})
 -- Keep accepting existing draft settings, but expose only job fields with a runtime consumer.
 local live_job_settings={
+    pld='latch_seconds rampart_sird_merits',
     run='ignore_sird embolden_hold ward_cancel',
     war='stance_cancel',
     drk='spikes_hold',

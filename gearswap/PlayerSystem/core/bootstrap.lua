@@ -296,7 +296,8 @@ function M.install(env,data_root,binding,services)
         if tier2_changed=='roll' and session.action_spell==tier2.finished_roll then finish_action(session) end
         local released=session.pet_hold and not pet_hold(session)
         local threshold_changed=observe_status_thresholds(session,identity)
-        if tier.tick(session.candidate,identity) or tier2_changed or (routing.restore_pending and not tier2.roll and not tier2.enchant) or released or threshold_changed then
+        local job_changed=job.tick and job.tick(host.now())
+        if tier.tick(session.candidate,identity) or tier2_changed or (routing.restore_pending and not tier2.roll and not tier2.enchant) or released or threshold_changed or job_changed then
             request_status_restore(session)
         end
         refresh.tick(session,identity)
@@ -354,7 +355,7 @@ function M.install(env,data_root,binding,services)
             player=player,
             equipment=env.player and env.player.equipment or {},
             equipped_resource=equipped_resource,
-            status=identity.status,settings=candidate.settings,world=env.world,
+            status=identity.status,settings=candidate.settings,world=env.world,now=host.now,
             has_set=function(path) return candidate.lookup(path)~=nil end,
         }
     end
@@ -505,6 +506,7 @@ function M.install(env,data_root,binding,services)
             local changed=tier.zone()
             local cancelled=tier2.cancel_teleport()
             tier2.reset()
+            if job.reset then job.reset() end
             session.pet_hold=nil
             if not cancelled then routing.clear_temporary() end
             return cancelled or changed or ctx.has_set({'idle','Town'})

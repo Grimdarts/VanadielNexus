@@ -67,6 +67,8 @@ local setting_names={
     siphon_command='Allow manual Elemental Siphon command (ps siphon)',
     stance_cancel='Cancel Berserk when using Defender and vice versa',
     spirit_bond_cancel='Cancel active Spirit Bond on second press',
+    latch_seconds='Seconds to hold Max HP gear after a Cure-cheat self-Cure (0 = off)',
+    rampart_sird_merits='Skip SIRD gear while Rampart is active (requires full Iron Will merits)',
 }
 
 function M.setting(key)

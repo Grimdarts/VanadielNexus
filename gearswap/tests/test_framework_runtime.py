@@ -7132,6 +7132,119 @@ def test_drg_spirit_bond_cancel_on_second_press(lua):
     assert _latest_gear(host)[b'head'] == b'DrgIdleHead'
 
 
+def test_pld_blue_magic_enmity_and_rampart_sird_skip(lua):
+    sets = {
+        ('idle',): {'head': 'PldIdleHead'},
+        ('midcast', 'Enmity'): {'head': 'EnmityHead', 'body': 'EnmityBody'},
+        ('midcast', 'Phalanx'): {'head': 'PhalHead', 'body': 'PhalBody'},
+        ('midcast', 'Phalanx', 'SIRD'): {'hands': 'PhalSirdHands'},
+        ('midcast', 'SIRD'): {'body': 'SirdBody'},
+    }
+    host = _wave1_host(lua, 'PLD', sets)
+    env = host[b'env']
+
+    # #7: Blue Magic hate spells use midcast.Enmity in Normal casting mode.
+    for spell_name in ('Jettatura', 'Blank Gaze', 'Geist Wall', 'Sheep Song', 'Soporific'):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic')
+        env[b'midcast'](sp)
+        assert _last_paths(host) == [(b'midcast', b'Enmity')]
+        assert _latest_gear(host)[b'head'] == b'EnmityHead'
+        env[b'aftercast'](sp)
+
+    # In SIRD mode, SIRD layers over Enmity.
+    env[b'self_command'](b'ps mode casting SIRD')
+    jet = _mk_spell(lua, 'Jettatura', skill='Blue Magic', type='BlueMagic')
+    env[b'midcast'](jet)
+    assert _last_paths(host) == [(b'midcast', b'Enmity'), (b'midcast', b'SIRD')]
+    assert _latest_gear(host)[b'head'] == b'EnmityHead'
+    assert _latest_gear(host)[b'body'] == b'SirdBody'
+    env[b'aftercast'](jet)
+
+    # #9 default off: Rampart active still uses SIRD.
+    host[b'buffactive'][623] = True
+    phal = _mk_spell(lua, 'Phalanx', skill='Enhancing Magic')
+    env[b'midcast'](phal)
+    assert (b'midcast', b'SIRD') in _last_paths(host)
+    assert (b'midcast', b'Phalanx', b'SIRD') in _last_paths(host)
+    env[b'aftercast'](phal)
+
+    # #9 enabled: Rampart active skips both SIRD layers.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={PLD={features={pld={rampart_sird_merits=true}}}}}"
+    )
+    host2 = _wave1_host(lua, 'PLD', sets, settings_lua=on_settings)
+    env2 = host2[b'env']
+    env2[b'self_command'](b'ps mode casting SIRD')
+    host2[b'buffactive'][623] = True
+    env2[b'midcast'](phal)
+    assert _last_paths(host2) == [(b'midcast', b'Phalanx')]
+    assert _latest_gear(host2)[b'body'] == b'PhalBody'
+    env2[b'aftercast'](phal)
+
+    env2[b'midcast'](jet)
+    assert _last_paths(host2) == [(b'midcast', b'Enmity')]
+    env2[b'aftercast'](jet)
+
+
+def test_pld_cure_cheat_latch_holds_max_hp_until_expiry(lua):
+    sets = {
+        ('idle',): {'head': 'PldIdleHead', 'body': 'PldIdleBody'},
+        ('idle', 'MaxHP'): {'body': 'MaxHpIdleBody'},
+        ('engaged',): {'head': 'PldEngHead', 'body': 'PldEngBody'},
+        ('engaged', 'MaxHP'): {'body': 'MaxHpEngBody'},
+        ('midcast', 'Cure'): {'head': 'CureHead'},
+        ('midcast', 'Cure', 'Self'): {'hands': 'CureSelfHands'},
+        ('midcast', 'Cure', 'Self', 'MaxHP'): {'body': 'CureMaxHpBody'},
+    }
+    host = _wave1_host(lua, 'PLD', sets)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+    self_target = lua.table_from({b'type': b'SELF', b'id': 1})
+    other_target = lua.table_from({b'type': b'PLAYER', b'id': 2})
+
+    # CureCheat Off: self-Cure does not latch MaxHP.
+    cure = _mk_spell(lua, 'Cure IV', skill='Healing Magic', target=self_target)
+    env[b'midcast'](cure)
+    env[b'aftercast'](cure)
+    assert _latest_gear(host)[b'body'] == b'PldIdleBody'
+
+    # CureCheat Latch: interrupted self-Cure does not latch.
+    env[b'self_command'](b'ps mode curecheat Latch')
+    cure_int = _mk_spell(lua, 'Cure IV', skill='Healing Magic', target=self_target)
+    cure_int[b'interrupted'] = True
+    env[b'midcast'](cure_int)
+    env[b'aftercast'](cure_int)
+    assert _latest_gear(host)[b'body'] == b'PldIdleBody'
+
+    # CureCheat Latch: Cure on another player does not latch.
+    cure_other = _mk_spell(lua, 'Cure IV', skill='Healing Magic', target=other_target)
+    env[b'midcast'](cure_other)
+    env[b'aftercast'](cure_other)
+    assert _latest_gear(host)[b'body'] == b'PldIdleBody'
+
+    # CureCheat Latch: uninterrupted self-Cure latches idle.MaxHP for latch_seconds (default 8s).
+    host[b'set_time'](10.0)
+    env[b'midcast'](cure)
+    env[b'aftercast'](cure)
+    assert _latest_gear(host)[b'body'] == b'MaxHpIdleBody'
+
+    # Still held at +5s, and swaps to engaged.MaxHP if engaged.
+    host[b'set_time'](15.0)
+    tick()
+    host[b'player'][b'status'] = 1
+    env[b'status_change'](b'Engaged')
+    assert _latest_gear(host)[b'body'] == b'MaxHpEngBody'
+
+    # At +8.1s, tick expires the latch and requests status restore.
+    host[b'set_time'](18.1)
+    tick()
+    assert any(b'route-status' in cmd for cmd in host[b'sent'].values())
+    env[b'self_command'](b'ps route-status')
+    assert _latest_gear(host)[b'body'] == b'PldEngBody'
+
+
+
 
 
 
