@@ -8634,6 +8634,76 @@ def test_profile_item_hotkey_out_of_stock_when_absent_from_all_field_bags(create
     assert list(host[b'sent'].values()) == [b'bind ^e gs c ps hotkey ^e']
 
 
+def test_i17_empty_kiting_set_counts_as_missing_and_filled_toggles(create_host, lua):
+    # Empty utility.Kiting (slots={}) refuses toggle with the S3 message instead of toggling on.
+    host = create_host()
+    extend_sets(host, b"utilityKiting={path={'utility','Kiting'},slots={}},")
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['@k']={command='ps.toggle',args={'kiting'}}},jobs={}}"
+    )
+    env = host[b'env']
+    env[b'get_sets']()
+    expected = (
+        b'RDM has no Kiting set, so movement-speed gear cannot be turned on. '
+        b"Add a Kiting set (Utility > Kiting) in Vana'diel Nexus."
+    )
+    assert any(expected in m for m in host[b'messages'].values())
+    assert b'bind @k gs c ps hotkey @k' not in host[b'sent'].values()
+    env[b'self_command'](b'ps toggle kiting')
+    assert expected in host[b'messages'][len(host[b'messages'])]
+    assert not any(b'Kiting on.' in m for m in host[b'messages'].values())
+
+    # Filled utility.Kiting toggles on and off normally.
+    host2 = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'Idle'}, ('utility', 'Kiting'): {'feet': 'Windstep Boots'}},
+    )
+    env2 = host2[b'env']
+    env2[b'self_command'](b'ps toggle kiting')
+    assert b'Kiting on.' in host2[b'messages'][len(host2[b'messages'])]
+    assert _latest_gear(host2).get(b'feet') == b'Windstep Boots'
+    env2[b'self_command'](b'ps toggle kiting')
+    assert b'Kiting off.' in host2[b'messages'][len(host2[b'messages'])]
+
+
+def test_i17_empty_cp_set_counts_as_missing_and_filled_toggles(lua):
+    expected = (
+        b'RDM has no Capacity Point set, so CP gear cannot be turned on. '
+        b"Add a CP set (Utility > CP) in Vana'diel Nexus."
+    )
+    host = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'Idle'}, ('utility', 'CP'): {}},
+        settings_lua=_tier_settings('cp={enabled=true}'),
+    )
+    env = host[b'env']
+    env[b'self_command'](b'ps toggle cp')
+    assert expected in host[b'messages'][len(host[b'messages'])]
+    assert not any(b'CP mode on.' in m for m in host[b'messages'].values())
+
+    host2 = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'Idle'}, ('utility', 'CP'): {'back': 'Mecisto. Mantle'}},
+        settings_lua=_tier_settings('cp={enabled=true}'),
+    )
+    env2 = host2[b'env']
+    env2[b'self_command'](b'ps toggle cp')
+    assert b'CP mode on.' in host2[b'messages'][len(host2[b'messages'])]
+    assert _latest_gear(host2).get(b'back') == b'Mecisto. Mantle'
+    env2[b'self_command'](b'ps toggle cp')
+    assert b'CP mode off.' in host2[b'messages'][len(host2[b'messages'])]
+
+
+def test_i17_missing_kiting_set_is_silent_on_movement_without_load_warning(lua):
+    host = _wave1_host(
+        lua, 'WAR',
+        {('idle',): {'head': 'Idle'}},
+        settings_lua=_tier_settings('kiting={movement_detect=true}'),
+    )
+    assert not any(b'utility.Kiting has no declared set' in m for m in host[b'messages'].values())
+
+
+
 
 
 
