@@ -450,9 +450,11 @@ class HotkeysPage(Page):
         saved_kb = self.ctx.settings.get(_SETTING_KEYBOARD) or kl.DEFAULT_LAYOUT
         self.keyboard_combo.setCurrentIndex(max(0, self.keyboard_combo.findData(saved_kb)))
         self.keyboard_combo.currentIndexChanged.connect(self._keyboard_picked)
+        self.add_action_btn = widgets.button("Add action…", "ghost", self.open_add_action)
         self.profile_label = widgets.label("Profile", "Caption")
         self.layout_.addLayout(widgets.hbox(self.profile_label, self.profile_combo,
-                                            widgets.label("Job", "Caption"), self.job_combo, None,
+                                            widgets.label("Job", "Caption"), self.job_combo,
+                                            self.add_action_btn, None,
                                             self.keyboard_combo))
 
         # ---- tabs ----
@@ -791,6 +793,8 @@ class HotkeysPage(Page):
         return out
 
     def _rebuild(self) -> None:
+        self.add_action_btn.setEnabled(self.editable())
+        self.add_action_btn.setVisible(self.editable())
         # A capture in progress carries over to the new row for the same action (a scan can finish mid-capture).
         rearm = self._capturing.action.id if self._capturing is not None else None
         self._capturing = None
@@ -828,12 +832,9 @@ class HotkeysPage(Page):
                 self._rows.append(row)
             if category == MY_ACTIONS:
                 self.my_title = title
-                self.add_action_btn = widgets.button("Add action…", "ghost", self.open_add_action)
-                self.add_action_btn.setEnabled(self.editable())
-                self.add_action_btn.setVisible(self.editable())
                 hint = ("" if actions else
                         "Any spell, ability, weapon skill or item you want on a key. Search above to find one, "
-                        "or add it here." if self.editable() else
+                        "or choose Add action above." if self.editable() else
                         "Spells, abilities and items you put on keys show here.")
                 self.my_hint = widgets.label(hint, "Caption", wrap=True)
                 self.my_hint.setVisible(bool(hint))
@@ -841,7 +842,6 @@ class HotkeysPage(Page):
                 fl = QVBoxLayout(self.my_footer)
                 fl.setContentsMargins(0, 0, 0, 0)
                 fl.addWidget(self.my_hint)
-                fl.addLayout(widgets.hbox(self.add_action_btn, None))
                 self.list_layout.addWidget(self.my_footer)
         self.game_title = widgets.label("From the game", "SectionTitle")
         self.game_host = QWidget()

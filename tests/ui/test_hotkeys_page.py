@@ -838,3 +838,11 @@ def test_apply_rechecks_a_staged_move_when_the_file_changed(qtbot, tmp_path, mon
     assert (profile_dir / 'Hotkeys.lua').read_bytes() == hotkeys_before
     assert lib.read_bytes() == changed
     assert not page.has_unsaved_changes()
+
+
+def test_add_action_sits_beside_job_above_search(env):
+    _, page = env
+    assert page.job_combo.geometry().right() < page.add_action_btn.geometry().left()
+    assert page.add_action_btn.geometry().bottom() < page.search.geometry().top()
+    page.search.setText("nothing matches this")
+    assert page.add_action_btn.isVisibleTo(page)
