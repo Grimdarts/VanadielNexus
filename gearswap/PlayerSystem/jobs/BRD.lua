@@ -18,6 +18,7 @@ M.options={
         SongDWDuration={'Off','IdleOnly'},
         LullabyMode={'Horn','Harp'},
         Song={'Potency','Dummy'},
+        SIRD={'Off','On'},
     },
     mode_defaults={Song='Potency'},
     destinations={
@@ -229,7 +230,7 @@ function M.action_overlays(phase,spell,ctx,add)
     if phase=='precast' and spell.type=='BardSong' and ctx.modes.Song=='Dummy'
         and name~='Honor March' and name~='Aria of Passion' then add('precast','FC','Song','Dummy') end
     if phase~='midcast' then return end
-    if spell.type=='BardSong' then
+    if spell.type=='BardSong' or spell.skill=='Singing' then
         if name:match('Lullaby') then
             add('midcast','Song','Lullaby',ctx.modes.LullabyMode)
             if ctx.settings.features.brd.troubadour_duration and buffs.troubadour then
@@ -242,10 +243,119 @@ function M.action_overlays(phase,spell,ctx,add)
         if ctx.settings.features.brd.miracle_cheer and name:match('Ballad') then add('midcast','Song','Ballad','MiracleCheer') end
         if buffs.pianissimo then add('midcast','Song','Pianissimo') end
         if buffs['clarion call'] then add('midcast','Song','ClarionCall') end
+        if ctx.modes.SIRD=='On' then add('midcast','SIRD') end
     elseif spell.skill=='Enhancing Magic' then
         local stem=name:match('^%S+')
         if stem=='Regen' or stem=='Refresh' or stem=='Haste' then add('midcast',stem)
         elseif name:match('^Protect') or name:match('^Shell') then add('midcast','ProtectShell') end
+    end
+end
+
+local function is_debuff_song(name)
+    return name:find('Lullaby',1,true)~=nil or song_family(name,debuff_families)~=nil
+end
+
+local function item_name(item)
+    if type(item)=='table' then return item.name end
+    return type(item)=='string' and item or ''
+end
+
+local instrument_duration_bonus={
+    marsyas=0.50,
+    gjallarhorn=0.40,
+    loughnashade=0.40,
+    daurdabla=0.30,
+    ['miracle cheer']=0.30,
+    ['blurred harp +1']=0.20,
+    ['blurred harp']=0.10,
+    linos=0.10,
+}
+
+local midcast_song
+
+function M.reset()
+    midcast_song=nil
+end
+
+function M.precast_intercept(spell,ctx,env)
+    if not (ctx and ctx.settings and ctx.settings.features.brd.auto_pianissimo) then return false end
+    if not spell or spell.action_type~='Magic' then return false end
+    if not (spell.type=='BardSong' or spell.skill=='Singing') then return false end
+    local name=spell.english or ''
+    if name=='' or is_debuff_song(name) then return false end
+    local target=spell.target
+    if not target or target.type=='SELF' or target.type=='MONSTER' or target.type=='NPC' then return false end
+    if not (target.in_party or target.type=='PLAYER') then return false end
+    local target_name=target.name
+    if type(target_name)~='string' or target_name=='' then return false end
+    if ctx.player and ctx.player.name and target_name==ctx.player.name then return false end
+    local buffs=ctx.buffs
+    if has_buff(buffs,409,'Pianissimo') then return false end
+    if has_buff(buffs,16,'Amnesia') or has_buff(buffs,532,'Impairment') then return false end
+    local get_recasts=env.windower and env.windower.ffxi and env.windower.ffxi.get_ability_recasts
+    if type(get_recasts)=='function' then
+        local recasts=get_recasts()
+        if type(recasts)=='table' and (recasts[112] or 0)>0 then return false end
+    end
+    local safe_target=target_name:gsub('["%;]','')
+    if safe_target=='' then return false end
+    env.cancel_spell()
+    env.windower.send_command(('input /ja "Pianissimo" <me>; wait 1; input /ma "%s" %s'):format(name,safe_target))
+    return true
+end
+
+function M.on_midcast(spell,ctx)
+    if not (spell and spell.action_type=='Magic' and (spell.type=='BardSong' or spell.skill=='Singing')) then
+        midcast_song=nil
+        return
+    end
+    local buffs=ctx and ctx.buffs
+    local equip=ctx and ctx.equipment or {}
+    midcast_song={
+        name=spell.english or '',
+        troubadour=has_buff(buffs,348,'Troubadour') and true or false,
+        soul_voice=has_buff(buffs,52,'Soul Voice') and true or false,
+        marcato=has_buff(buffs,231,'Marcato') and true or false,
+        instrument=item_name(equip.range),
+    }
+end
+
+local function song_base_duration(name)
+    if name:find('Finale',1,true) or name:find('Virelai',1,true) then return nil end
+    if name:find('Lullaby',1,true) then return 30 end
+    if name:find('Elegy',1,true) then return 120 end
+    if name:find('Requiem',1,true) or name:find('Threnody',1,true) then return 60 end
+    if name:find('Nocturne',1,true) then return 180 end
+    return 120
+end
+
+function M.aftercast(spell,ctx,env)
+    local recorded=midcast_song
+    midcast_song=nil
+    if not (ctx and ctx.settings and ctx.settings.features.brd.song_timers) then return end
+    if not spell or spell.action_type~='Magic' or spell.interrupted then return end
+    if not (spell.type=='BardSong' or spell.skill=='Singing') then return end
+    local name=spell.english or ''
+    local base=song_base_duration(name)
+    if not base then return end
+    local buffs=ctx.buffs
+    local same=recorded and recorded.name==name
+    local troubadour=(same and recorded.troubadour) or has_buff(buffs,348,'Troubadour')
+    local soul_voice=(same and recorded.soul_voice) or has_buff(buffs,52,'Soul Voice')
+    local marcato=(same and recorded.marcato) or has_buff(buffs,231,'Marcato')
+    local inst=(same and recorded.instrument and recorded.instrument~='' and recorded.instrument)
+        or item_name(ctx.equipment and ctx.equipment.range)
+    local bonus=instrument_duration_bonus[inst:lower()] or 0
+    local duration=math.floor(base*(1+bonus)+0.5)
+    if troubadour then duration=duration*2 end
+    local label=name:gsub('"','')
+    if spell.target and spell.target.name and spell.target.type~='SELF' then
+        label=label..' ['..tostring(spell.target.name):gsub('"','')..']'
+    end
+    if soul_voice then label=label..' [SV]' end
+    if marcato then label=label..' [Marcato]' end
+    if env.windower and env.windower.send_command then
+        pcall(env.windower.send_command,('timers c "%s" %d down'):format(label,duration))
     end
 end
 

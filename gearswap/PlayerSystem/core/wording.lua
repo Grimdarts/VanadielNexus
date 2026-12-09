@@ -53,6 +53,18 @@ local setting_names={
     seidr_mpp='Low-MP Seidr body threshold (%)',
     paralyna_no_swap='Skip gear swaps when casting Paralyna while paralyzed',
     devotion_min_hpp='Minimum HP% to allow Devotion (0 = off)',
+    replace_stoneskin='Cancel leftover Stoneskin during Diamondhide or Magic Barrier',
+    crowd_control_timers='Crowd-control countdown bars (Timers addon)',
+    spellset_macros='Macro book and set per Blue Magic spellset',
+    auto_pianissimo='Auto-use Pianissimo when casting a buff song on a party member',
+    song_timers='Song duration countdown bars (Timers addon)',
+    blaze_hold='Hold Blaze of Glory hands until the Luopan appears',
+    entrust_self_guard='Block self-targeted Entrust Indicolure casts',
+    active_luopan_notice='Warn when a Luopan is already active or out of range',
+    pet_max_distance='Luopan out-of-range warning distance (yalms)',
+    lag_retry='Re-apply Blood Pact midcast gear once after 0.5s while pending',
+    avatar_macros='Macro book and set per summoned avatar',
+    siphon_command='Allow manual Elemental Siphon command (ps siphon)',
 }
 
 function M.setting(key)
@@ -142,6 +154,7 @@ function M.action(action)
     elseif command=='ps.toggle' then return toggle_words[first:lower()] or ('turn '..first..' on or off')
     elseif command=='ps.ring' then return 'use '..first
     elseif command=='ps.unpack' then return 'unpack '..first
+    elseif command=='ps.siphon' then return 'summon spirit and use Elemental Siphon'
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
     elseif command=='item' then return 'use '..first
     elseif command=='ma' then return 'cast '..first

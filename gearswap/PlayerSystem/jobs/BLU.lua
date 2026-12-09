@@ -2,12 +2,12 @@
 local M={id=16,am3_weapon='Tizona'}
 
 local physical_str={
-    ['Asuran Claws']=true,['Bilgestorm']=true,['Battle Dance']=true,['Bludgeon']=true,['Bloodrake']=true,
+    ['Asuran Claws']=true,['Bilgestorm']=true,['Battle Dance']=true,['Bloodrake']=true,
     ['Death Scissors']=true,['Dimensional Death']=true,['Empty Thrash']=true,['Quadrastrike']=true,
     ['Uppercut']=true,['Tourbillion']=true,['Sinker Drill']=true,['Thrashing Assault']=true,
     ['Vertical Cleave']=true,['Whirl of Rage']=true,['Saurian Slide']=true,['Spinal Cleave']=true,
-    ['Paralyzing Triad']=true,['Power Attack']=true,['Ram Charge']=true,['Mandibular Bite']=true,
-    ['Queasyshroom']=true,['Screwdriver']=true,['Sickle Slash']=true,['Smite of Rage']=true,
+    ['Paralyzing Triad']=true,['Power Attack']=true,
+    ['Sickle Slash']=true,['Smite of Rage']=true,
     ['Sweeping Gouge']=true,['Terror Touch']=true,['Feather Storm']=true,
 }
 local physical_dex={
@@ -23,6 +23,10 @@ local physical_agi={
     ['Benthic Typhoon']=true,['Helldive']=true,['Hydro Shot']=true,['Jet Stream']=true,
     ['Pinecone Bomb']=true,['Wild Oats']=true,['Spiral Spin']=true,
 }
+local physical_int={['Mandibular Bite']=true,['Queasyshroom']=true}
+local physical_mnd={['Ram Charge']=true,['Screwdriver']=true}
+local physical_chr={['Bludgeon']=true}
+local physical_hp={['Final Sting']=true}
 local physical_acc={['Heavy Strike']=true}
 
 local magical_dark={
@@ -34,13 +38,17 @@ local magical_light={
     ['Rail Cannon']=true,['Retinal Glare']=true,
 }
 local magical_earth={['Embalming Earth']=true,['Entomb']=true,['Sandspin']=true}
+local magical_mnd={['Mind Blast']=true,['Nectarous Deluge']=true,['Scouring Spate']=true}
+local magical_chr={['Mysterious Light']=true}
+local magical_vit={['Thermal Pulse']=true}
+local magical_dex={['Anvil Lightning']=true,['Charged Whisker']=true}
 local magical_nuke={
-    ['Acrid Stream']=true,['Anvil Lightning']=true,['Blazing Bound']=true,['Charged Whisker']=true,
+    ['Acrid Stream']=true,['Blazing Bound']=true,
     ['Crashing Thunder']=true,['Droning Whirlwind']=true,['Firespit']=true,['Foul Waters']=true,
     ['Gates of Hades']=true,['Ice Break']=true,['Leafstorm']=true,['Molting Plumage']=true,
-    ['Nectarous Deluge']=true,['Polar Roar']=true,['Regurgitation']=true,['Rending Deluge']=true,
-    ['Scouring Spate']=true,['Searing Tempest']=true,['Silent Storm']=true,['Spectral Floe']=true,
-    ['Subduction']=true,['Tem. Upheaval']=true,['Thermal Pulse']=true,['Thunderbolt']=true,
+    ['Polar Roar']=true,['Regurgitation']=true,['Rending Deluge']=true,
+    ['Searing Tempest']=true,['Silent Storm']=true,['Spectral Floe']=true,
+    ['Subduction']=true,['Tem. Upheaval']=true,['Thunderbolt']=true,
     ['Uproot']=true,['Water Bomb']=true,
 }
 local blue_skill={
@@ -121,6 +129,7 @@ M.options={
         {path={'midcast','BlueMagic','Magical','DEX'},family='action',sparse=true},
         {path={'midcast','BlueMagic','Stun','Physical'},family='action',sparse=true},
         {path={'midcast','BlueMagic','Stun','Magical'},family='action',sparse=true},
+        {path={'midcast','BlueMagic','Stun','Accuracy'},family='action',variant='Accuracy',sparse=true},
         {path={'idle','Evasion'},family='status',sparse=true},
         {path={'idle','Refresh'},family='status',sparse=true},
         {path={'idle','LatentRefresh'},family='status',sparse=true},
@@ -138,6 +147,7 @@ M.options={
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','Recovery'},family='status',variant='Recovery'},
         {path={'engaged'},family='status'},
+        {path={'engaged','DW'},family='status',sparse=true},
         {path={'engaged','Defensive'},family='status',variant='Defensive'},
         {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
         {path={'engaged','Aftermath','Tizona','AM3'},family='status',sparse=true},
@@ -222,11 +232,17 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     end
 
     -- Midcast routing.
-    if physical_str[name] or physical_dex[name] or physical_vit[name] or physical_agi[name] or physical_acc[name] then
+    if physical_str[name] or physical_dex[name] or physical_vit[name] or physical_agi[name]
+        or physical_int[name] or physical_mnd[name] or physical_chr[name] or physical_hp[name]
+        or physical_acc[name] then
         local sub='STR'
         if physical_dex[name] then sub='DEX'
         elseif physical_vit[name] then sub='VIT'
         elseif physical_agi[name] then sub='AGI'
+        elseif physical_int[name] then sub='INT'
+        elseif physical_mnd[name] then sub='MND'
+        elseif physical_chr[name] then sub='CHR'
+        elseif physical_hp[name] then sub='HP'
         elseif physical_acc[name] then sub='Accuracy' end
         local base={'midcast','BlueMagic','Physical',sub}
         if has_set and not has_set(base) then
@@ -246,7 +262,9 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
         return paths,'Casting'
     end
 
-    if magical_dark[name] or magical_light[name] or magical_earth[name] or magical_nuke[name] then
+    if magical_dark[name] or magical_light[name] or magical_earth[name]
+        or magical_mnd[name] or magical_chr[name] or magical_vit[name] or magical_dex[name]
+        or magical_nuke[name] then
         local base={'midcast','BlueMagic','Magical'}
         if magical_dark[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Dark'})) then
             base={'midcast','BlueMagic','Magical','Dark'}
@@ -254,6 +272,14 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
             base={'midcast','BlueMagic','Magical','Light'}
         elseif magical_earth[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','Earth'})) then
             base={'midcast','BlueMagic','Magical','Earth'}
+        elseif magical_mnd[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','MND'})) then
+            base={'midcast','BlueMagic','Magical','MND'}
+        elseif magical_chr[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','CHR'})) then
+            base={'midcast','BlueMagic','Magical','CHR'}
+        elseif magical_vit[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','VIT'})) then
+            base={'midcast','BlueMagic','Magical','VIT'}
+        elseif magical_dex[name] and (not has_set or has_set({'midcast','BlueMagic','Magical','DEX'})) then
+            base={'midcast','BlueMagic','Magical','DEX'}
         end
         local paths={base}
         local accuracy_path={'midcast','BlueMagic','Magical','Accuracy'}
@@ -289,9 +315,17 @@ function M.am3_auto(need)
     if need then return need<=11 and 'CappedHaste' or 'DualWield' end
 end
 
-function M.status_paths(status)
+function M.status_paths(status,context)
     if status==0 or status=='Idle' then return {{'idle'}} end
-    if status==1 or status=='Engaged' then return {{'engaged'}} end
+    if status==1 or status=='Engaged' then
+        local paths={{'engaged'}}
+        local can_dw=context and (context.can_dual_wield or context.sub=='NIN' or context.sub=='DNC')
+        local has_set=context and context.has_set
+        if can_dw and has_set and has_set({'engaged','DW'}) then
+            paths[#paths+1]={'engaged','DW'}
+        end
+        return paths
+    end
 end
 
 local unbridled_spells={
@@ -315,7 +349,8 @@ function M.action_overlays(phase,spell,ctx,add)
         if (spell.type=='BlueMagic' or skill=='Blue Magic') and ctx.sub=='RDM' then add('precast','FC','RDM') end
     elseif phase=='midcast' then
         local specific={['White Wind']='WhiteWind',Occultation='Occultation',
-            ['Carcharian Verve']='CarcharianVerve',['Battery Charge']='BatteryCharge'}
+            ['Carcharian Verve']='CarcharianVerve',['Battery Charge']='BatteryCharge',
+            ['Feather Tickle']='FastRecast',['Reaving Wind']='FastRecast',Osmosis='FastRecast'}
         if specific[name] then add('midcast','BlueMagic',specific[name]) end
         if name=='Magic Hammer' then add('midcast','BlueMagic','Magical','MagicHammer') end
         if blue_healing[name] and spell.target and spell.target.type=='SELF' then add('midcast','BlueMagic','HealingSelf') end
@@ -323,7 +358,7 @@ function M.action_overlays(phase,spell,ctx,add)
             or name=='Magnetite Cloud' or name=='Flying Hip Press' or name=='Bad Breath' then
             add('midcast','BlueMagic','Breath')
         end
-        if ctx.modes.Burst=='On' and (magical_nuke[name] or magical_dark[name] or magical_light[name] or magical_earth[name]) and has_buff(buffs,165,'Burst Affinity') then
+        if ctx.modes.Burst=='On' and M.is_magic_nuke(spell) and has_buff(buffs,165,'Burst Affinity') then
             add('midcast','BlueMagic','Magical','MagicBurst')
         end
         if name=='Head Butt' or name=='Sudden Lunge' then add('midcast','BlueMagic','Stun','Physical')
@@ -346,7 +381,26 @@ end
 
 function M.is_magic_nuke(spell)
     local name=spell and spell.english or ''
-    return (magical_dark[name] or magical_light[name] or magical_earth[name] or magical_nuke[name]) and true or false
+    return (magical_dark[name] or magical_light[name] or magical_earth[name]
+        or magical_mnd[name] or magical_chr[name] or magical_vit[name] or magical_dex[name]
+        or magical_nuke[name]) and true or false
+end
+
+local cc_timer_durations={
+    ['Dream Flower']=90,['Soporific']=90,['Sheep Song']=60,['Yawn']=90,['Entomb']=60,
+}
+
+function M.aftercast(spell,ctx,env)
+    if not (ctx and ctx.settings and ctx.settings.features.blu.crowd_control_timers) then return end
+    if not spell or spell.action_type~='Magic' or spell.interrupted then return end
+    local name=spell.english
+    local duration=cc_timer_durations[name]
+    if not duration then return end
+    local target_name=(spell.target and spell.target.name) or 'Target'
+    target_name=tostring(target_name):gsub('"','')
+    if env.windower and env.windower.send_command then
+        pcall(env.windower.send_command,('timers c "%s [%s]" %d down'):format(name,target_name,duration))
+    end
 end
 
 return M

@@ -6401,3 +6401,632 @@ def test_whm_paralyna_no_swap_and_devotion_min_hpp(lua):
     assert host[b'cancel_state'][b'count'] == 1
     assert _latest_gear(host)[b'head'] == b'DevHead'
     env[b'aftercast'](dev)
+
+
+def test_tier1_lookup_item_caches_hits_and_misses_across_weapon_skills(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'IdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'ear1': 'Moonshade Earring'},
+        ('overlay', 'MaxTP'): {'ear1': 'Ishvara Earring'},
+    })
+    env = host[b'env']
+    host[b'player'][b'sub_job'] = b'WAR'
+    env[b'sub_job_change'](b'WAR', b'NIN')
+    host[b'player'][b'tp'] = 2600
+    counts = lua.eval("""
+        function(res_items)
+            local c = {scans = 0}
+            local function wrap(data)
+                return setmetatable({}, {
+                    __index = function(_, k)
+                        if k == 'en' then c.scans = c.scans + 1 end
+                        return data[k]
+                    end
+                })
+            end
+            res_items[9001] = wrap({id=9001, en='Naegling', skill=3, category='Weapon'})
+            res_items[9002] = wrap({id=9002, en='Blurred Shield +1', shield_size=2, category='Armor'})
+            return c
+        end
+    """)(env[b'gearswap'][b'res'][b'items'])
+
+    ws = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill')
+    # Hit case: two weapon skills in a row scan res.items once per name.
+    host[b'player'][b'equipment'] = lua.table_from({b'main': b'Naegling', b'sub': b'Blurred Shield +1'})
+    env[b'precast'](ws)
+    assert _latest_gear(host).get(b'ear1') == b'Ishvara Earring'
+    env[b'aftercast'](ws)
+    scans_after_first = counts[b'scans']
+    assert scans_after_first > 0
+
+    env[b'precast'](ws)
+    assert _latest_gear(host).get(b'ear1') == b'Ishvara Earring'
+    env[b'aftercast'](ws)
+    assert counts[b'scans'] == scans_after_first
+
+    # Miss case: unknown names are also cached so a second WS does not rescan.
+    host[b'player'][b'equipment'] = lua.table_from({b'main': b'Missing Blade', b'sub': b'Missing Shield'})
+    env[b'precast'](ws)
+    env[b'aftercast'](ws)
+    scans_after_miss = counts[b'scans']
+    assert scans_after_miss > scans_after_first
+
+    env[b'precast'](ws)
+    env[b'aftercast'](ws)
+    assert counts[b'scans'] == scans_after_miss
+
+
+def test_blu_fast_recast_secondary_stats_stun_accuracy_and_engaged_dw(lua):
+    host = _wave1_host(lua, 'BLU', {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('engaged',): {'head': 'BluEngHead', 'ear1': 'BaseEar'},
+        ('engaged', 'DW'): {'ear1': 'DwEar', 'body': 'DwBody'},
+        ('engaged', 'DW', 'DW30'): {'body': 'Dw30Body'},
+        ('midcast', 'BlueMagic', 'MagicAccuracy'): {'head': 'MaccHead'},
+        ('midcast', 'BlueMagic', 'FastRecast'): {'legs': 'FastRecastLegs'},
+        ('midcast', 'BlueMagic', 'Physical'): {'head': 'PhysBase'},
+        ('midcast', 'BlueMagic', 'Physical', 'INT'): {'head': 'PhysInt'},
+        ('midcast', 'BlueMagic', 'Physical', 'MND'): {'head': 'PhysMnd'},
+        ('midcast', 'BlueMagic', 'Physical', 'CHR'): {'head': 'PhysChr'},
+        ('midcast', 'BlueMagic', 'Physical', 'HP'): {'head': 'PhysHp'},
+        ('midcast', 'BlueMagic', 'Magical'): {'head': 'MagBase'},
+        ('midcast', 'BlueMagic', 'Magical', 'MND'): {'head': 'MagMnd'},
+        ('midcast', 'BlueMagic', 'Magical', 'CHR'): {'head': 'MagChr'},
+        ('midcast', 'BlueMagic', 'Magical', 'VIT'): {'head': 'MagVit'},
+        ('midcast', 'BlueMagic', 'Magical', 'DEX'): {'head': 'MagDex'},
+        ('midcast', 'BlueMagic', 'Stun'): {'head': 'StunBase', 'neck': 'StunNeck'},
+        ('midcast', 'BlueMagic', 'Stun', 'Accuracy'): {'head': 'StunAcc'},
+    })
+    env = host[b'env']
+
+    # FastRecast overlays MagicAccuracy for Feather Tickle, Reaving Wind, Osmosis.
+    for spell_name in ('Feather Tickle', 'Reaving Wind', 'Osmosis'):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic')
+        env[b'midcast'](sp)
+        gear = _latest_gear(host)
+        assert gear[b'head'] == b'MaccHead'
+        assert gear[b'legs'] == b'FastRecastLegs'
+        env[b'aftercast'](sp)
+
+    # Secondary Physical stat sets.
+    for spell_name, expected in (
+        ('Mandibular Bite', b'PhysInt'),
+        ('Ram Charge', b'PhysMnd'),
+        ('Bludgeon', b'PhysChr'),
+        ('Final Sting', b'PhysHp'),
+    ):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic')
+        env[b'midcast'](sp)
+        assert _latest_gear(host)[b'head'] == expected
+        env[b'aftercast'](sp)
+
+    # Secondary Magical stat sets.
+    for spell_name, expected in (
+        ('Mind Blast', b'MagMnd'),
+        ('Mysterious Light', b'MagChr'),
+        ('Thermal Pulse', b'MagVit'),
+        ('Charged Whisker', b'MagDex'),
+    ):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic')
+        env[b'midcast'](sp)
+        assert _latest_gear(host)[b'head'] == expected
+        env[b'aftercast'](sp)
+
+    # Stun.Accuracy overlays Stun in Casting = Accuracy mode.
+    stun = _mk_spell(lua, 'Frypan', skill='Blue Magic', type='BlueMagic')
+    env[b'midcast'](stun)
+    assert _latest_gear(host)[b'head'] == b'StunBase'
+    env[b'aftercast'](stun)
+
+    env[b'self_command'](b'ps mode Casting Accuracy')
+    env[b'midcast'](stun)
+    assert _latest_gear(host)[b'head'] == b'StunAcc'
+    assert _latest_gear(host)[b'neck'] == b'StunNeck'
+    env[b'aftercast'](stun)
+
+    # engaged.DW on /NIN, and alongside DWTier = DW30.
+    host[b'player'][b'sub_job'] = b'NIN'
+    env[b'sub_job_change'](b'NIN', b'WAR')
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+    assert _latest_gear(host)[b'body'] == b'DwBody'
+
+    env[b'self_command'](b'ps mode DWTier DW30')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+    assert _latest_gear(host)[b'body'] == b'Dw30Body'
+
+    # Native BLU DW trait (trait 18) on /WAR also activates engaged.DW.
+    env[b'self_command'](b'ps mode DWTier Manual')
+    host[b'player'][b'sub_job'] = b'WAR'
+    env[b'sub_job_change'](b'WAR', b'NIN')
+    env[b'windower'][b'ffxi'][b'get_abilities'] = lua.eval('function() return {job_traits = {18}} end')
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+
+
+def test_blu_replace_stoneskin_and_crowd_control_timers(lua):
+    sets = {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('midcast', 'BlueMagic', 'Skill'): {'head': 'SkillHead'},
+        ('midcast', 'BlueMagic', 'MagicAccuracy'): {'head': 'MaccHead'},
+        ('midcast', 'BlueMagic', 'Magical', 'Earth'): {'head': 'EarthHead'},
+    }
+    # Defaults: both off.
+    off_host = _wave1_host(lua, 'BLU', sets)
+    off_packets = lua.table()
+    off_host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(off_packets)
+    off_host[b'buffactive'][37] = True
+    dh = _mk_spell(lua, 'Diamondhide', skill='Blue Magic', type='BlueMagic')
+    off_host[b'env'][b'midcast'](dh)
+    assert len(list(off_packets.values())) == 0
+    off_host[b'env'][b'aftercast'](dh)
+
+    target_mob = lua.table_from({b'name': b'Apex Crab'})
+    df = _mk_spell(lua, 'Dream Flower', skill='Blue Magic', type='BlueMagic', target=target_mob)
+    off_host[b'env'][b'midcast'](df)
+    off_host[b'env'][b'aftercast'](df)
+    assert not any(b'timers c' in cmd for cmd in off_host[b'sent'].values())
+
+    # Enabled: Stoneskin cancelled on Diamondhide and Magic Barrier; CC timers sent on aftercast.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={BLU={features={blu={replace_stoneskin=true, crowd_control_timers=true}}}}}"
+    )
+    host = _wave1_host(lua, 'BLU', sets, settings_lua=on_settings)
+    env = host[b'env']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets)
+    host[b'buffactive'][37] = True
+    env[b'midcast'](dh)
+    assert len(list(packets.values())) == 1
+    env[b'aftercast'](dh)
+
+    mb = _mk_spell(lua, 'Magic Barrier', skill='Blue Magic', type='BlueMagic')
+    env[b'midcast'](mb)
+    assert len(list(packets.values())) == 2
+    env[b'aftercast'](mb)
+
+    for spell_name in ('Dream Flower', 'Soporific', 'Sheep Song', 'Yawn', 'Entomb'):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic', target=target_mob)
+        env[b'midcast'](sp)
+        env[b'aftercast'](sp)
+    timer_cmds = [cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]
+    assert len(timer_cmds) == 5
+    assert any(b'Dream Flower [Apex Crab]' in cmd for cmd in timer_cmds)
+    assert any(b'Entomb [Apex Crab]' in cmd for cmd in timer_cmds)
+
+    # Interrupted cast sends no timer.
+    interrupted = _mk_spell(lua, 'Sheep Song', skill='Blue Magic', type='BlueMagic',
+                            target=target_mob, interrupted=True)
+    env[b'aftercast'](interrupted)
+    assert len([cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]) == 5
+
+
+def test_blu_spellset_macros_switches_macro_page_on_g13_load(lua):
+    controls_lua = """
+        return {
+            schema = 1, kind = 'controls',
+            shared = {
+                M1 = {
+                    [1] = {command = 'addon', args = {'azuresets.load', 'aoe'}, label = 'AoE Set'},
+                    [2] = {command = 'addon', args = {'azuresets.load', 'unmapped'}, label = 'Other Set'},
+                },
+            },
+        }
+    """
+    settings_lua = (
+        "return {schema=1, kind='settings', shared={controls=true, features={macros={enabled=false}}}, "
+        "jobs={BLU={features={blu={spellset_macros={aoe={book=5, set=3}}}}}}}"
+    )
+    host = _wave1_host(lua, 'BLU', {('idle',): {'head': 'BluIdleHead'}},
+                       settings_lua=settings_lua, controls_lua=controls_lua)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+
+    env[b'self_command'](b'ps key M1 1')
+    assert b'lua c azuresets set aoe' in list(host[b'sent'].values())
+    tick()
+    assert b'input /macro book 5' in list(host[b'sent'].values())
+    host[b'set_time'](1)
+    tick()
+    assert b'input /macro set 3' in list(host[b'sent'].values())
+
+    # Unmapped spellset sends only azuresets load, no macro book switch.
+    before = len(list(host[b'sent'].values()))
+    env[b'self_command'](b'ps key M1 2')
+    host[b'set_time'](4)
+    tick()
+    new_cmds = list(host[b'sent'].values())[before:]
+    assert new_cmds == [b'lua c azuresets set unmapped']
+
+
+def test_brd_sird_mode_and_battle_mode_engaged_weapons(lua):
+    host = _wave1_host(lua, 'BRD', {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('engaged',): {'main': 'Naegling', 'sub': 'Centovente', 'head': 'BrdEngHead'},
+        ('midcast', 'Song', 'Duration'): {
+            'main': 'Carnwenhan', 'sub': 'Kali', 'range': 'Gjallarhorn', 'head': 'DurHead', 'body': 'DurBody',
+        },
+        ('midcast', 'SIRD'): {'body': 'SirdBody', 'legs': 'SirdLegs'},
+    })
+    env = host[b'env']
+    song = _mk_spell(lua, 'Victory March', skill='Singing', type='BardSong')
+
+    # SIRD mode Off by default: DurBody equipped; SIRD mode On: midcast.SIRD lays over song set.
+    env[b'midcast'](song)
+    assert _latest_gear(host)[b'head'] == b'DurHead'
+    assert _latest_gear(host)[b'body'] == b'DurBody'
+    env[b'aftercast'](song)
+
+    env[b'self_command'](b'ps mode SIRD On')
+    env[b'midcast'](song)
+    assert _latest_gear(host)[b'head'] == b'DurHead'
+    assert _latest_gear(host)[b'body'] == b'SirdBody'
+    assert _latest_gear(host)[b'legs'] == b'SirdLegs'
+    env[b'aftercast'](song)
+
+    # While engaged in BattleMode = PreserveTP (default), main/sub do not swap, range instrument still equips.
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged', b'Idle')
+    env[b'midcast'](song)
+    gear = _latest_gear(host)
+    assert b'main' not in gear
+    assert b'sub' not in gear
+    assert gear[b'range'] == b'Gjallarhorn'
+    env[b'aftercast'](song)
+
+    # BattleMode = Normal allows song-duration weapons to swap in while engaged.
+    env[b'self_command'](b'ps mode BattleMode Normal')
+    env[b'midcast'](song)
+    gear = _latest_gear(host)
+    assert gear[b'main'] == b'Carnwenhan'
+    assert gear[b'sub'] == b'Kali'
+    env[b'aftercast'](song)
+
+
+def test_brd_auto_pianissimo_precast_intercept(lua):
+    sets = {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('precast', 'FC', 'Song'): {'head': 'SongFc'},
+        ('midcast', 'Song', 'Duration'): {'head': 'SongMid'},
+    }
+    party_target = lua.table_from({b'name': b'Tank', b'type': b'PLAYER', b'in_party': True})
+    self_target = lua.table_from({b'name': b'Tester', b'type': b'SELF', b'in_party': True})
+    ballad = _mk_spell(lua, "Mage's Ballad III", skill='Singing', type='BardSong', target=party_target)
+    self_ballad = _mk_spell(lua, "Mage's Ballad III", skill='Singing', type='BardSong', target=self_target)
+    lullaby = _mk_spell(lua, 'Foe Lullaby II', skill='Singing', type='BardSong',
+                        target=lua.table_from({b'name': b'Apex Crab', b'type': b'MONSTER'}))
+
+    # Default off: no cancel, no Pianissimo command.
+    off_host = _wave1_host(lua, 'BRD', sets)
+    off_host[b'env'][b'precast'](ballad)
+    assert off_host[b'cancel_state'][b'count'] == 0
+    assert not any(b'Pianissimo' in cmd for cmd in off_host[b'sent'].values())
+
+    # Enabled: cancels buff song on party member, uses Pianissimo, then re-sings.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={BRD={features={brd={auto_pianissimo=true}}}}}"
+    )
+    host = _wave1_host(lua, 'BRD', sets, settings_lua=on_settings)
+    env = host[b'env']
+    recasts = lua.table_from({112: 0})
+    env[b'windower'][b'ffxi'][b'get_ability_recasts'] = lua.eval('function(r) return function() return r end end')(recasts)
+
+    env[b'precast'](ballad)
+    assert host[b'cancel_state'][b'count'] == 1
+    sent = list(host[b'sent'].values())
+    assert any(b'/ja "Pianissimo" <me>' in cmd and b'/ma "Mage\'s Ballad III" Tank' in cmd for cmd in sent)
+
+    # Self-target, debuff song, or Pianissimo already up -> no cancel.
+    env[b'precast'](self_ballad)
+    env[b'precast'](lullaby)
+    host[b'buffactive'][409] = True
+    env[b'precast'](ballad)
+    assert host[b'cancel_state'][b'count'] == 1
+    _clear_lua_table(host[b'buffactive'])
+
+    # Amnesia -> no cancel.
+    host[b'buffactive'][16] = True
+    env[b'precast'](ballad)
+    assert host[b'cancel_state'][b'count'] == 1
+    _clear_lua_table(host[b'buffactive'])
+
+    # Pianissimo on recast -> no cancel.
+    recasts[112] = 5
+    env[b'precast'](ballad)
+    assert host[b'cancel_state'][b'count'] == 1
+
+
+def test_brd_song_timers_counts_troubadour_soul_voice_marcato_and_instrument(lua):
+    sets = {
+        ('idle',): {'head': 'BrdIdleHead'},
+        ('midcast', 'Song', 'Duration'): {'head': 'DurHead'},
+    }
+    song = _mk_spell(lua, 'Victory March', skill='Singing', type='BardSong',
+                     target=lua.table_from({b'name': b'Tester', b'type': b'SELF'}))
+
+    # Default off: no timers sent.
+    off_host = _wave1_host(lua, 'BRD', sets)
+    off_host[b'env'][b'midcast'](song)
+    off_host[b'env'][b'aftercast'](song)
+    assert not any(b'timers c' in cmd for cmd in off_host[b'sent'].values())
+
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={BRD={features={brd={song_timers=true}}}}}"
+    )
+    host = _wave1_host(lua, 'BRD', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # Gjallarhorn (+40% -> 168s) + Troubadour (x2 -> 336s) + Soul Voice + Marcato.
+    host[b'player'][b'equipment'] = lua.table_from({b'range': b'Gjallarhorn'})
+    host[b'buffactive'][348] = True  # Troubadour
+    host[b'buffactive'][52] = True   # Soul Voice
+    host[b'buffactive'][231] = True  # Marcato
+    env[b'midcast'](song)
+    env[b'aftercast'](song)
+    cmds = [cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]
+    assert len(cmds) == 1
+    assert b'336 down' in cmds[0]
+    assert b'[SV]' in cmds[0]
+    assert b'[Marcato]' in cmds[0]
+
+    # Marsyas (+50% -> 180s) without Troubadour.
+    _clear_lua_table(host[b'buffactive'])
+    host[b'player'][b'equipment'] = lua.table_from({b'range': b'Marsyas'})
+    hm = _mk_spell(lua, 'Honor March', skill='Singing', type='BardSong',
+                   target=lua.table_from({b'name': b'Tester', b'type': b'SELF'}))
+    env[b'midcast'](hm)
+    env[b'aftercast'](hm)
+    cmds = [cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]
+    assert len(cmds) == 2
+    assert b'180 down' in cmds[1]
+
+
+def test_geo_indi_idle_blaze_hold_and_locked_enfeebles(lua):
+    sets = {
+        ('idle',): {'head': 'GeoIdleHead', 'body': 'GeoIdleBody'},
+        ('idle', 'Pet'): {'head': 'GeoPetHead', 'body': 'GeoPetBody'},
+        ('idle', 'Indi'): {'legs': 'IndiLegs'},
+        ('idle', 'Pet', 'Indi'): {'legs': 'PetIndiLegs'},
+        ('buff', 'Blaze of Glory'): {'hands': 'Bagua Mitaines +3'},
+        ('midcast', 'Enfeebling'): {'body': 'Cohort Cloak +1', 'head': 'EnfHead'},
+        ('utility', 'LockedEnfeebles'): {'body': 'FallbackEnfBody', 'legs': 'FallbackEnfLegs'},
+    }
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={GEO={features={geo={blaze_hold=true}}}}}"
+    )
+    host = _wave1_host(lua, 'GEO', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # Colure Active (612) without Luopan -> idle.Indi lays over idle.
+    host[b'buffactive'][612] = True
+    env[b'status_change'](b'Idle', b'Idle')
+    assert _latest_gear(host)[b'head'] == b'GeoIdleHead'
+    assert _latest_gear(host)[b'legs'] == b'IndiLegs'
+
+    # Colure Active with Luopan -> idle.Pet.Indi lays over idle.Pet.
+    env[b'pet'][b'isvalid'] = True
+    env[b'status_change'](b'Idle', b'Idle')
+    assert _latest_gear(host)[b'head'] == b'GeoPetHead'
+    assert _latest_gear(host)[b'legs'] == b'PetIndiLegs'
+
+    # Blaze of Glory (569) with blaze_hold=true holds Bagua Mitaines in idle until buff drops.
+    env[b'pet'][b'isvalid'] = False
+    host[b'buffactive'][569] = True
+    env[b'status_change'](b'Idle', b'Idle')
+    assert _latest_gear(host)[b'hands'] == b'Bagua Mitaines +3'
+    host[b'buffactive'][569] = None
+    env[b'status_change'](b'Idle', b'Idle')
+    assert b'hands' not in _latest_gear(host)
+
+    # LockedEnfeebles overlays Enfeebling when head slot is disabled.
+    enf = _mk_spell(lua, 'Paralyze', skill='Enfeebling Magic')
+    env[b'midcast'](enf)
+    assert _latest_gear(host)[b'body'] == b'Cohort Cloak +1'
+    env[b'aftercast'](enf)
+
+    env[b'gearswap'][b'slot_map'] = lua.table_from({b'head': 4})
+    env[b'gearswap'][b'disable_table'] = lua.table_from({4: True})
+    env[b'midcast'](enf)
+    assert _latest_gear(host)[b'body'] == b'FallbackEnfBody'
+    assert _latest_gear(host)[b'legs'] == b'FallbackEnfLegs'
+    env[b'aftercast'](enf)
+
+
+def test_geo_entrust_self_guard_luopan_notice_and_engaged_dw(lua):
+    sets = {
+        ('idle',): {'head': 'GeoIdleHead'},
+        ('engaged',): {'head': 'GeoEngHead', 'ear1': 'BaseEar'},
+        ('engaged', 'DW'): {'ear1': 'DwEar'},
+        ('midcast', 'Indicolure'): {'head': 'IndiHead'},
+        ('midcast', 'Geomancy'): {'head': 'GeoHead'},
+        ('precast', 'FC', 'Geomancy'): {'head': 'GeoFc'},
+    }
+    host = _wave1_host(lua, 'GEO', sets)
+    env = host[b'env']
+
+    # Default entrust_self_guard=true cancels self-targeted Indi- while Entrust (584) is active.
+    host[b'buffactive'][584] = True
+    self_indi = _mk_spell(lua, 'Indi-Haste', skill='Geomancy',
+                          target=lua.table_from({b'name': b'Fictional', b'type': b'SELF'}))
+    party_indi = _mk_spell(lua, 'Indi-Haste', skill='Geomancy',
+                           target=lua.table_from({b'name': b'Tank', b'type': b'PLAYER'}))
+    env[b'precast'](self_indi)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert any(b'Entrust cannot target yourself' in m for m in host[b'messages'].values())
+
+    # Party target is allowed.
+    env[b'precast'](party_indi)
+    assert host[b'cancel_state'][b'count'] == 1
+    env[b'aftercast'](party_indi)
+    host[b'buffactive'][584] = None
+
+    # active_luopan_notice warns when Luopan is already out or > pet_max_distance (default 50).
+    env[b'pet'][b'isvalid'] = True
+    env[b'pet'][b'distance'] = 10
+    geo_spell = _mk_spell(lua, 'Geo-Frailty', skill='Geomancy')
+    env[b'precast'](geo_spell)
+    assert any(b'Luopan is already active' in m for m in host[b'messages'].values())
+    env[b'aftercast'](geo_spell)
+
+    env[b'pet'][b'distance'] = 55
+    env[b'precast'](geo_spell)
+    assert any(b'55 yalms' in m for m in host[b'messages'].values())
+    env[b'aftercast'](geo_spell)
+
+    # engaged.DW on /NIN and /DNC, not /WHM.
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'BaseEar'
+
+    host[b'player'][b'sub_job'] = b'NIN'
+    env[b'sub_job_change'](b'NIN', b'WHM')
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+
+    host[b'player'][b'sub_job'] = b'DNC'
+    env[b'sub_job_change'](b'DNC', b'NIN')
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+
+
+def test_smn_physical_am3_and_astral_flow_overlays(lua):
+    host = _wave1_host(lua, 'SMN', {
+        ('idle',): {'head': 'SmnIdleHead'},
+        ('pet_midcast', 'Physical'): {'head': 'PhysHead', 'body': 'PhysBody'},
+        ('pet_midcast', 'Physical', 'AM3'): {'body': 'Am3Body'},
+        ('pet_midcast', 'Magical'): {'head': 'MagHead', 'legs': 'MagLegs'},
+        ('pet_midcast', 'Rage', 'AstralFlow'): {'legs': 'AfLegs'},
+    })
+    env = host[b'env']
+    env[b'pet'][b'isvalid'] = True
+    env[b'pet'][b'name'] = b'Ifrit'
+
+    # Physical pact without Nirvana AM3 -> base Physical only.
+    volt = _mk_spell(lua, 'Volt Strike', action_type='Ability', type='BloodPactRage')
+    env[b'pet_midcast'](volt)
+    assert _latest_gear(host)[b'body'] == b'PhysBody'
+    env[b'pet_aftercast'](volt)
+
+    # With Nirvana + Aftermath: Lv.3 (buff 272) -> Physical.AM3 overlays Physical.
+    host[b'player'][b'equipment'] = lua.table_from({b'main': b'Nirvana'})
+    host[b'buffactive'][272] = True
+    env[b'pet_midcast'](volt)
+    assert _latest_gear(host)[b'head'] == b'PhysHead'
+    assert _latest_gear(host)[b'body'] == b'Am3Body'
+    env[b'pet_aftercast'](volt)
+
+    # Astral Flow pact (Inferno) -> Rage.AstralFlow overlays pet_midcast.
+    inferno = _mk_spell(lua, 'Inferno', action_type='Ability', type='BloodPactRage')
+    env[b'pet_midcast'](inferno)
+    assert _latest_gear(host)[b'legs'] == b'AfLegs'
+    env[b'pet_aftercast'](inferno)
+
+
+def test_smn_lag_retry_reapplies_pet_midcast_once_while_pending(lua):
+    sets = {
+        ('idle',): {'head': 'SmnIdleHead'},
+        ('pet_midcast', 'Physical'): {'head': 'PhysHead'},
+    }
+    volt = _mk_spell(lua, 'Volt Strike', action_type='Ability', type='BloodPactRage')
+
+    # Default off: no retry command after 0.5s.
+    off_host = _wave1_host(lua, 'SMN', sets)
+    off_host[b'env'][b'pet_midcast'](volt)
+    off_host[b'set_time'](0.6)
+    off_host[b'events'][b'prerender']()
+    assert not any(b'route-pet-retry' in cmd for cmd in off_host[b'sent'].values())
+    off_host[b'env'][b'pet_aftercast'](volt)
+
+    # Enabled: schedules one retry at +0.5s while pact is still pending.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={SMN={features={smn={lag_retry=true}}}}}"
+    )
+    host = _wave1_host(lua, 'SMN', sets, settings_lua=on_settings)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+
+    env[b'pet_midcast'](volt)
+    before_equips = len(host[b'equipped'])
+    host[b'set_time'](0.3)
+    tick()
+    assert not any(b'route-pet-retry' in cmd for cmd in host[b'sent'].values())
+
+    host[b'set_time'](0.6)
+    tick()
+    retry_cmds = [cmd for cmd in host[b'sent'].values() if b'route-pet-retry' in cmd]
+    assert len(retry_cmds) == 1
+    env[b'self_command'](b'ps route-pet-retry')
+    assert len(host[b'equipped']) == before_equips + 1
+    assert _latest_gear(host)[b'head'] == b'PhysHead'
+
+    # Does not fire a second time.
+    host[b'set_time'](1.5)
+    tick()
+    assert len([cmd for cmd in host[b'sent'].values() if b'route-pet-retry' in cmd]) == 1
+    env[b'pet_aftercast'](volt)
+
+    # If pet_aftercast arrives before 0.5s, retry does not fire.
+    host[b'set_time'](2.0)
+    env[b'pet_midcast'](volt)
+    env[b'pet_aftercast'](volt)
+    host[b'set_time'](2.6)
+    tick()
+    assert len([cmd for cmd in host[b'sent'].values() if b'route-pet-retry' in cmd]) == 1
+
+
+def test_smn_avatar_macros_and_manual_ps_siphon_command(lua):
+    sets = {('idle',): {'head': 'SmnIdleHead'}}
+    # Default: ps siphon refused when siphon_command is off.
+    off_host = _wave1_host(lua, 'SMN', sets)
+    off_host[b'env'][b'self_command'](b'ps siphon')
+    assert any(b'turned off' in m for m in off_host[b'messages'].values())
+    assert not any(b'Elemental Siphon' in cmd for cmd in off_host[b'sent'].values())
+
+    # Enabled: avatar_macros switches macro page on summon, ps siphon summons spirit -> Siphon -> Release.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={features={macros={enabled=false}}}, "
+        "jobs={SMN={features={smn={avatar_macros={Ifrit={book=7, set=2}}, siphon_command=true}}}}}"
+    )
+    host = _wave1_host(lua, 'SMN', sets, settings_lua=on_settings)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+
+    env[b'pet_change'](lua.table_from({b'name': b'Ifrit', b'isvalid': True}), True)
+    tick()
+    assert b'input /macro book 7' in list(host[b'sent'].values())
+    host[b'set_time'](1)
+    tick()
+    assert b'input /macro set 2' in list(host[b'sent'].values())
+
+    # Dismissing does not trigger a macro switch.
+    before = len(list(host[b'sent'].values()))
+    env[b'pet_change'](lua.table_from({b'name': b'Ifrit', b'isvalid': False}), False)
+    host[b'set_time'](4)
+    tick()
+    assert len(list(host[b'sent'].values())) == before
+
+    # ps siphon picks spirit matching weather (Fire = 0 -> Fire Spirit), uses Elemental Siphon, releases.
+    env[b'world'][b'weather_element'] = b'Fire'
+    env[b'world'][b'day_element'] = b'Earth'
+    env[b'pet'][b'isvalid'] = False
+    env[b'self_command'](b'ps siphon')
+    cmds = list(host[b'sent'].values())[before:]
+    assert len(cmds) == 1
+    assert b'/ma "Fire Spirit" <me>' in cmds[0]
+    assert b'/ja "Elemental Siphon" <me>' in cmds[0]
+    assert b'/pet "Release" <me>' in cmds[0]
+
+
+
+
+

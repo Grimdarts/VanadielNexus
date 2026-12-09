@@ -351,7 +351,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.23'
+    assert result[b'framework_version'] == b'1.2.24'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -1128,20 +1128,20 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
     # Every projected job field below has an explicit consumer in its job or a shared module.
     job_fields = {
         'BLM': 'spaekona_auto spaekona_mpp seidr_mpp quick_magic latent_dt_hpp latent_refresh_mpp mana_wall_hold',
-        'BLU': 'unbridled_notice latent_refresh_mpp',
-        'BRD': 'nightingale_instant troubadour_duration miracle_cheer',
+        'BLU': 'unbridled_notice replace_stoneskin latent_refresh_mpp crowd_control_timers spellset_macros',
+        'BRD': 'nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
         'BST': 'ready_tp_bonus_below always_swap_moves',
         'COR': 'roll_tp_ceiling roll_restore_timeout',
         'DRG': 'high_tp',
         'DRK': 'spikes_hold',
-        'GEO': 'pet_hpp_floor seidr_mpp',
+        'GEO': 'pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',
         'NIN': 'migawari_notice nagi_swap day_movement tool_warning',
         'PUP': 'overdrive_hold',
         'RDM': 'instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
         'RNG': 'camouflage_hold',
         'RUN': 'ignore_sird embolden_hold ward_cancel',
         'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',
-        'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout siphon_zodiac',
+        'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
         'WHM': 'paralyna_no_swap latent_refresh_mpp devotion_min_hpp',
     }
     ammo_fields = {'ranged_id', 'accuracy_id', 'ws_id', 'magic_id', 'qd_id', 'melee_ws_id', 'reserve'}

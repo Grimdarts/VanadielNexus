@@ -345,6 +345,29 @@ Batch 2 (all-jobs + RDM, SCH, BLM, WHM). Data `schema` stays 1 and `response_ver
   - `BLM`: `DeathMode = Single | Lock` uses `idle.Death` while idle and `Single` auto-resets to `Off` after Death completes; `buff.Mana Wall` held across precast, Cure, Stoneskin, Aquaveil, and Enhancing (and WS/JA when `mana_wall_hold` is on); low-MP `midcast.Elemental.Seidr` and optional `precast.FC.QuickMagic`.
   - `WHM`: `precast.FC.QuickStatusRemoval` on `-na` spells (skipped on `Erase` and while `Divine Caress` is active); `CureMode = Melee` holds weapons while idle; optional anti-blink `Paralyna` while paralyzed and minimum-HP `Devotion` guard.
 
+### Framework 1.2.24 additions (approved in VESPER-20261208-02)
+
+Batch 3 (review fix #0 + BLU, BRD, GEO, SMN). Data `schema` stays 1 and `response_version` stays 2 (additive only).
+
+- **New destinations:**
+  - `BLU`: `midcast.BlueMagic.Stun.Accuracy`, `engaged.DW`.
+  - `GEO`: `engaged.DW`.
+- **New mode:**
+  - `BRD`: `SIRD` (`Off`, `On`) laying `midcast.SIRD` over songs.
+- **New command:**
+  - `SMN`: `gs c ps siphon` (`ps.siphon`, arity `{0,0}`), manual hotkey/G13 shortcut gated by `smn.siphon_command` (default `false`) that summons the spirit matching current weather/day element, uses `Elemental Siphon`, and releases it.
+- **New live per-job settings (projected in `settings_schema`):**
+  - `BLU`: `blu.replace_stoneskin` (bool, default `false`), `blu.crowd_control_timers` (bool, default `false`), `blu.spellset_macros` (map of spellset -> `{book, set}`, default `{}`).
+  - `BRD`: `brd.auto_pianissimo` (bool, default `false`), `brd.song_timers` (bool, default `false`).
+  - `GEO`: `geo.blaze_hold` (bool, default `false`), `geo.entrust_self_guard` (bool, default `true`), `geo.active_luopan_notice` (bool, default `true`), `geo.pet_max_distance` (int, default `50`).
+  - `SMN`: `smn.lag_retry` (bool, default `false`), `smn.avatar_macros` (map of avatar -> `{book, set}`, default `{}`), `smn.siphon_command` (bool, default `false`).
+- **Behavior extensions:**
+  - Core: `tier1.lua` caches `lookup_item` rows (hits and misses) by lowercase name per load so Fencer TP-cap checks do not rescan `res.items` on every weapon skill; `tier1.lua` exposes `request_macro` to reuse the existing `/macro book` -> `/macro set` path for `spellset_macros` and `avatar_macros`.
+  - `BLU`: wires `FastRecast` (`Feather Tickle`, `Reaving Wind`, `Osmosis`), secondary Physical (`INT`, `MND`, `CHR`, `HP`) and Magical (`MND`, `CHR`, `VIT`, `DEX`) stat sets, `Stun.Accuracy`, and `engaged.DW` alongside `DWTier`; optional midcast Stoneskin cancel on `Diamondhide` / `Magic Barrier`; optional `Timers` addon countdown bars for `Dream Flower`, `Soporific`, `Sheep Song`, `Yawn`, and `Entomb`; optional macro book/set switch on Nexus G13 `azuresets.load`.
+  - `BRD`: `BattleMode` (`PreserveTP` vs `Normal`) controls whether song-duration `main`/`sub` weapons may swap in while engaged (instruments in `range` still equip); optional `auto_pianissimo` via `precast_intercept` on party-targeted buff songs (skipped if Pianissimo is active, on recast, or amnesic); optional `song_timers` (`Timers` addon) counting base duration (120s buff songs, 30s Lullaby, 120s Elegy, 60s Requiem/Threnody, 180s Nocturne), instrument duration bonus (`Marsyas` +50%, `Gjallarhorn`/`Loughnashade` +40%, `Daurdabla`/`Miracle Cheer` +30%, `Blurred Harp +1` +20%, `Blurred Harp`/`Linos` +10%), `Troubadour` (×2 duration), and `Soul Voice` (`[SV]`) / `Marcato` (`[Marcato]`) bar tags.
+  - `GEO`: `idle.Indi` and `idle.Pet.Indi` while `Colure Active` (buff 612) is up; optional `blaze_hold` holding Blaze of Glory hands until the Luopan spawns; `utility.LockedEnfeebles` fallback when `head` is disabled; self-targeted `Entrust` guard (`entrust_self_guard`, default on); active/out-of-range Luopan chat warning (`active_luopan_notice`, `pet_max_distance`); `engaged.DW` for `/NIN` and `/DNC`.
+  - `SMN`: `pet_midcast.Physical.AM3` while Nirvana Aftermath Lv.3 (buff 272) is active; `pet_midcast.Rage.AstralFlow` on Astral Flow pacts; optional `lag_retry` re-applying pet midcast gear once 0.5 s later if still pending; optional `avatar_macros` on avatar summon and manual `ps siphon` command.
+
 ## 5. Write access (app edits)
 
 ### Eligibility

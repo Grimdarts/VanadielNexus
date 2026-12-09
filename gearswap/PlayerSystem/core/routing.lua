@@ -152,6 +152,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         return slot_id~=nil and (host.disable_table and host.disable_table[slot_id]
             or host.encumbrance_table and host.encumbrance_table[slot_id])
     end
+    state.slot_disabled=native_disabled
     function state.required_slot_disabled(candidate,spell)
         if not candidate.settings.features.required_gear.enabled then return false end
         for slot in pairs(tier2.required_slots(spell) or {}) do
@@ -225,8 +226,11 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         -- RDM's buff_weapon_tp_ceiling setting still lets a buff or Convert weapon swap in at or under that TP.
         local rdm_low_tp_swap=rdm and spell and not preserve_buff
             and (spell.english=='Convert' or spell.skill=='Enhancing Magic')
+        local brd_song=job_code=='BRD' and spell and (spell.type=='BardSong' or spell.skill=='Singing')
+        local brd_allow_song_weapon=brd_song and state.modes.BattleMode=='Normal'
         local whm_melee_hold=job_code=='WHM' and state.modes.CureMode=='Melee' and not context.deliberate_weapon
         local fighting=not context.restore and not context.deliberate_weapon and not rdm_low_tp_swap
+            and not brd_allow_song_weapon
             and (status_base(context.status)=='engaged' or whm_melee_hold)
         local function layer(path,only_weapons)
             local set=definition(candidate,path)
@@ -239,7 +243,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             for slot,provenance in pairs(set.provenance) do
                 if not provenance.omitted and (not only_weapons or weapon_slots[slot])
                     and (not preserve or not weapon_slots[slot])
-                    and not (keep_tp and (slot=='main' or slot=='sub' or slot=='range')) then
+                    and not (keep_tp and (slot=='main' or slot=='sub' or (slot=='range' and not brd_song))) then
                     gear[slot]=provenance.empty and env.empty or reader.copy(set.equipment[slot])
                 end
             end
@@ -536,6 +540,9 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             for _,shadow in ipairs(shadow_buffs) do
                 if active(shadow[2],shadow[1]) then id=shadow[1]; break end
             end
+        elseif job_code=='BLU' and phase=='midcast' and candidate.settings.features.blu.replace_stoneskin
+            and (name=='Diamondhide' or name=='Magic Barrier') and active('stoneskin',37) then
+            id=37
         end
         if not id then return end
         if state.cancel_buff(id) and spell.english=='Spectral Jig' and env.cast_delay then env.cast_delay(0.2) end
@@ -772,6 +779,12 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         elseif command=='ps.pact' then
             if main_job=='SMN' then return true end
             return false,'Blood Pacts only work on Summoner.'
+        elseif command=='ps.siphon' then
+            if main_job~='SMN' then return false,'Elemental Siphon only works on Summoner.' end
+            if not (candidate.settings.features.smn and candidate.settings.features.smn.siphon_command) then
+                return false,'The Elemental Siphon shortcut is turned off in your settings.'
+            end
+            return true
         elseif command=='ps.ninjutsu' then
             if main_job=='NIN' then return true end
             return false,'Ninjutsu shortcuts only work on Ninja.'

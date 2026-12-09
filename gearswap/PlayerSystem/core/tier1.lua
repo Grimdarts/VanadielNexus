@@ -95,7 +95,7 @@ function M.new(env,job,now,notify)
     local res=env.gearswap.res
     local tagged,accession,incoming
     local x,y,move_count,stop_count,moving
-    local transport,lock_due,macro_due,macro_sub,macro_last,macro_sent,macro_set
+    local transport,lock_due,macro_due,macro_sub,macro_last,macro_sent,macro_set,macro_override
     local stoneskin_cancelled
     local function player_mob()
         return ffxi.get_mob_by_target and ffxi.get_mob_by_target('me')
@@ -113,7 +113,7 @@ function M.new(env,job,now,notify)
         tagged={}
         state.zone()
         state.kiting=false
-        lock_due,macro_due,macro_sub,macro_last,macro_sent,macro_set=nil,nil,nil,nil,nil,nil
+        lock_due,macro_due,macro_sub,macro_last,macro_sent,macro_set,macro_override=nil,nil,nil,nil,nil,nil,nil
     end
     state.reset()
 
@@ -333,14 +333,23 @@ function M.new(env,job,now,notify)
         return key
     end
 
+    local item_rows={}
     local function lookup_item(name)
         if type(name)=='table' then name=name.name end
         if type(name)~='string' or name=='' or name:lower()=='empty' then return nil end
         local lower=name:lower()
+        local cached=item_rows[lower]
+        if cached~=nil then return cached~=false and cached or nil end
+        local found=false
         for _,row in pairs((env.gearswap and env.gearswap.res and env.gearswap.res.items) or {}) do
             local en,enl=row.en or row.english,row.enl or row.english_log
-            if (en and en:lower()==lower) or (enl and enl:lower()==lower) then return row end
+            if (en and en:lower()==lower) or (enl and enl:lower()==lower) then
+                found=row
+                break
+            end
         end
+        item_rows[lower]=found
+        return found~=false and found or nil
     end
 
     function state.belt(candidate,context)
@@ -483,6 +492,13 @@ function M.new(env,job,now,notify)
         end
     end
 
+    function state.request_macro(entry)
+        if type(entry)~='table' or not entry.book or not entry.set then return false end
+        macro_override={book=entry.book,set=entry.set}
+        macro_due=true
+        return true
+    end
+
     function state.tick(candidate,identity)
         local time=now()
         local settings=candidate.settings
@@ -493,7 +509,9 @@ function M.new(env,job,now,notify)
             end
         end
         if macro_set and time>=macro_set.at then
-            if settings.features.macros.enabled and macro_set.sub==identity.sub then
+            if macro_set.explicit then
+                env.windower.send_command('input /macro set '..macro_set.set)
+            elseif settings.features.macros.enabled and macro_set.sub==identity.sub then
                 local macros=settings.macros
                 local selected=macros and ((macros.subjobs and macros.subjobs[identity.sub]) or macros)
                 if selected and selected.book==macro_set.book and selected.set==macro_set.set then
@@ -504,11 +522,16 @@ function M.new(env,job,now,notify)
         end
         if macro_due and (not macro_last or time-macro_last>=2) then
             macro_due,macro_sent=nil,true
-            if settings.features.macros.enabled and settings.macros then
+            local explicit=macro_override~=nil
+            local selected=macro_override
+            macro_override=nil
+            if not explicit and settings.features.macros.enabled and settings.macros then
                 local macros=settings.macros
-                local selected=(macros.subjobs and macros.subjobs[identity.sub]) or macros
+                selected=(macros.subjobs and macros.subjobs[identity.sub]) or macros
+            end
+            if selected and selected.book and selected.set then
                 env.windower.send_command('input /macro book '..selected.book)
-                macro_set={book=selected.book,set=selected.set,sub=identity.sub,at=time+1}
+                macro_set={book=selected.book,set=selected.set,sub=identity.sub,explicit=explicit,at=time+1}
                 macro_last=time
             end
         end

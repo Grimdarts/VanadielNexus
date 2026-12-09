@@ -33,13 +33,22 @@ local debuff_wards={
     ['Tidal Roar']=true,['Diamond Storm']=true,['Sleepga']=true,['Shock Squall']=true,
     ['Bitter Elegy']=true,['Lunatic Voice']=true,
 }
+local astral_flow_pacts={
+    ['Inferno']=true,['Diamond Dust']=true,['Aerial Blast']=true,['Earthen Fury']=true,
+    ['Judgment Bolt']=true,['Tidal Wave']=true,['Searing Light']=true,['Howling Moon']=true,
+    ['Ruinous Omen']=true,['Zantetsuken']=true,['Clarsach Call']=true,
+}
+local function item_name(item)
+    if type(item)=='table' then return item.name end
+    return type(item)=='string' and item or ''
+end
 
 M.options={
     settings_schema={type='map',fields={}},
     defaults={},
     commands={
         ['ps.help']={},['ps.status']={},['ps.mode']={},['ps.cycle']={},
-        ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},
+        ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},['ps.siphon']={},
     },
     mode_order={
         Favor={'Normal','MPSaver','AllOut'},
@@ -245,6 +254,12 @@ function M.action_overlays(phase,spell,ctx,add)
             add('pet_midcast','Spirit',skill=='Elemental Magic' and 'Elemental' or 'WhiteMagic')
         elseif spell.type=='BloodPactRage' then
             if name=='Flaming Crush' then add('pet_midcast','Hybrid','FlamingCrush') end
+            if astral_flow_pacts[name] then add('pet_midcast','Rage','AstralFlow') end
+            if not hybrid_pacts[name] and not magical_pacts[name]
+                and (buffs[272] or buffs['aftermath: lv.3'] or buffs['Aftermath: Lv.3'])
+                and item_name(ctx.equipment and ctx.equipment.main):lower()=='nirvana' then
+                add('pet_midcast','Physical','AM3')
+            end
             if magical_pacts[name] and pet.name=='Ifrit' then add('pet_midcast','Magical','Ifrit') end
             local tp=pet.tp
             local merit={['Meteor Strike']=true,Geocrush=true,['Grand Fall']=true,['Wind Blade']=true,
