@@ -1044,6 +1044,7 @@ class G13Page(Page):
         self.action_tree.currentItemChanged.connect(self._on_tree_current_changed)
         self.ctx.windower_changed.connect(lambda _p: self.refresh())
         self.ctx.job_changed.connect(self._on_ctx_job_changed)
+        self.ctx.inventory_changed.connect(self._refresh_unpack_actions)
         self.ctx.bridge.state_received.connect(self._on_game_state)
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self._on_escape)
 
@@ -1252,6 +1253,10 @@ class G13Page(Page):
         raw_lbl = str(keys_list[key - 1]) if 1 <= key <= len(keys_list) else ''
         return None if raw_lbl in ('--', '—', '') else raw_lbl
 
+    def _refresh_unpack_actions(self) -> None:
+        if 'unpack' in self._supported_features:
+            self._rebuild_action_tree()
+
     def _rebuild_action_tree(self) -> None:
         char = self._active_profile.character if self._active_profile else ''
         self._tree_categories = g13_actions.build_action_tree(
@@ -1266,6 +1271,7 @@ class G13Page(Page):
             supported_features=self._supported_features,
             mode_order=self._mode_orders.get((self._main_job() or '').upper()),
             enchant_items=self._enchant_items,
+            inventory=self.ctx.character_inventory(char) if char else (),
         )
         self._populate_tree()
 

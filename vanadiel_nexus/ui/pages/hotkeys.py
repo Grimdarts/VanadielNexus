@@ -1002,7 +1002,8 @@ class HotkeysPage(Page):
 
     def open_add_action(self) -> None:
         windower = self.ctx.windower_dir
-        unpack_items = (g13_actions.unpack_item_names(windower)
+        char = self._profile.character if self._profile else ''
+        unpack_items = (g13_actions.unpack_item_names(windower, self.ctx.character_inventory(char))
                         if 'unpack' in framework_read.installed_features(windower) else None)
         dialog = AddActionDialog(self, self.catalog(), self.job(), unpack_items=unpack_items,
                                  windower_dir=windower)

@@ -154,6 +154,13 @@ class AppContext(QObject):
         names.pop("", None)
         return names
 
+    def character_inventory(self, character: str) -> list:
+        """The last complete game snapshot for this character."""
+        if not character:
+            return []
+        return next((rows for name, rows in self.inventory_snapshot.items()
+                     if name.casefold() == character.casefold()), [])
+
     def all_inventory(self) -> list:
         # A full live snapshot wins over CSV for that character (including empty
         # snapshots). Keep source rows intact so other/unknown characters survive.
