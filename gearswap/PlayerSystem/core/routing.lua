@@ -536,6 +536,9 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             for _,shadow in ipairs(shadow_buffs) do
                 if active(shadow[2],shadow[1]) then id=shadow[1]; break end
             end
+        elseif job_code=='BLU' and phase=='midcast' and candidate.settings.features.blu.replace_stoneskin
+            and (name=='Diamondhide' or name=='Magic Barrier') and active('stoneskin',37) then
+            id=37
         end
         if not id then return end
         if state.cancel_buff(id) and spell.english=='Spectral Jig' and env.cast_delay then env.cast_delay(0.2) end

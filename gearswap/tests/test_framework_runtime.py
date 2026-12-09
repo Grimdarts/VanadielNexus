@@ -6455,3 +6455,193 @@ def test_tier1_lookup_item_caches_hits_and_misses_across_weapon_skills(lua):
     env[b'aftercast'](ws)
     assert counts[b'scans'] == scans_after_miss
 
+
+def test_blu_fast_recast_secondary_stats_stun_accuracy_and_engaged_dw(lua):
+    host = _wave1_host(lua, 'BLU', {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('engaged',): {'head': 'BluEngHead', 'ear1': 'BaseEar'},
+        ('engaged', 'DW'): {'ear1': 'DwEar', 'body': 'DwBody'},
+        ('engaged', 'DW', 'DW30'): {'body': 'Dw30Body'},
+        ('midcast', 'BlueMagic', 'MagicAccuracy'): {'head': 'MaccHead'},
+        ('midcast', 'BlueMagic', 'FastRecast'): {'legs': 'FastRecastLegs'},
+        ('midcast', 'BlueMagic', 'Physical'): {'head': 'PhysBase'},
+        ('midcast', 'BlueMagic', 'Physical', 'INT'): {'head': 'PhysInt'},
+        ('midcast', 'BlueMagic', 'Physical', 'MND'): {'head': 'PhysMnd'},
+        ('midcast', 'BlueMagic', 'Physical', 'CHR'): {'head': 'PhysChr'},
+        ('midcast', 'BlueMagic', 'Physical', 'HP'): {'head': 'PhysHp'},
+        ('midcast', 'BlueMagic', 'Magical'): {'head': 'MagBase'},
+        ('midcast', 'BlueMagic', 'Magical', 'MND'): {'head': 'MagMnd'},
+        ('midcast', 'BlueMagic', 'Magical', 'CHR'): {'head': 'MagChr'},
+        ('midcast', 'BlueMagic', 'Magical', 'VIT'): {'head': 'MagVit'},
+        ('midcast', 'BlueMagic', 'Magical', 'DEX'): {'head': 'MagDex'},
+        ('midcast', 'BlueMagic', 'Stun'): {'head': 'StunBase', 'neck': 'StunNeck'},
+        ('midcast', 'BlueMagic', 'Stun', 'Accuracy'): {'head': 'StunAcc'},
+    })
+    env = host[b'env']
+
+    # FastRecast overlays MagicAccuracy for Feather Tickle, Reaving Wind, Osmosis.
+    for spell_name in ('Feather Tickle', 'Reaving Wind', 'Osmosis'):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic')
+        env[b'midcast'](sp)
+        gear = _latest_gear(host)
+        assert gear[b'head'] == b'MaccHead'
+        assert gear[b'legs'] == b'FastRecastLegs'
+        env[b'aftercast'](sp)
+
+    # Secondary Physical stat sets.
+    for spell_name, expected in (
+        ('Mandibular Bite', b'PhysInt'),
+        ('Ram Charge', b'PhysMnd'),
+        ('Bludgeon', b'PhysChr'),
+        ('Final Sting', b'PhysHp'),
+    ):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic')
+        env[b'midcast'](sp)
+        assert _latest_gear(host)[b'head'] == expected
+        env[b'aftercast'](sp)
+
+    # Secondary Magical stat sets.
+    for spell_name, expected in (
+        ('Mind Blast', b'MagMnd'),
+        ('Mysterious Light', b'MagChr'),
+        ('Thermal Pulse', b'MagVit'),
+        ('Charged Whisker', b'MagDex'),
+    ):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic')
+        env[b'midcast'](sp)
+        assert _latest_gear(host)[b'head'] == expected
+        env[b'aftercast'](sp)
+
+    # Stun.Accuracy overlays Stun in Casting = Accuracy mode.
+    stun = _mk_spell(lua, 'Frypan', skill='Blue Magic', type='BlueMagic')
+    env[b'midcast'](stun)
+    assert _latest_gear(host)[b'head'] == b'StunBase'
+    env[b'aftercast'](stun)
+
+    env[b'self_command'](b'ps mode Casting Accuracy')
+    env[b'midcast'](stun)
+    assert _latest_gear(host)[b'head'] == b'StunAcc'
+    assert _latest_gear(host)[b'neck'] == b'StunNeck'
+    env[b'aftercast'](stun)
+
+    # engaged.DW on /NIN, and alongside DWTier = DW30.
+    host[b'player'][b'sub_job'] = b'NIN'
+    env[b'sub_job_change'](b'NIN', b'WAR')
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+    assert _latest_gear(host)[b'body'] == b'DwBody'
+
+    env[b'self_command'](b'ps mode DWTier DW30')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+    assert _latest_gear(host)[b'body'] == b'Dw30Body'
+
+    # Native BLU DW trait (trait 18) on /WAR also activates engaged.DW.
+    env[b'self_command'](b'ps mode DWTier Manual')
+    host[b'player'][b'sub_job'] = b'WAR'
+    env[b'sub_job_change'](b'WAR', b'NIN')
+    env[b'windower'][b'ffxi'][b'get_abilities'] = lua.eval('function() return {job_traits = {18}} end')
+    env[b'status_change'](b'Engaged', b'Idle')
+    assert _latest_gear(host)[b'ear1'] == b'DwEar'
+
+
+def test_blu_replace_stoneskin_and_crowd_control_timers(lua):
+    sets = {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('midcast', 'BlueMagic', 'Skill'): {'head': 'SkillHead'},
+        ('midcast', 'BlueMagic', 'MagicAccuracy'): {'head': 'MaccHead'},
+        ('midcast', 'BlueMagic', 'Magical', 'Earth'): {'head': 'EarthHead'},
+    }
+    # Defaults: both off.
+    off_host = _wave1_host(lua, 'BLU', sets)
+    off_packets = lua.table()
+    off_host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(off_packets)
+    off_host[b'buffactive'][37] = True
+    dh = _mk_spell(lua, 'Diamondhide', skill='Blue Magic', type='BlueMagic')
+    off_host[b'env'][b'midcast'](dh)
+    assert len(list(off_packets.values())) == 0
+    off_host[b'env'][b'aftercast'](dh)
+
+    target_mob = lua.table_from({b'name': b'Apex Crab'})
+    df = _mk_spell(lua, 'Dream Flower', skill='Blue Magic', type='BlueMagic', target=target_mob)
+    off_host[b'env'][b'midcast'](df)
+    off_host[b'env'][b'aftercast'](df)
+    assert not any(b'timers c' in cmd for cmd in off_host[b'sent'].values())
+
+    # Enabled: Stoneskin cancelled on Diamondhide and Magic Barrier; CC timers sent on aftercast.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={BLU={features={blu={replace_stoneskin=true, crowd_control_timers=true}}}}}"
+    )
+    host = _wave1_host(lua, 'BLU', sets, settings_lua=on_settings)
+    env = host[b'env']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets)
+    host[b'buffactive'][37] = True
+    env[b'midcast'](dh)
+    assert len(list(packets.values())) == 1
+    env[b'aftercast'](dh)
+
+    mb = _mk_spell(lua, 'Magic Barrier', skill='Blue Magic', type='BlueMagic')
+    env[b'midcast'](mb)
+    assert len(list(packets.values())) == 2
+    env[b'aftercast'](mb)
+
+    for spell_name in ('Dream Flower', 'Soporific', 'Sheep Song', 'Yawn', 'Entomb'):
+        sp = _mk_spell(lua, spell_name, skill='Blue Magic', type='BlueMagic', target=target_mob)
+        env[b'midcast'](sp)
+        env[b'aftercast'](sp)
+    timer_cmds = [cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]
+    assert len(timer_cmds) == 5
+    assert any(b'Dream Flower [Apex Crab]' in cmd for cmd in timer_cmds)
+    assert any(b'Entomb [Apex Crab]' in cmd for cmd in timer_cmds)
+
+    # Interrupted cast sends no timer.
+    interrupted = _mk_spell(lua, 'Sheep Song', skill='Blue Magic', type='BlueMagic',
+                            target=target_mob, interrupted=True)
+    env[b'aftercast'](interrupted)
+    assert len([cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]) == 5
+
+
+def test_blu_spellset_macros_switches_macro_page_on_g13_load(lua):
+    controls_lua = """
+        return {
+            schema = 1, kind = 'controls',
+            shared = {
+                M1 = {
+                    [1] = {command = 'addon', args = {'azuresets.load', 'aoe'}, label = 'AoE Set'},
+                    [2] = {command = 'addon', args = {'azuresets.load', 'unmapped'}, label = 'Other Set'},
+                },
+            },
+        }
+    """
+    settings_lua = (
+        "return {schema=1, kind='settings', shared={controls=true, features={macros={enabled=false}}}, "
+        "jobs={BLU={features={blu={spellset_macros={aoe={book=5, set=3}}}}}}}"
+    )
+    host = _wave1_host(lua, 'BLU', {('idle',): {'head': 'BluIdleHead'}},
+                       settings_lua=settings_lua, controls_lua=controls_lua)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+
+    env[b'self_command'](b'ps key M1 1')
+    assert b'lua c azuresets set aoe' in list(host[b'sent'].values())
+    tick()
+    assert b'input /macro book 5' in list(host[b'sent'].values())
+    host[b'set_time'](1)
+    tick()
+    assert b'input /macro set 3' in list(host[b'sent'].values())
+
+    # Unmapped spellset sends only azuresets load, no macro book switch.
+    before = len(list(host[b'sent'].values()))
+    env[b'self_command'](b'ps key M1 2')
+    host[b'set_time'](4)
+    tick()
+    new_cmds = list(host[b'sent'].values())[before:]
+    assert new_cmds == [b'lua c azuresets set unmapped']
+
+

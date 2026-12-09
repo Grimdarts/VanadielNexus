@@ -53,6 +53,9 @@ local setting_names={
     seidr_mpp='Low-MP Seidr body threshold (%)',
     paralyna_no_swap='Skip gear swaps when casting Paralyna while paralyzed',
     devotion_min_hpp='Minimum HP% to allow Devotion (0 = off)',
+    replace_stoneskin='Cancel leftover Stoneskin during Diamondhide or Magic Barrier',
+    crowd_control_timers='Crowd-control countdown bars (Timers addon)',
+    spellset_macros='Macro book and set per Blue Magic spellset',
 }
 
 function M.setting(key)

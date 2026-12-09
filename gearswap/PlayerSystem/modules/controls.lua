@@ -127,7 +127,7 @@ local function parse_act_args(text)
     return {command=command,args=tokens}
 end
 
-function M.new(env,routing,services,notify,addon_operation)
+function M.new(env,routing,services,notify,addon_operation,on_addon)
     local state={
         page='M1',
         user_enabled=nil,
@@ -471,6 +471,9 @@ function M.new(env,routing,services,notify,addon_operation)
             local literal,reason=resolve_addon(action)
             if not literal then return false,reason end
             windower.send_command(literal)
+            if on_addon and action.args and action.args[1] then
+                on_addon(session.candidate,action.args[1],action.args[2])
+            end
             return true
         end
         local target=action.target_character
