@@ -9,8 +9,10 @@ Run after updating the GearSwap framework to **1.2.22** from Vana'diel Nexus and
    - **Result 2026-12-09: Fail (I17).** Chat said `Kiting on.` Someonesmall's `Sets/RDM.lua` declares `utilityKiting` with `slots = {}`; `routing.lua` only checks that the set is declared, so an empty set counts as a Kiting set and Kiting turns on with no gear to wear.
 2. **Enfeebling mode-over-base:** Set `Enfeebling` mode to `Duration` (or `Immunobreak` / `Skill`) with a sparse variant set and cast `Paralyze II` / `Distract`.
    - **Pass:** The variant slots swap in while unfilled slots fall back to your base `midcast.Enfeebling` set instead of fast-cast gear.
+   - **Moved 2026-12-09:** Jason is in Jeuno, so this runs on his next trip to the field (after rows 7-8). Before it, his RDM sets were refreshed (`RDM-SETS-REFRESH-2026-12-09.md`), so a base `midcast.Enfeebling` set now exists. `Enfeebling gear: Duration.` and Show Swaps are already set.
 3. **`midcast.StatusRemoval` on `-na` / `Erase`:** With a `midcast.StatusRemoval` set filled, cast `Paralyna` and `Erase` (if sub `/WHM` or `/SCH` + Light Arts/Addendum: White).
    - **Pass:** Both equip `midcast.StatusRemoval` without layering `Enhancing.Duration` onto `Erase`.
+   - **Result 2026-12-09: Pass.** RDM/WHM in Jeuno, Show Swaps on. Paralyna and Erase on self both put on the new StatusRemoval set in midcast (Vanya Hood, Beatific Earring, Sirona's Ring, Atrophy Tights +2; Viti. Tabard +3 stayed on from fast cast). No Telchine on either. Precast also put on Impatiens (the new Quick Magic set).
 
 ## SCH (First)
 
