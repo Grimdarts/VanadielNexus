@@ -7,9 +7,9 @@ Approved items from `VESPER-20261208-02` and resolved choices from `NOVA-2026120
 Declined (do not build): #5, #15, #16, #51.
 
 ## 0. Batch 4 Leftovers — PLD #10, SAM #20, MNK #26
-- [ ] #10 (PLD): Low-HP fallback shield for every early Duban stage with HP drain (`duban_fallback_hp` % of max HP, default `0` = off)
-- [ ] #20 (SAM): Wire up `Proc` mode to lay `precast.WS.Proc` over regular WS gear when filled (regular WS gear when empty)
-- [ ] #26 (MNK): Track confirmed melee hit streaks during Impetus; gate `WS.Impetus` on Victory Smite / Ascetic's Fury (6 hits normal, 9 hits in WS Accuracy mode)
+- [x] #10 (PLD): Low-HP fallback shield for every early Duban stage with HP drain (`duban_fallback_hp` % of max HP, default `0` = off) (`5a88428`)
+- [x] #20 (SAM): Wire up `Proc` mode to lay `precast.WS.Proc` over regular WS gear when filled (regular WS gear when empty) (`5a88428`)
+- [x] #26 (MNK): Track confirmed melee hit streaks during Impetus; gate `WS.Impetus` on Victory Smite / Ascetic's Fury (6 hits normal, 9 hits in WS Accuracy mode) (`5a88428`)
 
 ## 1. THF #27-#29 (`jobs/THF.lua`)
 - [ ] #27: Layer `WS.Critical` on SA/TA and `WS.AttackCapped` over every physical WS (including named WSs)
