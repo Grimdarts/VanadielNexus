@@ -71,6 +71,45 @@ M.options={
 }
 
 local kick_ws={['Tornado Kick']=true,['Dragon Kick']=true}
+local boost_until
+
+local function boost_active(buffs)
+    return buffs and (buffs[45] or buffs[615] or buffs.boost or buffs.Boost)
+end
+
+function M.reset()
+    boost_until=nil
+end
+
+function M.tick(now)
+    if boost_until and now>=boost_until then
+        boost_until=nil
+        return true
+    end
+end
+
+function M.aftercast(spell,ctx,_,notify)
+    if not spell then return end
+    local name=spell.english
+    if spell.interrupted then
+        if name=='Boost' then boost_until=nil end
+        return
+    end
+    if spell.action_type~='Ability' and spell.prefix~='/jobability' then return end
+    local mnk=ctx and ctx.settings and ctx.settings.features and ctx.settings.features.mnk
+    if name=='Boost' then
+        local grace=mnk and mnk.boost_grace or 0
+        if grace>0 and ctx.now then boost_until=ctx.now()+grace end
+        if mnk and mnk.boost_warcry_guard and (ctx.buffs[68] or ctx.buffs.warcry or ctx.buffs.Warcry) and notify then
+            notify('Boost used while Warcry is active (Warcry blocks Boost).')
+        end
+    elseif name=='Warcry' and mnk and mnk.boost_warcry_guard and notify then
+        local holding=boost_until and ctx.now and ctx.now()<boost_until
+        if boost_active(ctx.buffs) or holding then
+            notify('Warcry used while Boost is active (Warcry overwrites Boost).')
+        end
+    end
+end
 
 function M.action_paths(phase,spell,day,weather,ctx)
     if not spell then return end
@@ -115,7 +154,13 @@ function M.status_overlays(phase,ctx,add)
     if phase=='engaged' and ctx.modes.Weapon and ctx.modes.Weapon~='Unset' then
         add('engaged','Weapon',ctx.modes.Weapon)
     end
-    if ctx.buffs.boost then add(phase,'Boost') end
+    if boost_active(ctx.buffs) then
+        boost_until=nil
+        add(phase,'Boost')
+    elseif boost_until then
+        if ctx.now and ctx.now()<boost_until then add(phase,'Boost')
+        else boost_until=nil end
+    end
     for _,buff in ipairs({{'counterstance','Counterstance'},{'hundred fists','HundredFists'},
         {'perfect counter','PerfectCounter'},{'formless strikes','FormlessStrikes'}}) do
         if ctx.buffs[buff[1]] then add('utility',buff[2]) end

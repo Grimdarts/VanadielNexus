@@ -74,6 +74,8 @@ local setting_names={
     meikyo_hold='Hold Meikyo Shisui feet while Meikyo Shisui is active',
     meikyo_cancel_low_tp='Cancel Meikyo Shisui after a weapon skill when TP drops below 1000',
     dismiss_guard='Block Dismiss when your wyvern is below 100% HP',
+    boost_grace='Seconds to hold Boost gear after pressing Boost (0 = off)',
+    boost_warcry_guard='Warn when Boost and Warcry conflict',
 }
 
 function M.setting(key)

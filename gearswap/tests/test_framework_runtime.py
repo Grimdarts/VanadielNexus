@@ -7571,6 +7571,70 @@ def test_drg_dismiss_guard_and_stardiver_day_bonus(lua):
         env[b'aftercast'](stardiver)
 
 
+def test_mnk_boost_grace_hold_and_warcry_warning(lua):
+    sets = {
+        ('idle',): {'head': 'MnkIdleHead', 'waist': 'MnkIdleWaist'},
+        ('idle', 'Boost'): {'waist': 'Ask Sash +1'},
+        ('engaged',): {'head': 'MnkEngHead', 'waist': 'MnkEngWaist'},
+        ('engaged', 'Boost'): {'waist': 'Ask Sash +1'},
+        ('precast', 'JA', 'Boost'): {'waist': 'Ask Sash +1'},
+    }
+    boost = _mk_spell(lua, 'Boost', action_type='Ability', prefix='/jobability')
+    warcry = _mk_spell(lua, 'Warcry', action_type='Ability', prefix='/jobability')
+
+    # Default: boost_grace=3 holds Ask Sash +1 for 3s without buffactive; boost_warcry_guard is off.
+    host = _wave1_host(lua, 'MNK', sets)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+
+    host[b'set_time'](20.0)
+    host[b'buffactive'][68] = True  # Warcry active
+    env[b'precast'](boost)
+    env[b'aftercast'](boost)
+    assert _latest_gear(host)[b'waist'] == b'Ask Sash +1'
+    assert not any(b'Warcry' in m for m in host[b'messages'].values())
+
+    # Still held at +2.0s.
+    host[b'set_time'](22.0)
+    tick()
+    assert not any(b'route-status' in cmd for cmd in host[b'sent'].values())
+
+    # Expires at +3.1s and requests status restore to drop back to normal idle waist.
+    host[b'set_time'](23.1)
+    tick()
+    assert any(b'route-status' in cmd for cmd in host[b'sent'].values())
+    env[b'self_command'](b'ps route-status')
+    assert _latest_gear(host)[b'waist'] == b'MnkIdleWaist'
+
+    # Interrupted Boost does not arm grace.
+    boost_int = _mk_spell(lua, 'Boost', action_type='Ability', prefix='/jobability')
+    boost_int[b'interrupted'] = True
+    host[b'set_time'](30.0)
+    env[b'aftercast'](boost_int)
+    assert _latest_gear(host)[b'waist'] == b'MnkIdleWaist'
+
+    # With boost_warcry_guard enabled: warns when Boost used under Warcry or Warcry under Boost (never cancels).
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={MNK={features={mnk={boost_warcry_guard=true}}}}}"
+    )
+    host2 = _wave1_host(lua, 'MNK', sets, settings_lua=on_settings)
+    env2 = host2[b'env']
+    host2[b'buffactive'][68] = True
+    env2[b'aftercast'](boost)
+    assert any(b'Warcry' in m for m in host2[b'messages'].values())
+    assert host2[b'cancel_state'][b'count'] == 0
+
+    _clear_lua_table(host2[b'buffactive'])
+    host2[b'buffactive'][45] = True
+    before_msgs = len(host2[b'messages'])
+    env2[b'aftercast'](warcry)
+    assert len(host2[b'messages']) > before_msgs
+    assert b'Boost' in host2[b'messages'][len(host2[b'messages'])]
+    assert host2[b'cancel_state'][b'count'] == 0
+
+
+
 
 
 
