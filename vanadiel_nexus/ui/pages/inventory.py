@@ -5,7 +5,7 @@ import time
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFileDialog, QMenu, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFileDialog, QMenu, QSpinBox, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
 from ...core.database import new_id
@@ -113,8 +113,14 @@ class InventoryPage(Page):
         self.queue_moves = widgets.button("Move to…", "primary", self._queue_moves)
         self.move_table.model_.checked_changed.connect(self._move_action_state)
         self.destination.currentIndexChanged.connect(self._move_action_state)
+        self.move_amount_label = widgets.label("How many", "Caption")
+        self.move_amount = QSpinBox()
+        self.move_amount.setAccessibleName("How many")
+        self.move_amount_label.setBuddy(self.move_amount)
+        self.amount_selection = None
         self.move_actions = QWidget()
-        self.move_actions.setLayout(widgets.hbox(self.destination, self.queue_moves))
+        self.move_actions.setLayout(widgets.hbox(
+            self.destination, self.move_amount_label, self.move_amount, self.queue_moves))
         self.item_actions = QWidget()
         self.item_actions.setLayout(widgets.hbox(
             widgets.button("Add to wishlist", on_click=self._to_wishlist),
@@ -220,8 +226,14 @@ class InventoryPage(Page):
         if destination is None:
             return []
         model = self.move_table.model_
-        moves = (Move.from_inventory(row, destination, stack_index=model.key(row)[-1])
-                 for row in self._ticked_rows())
+        rows = self._ticked_rows()
+        count = None
+        if len(rows) == 1 and model.key(rows[0])[-2] is not None:
+            if not self.move_amount.hasAcceptableInput():
+                return []
+            count = self.move_amount.value()
+        moves = (Move.from_inventory(row, destination, stack_index=model.key(row)[-1], count=count)
+                 for row in rows)
         return [move for move in moves if move]
 
     def _ticked_rows(self):
@@ -231,11 +243,22 @@ class InventoryPage(Page):
         return [row for row in rows if model.key(row) in model.checked]
 
     def _move_action_state(self, *_args):
+        rows = self._ticked_rows()
+        selection = self.move_table.model_.key(rows[0]) if len(rows) == 1 else None
+        stack_size = selection[-2] if selection else None
+        show_amount = self.select_moves.isChecked() and stack_size is not None
+        self.move_amount_label.setVisible(show_amount)
+        self.move_amount.setVisible(show_amount)
+        amount_selection = (self.move_owner, selection) if show_amount else None
+        if amount_selection != self.amount_selection and show_amount:
+            self.move_amount.setRange(1, stack_size)
+            self.move_amount.setValue(stack_size)
+        self.amount_selection = amount_selection
         # Stays lit when every ticked item is already in that bag, so the click can say so.
         self.queue_moves.setEnabled(bool(self.move_owner and self.move_owner != self.runner.owner
                                          and self.select_moves.isChecked()
                                          and self.destination.currentData() is not None
-                                         and self._ticked_rows()))
+                                         and rows))
 
     def _queue_moves(self):
         if not self.move_owner or self.runner.owner == self.move_owner:
@@ -246,6 +269,9 @@ class InventoryPage(Page):
         model = self.move_table.model_
         same_bag = {model.key(row) for row in self._ticked_rows() if copy_key(row)[1] == destination}
         moves = self._chosen_moves()
+        if not moves and not same_bag:
+            self.status("Enter a count within the selected stack.")
+            return
         model.checked.difference_update(same_bag)
         added = self.runner.store.add(self.move_owner, moves)
         model.checked.difference_update(move.selection for move in moves)

@@ -1,3 +1,5 @@
+import pytest
+
 from PySide6.QtCore import QObject, Signal
 
 from vanadiel_nexus.core.planned_moves import Move, MoveStore, PlannedMoves
@@ -66,6 +68,11 @@ def test_move_lists_and_save_load_round_trip(tmp_path):
     assert loaded.rows(OWNER, "mog_house") == (mog,)
     assert loaded.rows("29:alice") == (field,)
     assert mog.copy == "ab" * 24
+
+
+@pytest.mark.parametrize("amount", [0, 4, 1.5, True])
+def test_rejects_counts_outside_the_selected_stack(amount):
+    assert Move.from_inventory(item(), 7, count=amount) is None
 
 
 def test_runner_waits_for_verified_results_and_fresh_scans(qtbot, tmp_path):

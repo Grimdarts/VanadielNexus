@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from PySide6.QtCore import Qt
 
 from tests.conftest import register_for_disposal
@@ -8,7 +10,8 @@ from vanadiel_nexus.ui.context import AppContext
 from vanadiel_nexus.ui.pages.inventory import InventoryPage
 
 
-def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, monkeypatch):
+@pytest.mark.parametrize("partial", [False, True])
+def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, monkeypatch, partial):
     monkeypatch.setenv("VN_DATA_DIR", str(tmp_path))
     ctx = register_for_disposal(AppContext("test"))
     bridge = ctx.bridge
@@ -53,7 +56,15 @@ def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, mo
     assert len(stacks) == 2
     for row in stacks:
         assert model.setData(model.index(row, 0), Qt.Checked.value, Qt.CheckStateRole)
-        assert model.data(model.index(stacks[1 - stacks.index(row)], 0), Qt.CheckStateRole) == Qt.Unchecked
+        other = next(i for i in stacks if i != row)
+        assert model.data(model.index(other, 0), Qt.CheckStateRole) == Qt.Unchecked
+        model.setData(model.index(row, 0), Qt.Unchecked.value, Qt.CheckStateRole)
+    for row in stacks:
+        model.setData(model.index(row, 0), Qt.Checked.value, Qt.CheckStateRole)
+    assert page.move_amount.isHidden()
+    page.destination.setCurrentIndex(page.destination.findData(7))
+    assert sorted(move.count for move in page._chosen_moves()) == [3, 12]
+    for row in stacks:
         model.setData(model.index(row, 0), Qt.Unchecked.value, Qt.CheckStateRole)
     capes = [i for i, entry in enumerate(model.rows) if entry["name"] == "Nexus Cape"]
     assert len(capes) == 2
@@ -69,6 +80,15 @@ def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, mo
         assert model.setData(model.index(row, 0), Qt.Checked.value, Qt.CheckStateRole)
         page.destination.setCurrentIndex(page.destination.findData(bag))
         assert page.queue_moves.isEnabled()
+        if name == "Echo Drops":
+            assert not page.move_amount.isHidden()
+            assert (page.move_amount.minimum(), page.move_amount.maximum(), page.move_amount.value()) == (1, 3, 3)
+            if partial:
+                page.move_amount.setValue(2)
+                state(complete=True)
+                assert page.move_amount.value() == 2
+        else:
+            assert page.move_amount.isHidden()
         page.queue_moves.click()
         assert page.tabs.currentWidget() is page.planned
         page.tabs.setCurrentIndex(0)
@@ -105,7 +125,7 @@ def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, mo
     scan, challenge, session, token = command.split("|")
     assert (scan, challenge, session, target) == ("SCAN", nonce, "game", 50001)
     state(complete=True, move_scan_token=token)
-    assert bridge.out[-1] == (f"MOVE_START|game|{nonce}|1|Alice|28|4151|5|7|3|-|3", 50001)
+    assert bridge.out[-1] == (f"MOVE_START|game|{nonce}|1|Alice|28|4151|5|7|{2 if partial else 3}|-|3", 50001)
     bridge._handle_datagram(json.dumps({
         "type": "MOVE_RESULT", "session_id": "game", "challenge": nonce, "listen_port": 50001,
         "job_id": "1", "revision": 2, "character": "Alice", "server": 28,

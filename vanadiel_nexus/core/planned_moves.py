@@ -76,14 +76,18 @@ class Move:
                 and type(self.stack_index) is int and self.stack_index >= 0)
 
     @classmethod
-    def from_inventory(cls, item, to_bag, *, stack_index=0):
+    def from_inventory(cls, item, to_bag, *, stack_index=0, count=None):
         row = cls(uuid4().hex, item.get("item_id"), item.get("name"), item.get("count"),
                   BAG_IDS.get(item.get("bag")), to_bag, item.get("move_copy"))
         stack = item.get("move_stack")
         if not row.valid or type(stack) is not int or not row.count <= stack <= 99:
             return None
+        if count is not None and (stack == 1 or row.copy != "-"
+                                  or type(count) is not int or not 1 <= count <= row.count):
+            return None
         if stack > 1 and row.copy == "-":
-            return replace(row, stack_count=row.count, stack_index=stack_index)
+            return replace(row, count=row.count if count is None else count,
+                           stack_count=row.count, stack_index=stack_index)
         return row
 
 
