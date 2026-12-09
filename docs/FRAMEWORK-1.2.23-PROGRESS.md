@@ -9,7 +9,7 @@ Approved items from `VESPER-20261208-02` (Batch 2: All jobs #1-#4, #6; RDM #42-#
 - [x] #44: Enfeebling duration bars through the `Timers` addon (Sleep, Bind, Break, Gravity, counting Saboteur and Composure) (action setting, off by default) (`d4087a8`)
 
 ## 2. SCH (`jobs/SCH.lua`)
-- [ ] #52: `idle.Sublimation` lays over `Idle = Refresh` as well as `Normal`, never over `Defensive` (`SCH.lua:324`)
+- [x] #52: `idle.Sublimation` lays over `Idle = Refresh` as well as `Normal`, never over `Defensive` (`SCH.lua:324`) (`9b4c0c6`)
 
 ## 3. All Jobs (`core/`, `modules/`)
 - [ ] #1: Smart weather/distance belt (`Hachirin-no-Obi` vs `Orpheus's Sash`) extended to Blue Magic nukes, Drain/Aspir/Absorb, Banish/Holy, and RUN Lunge/Swipe
