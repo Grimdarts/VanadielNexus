@@ -12,6 +12,7 @@ Checks 1–2 can be done right away from RDM/WAR and Nexus. Checks 3–10 are **
 2. **Fencer MaxTP cache check (`#0`, RDM/WAR)**
    - On `RDM/WAR` with a 1H weapon + shield and `overlay.MaxTP` filled, use two weapon skills in a row at ≥ 2550 TP (e.g., `Savage Blade`).
    - Confirm `MaxTP` swaps out `Moonshade Earring` on both weapon skills with no chat errors or hitching.
+   - **Result 2026-12-09: Pass.** RDM/WAR in the field, Naegling + Genmei Shield locked. Savage Blade at ~2700 TP: Regal Earring (MaxTP), not Moonshade. At ~2400 TP: Moonshade (below the line, right). At 2827 TP: Regal Earring again. No errors, no hitching.
 
 ## Play Time Checks (BLU, BRD, GEO, SMN)
 
