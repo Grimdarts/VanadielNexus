@@ -1127,7 +1127,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
 
     # Every projected job field below has an explicit consumer in its job or a shared module.
     job_fields = {
-        'BLM': 'spaekona_auto spaekona_mpp latent_dt_hpp latent_refresh_mpp',
+        'BLM': 'spaekona_auto spaekona_mpp seidr_mpp quick_magic latent_dt_hpp latent_refresh_mpp mana_wall_hold',
         'BLU': 'unbridled_notice latent_refresh_mpp',
         'BRD': 'nightingale_instant troubadour_duration miracle_cheer',
         'BST': 'ready_tp_bonus_below always_swap_moves',

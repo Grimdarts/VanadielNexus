@@ -49,6 +49,8 @@ local setting_names={
     self_phalanx_upgrade='Turn self-cast Phalanx II into Phalanx',
     enfeeble_timers='Enfeebling countdown bars (Timers addon)',
     unpack='Unpack ammo pouches, quivers, and toolbags (ps unpack)',
+    mana_wall_hold='Hold Mana Wall gear across weapon skills and abilities',
+    seidr_mpp='Low-MP Seidr body threshold (%)',
 }
 
 function M.setting(key)

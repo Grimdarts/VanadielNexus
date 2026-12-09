@@ -357,10 +357,12 @@ function M.install(env,data_root,binding,services)
             else
                 local player=identity.player or env.player or {}
                 local vitals=player.vitals or player
-                if binding.job=='BLM' and routing.modes.Idle~='Death' and type(vitals.hpp)=='number'
+                local blm_death=binding.job=='BLM' and (routing.modes.Idle=='Death'
+                    or routing.modes.DeathMode=='Single' or routing.modes.DeathMode=='Lock')
+                if binding.job=='BLM' and not blm_death and type(vitals.hpp)=='number'
                     and vitals.hpp<=policy.latent_dt_hpp and candidate.lookup({'idle','LatentDT'}) then
                     current='LatentDT'
-                elseif (binding.job~='BLM' or routing.modes.Idle~='Death') and type(vitals.mpp)=='number'
+                elseif not blm_death and type(vitals.mpp)=='number'
                     and vitals.mpp<=policy.latent_refresh_mpp and candidate.lookup({'idle','LatentRefresh'}) then
                     current='LatentRefresh'
                 end

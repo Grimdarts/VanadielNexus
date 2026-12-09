@@ -138,37 +138,42 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     local has_set=context and context.has_set
     local buffs=context and context.buffs
     local modes=context and context.modes
+    local policy=context and context.settings and context.settings.features.blm
 
     if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
         if phase=='precast' then
-            if name~='' and (not has_set or has_set({'precast','WS',name})) then
-                return {{'precast','WS',name}},'WS'
-            end
-            return {{'precast','WS'}},'WS'
+            local paths=(name~='' and (not has_set or has_set({'precast','WS',name})))
+                and {{'precast','WS',name}} or {{'precast','WS'}}
+            if policy and policy.mana_wall_hold then append_mana_wall(paths,buffs) end
+            return paths,'WS'
         end
         return
     end
     if spell.action_type=='Ability' or spell.prefix=='/jobability' then
-        if phase=='precast' and blm_jas[name] then return {{'precast','JA',name}} end
+        if phase=='precast' and blm_jas[name] then
+            local paths={{'precast','JA',name}}
+            if policy and policy.mana_wall_hold then append_mana_wall(paths,buffs) end
+            return paths
+        end
         return
     end
     if spell.action_type~='Magic' then return end
     local skill=spell.skill
 
     if phase=='precast' then
+        local paths
         if name=='Impact' and (not has_set or has_set({'precast','FC','Impact'})) then
-            return {{'precast','FC','Impact'}}
+            paths={{'precast','FC','Impact'}}
+        elseif name=='Death' and (not has_set or has_set({'precast','FC','Death'})) then
+            paths={{'precast','FC','Death'}}
+        elseif name=='Dispelga' and (not has_set or has_set({'precast','FC','Dispelga'})) then
+            paths={{'precast','FC','Dispelga'}}
+        elseif skill=='Elemental Magic' and (not has_set or has_set({'precast','FC','Elemental'})) then
+            paths={{'precast','FC','Elemental'}}
+        else
+            paths={{'precast','FC'}}
         end
-        if name=='Death' and (not has_set or has_set({'precast','FC','Death'})) then
-            return {{'precast','FC','Death'}}
-        end
-        if name=='Dispelga' and (not has_set or has_set({'precast','FC','Dispelga'})) then
-            return {{'precast','FC','Dispelga'}}
-        end
-        if skill=='Elemental Magic' and (not has_set or has_set({'precast','FC','Elemental'})) then
-            return {{'precast','FC','Elemental'}}
-        end
-        return {{'precast','FC'}}
+        return append_mana_wall(paths,buffs)
     end
 
     if name=='Impact' then return append_mana_wall({{'midcast','Impact'}},buffs),'Casting' end
@@ -220,21 +225,25 @@ function M.action_paths(phase,spell,day_element,weather_element,context)
     if skill=='Dark Magic' then return append_mana_wall({{'midcast','Dark'}},buffs),'Casting' end
     if skill=='Enfeebling Magic' then return append_mana_wall({{'midcast','Enfeebling'}},buffs),'Casting' end
     if status_removals[name] and has_set and has_set({'midcast','StatusRemoval'}) then
-        return {{'midcast','StatusRemoval'}}
+        return append_mana_wall({{'midcast','StatusRemoval'}},buffs)
     end
-    if name=='Stoneskin' then return {{'midcast','Stoneskin'}} end
-    if name=='Aquaveil' then return {{'midcast','Aquaveil'}} end
-    if skill=='Enhancing Magic' then return {{'midcast','Enhancing'}} end
-    if name:match('^Cure') or name:match('^Curaga') then return {{'midcast','Cure'}} end
+    if name=='Stoneskin' then return append_mana_wall({{'midcast','Stoneskin'}},buffs) end
+    if name=='Aquaveil' then return append_mana_wall({{'midcast','Aquaveil'}},buffs) end
+    if skill=='Enhancing Magic' then return append_mana_wall({{'midcast','Enhancing'}},buffs) end
+    if name:match('^Cure') or name:match('^Curaga') then return append_mana_wall({{'midcast','Cure'}},buffs) end
 end
 
 function M.status_paths(status,context)
     if status==0 or status=='Idle' then
         local buffs=context and context.buffs
-        local mode=context and context.modes and context.modes.Idle or 'Normal'
+        local modes=context and context.modes
+        local mode=modes and modes.Idle or 'Normal'
         local has_set=context and context.has_set
         local paths={{'idle'}}
-        if mode=='Normal' and has_buff(buffs,437,'Mana Wall')
+        if modes and (modes.DeathMode=='Single' or modes.DeathMode=='Lock') and mode~='Death'
+            and has_set and has_set({'idle','Death'}) then
+            paths[#paths+1]={'idle','Death'}
+        elseif mode=='Normal' and has_buff(buffs,437,'Mana Wall')
             and has_set and has_set({'idle','ManaWall'}) then
             paths[#paths+1]={'idle','ManaWall'}
         end
@@ -248,6 +257,7 @@ end
 function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
     if spell.action_type~='Magic' then return end
+    local policy=ctx.settings and ctx.settings.features.blm
     local reserve=ctx.modes.DeathMode and ctx.modes.DeathMode~='Off'
     if phase=='precast' then
         if reserve then add('precast','FC','DeathReserve') end
@@ -255,11 +265,19 @@ function M.action_overlays(phase,spell,ctx,add)
         if name:match('^Cure') or name:match('^Curaga') then add('precast','FC','Cure')
         elseif name:match('storm') then add('precast','FC','Storm')
         elseif spell.skill=='Enhancing Magic' and not (status_removals[name] and ctx.has_set({'midcast','StatusRemoval'})) then add('precast','FC','Enhancing') end
+        if policy and policy.quick_magic and ctx.modes.Burst~='On' and not reserve
+            and (name:match('^Raise') or status_removals[name] or name=='Dispel' or name=='Cursna') then
+            add('precast','FC','QuickMagic')
+        end
     elseif phase=='midcast' then
         if name:match('helix') then add('midcast','Helix')
         elseif spell.skill=='Elemental Magic' then
             if reserve then add('midcast','Elemental','DeathReserve') end
             if name:match('ja$') then add('midcast','Elemental','Ja') end
+            local mpp=ctx.player and ctx.player.mpp
+            if not reserve and policy and policy.seidr_mpp>0 and type(mpp)=='number' and mpp<=policy.seidr_mpp then
+                add('midcast','Elemental','Seidr')
+            end
         elseif spell.skill=='Enhancing Magic' and not (status_removals[name] and ctx.has_set({'midcast','StatusRemoval'})) then
             add('midcast','Enhancing','Duration')
             if name:match('^Refresh') then add('midcast','Refresh')
@@ -274,12 +292,20 @@ function M.action_overlays(phase,spell,ctx,add)
 end
 
 function M.status_overlays(phase,ctx,add)
-    if phase~='idle' or ctx.modes.Idle=='Death' then return end
+    if phase~='idle' or ctx.modes.Idle=='Death'
+        or ctx.modes.DeathMode=='Single' or ctx.modes.DeathMode=='Lock' then return end
     local hpp,mpp=ctx.player.hpp,ctx.player.mpp
     local policy=ctx.settings.features.blm
     if type(hpp)=='number' and hpp<=policy.latent_dt_hpp and ctx.has_set({'idle','LatentDT'}) then add('idle','LatentDT')
     elseif type(mpp)=='number' and mpp<=policy.latent_refresh_mpp then add('idle','LatentRefresh') end
     if ctx.buffs[187] then add('idle','Sublimation') end
+end
+
+function M.aftercast(spell,ctx,env,notify,routing)
+    if spell and spell.english=='Death' and not spell.interrupted
+        and routing and routing.modes and routing.modes.DeathMode=='Single' then
+        routing.modes.DeathMode='Off'
+    end
 end
 
 return M

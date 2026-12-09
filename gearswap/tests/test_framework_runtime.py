@@ -2547,7 +2547,7 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
     host[b'info'][b'day'] = 7
     death = _mk_spell(lua, 'Death', skill='Dark Magic')
     env[b'precast'](death)
-    assert _last_paths(host) == [(b'precast', b'FC', b'Death')]
+    assert _last_paths(host) == [(b'precast', b'FC', b'Death'), (b'buff', b'Mana Wall')]
     env[b'midcast'](death)
     assert _last_paths(host) == [
         (b'midcast', b'Death'), (b'midcast', b'Death', b'MagicBurst'),
@@ -6166,3 +6166,129 @@ def test_all_jobs_ps_unpack_setting_and_command(lua):
     host_on = _wave1_host(lua, 'RDM', sets, settings_lua=on_settings)
     host_on[b'env'][b'self_command'](b'ps unpack Toolbag (Shihe)')
     assert any(b'input /item "Toolbag (Shihe)" <me>' == cmd for cmd in host_on[b'sent'].values())
+
+
+def test_blm_death_mode_idle_and_single_auto_reset(lua):
+    host = _wave1_host(lua, 'BLM', {
+        ('idle',): {'head': 'BlmIdleHead', 'body': 'BlmIdleBody'},
+        ('idle', 'Death'): {'head': 'BlmDeathIdleHead', 'body': 'BlmDeathIdleBody'},
+        ('idle', 'LatentRefresh'): {'body': 'BlmLatentRefBody'},
+        ('precast', 'FC', 'Death'): {'head': 'BlmDeathFcHead'},
+        ('midcast', 'Death'): {'head': 'BlmDeathMidHead'},
+    })
+    env = host[b'env']
+    host[b'player'][b'mpp'] = 20
+
+    # DeathMode = Single -> idle uses idle.Death and skips LatentRefresh.
+    env[b'self_command'](b'ps mode deathmode Single')
+    assert (b'idle', b'Death') in _last_paths(host)
+    assert (b'idle', b'LatentRefresh') not in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'BlmDeathIdleHead'
+
+    # Interrupted Death does NOT reset DeathMode = Single.
+    death_int = _mk_spell(lua, 'Death', skill='Dark Magic', interrupted=True)
+    env[b'precast'](death_int)
+    env[b'aftercast'](death_int)
+    assert (b'idle', b'Death') in _last_paths(host)
+
+    # Completed Death resets DeathMode = Single -> Off and restores normal idle.
+    death = _mk_spell(lua, 'Death', skill='Dark Magic')
+    env[b'precast'](death)
+    env[b'midcast'](death)
+    env[b'aftercast'](death)
+    assert (b'idle', b'Death') not in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'BlmIdleHead'
+
+    # DeathMode = Lock stays locked after Death completes.
+    env[b'self_command'](b'ps mode deathmode Lock')
+    assert (b'idle', b'Death') in _last_paths(host)
+    env[b'precast'](death)
+    env[b'midcast'](death)
+    env[b'aftercast'](death)
+    assert (b'idle', b'Death') in _last_paths(host)
+
+
+def test_blm_mana_wall_held_across_precast_cure_enhancing_and_hold_setting(lua):
+    sets = {
+        ('idle',): {'head': 'BlmIdleHead', 'feet': 'BlmIdleFeet'},
+        ('precast', 'FC'): {'head': 'BlmFcHead', 'feet': 'BlmFcFeet'},
+        ('precast', 'FC', 'Elemental'): {'head': 'BlmElFcHead', 'feet': 'BlmElFcFeet'},
+        ('precast', 'WS', 'Myrkr'): {'head': 'MyrkrHead', 'feet': 'MyrkrFeet'},
+        ('precast', 'JA', 'Cascade'): {'head': 'CascHead', 'feet': 'CascFeet'},
+        ('midcast', 'Cure'): {'head': 'CureHead', 'feet': 'CureFeet'},
+        ('midcast', 'Stoneskin'): {'head': 'SsHead', 'feet': 'SsFeet'},
+        ('midcast', 'Aquaveil'): {'head': 'AqHead', 'feet': 'AqFeet'},
+        ('midcast', 'Enhancing'): {'head': 'EnhHead', 'feet': 'EnhFeet'},
+        ('buff', 'Mana Wall'): {'feet': 'Wicce Sabots +3', 'back': 'Taranus Cape'},
+    }
+    host = _wave1_host(lua, 'BLM', sets)
+    env = host[b'env']
+    host[b'buffactive'][437] = True  # Mana Wall
+
+    for phase, name, skill in [
+        (b'precast', 'Fire V', 'Elemental Magic'),
+        (b'precast', 'Cure IV', 'Healing Magic'),
+        (b'midcast', 'Cure IV', 'Healing Magic'),
+        (b'midcast', 'Stoneskin', 'Enhancing Magic'),
+        (b'midcast', 'Aquaveil', 'Enhancing Magic'),
+        (b'midcast', 'Blink', 'Enhancing Magic'),
+    ]:
+        sp = _mk_spell(lua, name, skill=skill)
+        env[phase](sp)
+        assert (b'buff', b'Mana Wall') in _last_paths(host), (phase, name)
+        assert _latest_gear(host)[b'feet'] == b'Wicce Sabots +3', (phase, name)
+        env[b'aftercast'](sp)
+
+    # Default mana_wall_hold = false: WS/JA precast doesn't force buff.Mana Wall.
+    myrkr = _mk_spell(lua, 'Myrkr', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](myrkr)
+    assert (b'buff', b'Mana Wall') not in _last_paths(host)
+    env[b'aftercast'](myrkr)
+
+    # mana_wall_hold = true: WS and JA precast hold buff.Mana Wall too.
+    hold_settings = "return {schema=1, kind='settings', shared={}, jobs={BLM={features={blm={mana_wall_hold=true}}}}}"
+    host_hold = _wave1_host(lua, 'BLM', sets, settings_lua=hold_settings)
+    host_hold[b'buffactive'][437] = True
+    host_hold[b'env'][b'precast'](myrkr)
+    assert (b'buff', b'Mana Wall') in _last_paths(host_hold)
+    assert _latest_gear(host_hold)[b'feet'] == b'Wicce Sabots +3'
+    host_hold[b'env'][b'aftercast'](myrkr)
+
+
+def test_blm_seidr_mpp_and_quick_magic(lua):
+    sets = {
+        ('idle',): {'head': 'BlmIdleHead'},
+        ('precast', 'FC'): {'head': 'BlmFcHead', 'back': 'BlmFcBack'},
+        ('precast', 'FC', 'QuickMagic'): {'back': 'BlmQmBack'},
+        ('midcast', 'Elemental'): {'head': 'BlmNukeHead', 'body': 'BlmNukeBody'},
+        ('midcast', 'Elemental', 'Seidr'): {'body': 'Seidr Cotehardie'},
+    }
+    seidr_settings = "return {schema=1, kind='settings', shared={}, jobs={BLM={features={blm={seidr_mpp=50}}}}}"
+    host = _wave1_host(lua, 'BLM', sets, settings_lua=seidr_settings)
+    env = host[b'env']
+
+    # Seidr body below threshold, not above threshold, not in DeathMode.
+    fire = _mk_spell(lua, 'Fire V', skill='Elemental Magic')
+    host[b'player'][b'mpp'] = 45
+    env[b'midcast'](fire)
+    assert (b'midcast', b'Elemental', b'Seidr') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'Seidr Cotehardie'
+    env[b'aftercast'](fire)
+
+    host[b'player'][b'mpp'] = 70
+    env[b'midcast'](fire)
+    assert (b'midcast', b'Elemental', b'Seidr') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'BlmNukeBody'
+    env[b'aftercast'](fire)
+
+    # Quick Magic on non-burst utility casts, never on Elemental or Burst=On.
+    sp = _mk_spell(lua, 'Raise', skill='Healing Magic')
+    env[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') in _last_paths(host)
+    assert _latest_gear(host)[b'back'] == b'BlmQmBack'
+    env[b'aftercast'](sp)
+
+    env[b'self_command'](b'ps mode burst On')
+    env[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host)
+    env[b'aftercast'](sp)
