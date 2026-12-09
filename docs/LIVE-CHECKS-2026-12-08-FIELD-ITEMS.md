@@ -23,6 +23,7 @@ finish before reading the counts.
    itself. Run the Echo Drops macro again to check that
    Nexus alone pulls the item. A copy named like `settings.xml.20261208-213000.bak` should sit beside Itemizer's
    `data\settings.xml`.
+   **Result 2026-12-09: Pass** (run before check 1, while AutoItems was still on; Itemizer was loaded). Notice `Itemizer's AutoItems is on. If Itemizer is loaded, both addons can try to grab the same item.` with the button by the Field items boxes. The button removed the notice, set `<AutoItems>false</AutoItems>` (only other change: CRLF became LF, which Windower reads fine) and left `settings.xml.20261209-103054.bak` beside it. Jason missed the status line: it only shows for 7 s at the bottom of the window (small note I15). Jason typed `//lua reload itemizer`. The macro part is covered by check 1. Claude's own backup: `FFXI-Backups/itemizer-settings-before-row5-2026-12-09`.
 6. [ ] **Itemizer not loaded (Claude, 2026-12-08).** Your Itemizer normally isn't loaded (it isn't in `init.txt`).
    Turn its saved AutoItems back on, check `//lua list` shows no Itemizer, then press **Turn off Itemizer
    AutoItems** while connected. Pass if `//lua list` still shows no Itemizer afterwards (the button never
