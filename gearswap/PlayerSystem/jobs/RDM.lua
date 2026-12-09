@@ -295,6 +295,10 @@ function M.action_overlays(phase,spell,ctx,add)
         elseif name:match('storm') then add('precast','FC','Storm')
         elseif skill=='Enhancing Magic' and not (status_removals[name] and ctx.has_set({'midcast','StatusRemoval'})) then add('precast','FC','Enhancing')
         elseif skill=='Elemental Magic' then add('precast','FC','Elemental') end
+        if ctx.settings and ctx.settings.features.rdm.quick_magic and ctx.modes.Burst~='On'
+            and (name:match('^Raise') or status_removals[name] or name=='Dispel' or name=='Cursna') then
+            add('precast','FC','QuickMagic')
+        end
     elseif phase=='precast' and name=='Convert' then
         add('precast','JA','Convert','Murgleis')
     elseif phase=='midcast' then
@@ -347,6 +351,61 @@ function M.status_overlays(phase,ctx,add)
         if enspell then
             add('engaged','Enspell',ctx.modes.EnspellMode)
         end
+    end
+end
+
+local enfeeble_timer_durations={
+    ['Sleep']=60,['Sleep II']=90,['Sleepga']=60,
+    ['Bind']=60,['Break']=30,['Gravity']=120,['Gravity II']=120,
+}
+local midcast_enfeeble
+
+function M.reset()
+    midcast_enfeeble=nil
+end
+
+function M.precast_intercept(spell,ctx,env)
+    if not (ctx and ctx.settings and ctx.settings.features.rdm.self_phalanx_upgrade) then return false end
+    if spell and spell.action_type=='Magic' and spell.english=='Phalanx II'
+        and spell.target and spell.target.type=='SELF' then
+        env.cancel_spell()
+        env.windower.send_command('input /ma "Phalanx" <me>')
+        return true
+    end
+    return false
+end
+
+function M.on_midcast(spell,ctx)
+    if not (spell and spell.action_type=='Magic' and enfeeble_timer_durations[spell.english]) then
+        midcast_enfeeble=nil
+        return
+    end
+    local buffs=ctx and ctx.buffs
+    midcast_enfeeble={
+        name=spell.english,
+        saboteur=has_buff(buffs,454,'Saboteur') and true or false,
+        composure=has_buff(buffs,419,'Composure') and true or false,
+    }
+end
+
+function M.aftercast(spell,ctx,env)
+    local recorded=midcast_enfeeble
+    midcast_enfeeble=nil
+    if not (ctx and ctx.settings and ctx.settings.features.rdm.enfeeble_timers) then return end
+    if not spell or spell.action_type~='Magic' or spell.interrupted then return end
+    local name=spell.english
+    local base=enfeeble_timer_durations[name]
+    if not base then return end
+    local buffs=ctx.buffs
+    local saboteur=(recorded and recorded.name==name and recorded.saboteur) or has_buff(buffs,454,'Saboteur')
+    local composure=(recorded and recorded.name==name and recorded.composure) or has_buff(buffs,419,'Composure')
+    local duration=base
+    if saboteur then duration=duration*2 end
+    if composure then duration=math.floor(duration*1.2+0.5) end
+    local target_name=(spell.target and spell.target.name) or 'Target'
+    target_name=tostring(target_name):gsub('"','')
+    if env.windower and env.windower.send_command then
+        pcall(env.windower.send_command,('timers c "%s [%s]" %d down'):format(name,target_name,duration))
     end
 end
 

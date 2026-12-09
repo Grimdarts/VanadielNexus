@@ -1136,7 +1136,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'GEO': 'pet_hpp_floor seidr_mpp',
         'NIN': 'migawari_notice nagi_swap day_movement tool_warning',
         'PUP': 'overdrive_hold',
-        'RDM': 'instant_precise_gear latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling',
+        'RDM': 'instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
         'RNG': 'camouflage_hold',
         'RUN': 'ignore_sird embolden_hold ward_cancel',
         'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',

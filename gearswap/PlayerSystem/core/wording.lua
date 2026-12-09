@@ -44,6 +44,16 @@ local function split_words(text)
     return text
 end
 
+local setting_names={
+    quick_magic='Quick Magic precast on utility spells',
+    self_phalanx_upgrade='Turn self-cast Phalanx II into Phalanx',
+    enfeeble_timers='Enfeebling countdown bars (Timers addon)',
+}
+
+function M.setting(key)
+    return setting_names[key] or split_words(tostring(key or ''):gsub('_',' '))
+end
+
 function M.family(family)
     return family_names[family] or split_words(family)
 end

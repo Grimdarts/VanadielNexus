@@ -979,13 +979,14 @@ local player = {
 local info = { server = 123, day = 0, weather = 0 }
 local world, buffactive, pet, ability_recasts = {}, {}, { isvalid = false }, {}
 local sent, messages, equipped, events, live_log = {}, {}, {}, {}, {}
+local cancel_state = { count = 0 }
 local send_state = { loaded = true }
 local now_time = 0
 
 env.player, env.world, env.buffactive, env.pet = player, world, buffactive, pet
 env.midaction = function() return false end
 env.pet_midaction = function() return false end
-env.cancel_spell = function() end
+env.cancel_spell = function() cancel_state.count = cancel_state.count + 1 end
 env.cast_delay = function() end
 env.equip = function(gear)
     local copy = {}
@@ -1055,7 +1056,7 @@ return {
     env = env, player = player, info = info, world = world, buffactive = buffactive, pet = pet,
     ability_recasts = ability_recasts, sent = sent, messages = messages, equipped = equipped,
     events = events, session = session, sources = sources,
-    live = live_log, send_state = send_state,
+    live = live_log, send_state = send_state, cancel_state = cancel_state,
     revision = function() return reader_mod.revision(sources, job_name) end,
     set_time = function(t) now_time = t end,
 }
@@ -5809,3 +5810,150 @@ def test_rdm_enfeebling_without_a_base_set_matches_1_2_21(lua):
     env[b'aftercast'](para)
     new = [host[b'messages'][i] for i in range(before + 1, len(host[b'messages']) + 1)]
     assert not any(b'Enfeebling' in m and (b'missing' in m or b'no ' in m) for m in new), new
+
+
+def test_rdm_quick_magic_precast_utility_and_not_burst(lua):
+    sets = {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'FC'): {'head': 'RdmFcHead', 'back': 'RdmFcBack'},
+        ('precast', 'FC', 'QuickMagic'): {'back': 'RdmQmBack'},
+    }
+    host = _wave1_host(lua, 'RDM', sets)
+    env = host[b'env']
+
+    for name, skill in [('Raise', 'Healing Magic'), ('Paralyna', 'Healing Magic'),
+                        ('Erase', 'Enhancing Magic'), ('Dispel', 'Enfeebling Magic')]:
+        sp = _mk_spell(lua, name, skill=skill)
+        env[b'precast'](sp)
+        assert (b'precast', b'FC', b'QuickMagic') in _last_paths(host), name
+        assert _latest_gear(host)[b'back'] == b'RdmQmBack', name
+        env[b'aftercast'](sp)
+
+    nuke = _mk_spell(lua, 'Fire V', skill='Elemental Magic')
+    env[b'precast'](nuke)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host)
+    assert _latest_gear(host)[b'back'] == b'RdmFcBack'
+    env[b'aftercast'](nuke)
+
+    # Never on Magic Bursts (Burst = On).
+    env[b'self_command'](b'ps mode burst On')
+    sp = _mk_spell(lua, 'Dispel', skill='Enfeebling Magic')
+    env[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host)
+    env[b'aftercast'](sp)
+
+    # Setting off disables Quick Magic.
+    off_settings = "return {schema=1, kind='settings', shared={}, jobs={RDM={features={rdm={quick_magic=false}}}}}"
+    host_off = _wave1_host(lua, 'RDM', sets, settings_lua=off_settings)
+    env_off = host_off[b'env']
+    sp = _mk_spell(lua, 'Raise', skill='Healing Magic')
+    env_off[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host_off)
+    env_off[b'aftercast'](sp)
+
+
+def test_rdm_self_phalanx_ii_becomes_phalanx(lua):
+    sets = {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'FC'): {'head': 'RdmFcHead'},
+        ('midcast', 'Phalanx'): {'body': 'RdmPhalanxBody'},
+    }
+    # Default: off, does not cancel self-cast Phalanx II.
+    host_default = _wave1_host(lua, 'RDM', sets)
+    env_d = host_default[b'env']
+    ph2_self = _mk_spell(lua, 'Phalanx II', skill='Enhancing Magic', target_type='SELF')
+    env_d[b'precast'](ph2_self)
+    assert host_default[b'cancel_state'][b'count'] == 0
+    assert not any(b'Phalanx' in cmd for cmd in host_default[b'sent'].values())
+    env_d[b'aftercast'](ph2_self)
+
+    # Setting on: self-cast Phalanx II cancels and casts Phalanx on <me>.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={RDM={features={rdm={self_phalanx_upgrade=true}}}}}"
+    host = _wave1_host(lua, 'RDM', sets, settings_lua=on_settings)
+    env = host[b'env']
+    env[b'precast'](ph2_self)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert any(b'input /ma "Phalanx" <me>' == cmd for cmd in host[b'sent'].values())
+
+    # Casting Phalanx II on another player is untouched.
+    ph2_other = _mk_spell(lua, 'Phalanx II', skill='Enhancing Magic', target_type='PLAYER')
+    before_cancels = host[b'cancel_state'][b'count']
+    env[b'precast'](ph2_other)
+    assert host[b'cancel_state'][b'count'] == before_cancels
+    env[b'aftercast'](ph2_other)
+
+    # Casting Phalanx on self is untouched.
+    ph1_self = _mk_spell(lua, 'Phalanx', skill='Enhancing Magic', target_type='SELF')
+    env[b'precast'](ph1_self)
+    assert host[b'cancel_state'][b'count'] == before_cancels
+    env[b'aftercast'](ph1_self)
+
+
+def test_rdm_enfeebling_timers_bars(lua):
+    sets = {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'FC'): {'head': 'RdmFcHead'},
+        ('midcast', 'Enfeebling'): {'head': 'RdmEnfHead'},
+    }
+    def _mk_mob_spell(name, interrupted=False):
+        sp = _mk_spell(lua, name, skill='Enfeebling Magic')
+        sp[b'target'] = lua.table_from({b'type': b'MONSTER', b'name': b'Apex Crab'})
+        if interrupted:
+            sp[b'interrupted'] = True
+        return sp
+
+    # Default: off, sends no timers command.
+    host_default = _wave1_host(lua, 'RDM', sets)
+    env_d = host_default[b'env']
+    sp = _mk_mob_spell('Sleep II')
+    env_d[b'midcast'](sp)
+    env_d[b'aftercast'](sp)
+    assert not any(b'timers ' in cmd for cmd in host_default[b'sent'].values())
+
+    # Setting on: Sleep, Bind, Break, Gravity send Timers bars counting Saboteur & Composure.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={RDM={features={rdm={enfeeble_timers=true}}}}}"
+    host = _wave1_host(lua, 'RDM', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    sp = _mk_mob_spell('Sleep II')
+    env[b'midcast'](sp)
+    env[b'aftercast'](sp)
+    assert any(b'timers c "Sleep II [Apex Crab]" 90 down' == cmd for cmd in host[b'sent'].values())
+
+    # Saboteur active at midcast, consumed before aftercast -> 60 * 2 = 120s.
+    host[b'buffactive'][454] = True
+    sp_sleep = _mk_mob_spell('Sleep')
+    env[b'midcast'](sp_sleep)
+    host[b'buffactive'][454] = None
+    env[b'aftercast'](sp_sleep)
+    assert any(b'timers c "Sleep [Apex Crab]" 120 down' == cmd for cmd in host[b'sent'].values())
+
+    # Composure active -> Bind 60 * 1.2 = 72s.
+    host[b'buffactive'][419] = True
+    sp_bind = _mk_mob_spell('Bind')
+    env[b'midcast'](sp_bind)
+    env[b'aftercast'](sp_bind)
+    assert any(b'timers c "Bind [Apex Crab]" 72 down' == cmd for cmd in host[b'sent'].values())
+
+    # Saboteur + Composure -> Gravity II 120 * 2 * 1.2 = 288s.
+    host[b'buffactive'][454] = True
+    sp_grav = _mk_mob_spell('Gravity II')
+    env[b'midcast'](sp_grav)
+    env[b'aftercast'](sp_grav)
+    assert any(b'timers c "Gravity II [Apex Crab]" 288 down' == cmd for cmd in host[b'sent'].values())
+    _clear_lua_table(host[b'buffactive'])
+
+    # Interrupted Break sends no timer.
+    before = len(host[b'sent'])
+    sp_break = _mk_mob_spell('Break', interrupted=True)
+    env[b'midcast'](sp_break)
+    env[b'aftercast'](sp_break)
+    sent_after = [host[b'sent'][i] for i in range(before + 1, len(host[b'sent']) + 1)]
+    assert not any(b'timers ' in cmd for cmd in sent_after)
+
+    # Non-timed enfeeble (Paralyze II) sends no timer.
+    sp_para = _mk_mob_spell('Paralyze II')
+    env[b'midcast'](sp_para)
+    env[b'aftercast'](sp_para)
+    sent_after = [host[b'sent'][i] for i in range(before + 1, len(host[b'sent']) + 1)]
+    assert not any(b'timers ' in cmd for cmd in sent_after)
