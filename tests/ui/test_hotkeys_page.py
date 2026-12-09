@@ -3,7 +3,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QKeyEvent
 
 pytest.importorskip('lupa')
@@ -843,6 +843,6 @@ def test_apply_rechecks_a_staged_move_when_the_file_changed(qtbot, tmp_path, mon
 def test_add_action_sits_beside_job_above_search(env):
     page, _, _ = env
     assert page.job_combo.geometry().right() < page.add_action_btn.geometry().left()
-    assert page.add_action_btn.geometry().bottom() < page.search.geometry().top()
+    assert page.add_action_btn.mapTo(page, QPoint(0, page.add_action_btn.height())).y() < page.search.y()
     page.search.setText("nothing matches this")
     assert page.add_action_btn.isVisibleTo(page)

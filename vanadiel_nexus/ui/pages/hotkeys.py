@@ -452,10 +452,15 @@ class HotkeysPage(Page):
         self.keyboard_combo.currentIndexChanged.connect(self._keyboard_picked)
         self.add_action_btn = widgets.button("Add action…", "ghost", self.open_add_action)
         self.profile_label = widgets.label("Profile", "Caption")
-        self.layout_.addLayout(widgets.hbox(self.profile_label, self.profile_combo,
-                                            widgets.label("Job", "Caption"), self.job_combo,
-                                            self.add_action_btn, None,
-                                            self.keyboard_combo))
+        self.profile_picker = QWidget()
+        self.profile_picker.setLayout(widgets.hbox(self.profile_label, self.profile_combo))
+        job_picker = QWidget()
+        job_picker.setLayout(widgets.hbox(widgets.label("Job", "Caption"), self.job_combo, self.add_action_btn))
+        toolbar = widgets.FlowLayout(spacing=8)
+        toolbar.addWidget(self.profile_picker)
+        toolbar.addWidget(job_picker)
+        toolbar.addWidget(self.keyboard_combo)
+        self.layout_.addLayout(toolbar)
 
         # ---- tabs ----
         tabs = QWidget()
@@ -608,8 +613,7 @@ class HotkeysPage(Page):
                           == active.casefold()), 0)
         self.profile_combo.setCurrentIndex(index if self._profiles else -1)
         self.profile_combo.blockSignals(False)
-        self.profile_combo.setVisible(len(self._profiles) > 1)
-        self.profile_label.setVisible(len(self._profiles) > 1)
+        self.profile_picker.setVisible(len(self._profiles) > 1)
         lost = prev and self.profile_combo.currentData() != prev and self.has_unsaved_changes()
         self._profile_picked()
         if lost:      # another Windower folder without that profile: say so rather than drop them silently
