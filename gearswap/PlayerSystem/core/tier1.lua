@@ -333,14 +333,23 @@ function M.new(env,job,now,notify)
         return key
     end
 
+    local item_rows={}
     local function lookup_item(name)
         if type(name)=='table' then name=name.name end
         if type(name)~='string' or name=='' or name:lower()=='empty' then return nil end
         local lower=name:lower()
+        local cached=item_rows[lower]
+        if cached~=nil then return cached~=false and cached or nil end
+        local found=false
         for _,row in pairs((env.gearswap and env.gearswap.res and env.gearswap.res.items) or {}) do
             local en,enl=row.en or row.english,row.enl or row.english_log
-            if (en and en:lower()==lower) or (enl and enl:lower()==lower) then return row end
+            if (en and en:lower()==lower) or (enl and enl:lower()==lower) then
+                found=row
+                break
+            end
         end
+        item_rows[lower]=found
+        return found~=false and found or nil
     end
 
     function state.belt(candidate,context)

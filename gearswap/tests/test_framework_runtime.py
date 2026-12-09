@@ -6401,3 +6401,57 @@ def test_whm_paralyna_no_swap_and_devotion_min_hpp(lua):
     assert host[b'cancel_state'][b'count'] == 1
     assert _latest_gear(host)[b'head'] == b'DevHead'
     env[b'aftercast'](dev)
+
+
+def test_tier1_lookup_item_caches_hits_and_misses_across_weapon_skills(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'IdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'ear1': 'Moonshade Earring'},
+        ('overlay', 'MaxTP'): {'ear1': 'Ishvara Earring'},
+    })
+    env = host[b'env']
+    host[b'player'][b'sub_job'] = b'WAR'
+    env[b'sub_job_change'](b'WAR', b'NIN')
+    host[b'player'][b'tp'] = 2600
+    counts = lua.eval("""
+        function(res_items)
+            local c = {scans = 0}
+            local function wrap(data)
+                return setmetatable({}, {
+                    __index = function(_, k)
+                        if k == 'en' then c.scans = c.scans + 1 end
+                        return data[k]
+                    end
+                })
+            end
+            res_items[9001] = wrap({id=9001, en='Naegling', skill=3, category='Weapon'})
+            res_items[9002] = wrap({id=9002, en='Blurred Shield +1', shield_size=2, category='Armor'})
+            return c
+        end
+    """)(env[b'gearswap'][b'res'][b'items'])
+
+    ws = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill')
+    # Hit case: two weapon skills in a row scan res.items once per name.
+    host[b'player'][b'equipment'] = lua.table_from({b'main': b'Naegling', b'sub': b'Blurred Shield +1'})
+    env[b'precast'](ws)
+    assert _latest_gear(host).get(b'ear1') == b'Ishvara Earring'
+    env[b'aftercast'](ws)
+    scans_after_first = counts[b'scans']
+    assert scans_after_first > 0
+
+    env[b'precast'](ws)
+    assert _latest_gear(host).get(b'ear1') == b'Ishvara Earring'
+    env[b'aftercast'](ws)
+    assert counts[b'scans'] == scans_after_first
+
+    # Miss case: unknown names are also cached so a second WS does not rescan.
+    host[b'player'][b'equipment'] = lua.table_from({b'main': b'Missing Blade', b'sub': b'Missing Shield'})
+    env[b'precast'](ws)
+    env[b'aftercast'](ws)
+    scans_after_miss = counts[b'scans']
+    assert scans_after_miss > scans_after_first
+
+    env[b'precast'](ws)
+    env[b'aftercast'](ws)
+    assert counts[b'scans'] == scans_after_miss
+
