@@ -27,12 +27,12 @@ Declined (do not build): #5, #15, #16, #51.
 - [x] Bugfix: Expose DNC `closed_position` in `live_job_settings` / `wording.lua` with reader test (`8f9f7c3`)
 
 ## 4. RNG #35-#37 & COR #38-#41 (shared True Shot helper)
-- [ ] #35 (RNG) & #38 (COR): Shared True Shot sweet-spot distance helper with configurable band (`true_shot`, off; distance band setting)
-- [ ] #36 (RNG): Layer `WS.Critical` on Jishnu's Radiance, Evisceration, and Rampage when Ranged=Crit or Armageddon AM3 active
-- [ ] #37 (RNG): Shadowbind 42-second `Timers` bar (`shadowbind_timer`, off)
-- [ ] #39 (COR): Roll gear mode (`Normal`/`Duration`/`Recast`, default `Normal`; Recast on opening roll only) + WS `HighBuff`/`PDL` modes
-- [ ] #40 (COR): Add `Auto` (default) to Flurry mode so `Flurry0` forces 0-Flurry gear
-- [ ] #41 (COR): Light Shot 60-second sleep `Timers` bar on landed shot (`light_shot_timer`, off)
+- [x] #35 (RNG) & #38 (COR): Shared True Shot sweet-spot distance helper with configurable band (`true_shot`, off; distance band setting) (`5a7c7ca`)
+- [x] #36 (RNG): Layer `WS.Critical` on Jishnu's Radiance, Evisceration, and Rampage when Ranged=Crit or Armageddon AM3 active (`5a7c7ca`)
+- [x] #37 (RNG): Shadowbind 42-second `Timers` bar (`shadowbind_timer`, off) (`5a7c7ca`)
+- [x] #39 (COR): Roll gear mode (`Normal`/`Duration`/`Recast`, default `Normal`; Recast on opening roll only) + WS `HighBuff`/`PDL` modes (`5a7c7ca`)
+- [x] #40 (COR): Add `Auto` (default) to Flurry mode so `Flurry0` forces 0-Flurry gear (`5a7c7ca`)
+- [x] #41 (COR): Light Shot 60-second sleep `Timers` bar on landed shot (`light_shot_timer`, off) (`5a7c7ca`)
 
 ## 5. BST #66-#68 (`jobs/BST.lua`)
 - [ ] #66: Declare `utility.FallbackShield` (`single_fallback_shield`, off) + `WS.Mekira` elemental day overlay (shared day helper)
