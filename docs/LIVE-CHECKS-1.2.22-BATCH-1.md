@@ -6,6 +6,7 @@ Run after updating the GearSwap framework to **1.2.22** from Vana'diel Nexus and
 
 1. **S3 `Win+K` Kiting line:** Load RDM without a `Utility > Kiting` set and with `Win+K` (`@%k` -> `ps toggle kiting`) in `Hotkeys.lua`.
    - **Pass:** Chat prints `RDM has no Kiting set, so movement-speed gear cannot be turned on. Add a Kiting set (Utility > Kiting) in Vana'diel Nexus.`
+   - **Result 2026-12-09: Fail (I17).** Chat said `Kiting on.` Someonesmall's `Sets/RDM.lua` declares `utilityKiting` with `slots = {}`; `routing.lua` only checks that the set is declared, so an empty set counts as a Kiting set and Kiting turns on with no gear to wear.
 2. **Enfeebling mode-over-base:** Set `Enfeebling` mode to `Duration` (or `Immunobreak` / `Skill`) with a sparse variant set and cast `Paralyze II` / `Distract`.
    - **Pass:** The variant slots swap in while unfilled slots fall back to your base `midcast.Enfeebling` set instead of fast-cast gear.
 3. **`midcast.StatusRemoval` on `-na` / `Erase`:** With a `midcast.StatusRemoval` set filled, cast `Paralyna` and `Erase` (if sub `/WHM` or `/SCH` + Light Arts/Addendum: White).
