@@ -103,7 +103,7 @@ class MyAddonsView(QWidget):
             self.page.info("Couldn't create the addon", str(e))
             return
         self.refresh()
-        self.page.status(f"Created {name.strip()}. Edit {name.strip()}.lua, then Install.")
+        self.page.action_status(f"Created {name.strip()}. Edit {name.strip()}.lua, then Install.")
         self._open(folder)
 
     def _install(self, reload: bool) -> None:

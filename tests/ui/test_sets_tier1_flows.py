@@ -77,7 +77,8 @@ def test_saving_settings_writes_reloads_and_says_it_loads_on_next_reload(page, m
     assert page.settings_file.read_bytes() != before
     assert b'transport_lock = {enabled = true, window = 180}' in page.settings_file.read_bytes()
     assert page.requests == [True]                                     # the page re-reads after the save
-    assert any('Saved GearSwap settings' in text and '//gs reload' in text for _t, text in page.messages)
+    notice = page._action_notice.text()
+    assert 'Saved GearSwap settings' in notice and '//gs reload' in notice
 
 
 def test_cancel_and_no_change_write_nothing(page, monkeypatch):

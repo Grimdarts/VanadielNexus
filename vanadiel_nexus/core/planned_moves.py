@@ -24,6 +24,7 @@ BAG_IDS.update({"Mog Safe 1": 1, "Mog Safe 2": 9, "Mog Storage": 2, "Mog Locker"
 LISTS = ("anywhere", "mog_house")
 FINISHED = ("done", "skipped")
 COPY = re.compile(r"-|[0-9a-f]{48}")
+BAGS_LOADING = "Wait for your bags to finish loading."
 RESCAN = "Refresh from game and check where the last move ended before running more moves."
 
 
@@ -44,6 +45,8 @@ class Move:
     copy: str
     status: str = "waiting"
     reason: str = ""
+    stack_count: int | None = None
+    stack_index: int = 0
 
     @property
     def list(self):
@@ -52,6 +55,10 @@ class Move:
     @property
     def source(self):
         return self.item_id, self.from_bag, self.copy
+
+    @property
+    def selection(self):
+        return (*self.source, self.stack_count, self.stack_index)
 
     @property
     def valid(self):
@@ -63,14 +70,26 @@ class Move:
                 and type(self.to_bag) is int and self.to_bag in BAGS and self.from_bag != self.to_bag
                 and isinstance(self.copy, str) and COPY.fullmatch(self.copy)
                 and self.status in ("waiting", "ready", "moving", *FINISHED)
-                and isinstance(self.reason, str))
+                and isinstance(self.reason, str)
+                and (self.stack_count is None or
+                     (self.copy == "-" and type(self.stack_count) is int
+                      and self.count <= self.stack_count <= 99))
+                and type(self.stack_index) is int and self.stack_index >= 0)
 
     @classmethod
-    def from_inventory(cls, item, to_bag):
+    def from_inventory(cls, item, to_bag, *, stack_index=0, count=None):
         row = cls(uuid4().hex, item.get("item_id"), item.get("name"), item.get("count"),
                   BAG_IDS.get(item.get("bag")), to_bag, item.get("move_copy"))
         stack = item.get("move_stack")
-        return row if row.valid and type(stack) is int and row.count <= stack <= 99 else None
+        if not row.valid or type(stack) is not int or not row.count <= stack <= 99:
+            return None
+        if count is not None and (stack == 1 or row.copy != "-"
+                                  or type(count) is not int or not 1 <= count <= row.count):
+            return None
+        if stack > 1 and row.copy == "-":
+            return replace(row, count=row.count if count is None else count,
+                           stack_count=row.count, stack_index=stack_index)
+        return row
 
 
 class MoveStore:
@@ -109,16 +128,21 @@ class MoveStore:
 
     def add(self, owner, moves):
         rows = list(self.rows(owner))
-        pending = {row.source for row in rows if row.status not in FINISHED}
+        pending = {row.selection for row in rows if row.status not in FINISHED}
         added = 0
         for row in moves:
-            if row and row.valid and row.source not in pending:
+            if row and row.valid and row.selection not in pending:
                 rows.append(row)
-                pending.add(row.source)
+                pending.add(row.selection)
                 added += 1
         if added:
             self.save(owner, rows)
         return added
+
+
+def source_items(move, state):
+    return [item for item in state["inventory"]
+            if (item.get("item_id"), BAG_IDS.get(item.get("bag")), item.get("move_copy")) == move.source]
 
 
 def check_move(move, state):
@@ -143,13 +167,22 @@ def check_move(move, state):
     reason = check_bag(move.from_bag) or check_bag(move.to_bag)
     if reason:
         return reason
-    matches = [item for item in state["inventory"]
-               if (item.get("item_id"), BAG_IDS.get(item.get("bag")), item.get("move_copy")) == move.source]
+    matches = source_items(move, state)
     if not matches:
         return f"{move.name} is no longer in your {BAGS[move.from_bag]}."
-    if len(matches) != 1:
+    if move.stack_count is not None:
+        if len(matches) > 1 and state.get("move_stack_selection") is not True:
+            return "Update the Nexus addon to choose between stacks in the same bag."
+        matches = [item for item in matches if item["count"] == move.stack_count]
+        if not matches:
+            return f"The selected stack of {move.name} changed."
+        # Equal-sized stacks are interchangeable. Prefer one that can be moved.
+        item = next((item for item in matches if not any(item.get(flag) for flag in
+                     ("move_bazaar", "move_equipped", "move_busy"))), matches[0])
+    elif len(matches) != 1:
         return f"More than one matching copy of {move.name} is in your {BAGS[move.from_bag]}."
-    item = matches[0]
+    else:
+        item = matches[0]
     if item["count"] < move.count:
         return f"There aren't enough of {move.name} in your {BAGS[move.from_bag]}."
     if item.get("move_bazaar"):
@@ -271,6 +304,7 @@ class PlannedMoves(QObject):
                 and self.bridge.active_move_session == self.rescan_session):
             self.uncertain_owner = self.rescan_token = self.rescan_session = None
         if not self.group:
+            self._recover_loading_skips(state)
             self.changed.emit()
             return
         if self.bridge.active_move_session != self.session:
@@ -286,6 +320,31 @@ class PlannedMoves(QObject):
             self._checked_scan(state)
         self.changed.emit()
 
+    def _recover_loading_skips(self, state):
+        owner = self.active_owner
+        if (not owner or state.get("move_bags_loaded") is not True
+                or state.get("snapshot_complete") is not True or "inventory" not in state):
+            return
+        capacity = state.get("move_capacity", {})
+        rows = list(self.store.rows(owner))
+        changed = False
+        for index, row in enumerate(rows):
+            bag = capacity.get(str(row.from_bag), {})
+            if row.status != "skipped" or row.reason != BAGS_LOADING or bag.get("enabled") is not True:
+                continue
+            matches = source_items(row, state)
+            if row.stack_count is not None:
+                present = any(item["count"] == row.stack_count for item in matches)
+            else:
+                present = len(matches) == 1 and matches[0]["count"] >= row.count
+            if present:
+                rows[index] = replace(row, status="ready", reason="Still in its bag. Run to try again.")
+            else:
+                rows[index] = replace(row, reason="The selected item or stack is no longer in its original bag.")
+            changed = True
+        if changed:
+            self.store.save(owner, rows)
+
     def _checked_scan(self, state):
         self.scan_token = None
         row = self.queue.pop(0)
@@ -298,6 +357,7 @@ class PlannedMoves(QObject):
         self.serial = max(self.serial, state["move_last_job_id"]) + 1
         self._save_status(row, "moving")
         self.current = row
+        self.stack_selection = row.stack_count is not None and state.get("move_stack_selection") is True
         self.job_id = self.serial
         self.waited = 0
         self.acknowledged = False
@@ -305,8 +365,9 @@ class PlannedMoves(QObject):
 
     def _send_start(self):
         row = self.current
+        stack = (row.stack_count,) if self.stack_selection else ()
         self.bridge.send_inventory_move(self.session, "MOVE_START", self.job_id,
-                                        row.item_id, row.from_bag, row.to_bag, row.count, row.copy)
+                                        row.item_id, row.from_bag, row.to_bag, row.count, row.copy, *stack)
 
     def _save_status(self, move, status, reason=""):
         self.store.save(self.owner, [replace(row, status=status, reason=reason) if row.id == move.id else row
@@ -336,10 +397,16 @@ class PlannedMoves(QObject):
         else:
             self._save_status(row, "skipped", reason)
             self.skips[reason] += 1
-        if status == "stopped" or "Zone changed" in reason:
+        loading_skip = status == "skipped" and reason == BAGS_LOADING
+        if status == "stopped" or "Zone changed" in reason or loading_skip:
             self.stopping = self.stopping or reason
+        owner, session = self.owner, self.session
         self.current = None
         self._scan_next()
+        if (loading_skip and self.active_owner == owner and self.bridge.active_move_session == session
+                and self.bridge.state.get("move_bags_loaded") is True):
+            # If the loaded snapshot beat the result, ask for another one.
+            self.bridge.request_move_scan(session, secrets.token_hex(8))
 
     def _pause(self, reason):
         self._save_status(self.current, "skipped", reason)

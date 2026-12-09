@@ -359,6 +359,16 @@ def test_move_waits_for_both_cache_updates_and_confirms_merge_separately(move_ad
     assert move_calls(addon) == [[5, 7, 1, 3], [7]]
 
 
+def test_move_chooses_the_requested_stack_size(move_addon):
+    addon = move_addon
+    addon.execute("bags[5][2]={id=1, count=3, status=0}; bags[5].count=2")
+    move_request(addon, args="1|5|7|3|-|3")
+    assert move_calls(addon) == [[5, 7, 2, 3]]
+    addon.execute("submit(5,7,2,8); frame(.25)")
+    assert addon.globals().bags[5][1]["count"] == 6
+    assert addon.globals().bags[5][2] is None
+
+
 def test_full_destination_skips_even_with_partial_stack(move_addon):
     move_addon.execute("bags[7].max=1")
     move_request(move_addon)

@@ -451,8 +451,7 @@ def test_copy_slot_and_all_snippets_clipboard_status_and_open_file(qtbot, setup,
     filename = fix_read(ctx, fake)
     ctx.inventory_snapshot['Alice'].append(row(23101, 'Hashishin Kavuk +3'))
     page = make_page(qtbot, ctx)
-    statuses, opened = [], []
-    monkeypatch.setattr(page, 'status', statuses.append)
+    opened = []
     monkeypatch.setattr(ctx, 'edit_file', opened.append)
     page._cell_clicked('head')
     select_replacement(page, 'Hashishin Kavuk +3')
@@ -464,7 +463,7 @@ def test_copy_slot_and_all_snippets_clipboard_status_and_open_file(qtbot, setup,
     assert page.copy_all_btn.text() == 'Copy 2 snippets'
     page.copy_btn.click()
     assert QApplication.clipboard().text() == 'head="Hashishin Kavuk +3",'
-    assert statuses[-1] == 'Copied: paste into Alice_BLU.lua, then //gs reload'
+    assert page._action_notice.text() == 'Copied: paste into Alice_BLU.lua, then //gs reload'
     page.copy_all_btn.click()
     assert '(2 places)' in QApplication.clipboard().text()
     assert QApplication.clipboard().text().count('head="Hashishin Kavuk +3",') == 2
@@ -1297,7 +1296,7 @@ def test_review_lists_the_change_and_copy_full_set_copies_one_patched_block(qtbo
     review.full_btn.click()
     copied = QApplication.clipboard().text()
     assert copied.count('sets.Idle.Standard =') == 1 and 'Hashishin Kavuk +3' in copied
-    assert statuses[-1].startswith('Copied the full set. Paste it over Idle.Standard in Alice_BLU.lua')
+    assert page._action_notice.text().startswith('Copied the full set. Paste it over Idle.Standard in Alice_BLU.lua')
     assert page.staged_in(IDLE) == 1                                  # D23: copying never clears a swap
 
 
@@ -1312,11 +1311,11 @@ def test_review_copies_one_change_or_all_changes(qtbot, setup, monkeypatch):
     target, _title, copy = review.rows[0]
     copy.click()
     assert target.snippet in QApplication.clipboard().text()
-    assert statuses[-1].startswith('Copied 1 change (Head: Hashishin Kavuk +2 → Hashishin Kavuk +3)')
+    assert page._action_notice.text().startswith('Copied 1 change (Head: Hashishin Kavuk +2 → Hashishin Kavuk +3)')
     review, statuses = open_review(page, monkeypatch)
     review.changes_btn.click()
     assert QApplication.clipboard().text() == review.plan.text()
-    assert statuses[-1] == 'Copied 1 change. Paste them into Alice_BLU.lua in Idle.Standard, then //gs reload.'
+    assert page._action_notice.text() == 'Copied 1 change. Paste them into Alice_BLU.lua in Idle.Standard, then //gs reload.'
 
 
 def test_server_unknown_still_reviews_and_copies_planned_swaps_with_the_bag_note(qtbot, setup, monkeypatch):
@@ -1473,7 +1472,8 @@ def test_framework_review_applies_one_change_after_the_preview(qtbot, setup, mon
     assert questions[-1][0] == 'Apply to Sets/BLU.lua?' and 'Head: Hashishin Kavuk +2 → Hashishin Kavuk +3' in \
         questions[-1][1]
     assert committed and committed[0][1].endswith('framework-journal')
-    assert statuses[-1] == 'Applied Head to Sets/BLU.lua. //gs reload in game to use it.' and requests == [True]
+    assert page._action_notice.text() == 'Applied Head to Sets/BLU.lua. //gs reload in game to use it.'
+    assert requests == [True]
     assert page.sessions[page._session_key(IDLE)].swaps['head'].written is not None   # re-read clears it (D38)
 
 

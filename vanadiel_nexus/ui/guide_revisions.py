@@ -421,7 +421,7 @@ class RevisionGuideMixin:
 
     def _open_revision_source(self, source, key):
         if key != self._source_key() or source not in (self._revision_sources() or []):
-            self.status('Guide selection changed; reopen Sources.')
+            self.action_status('Guide selection changed. Reopen Sources.')
             return
         url = source.get('url')
         try:

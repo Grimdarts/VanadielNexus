@@ -241,6 +241,7 @@ class LayoutPage(Page):
         return answer == QMessageBox.Discard
 
     def load(self, job: str) -> None:
+        self.clear_action_status()
         self.job = job
         char = self.mgr.character()
         self.layout = self.mgr.layout_for(job) if char else {"positions": {}, "shown": {}}
@@ -385,14 +386,14 @@ class LayoutPage(Page):
         self._build()
         self.dirty = True
         self.copy_combo.setCurrentIndex(0)
-        self.status(f"Copied the {source} layout. Save to keep it for {self.job}.")
+        self.action_status(f"Copied the {source} layout. Save to keep it for {self.job}.")
 
     def capture(self) -> None:
         current = self.mgr.current_positions()
         self.layout["positions"].update(current)
         self._build()
         self.dirty = True
-        self.status("Took the windows' current spots. Save to keep them.")
+        self.action_status("Took the windows' current spots. Save to keep them.")
 
     def pick_background(self) -> None:
         path, _ = QFileDialog.getOpenFileName(self, "Pick an FFXI screenshot", "",
@@ -426,4 +427,4 @@ class LayoutPage(Page):
         if self.dirty:
             self.save()
         self.mgr.send_frames()
-        self.status("Frames are up in FFXI. Drag them, then click Save layout there.")
+        self.action_status("Frames are up in FFXI. Drag them, then click Save layout there.")

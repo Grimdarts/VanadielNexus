@@ -49,6 +49,7 @@ def _page_stub(doc: hp.HotkeysDoc):
     stub._rebuild = lambda: None
     stub.rescan = lambda: None
     stub.status = lambda _msg: None
+    stub.action_status = lambda msg: stub.status(msg)
     stub.info = lambda title, text: stub.shown.append((title, text))
     return stub
 

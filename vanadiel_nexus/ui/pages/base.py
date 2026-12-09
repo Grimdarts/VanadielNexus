@@ -14,6 +14,7 @@ class Page(QWidget):
         self.layout_ = QVBoxLayout(self)
         self.layout_.setContentsMargins(24, 18, 24, 16)
         self.layout_.setSpacing(14)
+        self._action_notice = None
 
     def on_shown(self) -> None:
         """Called each time the page is opened from the sidebar."""
@@ -40,7 +41,20 @@ class Page(QWidget):
         theme.dark_title_bar(box)
         box.exec()
 
+    def action_status(self, text: str) -> None:
+        if self._action_notice is None:
+            self._action_notice = widgets.label("", "Caption", wrap=True)
+            self.layout_.addWidget(self._action_notice)
+        self._action_notice.setText(text)
+        self._action_notice.show()
+
+    def clear_action_status(self) -> None:
+        if self._action_notice is not None:
+            self._action_notice.clear()
+            self._action_notice.hide()
+
     def status(self, text: str) -> None:
+        self.clear_action_status()
         win = self.window()
         if hasattr(win, "show_status"):
             win.show_status(text)

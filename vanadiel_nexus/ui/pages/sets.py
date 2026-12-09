@@ -941,7 +941,7 @@ class SetsPage(Page):
             return
         framework = self.read.framework is not None
         self.review = SwapReview(plan, excluded, self, apply_change=self._apply_change if framework else None)
-        self.review.copied.connect(self.status)
+        self.review.copied.connect(self.action_status)
         self.review.open()
 
     def _close_review(self) -> None:
@@ -1010,7 +1010,7 @@ class SetsPage(Page):
         session.record_copy(swap.slot, plan.written_augments, swap.pin.bag_id if plan.names_bag and swap.pin else None)
         if getattr(self, 'review', None) is not None:
             self.review.accept()
-        self.status(f'Applied {label} to {plan.file}. //gs reload in game to use it.')
+        self.action_status(f'Applied {label} to {plan.file}. //gs reload in game to use it.')
         self.request(force=True)
 
     # --- Fill from Guides (contract v1.2 section 5) ---------------------------
@@ -1185,7 +1185,7 @@ class SetsPage(Page):
         count = len(plan.fills)
         extra = f' {added} piece{"" if added == 1 else "s"} added to Wishlist.' if added else ''
         verb = 'Saved' if any(fill.empty for fill in fills) else 'Filled'
-        self.status(f'{verb} {count} set{"" if count == 1 else "s"} in {plan.file}. //gs reload in game to use '
+        self.action_status(f'{verb} {count} set{"" if count == 1 else "s"} in {plan.file}. //gs reload in game to use '
                     f'{"it" if count == 1 else "them"}.{extra}')
         self.request(force=True)
         return True
@@ -1275,7 +1275,7 @@ class SetsPage(Page):
         except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
             self.info("Couldn't save these settings", str(error))
             return False
-        self.status('Saved GearSwap settings. ' + self._apply_settings_now(profile, plan))
+        self._report_gear_write('Saved GearSwap settings.', self._apply_settings_now(profile, plan))
         self.request(force=True)      # the page's revision must follow the save, like _apply_fills
         return True
 
@@ -1325,7 +1325,8 @@ class SetsPage(Page):
             self.info("Couldn't create these sets" if len(picked_paths) > 1 else "Couldn't create this set", str(error))
             return False
         created_label = f'{len(picked_paths)} sets' if len(picked_paths) > 1 else first_name
-        self.status(f'Created {created_label} in {plan.file}. ' + self._apply_now_after_write(self._profile_info(), job))
+        self._report_gear_write(f'Created {created_label} in {plan.file}.',
+                                self._apply_now_after_write(self._profile_info(), job))
         self._select_after_read = gearswap_reader.render_path(list(picked_paths[0]))
         self.request(force=True)
         return True
@@ -1395,7 +1396,8 @@ class SetsPage(Page):
         except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
             self.info("Couldn't make this Weapon Set", str(error))
             return False
-        self.status(f'Made Weapon Set {name} in {plan.file}. ' + self._apply_now_after_write(self._profile_info(), job))
+        self._report_gear_write(f'Made Weapon Set {name} in {plan.file}.',
+                                self._apply_now_after_write(self._profile_info(), job))
         self._select_after_read = gearswap_reader.render_path(['weapons', name])
         self.request(force=True)
         return True
@@ -1459,17 +1461,23 @@ class SetsPage(Page):
             self.info(f"Couldn't {verb.lower()} {name}", str(error))
             return False
         done = f'Renamed Weapon Set {name} to {new_name}' if new_name else f'Deleted Weapon Set {name}'
-        self.status(f'{done} in {plan.file}. ' + self._apply_now_after_write(self._profile_info(), job))
+        self._report_gear_write(f'{done} in {plan.file}.', self._apply_now_after_write(self._profile_info(), job))
         if new_name:
             self._select_after_read = gearswap_reader.render_path(['weapons', new_name])
         self.request(force=True)
         return True
 
-    def _apply_now_after_write(self, profile, job) -> str:
+    def _report_gear_write(self, message, sent):
+        if sent:
+            self.status(f"{message} Sent to the game (Apply Now).")
+        else:
+            self.action_status(f"{message} Switch to the edited job or type //gs reload while on that job.")
+
+    def _apply_now_after_write(self, profile, job) -> bool:
         """Apply Now (contract §10) for `job` when the game runs it now, with the revision read after the write."""
         live = self._live_for(profile)
         if not live or live.main.upper() != job.upper():
-            return 'It loads the next time GearSwap loads this job (//gs reload).'
+            return False
         server = self.ctx.snapshot_server(self.read.character) if self.read is not None else None
         result = self._settings_reader(profile.profile_dir, {'profile_id': profile.profile_id,
                                                              'character': profile.character, 'server': server})
@@ -1499,16 +1507,15 @@ class SetsPage(Page):
         sent = bridge is not None and bridge.send_to(live.character, live.server, message)
         self.status(done if sent else 'Could not reach the game for that character.')
 
-    def _apply_settings_now(self, profile, plan) -> str:
+    def _apply_settings_now(self, profile, plan) -> bool:
         """Contract §10 Apply Now for the running job, once; the next //gs reload loads it otherwise."""
         live = self._live_for(profile)
         revision = plan.revisions_after.get(live.main.upper()) if live else ''
         if not live or not revision:
-            return 'It loads the next time GearSwap loads this job (//gs reload).'
-        sent = controls_edit.send_apply_now(getattr(self.ctx, 'bridge', None), live,
+            return False
+        return controls_edit.send_apply_now(getattr(self.ctx, 'bridge', None), live,
                                             request_no=controls_edit.next_request_no(),
                                             sub_id=controls_edit.sub_job_id(live.sub), revision=revision)
-        return 'Sent to the game (Apply Now).' if sent else 'It loads the next time GearSwap loads this job.'
 
     def _draw_cells(self) -> None:
         """The current set's slot cards with its staged swaps laid over them (DT4, D13)."""
@@ -2953,7 +2960,7 @@ class SetsPage(Page):
         targets = self._copy_plan.copyable_targets if all_targets else [self._copy_target]
         files = list(dict.fromkeys(os.path.basename(t.location.file) for t in targets if t.location.verified))
         destination = ', '.join(files) if all(t.location.verified for t in targets) else 'your Lua file (search the locations shown)'
-        self.status(f'Copied: paste each snippet at its listed location in {destination}, then //gs reload' if all_targets else
+        self.action_status(f'Copied: paste each snippet at its listed location in {destination}, then //gs reload' if all_targets else
                     f'Copied: paste into {destination}, then //gs reload')
 
     def _open_file_path(self):

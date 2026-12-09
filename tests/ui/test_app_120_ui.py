@@ -202,8 +202,8 @@ def test_new_set_creates_an_empty_set_reloads_and_selects_it(page, monkeypatch):
     assert page.open_new_set()
     assert b"path = {'utility', 'Doom'}, slots = {}" in sets_file.read_bytes() and sets_file.read_bytes() != before
     assert page.requests == [True] and page._select_after_read == 'sets.utility.Doom'
-    assert any(t == 'status' and 'Created utility.Doom in Sets/THF.lua' in m and '//gs reload' in m
-               for t, m in page.messages)
+    message = page._action_notice.text()
+    assert 'Created utility.Doom in Sets/THF.lua' in message and '//gs reload' in message
     response = reader(str(page.profile))['response']
     assert any(tuple(r['path']) == ('utility', 'Doom') and r.get('definition_id')
                for r in response['jobs']['THF']['destinations'])
