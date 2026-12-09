@@ -32,3 +32,4 @@ finish before reading the counts.
    Turn its saved AutoItems back on, check `//lua list` shows no Itemizer, then press **Turn off Itemizer
    AutoItems** while connected. Pass if `//lua list` still shows no Itemizer afterwards (the button never
    reloads Itemizer since Claude's fix after Nova's pre-test check).
+   **Result 2026-12-09: Pass.** Jason unloaded Itemizer; Claude put AutoItems back on in its settings.xml (from the check 5 backup). The notice came back; `//lua list` showed no Itemizer before and after **Turn off Itemizer AutoItems**. Status line this time read `Itemizer AutoItems is off. If Itemizer is running now, type //lua reload itemizer in game.` (the check 5 text). File now AutoItems false with a second dated backup beside it.
