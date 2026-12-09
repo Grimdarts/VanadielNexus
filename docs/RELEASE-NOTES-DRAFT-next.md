@@ -44,4 +44,6 @@
 
 - **1.2.24** improves BLU, BRD, GEO, and SMN gear handling and adds optional Blue Magic and song timers, automatic Pianissimo, and an SMN hotkey or G13 action that summons the matching spirit, uses Elemental Siphon, and releases it. Turn on **Enable the Elemental Siphon shortcut** in GearSwap settings to use the action.
 
-<!-- framework 1.2.25 goes here -->
+- **1.2.25** updates melee jobs. WAR can switch between Berserk and Defender in one press. PLD gets Blue Magic enmity swaps and can hold max-HP gear after a self-Cure. RUN gets more status coverage for Vivacious Pulse, optional Rayke and Gambit timers, and a **Next rune** shortcut for Hotkeys and G13 on RUN main that selects the next element for your Apply rune key. DRK can fall back to a ready Drain or Aspir. SAM gets Meikyo Shisui gear handling and an Attack Capped weapon skill mode. DRG gets Healing Breath and Stardiver gear updates and optional wyvern guards. MNK can hold Boost gear briefly and warn when Boost and Warcry conflict.
+
+<!-- framework 1.2.26 goes here -->
