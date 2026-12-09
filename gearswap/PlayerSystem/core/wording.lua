@@ -73,6 +73,7 @@ local setting_names={
     drain_aspir_downgrade='Cast a lower Drain or Aspir tier when the requested tier is on cooldown',
     meikyo_hold='Hold Meikyo Shisui feet while Meikyo Shisui is active',
     meikyo_cancel_low_tp='Cancel Meikyo Shisui after a weapon skill when TP drops below 1000',
+    dismiss_guard='Block Dismiss when your wyvern is below 100% HP',
 }
 
 function M.setting(key)

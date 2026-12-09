@@ -7487,6 +7487,91 @@ def test_sam_ws_attack_capped_mode_layers_over_base(lua):
     env[b'aftercast'](shoha)
 
 
+def test_drg_healing_breath_trigger_midcast_and_armet_thresholds(lua):
+    # With midcast.HB_Trigger filled, mage sub threshold is 65% (not 50%) and HB_Trigger equips on midcast.
+    sets = {
+        ('idle',): {'head': 'DrgIdleHead'},
+        ('precast', 'FC'): {'head': 'DrgFcHead'},
+        ('precast', 'FC', 'HealingBreath'): {'head': 'DrgHbFcHead'},
+        ('midcast', 'HB_Trigger'): {'head': 'Vishap Armet +3'},
+    }
+    host = _wave1_host(lua, 'DRG', sets, sub_job='WHM', sub_job_id=3)
+    env = host[b'env']
+    env[b'pet'][b'isvalid'] = True
+    dia = _mk_spell(lua, 'Dia', skill='Enfeebling Magic')
+
+    # At 60% HP with WHM sub and HB_Trigger filled -> triggers (<= 65%) on both FC and midcast.
+    host[b'player'][b'hpp'] = 60
+    env[b'precast'](dia)
+    assert _latest_gear(host)[b'head'] == b'DrgHbFcHead'
+    env[b'midcast'](dia)
+    assert _latest_gear(host)[b'head'] == b'Vishap Armet +3'
+    env[b'aftercast'](dia)
+
+    # At 70% HP -> above 65%, uses normal FC and does not equip HB_Trigger.
+    host[b'player'][b'hpp'] = 70
+    env[b'precast'](dia)
+    assert _latest_gear(host)[b'head'] == b'DrgFcHead'
+    env[b'midcast'](dia)
+    assert _latest_gear(host)[b'head'] == b'DrgFcHead'
+    env[b'aftercast'](dia)
+
+    # Hybrid sub (PLD) with HB_Trigger filled -> 45% threshold.
+    host_hyb = _wave1_host(lua, 'DRG', sets, sub_job='PLD', sub_job_id=7)
+    host_hyb[b'env'][b'pet'][b'isvalid'] = True
+    host_hyb[b'player'][b'hpp'] = 44
+    host_hyb[b'env'][b'midcast'](dia)
+    assert _latest_gear(host_hyb)[b'head'] == b'Vishap Armet +3'
+    host_hyb[b'env'][b'aftercast'](dia)
+
+
+def test_drg_dismiss_guard_and_stardiver_day_bonus(lua):
+    sets = {
+        ('idle',): {'head': 'DrgIdleHead'},
+        ('precast', 'JA'): {'hands': 'DrgJaHands'},
+        ('precast', 'WS', 'Stardiver'): {'head': 'StarHead', 'body': 'StarBody'},
+        ('precast', 'WS', 'Stardiver', 'DayBonus'): {'head': 'Gavialis Helm'},
+    }
+    dismiss = _mk_spell(lua, 'Dismiss', action_type='Ability', prefix='/jobability')
+    stardiver = _mk_spell(lua, 'Stardiver', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # #22 default off: Dismiss allowed even when wyvern is hurt.
+    off_host = _wave1_host(lua, 'DRG', sets)
+    off_host[b'env'][b'pet'][b'isvalid'] = True
+    off_host[b'env'][b'pet'][b'hpp'] = 80
+    off_host[b'env'][b'precast'](dismiss)
+    assert off_host[b'cancel_state'][b'count'] == 0
+    off_host[b'env'][b'aftercast'](dismiss)
+
+    # #22 enabled: blocks Dismiss when wyvern < 100% HP with chat warning; allows at 100%.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={DRG={features={drg={dismiss_guard=true}}}}}"
+    )
+    host = _wave1_host(lua, 'DRG', sets, settings_lua=on_settings)
+    env = host[b'env']
+    env[b'pet'][b'isvalid'] = True
+    env[b'pet'][b'hpp'] = 85
+    env[b'precast'](dismiss)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert any(b'Dismiss blocked' in m for m in host[b'messages'].values())
+
+    env[b'pet'][b'hpp'] = 100
+    env[b'precast'](dismiss)
+    assert host[b'cancel_state'][b'count'] == 1
+    env[b'aftercast'](dismiss)
+
+    # #23: Stardiver.DayBonus overlays on Earth (3), Light (6), Dark (7) days, not Fire (0).
+    env[b'gearswap'][b'res'][b'days'][3] = lua.table_from({b'element': 3})
+    for day_id, expected_head in [(0, b'StarHead'), (3, b'Gavialis Helm'), (6, b'Gavialis Helm'), (7, b'Gavialis Helm')]:
+        host[b'info'][b'day'] = day_id
+        env[b'precast'](stardiver)
+        assert _latest_gear(host)[b'head'] == expected_head, f'day {day_id}'
+        assert _latest_gear(host)[b'body'] == b'StarBody'
+        env[b'aftercast'](stardiver)
+
+
+
 
 
 

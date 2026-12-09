@@ -74,12 +74,36 @@ M.options={
 
 local healing_sub={WHM=true,BLM=true,RDM=true,SMN=true,BLU=true,SCH=true,GEO=true}
 local hybrid_sub={PLD=true,DRK=true,NIN=true,BRD=true,RUN=true}
+local stardiver_days={[3]=true,[6]=true,[7]=true}
 
 local function breath_trigger(ctx)
     local vitals=ctx.player.vitals or ctx.player
-    -- Trigger gear can raise the threshold. This only selects gear for an already requested spell.
-    local threshold=healing_sub[ctx.sub] and 50 or hybrid_sub[ctx.sub] and 33
+    local has_armet=ctx.has_set({'midcast','HB_Trigger'})
+    local hpp_cfg=ctx.settings and ctx.settings.features and ctx.settings.features.drg
+        and ctx.settings.features.drg.breath_hpp or {}
+    local threshold
+    if healing_sub[ctx.sub] then
+        threshold=has_armet and (hpp_cfg.mage_armet or 65) or (hpp_cfg.mage or 50)
+    elseif hybrid_sub[ctx.sub] then
+        threshold=has_armet and (hpp_cfg.hybrid_armet or 45) or (hpp_cfg.hybrid or 33)
+    end
     return ctx.pet and ctx.pet.isvalid and threshold and vitals.hpp and vitals.hpp<=threshold
+end
+
+function M.precast_intercept(spell,ctx,env,notify)
+    if not (ctx and ctx.settings and ctx.settings.features and ctx.settings.features.drg
+        and ctx.settings.features.drg.dismiss_guard) then return false end
+    if not spell or spell.english~='Dismiss' then return false end
+    if spell.action_type~='Ability' and spell.prefix~='/jobability' and spell.prefix~='/pet' then return false end
+    local pet=ctx.pet
+    if pet and pet.isvalid and type(pet.hpp)=='number' and pet.hpp<100 then
+        if env and env.cancel_spell then env.cancel_spell() end
+        if notify then
+            notify(('Dismiss blocked: wyvern is at %d%% HP (must be 100%%).'):format(pet.hpp))
+        end
+        return true
+    end
+    return false
 end
 
 function M.pet_action(spell)
@@ -108,6 +132,10 @@ function M.action_paths(phase,spell,day,weather,ctx)
             if breath_trigger(ctx) and ctx.has_set(trigger) then return {trigger} end
             return {{'precast','FC'}}
         end
+    elseif phase=='midcast' and spell.action_type=='Magic' then
+        if breath_trigger(ctx) and ctx.has_set({'midcast','HB_Trigger'}) then
+            return {{'midcast','HB_Trigger'}}
+        end
     end
     if phase=='pet_midcast' and name:find('Breath',1,true) then
         local family=name:match('^Healing Breath') and 'HealingBreath'
@@ -129,9 +157,11 @@ end
 
 function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
-    if phase=='precast' and (spell.type=='WeaponSkill' or spell.prefix=='/weaponskill')
-        and name=='Impulse Drive' and type(ctx.player.tp)=='number'
-        and ctx.player.tp>=ctx.settings.features.drg.high_tp then add('precast','WS',name,'HighTP') end
+    if phase=='precast' and (spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill') then
+        if name=='Impulse Drive' and type(ctx.player.tp)=='number'
+            and ctx.player.tp>=ctx.settings.features.drg.high_tp then add('precast','WS',name,'HighTP') end
+        if name=='Stardiver' and stardiver_days[ctx.day] then add('precast','WS','Stardiver','DayBonus') end
+    end
     if phase=='precast' and ctx.modes.Engaged=='Accuracy' and name:match('Jump$') then
         add('precast','JA',name,'Accuracy')
     end
