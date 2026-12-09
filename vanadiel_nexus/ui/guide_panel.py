@@ -28,7 +28,7 @@ class GuidePanel(QFrame):
         self.bar = QProgressBar()
         self.bar.setRange(0, 100)
         self.bar.setTextVisible(False)
-        self.bar_label = widgets.label("", "Caption")
+        self.bar_label = widgets.label("", "Caption", wrap=True)
         outer.addWidget(self.bar)
         outer.addWidget(self.bar_label)
 
