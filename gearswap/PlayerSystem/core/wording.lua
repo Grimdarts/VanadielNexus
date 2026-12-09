@@ -94,6 +94,11 @@ local setting_names={
     jug_prefer_hq='Prefer HQ jug broth on Bestial Loyalty when carried',
     single_fallback_shield='Equip fallback shield when not dual wielding',
     loyalty_call_beast_fallback='Use Call Beast when Bestial Loyalty is on cooldown',
+    pet_ws_tp='Automaton TP threshold for proactive Pet WS gear (0 = off)',
+    strobe_seconds='Seconds after Provoke before equipping Pet Enmity gear (Strobe)',
+    flashbulb_seconds='Seconds after Flashbulb before equipping Pet Enmity gear',
+    oil_item_id='Automaton Oil item ID to equip on Repair and Maintenance (0 = off)',
+    maneuver_command='Allow manual Maneuver refresh command (ps maneuver)',
 }
 
 function M.setting(key)
@@ -184,6 +189,7 @@ function M.action(action)
     elseif command=='ps.ring' then return 'use '..first
     elseif command=='ps.unpack' then return 'unpack '..first
     elseif command=='ps.siphon' then return 'summon spirit and use Elemental Siphon'
+    elseif command=='ps.maneuver' then return 'refresh shortest active Maneuver'
     elseif command=='run.rune.cycle' then return 'select next rune element'
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
     elseif command=='item' then return 'use '..first

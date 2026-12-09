@@ -486,6 +486,11 @@ function M.new(env,job,now,notify)
             end
             return nil,resolve_carried_ammo(candidate,base_id)
         end
+        local pup=candidate.settings.features.pup
+        if pup and context.phase=='precast' and (name=='Repair' or name=='Maintenance')
+            and pup.oil_item_id and pup.oil_item_id>0 then
+            return nil,resolve_carried_ammo(candidate,pup.oil_item_id)
+        end
         local config=candidate.settings.features.ammo
         if not config then return end
         local category,field

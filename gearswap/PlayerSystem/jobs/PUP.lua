@@ -1,9 +1,13 @@
 -- PUP: active automaton head/frame, attachment and maneuver overlays, with native pet action phases.
-local M={id=18}
+local M={id=18,incoming_packets={[0x063]=true}}
 
 M.options={
     settings_schema={type='map',fields={}},
     defaults={},
+    commands={
+        ['ps.help']={},['ps.status']={},['ps.mode']={},['ps.cycle']={},
+        ['ps.weapon']={},['ps.lock']={},['ps.toggle']={},['ps.maneuver']={},
+    },
     mode_order={
         MasterStyle={'Normal','Haste','SubtleBlow'},
         PetEnmityGear={'Off','Observe'},
@@ -127,6 +131,153 @@ local heads={['Harlequin Head']=true,['Valoredge Head']=true,['Sharpshot Head']=
 local frames={['Harlequin Frame']=true,['Valoredge Frame']=true,['Sharpshot Frame']=true,['Stormwaker Frame']=true}
 local attachments={'Strobe','Strobe II','Damage Gauge','Damage Gauge II','Inhibitor','Inhibitor II','Turbo Charger','Turbo Charger II','Optic Fiber','Optic Fiber II'}
 local maneuvers={'Fire','Ice','Wind','Earth','Thunder','Water','Light','Dark'}
+local maneuver_by_id={
+    [300]='Fire Maneuver',[301]='Ice Maneuver',[302]='Wind Maneuver',[303]='Earth Maneuver',
+    [304]='Thunder Maneuver',[305]='Water Maneuver',[306]='Light Maneuver',[307]='Dark Maneuver',
+}
+local pet_id,master_ws_until,strobe_due,flashbulb_due,prior_ammo,maneuver_packet,last_tick_key
+
+local function pet_engaged(pet)
+    return pet and pet.isvalid and (pet.status=='Engaged' or pet.status==1)
+end
+
+local function pet_role(pet)
+    if not (pet and pet.isvalid) then return end
+    if pet.head=='Spiritreaver Head' then return 'Nuke' end
+    if pet.head=='Sharpshot Head' or pet.frame=='Sharpshot Frame' then return 'Ranged' end
+    if pet.head=='Stormwaker Head' or pet.head=='Soulsoother Head' or pet.frame=='Stormwaker Frame' then
+        return 'Magic'
+    end
+end
+
+local function has_tp_hold_attachment(pet)
+    local att=pet and pet.attachments
+    return att and (att['Inhibitor'] or att['Inhibitor II'] or att['Speedloader'] or att['Speedloader II'])
+end
+
+local function pet_ws_ready(ctx,now)
+    if not (ctx and ctx.modes and ctx.modes.PetWSGear=='Auto' and pet_engaged(ctx.pet)) then return false end
+    local pup=ctx.settings and ctx.settings.features and ctx.settings.features.pup
+    local floor=pup and pup.pet_ws_tp or 1000
+    if floor<=0 or type(ctx.pet.tp)~='number' or ctx.pet.tp<floor then return false end
+    if has_tp_hold_attachment(ctx.pet) then
+        return master_ws_until~=nil and now~=nil and now<master_ws_until
+    end
+    return true
+end
+
+local function pet_enmity_ready(ctx,now)
+    if not (ctx and ctx.modes and ctx.modes.PetEnmityGear=='Observe' and ctx.pet and ctx.pet.isvalid and now) then
+        return false
+    end
+    local buffs=ctx.buffs or {}
+    local fire=buffs[300] or buffs['fire maneuver'] or buffs['Fire Maneuver']
+    local light=buffs[306] or buffs['light maneuver'] or buffs['Light Maneuver']
+    if strobe_due and now>=strobe_due and now<=strobe_due+10 and fire then return true end
+    if flashbulb_due and now>=flashbulb_due and now<=flashbulb_due+10 and light then return true end
+    return false
+end
+
+function M.reset()
+    pet_id,master_ws_until,strobe_due,flashbulb_due,prior_ammo,maneuver_packet,last_tick_key=nil,nil,nil,nil,nil,nil,nil
+end
+
+function M.tick(now,ctx)
+    if not ctx then return end
+    if ctx.pet and ctx.pet.isvalid then
+        if pet_id and ctx.pet.id and ctx.pet.id~=pet_id then
+            master_ws_until,strobe_due,flashbulb_due=nil,nil,nil
+        end
+        pet_id=ctx.pet.id
+    elseif pet_id then
+        pet_id,master_ws_until,strobe_due,flashbulb_due=nil,nil,nil,nil
+    end
+    local key=(pet_ws_ready(ctx,now) and '1' or '0')..(pet_enmity_ready(ctx,now) and '1' or '0')
+    if last_tick_key~=nil and key~=last_tick_key then
+        last_tick_key=key
+        return true
+    end
+    last_tick_key=key
+end
+
+function M.aftercast(spell,ctx,env)
+    if not spell then return end
+    local name=spell.english or ''
+    if (name=='Repair' or name=='Maintenance') and prior_ammo then
+        local restore_ammo=prior_ammo
+        prior_ammo=nil
+        if not (ctx and ctx.slot_disabled and ctx.slot_disabled('ammo')) and env and env.equip then
+            env.equip({ammo=restore_ammo})
+        end
+    end
+    if not spell.interrupted and (spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill'
+        or spell.prefix=='/weaponskill') and ctx and ctx.now then
+        master_ws_until=ctx.now()+8
+    end
+end
+
+M.events={
+    action=function(ctx,action)
+        local pet=ctx and ctx.pet
+        if not (pet and pet.isvalid) then
+            pet_id,master_ws_until,strobe_due,flashbulb_due=nil,nil,nil,nil
+            return
+        end
+        if pet.id and pet_id and pet.id~=pet_id then
+            master_ws_until,strobe_due,flashbulb_due=nil,nil,nil
+        end
+        pet_id=pet.id
+        if not (action and pet.id and action.actor_id==pet.id) then return end
+        local now=ctx.now and ctx.now()
+        local pup=ctx.settings and ctx.settings.features and ctx.settings.features.pup
+        if action.param==1945 and now then
+            strobe_due=now+(pup and pup.strobe_seconds or 23)
+        elseif action.param==1947 and now then
+            flashbulb_due=now+(pup and pup.flashbulb_seconds or 38)
+        elseif action.category==11 then
+            master_ws_until=nil
+        end
+    end,
+    ['incoming chunk']=function(_,id,data,_,injected,blocked)
+        if id==0x063 and not injected and not blocked and type(data)=='string' and #data>=200 and data:byte(5)==9 then
+            maneuver_packet=data
+        end
+    end,
+}
+
+function M.maneuver_refresh(env,notify)
+    if type(maneuver_packet)~='string' or #maneuver_packet<200 then
+        if notify then notify('No active maneuver timers found.') end
+        return
+    end
+    local count,shortest_name,shortest_exp=0,nil,nil
+    for i=0,31 do
+        local bid=maneuver_packet:byte(9+i*2)+maneuver_packet:byte(10+i*2)*256
+        local mname=maneuver_by_id[bid]
+        if mname then
+            local o=73+i*4
+            local exp=maneuver_packet:byte(o)+maneuver_packet:byte(o+1)*256
+                +maneuver_packet:byte(o+2)*65536+maneuver_packet:byte(o+3)*16777216
+            if exp>0 then
+                count=count+1
+                if not shortest_exp or exp<shortest_exp then
+                    shortest_exp,shortest_name=exp,mname
+                end
+            end
+        end
+    end
+    if count==0 or not shortest_name then
+        if notify then notify('No active maneuver timers found.') end
+        return
+    end
+    if count>=3 then
+        if notify then notify('Three maneuvers are already active; wait for one to wear off before refreshing.') end
+        return
+    end
+    if env and env.windower and env.windower.send_command then
+        env.windower.send_command(('input /ja "%s" <me>'):format(shortest_name))
+    end
+end
 
 function M.pet_action(spell)
     return spell and (spell.type=='Monster' or spell.type=='Pet'
@@ -187,14 +338,31 @@ function M.action_overlays(phase,spell,ctx,add)
     if phase~='precast' then return end
     local name=spell.english or ''
     if name=='Activate' or name=='Deus Ex Automata' then add('precast','JA',name,'Overload')
-    elseif name=='Repair' or name=='Maintenance' then add('precast','JA',name,'Oil') end
+    elseif name=='Repair' or name=='Maintenance' then
+        local pup=ctx.settings and ctx.settings.features and ctx.settings.features.pup
+        if pup and pup.oil_item_id and pup.oil_item_id>0
+            and not (ctx.slot_disabled and ctx.slot_disabled('ammo')) then
+            local current=ctx.equipment and ctx.equipment.ammo
+            if type(current)=='string' and current~='' and current~='empty' then
+                prior_ammo=current
+            end
+        end
+        add('precast','JA',name,'Oil')
+    end
 end
 
 function M.status_overlays(phase,ctx,add)
     if ctx.buffs.overdrive and ctx.settings.features.pup.overdrive_hold then add('utility','Overdrive') end
+    if phase=='idle' and pet_engaged(ctx.pet) then
+        local role=pet_role(ctx.pet)
+        if role then add('idle','Pet','Engaged',role) end
+    end
     if phase=='engaged' and ctx.modes.MasterStyle and ctx.modes.MasterStyle~='Normal' then
         add('engaged','Master',ctx.modes.MasterStyle)
     end
+    local now=ctx.now and ctx.now()
+    if pet_ws_ready(ctx,now) then add(phase,'PetWSGear') end
+    if pet_enmity_ready(ctx,now) then add(phase,'PetEnmityGear') end
 end
 
 return M

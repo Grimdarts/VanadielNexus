@@ -1139,7 +1139,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'MNK': 'impetus_hits impetus_accuracy_hits boost_grace boost_warcry_guard',
         'NIN': 'migawari_notice ni_cancel nagi_swap day_movement tool_warning',
         'PLD': 'latch_seconds rampart_sird_merits duban_fallback_hp',
-        'PUP': 'overdrive_hold',
+        'PUP': 'pet_ws_tp strobe_seconds flashbulb_seconds overdrive_hold oil_item_id maneuver_command',
         'RDM': 'instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
         'RNG': 'camouflage_hold true_shot true_shot_min true_shot_max shadowbind_timer',
         'RUN': 'ignore_sird embolden_hold ward_cancel rayke_gambit_timers',

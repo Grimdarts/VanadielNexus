@@ -652,7 +652,8 @@ local job_feature_defaults={
         avatar_macros={},siphon_command=false,pact_hud=false},
     bst={jug_item_id=0,jug_prefer_hq=false,ready_tp_bonus_below=1900,always_swap_moves={},
         ready_charge_hud=false,single_fallback_shield=false,loyalty_call_beast_fallback=false},
-    pup={pet_ws_tp=1000,strobe_seconds=23,flashbulb_seconds=38,overdrive_hold=false,oil_item_id=0,maneuver_hud=false},
+    pup={pet_ws_tp=1000,strobe_seconds=23,flashbulb_seconds=38,overdrive_hold=false,oil_item_id=0,maneuver_hud=false,
+        maneuver_command=false},
 }
 local string_list={type='array',item={type='string'}}
 local id_list={type='array',item=int(1,65535)}
@@ -665,6 +666,7 @@ local job_feature_fields={
     ready_tp_bonus_below=int(0,3000),buff_weapon_tp_ceiling=int(0,3000),enspell_tp_ceiling=int(0,3000),
     duban_fallback_hp=int(0,100),impetus_hits=int(0,50),impetus_accuracy_hits=int(0,50),
     true_shot_min={type='number',min=0,max=30},true_shot_max={type='number',min=0,max=30},
+    pet_ws_tp=int(0,3000),strobe_seconds=int(1,60),flashbulb_seconds=int(1,60),
 }
 local ammo_options={ranged_id=0,accuracy_id=0,ws_id=0,magic_id=0,qd_id=0,melee_ws_id=0,reserve=0}
 
@@ -732,7 +734,7 @@ local live_job_settings={
     geo='pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',
     smn='enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
     bst='jug_item_id jug_prefer_hq ready_tp_bonus_below always_swap_moves single_fallback_shield loyalty_call_beast_fallback',
-    pup='overdrive_hold',
+    pup='pet_ws_tp strobe_seconds flashbulb_seconds overdrive_hold oil_item_id maneuver_command',
 }
 for job,fields in pairs(live_job_settings) do
     local live={}
@@ -843,7 +845,7 @@ end
 local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
     ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},['run.rune.cycle']={0,0},
-    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.siphon']={0,0},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
+    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.siphon']={0,0},['ps.maneuver']={0,0},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
     ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
 local teleport_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,
     ['Dim. Ring (Dem)']=true,['Dim. Ring (Mea)']=true}

@@ -93,9 +93,10 @@ function M.install(env,data_root,binding,services)
     function host.observe(event,callback)
         if event=='outgoing chunk' or event=='incoming chunk' then
             local packet=event=='outgoing chunk' and 0x015 or 0x076
+            local extra=event=='incoming chunk' and job.incoming_packets or nil
             local observer=callback
             callback=function(id,...)
-                if id==packet then observer(id,...) end
+                if id==packet or (extra and extra[id]) then observer(id,...) end
             end
         end
         local id=windower.raw_register_event(event,callback)
@@ -212,7 +213,7 @@ function M.install(env,data_root,binding,services)
         session.action_phase=phase
         session.action_deadline=host.now()+12
     end
-    local request_status_restore,observe_status_thresholds
+    local request_status_restore,observe_status_thresholds,action_context
     local function conduit()
         local buffs=env.buffactive or {}
         return buffs[504] or buffs['astral conduit']
@@ -296,7 +297,7 @@ function M.install(env,data_root,binding,services)
         if tier2_changed=='roll' and session.action_spell==tier2.finished_roll then finish_action(session) end
         local released=session.pet_hold and not pet_hold(session)
         local threshold_changed=observe_status_thresholds(session,identity)
-        local job_changed=job.tick and job.tick(host.now())
+        local job_changed=job.tick and job.tick(host.now(),select(3,action_context(session.candidate,identity)))
         if tier.tick(session.candidate,identity) or tier2_changed or (routing.restore_pending and not tier2.roll and not tier2.enchant) or released or threshold_changed or job_changed then
             request_status_restore(session)
         end
@@ -333,7 +334,7 @@ function M.install(env,data_root,binding,services)
         return equipment_resources[name] or nil
     end
 
-    local function action_context(candidate,identity,spell)
+    action_context=function(candidate,identity,spell)
         local day,weather,intensity=context_elements(identity.info)
         routing.select_subjob(identity.sub)
         local ffxi=windower.ffxi
@@ -896,6 +897,16 @@ function M.install(env,data_root,binding,services)
                     else
                         windower.send_command(('input /ma "%s" <me>; wait 4; input /ja "Elemental Siphon" <me>; wait 1; input /pet "Release" <me>'):format(spirit))
                     end
+                end
+            elseif verb=='maneuver' then
+                reactions.manual_command()
+                local ok,reason=routing.supports_command(candidate,'ps.maneuver',{},binding.job,identity.sub)
+                if not ok then
+                    notify(reason)
+                elseif dead(identity.status) or busy(session) then
+                    notify('Cannot refresh a maneuver right now.')
+                elseif job.maneuver_refresh then
+                    job.maneuver_refresh(env,notify)
                 end
             elseif verb=='enchant' then
                 if arguments:lower()=='cancel' then

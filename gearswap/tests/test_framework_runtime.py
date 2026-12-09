@@ -8431,6 +8431,166 @@ def test_bst_jug_item_id_hq_preference_and_loyalty_call_beast_fallback(lua):
     assert b'input /ja "Call Beast" <me>' in host[b'sent'].values()
 
 
+def test_pup_pet_role_idle_and_proactive_pet_ws_gear_with_inhibitor(lua):
+    sets = {
+        ('idle',): {'head': 'PupIdleHead', 'hands': 'PupIdleHands'},
+        ('engaged',): {'head': 'PupEngHead', 'hands': 'PupEngHands'},
+        ('idle', 'Pet', 'Engaged', 'Ranged'): {'head': 'RangedPetHead'},
+        ('idle', 'Pet', 'Engaged', 'Magic'): {'head': 'MagicPetHead'},
+        ('idle', 'Pet', 'Engaged', 'Nuke'): {'head': 'NukePetHead'},
+        ('idle', 'PetWSGear'): {'hands': 'PetWsHands'},
+        ('engaged', 'PetWSGear'): {'hands': 'PetWsHands'},
+        ('precast', 'WS', 'Victory Smite'): {'body': 'VSmiteBody'},
+    }
+    host = _wave1_host(lua, 'PUP', sets)
+    env = host[b'env']
+    host[b'set_time'](10.0)
+
+    # Role-aware idle.Pet.Engaged: Sharpshot -> Ranged, Stormwaker -> Magic, Spiritreaver -> Nuke.
+    host[b'pet'][b'isvalid'] = True
+    host[b'pet'][b'status'] = b'Engaged'
+    host[b'pet'][b'head'] = b'Sharpshot Head'
+    host[b'pet'][b'frame'] = b'Sharpshot Frame'
+    host[b'pet'][b'tp'] = 500
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'Pet', b'Engaged', b'Ranged') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'RangedPetHead'
+
+    host[b'pet'][b'head'] = b'Spiritreaver Head'
+    host[b'pet'][b'frame'] = b'Stormwaker Frame'
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'Pet', b'Engaged', b'Nuke') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'NukePetHead'
+
+    # PetWSGear=Auto: equips at >=1000 TP when no Inhibitor/Speedloader.
+    env[b'self_command'](b'ps mode petwsgear Auto')
+    host[b'pet'][b'tp'] = 1000
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetWSGear') in _last_paths(host)
+    assert _latest_gear(host)[b'hands'] == b'PetWsHands'
+
+    # With Inhibitor attached: holds off PetWSGear until master uses a WS.
+    host[b'pet'][b'attachments'] = lua.table_from({b'Inhibitor': True})
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetWSGear') not in _last_paths(host)
+
+    vsmite = _mk_spell(lua, 'Victory Smite', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](vsmite)
+    env[b'aftercast'](vsmite)
+    assert (b'idle', b'PetWSGear') in _last_paths(host)
+    assert _latest_gear(host)[b'hands'] == b'PetWsHands'
+
+
+def test_pup_observed_strobe_flashbulb_enmity_windows(lua):
+    sets = {
+        ('idle',): {'head': 'PupIdleHead', 'body': 'PupIdleBody'},
+        ('idle', 'PetEnmityGear'): {'body': 'PetEnmityBody'},
+        ('engaged', 'PetEnmityGear'): {'body': 'PetEnmityBody'},
+    }
+    host = _wave1_host(lua, 'PUP', sets)
+    env = host[b'env']
+    host[b'pet'][b'isvalid'] = True
+    host[b'pet'][b'id'] = 7001
+    host[b'pet'][b'attachments'] = lua.table_from({b'Strobe': True, b'Flashbulb': True})
+    env[b'self_command'](b'ps mode petenmitygear Observe')
+
+    # Observe Strobe (Provoke = 1945) at t=100. Default strobe_seconds=23 -> window opens at t=123.
+    host[b'set_time'](100.0)
+    host[b'buffactive'][300] = True  # Fire Maneuver
+    strobe_act = lua.table_from({b'actor_id': 7001, b'category': 11, b'param': 1945})
+    host[b'events'][b'action'](strobe_act)
+
+    # At t=120 (< 123): window not open yet.
+    host[b'set_time'](120.0)
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetEnmityGear') not in _last_paths(host)
+
+    # At t=124 (>= 123) with Fire Maneuver: PetEnmityGear equips.
+    host[b'set_time'](124.0)
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetEnmityGear') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'PetEnmityBody'
+
+    # Drop Fire Maneuver -> PetEnmityGear no longer active.
+    _clear_lua_table(host[b'buffactive'])
+    env[b'status_change'](b'Idle', b'Engaged')
+    assert (b'idle', b'PetEnmityGear') not in _last_paths(host)
+
+
+def test_pup_oil_item_id_on_repair_and_maintenance(lua):
+    sets = {
+        ('idle',): {'head': 'PupIdleHead'},
+        ('precast', 'JA', 'Repair'): {'feet': 'Foire Bab. +3'},
+        ('precast', 'JA', 'Maintenance'): {'feet': 'Foire Bab. +3'},
+    }
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={PUP={features={pup={oil_item_id=19185}}}}}"
+    extra_items = {
+        19185: lua.table_from({
+            b'id': 19185, b'en': b'Automat. Oil +3', b'slots': lua.table_from({3: True}),
+            b'jobs': lua.table_from({18: True}),
+        }),
+    }
+    host = _wave1_host(lua, 'PUP', sets, settings_lua=on_settings, extra_items=extra_items)
+    env = host[b'env']
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(
+        b'function(bag) if bag==0 then return {{id=19185,count=12}} end end'
+    )
+    host[b'player'][b'equipment'][b'ammo'] = b'Animator P +1'
+    repair = _mk_spell(lua, 'Repair', action_type='Ability', prefix='/jobability')
+    env[b'precast'](repair)
+    assert host[b'equipped'][len(host[b'equipped'])][b'ammo'] == b'Automat. Oil +3'
+    env[b'aftercast'](repair)
+    # Prior ammo restored because idle has no ammo slot.
+    assert any(eq[b'ammo'] == b'Animator P +1' for eq in host[b'equipped'].values())
+
+
+def test_pup_manual_maneuver_command_refreshes_shortest_and_guards_three(lua):
+    sets = {('idle',): {'head': 'PupIdleHead'}}
+
+    # Default maneuver_command=false: refuses cleanly.
+    host_off = _wave1_host(lua, 'PUP', sets)
+    host_off[b'env'][b'self_command'](b'ps maneuver')
+    assert any(b'turned off' in m for m in host_off[b'messages'].values())
+    assert len(host_off[b'sent']) == 0
+
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={PUP={features={pup={maneuver_command=true}}}}}"
+    host = _wave1_host(lua, 'PUP', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # No 0x063 timers yet: refuses cleanly.
+    env[b'self_command'](b'ps maneuver')
+    assert any(b'No active maneuver' in m for m in host[b'messages'].values())
+    assert len(host[b'sent']) == 0
+
+    def _pack_063(entries):
+        # 4-byte header + order=9 + 3 padding + 32*2 buff IDs + 32*4 expiries
+        buf = bytearray(200)
+        buf[4] = 9
+        for i, (bid, exp) in enumerate(entries):
+            buf[8 + i * 2] = bid & 0xFF
+            buf[9 + i * 2] = (bid >> 8) & 0xFF
+            buf[72 + i * 4] = exp & 0xFF
+            buf[73 + i * 4] = (exp >> 8) & 0xFF
+            buf[74 + i * 4] = (exp >> 16) & 0xFF
+            buf[75 + i * 4] = (exp >> 24) & 0xFF
+        return bytes(buf)
+
+    # 2 active maneuvers: Fire (300, exp=5000) and Light (306, exp=2000) -> refreshes Light Maneuver.
+    pkt2 = _pack_063([(300, 5000), (306, 2000)])
+    host[b'events'][b'incoming chunk'](0x063, pkt2, pkt2, False, False)
+    env[b'self_command'](b'ps maneuver')
+    assert b'input /ja "Light Maneuver" <me>' in host[b'sent'].values()
+
+    # 3 active maneuvers: refuses to avoid unsafe 4th maneuver overload.
+    before_sent = len(host[b'sent'])
+    pkt3 = _pack_063([(300, 5000), (306, 2000), (302, 4000)])
+    host[b'events'][b'incoming chunk'](0x063, pkt3, pkt3, False, False)
+    env[b'self_command'](b'ps maneuver')
+    assert len(host[b'sent']) == before_sent
+    assert any(b'Three maneuvers' in m for m in host[b'messages'].values())
+
+
+
 
 
 

@@ -819,6 +819,12 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
                 return false,'The Elemental Siphon shortcut is turned off in your settings.'
             end
             return true
+        elseif command=='ps.maneuver' then
+            if main_job~='PUP' then return false,'Maneuver refresh only works on Puppetmaster.' end
+            if not (candidate.settings.features.pup and candidate.settings.features.pup.maneuver_command) then
+                return false,'The Maneuver shortcut is turned off in your settings.'
+            end
+            return true
         elseif command=='ps.ninjutsu' then
             if main_job=='NIN' then return true end
             return false,'Ninjutsu shortcuts only work on Ninja.'
