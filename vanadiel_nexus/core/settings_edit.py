@@ -44,6 +44,11 @@ SET_RANGE = (1, 10)
 LIST_MAX = 64                 # entries in one string_list / id_list value
 NAME_MAX = 60                 # characters in one string_list entry
 ID_RANGE = (1, 65535)         # an item / resource ID in an id_list
+MACRO_MAP_PATHS = {
+    'BLU': ('blu', 'spellset_macros'),
+    'SMN': ('smn', 'avatar_macros'),
+}
+MACRO_MAP_GATE = 'macro_maps'
 
 # The 1.1.0 §3 schema, in the order of examples/Settings.lua, used when the reader returns no `settings_schema`.
 # A leaf is ('bool',), ('int', min, max), ('num', min, positive) or ('list',); a record is a dict. `tp_bonus` is a
@@ -223,6 +228,30 @@ def list_table(dto: dict, path: tuple):
     if tuple(path) == ('no_swap_gear', 'items'):
         return (dto or {}).get('no_swap_items_table')
     return None
+
+
+def is_macro_map_path(job: str, path: tuple) -> bool:
+    """True only for the two declared editable macro maps (BLU spellset_macros, SMN avatar_macros)."""
+    return MACRO_MAP_PATHS.get((job or '').upper()) == tuple(path)
+
+
+def is_plain_macro_entry(value) -> bool:
+    """True when `value` is a plain `{book: int, set: int}` macro-map entry the table editor understands."""
+    if not isinstance(value, dict) or set(value) != {'book', 'set'}:
+        return False
+    book, set_no = value.get('book'), value.get('set')
+    return (not isinstance(book, bool) and isinstance(book, int)
+            and not isinstance(set_no, bool) and isinstance(set_no, int))
+
+
+def map_table(dto: dict, path: tuple):
+    """Edit metadata `{table, entry_span, entries}` for a declared macro map `(record, name)` in one
+    `settings_edit_targets` group (framework 1.2.28), or None."""
+    if len(path) != 2:
+        return None
+    found = ((dto or {}).get('feature_map_tables') or {}).get(path[0]) or {}
+    entry = found.get(path[1]) if isinstance(found, dict) else None
+    return entry if isinstance(entry, dict) else None
 
 
 def job_overrides(response: dict) -> dict:
@@ -502,6 +531,47 @@ def _macros_text(value) -> str:
     return _inline(out)
 
 
+def _check_macro_map(job: str, path: tuple, value):
+    label = f'{job} {".".join(path)}'
+    if not isinstance(value, dict):
+        return Refusal(f'{label} must be a table of macro book and set entries.')
+    if len(value) > LIST_MAX:
+        return Refusal(f'{label} can hold at most {LIST_MAX} entries.')
+    seen = set()
+    for raw_name, pair in value.items():
+        if (not isinstance(raw_name, str) or not raw_name.strip() or len(raw_name) > NAME_MAX
+                or re.search(r'[\x00-\x1f\x7f]', raw_name)):
+            return Refusal(f'{label} names must be plain text of up to {NAME_MAX} characters.')
+        name = raw_name.strip()
+        key = name.casefold()
+        if key in seen:
+            return Refusal(f'{label} lists {name} twice.')
+        seen.add(key)
+        if not isinstance(pair, dict):
+            return Refusal(f'{name}: macro book and set are required.')
+        for field_name, (low, high) in (('book', BOOK_RANGE), ('set', SET_RANGE)):
+            number = pair.get(field_name)
+            if isinstance(number, bool) or not isinstance(number, int) or not low <= number <= high:
+                return Refusal(f'{name}: macro {field_name} must be {low}–{high}.')
+    return None
+
+
+def _clean_macro_map(value: dict) -> dict:
+    return {str(k).strip(): {'book': int(v['book']), 'set': int(v['set'])} for k, v in value.items()}
+
+
+def _describe_macro_map(value) -> str:
+    if not isinstance(value, dict) or not value:
+        return 'None'
+    parts = []
+    for k, v in sorted(value.items()):
+        if is_plain_macro_entry(v):
+            parts.append(f'{k}: book {v["book"]}, set {v["set"]}')
+        else:
+            parts.append(str(k))
+    return '; '.join(parts)
+
+
 def _splice(raw: bytes, splices) -> bytes:
     """Apply (start0, end0, text) splices; insertions have start0 == end0. Overlaps are refused by the caller."""
     out = raw
@@ -631,7 +701,7 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
 
     # 1. Validate and collect what is wanted.
     feature_wants, protection_wants, no_swap_adds = {}, {}, []
-    job_wants, job_feature_wants, mode_wants = {}, {}, {}
+    job_wants, job_feature_wants, job_macro_map_wants, mode_wants = {}, {}, {}, {}
     controls_wants = {}          # {'' (shared) or JOB: True/False, or None to clear a job's own value}
     for edit in edits:
         if edit.kind == 'controls_enabled':
@@ -679,6 +749,15 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
             if edit.kind == 'job_feature':
                 path = tuple(edit.path)
                 spec = (job_specs.get(job) or {}).get(path) or shared_specs.get(path)
+                if is_macro_map_path(job, path) and spec is not None and spec.get('kind') == 'map':
+                    if features is not None and (MACRO_MAP_GATE not in features or not gated(spec, path)):
+                        return Refusal('The installed GearSwap framework does not support editing macro maps yet. '
+                                       'Update it first.')
+                    problem = _check_macro_map(job, path, edit.value)
+                    if problem:
+                        return problem
+                    job_macro_map_wants.setdefault(job, {})[path] = _clean_macro_map(edit.value)
+                    continue
                 if not path or spec is None or spec.get('kind') == 'map' or (
                         spec.get('legacy') or ('',))[0] in ('map', 'list'):
                     return Refusal(f'{job} features.{".".join(path)} is not a setting the app edits.')
@@ -830,7 +909,8 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
     jobs_targets = targets.get('jobs') or {}
     new_jobs = {}
     job_controls = {job: value for job, value in controls_wants.items() if job}
-    for job in sorted(set(job_wants) | set(job_feature_wants) | set(mode_wants) | set(job_controls)):
+    for job in sorted(set(job_wants) | set(job_feature_wants) | set(job_macro_map_wants)
+                      | set(mode_wants) | set(job_controls)):
         wants = job_wants.get(job) or {}
         dto = jobs_targets.get(job) or {}
         job_fields, cleared = [], []
@@ -893,6 +973,64 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
                 table_inserts[path[0]] = text
             else:
                 table_inserts.setdefault(path[0], {})[path[1]] = text
+        # Declared macro maps (BLU spellset_macros, SMN avatar_macros; framework 1.2.28):
+        # surgical per-entry splices so untouched and unrecognized entries stay byte-identical.
+        for path, wanted_map in (job_macro_map_wants.get(job) or {}).items():
+            rec_key, map_key = path
+            was_map = _get(own_before, path)
+            if not isinstance(was_map, dict):
+                was_map = {}
+            shared_map = _get(effective, path)
+            if not isinstance(shared_map, dict):
+                shared_map = {}
+            meta = map_table(dto, path)
+            entries = (meta or {}).get('entries') or {}
+            map_inserts, map_cleared = [], []
+            for key, pair in sorted(wanted_map.items()):
+                if key in was_map and was_map[key] == pair:
+                    continue
+                val_text = _inline({'book': pair['book'], 'set': pair['set']})
+                entry_meta = entries.get(key)
+                if entry_meta and _is_span(entry_meta.get('value_span')):
+                    start, end = _replace_span(entry_meta['value_span'])
+                    splices.append((start, end, val_text))
+                else:
+                    map_inserts.append((_key_text(key), val_text))
+            for key, old_val in sorted(was_map.items()):
+                if key in wanted_map or not is_plain_macro_entry(old_val):
+                    continue
+                if key in shared_map:
+                    entry_meta = entries.get(key)
+                    if entry_meta and _is_span(entry_meta.get('value_span')):
+                        start, end = _replace_span(entry_meta['value_span'])
+                        splices.append((start, end, '{remove = true}'))
+                    else:
+                        map_inserts.append((_key_text(key), '{remove = true}'))
+                else:
+                    entry_meta = entries.get(key)
+                    if entry_meta and _is_span(entry_meta.get('entry_span')):
+                        map_cleared.append(entry_meta['entry_span'])
+                    else:
+                        return Refusal(f'{job} features.{".".join(path)}.{key} cannot be removed safely.')
+            while map_cleared and map_inserts:
+                entry_span, (key_text, val_text) = map_cleared.pop(0), map_inserts.pop(0)
+                start, end = _replace_span(entry_span)
+                splices.append((start, end, f'{key_text} = {val_text}'))
+            for entry_span in map_cleared:
+                start, end = _remove_entry(raw, entry_span)
+                splices.append((start, end, ''))
+            if map_inserts:
+                if meta is not None and meta.get('table') is not None:
+                    made = _insert(raw, meta['table'], map_inserts, f'jobs.{job}.features.{rec_key}.{map_key}')
+                    if isinstance(made, Refusal):
+                        return made
+                    splices.extend(made)
+                else:
+                    map_text = '{' + ', '.join(f'{k} = {v}' for k, v in map_inserts) + '}'
+                    if (dto.get('feature_tables') or {}).get(rec_key) is not None:
+                        record_inserts.setdefault(rec_key, []).append((map_key, map_text))
+                    else:
+                        table_inserts.setdefault(rec_key, {})[map_key] = map_text
         for record_key, fields in record_inserts.items():
             made = _insert(raw, dto['feature_tables'][record_key], fields, f'jobs.{job}.features.{record_key}')
             if isinstance(made, Refusal):
@@ -1032,6 +1170,22 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
                 return Refusal(f'Could not verify {job} features.{".".join(path)}.')
             changes.append(SettingsChange(f'{job} features.{".".join(path)}', _describe(_get(was_features, path)),
                                           _describe(value)))
+    for job, wants in job_macro_map_wants.items():
+        landed_features = (jobs_after.get(job) or {}).get('features') or {}
+        was_features = (jobs_before.get(job) or {}).get('features') or {}
+        for path, wanted_map in wants.items():
+            landed = _get(landed_features, path)
+            was_map = _get(was_features, path)
+            if not isinstance(was_map, dict):
+                was_map = {}
+            if not isinstance(landed, dict):
+                return Refusal(f'Could not verify {job} features.{".".join(path)}.')
+            expected_map = {k: v for k, v in was_map.items() if not is_plain_macro_entry(v)}
+            expected_map.update(wanted_map)
+            if landed != expected_map:
+                return Refusal(f'Could not verify {job} features.{".".join(path)}.')
+            changes.append(SettingsChange(f'{job} features.{".".join(path)}',
+                                          _describe_macro_map(was_map), _describe_macro_map(expected_map)))
     for job, wants in mode_wants.items():
         landed_modes = (jobs_after.get(job) or {}).get('default_modes') or {}
         was_modes = (jobs_before.get(job) or {}).get('default_modes') or {}
