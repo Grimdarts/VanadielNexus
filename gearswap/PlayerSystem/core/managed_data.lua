@@ -629,7 +629,8 @@ local job_feature_defaults={
     war={stance_cancel=false,mighty_strikes_timer=false},
     drk={spikes_hold=false},
     sam={meikyo_hold=false,proc_weapon_ids={}},
-    drg={dismiss_guard=true,high_tp=2000,breath_hpp={mage=50,hybrid=33,mage_armet=65,hybrid_armet=45}},
+    drg={dismiss_guard=true,high_tp=2000,spirit_bond_cancel=false,
+        breath_hpp={mage=50,hybrid=33,mage_armet=65,hybrid_armet=45}},
     mnk={impetus_hits=6,impetus_accuracy_hits=9,boost_grace=3,boost_warcry_guard=false},
     thf={sata_feint=false},
     dnc={stance_cancel=false,waltz_full_hp_guard=false,closed_position=false},
@@ -709,8 +710,9 @@ local protection_schema=record({crisis_defense=boolean,doom_hold=boolean,ammo_gu
 -- Keep accepting existing draft settings, but expose only job fields with a runtime consumer.
 local live_job_settings={
     run='ignore_sird embolden_hold ward_cancel',
+    war='stance_cancel',
     drk='spikes_hold',
-    drg='high_tp',
+    drg='high_tp spirit_bond_cancel',
     nin='migawari_notice nagi_swap day_movement tool_warning',
     rng='camouflage_hold',
     cor='roll_tp_ceiling roll_restore_timeout',

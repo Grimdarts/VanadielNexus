@@ -65,6 +65,8 @@ local setting_names={
     lag_retry='Re-apply Blood Pact midcast gear once after 0.5s while pending',
     avatar_macros='Macro book and set per summoned avatar',
     siphon_command='Allow manual Elemental Siphon command (ps siphon)',
+    stance_cancel='Cancel Berserk when using Defender and vice versa',
+    spirit_bond_cancel='Cancel active Spirit Bond on second press',
 }
 
 function M.setting(key)

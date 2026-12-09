@@ -1132,7 +1132,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'BRD': 'nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
         'BST': 'ready_tp_bonus_below always_swap_moves',
         'COR': 'roll_tp_ceiling roll_restore_timeout',
-        'DRG': 'high_tp',
+        'DRG': 'high_tp spirit_bond_cancel',
         'DRK': 'spikes_hold',
         'GEO': 'pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',
         'NIN': 'migawari_notice nagi_swap day_movement tool_warning',
@@ -1142,6 +1142,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'RUN': 'ignore_sird embolden_hold ward_cancel',
         'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',
         'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
+        'WAR': 'stance_cancel',
         'WHM': 'paralyna_no_swap latent_refresh_mpp devotion_min_hpp',
     }
     ammo_fields = {'ranged_id', 'accuracy_id', 'ws_id', 'magic_id', 'qd_id', 'melee_ws_id', 'reserve'}

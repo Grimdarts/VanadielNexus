@@ -586,7 +586,11 @@ function M.install(env,data_root,binding,services)
             end
             local ok=routing.apply(candidate,paths,{status=identity.status,mode=mode,spell=spell,
                 precast=true,followup=followup,phase=gear_phase,tier=ctx})
-            if ok then routing.buff_cancel(candidate,'precast',spell)
+            if ok then
+                if routing.buff_cancel(candidate,'precast',spell)=='cancelled' then
+                    finish_action(session)
+                    restore(candidate,identity)
+                end
             else
                 finish_action(session)
                 restore(candidate,identity)

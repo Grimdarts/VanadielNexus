@@ -7027,6 +7027,112 @@ def test_smn_avatar_macros_and_manual_ps_siphon_command(lua):
     assert b'/pet "Release" <me>' in cmds[0]
 
 
+def test_war_stance_cancel_swaps_berserk_and_defender(lua):
+    sets = {
+        ('idle',): {'head': 'WarIdleHead'},
+        ('precast', 'JA', 'Berserk'): {'body': 'BerserkBody'},
+        ('precast', 'JA', 'Defender'): {'hands': 'DefenderHands'},
+    }
+    berserk = _mk_spell(lua, 'Berserk', action_type='Ability', prefix='/jobability')
+    defender = _mk_spell(lua, 'Defender', action_type='Ability', prefix='/jobability')
+
+    # Default off: no 0x0F1 cancel packet.
+    off_host = _wave1_host(lua, 'WAR', sets)
+    off_packets = lua.table()
+    off_host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(off_packets)
+    off_host[b'buffactive'][56] = True
+    off_host[b'env'][b'precast'](defender)
+    assert len(list(off_packets.values())) == 0
+    off_host[b'env'][b'aftercast'](defender)
+
+    # Enabled: Defender cancels Berserk (56), Berserk cancels Defender (57), neither cancels itself.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={WAR={features={war={stance_cancel=true}}}}}"
+    )
+    host = _wave1_host(lua, 'WAR', sets, settings_lua=on_settings)
+    env = host[b'env']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets)
+
+    host[b'buffactive'][56] = True
+    env[b'precast'](defender)
+    assert len(list(packets.values())) == 1
+    assert packets[1][1] == 0x0F1
+    assert packets[1][2][4] == 56
+    assert host[b'cancel_state'][b'count'] == 0
+    env[b'aftercast'](defender)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][57] = True
+    env[b'precast'](berserk)
+    assert len(list(packets.values())) == 2
+    assert packets[2][1] == 0x0F1
+    assert packets[2][2][4] == 57
+    assert host[b'cancel_state'][b'count'] == 0
+    env[b'aftercast'](berserk)
+
+    # Pressing Berserk when Berserk is active does not cancel Berserk.
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][56] = True
+    env[b'precast'](berserk)
+    assert len(list(packets.values())) == 2
+    env[b'aftercast'](berserk)
+
+
+def test_drg_spirit_bond_cancel_on_second_press(lua):
+    sets = {
+        ('idle',): {'head': 'DrgIdleHead'},
+        ('precast', 'JA'): {'hands': 'DrgJaHands'},
+    }
+    sb = _mk_spell(lua, 'Spirit Bond', action_type='Ability', prefix='/jobability')
+
+    # Default off: no cancel packet and spell not cancelled.
+    off_host = _wave1_host(lua, 'DRG', sets)
+    off_packets = lua.table()
+    off_host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(off_packets)
+    off_host[b'buffactive'][619] = True
+    off_host[b'env'][b'precast'](sb)
+    assert len(list(off_packets.values())) == 0
+    assert off_host[b'cancel_state'][b'count'] == 0
+    off_host[b'env'][b'aftercast'](sb)
+
+    # Enabled: pressing Spirit Bond while inactive lets it go through.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={DRG={features={drg={spirit_bond_cancel=true}}}}}"
+    )
+    host = _wave1_host(lua, 'DRG', sets, settings_lua=on_settings)
+    env = host[b'env']
+    packets = lua.table()
+    env[b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+        b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+    )(packets)
+
+    env[b'precast'](sb)
+    assert len(list(packets.values())) == 0
+    assert host[b'cancel_state'][b'count'] == 0
+    env[b'aftercast'](sb)
+
+    # Pressing Spirit Bond while active (buff 619) cancels buff 619 AND cancels the JA so it won't reapply.
+    host[b'buffactive'][619] = True
+    env[b'precast'](sb)
+    assert len(list(packets.values())) == 1
+    assert packets[1][1] == 0x0F1
+    assert packets[1][2][4] == (619 % 256)
+    assert packets[1][2][5] == (619 // 256)
+    assert host[b'cancel_state'][b'count'] == 1
+    # Restored to idle gear immediately after cancel.
+    assert _latest_gear(host)[b'head'] == b'DrgIdleHead'
+
+
+
 
 
 
