@@ -710,7 +710,7 @@ local protection_schema=record({crisis_defense=boolean,doom_hold=boolean,ammo_gu
 -- Keep accepting existing draft settings, but expose only job fields with a runtime consumer.
 local live_job_settings={
     pld='latch_seconds rampart_sird_merits',
-    run='ignore_sird embolden_hold ward_cancel',
+    run='ignore_sird embolden_hold ward_cancel rayke_gambit_timers',
     war='stance_cancel',
     drk='spikes_hold',
     drg='high_tp spirit_bond_cancel',
@@ -836,7 +836,7 @@ end
 
 local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
-    ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},
+    ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},['run.rune.cycle']={0,0},
     ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.siphon']={0,0},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
     ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
 local teleport_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,

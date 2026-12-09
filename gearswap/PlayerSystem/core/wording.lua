@@ -69,6 +69,7 @@ local setting_names={
     spirit_bond_cancel='Cancel active Spirit Bond on second press',
     latch_seconds='Seconds to hold Max HP gear after a Cure-cheat self-Cure (0 = off)',
     rampart_sird_merits='Skip SIRD gear while Rampart is active (requires full Iron Will merits)',
+    rayke_gambit_timers='Rayke and Gambit countdown bars (Timers addon)',
 }
 
 function M.setting(key)
@@ -159,6 +160,7 @@ function M.action(action)
     elseif command=='ps.ring' then return 'use '..first
     elseif command=='ps.unpack' then return 'unpack '..first
     elseif command=='ps.siphon' then return 'summon spirit and use Elemental Siphon'
+    elseif command=='run.rune.cycle' then return 'select next rune element'
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
     elseif command=='item' then return 'use '..first
     elseif command=='ma' then return 'cast '..first

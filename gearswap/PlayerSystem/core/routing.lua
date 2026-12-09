@@ -840,7 +840,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         elseif command=='ps.scholar' then
             if main_job=='SCH' or sub_job=='SCH' then return true end
             return false,'Scholar shortcuts only work when Scholar is your main job or subjob.'
-        elseif command=='run.rune.use' or command=='run.rune.select' or command=='run.rune.apply' then
+        elseif command=='run.rune.use' or command=='run.rune.select' or command=='run.rune.apply' or command=='run.rune.cycle' then
             if main_job=='RUN' or sub_job=='RUN' then return true end
             return false,'Rune commands only work when Rune Fencer is your main job or subjob.'
         elseif command=='ps.overlay' or command=='ps.help' or command=='ps.status' then

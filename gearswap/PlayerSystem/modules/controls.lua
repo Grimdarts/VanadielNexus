@@ -305,6 +305,8 @@ function M.new(env,routing,services,notify,addon_operation,on_addon)
             return 'gs c ps rune '..cmd:sub(10)..' '..tostring(args[1] or '')
         elseif cmd=='run.rune.apply' then
             return 'gs c ps rune apply'
+        elseif cmd=='run.rune.cycle' then
+            return 'gs c ps rune cycle'
         end
     end
 

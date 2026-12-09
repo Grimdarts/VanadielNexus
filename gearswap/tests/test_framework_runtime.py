@@ -7244,6 +7244,87 @@ def test_pld_cure_cheat_latch_holds_max_hp_until_expiry(lua):
     assert _latest_gear(host)[b'body'] == b'PldEngBody'
 
 
+def test_run_vivacious_pulse_status_and_rune_cycle(lua):
+    sets = {
+        ('idle',): {'head': 'RunIdleHead'},
+        ('precast', 'JA', 'Vivacious Pulse'): {'head': 'VpBaseHead', 'body': 'VpBody'},
+        ('precast', 'JA', 'Vivacious Pulse', 'Status'): {'head': 'ErilazGalea'},
+    }
+    host = _wave1_host(lua, 'RUN', sets)
+    env = host[b'env']
+    vp = _mk_spell(lua, 'Vivacious Pulse', action_type='Ability', prefix='/jobability')
+
+    # #11: Curse (9/20), Plague (31), Disease (8), Petrification (7) all trigger Status hood.
+    for buff_id in (7, 8, 9, 20, 31):
+        _clear_lua_table(host[b'buffactive'])
+        host[b'buffactive'][buff_id] = True
+        env[b'precast'](vp)
+        assert _latest_gear(host)[b'head'] == b'ErilazGalea', f'buff {buff_id}'
+        assert _latest_gear(host)[b'body'] == b'VpBody'
+        env[b'aftercast'](vp)
+
+    # Without ailments, Status hood is not equipped.
+    _clear_lua_table(host[b'buffactive'])
+    env[b'precast'](vp)
+    assert _latest_gear(host)[b'head'] == b'VpBaseHead'
+    env[b'aftercast'](vp)
+
+    # #12: ps rune cycle steps Ignis -> ... -> Tenebrae -> Ignis without sending /ja.
+    expected_order = [b'Ignis', b'Gelus', b'Flabra', b'Tellus', b'Sulpor', b'Unda', b'Lux', b'Tenebrae', b'Ignis']
+    before_sent = len(host[b'sent'])
+    for expected in expected_order:
+        env[b'self_command'](b'ps rune cycle')
+        assert len(host[b'sent']) == before_sent
+        assert b'Selected rune: ' + expected + b'.' in host[b'messages'][len(host[b'messages'])]
+
+    # Applying after cycling casts the selected rune (Ignis).
+    env[b'self_command'](b'ps rune apply')
+    assert host[b'sent'][len(host[b'sent'])] == b'input /ja "Ignis" <me>'
+
+
+def test_run_rayke_and_gambit_timers_and_defeat_clear(lua):
+    sets = {
+        ('idle',): {'head': 'RunIdleHead'},
+        ('precast', 'JA', 'Rayke'): {'feet': 'Futhark Boots +3'},
+        ('precast', 'JA', 'Gambit'): {'hands': 'Runeist Mitons +3'},
+    }
+    mob = lua.table_from({b'id': 4242, b'name': b'Apex Eft'})
+    rayke = _mk_spell(lua, 'Rayke', action_type='Ability', prefix='/jobability', target=mob)
+    gambit = _mk_spell(lua, 'Gambit', action_type='Ability', prefix='/jobability', target=mob)
+
+    # Default off: no timers command.
+    off_host = _wave1_host(lua, 'RUN', sets)
+    off_host[b'env'][b'aftercast'](rayke)
+    off_host[b'env'][b'aftercast'](gambit)
+    assert not any(b'timers c' in cmd for cmd in off_host[b'sent'].values())
+
+    # Enabled: starts countdown bars on aftercast and clears them on target defeat (action message 6).
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={RUN={features={run={rayke_gambit_timers=true}}}}}"
+    )
+    host = _wave1_host(lua, 'RUN', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    host[b'player'][b'equipment'] = lua.table_from({b'feet': b'Futhark Boots +3', b'hands': b'Runeist Mitons +3'})
+    env[b'aftercast'](rayke)
+    env[b'aftercast'](gambit)
+    sent_cmds = list(host[b'sent'].values())
+    assert b'timers c "Rayke [Apex Eft]" 35 down' in sent_cmds
+    assert b'timers c "Gambit [Apex Eft]" 76 down' in sent_cmds
+
+    # Unrelated target defeat does not clear 4242's timers.
+    host[b'events'][b'action message'](1, 9999, 1, 2, 6, 0)
+    assert not any(b'timers d' in cmd for cmd in host[b'sent'].values())
+
+    # Target 4242 defeated (message 6) clears both timers.
+    host[b'events'][b'action message'](1, 4242, 1, 2, 6, 0)
+    sent_cmds = list(host[b'sent'].values())
+    assert b'timers d "Rayke [Apex Eft]"' in sent_cmds
+    assert b'timers d "Gambit [Apex Eft]"' in sent_cmds
+
+
+
 
 
 

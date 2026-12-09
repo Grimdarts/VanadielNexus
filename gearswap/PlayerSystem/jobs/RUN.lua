@@ -1,10 +1,17 @@
 -- Wave 1 RUN routes: runes, enmity/SIRD/Embolden, Tank/Damage/Accuracy, Dimidiation/Resolution.
 local M={id=22,am3_weapon='Epeolatry'}
 local selected_rune
+local active_timers={}
 
+local rune_order={'Ignis','Gelus','Flabra','Tellus','Sulpor','Unda','Lux','Tenebrae'}
 local runes={
     ignis='Ignis',gelus='Gelus',flabra='Flabra',tellus='Tellus',
     sulpor='Sulpor',unda='Unda',lux='Lux',tenebrae='Tenebrae',
+}
+local pulse_ailments={
+    3,4,5,6,7,8,9,15,20,31,
+    'poison','paralysis','blindness','silence','petrification','disease','curse','doom','plague',
+    'Poison','Paralysis','Blindness','Silence','Petrification','Disease','Curse','Doom','Plague',
 }
 local enmity_jas={
     ['Provoke']=true,['Swordplay']=true,['Battuta']=true,['Liement']=true,
@@ -29,6 +36,7 @@ M.options={
         ['run.rune.use']={args={type='string',required=true}},
         ['run.rune.select']={args={type='string',required=true}},
         ['run.rune.apply']={},
+        ['run.rune.cycle']={},
     },
     mode_order={
         Idle={'Normal','Defensive','Recovery','Refresh','Regen'},
@@ -38,7 +46,7 @@ M.options={
         Casting={'Normal','SIRD'},
     },
     mode_defaults={Engaged='Tank',Casting='Normal'},
-    help='Use gs c ps status, mode, cycle, weapon, lock, toggle reactions, or rune <use|select|apply> <element>.',
+    help='Use gs c ps status, mode, cycle, weapon, lock, toggle reactions, or rune <use|select|cycle|apply> <element>.',
     destinations={
         {path={'precast','FC','HP'},family='action',sparse=true},
         {path={'precast','FC','Inspiration'},family='action',sparse=true},
@@ -106,7 +114,70 @@ M.options={
 
 function M.reset()
     selected_rune=nil
+    active_timers={}
 end
+
+local function has_pulse_ailment(buffs)
+    if not buffs then return false end
+    for _,key in ipairs(pulse_ailments) do
+        if buffs[key] then return true end
+    end
+    return false
+end
+
+local function item_name(slot_value)
+    if type(slot_value)=='table' then return tostring(slot_value.name or '') end
+    return type(slot_value)=='string' and slot_value or ''
+end
+
+local function gambit_bonus(hands)
+    local lower=hands:lower()
+    if not lower:find('runeist',1,true) or not lower:find('miton',1,true) then return 0 end
+    if lower:find('+3',1,true) or lower:find('+4',1,true) then return 16 end
+    if lower:find('+2',1,true) then return 14 end
+    if lower:find('+1',1,true) then return 12 end
+    return 10
+end
+
+local function rayke_bonus(feet)
+    local lower=feet:lower()
+    if lower:find('futhark boots',1,true) then return 5 end
+    return 0
+end
+
+function M.aftercast(spell,ctx,env)
+    if not (ctx and ctx.settings and ctx.settings.features and ctx.settings.features.run
+        and ctx.settings.features.run.rayke_gambit_timers) then return end
+    if not spell or spell.interrupted then return end
+    local name=spell.english
+    if name~='Rayke' and name~='Gambit' then return end
+    local eq=ctx.equipment or {}
+    local duration=name=='Rayke' and (30+rayke_bonus(item_name(eq.feet)))
+        or (60+gambit_bonus(item_name(eq.hands)))
+    local target=spell.target
+    local target_name=tostring((target and target.name) or 'Target'):gsub('"','')
+    local label=('%s [%s]'):format(name,target_name)
+    local send=env and env.windower and env.windower.send_command
+    if send then
+        pcall(send,('timers c "%s" %d down'):format(label,duration))
+        if target and target.id then
+            active_timers[target.id]=active_timers[target.id] or {}
+            active_timers[target.id][label]=send
+        end
+    end
+end
+
+M.events={
+    ['action message']=function(_,_,target,_,_,message)
+        if message~=6 and message~=20 then return end
+        local timers=target and active_timers[target]
+        if not timers then return end
+        active_timers[target]=nil
+        for label,send in pairs(timers) do
+            pcall(send,('timers d "%s"'):format(label))
+        end
+    end,
+}
 
 function M.status_summary()
     return 'Rune: '..(selected_rune or 'none')
@@ -133,6 +204,16 @@ function M.command(verb,arguments,env,notify)
         end
         env.windower.send_command('input /ja "'..normalized..'" <me>')
         return true
+    elseif sub=='cycle' then
+        local next_index=1
+        if selected_rune then
+            for i,name in ipairs(rune_order) do
+                if name==selected_rune then next_index=(i%#rune_order)+1; break end
+            end
+        end
+        selected_rune=rune_order[next_index]
+        notify('Selected rune: '..selected_rune..'.')
+        return true
     elseif sub=='apply' then
         if not selected_rune then
             notify('No rune selected. Use gs c ps rune select <element> first.')
@@ -141,7 +222,7 @@ function M.command(verb,arguments,env,notify)
         env.windower.send_command('input /ja "'..selected_rune..'" <me>')
         return true
     end
-    notify('Use gs c ps rune <use|select|apply> <element>.')
+    notify('Use gs c ps rune <use|select|cycle|apply> <element>.')
     return true
 end
 
@@ -247,8 +328,7 @@ function M.action_overlays(phase,spell,ctx,add)
         end
     elseif phase=='precast' and (name=='Lunge' or name=='Swipe') and (buffs[530] or buffs.tenebrae) then
         add('precast','JA',name,'Tenebrae')
-    elseif phase=='precast' and name=='Vivacious Pulse'
-        and (buffs[3] or buffs[4] or buffs[5] or buffs[6] or buffs[15]) then
+    elseif phase=='precast' and name=='Vivacious Pulse' and has_pulse_ailment(buffs) then
         add('precast','JA',name,'Status')
     end
 end
