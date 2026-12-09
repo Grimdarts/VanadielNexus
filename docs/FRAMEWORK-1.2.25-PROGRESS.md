@@ -6,8 +6,8 @@ Declined (do not build): #15 (WAR Mighty Strikes notice), #16 (DRK clear-risky-b
 Skipped (waiting for `NOVA-20261209-01`): #10 (PLD low-HP Duban fallback — Q1), #20 (SAM Proc WS with empty set — Q2), #26 (MNK Impetus hit threshold — Q3).
 
 ## 1. WAR #14 & DRG #24 — Buff-Cancel Pair (`core/routing.lua`, `jobs/WAR.lua`, `jobs/DRG.lua`)
-- [ ] #14 (WAR): Pressing Defender cancels Berserk and vice versa via `routing.buff_cancel` (`stance_cancel`, off)
-- [ ] #24 (DRG): Pressing Spirit Bond while active cancels it via `routing.buff_cancel` (`spirit_bond_cancel`, off)
+- [x] #14 (WAR): Pressing Defender cancels Berserk and vice versa via `routing.buff_cancel` (`stance_cancel`, off) (`1e1c509`)
+- [x] #24 (DRG): Pressing Spirit Bond while active cancels it via `routing.buff_cancel` (`spirit_bond_cancel`, off) (`1e1c509`)
 
 ## 2. PLD #7-#9 (`jobs/PLD.lua`)
 - [ ] #7: Blue Magic hate spells (Jettatura, Blank Gaze, Geist Wall, Sheep Song, Soporific) wear `midcast.Enmity` in normal mode and layer SIRD in SIRD mode
