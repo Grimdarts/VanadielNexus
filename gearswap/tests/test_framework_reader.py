@@ -1141,7 +1141,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'RNG': 'camouflage_hold',
         'RUN': 'ignore_sird embolden_hold ward_cancel',
         'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',
-        'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout siphon_zodiac',
+        'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
         'WHM': 'paralyna_no_swap latent_refresh_mpp devotion_min_hpp',
     }
     ammo_fields = {'ranged_id', 'accuracy_id', 'ws_id', 'magic_id', 'qd_id', 'melee_ws_id', 'reserve'}

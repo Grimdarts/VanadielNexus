@@ -62,6 +62,9 @@ local setting_names={
     entrust_self_guard='Block self-targeted Entrust Indicolure casts',
     active_luopan_notice='Warn when a Luopan is already active or out of range',
     pet_max_distance='Luopan out-of-range warning distance (yalms)',
+    lag_retry='Re-apply Blood Pact midcast gear once after 0.5s while pending',
+    avatar_macros='Macro book and set per summoned avatar',
+    siphon_command='Allow manual Elemental Siphon command (ps siphon)',
 }
 
 function M.setting(key)
@@ -151,6 +154,7 @@ function M.action(action)
     elseif command=='ps.toggle' then return toggle_words[first:lower()] or ('turn '..first..' on or off')
     elseif command=='ps.ring' then return 'use '..first
     elseif command=='ps.unpack' then return 'unpack '..first
+    elseif command=='ps.siphon' then return 'summon spirit and use Elemental Siphon'
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
     elseif command=='item' then return 'use '..first
     elseif command=='ma' then return 'cast '..first

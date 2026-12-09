@@ -6898,5 +6898,135 @@ def test_geo_entrust_self_guard_luopan_notice_and_engaged_dw(lua):
     assert _latest_gear(host)[b'ear1'] == b'DwEar'
 
 
+def test_smn_physical_am3_and_astral_flow_overlays(lua):
+    host = _wave1_host(lua, 'SMN', {
+        ('idle',): {'head': 'SmnIdleHead'},
+        ('pet_midcast', 'Physical'): {'head': 'PhysHead', 'body': 'PhysBody'},
+        ('pet_midcast', 'Physical', 'AM3'): {'body': 'Am3Body'},
+        ('pet_midcast', 'Magical'): {'head': 'MagHead', 'legs': 'MagLegs'},
+        ('pet_midcast', 'Rage', 'AstralFlow'): {'legs': 'AfLegs'},
+    })
+    env = host[b'env']
+    env[b'pet'][b'isvalid'] = True
+    env[b'pet'][b'name'] = b'Ifrit'
+
+    # Physical pact without Nirvana AM3 -> base Physical only.
+    volt = _mk_spell(lua, 'Volt Strike', action_type='Ability', type='BloodPactRage')
+    env[b'pet_midcast'](volt)
+    assert _latest_gear(host)[b'body'] == b'PhysBody'
+    env[b'pet_aftercast'](volt)
+
+    # With Nirvana + Aftermath: Lv.3 (buff 272) -> Physical.AM3 overlays Physical.
+    host[b'player'][b'equipment'] = lua.table_from({b'main': b'Nirvana'})
+    host[b'buffactive'][272] = True
+    env[b'pet_midcast'](volt)
+    assert _latest_gear(host)[b'head'] == b'PhysHead'
+    assert _latest_gear(host)[b'body'] == b'Am3Body'
+    env[b'pet_aftercast'](volt)
+
+    # Astral Flow pact (Inferno) -> Rage.AstralFlow overlays pet_midcast.
+    inferno = _mk_spell(lua, 'Inferno', action_type='Ability', type='BloodPactRage')
+    env[b'pet_midcast'](inferno)
+    assert _latest_gear(host)[b'legs'] == b'AfLegs'
+    env[b'pet_aftercast'](inferno)
+
+
+def test_smn_lag_retry_reapplies_pet_midcast_once_while_pending(lua):
+    sets = {
+        ('idle',): {'head': 'SmnIdleHead'},
+        ('pet_midcast', 'Physical'): {'head': 'PhysHead'},
+    }
+    volt = _mk_spell(lua, 'Volt Strike', action_type='Ability', type='BloodPactRage')
+
+    # Default off: no retry command after 0.5s.
+    off_host = _wave1_host(lua, 'SMN', sets)
+    off_host[b'env'][b'pet_midcast'](volt)
+    off_host[b'set_time'](0.6)
+    off_host[b'events'][b'prerender']()
+    assert not any(b'route-pet-retry' in cmd for cmd in off_host[b'sent'].values())
+    off_host[b'env'][b'pet_aftercast'](volt)
+
+    # Enabled: schedules one retry at +0.5s while pact is still pending.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={SMN={features={smn={lag_retry=true}}}}}"
+    )
+    host = _wave1_host(lua, 'SMN', sets, settings_lua=on_settings)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+
+    env[b'pet_midcast'](volt)
+    before_equips = len(host[b'equipped'])
+    host[b'set_time'](0.3)
+    tick()
+    assert not any(b'route-pet-retry' in cmd for cmd in host[b'sent'].values())
+
+    host[b'set_time'](0.6)
+    tick()
+    retry_cmds = [cmd for cmd in host[b'sent'].values() if b'route-pet-retry' in cmd]
+    assert len(retry_cmds) == 1
+    env[b'self_command'](b'ps route-pet-retry')
+    assert len(host[b'equipped']) == before_equips + 1
+    assert _latest_gear(host)[b'head'] == b'PhysHead'
+
+    # Does not fire a second time.
+    host[b'set_time'](1.5)
+    tick()
+    assert len([cmd for cmd in host[b'sent'].values() if b'route-pet-retry' in cmd]) == 1
+    env[b'pet_aftercast'](volt)
+
+    # If pet_aftercast arrives before 0.5s, retry does not fire.
+    host[b'set_time'](2.0)
+    env[b'pet_midcast'](volt)
+    env[b'pet_aftercast'](volt)
+    host[b'set_time'](2.6)
+    tick()
+    assert len([cmd for cmd in host[b'sent'].values() if b'route-pet-retry' in cmd]) == 1
+
+
+def test_smn_avatar_macros_and_manual_ps_siphon_command(lua):
+    sets = {('idle',): {'head': 'SmnIdleHead'}}
+    # Default: ps siphon refused when siphon_command is off.
+    off_host = _wave1_host(lua, 'SMN', sets)
+    off_host[b'env'][b'self_command'](b'ps siphon')
+    assert any(b'turned off' in m for m in off_host[b'messages'].values())
+    assert not any(b'Elemental Siphon' in cmd for cmd in off_host[b'sent'].values())
+
+    # Enabled: avatar_macros switches macro page on summon, ps siphon summons spirit -> Siphon -> Release.
+    on_settings = (
+        "return {schema=1, kind='settings', shared={features={macros={enabled=false}}}, "
+        "jobs={SMN={features={smn={avatar_macros={Ifrit={book=7, set=2}}, siphon_command=true}}}}}"
+    )
+    host = _wave1_host(lua, 'SMN', sets, settings_lua=on_settings)
+    env = host[b'env']
+    tick = host[b'events'][b'prerender']
+
+    env[b'pet_change'](lua.table_from({b'name': b'Ifrit', b'isvalid': True}), True)
+    tick()
+    assert b'input /macro book 7' in list(host[b'sent'].values())
+    host[b'set_time'](1)
+    tick()
+    assert b'input /macro set 2' in list(host[b'sent'].values())
+
+    # Dismissing does not trigger a macro switch.
+    before = len(list(host[b'sent'].values()))
+    env[b'pet_change'](lua.table_from({b'name': b'Ifrit', b'isvalid': False}), False)
+    host[b'set_time'](4)
+    tick()
+    assert len(list(host[b'sent'].values())) == before
+
+    # ps siphon picks spirit matching weather (Fire = 0 -> Fire Spirit), uses Elemental Siphon, releases.
+    env[b'world'][b'weather_element'] = b'Fire'
+    env[b'world'][b'day_element'] = b'Earth'
+    env[b'pet'][b'isvalid'] = False
+    env[b'self_command'](b'ps siphon')
+    cmds = list(host[b'sent'].values())[before:]
+    assert len(cmds) == 1
+    assert b'/ma "Fire Spirit" <me>' in cmds[0]
+    assert b'/ja "Elemental Siphon" <me>' in cmds[0]
+    assert b'/pet "Release" <me>' in cmds[0]
+
+
+
 
 

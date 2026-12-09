@@ -779,6 +779,12 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         elseif command=='ps.pact' then
             if main_job=='SMN' then return true end
             return false,'Blood Pacts only work on Summoner.'
+        elseif command=='ps.siphon' then
+            if main_job~='SMN' then return false,'Elemental Siphon only works on Summoner.' end
+            if not (candidate.settings.features.smn and candidate.settings.features.smn.siphon_command) then
+                return false,'The Elemental Siphon shortcut is turned off in your settings.'
+            end
+            return true
         elseif command=='ps.ninjutsu' then
             if main_job=='NIN' then return true end
             return false,'Ninjutsu shortcuts only work on Ninja.'

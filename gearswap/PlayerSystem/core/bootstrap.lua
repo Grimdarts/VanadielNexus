@@ -205,7 +205,7 @@ function M.install(env,data_root,binding,services)
     end
     local function finish_pet_action(session)
         session.in_pet_action,session.pet_paths,session.pet_mode,session.pet_spell=false,nil,nil,nil
-        session.pet_deadline,session.pet_actor,session.pet_gear=nil,nil,nil
+        session.pet_deadline,session.pet_retry_at,session.pet_actor,session.pet_gear=nil,nil,nil,nil
     end
     local function track_action(session,paths,mode,spell,phase)
         session.in_action,session.action_paths,session.action_mode,session.action_spell=true,paths,mode,spell
@@ -279,6 +279,12 @@ function M.install(env,data_root,binding,services)
             and env.midaction and not env.midaction() then
             finish_action(session)
             refresh.cancelled(session)
+        end
+        if session.pet_retry_at and host.now()>=session.pet_retry_at then
+            session.pet_retry_at=nil
+            if session.in_pet_action and session.pet_paths and session.pet_spell then
+                windower.send_command('gs c ps route-pet-retry')
+            end
         end
         if session.pet_deadline and host.now()>=session.pet_deadline
             and (not env.pet_midaction or not env.pet_midaction()) then
@@ -652,6 +658,8 @@ function M.install(env,data_root,binding,services)
             session.in_pet_action,session.pet_paths,session.pet_mode,session.pet_spell=true,paths,mode,spell
             session.pet_actor=current_pet_key()
             session.pet_deadline=host.now()+pet_timeout(candidate)
+            session.pet_retry_at=binding.job=='SMN' and candidate.settings.features.smn
+                and candidate.settings.features.smn.lag_retry and (host.now()+0.5) or nil
             local context={status=identity.status,mode=mode,spell=spell,phase='pet_midcast',tier=ctx,
                 capture_pet=pet_hold_mode()~=nil}
             routing.apply(candidate,paths,context)
@@ -675,10 +683,24 @@ function M.install(env,data_root,binding,services)
             end
         end)
     end
-    env.pet_change=function()
+    env.pet_change=function(pet,gain)
         session.use(function(candidate,identity)
             session.pet_hold=nil
             finish_pet_action(session)
+            if gain~=false and binding.job=='SMN' then
+                local name=(pet and pet.isvalid~=false and pet.name) or (env.pet and env.pet.isvalid and env.pet.name)
+                local macros=candidate.settings.features.smn and candidate.settings.features.smn.avatar_macros
+                if type(name)=='string' and type(macros)=='table' then
+                    local entry=macros[name]
+                    if not entry then
+                        local lower=name:lower()
+                        for k,v in pairs(macros) do
+                            if type(k)=='string' and k:lower()==lower then entry=v; break end
+                        end
+                    end
+                    if entry then tier.request_macro(entry) end
+                end
+            end
             if not session.in_action then restore(candidate,identity) end
         end)
     end
@@ -789,6 +811,12 @@ function M.install(env,data_root,binding,services)
                     session.status_restore_pending=false
                     if not busy(session) then restore(candidate,identity) end
                 end
+            elseif verb=='route-pet-retry' then
+                if session.in_pet_action and session.pet_paths and session.pet_spell then
+                    local _,_,ctx=action_context(candidate,identity,session.pet_spell)
+                    routing.apply(candidate,session.pet_paths,{status=identity.status,mode=session.pet_mode,
+                        spell=session.pet_spell,phase='pet_midcast',tier=ctx})
+                end
             elseif verb=='apply' or verb=='apply-ready' then
                 local activated
                 if verb=='apply' then activated=refresh.request(session,identity,arguments)
@@ -826,6 +854,27 @@ function M.install(env,data_root,binding,services)
                 else
                     local item=arguments:gsub('"','')
                     windower.send_command(('input /item "%s" <me>'):format(item))
+                end
+            elseif verb=='siphon' then
+                reactions.manual_command()
+                local ok,reason=routing.supports_command(candidate,'ps.siphon',{},binding.job,identity.sub)
+                if not ok then
+                    notify(reason)
+                elseif dead(identity.status) or busy(session) then
+                    notify('Cannot use Elemental Siphon right now.')
+                else
+                    local day,weather=action_context(candidate,identity)
+                    local spirits={[0]='Fire Spirit',[1]='Ice Spirit',[2]='Air Spirit',[3]='Earth Spirit',
+                        [4]='Thunder Spirit',[5]='Water Spirit',[6]='Light Spirit',[7]='Dark Spirit'}
+                    local spirit=(weather and spirits[weather]) or (day and spirits[day]) or 'Light Spirit'
+                    local pet=env.pet
+                    if pet and pet.isvalid and pet.name==spirit then
+                        windower.send_command('input /ja "Elemental Siphon" <me>; wait 1; input /pet "Release" <me>')
+                    elseif pet and pet.isvalid then
+                        windower.send_command(('input /pet "Release" <me>; wait 1; input /ma "%s" <me>; wait 4; input /ja "Elemental Siphon" <me>; wait 1; input /pet "Release" <me>'):format(spirit))
+                    else
+                        windower.send_command(('input /ma "%s" <me>; wait 4; input /ja "Elemental Siphon" <me>; wait 1; input /pet "Release" <me>'):format(spirit))
+                    end
                 end
             elseif verb=='enchant' then
                 if arguments:lower()=='cancel' then

@@ -648,7 +648,7 @@ local job_feature_defaults={
     geo={pet_hpp_floor=73,pet_max_distance=50,blaze_hold=false,seidr_mpp=0,entrust_self_guard=true,
         active_luopan_notice=true,cardinal_hud=false},
     smn={enticer_merit_tp=749,enticer_rage_tp=2350,pet_gear_timeout=3,lag_retry=false,siphon_zodiac=false,
-        avatar_macros={},pact_hud=false},
+        avatar_macros={},siphon_command=false,pact_hud=false},
     bst={jug_item_id=0,jug_prefer_hq=false,ready_tp_bonus_below=1900,always_swap_moves={},
         ready_charge_hud=false,single_fallback_shield=false},
     pup={pet_ws_tp=1000,strobe_seconds=23,flashbulb_seconds=38,overdrive_hold=false,oil_item_id=0,maneuver_hud=false},
@@ -721,7 +721,7 @@ local live_job_settings={
     blu='unbridled_notice replace_stoneskin latent_refresh_mpp crowd_control_timers spellset_macros',
     brd='nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
     geo='pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',
-    smn='enticer_merit_tp enticer_rage_tp pet_gear_timeout siphon_zodiac',
+    smn='enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
     bst='ready_tp_bonus_below always_swap_moves',
     pup='overdrive_hold',
 }
@@ -834,7 +834,7 @@ end
 local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
     ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},
-    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
+    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.siphon']={0,0},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
     ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
 local teleport_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,
     ['Dim. Ring (Dem)']=true,['Dim. Ring (Mea)']=true}
