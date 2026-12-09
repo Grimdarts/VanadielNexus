@@ -9,6 +9,7 @@ finish before reading the counts.
    with none in Inventory, Sack or Case. Run the macro in the field. Pass if one Echo Drops is used and Satchel
    ends with one stack of four. With GearSwap active, also try `/item "Holy Water" <me>` from a bag under
    a suitable status effect and check whether your item gear equips.
+   **Result 2026-12-09: Pass.** Satchel 2 + 3, none in Inventory/Sack/Case, in Yorcia Weald. Typed `/item "Echo Drops" <me>`: one used, Satchel ends with one stack of 4, none left in Inventory. The Ctrl+E hotkey first said `Echo Drops is out of stock.` (framework bug I16); a typo `"Echo Drop"` gave the game's command error. Holy Water part not tried.
 2. [ ] **One already in Inventory.** Leave Echo Drops in Satchel and put one in Inventory. Run the macro again
    while Silenced. Pass if Inventory supplies the item and the Satchel count and stacks stay the same.
 3. [ ] **Full Inventory.** Keep Echo Drops only in Satchel and fill Inventory. Try the macro. Pass if chat says
