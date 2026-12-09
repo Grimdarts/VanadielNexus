@@ -35,6 +35,7 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
 
 5. **All Jobs (checkable on RDM/NIN) — DW buff-haste fallback (#3), Dark Magic Obi (#1), `overlay.Fotia` (#4), and `ps unpack` (#6)**
    - On RDM/NIN with `DWTier = Auto` and GearInfo/HasteInfo unloaded: engage with no haste (`DWCap`), cast `Haste II` (`DW35`), and add a March (`DW15`).
+   - **Result 2026-12-09 (so far):** Jason asked for tier sets so the swaps show; Claude added `engaged.DW.DWCap` (Suppanomimi ear2), `DW35` (Suppanomimi ear1), `DW15` (Sherida ear1) over `engaged.DW` (Eabani, Reiki Yotai, Carmine Cuisses +1). GearInfo unloaded, DWTier Auto, RDM/NIN engaged. Haste up: DW35 (Suppanomimi left, Telos right). Haste wore off: `buff_change` to DWCap (Eabani left, Suppanomimi right). Apururu's Haste: back to DW35. Note: Apururu casts Haste (I, 15%), and the framework counts any Haste buff as 30%, so Haste I picks the Haste II tier. March step next.
    - On Dark day/weather, cast `Drain` or `Aspir`: verify `Hachirin-no-Obi` (or `Orpheus's Sash` up close) equips.
    - If you have `overlay.Fotia` filled, use `Savage Blade` (physical -> Fotia equips) vs `Sanguine Blade` (magical -> Fotia does not equip).
    - *(Setting starts **off**)* In Nexus (**Sets → GearSwap settings… → Shared**), turn on **Enable Unpack hotkeys** and save. Press a hotkey/G13 key bound to `ps unpack <item>` (or run `//gs c ps unpack <item>`): verify it opens one pouch/quiver/toolbag.
