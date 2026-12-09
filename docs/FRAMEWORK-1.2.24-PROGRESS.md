@@ -28,7 +28,7 @@ Approved items from `VESPER-20261208-02` (Batch 3: BLU #53-#56; BRD #57-#59; GEO
 - [x] #65: `avatar_macros` macro page switching on avatar summon (off), and manual `ps siphon` command to summon matching spirit, use Elemental Siphon, and release it (off) (`9ee3d90`)
 
 ## Contract, Version Bump & Final Checks
-- [ ] Add `1.2.24 additions (approved in VESPER-20261208-02)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
-- [ ] Bump `manifest.lua` to `1.2.24` with updated SHA-256 hashes, update `vanadiel_nexus/core/framework_install.py` (`TRUSTED_MANIFESTS` / `PRIOR_MANIFESTS`), update version-pinned tests
-- [ ] Full pytest suites passing (`gearswap/tests` and `tests`)
-- [ ] Write `docs/LIVE-CHECKS-1.2.24-BATCH-3.md` and `RETURN-TO-CLAUDE` handoff, retain in Hindsight
+- [x] Add `1.2.24 additions (approved in VESPER-20261208-02)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
+- [x] Bump `manifest.lua` to `1.2.24` with updated SHA-256 hashes, update `vanadiel_nexus/core/framework_install.py` (`TRUSTED_MANIFESTS` / `PRIOR_MANIFESTS`), update version-pinned tests
+- [x] Full pytest suites passing (`gearswap/tests`: 458 passed; `tests`: 2992 passed, 1 skipped, 0 failed)
+- [x] Write `docs/LIVE-CHECKS-1.2.24-BATCH-3.md` and `RETURN-TO-CLAUDE` handoff, retain in Hindsight
