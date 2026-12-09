@@ -46,8 +46,9 @@ local function has_inventory_item(inv,item_ids)
         end
         return false
     end
-    if inv.inventory or inv.temporary then
+    if inv.inventory or inv.temporary or inv.satchel or inv.sack or inv.case then
         return scan_bag(inv.inventory) or scan_bag(inv.temporary)
+            or scan_bag(inv.satchel) or scan_bag(inv.sack) or scan_bag(inv.case)
     end
     return scan_bag(inv)
 end
@@ -127,7 +128,8 @@ local function parse_act_args(text)
     return {command=command,args=tokens}
 end
 
-function M.new(env,routing,services,notify,addon_operation,on_addon)
+function M.new(env,routing,services,notify,addon_operation,on_addon,inform)
+    inform=inform or function(message) notify(message,207) end
     local state={
         page='M1',
         user_enabled=nil,
@@ -441,7 +443,7 @@ function M.new(env,routing,services,notify,addon_operation,on_addon)
             state.page=target
             activity()
             local name=active_page_name()
-            notify('Controls page '..target..(name and (' '..name) or '')..'.',207)
+            inform('Controls page '..target..(name and (' '..name) or '')..'.')
         end
         return true
     end
@@ -451,7 +453,7 @@ function M.new(env,routing,services,notify,addon_operation,on_addon)
         elseif mode=='off' then state.user_enabled=false
         else state.user_enabled=not state.active end
         controller.sync(session,identity)
-        notify('Controls '..(state.active and ('on ('..state.page..').') or 'off.'))
+        inform('Controls '..(state.active and ('on ('..state.page..').') or 'off.'))
         return state.active
     end
 

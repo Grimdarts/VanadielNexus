@@ -978,7 +978,7 @@ local player = {
 }
 local info = { server = 123, day = 0, weather = 0 }
 local world, buffactive, pet, ability_recasts = {}, {}, { isvalid = false }, {}
-local sent, messages, equipped, events, live_log = {}, {}, {}, {}, {}
+local sent, messages, colours, equipped, events, live_log = {}, {}, {}, {}, {}, {}
 local cancel_state = { count = 0 }
 local send_state = { loaded = true }
 local now_time = 0
@@ -1022,7 +1022,10 @@ env.gearswap = {
     },
 }
 env.windower = {
-    add_to_chat = function(_, message) messages[#messages + 1] = message end,
+    add_to_chat = function(colour, message)
+        messages[#messages + 1] = message
+        colours[#messages] = colour
+    end,
     send_command = function(command)
         sent[#sent + 1] = command
     end,
@@ -1054,7 +1057,7 @@ local session = boot.install(env, disk_root or root, {
 }, services)
 return {
     env = env, player = player, info = info, world = world, buffactive = buffactive, pet = pet,
-    ability_recasts = ability_recasts, sent = sent, messages = messages, equipped = equipped,
+    ability_recasts = ability_recasts, sent = sent, messages = messages, colours = colours, equipped = equipped,
     events = events, session = session, sources = sources,
     live = live_log, send_state = send_state, cancel_state = cancel_state,
     revision = function() return reader_mod.revision(sources, job_name) end,
@@ -1372,7 +1375,8 @@ def test_wave1_run_modes_runes_enmity_sird_embolden_and_ws(lua):
     assert b'Unknown rune' in host[b'messages'][len(host[b'messages'])]
 
     env[b'self_command'](b'ps rune select ignis')
-    assert b'Selected rune: Ignis.' in host[b'messages'][len(host[b'messages'])]
+    assert b'Selected rune: Ignis (resists Ice: Paralyze, Bind, Frost).' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 167
     env[b'self_command'](b'ps status')
     assert b'Rune: Ignis' in host[b'messages'][len(host[b'messages'])]
 
@@ -7277,7 +7281,7 @@ def test_run_vivacious_pulse_status_and_rune_cycle(lua):
     for expected in expected_order:
         env[b'self_command'](b'ps rune cycle')
         assert len(host[b'sent']) == before_sent
-        assert b'Selected rune: ' + expected + b'.' in host[b'messages'][len(host[b'messages'])]
+        assert b'Selected rune: ' + expected + b' (resists ' in host[b'messages'][len(host[b'messages'])]
 
     # Applying after cycling casts the selected rune (Ignis).
     env[b'self_command'](b'ps rune apply')
@@ -8588,6 +8592,189 @@ def test_pup_manual_maneuver_command_refreshes_shortest_and_guards_three(lua):
     env[b'self_command'](b'ps maneuver')
     assert len(host[b'sent']) == before_sent
     assert any(b'Three maneuvers' in m for m in host[b'messages'].values())
+
+
+@pytest.mark.parametrize('bag', [b'inventory', b'satchel', b'sack', b'case'])
+def test_profile_item_hotkey_counts_field_bags(create_host, lua, bag):
+    host = create_host()
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['^e']={command='item',args={'Echo Drops','<me>'}}},jobs={}}"
+    )
+    add_resource(lua, host, b'Echo Drops', 0, 5)
+    items = host[b'env'][b'gearswap'][b'res'][b'items']
+    echo_id = next(key for key, row in items.items() if row[b'en'] == b'Echo Drops')
+    host[b'inventory'] = lua.table_from({
+        b'inventory': lua.table(),
+        b'temporary': lua.table(),
+        b'satchel': lua.table(),
+        b'sack': lua.table(),
+        b'case': lua.table(),
+    })
+    host[b'inventory'][bag][1] = lua.table_from({b'id': echo_id, b'count': 5})
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps hotkey ^e')
+    assert b'input /item "Echo Drops" <me>' in host[b'sent'].values()
+    assert not any(b'out of stock' in m for m in host[b'messages'].values())
+
+
+def test_profile_item_hotkey_out_of_stock_when_absent_from_all_field_bags(create_host, lua):
+    host = create_host()
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['^e']={command='item',args={'Echo Drops','<me>'}}},jobs={}}"
+    )
+    add_resource(lua, host, b'Echo Drops', 0, 5)
+    host[b'inventory'] = lua.table_from({
+        b'inventory': lua.table(),
+        b'temporary': lua.table(),
+        b'satchel': lua.table(),
+        b'sack': lua.table(),
+        b'case': lua.table(),
+    })
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps hotkey ^e')
+    assert b'Echo Drops is out of stock.' in host[b'messages'][len(host[b'messages'])]
+    assert list(host[b'sent'].values()) == [b'bind ^e gs c ps hotkey ^e']
+
+
+def test_i17_empty_kiting_set_counts_as_missing_and_filled_toggles(create_host, lua):
+    # Empty utility.Kiting (slots={}) refuses toggle with the S3 message instead of toggling on.
+    host = create_host()
+    extend_sets(host, b"utilityKiting={path={'utility','Kiting'},slots={}},")
+    host[b'sources'][b'Hotkeys.lua'] = (
+        b"return {schema=1,kind='hotkeys',shared={['@k']={command='ps.toggle',args={'kiting'}}},jobs={}}"
+    )
+    env = host[b'env']
+    env[b'get_sets']()
+    expected = (
+        b'RDM has no Kiting set, so movement-speed gear cannot be turned on. '
+        b"Add a Kiting set (Utility > Kiting) in Vana'diel Nexus."
+    )
+    assert any(expected in m for m in host[b'messages'].values())
+    assert b'bind @k gs c ps hotkey @k' not in host[b'sent'].values()
+    env[b'self_command'](b'ps toggle kiting')
+    assert expected in host[b'messages'][len(host[b'messages'])]
+    assert not any(b'Kiting on.' in m for m in host[b'messages'].values())
+
+    # Filled utility.Kiting toggles on and off normally.
+    host2 = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'Idle'}, ('utility', 'Kiting'): {'feet': 'Windstep Boots'}},
+    )
+    env2 = host2[b'env']
+    env2[b'self_command'](b'ps toggle kiting')
+    assert b'Kiting on.' in host2[b'messages'][len(host2[b'messages'])]
+    assert _latest_gear(host2).get(b'feet') == b'Windstep Boots'
+    env2[b'self_command'](b'ps toggle kiting')
+    assert b'Kiting off.' in host2[b'messages'][len(host2[b'messages'])]
+
+
+def test_i17_empty_cp_set_counts_as_missing_and_filled_toggles(lua):
+    expected = (
+        b'RDM has no Capacity Point set, so CP gear cannot be turned on. '
+        b"Add a CP set (Utility > CP) in Vana'diel Nexus."
+    )
+    host = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'Idle'}, ('utility', 'CP'): {}},
+        settings_lua=_tier_settings('cp={enabled=true}'),
+    )
+    env = host[b'env']
+    env[b'self_command'](b'ps toggle cp')
+    assert expected in host[b'messages'][len(host[b'messages'])]
+    assert not any(b'CP mode on.' in m for m in host[b'messages'].values())
+
+    host2 = _wave1_host(
+        lua, 'RDM',
+        {('idle',): {'head': 'Idle'}, ('utility', 'CP'): {'back': 'Mecisto. Mantle'}},
+        settings_lua=_tier_settings('cp={enabled=true}'),
+    )
+    env2 = host2[b'env']
+    env2[b'self_command'](b'ps toggle cp')
+    assert b'CP mode on.' in host2[b'messages'][len(host2[b'messages'])]
+    assert _latest_gear(host2).get(b'back') == b'Mecisto. Mantle'
+    env2[b'self_command'](b'ps toggle cp')
+    assert b'CP mode off.' in host2[b'messages'][len(host2[b'messages'])]
+
+
+def test_i17_missing_kiting_set_is_silent_on_movement_without_load_warning(lua):
+    host = _wave1_host(
+        lua, 'WAR',
+        {('idle',): {'head': 'Idle'}},
+        settings_lua=_tier_settings('kiting={movement_detect=true}'),
+    )
+    assert not any(b'utility.Kiting has no declared set' in m for m in host[b'messages'].values())
+
+
+def test_i19_chat_colours_separate_status_207_and_problems_123(create_host, lua):
+    # Core: status/mode change -> 207; problem -> 123.
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps cycle idle')
+    assert host[b'colours'][len(host[b'messages'])] == 207
+    env[b'self_command'](b'ps bogus')
+    assert host[b'colours'][len(host[b'messages'])] == 123
+
+    # Controls: Controls on/page -> 207; unknown page / disabled key -> 123.
+    env[b'self_command'](b'ps controls on')
+    assert b'Controls on (M1).' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 207
+    env[b'self_command'](b'ps page M2')
+    assert b'Controls page M2.' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 207
+    env[b'self_command'](b'ps page M9')
+    assert b'Unknown controls page' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 123
+    env[b'self_command'](b'ps controls off')
+    assert host[b'colours'][len(host[b'messages'])] == 207
+    env[b'self_command'](b'ps key M1 1')
+    assert b'Controls are disabled.' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 123
+
+    # Job module (SCH): already-active status -> 207; unknown shortcut -> 123.
+    sch = _wave1_host(lua, 'SCH', {('idle',): {'head': 'Idle'}})
+    sch[b'buffactive'][401] = 1
+    sch[b'env'][b'self_command'](b'ps scholar light')
+    assert b'Addendum: White is already active.' in sch[b'messages'][len(sch[b'messages'])]
+    assert sch[b'colours'][len(sch[b'messages'])] == 207
+    sch[b'env'][b'self_command'](b'ps scholar bogus')
+    assert b'Unknown scholar shortcut' in sch[b'messages'][len(sch[b'messages'])]
+    assert sch[b'colours'][len(sch[b'messages'])] == 123
+
+
+def test_s15_all_eight_runes_report_resists_ailments_and_element_colour(lua):
+    expected = [
+        (b'Ignis', b'Selected rune: Ignis (resists Ice: Paralyze, Bind, Frost).', 167),
+        (b'Gelus', b'Selected rune: Gelus (resists Wind: Silence, Gravity, Choke).', 207),
+        (b'Flabra', b'Selected rune: Flabra (resists Earth: Slow, Petrify, Rasp).', 158),
+        (b'Tellus', b'Selected rune: Tellus (resists Thunder: Stun, Shock).', 204),
+        (b'Sulpor', b'Selected rune: Sulpor (resists Water: Poison, Drown).', 211),
+        (b'Unda', b'Selected rune: Unda (resists Fire: Amnesia, Addle, Plague, Burn).', 219),
+        (b'Lux', b'Selected rune: Lux (resists Dark: Sleep, Blind, Curse, Doom, Bio).', 1),
+        (b'Tenebrae', b'Selected rune: Tenebrae (resists Light: Charm, Lullaby, Repose, Dia).', 160),
+    ]
+    host = _wave1_host(lua, 'RUN', {('idle',): {'head': 'RunIdle'}})
+    env = host[b'env']
+
+    # Cycle visits all eight runes with the exact resist line and element colour.
+    for _, line, colour in expected:
+        env[b'self_command'](b'ps rune cycle')
+        idx = len(host[b'messages'])
+        assert line in host[b'messages'][idx]
+        assert host[b'colours'][idx] == colour
+
+    # Select produces the same line and colour for every rune.
+    for rune, line, colour in expected:
+        env[b'self_command'](b'ps rune select ' + rune.lower())
+        idx = len(host[b'messages'])
+        assert line in host[b'messages'][idx]
+        assert host[b'colours'][idx] == colour
+
+
+
+
 
 
 

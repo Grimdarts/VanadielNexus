@@ -170,7 +170,7 @@ function M.install(env,data_root,binding,services)
 
     local tier=maintained('core/tier1.lua').new(env,job,now,notify)
     local tier2=maintained('core/tier2.lua').new(env,binding.job,now,notify)
-    routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job,wording)
+    routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job,wording,inform)
     routing.tier=tier
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
     local function on_addon(candidate,operation,value)
@@ -189,8 +189,8 @@ function M.install(env,data_root,binding,services)
             end
         end
     end
-    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,on_addon)
-    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job)
+    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,on_addon,inform)
+    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job,inform)
     local socket=env.gearswap.socket
     local overlay=overlay_module.new(env,binding,controls,routing,host.observe,
         services and services.now or (socket and socket.gettime) or now,notify,
@@ -334,6 +334,16 @@ function M.install(env,data_root,binding,services)
         return equipment_resources[name] or nil
     end
 
+    local function set_filled(candidate,path)
+        local id=path and candidate.lookup(path)
+        local set=id and candidate.resolved.definitions[id]
+        if not set or type(set.provenance)~='table' then return false end
+        for _,provenance in pairs(set.provenance) do
+            if not provenance.omitted then return true end
+        end
+        return false
+    end
+
     action_context=function(candidate,identity,spell)
         local day,weather,intensity=context_elements(identity.info)
         routing.select_subjob(identity.sub)
@@ -360,7 +370,7 @@ function M.install(env,data_root,binding,services)
             true_shot=tier.true_shot,
             send_command=env.windower and env.windower.send_command,
             status=identity.status,settings=candidate.settings,world=env.world,now=host.now,
-            has_set=function(path) return candidate.lookup(path)~=nil end,
+            has_set=function(path) return set_filled(candidate,path) end,
         }
     end
 
@@ -382,7 +392,7 @@ function M.install(env,data_root,binding,services)
             local vitals=player.vitals or player
             local floor=policy and policy.duban_fallback_hp or 0
             if floor>0 and type(vitals.hpp)=='number' and vitals.hpp<=floor
-                and candidate.lookup({'utility','FallbackShield'}) then
+                and set_filled(candidate,{'utility','FallbackShield'}) then
                 current='DubanFallback'
             end
         elseif identity.status==0 or identity.status=='Idle' then
@@ -390,7 +400,7 @@ function M.install(env,data_root,binding,services)
                 local clock=env.world and env.world.time
                 if policy.day_movement and type(clock)=='number' then
                     local route=clock>=360 and clock<1080 and 'DayMovement' or 'NightMovement'
-                    if candidate.lookup({'idle',route}) then current=route end
+                    if set_filled(candidate,{'idle',route}) then current=route end
                 end
             else
                 local player=identity.player or env.player or {}
@@ -398,10 +408,10 @@ function M.install(env,data_root,binding,services)
                 local blm_death=binding.job=='BLM' and (routing.modes.Idle=='Death'
                     or routing.modes.DeathMode=='Single' or routing.modes.DeathMode=='Lock')
                 if binding.job=='BLM' and not blm_death and type(vitals.hpp)=='number'
-                    and vitals.hpp<=policy.latent_dt_hpp and candidate.lookup({'idle','LatentDT'}) then
+                    and vitals.hpp<=policy.latent_dt_hpp and set_filled(candidate,{'idle','LatentDT'}) then
                     current='LatentDT'
                 elseif not blm_death and type(vitals.mpp)=='number'
-                    and vitals.mpp<=policy.latent_refresh_mpp and candidate.lookup({'idle','LatentRefresh'}) then
+                    and vitals.mpp<=policy.latent_refresh_mpp and set_filled(candidate,{'idle','LatentRefresh'}) then
                     current='LatentRefresh'
                 end
             end
@@ -564,7 +574,7 @@ function M.install(env,data_root,binding,services)
                 return
             end
             local day,weather,ctx=action_context(candidate,identity,spell)
-            if job.precast_intercept and job.precast_intercept(spell,ctx,env,notify) then
+            if job.precast_intercept and job.precast_intercept(spell,ctx,env,notify,inform) then
                 finish_action(session)
                 reactions.manual_command()
                 if not session.in_pet_action then restore(candidate,identity) end
@@ -621,7 +631,7 @@ function M.install(env,data_root,binding,services)
             end
             if job.filtered_intercept then
                 local _,_,ctx=action_context(candidate,identity,spell)
-                if job.filtered_intercept(spell,ctx,env,notify) then return end
+                if job.filtered_intercept(spell,ctx,env,notify,inform) then return end
             end
             if routing.required_slot_disabled(candidate,spell) then
                 env.cancel_spell()
@@ -645,7 +655,7 @@ function M.install(env,data_root,binding,services)
             reactions.aftercast(spell)
             if job.aftercast then
                 local _,_,ctx=action_context(candidate,identity,spell)
-                job.aftercast(spell,ctx,env,notify,routing)
+                job.aftercast(spell,ctx,env,notify,routing,inform)
             end
             if tier2.enchant and spell and spell.english==tier2.enchant.name
                 and (spell.type=='Item' or spell.action_type=='Item' or spell.prefix=='/item') then
@@ -906,7 +916,7 @@ function M.install(env,data_root,binding,services)
                 elseif dead(identity.status) or busy(session) then
                     notify('Cannot refresh a maneuver right now.')
                 elseif job.maneuver_refresh then
-                    job.maneuver_refresh(env,notify)
+                    job.maneuver_refresh(env,notify,inform)
                 end
             elseif verb=='enchant' then
                 if arguments:lower()=='cancel' then
@@ -938,9 +948,12 @@ function M.install(env,data_root,binding,services)
                     if not busy(session) then restore(candidate,identity) end
                 else notify(reason) end
             elseif verb=='toggle' and arguments:lower()=='kiting' then
-                tier.kiting=not tier.kiting
-                inform('Kiting '..(tier.kiting and 'on.' or 'off.'))
-                if not busy(session) then restore(candidate,identity) end
+                local ok,reason=routing.supports_command(candidate,'ps.toggle',{'kiting'})
+                if ok then
+                    tier.kiting=not tier.kiting
+                    inform('Kiting '..(tier.kiting and 'on.' or 'off.'))
+                    if not busy(session) then restore(candidate,identity) end
+                else notify(reason) end
             elseif verb=='controls' or (verb=='toggle' and arguments:lower()=='controls') then
                 local mode=verb=='controls' and arguments:lower() or nil
                 if mode~='' and mode~=nil and mode~='on' and mode~='off' and mode~='toggle' then
@@ -973,7 +986,7 @@ function M.install(env,data_root,binding,services)
                     arguments,identity.status,session.in_action or session.in_pet_action,session.action_spell,ctx)
                 pet_hold(session)
                 if not ok then notify(reason) else announce_modes(before,candidate) end
-            elseif job.command and job.command(verb,arguments,env,notify,identity) then
+            elseif job.command and job.command(verb,arguments,env,notify,identity,inform) then
                 reactions.manual_command()
             else
                 reactions.manual_command()

@@ -152,13 +152,14 @@ local function ja_on_cooldown(env,recast_id)
     return type(remaining)=='number' and remaining>0
 end
 
-function M.command(verb,arguments,env,notify)
+function M.command(verb,arguments,env,notify,_,inform)
     if verb~='scholar' then return false end
+    inform=inform or function(message) notify(message,207) end
     local shortcut=(arguments:match('^(%S+)') or ''):lower()
     local light,add_white,dark,add_black=current_arts(env)
     if shortcut=='light' then
         if add_white then
-            notify('Addendum: White is already active.')
+            inform('Addendum: White is already active.')
         elseif light then
             if ja_on_cooldown(env,231) then notify('No stratagem charge is ready for Addendum: White.')
             else env.windower.send_command('input /ja "Addendum: White" <me>') end
@@ -169,7 +170,7 @@ function M.command(verb,arguments,env,notify)
         return true
     elseif shortcut=='dark' then
         if add_black then
-            notify('Addendum: Black is already active.')
+            inform('Addendum: Black is already active.')
         elseif dark then
             if ja_on_cooldown(env,231) then notify('No stratagem charge is ready for Addendum: Black.')
             else env.windower.send_command('input /ja "Addendum: Black" <me>') end
@@ -180,7 +181,7 @@ function M.command(verb,arguments,env,notify)
         return true
     elseif shortcut=='addendum' then
         if add_white or add_black then
-            notify('Addendum is already active.')
+            inform('Addendum is already active.')
         elseif light then
             if ja_on_cooldown(env,231) then notify('No stratagem charge is ready for Addendum: White.')
             else env.windower.send_command('input /ja "Addendum: White" <me>') end

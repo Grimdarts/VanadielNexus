@@ -6,7 +6,8 @@ local DEFAULT_WEAPON='Default'
 local mode_names={idle='Idle',engaged='Engaged',casting='Casting',ws='WS'}
 local default_mode_labels={idle='Idle',engaged='Engaged',casting='Casting',ws='WS',defense='Defense'}
 
-function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
+function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
+    inform=inform or function(message) notify(message,207) end
     local state={}
     local order,defaults=reader.modes(job_code or '',job.options or {})
     local starting_modes
@@ -63,6 +64,17 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
     local function definition(candidate,path)
         local id=path and candidate.lookup(path)
         return id and candidate.resolved.definitions[id]
+    end
+    local function has_gear(set)
+        if not set or type(set.provenance)~='table' then return false end
+        for _,provenance in pairs(set.provenance) do
+            if not provenance.omitted then return true end
+        end
+        return false
+    end
+    local function filled(candidate,path)
+        local set=definition(candidate,path)
+        return has_gear(set) and set or nil
     end
     local function selected_weapon(candidate)
         return state.weapon and definition(candidate,{'weapons',state.weapon})
@@ -204,7 +216,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             local misfit=state.weapon_misfit(candidate,state.weapon)
             if misfit then
                 state.weapon=nil
-                notify(misfit..' Weapon Set: Default (your sets choose your weapons).',207)
+                inform(misfit..' Weapon Set: Default (your sets choose your weapons).')
             end
         end
         local weapon=selected_weapon(candidate)
@@ -357,9 +369,9 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             end
         end
         if context.restore then
-            if tier.kite(candidate,engaged) then optional({'utility','Kiting'}) end
+            if tier.kite(candidate,engaged) then layer({'utility','Kiting'}) end
             if not (env.midaction and env.midaction()) and not (env.pet_midaction and env.pet_midaction()) then
-                optional(tier.received(candidate))
+                layer(tier.received(candidate))
             end
         end
         if context.capture_pet and next(gear) then
@@ -387,7 +399,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             for _,buff in ipairs(crisis_buffs) do
                 if active(buff[2],buff[1]) then
                     local path=state.defense_selection or {status_base(context.status),'Defensive'}
-                    if definition(candidate,path) then priority(path)
+                    if filled(candidate,path) then priority(path)
                     else warning('crisis','Crisis defense has no declared defensive set.') end
                     break
                 end
@@ -622,7 +634,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
     end
     local function choices(candidate,family)
         if family=='TH' then
-            if candidate.settings.features.th.enabled and definition(candidate,{'utility','TH'}) then return th_choices end
+            if candidate.settings.features.th.enabled and filled(candidate,{'utility','TH'}) then return th_choices end
             return
         end
         return order[family]
@@ -638,7 +650,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
 
     function state.refresh_safe(candidate)
         if state.weapon and not selected_weapon(candidate) then return nil,'selected Weapon Set is missing' end
-        if state.defense_lock and not definition(candidate,state.defense_lock) then return nil,'Defense Lock set is missing' end
+        if state.defense_lock and not filled(candidate,state.defense_lock) then return nil,'Defense Lock set is missing' end
         return true
     end
 
@@ -663,7 +675,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             end
             if family=='Defense' and (value:lower()=='idle' or value:lower()=='engaged') then
                 local path={value:lower(),'Defensive'}
-                if not definition(candidate,path) then return nil,no_defense(value:lower()) end
+                if not filled(candidate,path) then return nil,no_defense(value:lower()) end
                 state.defense_selection=path
                 if state.defense_lock then state.defense_lock=path end
             elseif selected then
@@ -737,7 +749,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             if state.defense_lock then state.defense_lock=nil
             else
                 local path=state.defense_selection or {status_base(status),'Defensive'}
-                if not definition(candidate,path) then return nil,no_defense(path[1]) end
+                if not filled(candidate,path) then return nil,no_defense(path[1]) end
                 state.defense_lock=path
             end
         else
@@ -759,8 +771,8 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             if family=='Defense' then
                 local side=args[2] and tostring(args[2]):lower()
                 if side and side~='idle' and side~='engaged' then return false,'Defense can only be idle or engaged, not "'..tostring(args[2])..'".' end
-                local has_idle=definition(candidate,{'idle','Defensive'})~=nil
-                local has_eng=definition(candidate,{'engaged','Defensive'})~=nil
+                local has_idle=filled(candidate,{'idle','Defensive'})~=nil
+                local has_eng=filled(candidate,{'engaged','Defensive'})~=nil
                 if (side=='idle' and not has_idle) or (side=='engaged' and not has_eng) or (not side and not has_idle and not has_eng) then
                     return false,no_defense(side)
                 end
@@ -845,15 +857,15 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             local target=tostring(args[1] or ''):lower()
             if target=='weapon' or target=='reactions' or target=='controls' then return true end
             if command=='ps.toggle' and target=='kiting' then
-                if definition(candidate,{'utility','Kiting'}) then return true end
+                if filled(candidate,{'utility','Kiting'}) then return true end
                 return false,no_kiting()
             end
             if command=='ps.toggle' and target=='cp' then
-                if candidate.settings.features.cp.enabled and definition(candidate,{'utility','CP'}) then return true end
+                if candidate.settings.features.cp.enabled and filled(candidate,{'utility','CP'}) then return true end
                 return false,no_cp()
             end
             if target=='defense' then
-                if state.defense_selection or definition(candidate,{'idle','Defensive'}) or definition(candidate,{'engaged','Defensive'}) then
+                if state.defense_selection or filled(candidate,{'idle','Defensive'}) or filled(candidate,{'engaged','Defensive'}) then
                     return true
                 end
                 return false,no_defense()

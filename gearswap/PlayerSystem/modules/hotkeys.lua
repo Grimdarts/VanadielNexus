@@ -1,7 +1,8 @@
 -- Own only the chords bound by the active profile.
 local M={}
 
-function M.new(env,controls,normalize,notify,wording,job_code)
+function M.new(env,controls,normalize,notify,wording,job_code,inform)
+    inform=inform or function(message) notify(message,207) end
     local bound,problem_warned={},{}
     local session_warned
     if type(env.gearswap)=='table' then
@@ -51,7 +52,7 @@ function M.new(env,controls,normalize,notify,wording,job_code)
             else
                 local problem='Hotkey '..key_name(chord)..' ('..what(action)..') is off on '..(job_code or 'this job')
                     ..': '..tostring(reason)
-                if not session_warned[problem] then notify(problem); session_warned[problem]=true end
+                if not session_warned[problem] then inform(problem); session_warned[problem]=true end
             end
         end
         for chord in pairs(bound) do
