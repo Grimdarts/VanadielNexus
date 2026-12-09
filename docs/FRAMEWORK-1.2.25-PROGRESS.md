@@ -21,7 +21,7 @@ Skipped (waiting for `NOVA-20261209-01`): #10 (PLD low-HP Duban fallback — Q1)
 - [x] #13: Rayke & Gambit `Timers` addon countdown bars (`rayke_gambit_timers`, off) with early clear on target defeat (`1f58fa6`)
 
 ## 4. DRK #17 (`jobs/DRK.lua`)
-- [ ] #17: Auto-downgrade Drain III / Aspir II when on cooldown via `precast_intercept` (`drain_aspir_downgrade`, off)
+- [x] #17: Auto-downgrade Drain III / Aspir II when on cooldown via `precast_intercept` (`drain_aspir_downgrade`, off) (`bd796e2`)
 
 ## 5. SAM #18-#19 (`jobs/SAM.lua`)
 - [ ] #18: Hold `utility.Meikyo` feet while Meikyo Shisui is active (`meikyo_hold`, on), plus optional `< 1000` TP post-WS cancel (`meikyo_cancel_low_tp`, off)
