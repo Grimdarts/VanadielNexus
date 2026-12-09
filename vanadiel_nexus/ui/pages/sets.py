@@ -1155,17 +1155,6 @@ class SetsPage(Page):
             sections.append((f'Also changes {len(heirs)} set{"" if len(heirs) == 1 else "s"} that inherit from '
                              'these', heirs))
         files = plan.file
-        where = 'Sets › ' + short_path(plan.target_path).replace('.', ' › ')
-        _reason, elig_warning = framework_read.check_item_eligibility(
-            new_row.get('name', ''), plan.slot, self.read.job,
-            game.items, game.by_name, game.job_ids.get(self.read.job), where,
-        )
-        if elig_warning:
-            lines += ['', f'⚠ Warning: {elig_warning} GearSwap in game will refuse it, but you can still save.']
-        existing_gear_warnings, _ = _split_read_warnings(self.read.warnings)
-        if existing_gear_warnings:
-            lines += ['', '⚠ Gear warnings in this job file (saving is still allowed):',
-                      *(f'• {w}' for w in existing_gear_warnings)]
         if plan.two_file:
             sections.append((f'Equipment.lua gets {len(plan.new_records)} new record'
                              f'{"" if len(plan.new_records) == 1 else "s"} for exact copies',
