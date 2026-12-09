@@ -6,7 +6,8 @@ local DEFAULT_WEAPON='Default'
 local mode_names={idle='Idle',engaged='Engaged',casting='Casting',ws='WS'}
 local default_mode_labels={idle='Idle',engaged='Engaged',casting='Casting',ws='WS',defense='Defense'}
 
-function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
+function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
+    inform=inform or function(message) notify(message,207) end
     local state={}
     local order,defaults=reader.modes(job_code or '',job.options or {})
     local starting_modes
@@ -215,7 +216,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             local misfit=state.weapon_misfit(candidate,state.weapon)
             if misfit then
                 state.weapon=nil
-                notify(misfit..' Weapon Set: Default (your sets choose your weapons).',207)
+                inform(misfit..' Weapon Set: Default (your sets choose your weapons).')
             end
         end
         local weapon=selected_weapon(candidate)

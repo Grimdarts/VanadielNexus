@@ -978,7 +978,7 @@ local player = {
 }
 local info = { server = 123, day = 0, weather = 0 }
 local world, buffactive, pet, ability_recasts = {}, {}, { isvalid = false }, {}
-local sent, messages, equipped, events, live_log = {}, {}, {}, {}, {}
+local sent, messages, colours, equipped, events, live_log = {}, {}, {}, {}, {}, {}
 local cancel_state = { count = 0 }
 local send_state = { loaded = true }
 local now_time = 0
@@ -1022,7 +1022,10 @@ env.gearswap = {
     },
 }
 env.windower = {
-    add_to_chat = function(_, message) messages[#messages + 1] = message end,
+    add_to_chat = function(colour, message)
+        messages[#messages + 1] = message
+        colours[#messages] = colour
+    end,
     send_command = function(command)
         sent[#sent + 1] = command
     end,
@@ -1054,7 +1057,7 @@ local session = boot.install(env, disk_root or root, {
 }, services)
 return {
     env = env, player = player, info = info, world = world, buffactive = buffactive, pet = pet,
-    ability_recasts = ability_recasts, sent = sent, messages = messages, equipped = equipped,
+    ability_recasts = ability_recasts, sent = sent, messages = messages, colours = colours, equipped = equipped,
     events = events, session = session, sources = sources,
     live = live_log, send_state = send_state, cancel_state = cancel_state,
     revision = function() return reader_mod.revision(sources, job_name) end,
@@ -8701,6 +8704,44 @@ def test_i17_missing_kiting_set_is_silent_on_movement_without_load_warning(lua):
         settings_lua=_tier_settings('kiting={movement_detect=true}'),
     )
     assert not any(b'utility.Kiting has no declared set' in m for m in host[b'messages'].values())
+
+
+def test_i19_chat_colours_separate_status_207_and_problems_123(create_host, lua):
+    # Core: status/mode change -> 207; problem -> 123.
+    host = create_host()
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps cycle idle')
+    assert host[b'colours'][len(host[b'messages'])] == 207
+    env[b'self_command'](b'ps bogus')
+    assert host[b'colours'][len(host[b'messages'])] == 123
+
+    # Controls: Controls on/page -> 207; unknown page / disabled key -> 123.
+    env[b'self_command'](b'ps controls on')
+    assert b'Controls on (M1).' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 207
+    env[b'self_command'](b'ps page M2')
+    assert b'Controls page M2.' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 207
+    env[b'self_command'](b'ps page M9')
+    assert b'Unknown controls page' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 123
+    env[b'self_command'](b'ps controls off')
+    assert host[b'colours'][len(host[b'messages'])] == 207
+    env[b'self_command'](b'ps key M1 1')
+    assert b'Controls are disabled.' in host[b'messages'][len(host[b'messages'])]
+    assert host[b'colours'][len(host[b'messages'])] == 123
+
+    # Job module (SCH): already-active status -> 207; unknown shortcut -> 123.
+    sch = _wave1_host(lua, 'SCH', {('idle',): {'head': 'Idle'}})
+    sch[b'buffactive'][401] = 1
+    sch[b'env'][b'self_command'](b'ps scholar light')
+    assert b'Addendum: White is already active.' in sch[b'messages'][len(sch[b'messages'])]
+    assert sch[b'colours'][len(sch[b'messages'])] == 207
+    sch[b'env'][b'self_command'](b'ps scholar bogus')
+    assert b'Unknown scholar shortcut' in sch[b'messages'][len(sch[b'messages'])]
+    assert sch[b'colours'][len(sch[b'messages'])] == 123
+
 
 
 

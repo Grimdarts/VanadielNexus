@@ -170,7 +170,7 @@ function M.install(env,data_root,binding,services)
 
     local tier=maintained('core/tier1.lua').new(env,job,now,notify)
     local tier2=maintained('core/tier2.lua').new(env,binding.job,now,notify)
-    routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job,wording)
+    routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job,wording,inform)
     routing.tier=tier
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
     local function on_addon(candidate,operation,value)
@@ -189,8 +189,8 @@ function M.install(env,data_root,binding,services)
             end
         end
     end
-    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,on_addon)
-    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job)
+    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,on_addon,inform)
+    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job,inform)
     local socket=env.gearswap.socket
     local overlay=overlay_module.new(env,binding,controls,routing,host.observe,
         services and services.now or (socket and socket.gettime) or now,notify,
@@ -574,7 +574,7 @@ function M.install(env,data_root,binding,services)
                 return
             end
             local day,weather,ctx=action_context(candidate,identity,spell)
-            if job.precast_intercept and job.precast_intercept(spell,ctx,env,notify) then
+            if job.precast_intercept and job.precast_intercept(spell,ctx,env,notify,inform) then
                 finish_action(session)
                 reactions.manual_command()
                 if not session.in_pet_action then restore(candidate,identity) end
@@ -631,7 +631,7 @@ function M.install(env,data_root,binding,services)
             end
             if job.filtered_intercept then
                 local _,_,ctx=action_context(candidate,identity,spell)
-                if job.filtered_intercept(spell,ctx,env,notify) then return end
+                if job.filtered_intercept(spell,ctx,env,notify,inform) then return end
             end
             if routing.required_slot_disabled(candidate,spell) then
                 env.cancel_spell()
@@ -655,7 +655,7 @@ function M.install(env,data_root,binding,services)
             reactions.aftercast(spell)
             if job.aftercast then
                 local _,_,ctx=action_context(candidate,identity,spell)
-                job.aftercast(spell,ctx,env,notify,routing)
+                job.aftercast(spell,ctx,env,notify,routing,inform)
             end
             if tier2.enchant and spell and spell.english==tier2.enchant.name
                 and (spell.type=='Item' or spell.action_type=='Item' or spell.prefix=='/item') then
@@ -916,7 +916,7 @@ function M.install(env,data_root,binding,services)
                 elseif dead(identity.status) or busy(session) then
                     notify('Cannot refresh a maneuver right now.')
                 elseif job.maneuver_refresh then
-                    job.maneuver_refresh(env,notify)
+                    job.maneuver_refresh(env,notify,inform)
                 end
             elseif verb=='enchant' then
                 if arguments:lower()=='cancel' then
@@ -986,7 +986,7 @@ function M.install(env,data_root,binding,services)
                     arguments,identity.status,session.in_action or session.in_pet_action,session.action_spell,ctx)
                 pet_hold(session)
                 if not ok then notify(reason) else announce_modes(before,candidate) end
-            elseif job.command and job.command(verb,arguments,env,notify,identity) then
+            elseif job.command and job.command(verb,arguments,env,notify,identity,inform) then
                 reactions.manual_command()
             else
                 reactions.manual_command()

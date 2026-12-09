@@ -128,7 +128,8 @@ local function parse_act_args(text)
     return {command=command,args=tokens}
 end
 
-function M.new(env,routing,services,notify,addon_operation,on_addon)
+function M.new(env,routing,services,notify,addon_operation,on_addon,inform)
+    inform=inform or function(message) notify(message,207) end
     local state={
         page='M1',
         user_enabled=nil,
@@ -442,7 +443,7 @@ function M.new(env,routing,services,notify,addon_operation,on_addon)
             state.page=target
             activity()
             local name=active_page_name()
-            notify('Controls page '..target..(name and (' '..name) or '')..'.',207)
+            inform('Controls page '..target..(name and (' '..name) or '')..'.')
         end
         return true
     end
@@ -452,7 +453,7 @@ function M.new(env,routing,services,notify,addon_operation,on_addon)
         elseif mode=='off' then state.user_enabled=false
         else state.user_enabled=not state.active end
         controller.sync(session,identity)
-        notify('Controls '..(state.active and ('on ('..state.page..').') or 'off.'))
+        inform('Controls '..(state.active and ('on ('..state.page..').') or 'off.'))
         return state.active
     end
 

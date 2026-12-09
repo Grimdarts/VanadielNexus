@@ -183,8 +183,9 @@ function M.status_summary()
     return 'Rune: '..(selected_rune or 'none')
 end
 
-function M.command(verb,arguments,env,notify)
+function M.command(verb,arguments,env,notify,_,inform)
     if verb~='rune' then return false end
+    inform=inform or function(message) notify(message,207) end
     local sub,element=arguments:match('^(%S+)%s*(.-)%s*$')
     sub=sub and sub:lower()
     if sub=='select' then
@@ -194,7 +195,7 @@ function M.command(verb,arguments,env,notify)
             return true
         end
         selected_rune=normalized
-        notify('Selected rune: '..selected_rune..'.')
+        inform('Selected rune: '..selected_rune..'.')
         return true
     elseif sub=='use' then
         local normalized=element and runes[element:lower()]
@@ -212,7 +213,7 @@ function M.command(verb,arguments,env,notify)
             end
         end
         selected_rune=rune_order[next_index]
-        notify('Selected rune: '..selected_rune..'.')
+        inform('Selected rune: '..selected_rune..'.')
         return true
     elseif sub=='apply' then
         if not selected_rune then
