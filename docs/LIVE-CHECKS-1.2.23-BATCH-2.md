@@ -29,6 +29,7 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - Switch to SCH, activate `Sublimation`, and cycle Idle mode to `Refresh`.
    - Verify your `idle.Sublimation` pieces stay equipped over your `idle.Refresh` set.
    - Cycle Idle mode to `Defensive`: verify `idle.Sublimation` does **not** override your defensive pieces.
+   - **Result 2026-12-09: Pass.** SCH in Jeuno, Show Swaps on. `Idle gear: Refresh.` (Bolelabunga + Genmei). Sublimation's `buff_change` put idle.Sublimation over it (Siriti over Bolelabunga, Culminus, Acad. Mortar. +1, Savant's Earring, Peda. Gown/Pants +1). `Idle gear: Defensive.` then wore the defensive set (Nyame Helm and Mail, Twilight Torque, Murky Ring, Nyame legs/feet) with Sublimation still up.
 
 5. **All Jobs (checkable on RDM/NIN) — DW buff-haste fallback (#3), Dark Magic Obi (#1), `overlay.Fotia` (#4), and `ps unpack` (#6)**
    - On RDM/NIN with `DWTier = Auto` and GearInfo/HasteInfo unloaded: engage with no haste (`DWCap`), cast `Haste II` (`DW35`), and add a March (`DW15`).
