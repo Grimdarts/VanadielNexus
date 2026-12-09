@@ -12,11 +12,11 @@ Approved items from `VESPER-20261208-02` (Batch 2: All jobs #1-#4, #6; RDM #42-#
 - [x] #52: `idle.Sublimation` lays over `Idle = Refresh` as well as `Normal`, never over `Defensive` (`SCH.lua:324`) (`9b4c0c6`)
 
 ## 3. All Jobs (`core/`, `modules/`)
-- [ ] #1: Smart weather/distance belt (`Hachirin-no-Obi` vs `Orpheus's Sash`) extended to Blue Magic nukes, Drain/Aspir/Absorb, Banish/Holy, and RUN Lunge/Swipe
-- [ ] #2: `Warcry`, `Fencer`, and `Sekkanoki` count toward the Moonshade TP cap (`MaxTP` set)
-- [ ] #3: Built-in buff-haste fallback for `DWTier = Auto` when neither GearInfo nor HasteInfo is running (Haste, March, Embrava, Mighty Guard)
-- [ ] #4: `overlay.Fotia` sparse set laid onto physical weapon skills
-- [ ] #6: `ps unpack <item>` opens one ammo pouch, quiver, or toolbag when pressed (hotkey/G13 only, setting, off by default)
+- [x] #1: Smart weather/distance belt (`Hachirin-no-Obi` vs `Orpheus's Sash`) extended to Blue Magic nukes, Drain/Aspir/Absorb, Banish/Holy, and RUN Lunge/Swipe (`b332e78`)
+- [x] #2: `Warcry`, `Fencer`, and `Sekkanoki` count toward the Moonshade TP cap (`MaxTP` set) (`b332e78`)
+- [x] #3: Built-in buff-haste fallback for `DWTier = Auto` when neither GearInfo nor HasteInfo is running (Haste, March, Embrava, Mighty Guard) (`b332e78`)
+- [x] #4: `overlay.Fotia` sparse set laid onto physical weapon skills (`b332e78`)
+- [x] #6: `ps unpack <item>` opens one ammo pouch, quiver, or toolbag when pressed (hotkey/G13 only, setting, off by default) (`b332e78`)
 
 ## 4. BLM (`jobs/BLM.lua`)
 - [ ] #45: Finish `DeathMode`: idle uses `idle.Death` while `DeathMode` is `Single` or `Lock`, and `Single` resets to `Off` after Death
