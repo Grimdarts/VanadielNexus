@@ -117,6 +117,18 @@ LABELS.update({
     ('smn', 'avatar_macros'): ('Macro pages by avatar', ''),
     ('smn', 'siphon_zodiac'): ('Use Zodiac Ring for Elemental Siphon', ''),
     ('smn', 'siphon_command'): ('Enable the Elemental Siphon shortcut', ''),
+    # Framework 1.2.25 (melee jobs).
+    ('war', 'stance_cancel'): ('Switch between Berserk and Defender in one press', 'Cancels the other stance first.'),
+    ('pld', 'latch_seconds'): ('Hold Max HP gear after a Cure-cheat self-Cure (seconds)', 'Set to 0 to turn it off.'),
+    ('pld', 'rampart_sird_merits'): ('Skip SIRD gear while Rampart is up', 'Only for fully merited Iron Will.'),
+    ('run', 'rayke_gambit_timers'): ('Rayke and Gambit countdown bars', 'Shows them in the Timers addon.'),
+    ('drk', 'drain_aspir_downgrade'): ('Cast a lower Drain or Aspir when the tier is on cooldown', ''),
+    ('sam', 'meikyo_hold'): ('Hold Meikyo Shisui feet while it is active', ''),
+    ('sam', 'meikyo_cancel_low_tp'): ('Cancel Meikyo Shisui after a WS under 1000 TP', ''),
+    ('drg', 'dismiss_guard'): ('Block Dismiss when your wyvern is hurt', 'Avoids the long Call Wyvern wait.'),
+    ('drg', 'spirit_bond_cancel'): ('Press Spirit Bond again to cancel it', ''),
+    ('mnk', 'boost_grace'): ('Hold Boost gear after pressing Boost (seconds)', 'Set to 0 to turn it off.'),
+    ('mnk', 'boost_warcry_guard'): ('Warn when Boost and Warcry conflict', ''),
 })
 # Base protections (`protections.*`, framework 1.2.0 schema). No manifest gate: they are always available.
 PROTECTION_LABELS = {
