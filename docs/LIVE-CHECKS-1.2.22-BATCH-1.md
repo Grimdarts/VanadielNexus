@@ -18,6 +18,7 @@ Run after updating the GearSwap framework to **1.2.22** from Vana'diel Nexus and
 
 4. **S1 `Win+C` warns once per session:** Change to SCH (no CP set/feature) with shared `Win+C` (`@%c` -> `ps toggle cp`) in `Hotkeys.lua`, then run `//gs reload` (or change away and back to SCH).
    - **Pass:** The `Hotkey Win+C (turn Capacity Point gear on or off) is off on SCH: ...` line appears on the first load only and stays silent on `//gs reload`.
+   - **Result 2026-12-09: Skipped** (Jason). Someonesmall's `Sets/SCH.lua` has a filled CP set (Mecisto. Mantle), so Win+C works on his SCH and the line never shows; setting it up means deleting that set for the test. Covered by `test_s1_unsupported_shared_hotkey_warns_once_per_session`.
 
 ## Other Jobs (Saved for Play Time)
 
