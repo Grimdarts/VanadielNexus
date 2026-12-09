@@ -449,11 +449,45 @@ function M.new(env,job,now,notify)
         end
     end
 
+    local function resolve_carried_ammo(candidate,id)
+        local item=id and resources.items[id]
+        if item and item.en and candidate.validate_item(item.en,'ammo') then
+            local count=inventory_count(id)
+            if count and count>0 then return item.en end
+        end
+    end
+
+    -- Known 119 NQ -> HQ jug broth pairs whose IDs are not adjacent; adjacent pairs (damage+1) are matched automatically.
+    local jug_hq_map={
+        [17912]=17920,[17914]=21444,[17915]=17907,[17916]=21445,[17917]=21490,
+        [21446]=21449,[21450]=21496,
+    }
+
     function state.ammo_selection(candidate,context,modes,ranged)
-        local config=candidate.settings.features.ammo
         local spell=context.spell
-        if not config or not spell then return end
+        if not spell then return end
         local name=spell.english or ''
+        local bst=candidate.settings.features.bst
+        if bst and context.phase=='precast' and (name=='Bestial Loyalty' or name=='Call Beast')
+            and modes.JugMode=='Selected' and bst.jug_item_id and bst.jug_item_id>0 then
+            local base_id=bst.jug_item_id
+            if name=='Bestial Loyalty' and bst.jug_prefer_hq then
+                local hq_id=jug_hq_map[base_id]
+                if not hq_id then
+                    local base_item=resources.items[base_id]
+                    local next_item=resources.items[base_id+1]
+                    if base_item and next_item and type(base_item.damage)=='number'
+                        and next_item.damage==base_item.damage+1 then
+                        hq_id=base_id+1
+                    end
+                end
+                local hq=hq_id and resolve_carried_ammo(candidate,hq_id)
+                if hq then return nil,hq end
+            end
+            return nil,resolve_carried_ammo(candidate,base_id)
+        end
+        local config=candidate.settings.features.ammo
+        if not config then return end
         local category,field
         if spell.type=='CorsairShot' or spell.type=='Corsair Shot' then
             category,field={'precast','JA','Quick Draw','Ammo'},'qd_id'

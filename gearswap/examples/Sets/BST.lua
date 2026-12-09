@@ -13,5 +13,6 @@ return {
         petReadyPhysical = { path = {'pet_midcast', 'Ready', 'Physical'}, slots = {} },
         petReadyMultiHit = { path = {'pet_midcast', 'Ready', 'MultiHit'}, slots = {} },
         petReadyMagic = { path = {'pet_midcast', 'Ready', 'Magic'}, slots = {} },
+        utilityFallbackShield = { path = {'utility', 'FallbackShield'}, slots = {} },
     },
 }

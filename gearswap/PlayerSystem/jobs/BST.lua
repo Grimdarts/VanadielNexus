@@ -42,6 +42,7 @@ M.options={
         {path={'engaged','Killer'},family='status',sparse=true},
         {path={'engaged','KillerDW'},family='status',sparse=true},
         {path={'utility','Killer'},family='utility',sparse=true},
+        {path={'utility','FallbackShield'},family='utility',sparse=true},
         {path={'idle'},family='status'},
         {path={'idle','Defensive'},family='status',variant='Defensive'},
         {path={'idle','PetDT'},family='status',variant='PetDT'},
@@ -125,6 +126,40 @@ end
 local non_ready={Fight=true,Heel=true,Stay=true,Leave=true,Snarl=true,Reward=true,
     ['Call Beast']=true,['Bestial Loyalty']=true,Spur=true}
 
+local mekira_days={
+    Decimation={[0]=true,[5]=true,[6]=true},
+    Ruinator={[1]=true,[2]=true,[5]=true},
+    Rampage={[3]=true},
+    ['Mistral Axe']={[0]=true,[6]=true},
+    Calamity={[3]=true,[4]=true},
+    ['Bora Axe']={[2]=true,[3]=true},
+    Cloudsplitter={[1]=true,[4]=true,[7]=true},
+    ['Primal Rend']={[5]=true,[7]=true},
+    Onslaught={[3]=true,[7]=true},
+    Blitz={[2]=true,[4]=true,[6]=true},
+    ['Savage Blade']={[2]=true,[3]=true,[4]=true},
+    ['Raging Axe']={[2]=true,[4]=true},
+    ['Smash Axe']={[1]=true,[5]=true},
+}
+
+local function loyalty_fallback(spell,ctx,env)
+    local bst=ctx and ctx.settings and ctx.settings.features and ctx.settings.features.bst
+    if not (bst and bst.loyalty_call_beast_fallback and spell and spell.english=='Bestial Loyalty') then return end
+    local ffxi=env and env.windower and env.windower.ffxi
+    local recasts=ffxi and ffxi.get_ability_recasts and ffxi.get_ability_recasts()
+    if type(recasts)~='table' then return end
+    if (recasts[94] or 0)>0 and (recasts[104] or 0)==0 then
+        if env.cancel_spell then env.cancel_spell() end
+        if env.windower and env.windower.send_command then
+            env.windower.send_command('input /ja "Call Beast" <me>')
+        end
+        return true
+    end
+end
+
+M.precast_intercept=loyalty_fallback
+M.filtered_intercept=loyalty_fallback
+
 function M.pet_action(spell)
     if not spell or non_ready[spell.english] then return false end
     local name=spell.english
@@ -189,8 +224,9 @@ function M.action_overlays(phase,spell,ctx,add)
         if (name=='Reward' or name=='Spur') and (ctx.sub=='NIN' or ctx.sub=='DNC') then
             add('precast','JA',name,'DW')
         end
-        if (spell.type=='WeaponSkill' or spell.prefix=='/weaponskill') and buffs['killer instinct'] then
-            add('precast','WS','KillerInstinct')
+        if (spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill') then
+            if buffs['killer instinct'] then add('precast','WS','KillerInstinct') end
+            if ctx.day and mekira_days[name] and mekira_days[name][ctx.day] then add('precast','WS','Mekira') end
         end
     elseif phase=='pet_midcast' and M.pet_action(spell) then
         local tp=ctx.pet and ctx.pet.tp
@@ -203,6 +239,9 @@ end
 function M.status_overlays(phase,ctx,add)
     if phase=='idle' and ctx.pet and ctx.pet.isvalid and (ctx.pet.status=='Engaged' or ctx.pet.status==1) then
         add('idle','Pet','Engaged')
+    end
+    if ctx.settings.features.bst.single_fallback_shield and not is_dual_wield(ctx) then
+        add('utility','FallbackShield')
     end
     if ctx.buffs[349] or ctx.buffs['Killer Instinct'] or ctx.buffs['killer instinct'] then
         add('utility','Killer')

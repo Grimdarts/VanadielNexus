@@ -90,6 +90,10 @@ local setting_names={
     true_shot_max='True Shot maximum distance override in yalms (0 = weapon default)',
     shadowbind_timer='Shadowbind 42-second countdown bar (Timers addon)',
     light_shot_timer='Light Shot 60-second sleep countdown bar (Timers addon)',
+    jug_item_id='Jug broth item ID for Call Beast and Bestial Loyalty (0 = off)',
+    jug_prefer_hq='Prefer HQ jug broth on Bestial Loyalty when carried',
+    single_fallback_shield='Equip fallback shield when not dual wielding',
+    loyalty_call_beast_fallback='Use Call Beast when Bestial Loyalty is on cooldown',
 }
 
 function M.setting(key)

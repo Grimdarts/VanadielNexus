@@ -1069,7 +1069,7 @@ def _lua_quote(value):
 
 def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
                 character='Fictional', settings_lua=None, controls_lua=None,
-                extra_res=None, disk_root=None, profile_jobs=None):
+                extra_res=None, extra_items=None, disk_root=None, profile_jobs=None):
     from pathlib import Path
     gearswap_root = Path(__file__).resolve().parents[1]
     examples_dir = gearswap_root / 'examples'
@@ -1097,6 +1097,8 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
             b'slots': lua.table_from({bit_idx: True for bit_idx in slot_bits}),
             b'jobs': all_jobs_table,
         })
+    for item_id, row in (extra_items or {}).items():
+        items_res[item_id] = row
 
     profile_lua = (
         "return {\n"
@@ -8332,6 +8334,102 @@ def test_cor_roll_gear_ws_modes_auto_flurry_and_light_shot_timer(lua):
     })
     host[b'events'][b'action'](landed_act)
     assert b'timers c "Light Shot [Apex Bats]" 60 down' in host[b'sent'].values()
+
+
+def test_bst_single_fallback_shield_and_mekira_day_overlay(lua):
+    sets = {
+        ('idle',): {'head': 'BstIdleHead', 'sub': 'DefaultSub'},
+        ('engaged',): {'head': 'BstEngHead', 'sub': 'DefaultSub'},
+        ('utility', 'FallbackShield'): {'sub': 'Adapa Shield'},
+        ('precast', 'WS', 'Decimation'): {'head': 'DeciHead', 'body': 'DeciBody'},
+        ('precast', 'WS', 'Mekira'): {'head': 'Mekira-oto +1'},
+    }
+    deci = _mk_spell(lua, 'Decimation', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # Default single_fallback_shield=false: no FallbackShield even when single-wielding (/WAR).
+    host_off = _wave1_host(lua, 'BST', sets)
+    host_off[b'player'][b'sub_job'] = b'WAR'
+    host_off[b'player'][b'sub_job_level'] = 49
+    host_off[b'env'][b'status_change'](b'Engaged', b'Idle')
+    assert (b'utility', b'FallbackShield') not in _last_paths(host_off)
+
+    # Mekira day overlay is gear-only (on when filled): Decimation matches Fire (0), Water (5), Light (6), not Earth (3).
+    host_off[b'info'][b'day'] = 0  # Firesday
+    host_off[b'env'][b'precast'](deci)
+    assert (b'precast', b'WS', b'Mekira') in _last_paths(host_off)
+    assert _latest_gear(host_off)[b'head'] == b'Mekira-oto +1'
+    host_off[b'env'][b'aftercast'](deci)
+
+    host_off[b'info'][b'day'] = 3  # Earthsday
+    host_off[b'env'][b'precast'](deci)
+    assert (b'precast', b'WS', b'Mekira') not in _last_paths(host_off)
+    assert _latest_gear(host_off)[b'head'] == b'DeciHead'
+    host_off[b'env'][b'aftercast'](deci)
+
+    # With single_fallback_shield=true: equips FallbackShield on /WAR, NOT on /NIN (dual wield).
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={BST={features={bst={single_fallback_shield=true}}}}}"
+    host = _wave1_host(lua, 'BST', sets, settings_lua=on_settings)
+    host[b'player'][b'sub_job'] = b'WAR'
+    host[b'player'][b'sub_job_level'] = 49
+    host[b'env'][b'status_change'](b'Engaged', b'Idle')
+    assert (b'utility', b'FallbackShield') in _last_paths(host)
+    assert _latest_gear(host)[b'sub'] == b'Adapa Shield'
+
+    host[b'player'][b'sub_job'] = b'NIN'
+    host[b'player'][b'sub_job_level'] = 49
+    host[b'env'][b'status_change'](b'Idle', b'Engaged')
+    assert (b'utility', b'FallbackShield') not in _last_paths(host)
+    assert _latest_gear(host)[b'sub'] == b'DefaultSub'
+
+
+def test_bst_jug_item_id_hq_preference_and_loyalty_call_beast_fallback(lua):
+    sets = {
+        ('idle',): {'head': 'BstIdleHead'},
+        ('precast', 'JA', 'Bestial Loyalty'): {'hands': 'Ankusa Gloves +3'},
+        ('precast', 'JA', 'Call Beast'): {'hands': 'Ankusa Gloves +3'},
+    }
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={BST={features={bst={jug_item_id=17860, jug_prefer_hq=true, loyalty_call_beast_fallback=true}}}}}"
+    )
+    extra_items = {
+        17860: lua.table_from({
+            b'id': 17860, b'en': b'Carrot Broth', b'slots': lua.table_from({3: True}),
+            b'jobs': lua.table_from({9: True}), b'damage': 257,
+        }),
+        17861: lua.table_from({
+            b'id': 17861, b'en': b'F. Carrot Broth', b'slots': lua.table_from({3: True}),
+            b'jobs': lua.table_from({9: True}), b'damage': 258,
+        }),
+    }
+    host = _wave1_host(lua, 'BST', sets, settings_lua=on_settings, extra_items=extra_items)
+    env = host[b'env']
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(
+        b'function(bag) if bag==0 then return {{id=17860,count=5},{id=17861,count=2}} end end'
+    )
+    recasts = lua.table_from({94: 0, 104: 0})
+    env[b'windower'][b'ffxi'][b'get_ability_recasts'] = lua.eval(b'function(r) return function() return r end end')(recasts)
+
+    loyalty = _mk_spell(lua, 'Bestial Loyalty', action_type='Ability', prefix='/jobability')
+    call = _mk_spell(lua, 'Call Beast', action_type='Ability', prefix='/jobability')
+
+    # JugMode=Selected: Bestial Loyalty equips HQ broth (F. Carrot Broth); Call Beast equips NQ (Carrot Broth).
+    env[b'self_command'](b'ps mode jugmode Selected')
+    env[b'precast'](loyalty)
+    assert host[b'equipped'][len(host[b'equipped'])][b'ammo'] == b'F. Carrot Broth'
+    env[b'aftercast'](loyalty)
+
+    env[b'precast'](call)
+    assert host[b'equipped'][len(host[b'equipped'])][b'ammo'] == b'Carrot Broth'
+    env[b'aftercast'](call)
+
+    # Loyalty on cooldown (94 > 0) and Call Beast ready (104 == 0): cancels Loyalty and sends Call Beast.
+    recasts[94] = 120
+    recasts[104] = 0
+    env[b'precast'](loyalty)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert b'input /ja "Call Beast" <me>' in host[b'sent'].values()
+
 
 
 

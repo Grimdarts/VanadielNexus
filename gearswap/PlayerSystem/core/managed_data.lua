@@ -651,7 +651,7 @@ local job_feature_defaults={
     smn={enticer_merit_tp=749,enticer_rage_tp=2350,pet_gear_timeout=3,lag_retry=false,siphon_zodiac=false,
         avatar_macros={},siphon_command=false,pact_hud=false},
     bst={jug_item_id=0,jug_prefer_hq=false,ready_tp_bonus_below=1900,always_swap_moves={},
-        ready_charge_hud=false,single_fallback_shield=false},
+        ready_charge_hud=false,single_fallback_shield=false,loyalty_call_beast_fallback=false},
     pup={pet_ws_tp=1000,strobe_seconds=23,flashbulb_seconds=38,overdrive_hold=false,oil_item_id=0,maneuver_hud=false},
 }
 local string_list={type='array',item={type='string'}}
@@ -731,7 +731,7 @@ local live_job_settings={
     brd='nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
     geo='pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',
     smn='enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
-    bst='ready_tp_bonus_below always_swap_moves',
+    bst='jug_item_id jug_prefer_hq ready_tp_bonus_below always_swap_moves single_fallback_shield loyalty_call_beast_fallback',
     pup='overdrive_hold',
 }
 for job,fields in pairs(live_job_settings) do

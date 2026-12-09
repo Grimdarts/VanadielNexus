@@ -677,7 +677,7 @@ def test_wave3_and_wave4_real_job_registries_and_starters(lua, reader, job, expe
         assert data['revision'] == 'ps-rev-1:baf740d9021848bcb44ffca3a3de9f3eb84c913465225d3cde1a9afcb582f081'
     if job == 'BST':
         assert destinations[expected]['family'] == 'pet'
-        assert data['revision'] == 'ps-rev-1:92bcb48f185a52d3167937ba83832b916f24bc87c254ae4e546213aa9c301d96'
+        assert data['revision'] == 'ps-rev-1:14fb6a41bab5e429f6241a4bc36e673d7b8a7a615c23c1d5a3b14db279aee7ec'
 
 
 @pytest.mark.parametrize('fields', [
@@ -1130,7 +1130,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'BLM': 'spaekona_auto spaekona_mpp seidr_mpp quick_magic latent_dt_hpp latent_refresh_mpp mana_wall_hold',
         'BLU': 'unbridled_notice replace_stoneskin latent_refresh_mpp crowd_control_timers spellset_macros',
         'BRD': 'nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
-        'BST': 'ready_tp_bonus_below always_swap_moves',
+        'BST': 'jug_item_id jug_prefer_hq ready_tp_bonus_below always_swap_moves single_fallback_shield loyalty_call_beast_fallback',
         'COR': 'roll_tp_ceiling roll_restore_timeout light_shot_timer true_shot true_shot_min true_shot_max',
         'DNC': 'stance_cancel waltz_full_hp_guard closed_position',
         'DRG': 'dismiss_guard high_tp spirit_bond_cancel',
