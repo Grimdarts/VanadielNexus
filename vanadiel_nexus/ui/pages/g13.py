@@ -7,7 +7,7 @@ from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFontMetrics, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFrame, QRadioButton, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
-    QPushButton, QScrollArea, QSizePolicy, QSplitter, QStyle, QTreeWidget, QTreeWidgetItem,
+    QInputDialog, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStyle, QTreeWidget, QTreeWidgetItem,
     QVBoxLayout, QWidget,
 )
 
@@ -2285,6 +2285,8 @@ class G13Page(Page):
 
     def _find_spec_for_entry(self, cmd: str, args: list) -> g13_actions.ActionSpec | None:
         arg0 = str(args[0]) if args else ''
+        if cmd == 'ps.unpack' and arg0:
+            return g13_actions.unpack_spec(arg0)
         for cat in self._tree_categories:
             for sub in cat.subgroups:
                 for spec in sub.items:
@@ -2304,6 +2306,16 @@ class G13Page(Page):
             text = spec.args[0] if spec.args else g13_actions.FINDALL_TYPED_TEXT
             self._stage_lgs_edit(text)
             return
+        if spec.kind == 'unpack_input':
+            name, accepted = QInputDialog.getText(self, 'Unpack', 'Pouch, quiver, or toolbag name')
+            if not accepted:
+                return
+            name = name.strip()
+            if not g13_actions.unpack_item_valid(name):
+                self.warn_label.setText('Enter a valid pouch, quiver, or toolbag name.')
+                self.warn_banner.show()
+                return
+            spec = g13_actions.unpack_spec(name)
         if spec.requires_value and len(spec.args) < 2:
             self.warn_label.setText(spec.description)
             self.warn_banner.show()

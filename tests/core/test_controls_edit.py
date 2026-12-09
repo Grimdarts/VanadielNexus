@@ -6,7 +6,7 @@ import pytest
 
 pytest.importorskip('lupa')
 
-from vanadiel_nexus.core import controls_edit as ce, framework_install, framework_read  # noqa: E402
+from vanadiel_nexus.core import controls_edit as ce, framework_install, framework_read, hotkey_profile as hp  # noqa: E402
 from vanadiel_nexus.core.framework_edit import Refusal  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parents[2] / 'gearswap' / 'tests' / 'fixtures' / 'rdm_slice1'
@@ -47,6 +47,37 @@ def test_enable_controls_file_creates_and_registers_provenance(installed_profile
 
     after = ce.discover_profiles(str(app), str(windower))
     assert after[0].has_controls is True and after[0].has_controls_provenance is True
+
+
+def test_unpack_round_trips_through_hotkeys_and_controls(installed_profile, tmp_path):
+    windower, app, profile_dir = installed_profile
+    ce.enable_controls_file(str(windower), str(app), str(profile_dir), reader=reader)
+    profile = ce.discover_profiles(str(app), str(windower))[0]
+    args = ('Toolbag (Shihe)',)
+    entry = hp.HotkeyEntry('ps.unpack', args)
+    doc = hp.set_key(hp.read_profile_hotkeys(str(profile_dir)), '%f9', entry)
+    kw = dict(install_dir=str(app), windower_dir=str(windower), server=28, reader=reader)
+    plan = hp.plan_hotkeys_save(profile, doc, **kw)
+    assert isinstance(plan, hp.HotkeysSavePlan), plan
+    hp.commit_hotkeys_save(plan, str(tmp_path / 'journal'), reader=reader)
+    assert hp.read_profile_hotkeys(str(profile_dir)).shared['%f9'] == entry
+
+    action = {'command': entry.command, 'args': list(args)}
+    edit = ce.KeyEdit('shared', 'RDM', 'WHM', 'M1', 1, action)
+    plan = ce.plan_controls_edits(profile, [edit], **kw)
+    assert isinstance(plan, ce.ControlsEditPlan), plan
+    ce.commit_controls_edit(plan, str(tmp_path / 'journal'), reader=reader)
+    cmap = ce.controls_from_response(reader(str(profile_dir))['response'])
+    saved = cmap['shared']['M1'][1]
+    assert (saved['command'], saved['args']) == ('ps.unpack', list(args))
+
+
+@pytest.mark.parametrize('args', [(), ('Bullet Pouch', '<me>'), ('',), ('Toolbag <me>',), ('Toolbag;input',)])
+def test_unpack_refuses_bad_item_arguments(args):
+    entry = hp.HotkeyEntry('ps.unpack', args)
+    assert hp.validate_entry(entry)
+    assert isinstance(ce.validate_and_render_action({'command': entry.command, 'args': args}, scope='shared'),
+                      Refusal)
 
 
 def test_precedence_tombstone_and_override_preview():

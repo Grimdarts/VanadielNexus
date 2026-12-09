@@ -25,6 +25,7 @@ import shutil
 
 from . import controls_edit, framework_install, framework_read, framework_writer
 from .framework_edit import Refusal, _profile_copy
+from .g13_actions import unpack_description, unpack_item_valid
 
 HOTKEYS_FILE = 'Hotkeys.lua'
 
@@ -548,6 +549,9 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
                             f'Switches to your {first} weapon set.', order=40)
     if command == 'ps.ring':
         return HotkeyAction(ident, 'Items & rings', command, args, f'Use {first}', _RING_TEXT, order=40)
+    if command == 'ps.unpack':
+        return HotkeyAction(ident, 'Items & rings', command, args, f'Unpack {first}',
+                            unpack_description(first), order=40)
     text = ' '.join((command, *args)).strip()
     return HotkeyAction(ident, 'Spells & abilities', command, args, text, 'A gear framework command.', order=90)
 
@@ -590,6 +594,8 @@ def validate_entry(entry: HotkeyEntry) -> str:
             return 'That action has the wrong number of settings.'
         if command == 'ps.ring' and args[0] not in TELEPORT_RINGS:
             return 'Only Warp Ring and the three Dimensional Rings can go on a ring hotkey.'
+        if command == 'ps.unpack' and not unpack_item_valid(args[0]):
+            return 'Enter a valid pouch, quiver, or toolbag name.'
         return ''
     return 'The gear framework doesn\'t know that action.'
 
