@@ -20,6 +20,7 @@ finish before reading the counts.
 4. [ ] **Field items off.** Untick **Use items from Satchel, Sack and Case**. With Echo Drops in Satchel only,
    type `/item "Echo Drops" <me>` or use the macro. Pass if the game gives its usual missing-item result
    and Nexus leaves Satchel alone. Turn the setting back on.
+   **Result 2026-12-09: Pass.** Box unticked, Echo Drops only in Satchel (4): `/item "Echo Drops" <me>` gave the game's `...A command error occurred.`, Satchel still 4, nothing in Inventory. Box ticked again.
 5. [ ] **Itemizer notice.** With Itemizer’s saved AutoItems on, open Settings while still in game. Pass if the
    notice appears by the field-item boxes and **Turn off Itemizer AutoItems** saves it off and removes the notice.
    The status line says to type `//lua reload itemizer` if Itemizer is running; Nexus no longer reloads it
