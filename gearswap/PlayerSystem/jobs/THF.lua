@@ -9,13 +9,16 @@ M.options={
         Idle={'Normal','Defensive','Recovery'},
         Engaged={'Normal','Accuracy','Defensive'},
         TH={'None','Tag','Fulltime','SATA'},
+        Ambush={'Off','On'},
     },
     destinations={
         {path={'engaged','Ambush'},family='status',sparse=true},
         {path={'engaged','Feint'},family='status',sparse=true},
         {path={'engaged','Conspirator'},family='status',sparse=true},
-        {path={'precast','WS','Critical'},family='ws'},
-        {path={'precast','WS','AttackCapped'},family='ws'},
+        {path={'precast','WS','Critical'},family='ws',sparse=true},
+        {path={'precast','WS','AttackCapped'},family='ws',variant='AttackCapped',sparse=true},
+        {path={'precast','FC','Utsusemi'},family='action',sparse=true},
+        {path={'midcast','Utsusemi'},family='action',sparse=true},
         {path={'midcast','RA'},family='action',sparse=true},
         {path={'precast','JA','Waltz'},family='action'},
         {path={'precast','JA','Step'},family='action'},
@@ -57,12 +60,27 @@ M.options={
     },
 }
 
+local magical_ws={
+    ['Aeolian Edge']=true,Cyclone=true,['Gust Slash']=true,['Energy Steal']=true,['Energy Drain']=true,
+    ['Sanguine Blade']=true,['Red Lotus Blade']=true,['Burning Blade']=true,['Seraph Blade']=true,['Shining Blade']=true,
+}
+
+local function sa_active(buffs)
+    return buffs and (buffs[65] or buffs['Sneak Attack'] or buffs['sneak attack'])
+end
+
+local function ta_active(buffs)
+    return buffs and (buffs[87] or buffs['Trick Attack'] or buffs['trick attack'])
+end
+
 local function add_attack_buffs(paths,base,ctx)
-    for _,buff in ipairs({'Sneak Attack','Trick Attack'}) do
-        if ctx.buffs[buff] or ctx.buffs[buff:lower()] then
-            paths[#paths+1]={unpack(base)}
-            table.insert(paths[#paths],buff)
-        end
+    if sa_active(ctx.buffs) then
+        paths[#paths+1]={unpack(base)}
+        table.insert(paths[#paths],'Sneak Attack')
+    end
+    if ta_active(ctx.buffs) then
+        paths[#paths+1]={unpack(base)}
+        table.insert(paths[#paths],'Trick Attack')
     end
 end
 
@@ -72,23 +90,41 @@ function M.action_paths(phase,spell,day,weather,ctx)
     if phase=='precast' then
         if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
             local named={'precast','WS',name}
-            local base=(ctx.has_set(named) or (ctx.modes.WS=='Accuracy'
-                and ctx.has_set({'precast','WS',name,'Accuracy'}))) and named or {'precast','WS'}
+            local ws_mode=ctx.modes.WS
+            local has_named_variant=ws_mode and ws_mode~='Normal' and ctx.has_set({'precast','WS',name,ws_mode})
+            local base=(ctx.has_set(named) or has_named_variant) and named or {'precast','WS'}
             local paths={base}
+            if ws_mode=='AttackCapped' and base==named and not has_named_variant
+                and not magical_ws[name] and ctx.has_set({'precast','WS','AttackCapped'}) then
+                paths[#paths+1]={'precast','WS','AttackCapped'}
+            end
+            if (sa_active(ctx.buffs) or ta_active(ctx.buffs)) and ctx.has_set({'precast','WS','Critical'}) then
+                paths[#paths+1]={'precast','WS','Critical'}
+            end
             add_attack_buffs(paths,{'precast','WS'},ctx)
+            if ws_mode=='AttackCapped' and magical_ws[name] then return paths,false end
             return paths,'WS'
         end
         if spell.action_type=='Ability' or spell.prefix=='/jobability' then
             local ja={'precast','JA',name}
             return {ctx.has_set(ja) and ja or {'precast','JA'}}
         end
-        if spell.action_type=='Magic' then return {{'precast','FC'}} end
+        if spell.action_type=='Magic' then
+            if name:match('^Utsusemi') and ctx.has_set({'precast','FC','Utsusemi'}) then
+                return {{'precast','FC'},{'precast','FC','Utsusemi'}}
+            end
+            return {{'precast','FC'}}
+        end
         if spell.action_type=='Ranged Attack' or spell.type=='Ranged Attack' or spell.prefix=='/range' then
             return {{'precast','RA'}}
         end
-    elseif phase=='midcast' and spell.action_type=='Magic' and ctx.target
-        and (ctx.target.type=='MONSTER' or ctx.target.spawn_type==16) then
-        return {{'midcast','Enmity'}}
+    elseif phase=='midcast' and spell.action_type=='Magic' then
+        if name:match('^Utsusemi') and ctx.has_set({'midcast','Utsusemi'}) then
+            return {{'midcast','Utsusemi'}}
+        end
+        if ctx.target and (ctx.target.type=='MONSTER' or ctx.target.spawn_type==16) then
+            return {{'midcast','Enmity'}}
+        end
     end
 end
 
@@ -109,7 +145,8 @@ end
 
 function M.status_overlays(phase,ctx,add)
     if phase~='engaged' then return end
-    if ctx.buffs.feint then add('engaged','Feint') end
+    if ctx.modes.Ambush=='On' then add('engaged','Ambush') end
+    if ctx.buffs.feint or ctx.buffs[343] then add('engaged','Feint') end
     if ctx.buffs.conspirator then add('engaged','Conspirator') end
 end
 

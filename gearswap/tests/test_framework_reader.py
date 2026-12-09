@@ -1145,6 +1145,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'SAM': 'meikyo_hold meikyo_cancel_low_tp',
         'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',
         'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout lag_retry siphon_zodiac avatar_macros siphon_command',
+        'THF': 'sata_feint',
         'WAR': 'stance_cancel',
         'WHM': 'paralyna_no_swap latent_refresh_mpp devotion_min_hpp',
     }

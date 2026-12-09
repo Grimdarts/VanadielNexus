@@ -20,6 +20,7 @@ local family_names={
     RunDefense='Rune Fencer defense', ImmanenceMode='Immanence gear', HelixMode='Helix gear',
     Regen='Regen gear', Favor="Avatar's Favor gear", Conduit='Conduit', EngagedPerpetuation='Perpetuation gear while fighting',
     Pact='Blood Pact gear', CursnaMode='Cursna gear', CureMode='Cure gear', RegenMode='Regen gear',
+    Ambush='Ambush gear',
 }
 
 local value_names={
@@ -79,6 +80,7 @@ local setting_names={
     duban_fallback_hp='Low-HP Duban fallback shield threshold (% max HP, 0 = off)',
     impetus_hits='Impetus hits required before swapping WS body (normal)',
     impetus_accuracy_hits='Impetus hits required before swapping WS body (Accuracy WS)',
+    sata_feint='Include Feint in Treasure Hunter SATA mode',
 }
 
 function M.setting(key)

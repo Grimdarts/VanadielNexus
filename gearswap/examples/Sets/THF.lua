@@ -9,6 +9,8 @@ return {
         evisceration = { path = {'precast', 'WS', 'Evisceration'}, slots = {} },
         rudrasStorm = { path = {'precast', 'WS', "Rudra's Storm"}, slots = {} },
         aeolianEdge = { path = {'precast', 'WS', 'Aeolian Edge'}, slots = {} },
+        fcUtsusemi = { path = {'precast', 'FC', 'Utsusemi'}, slots = {} },
+        midcastUtsusemi = { path = {'midcast', 'Utsusemi'}, slots = {} },
         utilityTH = { path = {'utility', 'TH'}, slots = {} },
     },
 }

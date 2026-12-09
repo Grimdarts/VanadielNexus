@@ -266,7 +266,9 @@ function M.new(env,job,now,notify)
         if not candidate.settings.features.th.enabled or not candidate.lookup({'utility','TH'}) then return false end
         if mode=='Fulltime' or mode=='On' then return engaged or enemy(target) end
         if mode=='SATA' then
-            return enemy(target) and (active(buffs,65,'Sneak Attack') or active(buffs,87,'Trick Attack'))
+            local thf=candidate.settings.features.thf
+            local feint=thf and thf.sata_feint and active(buffs,343,'Feint')
+            return enemy(target) and (active(buffs,65,'Sneak Attack') or active(buffs,87,'Trick Attack') or feint)
         end
         return mode=='Tag' and enemy(target) and (not tagged[target.id] or tagged[target.id]<=now())
     end

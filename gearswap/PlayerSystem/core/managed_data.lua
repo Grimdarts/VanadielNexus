@@ -717,6 +717,7 @@ local live_job_settings={
     drk='spikes_hold drain_aspir_downgrade',
     drg='dismiss_guard high_tp spirit_bond_cancel',
     mnk='impetus_hits impetus_accuracy_hits boost_grace boost_warcry_guard',
+    thf='sata_feint',
     nin='migawari_notice nagi_swap day_movement tool_warning',
     rng='camouflage_hold',
     cor='roll_tp_ceiling roll_restore_timeout',

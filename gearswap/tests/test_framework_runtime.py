@@ -7804,6 +7804,108 @@ def test_mnk_impetus_hit_streak_gates_crit_ws_overlay(lua):
     env[b'aftercast'](vsmite)
 
 
+def test_thf_critical_sata_and_attack_capped_physical_ws(lua):
+    sets = {
+        ('idle',): {'head': 'ThfIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'body': 'WsBody', 'hands': 'WsHands', 'legs': 'WsLegs'},
+        ('precast', 'WS', "Rudra's Storm"): {'head': 'RudraHead', 'body': 'RudraBody'},
+        ('precast', 'WS', 'Aeolian Edge'): {'head': 'AeolianHead', 'body': 'AeolianBody'},
+        ('precast', 'WS', 'Critical'): {'body': 'CritBody', 'hands': 'CritHands'},
+        ('precast', 'WS', 'Sneak Attack'): {'hands': 'SaHands'},
+        ('precast', 'WS', 'AttackCapped'): {'legs': 'PdlLegs'},
+    }
+    host = _wave1_host(lua, 'THF', sets)
+    env = host[b'env']
+    rudra = _mk_spell(lua, "Rudra's Storm", action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    aeolian = _mk_spell(lua, 'Aeolian Edge', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    shark = _mk_spell(lua, 'Shark Bite', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+
+    # SA active: WS.Critical layers over Rudra's Storm, and WS['Sneak Attack'] layers over WS.Critical.
+    host[b'buffactive'][65] = True  # Sneak Attack
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Critical') in _last_paths(host)
+    assert (b'precast', b'WS', b'Sneak Attack') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'RudraHead'
+    assert _latest_gear(host)[b'body'] == b'CritBody'
+    assert _latest_gear(host)[b'hands'] == b'SaHands'
+    env[b'aftercast'](rudra)
+    _clear_lua_table(host[b'buffactive'])
+
+    # WS=AttackCapped: applies to named and unnamed physical WSs, NOT magical Aeolian Edge.
+    env[b'self_command'](b'ps mode ws AttackCapped')
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'AttackCapped') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'RudraHead'
+    assert _latest_gear(host)[b'legs'] == b'PdlLegs'
+    env[b'aftercast'](rudra)
+
+    env[b'precast'](shark)
+    assert _latest_gear(host)[b'legs'] == b'PdlLegs'
+    env[b'aftercast'](shark)
+
+    env[b'precast'](aeolian)
+    assert (b'precast', b'WS', b'AttackCapped') not in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'AeolianHead'
+    assert b'legs' not in _latest_gear(host)
+    env[b'aftercast'](aeolian)
+
+
+def test_thf_utsusemi_fc_and_midcast_sird(lua):
+    sets = {
+        ('idle',): {'head': 'ThfIdleHead'},
+        ('precast', 'FC'): {'head': 'FcHead', 'body': 'FcBody'},
+        ('precast', 'FC', 'Utsusemi'): {'body': 'UtsuFcBody'},
+        ('midcast', 'Utsusemi'): {'head': 'UtsuSirdHead'},
+        ('midcast', 'Enmity'): {'head': 'EnmityHead'},
+    }
+    host = _wave1_host(lua, 'THF', sets)
+    env = host[b'env']
+    ni = _mk_spell(lua, 'Utsusemi: Ni', action_type='Magic', skill='Ninjutsu')
+    env[b'precast'](ni)
+    assert (b'precast', b'FC', b'Utsusemi') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'FcHead'
+    assert _latest_gear(host)[b'body'] == b'UtsuFcBody'
+    env[b'midcast'](ni)
+    assert (b'midcast', b'Utsusemi') in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'UtsuSirdHead'
+    env[b'aftercast'](ni)
+
+
+def test_thf_sata_feint_and_manual_ambush_mode(lua):
+    sets = {
+        ('idle',): {'head': 'ThfIdleHead'},
+        ('engaged',): {'head': 'ThfEngHead', 'body': 'ThfEngBody', 'hands': 'ThfEngHands'},
+        ('engaged', 'Ambush'): {'body': 'Plunderer Vest +3'},
+        ('utility', 'TH'): {'hands': 'Plun. Armlets +3'},
+    }
+    host = _wave1_host(lua, 'THF', sets)
+    env = host[b'env']
+    host[b'player'][b'status'] = b'Engaged'
+    host[b'player'][b'target'] = lua.table_from({b'id': 9001, b'type': b'MONSTER', b'spawn_type': 16})
+    host[b'buffactive'][343] = True  # Feint
+
+    # Default sata_feint=false: TH=SATA does not equip TH on Feint alone.
+    env[b'self_command'](b'ps mode th SATA')
+    assert _latest_gear(host)[b'hands'] == b'ThfEngHands'
+
+    # Default Ambush=Off: engaged.Ambush not active.
+    assert _latest_gear(host)[b'body'] == b'ThfEngBody'
+    # Manual Ambush=On layers engaged.Ambush while engaged.
+    env[b'self_command'](b'ps mode ambush On')
+    assert (b'engaged', b'Ambush') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'Plunderer Vest +3'
+
+    # With sata_feint=true: TH=SATA equips TH when Feint is active.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={THF={features={thf={sata_feint=true}}}}}"
+    host2 = _wave1_host(lua, 'THF', sets, settings_lua=on_settings)
+    host2[b'player'][b'status'] = b'Engaged'
+    host2[b'player'][b'target'] = lua.table_from({b'id': 9001, b'type': b'MONSTER', b'spawn_type': 16})
+    host2[b'buffactive'][343] = True
+    host2[b'env'][b'self_command'](b'ps mode th SATA')
+    assert _latest_gear(host2)[b'hands'] == b'Plun. Armlets +3'
+
+
+
 
 
 
