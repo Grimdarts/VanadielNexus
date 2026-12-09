@@ -18,9 +18,9 @@ Approved items from `VESPER-20261208-02` (Batch 3: BLU #53-#56; BRD #57-#59; GEO
 - [x] #59: Song `Timers` addon countdown bars counting Troubadour, Soul Voice, Marcato, and instrument duration bonus (`song_timers`, off) (`e570470`)
 
 ## 3. GEO (`jobs/GEO.lua`)
-- [ ] #60: `idle.Indi`, `idle.Pet.Indi`, Bagua Mitaines hold until Blaze of Glory Luopan appears (`blaze_hold`), and `LockedEnfeebles` fallback when a locked head blocks cloak swap
-- [ ] #61: Cancel self-targeted `Entrust` (`entrust_self_guard`, on) with one plain chat line, and warn when Luopan is already out or farther than `pet_max_distance` (`active_luopan_notice`)
-- [ ] #62: Base `engaged.DW` set for `/NIN` and `/DNC`
+- [x] #60: `idle.Indi`, `idle.Pet.Indi`, Bagua Mitaines hold until Blaze of Glory Luopan appears (`blaze_hold`), and `LockedEnfeebles` fallback when a locked head blocks cloak swap (`85c2a47`)
+- [x] #61: Cancel self-targeted `Entrust` (`entrust_self_guard`, on) with one plain chat line, and warn when Luopan is already out or farther than `pet_max_distance` (`active_luopan_notice`) (`85c2a47`)
+- [x] #62: Base `engaged.DW` set for `/NIN` and `/DNC` (`85c2a47`)
 
 ## 4. SMN (`jobs/SMN.lua`)
 - [ ] #63: Layer `Physical > AM3` on physical pacts while Nirvana Aftermath Lv.3 is up, and `Rage > AstralFlow` on Astral Flow pacts
