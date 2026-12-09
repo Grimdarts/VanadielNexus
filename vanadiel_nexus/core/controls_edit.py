@@ -39,6 +39,7 @@ _PS_COMMAND_ARITY = {
     'run.rune.use': (1, 1),
     'run.rune.select': (1, 1),
     'run.rune.apply': (0, 0),
+    'run.rune.cycle': (0, 0),
     'ps.help': (0, 0),
     'ps.status': (0, 0),
 }

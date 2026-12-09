@@ -457,6 +457,17 @@ wait while it is open.
   default; the update window warns you too. Apply your changes before switching Windower folders. If you change
   `Hotkeys.lua` outside Nexus, a refresh can drop staged changes and tells you when it does.
 
+**GearSwap shortcuts in Add action…**
+
+- **Unpack** opens one ammo pouch, quiver or toolbag you choose. It works on any job with framework 1.2.23 or
+  later and **Enable Unpack hotkeys** turned on in GearSwap settings.
+- **Elemental Siphon** summons the spirit that matches the weather or day, uses Elemental Siphon and releases
+  the spirit. It needs SMN as your main job, framework 1.2.24 or later and **Enable the Elemental Siphon shortcut**
+  turned on in GearSwap settings.
+- **Next rune (select, don't cast)** steps to the next rune element. Press your Apply rune key to use it.
+  It needs framework 1.2.25 or later and no settings change. With 1.2.25, use it on RUN as your main job.
+  The action may appear with RUN as your subjob, but that version can't run it on /RUN.
+
 **Keys set somewhere else**
 
 The **Game**, **Windower & addons** and **Job files** tabs list keys Nexus finds that you didn't set here, grouped
@@ -514,6 +525,17 @@ If your character has no `Controls.lua` yet, click **Create Controls.lua** to st
    **Installed addons only** to hide addons you don't have.
 5. Optionally change the **Keycap label** or the **In-game target**, then **Update key**. **Clear scope** removes
    the key from that scope, and **Disable here** leaves the key empty for that job even if Shared has one.
+
+You can also assign these shortcuts under **GearSwap Controls**.
+
+- **Unpack** opens one ammo pouch, quiver or toolbag. It works on any job with framework 1.2.23 or later and
+  **Enable Unpack hotkeys** turned on in GearSwap settings.
+- **Elemental Siphon** summons the matching spirit, uses Elemental Siphon and releases the spirit. It needs SMN
+  as your main job, framework 1.2.24 or later and **Enable the Elemental Siphon shortcut** turned on in
+  GearSwap settings.
+- **Next rune (select, don't cast)** steps to the next rune element. Press your Apply rune key to use it.
+  It needs framework 1.2.25 or later and no settings change. With 1.2.25, use it on RUN as your main job.
+  The action may appear in a /RUN layout, but that version can't run it there.
 
 **Page names and Controls:**
 
@@ -771,6 +793,10 @@ lockstyle and macros:
   the preview says so.
 - If `Settings.lua` still has settings for a job the profile no longer has, the window says so; the framework skips
   them and the app never writes to them.
+
+Optional job settings that cast, cancel or send a command start off. Examples include **Enable the Elemental
+Siphon shortcut**, **Switch between Berserk and Defender in one press** and **Cast a lower Drain or Aspir when
+the tier is on cooldown**. Gear-only rules take effect once you put gear in the matching set.
 
 On the G13 page, **Kite** (toggle Kiting) and **TH Mode** (cycle Treasure Hunter) are offered under GearSwap Controls
 once framework 1.1.0 is installed.

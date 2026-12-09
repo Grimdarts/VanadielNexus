@@ -278,14 +278,12 @@ def test_main_job_only_commands_are_hidden_as_a_subjob():
         assert group not in _groups(_active('WAR', sub), {feature})
 
 
-def test_rune_select_and_use_are_one_argument_and_next_rune_stays():
+def test_rune_select_and_use_are_one_argument_on_older_frameworks():
     groups = _groups(_active('RUN'), {'run'})
     args = [i.args for i in groups['gs:rune']]
     assert ('use Ignis',) in args and ('select Tenebrae',) in args and len(args) == 17
-    specials = [(i.command, i.args) for i in groups['gs:specials']]
-    assert ('run.rune.select', ('next',)) in specials
-    assert not any(c in ('run.rune.apply', 'run.rune.use') for c, _a in specials)
-    legacy = [(i.command, i.args) for i in _groups(_active('RUN'), set())['gs:specials']]   # 1.1.0 keeps all
+    assert 'gs:specials' not in groups
+    legacy = [(i.command, i.args) for i in _groups(_active('RUN'), set())['gs:specials']]   # 1.1.0 apply/use
     assert ('run.rune.apply', ()) in legacy and ('run.rune.use', ('Lux',)) in legacy
 
 

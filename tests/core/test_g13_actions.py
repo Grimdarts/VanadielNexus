@@ -53,6 +53,34 @@ def test_siphon_catalog_requires_supported_manifest_and_smn_main(tmp_path, monke
     action, = actions('SMN')
     assert (action.args, action.title, action.description) == ((), ga.SIPHON_TITLE, ga.SIPHON_TIP)
 
+def test_next_rune_catalog_requires_trusted_125_and_run(tmp_path, monkeypatch):
+    path = Path(framework_install.data_root(str(tmp_path))) / 'PlayerSystem' / 'manifest.lua'
+    path.parent.mkdir(parents=True)
+    bundled = (Path(framework_read.payload_dir()) / 'manifest.lua').read_bytes()
+    old = bundled + b'\n-- older trusted fixture\n'
+    monkeypatch.setitem(framework_install.PRIOR_MANIFESTS, hashlib.sha256(old).hexdigest(), '1.2.24')
+
+    def actions(main='RUN', sub='', scope='all'):
+        tree = ga.build_action_tree(str(tmp_path), main_job=main, sub_job=sub, scope=scope)
+        return [item for cat in tree for group in cat.subgroups for item in group.items
+                if item.command == 'run.rune.cycle' or item.label == 'Next Rune']
+
+    assert actions() == []
+    path.write_bytes(old)
+    assert actions() == []
+    assert actions('RDM', 'RUN', 'sub') == []
+    path.write_bytes(bundled + b'\n-- untrusted\n')
+    assert actions() == []
+
+    path.write_bytes(bundled)
+    assert actions('RDM', 'WAR', 'sub') == []
+    assert actions('RDM', 'RUN', 'all') == []
+    assert actions('RUN', scope='shared') == []
+    for found in (actions(), actions('RDM', 'RUN', 'sub')):
+        action, = found
+        assert (action.args, action.title, action.description) == ((), ga.RUNE_CYCLE_TITLE, ga.RUNE_CYCLE_TIP)
+
+
 EXPECTED_1_0_11_OPS = {
     'checkparam.self',
     'gearswap.validate',
