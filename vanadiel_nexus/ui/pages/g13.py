@@ -2166,7 +2166,7 @@ class G13Page(Page):
             if main in _ALL_JOBS and self.main_job_combo.currentText() != main:
                 self.main_job_combo.setCurrentText(main)
                 changed = True
-            if sub in _ALL_JOBS and self._sub_job() != sub:
+            if main in _ALL_JOBS and (not sub or sub in _ALL_JOBS) and self._sub_job() != sub:
                 idx = self.sub_job_combo.findData(sub)
                 if idx >= 0:
                     self.sub_job_combo.setCurrentIndex(idx)

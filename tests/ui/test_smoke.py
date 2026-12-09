@@ -267,3 +267,9 @@ def test_compare_in_sets_shows_sets_only_when_sets_accepts(window, monkeypatch):
     monkeypatch.setattr(sets_page, 'compare_from_guide', lambda *a: True)
     assert window.compare_in_sets('Alice', 'BLU', 'head', 1, 'Thing')
     assert window.stack.currentWidget().key == 'sets'
+
+
+@pytest.mark.parametrize(("sub", "label"), [("", "Alice · WHM"), ("RDM", "Alice · WHM/RDM")])
+def test_game_pill_labels_the_available_jobs(window, sub, label):
+    window._on_game_state({"player_name": "Alice", "main_job": "WHM", "sub_job": sub})
+    assert window.game_pill.text() == label

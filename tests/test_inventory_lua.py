@@ -735,3 +735,15 @@ def test_field_timeout_returns_unused_stack(field_addon):
         frame(.2)
     """)
     assert list(field_addon.globals().chat.values()) == ['[VanadielNexus] Could not confirm use of Echo Drops.']
+
+
+@pytest.mark.parametrize(("fields", "sub", "level"), [
+    ("", "", 0),
+    (", sub_job='NON', sub_job_level=49", "", 0),
+    (", sub_job='RDM', sub_job_level=25", "RDM", 25),
+])
+def test_player_state_reports_the_actual_subjob(addon, fields, sub, level):
+    addon.execute("windower.ffxi.get_player = function() return {name='Alice', main_job='WHM'"
+                  + fields + "} end; events['load']()")
+    _, state = decode_sent(addon)
+    assert (state['main_job'], state['sub_job'], state['sub_job_lvl']) == ('WHM', sub, level)

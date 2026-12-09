@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Vana\'diel Nexus'
-_addon.version = '1.9.1'
+_addon.version = '1.9.2'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -379,13 +379,15 @@ local function build_and_send_state(include_bags, scan_token)
         mat_json = '{' .. table.concat(mat_parts, ',') .. '}'
     end
 
+    local sub_job = p.sub_job or ''
+    if sub_job == 'NON' then sub_job = '' end
     local payload = string.format(
         '{"type":"STATE_UPDATE","state":{"player_name":"%s","main_job":"%s","main_job_lvl":%d,"sub_job":"%s","sub_job_lvl":%d,"master_lvl":%d,"zone_name":"%s","materials":%s,"equipped":%s,"inventory":%s}}',
         json_escape(p.name or 'Player'),
         json_escape(p.main_job or 'WAR'),
         p.main_job_level or 99,
-        json_escape(p.sub_job or 'SAM'),
-        p.sub_job_level or 49,
+        json_escape(sub_job),
+        sub_job ~= '' and (p.sub_job_level or 0) or 0,
         p.superior_level or 0,
         json_escape(zone_name),
         mat_json,
