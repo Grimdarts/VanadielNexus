@@ -35,9 +35,9 @@ Declined (do not build): #5, #15, #16, #51.
 - [x] #41 (COR): Light Shot 60-second sleep `Timers` bar on landed shot (`light_shot_timer`, off) (`5a7c7ca`)
 
 ## 5. BST #66-#68 (`jobs/BST.lua`)
-- [ ] #66: Declare `utility.FallbackShield` (`single_fallback_shield`, off) + `WS.Mekira` elemental day overlay (shared day helper)
-- [ ] #67: Expose `jug_item_id` (0) and `jug_prefer_hq` (off) to resolve carried jug broth (and HQ match) on Call Beast / Bestial Loyalty
-- [ ] #68: Fall back from Bestial Loyalty to Call Beast when Loyalty is on cooldown (`loyalty_call_beast_fallback`, off) via `precast_intercept`
+- [x] #66: Declare `utility.FallbackShield` (`single_fallback_shield`, off) + `WS.Mekira` elemental day overlay (shared day helper) (`ca8075a`)
+- [x] #67: Expose `jug_item_id` (0) and `jug_prefer_hq` (off) to resolve carried jug broth (and HQ match) on Call Beast / Bestial Loyalty (`ca8075a`)
+- [x] #68: Fall back from Bestial Loyalty to Call Beast when Loyalty is on cooldown (`loyalty_call_beast_fallback`, off) via `precast_intercept` (`ca8075a`)
 
 ## 6. PUP #69-#72 (`jobs/PUP.lua`)
 - [ ] #69: Role-aware `idle.Pet.Engaged` (`Ranged`/`Magic`/`Nuke`) + proactive `PetWSGear = Auto` at `pet_ws_tp` (respecting Inhibitor/Speedloader)
