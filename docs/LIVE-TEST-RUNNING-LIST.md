@@ -1,4 +1,4 @@
-# Running live-test list (next update, after 2.5.0)
+﻿# Running live-test list (next update, after 2.5.0)
 
 Started 2026-12-08, the day 2.5.0 went out. The 2.5.0 list, with every result and fix, is in
 `docs/archive/LIVE-TEST-RUNNING-LIST-2.5.0.md`.
@@ -41,7 +41,7 @@ into `next/app` and its sheet exists. We don't test anything until all building 
 | 4 | Inventory moves from the app (S6, M1-M3): tick items, **Move to…**, the anywhere list runs in the field, the Mog House list only lights up in the Mog House, Stop, short report. Includes Satchel → Case with stack merge, a full bag, zoning mid-move, and Safe → Wardrobe in the Mog House | Nova | Built and merged (`1932f23`, addon 1.8.2 with Claude's review fixes). Claude installs addon 1.8.2 in Windower before the session | `LIVE-CHECKS-2026-12-08-MOVES-APP.md` (replaces the archived M1 sheet; no typed commands) |
 | 5 | Field items (S7, M4-M5): `/item "Echo Drops" <me>` pulls from Satchel/Sack/Case, leftovers go back, Itemizer notice | Nova | Built and merged (`1c04e4a`..`ac521e1`, addon 1.9.0; Claude's fix `a75f353` keeps the Itemizer backup beside its settings.xml). Addon 1.9.0 installed in Windower 2026-12-08 (1.8.2 backup `FFXI-Backups/addon-vn-before-1.9.0-2026-12-08`) | `LIVE-CHECKS-2026-12-08-FIELD-ITEMS.md` |
 | 6 | Framework batch 1: S1 (SCH Win+C line once, not every load) and S3 (Win+K says what to do) | Vesper | Built and merged as framework **1.2.22** (merge `51daf64`; S1 warn once per session, S3 Kiting wording, mode sets laid over their base on RDM/BLM/WHM/BLU, StatusRemoval sets, 20 job items). Claude added a test that your RDM, which has no base Enfeebling set, picks the same gear as 1.2.21. Update the framework from the app at "Before the session" step 3 | `LIVE-CHECKS-1.2.22-BATCH-1.md` (checks 1-4 now; 5-10 move to "Checks saved for play time") |
-| 7 | S13 framework coverage, job by job: 1.2.23 = all-jobs items + RDM/BLM/WHM/SCH (prompt `PROMPT-VESPER-2026-12-08-framework-1.2.23-batch-2.md`); then 1.2.24 BLU/BRD/GEO/SMN, 1.2.25 melee, 1.2.26 ranged/pet jobs. Batch 1 = row 6 | Vesper | Audit done (`5c98692`, `docs/FRAMEWORK-COVERAGE-1.2.21.md`). You're filling in decision VESPER-20261208-02; building starts after your answers | A short sheet per batch; jobs you don't play that day move to "Checks saved for play time" |
+| 7 | S13 framework coverage, job by job: 1.2.23 = all-jobs items + RDM/BLM/WHM/SCH (prompt `PROMPT-VESPER-2026-12-08-framework-1.2.23-batch-2.md`); then 1.2.24 BLU/BRD/GEO/SMN, 1.2.25 melee, 1.2.26 ranged/pet jobs. Batch 1 = row 6 | Vesper | **1.2.23 built and merged** (merge `3f8a1e5`, 2026-12-09; Claude's review found no blockers). Two new RDM settings start off (Phalanx II → Phalanx, Timers bars), so the sheet turns them on in Nexus first. 1.2.24 (BLU/BRD/GEO/SMN) is next: prompt `PROMPT-VESPER-2026-12-09-framework-1.2.24-batch-3.md` | `LIVE-CHECKS-1.2.23-BATCH-2.md` (checks 1-5 now; 6-10 move to "Checks saved for play time") |
 
 Windower already has addon 1.8.0 from Nova's M1, installed 2026-12-08. It works with the released app too, and
 1.7.0 is backed up in `FFXI-Backups\vn-addon-1.7.0-before-M1-2026-12-08`.
@@ -57,6 +57,7 @@ Jason tests these when he plays the job; same framework code as the jobs already
 | `LIVE-CHECKS-HOTKEYS-ESSENTIALS.md` | 6, 8, 10 (need a job change or a job-file edit) |
 | `LIVE-CHECKS-1.2.2-HOTKEYS.md` | Leftover framework hotkey, teleport-ring and G13 overlay checks |
 | `LIVE-CHECKS-1.2.22-BATCH-1.md` | 5-10 (BLM, WHM/BRD, BLU, GEO, SMN/RUN, melee/ranged/pet jobs) |
+| `LIVE-CHECKS-1.2.23-BATCH-2.md` | 6-10 (BLM DeathMode, Mana Wall, Seidr/Quick Magic; WHM Quick Magic, Melee hold, DW, Paralyna, Devotion; Moonshade buffs) |
 | `LIVE-CHECKS-2026-11-29-BATCH3-RUN-AM3.md` | RUN Epeolatry and BLU Tizona Aftermath 3 sets |
 | `LIVE-CHECKS-2026-11-29-BATCH5-SMN.md`, `...BATCH6-SMN.md`, `LIVE-CHECKS-2026-11-30-BATCH8-SMN-HYBRID.md` | SMN avatar and spirit idle sets, Ifrit pact accuracy, Perpetuation switch, hybrid pacts |
 
