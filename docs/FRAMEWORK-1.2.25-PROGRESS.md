@@ -10,9 +10,9 @@ Skipped (waiting for `NOVA-20261209-01`): #10 (PLD low-HP Duban fallback — Q1)
 - [x] #24 (DRG): Pressing Spirit Bond while active cancels it via `routing.buff_cancel` (`spirit_bond_cancel`, off) (`1e1c509`)
 
 ## 2. PLD #7-#9 (`jobs/PLD.lua`)
-- [ ] #7: Blue Magic hate spells (Jettatura, Blank Gaze, Geist Wall, Sheep Song, Soporific) wear `midcast.Enmity` in normal mode and layer SIRD in SIRD mode
-- [ ] #8: Hold Max-HP gear briefly (`latch_seconds`) after an uninterrupted Cure-cheat self-Cure when `CureCheat == 'Latch'`
-- [ ] #9: Skip SIRD gear while Rampart is active when `rampart_sird_merits` is enabled (off by default)
+- [x] #7: Blue Magic hate spells (Jettatura, Blank Gaze, Geist Wall, Sheep Song, Soporific) wear `midcast.Enmity` in normal mode and layer SIRD in SIRD mode (`19df57d`)
+- [x] #8: Hold Max-HP gear briefly (`latch_seconds`) after an uninterrupted Cure-cheat self-Cure when `CureCheat == 'Latch'` (`19df57d`)
+- [x] #9: Skip SIRD gear while Rampart is active when `rampart_sird_merits` is enabled (off by default) (`19df57d`)
 - [ ] ~~#10: Skipped — waiting for `NOVA-20261209-01` Q1~~
 
 ## 3. RUN #11-#13 (`jobs/RUN.lua`)
