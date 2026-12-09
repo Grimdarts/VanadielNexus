@@ -18,6 +18,7 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - In Nexus (**Sets → GearSwap settings… → RDM**), turn on **Turn self-cast Phalanx II into Phalanx** and save.
    - Cast `Phalanx II` on `<me>`: verify it cancels and casts `Phalanx` on `<me>` instead.
    - Cast `Phalanx II` on a trust/party member: verify it casts `Phalanx II` normally.
+   - **Result 2026-12-09: self half Pass; trust half moved to the field.** Setting ticked in Nexus (Settings.lua `self_phalanx_upgrade = true`), `//gs reload`. `Phalanx II` on `<me>` cast `Phalanx` (chat `Someonesmall Phalanx -> Someonesmall`), midcast wore the new Phalanx set (Befouled Crown, all four Taeon pieces); precast added Siegel Sash (new FC.Enhancing). Trusts can't be called in Jeuno, so Phalanx II on a trust runs with the field checks.
 
 3. **RDM — Enfeebling Timers bars (#44)** *(setting starts **off**)*
    - Ensure the Windower `Timers` addon is loaded (`//lua load timers`).
