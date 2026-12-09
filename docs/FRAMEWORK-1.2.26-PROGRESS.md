@@ -17,8 +17,8 @@ Declined (do not build): #5, #15, #16, #51.
 - [x] #29: Expose `sata_feint` (off) for `TH = SATA` and add manual `Ambush` (`Off`/`On`) mode for `engaged.Ambush` (`1314636`)
 
 ## 2. NIN #30-#31 (`jobs/NIN.lua`)
-- [ ] #30: Optional shadow cancel on `Utsusemi: Ni` when 1–2 shadows remain (`ni_cancel`, off) via `routing.buff_cancel`
-- [ ] #31: Declare and apply `precast.WS.Proc` over regular WS gear when `Proc = On` (same rule as SAM #20)
+- [x] #30: Optional shadow cancel on `Utsusemi: Ni` when 1–2 shadows remain (`ni_cancel`, off) via `routing.buff_cancel` (`98b9577`)
+- [x] #31: Declare and apply `precast.WS.Proc` over regular WS gear when `Proc = On` (same rule as SAM #20) (`98b9577`)
 
 ## 3. DNC #32-#34 + `closed_position` reader fix (`jobs/DNC.lua`)
 - [ ] #32: Cancel Saber Dance on Waltz and Fan Dance on Samba (`stance_cancel`, off) via `routing.buff_cancel`
