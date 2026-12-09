@@ -13,9 +13,9 @@ Approved items from `VESPER-20261208-02` (Batch 3: BLU #53-#56; BRD #57-#59; GEO
 - [x] #56: Switch macro book/set when loading a spellset via `spellset_macros` using existing `/macro book` path (off unless mapped) (`caee652`)
 
 ## 2. BRD (`jobs/BRD.lua`)
-- [ ] #57: `SIRD` mode laying `midcast.SIRD` over songs, and `BattleMode` (`PreserveTP` vs `Normal`) deciding whether song-duration weapons may swap in while engaged
-- [ ] #58: Auto-Pianissimo via `precast_intercept` when casting a buff song on a party member while Pianissimo is down (new setting, off; skip if on recast or amnesic)
-- [ ] #59: Song `Timers` addon countdown bars counting Troubadour, Soul Voice, Marcato, and instrument duration bonus (`song_timers`, off)
+- [x] #57: `SIRD` mode laying `midcast.SIRD` over songs, and `BattleMode` (`PreserveTP` vs `Normal`) deciding whether song-duration weapons may swap in while engaged (`e570470`)
+- [x] #58: Auto-Pianissimo via `precast_intercept` when casting a buff song on a party member while Pianissimo is down (new setting, off; skip if on recast or amnesic) (`e570470`)
+- [x] #59: Song `Timers` addon countdown bars counting Troubadour, Soul Voice, Marcato, and instrument duration bonus (`song_timers`, off) (`e570470`)
 
 ## 3. GEO (`jobs/GEO.lua`)
 - [ ] #60: `idle.Indi`, `idle.Pet.Indi`, Bagua Mitaines hold until Blaze of Glory Luopan appears (`blaze_hold`), and `LockedEnfeebles` fallback when a locked head blocks cloak swap
