@@ -1132,6 +1132,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'BRD': 'nightingale_instant troubadour_duration miracle_cheer auto_pianissimo song_timers',
         'BST': 'ready_tp_bonus_below always_swap_moves',
         'COR': 'roll_tp_ceiling roll_restore_timeout',
+        'DNC': 'stance_cancel waltz_full_hp_guard closed_position',
         'DRG': 'dismiss_guard high_tp spirit_bond_cancel',
         'DRK': 'spikes_hold drain_aspir_downgrade',
         'GEO': 'pet_hpp_floor pet_max_distance blaze_hold seidr_mpp entrust_self_guard active_luopan_notice',

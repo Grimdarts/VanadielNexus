@@ -82,6 +82,8 @@ local setting_names={
     impetus_accuracy_hits='Impetus hits required before swapping WS body (Accuracy WS)',
     sata_feint='Include Feint in Treasure Hunter SATA mode',
     ni_cancel='Cancel 1-2 remaining shadows when casting Utsusemi: Ni',
+    waltz_full_hp_guard='Block Curing Waltz when target is already at 100% HP',
+    closed_position='Wear Closed Position gear while engaged',
 }
 
 function M.setting(key)

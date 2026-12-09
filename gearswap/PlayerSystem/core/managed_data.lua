@@ -718,6 +718,7 @@ local live_job_settings={
     drg='dismiss_guard high_tp spirit_bond_cancel',
     mnk='impetus_hits impetus_accuracy_hits boost_grace boost_warcry_guard',
     thf='sata_feint',
+    dnc='stance_cancel waltz_full_hp_guard closed_position',
     nin='migawari_notice ni_cancel nagi_swap day_movement tool_warning',
     rng='camouflage_hold',
     cor='roll_tp_ceiling roll_restore_timeout',

@@ -541,6 +541,16 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             end
             return
         end
+        if job_code=='DNC' and phase=='precast' and candidate.settings.features.dnc.stance_cancel
+            and (spell.action_type=='Ability' or spell.prefix=='/jobability') then
+            if (spell.type=='Waltz' or (name and name:match(' Waltz'))) and active('saber dance',410) then
+                state.cancel_buff(410)
+                return
+            elseif (spell.type=='Samba' or (name and name:match(' Samba'))) and active('fan dance',411) then
+                state.cancel_buff(411)
+                return
+            end
+        end
         if job_code=='DRG' and phase=='precast' and candidate.settings.features.drg.spirit_bond_cancel
             and (spell.action_type=='Ability' or spell.prefix=='/jobability')
             and name=='Spirit Bond' and active('spirit bond',619) then

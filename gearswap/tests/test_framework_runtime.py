@@ -7987,6 +7987,162 @@ def test_nin_proc_ws_overlays_regular_ws_when_filled_and_falls_back_when_empty(l
     env[b'aftercast'](shun)
 
 
+def test_dnc_stance_cancel_saber_on_waltz_and_fan_on_samba(lua):
+    sets = {
+        ('idle',): {'head': 'DncIdleHead'},
+        ('precast', 'JA', 'Waltz'): {'body': 'WaltzBody'},
+        ('precast', 'JA', 'Samba'): {'body': 'SambaBody'},
+    }
+    waltz = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability')
+    samba = _mk_spell(lua, 'Haste Samba', action_type='Ability', type='Samba', prefix='/jobability')
+
+    def _capture(host):
+        packets = lua.table()
+        host[b'env'][b'windower'][b'packets'][b'inject_outgoing'] = lua.eval(
+            b'function(out) return function(id,data) out[#out+1]={id,data} end end'
+        )(packets)
+        return packets
+
+    # Default stance_cancel=false: does not cancel Saber Dance on Waltz.
+    host_off = _wave1_host(lua, 'DNC', sets)
+    pkts_off = _capture(host_off)
+    host_off[b'buffactive'][410] = True
+    host_off[b'env'][b'precast'](waltz)
+    assert len(pkts_off) == 0
+    host_off[b'env'][b'aftercast'](waltz)
+
+    # With stance_cancel=true: cancels Saber Dance (410) on Waltz and Fan Dance (411) on Samba.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={DNC={features={dnc={stance_cancel=true}}}}}"
+    host = _wave1_host(lua, 'DNC', sets, settings_lua=on_settings)
+    env = host[b'env']
+    pkts = _capture(host)
+
+    host[b'buffactive'][410] = True
+    env[b'precast'](waltz)
+    assert len(pkts) == 1 and pkts[1][1] == 0x0F1
+    assert pkts[1][2][4] + pkts[1][2][5] * 256 == 410
+    env[b'aftercast'](waltz)
+
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][411] = True
+    env[b'precast'](samba)
+    assert len(pkts) == 2 and pkts[2][1] == 0x0F1
+    assert pkts[2][2][4] + pkts[2][2][5] * 256 == 411
+    env[b'aftercast'](samba)
+
+
+def test_dnc_flourish_skillchain_ws_and_low_hp_waltz_safe(lua):
+    sets = {
+        ('idle',): {'head': 'DncIdleHead'},
+        ('precast', 'WS', "Rudra's Storm"): {'head': 'RudraHead', 'legs': 'RudraLegs'},
+        ('precast', 'WS', 'Skillchain'): {'legs': 'ScBonusLegs'},
+        ('precast', 'JA', 'Waltz'): {'body': 'WaltzBody', 'feet': 'WaltzFeet'},
+        ('precast', 'JA', 'Waltz', 'Self'): {'head': 'WaltzSelfHead'},
+        ('precast', 'JA', 'Waltz', 'Safe'): {'feet': 'WaltzSafeFeet'},
+        ('precast', 'JA', 'Wild Flourish'): {'hands': 'WfHands'},
+    }
+    host = _wave1_host(lua, 'DNC', sets)
+    env = host[b'env']
+    rudra = _mk_spell(lua, "Rudra's Storm", action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    wf = _mk_spell(lua, 'Wild Flourish', action_type='Ability', prefix='/jobability')
+    waltz = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability',
+                      target=lua.table_from({b'type': b'SELF', b'id': 1}))
+
+    # Normal WS without flourish: no Skillchain overlay.
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Skillchain') not in _last_paths(host)
+    env[b'aftercast'](rudra)
+
+    # Building Flourish active -> WS.Skillchain overlays Rudra's Storm.
+    host[b'buffactive'][375] = True
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Skillchain') in _last_paths(host)
+    assert _latest_gear(host)[b'legs'] == b'ScBonusLegs'
+    env[b'aftercast'](rudra)
+    _clear_lua_table(host[b'buffactive'])
+
+    # Wild Flourish completed -> arms next WS within window, then consumes on WS completion.
+    host[b'set_time'](100.0)
+    env[b'precast'](wf)
+    env[b'aftercast'](wf)
+    host[b'set_time'](104.0)
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Skillchain') in _last_paths(host)
+    assert _latest_gear(host)[b'legs'] == b'ScBonusLegs'
+    env[b'aftercast'](rudra)
+
+    # Second WS after Wild Flourish is no longer armed.
+    env[b'precast'](rudra)
+    assert (b'precast', b'WS', b'Skillchain') not in _last_paths(host)
+    env[b'aftercast'](rudra)
+
+    # Waltz.Safe: off at 51% HP, on at 50% HP.
+    host[b'player'][b'hpp'] = 51
+    env[b'precast'](waltz)
+    assert (b'precast', b'JA', b'Waltz', b'Safe') not in _last_paths(host)
+    assert _latest_gear(host)[b'feet'] == b'WaltzFeet'
+    env[b'aftercast'](waltz)
+
+    host[b'player'][b'hpp'] = 50
+    env[b'precast'](waltz)
+    assert (b'precast', b'JA', b'Waltz', b'Safe') in _last_paths(host)
+    assert _latest_gear(host)[b'feet'] == b'WaltzSafeFeet'
+    env[b'aftercast'](waltz)
+
+
+def test_dnc_waltz_full_hp_guard_blocks_curing_waltz_only_at_100_hpp(lua):
+    sets = {
+        ('idle',): {'head': 'DncIdleHead'},
+        ('precast', 'JA', 'Waltz'): {'body': 'WaltzBody'},
+    }
+    self_tgt = lua.table_from({b'type': b'SELF', b'id': 1})
+    other_full = lua.table_from({b'type': b'PLAYER', b'id': 2, b'hpp': 100})
+    other_hurt = lua.table_from({b'type': b'PLAYER', b'id': 2, b'hpp': 85})
+    other_unknown = lua.table_from({b'type': b'PLAYER', b'id': 2})
+
+    cw_self = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability', target=self_tgt)
+    cw_full = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability', target=other_full)
+    cw_hurt = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability', target=other_hurt)
+    cw_unk = _mk_spell(lua, 'Curing Waltz III', action_type='Ability', type='Waltz', prefix='/jobability', target=other_unknown)
+    hw = _mk_spell(lua, 'Healing Waltz', action_type='Ability', type='Waltz', prefix='/jobability', target=self_tgt)
+    dw = _mk_spell(lua, 'Divine Waltz', action_type='Ability', type='Waltz', prefix='/jobability', target=self_tgt)
+
+    # Default waltz_full_hp_guard=false: allows Curing Waltz at 100% HP.
+    host_off = _wave1_host(lua, 'DNC', sets)
+    host_off[b'player'][b'hpp'] = 100
+    host_off[b'env'][b'precast'](cw_self)
+    assert host_off[b'cancel_state'][b'count'] == 0
+    host_off[b'env'][b'aftercast'](cw_self)
+
+    # Enabled: blocks Curing Waltz on 100% self or 100% other; allows hurt, unknown HP, Healing Waltz, Divine Waltz.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={DNC={features={dnc={waltz_full_hp_guard=true}}}}}"
+    host = _wave1_host(lua, 'DNC', sets, settings_lua=on_settings)
+    env = host[b'env']
+    host[b'player'][b'hpp'] = 100
+
+    env[b'precast'](cw_self)
+    assert host[b'cancel_state'][b'count'] == 1
+    env[b'precast'](cw_full)
+    assert host[b'cancel_state'][b'count'] == 2
+
+    env[b'precast'](cw_hurt)
+    assert host[b'cancel_state'][b'count'] == 2
+    env[b'aftercast'](cw_hurt)
+
+    env[b'precast'](cw_unk)
+    assert host[b'cancel_state'][b'count'] == 2
+    env[b'aftercast'](cw_unk)
+
+    env[b'precast'](hw)
+    assert host[b'cancel_state'][b'count'] == 2
+    env[b'aftercast'](hw)
+
+    env[b'precast'](dw)
+    assert host[b'cancel_state'][b'count'] == 2
+    env[b'aftercast'](dw)
+
+
+
 
 
 
