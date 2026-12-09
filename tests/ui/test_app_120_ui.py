@@ -117,7 +117,8 @@ def test_stale_jobs_are_named_in_plain_words(qtbot, v14_profile):
 def test_change_labels_read_as_player_words():
     assert framework_dialogs.change_label('features.dw_receiver.source') == 'Dual Wield tier from'
     assert framework_dialogs.change_label('COR default RollMode') == 'COR: default roll mode'
-    assert framework_dialogs.change_label('RDM features.rdm.enspell_tp_ceiling') == 'RDM: Enspell TP ceiling'
+    assert framework_dialogs.change_label('RDM features.rdm.enspell_tp_ceiling') == (
+        'RDM: Swap Enspell weapons at or below this TP')
     assert framework_dialogs.change_label('THF lockstyle') == 'THF lockstyle'
 
 

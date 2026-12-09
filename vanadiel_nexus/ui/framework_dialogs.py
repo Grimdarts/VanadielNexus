@@ -93,30 +93,62 @@ LABELS.update({
                           'ammo above is no longer picked for you.'),
     ('unpack', 'enabled'): ('Enable Unpack hotkeys', 'Open one ammo pouch, quiver, or toolbag with a hotkey or G13 key.'),
     ('dnc', 'closed_position'): ('Use Closed Position gear', 'Uses your Closed Position set while engaged.'),
+    ('run', 'ignore_sird'): ('Spells that skip spell interruption gear', ''),
+    ('run', 'embolden_hold'): ('Keep Embolden gear while the buff is active', ''),
+    ('run', 'ward_cancel'): ('Cancel a ward when you press it again', ''),
+    ('drk', 'spikes_hold'): ('Keep Dread Spikes gear while the buff is active', ''),
+    ('drg', 'high_tp'): ('High-TP weapon skill gear threshold (TP)', ''),
+    ('nin', 'migawari_notice'): ('Notify when Migawari wears off', ''),
+    ('nin', 'nagi_swap'): ('Equip Nagi gear for Mijin Gakure', ''),
+    ('nin', 'day_movement'): ('Use daytime movement speed gear while idle', ''),
+    ('nin', 'tool_warning'): ('Warn at this many Utsusemi tools left', 'Set to 0 to turn off the warning.'),
+    ('rng', 'camouflage_hold'): ('Keep Camouflage gear while the buff is active', ''),
+    ('rdm', 'instant_precise_gear'): ('Equip casting gear early during Chainspell or Spontaneity', ''),
     ('rdm', 'quick_magic'): ('Quick Magic on utility spells', 'Uses your Quick Magic set outside Magic Burst mode.'),
     ('rdm', 'self_phalanx_upgrade'): ('Turn self-cast Phalanx II into Phalanx', ''),
+    ('rdm', 'latent_refresh_mpp'): ('Idle Refresh gear MP threshold (%)', ''),
+    ('rdm', 'enspell_tp_ceiling'): ('Swap Enspell weapons at or below this TP', ''),
+    ('rdm', 'buff_weapon_tp_ceiling'): ('Swap buff and Convert weapons at or below this TP', ''),
     ('rdm', 'enfeeble_timers'): ('Enfeebling countdown bars', 'Shows Sleep, Bind, Break, and Gravity in the Timers addon.'),
     ('blm', 'quick_magic'): ('Quick Magic on utility spells', 'Uses your Quick Magic set outside Magic Burst mode.'),
+    ('blm', 'spaekona_auto'): ('Use Spaekona body at low MP', 'Applies to Elemental Magic in Normal casting mode.'),
+    ('blm', 'spaekona_mpp'): ('Spaekona body MP threshold (%)', 'Swaps at or below this MP percentage.'),
+    ('blm', 'latent_dt_hpp'): ('Idle damage taken gear HP threshold (%)', ''),
+    ('blm', 'latent_refresh_mpp'): ('Idle Refresh gear MP threshold (%)', ''),
     ('blm', 'mana_wall_hold'): ('Hold Mana Wall gear during WS and abilities', ''),
     ('blm', 'seidr_mpp'): ('Seidr body MP threshold (%)', 'Swaps at or below this MP percentage. Set to 0 to turn it off.'),
     ('sch', 'seidr_mpp'): ('Seidr body MP threshold (%)', 'Swaps at or below this MP percentage. Set to 0 to turn it off.'),
+    ('sch', 'latent_refresh_mpp'): ('Idle Refresh gear MP threshold (%)', ''),
+    ('sch', 'klimaform_weather_only'): ('Use Klimaform gear only when weather matches the spell', ''),
     ('geo', 'seidr_mpp'): ('Seidr body MP threshold (%)', 'Swaps at or below this MP percentage. Set to 0 to turn it off.'),
     ('geo', 'pet_hpp_floor'): ('Hold Luopan HP gear above this HP (%)', 'Applies when Luopan mode is HoldHP.'),
     ('whm', 'paralyna_no_swap'): ('Skip Paralyna gear swaps while paralyzed', 'Keeps your character from blinking.'),
+    ('whm', 'latent_refresh_mpp'): ('Idle Refresh gear MP threshold (%)', ''),
     ('whm', 'devotion_min_hpp'): ('Minimum HP (%) to use Devotion', 'Set to 0 to turn off the HP check.'),
     ('blu', 'replace_stoneskin'): ('Replace old Stoneskin on cast', 'Cancels old Stoneskin as Diamondhide or Magic Barrier lands.'),
+    ('blu', 'unbridled_notice'): ('Warn when a spell needs Unbridled Learning', ''),
+    ('blu', 'latent_refresh_mpp'): ('Idle Refresh gear MP threshold (%)', ''),
     ('blu', 'crowd_control_timers'): ('Blue Magic sleep and petrify timers', 'Shows countdowns in the Timers addon.'),
     ('blu', 'spellset_macros'): ('Macro pages by Blue Magic spellset', ''),
     ('brd', 'auto_pianissimo'): ('Use Pianissimo for single-target songs', 'Applies when you sing a buff to a party member.'),
+    ('brd', 'nightingale_instant'): ('Equip song gear early during Nightingale', ''),
+    ('brd', 'troubadour_duration'): ('Use Lullaby duration gear during Troubadour', ''),
+    ('brd', 'miracle_cheer'): ('Use Miracle Cheer gear for Ballad', ''),
     ('brd', 'song_timers'): ('Song countdown bars', 'Shows song duration in the Timers addon.'),
     ('geo', 'blaze_hold'): ('Hold Blaze of Glory gloves', 'Keeps the gloves on until your Luopan spawns.'),
     ('geo', 'entrust_self_guard'): ('Block Entrust on yourself', ''),
     ('geo', 'active_luopan_notice'): ('Warn if a Luopan is already out', ''),
     ('geo', 'pet_max_distance'): ('Luopan distance warning (yalms)', ''),
     ('smn', 'lag_retry'): ('Re-equip Blood Pact gear during lag', ''),
+    ('smn', 'enticer_merit_tp'): ('Enticer gear maximum pet TP for merit Blood Pacts', ''),
+    ('smn', 'enticer_rage_tp'): ('Enticer gear maximum pet TP for other magical Rage Blood Pacts', ''),
+    ('smn', 'pet_gear_timeout'): ('Maximum time to hold Blood Pact gear (seconds)', ''),
     ('smn', 'avatar_macros'): ('Macro pages by avatar', ''),
     ('smn', 'siphon_zodiac'): ('Use Zodiac Ring for Elemental Siphon', ''),
     ('smn', 'siphon_command'): ('Enable the Elemental Siphon shortcut', ''),
+    ('bst', 'ready_tp_bonus_below'): ('Use Ready TP Bonus gear below this pet TP', ''),
+    ('bst', 'always_swap_moves'): ('Ready moves that can swap weapons', ''),
+    ('pup', 'overdrive_hold'): ('Keep Overdrive gear while the buff is active', ''),
 })
 # Base protections (`protections.*`, framework 1.2.0 schema). No manifest gate: they are always available.
 PROTECTION_LABELS = {
@@ -572,7 +604,8 @@ class FrameworkSettingsDialog(QDialog):
                 continue
             if path[0] != current_record and len(path) > 1:
                 current_record = path[0]
-                self.job_form.addRow(widgets.label(record_title(path[0]), 'Caption'))
+                if current_record != job.lower():
+                    self.job_form.addRow(widgets.label(record_title(current_record), 'Caption'))
             _field_row(self.job_form, spec, widget)
             self.job_fields[path] = (spec, widget)
         self.job_box.setTitle(f'{job} settings')

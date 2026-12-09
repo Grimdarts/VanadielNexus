@@ -1,8 +1,10 @@
 """Contract v1.3 dialogs: GearSwap settings (Tier 1 switches + Lockstyle & Macros) and Use owned item."""
 from pathlib import Path
 import re
+import shutil
 from types import SimpleNamespace
 
+from vanadiel_nexus.core import framework_read
 from vanadiel_nexus.core import settings_edit as se
 from vanadiel_nexus.ui.framework_dialogs import LABELS, RECORD_TITLES, FrameworkSettingsDialog, OverlayItemDialog
 
@@ -10,15 +12,48 @@ FEATURES = {'town_idle': True, 'kiting': {'movement_detect': False, 'engaged': F
             'sleep_wakeup': {'enabled': False, 'hp_floor': 300, 'cancel_stoneskin': True},
             'transport_lock': {'enabled': False, 'window': 180}, 'moonshade': {'enabled': True, 'threshold': 2750}}
 
+# Batch 4 fields added to the reader in 1.2.25. Their labels belong to the follow-up app work.
+BATCH_4_FIELDS = {
+    ('pld', 'latch_seconds'), ('pld', 'rampart_sird_merits'), ('run', 'rayke_gambit_timers'),
+    ('war', 'stance_cancel'), ('drk', 'drain_aspir_downgrade'), ('sam', 'meikyo_hold'),
+    ('sam', 'meikyo_cancel_low_tp'), ('drg', 'dismiss_guard'), ('drg', 'spirit_bond_cancel'),
+    ('drg', 'breath_hpp', 'mage'), ('drg', 'breath_hpp', 'hybrid'),
+    ('drg', 'breath_hpp', 'mage_armet'), ('drg', 'breath_hpp', 'hybrid_armet'),
+    ('mnk', 'boost_grace'), ('mnk', 'boost_warcry_guard'),
+}
 
-def test_framework_setting_names_have_dialog_labels():
-    wording = Path(__file__).resolve().parents[2] / 'gearswap/PlayerSystem/core/wording.lua'
+
+def test_framework_setting_names_have_dialog_labels(tmp_path, qtbot):
+    gearswap = Path(__file__).resolve().parents[2] / 'gearswap'
+    wording = gearswap / 'PlayerSystem/core/wording.lua'
     table = wording.read_text(encoding='utf-8').split('local setting_names={', 1)[1].split('}', 1)[0]
     keys = set(re.findall(r"^\s*(\w+)=", table, flags=re.MULTILINE))
     assert 'unpack' in keys
-    assert keys <= ({path[-1] for path in LABELS} | RECORD_TITLES.keys())
+    assert keys <= ({path[-1] for path in LABELS.keys() | BATCH_4_FIELDS} | RECORD_TITLES.keys())
     for path in (('unpack', 'enabled'), ('rdm', 'quick_magic'), ('blm', 'quick_magic')):
         assert path in LABELS
+
+    profile = tmp_path / 'profile'
+    shutil.copytree(gearswap / 'examples', profile)
+    jobs = se.JOB_CODES
+    (profile / 'Profile.lua').write_text(
+        "return {kind='profile',schema=1,profile_id='wording',character='Testchar',server=28,"
+        f"created_by='nexus',framework_version='1.2.24',jobs={{{','.join(repr(job) for job in jobs)}}}}}",
+        encoding='utf-8',
+    )
+    response = framework_read.run({'profile_dir': str(profile)})['response']
+    assert response['ok'], response['diagnostics']
+    gate = framework_read.manifest_features((gearswap / 'PlayerSystem/manifest.lua').read_bytes())
+    view = se.settings_view(response)
+    dialog = FrameworkSettingsDialog('Testchar', response['features'], gate, jobs, {}, current_job='BLM', view=view)
+    qtbot.addWidget(dialog)
+    shown = set()
+    for job in jobs:
+        dialog.job_combo.setCurrentText(job)
+        shown.update(path for path in dialog.job_fields if path[0] == job.lower())
+        assert dialog.job_box.title() == f'{job} settings'
+    assert {('blm', 'spaekona_mpp'), ('drg', 'high_tp')} <= shown
+    assert shown - BATCH_4_FIELDS <= LABELS.keys(), sorted(shown - BATCH_4_FIELDS - LABELS.keys())
 
 
 def test_settings_dialog_shows_only_installed_features_and_reports_changes(qtbot):

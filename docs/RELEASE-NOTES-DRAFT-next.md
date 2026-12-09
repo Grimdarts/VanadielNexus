@@ -42,4 +42,6 @@
 - **1.2.22** keeps base gear in slots your selected mode leaves empty, fixes gear swaps across multiple jobs, and gives clearer chat messages for unavailable hotkeys and movement-speed gear.
 - **1.2.23** adds a hotkey or G13 action to open one ammo pouch, quiver, or toolbag. Turn on **Enable Unpack hotkeys** in GearSwap settings to use it. This update also expands elemental belt and high-TP earring swaps and improves gear handling on RDM, SCH, BLM, and WHM.
 
-<!-- framework 1.2.24 goes here -->
+- **1.2.24** improves BLU, BRD, GEO, and SMN gear handling and adds optional Blue Magic and song timers, automatic Pianissimo, and an SMN hotkey or G13 action that summons the matching spirit, uses Elemental Siphon, and releases it. Turn on **Enable the Elemental Siphon shortcut** in GearSwap settings to use the action.
+
+<!-- framework 1.2.25 goes here -->
