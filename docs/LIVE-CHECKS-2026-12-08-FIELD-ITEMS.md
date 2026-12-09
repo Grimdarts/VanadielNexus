@@ -16,6 +16,7 @@ finish before reading the counts.
 3. [ ] **Full Inventory.** Keep Echo Drops only in Satchel and fill Inventory. Try the macro. Pass if chat says
    “Inventory is full: free one slot to use Echo Drops from your Satchel.” and the item command does not run.
    Free a slot afterward.
+   **Result 2026-12-09: Skipped (Jason).** Inventory about 29/80; filling it is a long setup. Covered by `tests/test_inventory_lua.py` (exact chat line).
 4. [ ] **Field items off.** Untick **Use items from Satchel, Sack and Case**. With Echo Drops in Satchel only,
    type `/item "Echo Drops" <me>` or use the macro. Pass if the game gives its usual missing-item result
    and Nexus leaves Satchel alone. Turn the setting back on.
