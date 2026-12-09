@@ -31,6 +31,11 @@ local magical_ws={
     ['Hot Shot']=true,
 }
 local ninjutsu={Katon=0,Hyoton=1,Huton=2,Doton=3,Raiton=4,Suiton=5}
+local rune_elements={
+    {523,'ignis',0},{524,'gelus',1},{525,'flabra',2},{526,'tellus',3},
+    {527,'sulpor',4},{528,'unda',5},{529,'lux',6},{530,'tenebrae',7},
+}
+local two_hand_skills={[1]=true,[4]=true,[6]=true,[7]=true,[8]=true,[10]=true,[12]=true}
 local result_categories={[1]=true,[2]=true,[3]=true,[4]=true,[6]=true,[14]=true}
 local hit={[1]=true,[2]=true,[67]=true,[77]=true,[157]=true,[185]=true,[197]=true,
     [252]=true,[264]=true,[265]=true,[267]=true,[268]=true,[280]=true,[281]=true,[309]=true,
@@ -328,6 +333,16 @@ function M.new(env,job,now,notify)
         return key
     end
 
+    local function lookup_item(name)
+        if type(name)=='table' then name=name.name end
+        if type(name)~='string' or name=='' or name:lower()=='empty' then return nil end
+        local lower=name:lower()
+        for _,row in pairs((env.gearswap and env.gearswap.res and env.gearswap.res.items) or {}) do
+            local en,enl=row.en or row.english,row.enl or row.english_log
+            if (en and en:lower()==lower) or (enl and enl:lower()==lower) then return row end
+        end
+    end
+
     function state.belt(candidate,context)
         if not candidate.settings.features.elemental_belt then return end
         local spell=context.spell
@@ -339,12 +354,28 @@ function M.new(env,job,now,notify)
         local shot=(spell.type=='CorsairShot' or spell.type=='Corsair Shot') and name:match('^(.+) Shot$')
         local ws=M.is_ws(spell) and (magical_ws[name] or job.elemental_ws and job.elemental_ws[name])
         local helix=name:lower():find('helix',1,true)~=nil
+        local blu_nuke=spell.skill=='Blue Magic' and job.is_magic_nuke and job.is_magic_nuke(spell)
+        local dark_nuke=(spell.skill=='Dark Magic' or not spell.skill)
+            and (name:match('^Drain') or name:match('^Aspir') or name:match('^Absorb%-'))
+        local divine_nuke=(spell.skill=='Divine Magic' or not spell.skill)
+            and (name:match('^Banish') or name:match('^Holy'))
+        local rune_nuke=(name=='Lunge' or name=='Swipe')
+            and (spell.action_type=='Ability' or spell.type=='JobAbility' or spell.prefix=='/jobability')
         local qualifying=helix or nin or shot or ws or spell.skill=='Elemental Magic'
+            or blu_nuke or dark_nuke or divine_nuke or rune_nuke
         if not qualifying then return end
-        local ability=context.phase=='precast' and (ws or shot)
+        local ability=context.phase=='precast' and (ws or shot or rune_nuke)
         if not ability and context.phase~='midcast' then return end
-        local element=nin or (type(spell.element)=='string' and elements[spell.element] or spell.element)
+        local rune_el
+        if rune_nuke then
+            local buffs=info.buffs or env.buffactive or {}
+            for _,entry in ipairs(rune_elements) do
+                if active(buffs,entry[1],entry[2]) then rune_el=entry[3]; break end
+            end
+        end
+        local element=nin or rune_el or (type(spell.element)=='string' and elements[spell.element] or spell.element)
             or (type(shot)=='string' and elements[shot]) or elements[stem]
+            or (dark_nuke and 7) or (divine_nuke and 6)
         local function bonus(weather,value)
             if type(element)~='number' then return 0 end
             if weather==element then return value end
@@ -372,12 +403,45 @@ function M.new(env,job,now,notify)
         end
     end
 
-    function state.max_tp(candidate,weapon,spell)
+    function state.fotia(spell)
+        if not M.is_ws(spell) then return false end
+        local name=spell.english or ''
+        return not (magical_ws[name] or (job.elemental_ws and job.elemental_ws[name]))
+    end
+
+    function state.max_tp(candidate,weapon,spell,context)
         local options=candidate.settings.features.moonshade
         local player=env.player or {}
         local tp=player.tp or (player.vitals and player.vitals.tp)
-        return options.enabled and M.is_ws(spell) and tp
-            and tp+(options.tp_bonus[weapon] or 0)>=options.threshold
+        if not (options.enabled and M.is_ws(spell) and tp) then return false end
+        local bonus=options.tp_bonus[weapon] or 0
+        local buffs=(context and context.tier and context.tier.buffs) or env.buffactive or {}
+        if active(buffs,68,'Warcry') and (player.main_job=='WAR' or job.id==1) then
+            bonus=bonus+500
+        end
+        if active(buffs,408,'Sekkanoki') then
+            bonus=bonus+1000
+        end
+        local sub_job=(context and context.tier and context.tier.sub) or player.sub_job
+        local fencer_bonus=(player.main_job=='WAR' or job.id==1 or player.main_job=='BST' or job.id==9) and 450
+            or (player.main_job=='BRD' or job.id==10) and 300
+            or (sub_job=='WAR') and 200 or 0
+        if fencer_bonus>0 then
+            local equipment=(context and context.tier and context.tier.equipment) or player.equipment or {}
+            local main_row=lookup_item(equipment.main)
+            local sub_name=name_of(equipment.sub)
+            local sub_row=lookup_item(sub_name)
+            local is_2h=main_row and two_hand_skills[tonumber(main_row.skill)]
+            local sub_empty=not sub_name or sub_name=='' or (type(sub_name)=='string' and sub_name:lower()=='empty')
+            local sub_shield=sub_row and sub_row.shield_size~=nil
+            local sub_weapon=sub_row and sub_row.category=='Weapon' and not sub_shield
+            local sub_grip=not sub_empty and not sub_shield and not sub_weapon
+                and type(sub_name)=='string' and sub_name:lower():find('grip',1,true)~=nil
+            if not is_2h and (sub_empty or sub_shield) and not sub_weapon and not sub_grip then
+                bonus=bonus+fencer_bonus
+            end
+        end
+        return tp+bonus>=options.threshold
     end
 
     function state.lugra(candidate,context,engaged)

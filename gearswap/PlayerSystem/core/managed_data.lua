@@ -576,6 +576,7 @@ local feature_defaults={
     transport_lock={enabled=false,window=180},
     lockstyle={enabled=false,delay=4},
     macros={enabled=false},
+    unpack={enabled=false},
 }
 
 local boolean={type='boolean'}
@@ -613,6 +614,7 @@ local feature_schema=record({
     transport_lock=record({enabled=boolean,window={type='number',positive=true}}),
     lockstyle=record({enabled=boolean,delay=number(0)}),
     macros=record({enabled=boolean}),
+    unpack=record({enabled=boolean}),
 })
 local book_set=record({book=int(1,40,true),set=int(1,10,true)})
 local subjob_options={}
@@ -634,9 +636,10 @@ local job_feature_defaults={
     nin={migawari_notice=false,ni_cancel=false,nagi_swap=false,day_movement=false,tool_warning=10},
     rng={camouflage_hold=false,true_shot=false,shadowbind_timer=false,snapshot_merits=0},
     cor={roll_tp_ceiling=300,roll_restore_timeout=3,light_shot_timer=false,roll_hud=false,true_shot=false},
-    rdm={instant_precise_gear=true,latent_refresh_mpp=50,enspell_tp_ceiling=0,buff_weapon_tp_ceiling=0,
-        enfeeble_timers=false},
-    blm={spaekona_auto=false,spaekona_mpp=40,latent_dt_hpp=25,latent_refresh_mpp=50,mana_wall_hold=false},
+    rdm={instant_precise_gear=true,quick_magic=true,self_phalanx_upgrade=false,latent_refresh_mpp=50,
+        enspell_tp_ceiling=0,buff_weapon_tp_ceiling=0,enfeeble_timers=false},
+    blm={spaekona_auto=false,spaekona_mpp=40,seidr_mpp=0,quick_magic=true,latent_dt_hpp=25,
+        latent_refresh_mpp=50,mana_wall_hold=false},
     whm={paralyna_no_swap=false,latent_refresh_mpp=50,devotion_min_hpp=0},
     sch={seidr_mpp=0,latent_refresh_mpp=50,klimaform_weather_only=true},
     blu={unbridled_notice=true,replace_stoneskin=false,latent_refresh_mpp=50,crowd_control_timers=false,
@@ -711,9 +714,9 @@ local live_job_settings={
     nin='migawari_notice nagi_swap day_movement tool_warning',
     rng='camouflage_hold',
     cor='roll_tp_ceiling roll_restore_timeout',
-    rdm='instant_precise_gear latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling',
-    blm='spaekona_auto spaekona_mpp latent_dt_hpp latent_refresh_mpp',
-    whm='latent_refresh_mpp',
+    rdm='instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
+    blm='spaekona_auto spaekona_mpp seidr_mpp quick_magic latent_dt_hpp latent_refresh_mpp mana_wall_hold',
+    whm='paralyna_no_swap latent_refresh_mpp devotion_min_hpp',
     sch='seidr_mpp latent_refresh_mpp klimaform_weather_only',
     blu='unbridled_notice latent_refresh_mpp',
     brd='nightingale_instant troubadour_duration miracle_cheer',
@@ -831,7 +834,7 @@ end
 local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1},
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
     ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},
-    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
+    ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
     ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
 local teleport_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,
     ['Dim. Ring (Dem)']=true,['Dim. Ring (Mea)']=true}
@@ -1267,6 +1270,7 @@ local universal_destinations={
     {path={'overlay','Orpheus'},family='overlay'},
     {path={'overlay','MaxTP'},family='overlay'},
     {path={'overlay','Lugra'},family='overlay'},
+    {path={'overlay','Fotia'},family='overlay'},
 }
 
 local function project_job(candidate,config,job)

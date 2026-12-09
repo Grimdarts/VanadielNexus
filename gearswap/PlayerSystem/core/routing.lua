@@ -225,15 +225,17 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         -- RDM's buff_weapon_tp_ceiling setting still lets a buff or Convert weapon swap in at or under that TP.
         local rdm_low_tp_swap=rdm and spell and not preserve_buff
             and (spell.english=='Convert' or spell.skill=='Enhancing Magic')
+        local whm_melee_hold=job_code=='WHM' and state.modes.CureMode=='Melee' and not context.deliberate_weapon
         local fighting=not context.restore and not context.deliberate_weapon and not rdm_low_tp_swap
-            and status_base(context.status)=='engaged'
+            and (status_base(context.status)=='engaged' or whm_melee_hold)
         local function layer(path,only_weapons)
             local set=definition(candidate,path)
             if not set then return end
             local preserve=preserve_buff and (path[1]=='precast' or path[1]=='midcast')
                 or preserve_enspell and path[1]=='engaged' and path[2]=='Enspell'
                 or preserve_ready and (path[1]=='precast' or path[1]=='pet_midcast')
-            local keep_tp=fighting and (path[1]=='precast' or path[1]=='midcast') and path[2]~='RA'
+            local keep_tp=(fighting and (path[1]=='precast' or path[1]=='midcast') and path[2]~='RA')
+                or (whm_melee_hold and not only_weapons and path[1]=='idle')
             for slot,provenance in pairs(set.provenance) do
                 if not provenance.omitted and (not only_weapons or weapon_slots[slot])
                     and (not preserve or not weapon_slots[slot])
@@ -283,10 +285,11 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
             end
         end
         if not context.restore then
+            if tier.fotia(context.spell) then layer({'overlay','Fotia'}) end
             layer(tier.belt(candidate,context))
             local moonshade=lower_name(gear.ear1)=='moonshade earring' and 'ear1'
                 or lower_name(gear.ear2)=='moonshade earring' and 'ear2'
-            if moonshade and tier.max_tp(candidate,state.weapon,context.spell) then
+            if moonshade and tier.max_tp(candidate,state.weapon,context.spell,context) then
                 local path={'overlay','MaxTP'}
                 local overlay=definition(candidate,path)
                 if overlay then
@@ -749,6 +752,14 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording)
         elseif command=='ps.enchant' then
             if candidate.settings.features.enchantment.enabled then return true end
             return false,'Item enchantments are turned off in your settings.'
+        elseif command=='ps.unpack' then
+            if not candidate.settings.features.unpack.enabled then
+                return false,'Unpacking pouches, quivers, and toolbags is turned off in your settings.'
+            end
+            if type(args[1])~='string' or args[1]=='' then
+                return false,'Choose an ammo pouch, quiver, or toolbag to unpack.'
+            end
+            return true
         elseif command=='ps.step' then
             if main_job=='DNC' or sub_job=='DNC' then return true end
             return false,'Steps only work when Dancer is your main job or subjob.'

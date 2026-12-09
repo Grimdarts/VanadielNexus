@@ -357,10 +357,12 @@ function M.install(env,data_root,binding,services)
             else
                 local player=identity.player or env.player or {}
                 local vitals=player.vitals or player
-                if binding.job=='BLM' and routing.modes.Idle~='Death' and type(vitals.hpp)=='number'
+                local blm_death=binding.job=='BLM' and (routing.modes.Idle=='Death'
+                    or routing.modes.DeathMode=='Single' or routing.modes.DeathMode=='Lock')
+                if binding.job=='BLM' and not blm_death and type(vitals.hpp)=='number'
                     and vitals.hpp<=policy.latent_dt_hpp and candidate.lookup({'idle','LatentDT'}) then
                     current='LatentDT'
-                elseif (binding.job~='BLM' or routing.modes.Idle~='Death') and type(vitals.mpp)=='number'
+                elseif not blm_death and type(vitals.mpp)=='number'
                     and vitals.mpp<=policy.latent_refresh_mpp and candidate.lookup({'idle','LatentRefresh'}) then
                     current='LatentRefresh'
                 end
@@ -522,10 +524,16 @@ function M.install(env,data_root,binding,services)
                 if not session.in_pet_action then restore(candidate,identity) end
                 return
             end
+            local day,weather,ctx=action_context(candidate,identity,spell)
+            if job.precast_intercept and job.precast_intercept(spell,ctx,env,notify) then
+                finish_action(session)
+                reactions.manual_command()
+                if not session.in_pet_action then restore(candidate,identity) end
+                return
+            end
             if job.pet_action and job.pet_action(spell) then session.pet_hold=nil end
             reactions.precast(spell)
             if binding.job=='NIN' then tier2.warn_shihei(candidate,spell) end
-            local day,weather,ctx=action_context(candidate,identity,spell)
             if job.warn_unbridled then job.warn_unbridled(spell,ctx,notify) end
             local paths,mode=action_paths('precast',spell,day,weather,ctx)
             local instant_gear
@@ -577,6 +585,7 @@ function M.install(env,data_root,binding,services)
     env.midcast=function(spell)
         session.use(function(candidate,identity)
             local day,weather,ctx=action_context(candidate,identity,spell)
+            if job.on_midcast then job.on_midcast(spell,ctx) end
             local paths,mode=action_paths('midcast',spell,day,weather,ctx)
             track_action(session,paths,mode,spell,'midcast')
             routing.buff_cancel(candidate,'midcast',spell)
@@ -587,6 +596,10 @@ function M.install(env,data_root,binding,services)
         session.use(function(candidate,identity)
             finish_action(session)
             reactions.aftercast(spell)
+            if job.aftercast then
+                local _,_,ctx=action_context(candidate,identity,spell)
+                job.aftercast(spell,ctx,env,notify,routing)
+            end
             if tier2.enchant and spell and spell.english==tier2.enchant.name
                 and (spell.type=='Item' or spell.action_type=='Item' or spell.prefix=='/item') then
                 tier2.enchant=nil
@@ -782,6 +795,18 @@ function M.install(env,data_root,binding,services)
                     local _,_,ctx=action_context(candidate,identity)
                     local ok,reason=routing.enchant(candidate,arguments,ctx,true)
                     if not ok then notify(reason) end
+                end
+            elseif verb=='unpack' then
+                reactions.manual_command()
+                if not candidate.settings.features.unpack.enabled then
+                    notify('Unpacking pouches, quivers, and toolbags is turned off in your settings.')
+                elseif arguments=='' then
+                    notify('Use gs c ps unpack <item>.')
+                elseif dead(identity.status) or busy(session) then
+                    notify('Cannot unpack '..arguments..' right now.')
+                else
+                    local item=arguments:gsub('"','')
+                    windower.send_command(('input /item "%s" <me>'):format(item))
                 end
             elseif verb=='enchant' then
                 if arguments:lower()=='cancel' then

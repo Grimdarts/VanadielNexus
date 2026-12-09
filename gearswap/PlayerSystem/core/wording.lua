@@ -44,6 +44,21 @@ local function split_words(text)
     return text
 end
 
+local setting_names={
+    quick_magic='Quick Magic precast on utility spells',
+    self_phalanx_upgrade='Turn self-cast Phalanx II into Phalanx',
+    enfeeble_timers='Enfeebling countdown bars (Timers addon)',
+    unpack='Unpack ammo pouches, quivers, and toolbags (ps unpack)',
+    mana_wall_hold='Hold Mana Wall gear across weapon skills and abilities',
+    seidr_mpp='Low-MP Seidr body threshold (%)',
+    paralyna_no_swap='Skip gear swaps when casting Paralyna while paralyzed',
+    devotion_min_hpp='Minimum HP% to allow Devotion (0 = off)',
+}
+
+function M.setting(key)
+    return setting_names[key] or split_words(tostring(key or ''):gsub('_',' '))
+end
+
 function M.family(family)
     return family_names[family] or split_words(family)
 end
@@ -126,6 +141,7 @@ function M.action(action)
         return toggle_words[first:lower()] or ('lock '..first)
     elseif command=='ps.toggle' then return toggle_words[first:lower()] or ('turn '..first..' on or off')
     elseif command=='ps.ring' then return 'use '..first
+    elseif command=='ps.unpack' then return 'unpack '..first
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
     elseif command=='item' then return 'use '..first
     elseif command=='ma' then return 'cast '..first

@@ -1,0 +1,59 @@
+# Live Checks — Framework 1.2.23 (Batch 2: All-Jobs + RDM, SCH, BLM, WHM)
+
+Install/update the framework to **1.2.23** from Vana'diel Nexus (**Settings -> GearSwap Framework -> Update**), then `//gs reload` in game.
+
+Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are saved for **play time** on BLM, WHM, and melee/other jobs.
+
+---
+
+## RDM & SCH (check in session)
+
+1. **RDM — Quick Magic precast (#42)**
+   - Ensure `precast.FC.QuickMagic` has at least one Quick Magic piece in your RDM sets.
+   - Cast `Raise`, `Paralyna`, `Erase`, or `Dispel` (with `Burst = Off`): verify Quick Magic precast swaps in.
+   - Turn `Burst = On` and cast `Fire V` (or `Dispel`): verify Quick Magic does **not** swap in.
+
+2. **RDM — Self-cast `Phalanx II` -> `Phalanx` (#43)** *(setting starts **off**)*
+   - In Vana'diel Nexus (**Gear -> Settings -> RDM**), turn **on** `Turn self-cast Phalanx II into Phalanx` (`rdm.self_phalanx_upgrade`) and Apply.
+   - Cast `Phalanx II` on `<me>`: verify it cancels and casts `Phalanx` on `<me>` instead.
+   - Cast `Phalanx II` on a trust/party member: verify it casts `Phalanx II` normally.
+
+3. **RDM — Enfeebling Timers bars (#44)** *(setting starts **off**)*
+   - Ensure the Windower `Timers` addon is loaded (`//lua load timers`).
+   - In Vana'diel Nexus (**Gear -> Settings -> RDM**), turn **on** `Enfeebling countdown bars (Timers addon)` (`rdm.enfeeble_timers`) and Apply.
+   - Cast `Sleep II` or `Gravity II` on a mob (try once with `Saboteur` and/or `Composure` up): verify a `Timers` countdown bar appears with the boosted duration. Unload `Timers` and cast again: verify nothing errors.
+
+4. **SCH — Sublimation over `Idle = Refresh` (#52)**
+   - Switch to SCH, activate `Sublimation`, and cycle Idle mode to `Refresh`.
+   - Verify your `idle.Sublimation` pieces stay equipped over your `idle.Refresh` set.
+   - Cycle Idle mode to `Defensive`: verify `idle.Sublimation` does **not** override your defensive pieces.
+
+5. **All Jobs (checkable on RDM/NIN) — DW buff-haste fallback (#3), Dark Magic Obi (#1), `overlay.Fotia` (#4), and `ps unpack` (#6)**
+   - On RDM/NIN with `DWTier = Auto` and GearInfo/HasteInfo unloaded: engage with no haste (`DWCap`), cast `Haste II` (`DW35`), and add a March (`DW15`).
+   - On Dark day/weather, cast `Drain` or `Aspir`: verify `Hachirin-no-Obi` (or `Orpheus's Sash` up close) equips.
+   - If you have `overlay.Fotia` filled, use `Savage Blade` (physical -> Fotia equips) vs `Sanguine Blade` (magical -> Fotia does not equip).
+   - *(Setting starts **off**)* Turn **on** `Unpack ammo pouches, quivers, and toolbags` (`shared.features.unpack.enabled`) in Nexus, press a hotkey/G13 key bound to `ps unpack <item>` (or run `//gs c ps unpack <item>`): verify it opens one pouch/quiver/toolbag.
+
+---
+
+## Play Time (BLM, WHM, and cross-job)
+
+6. **BLM — `DeathMode` idle & `Single` auto-reset (#45)** *(Play time)*
+   - Set `DeathMode = Single`: verify idle stays in `idle.Death` (and does not drop to `idle.LatentRefresh`).
+   - Cast `Death`: after it finishes, verify `DeathMode` resets to `Off` and idle returns to normal. Repeat with `DeathMode = Lock`: verify it stays in `idle.Death` after `Death`.
+
+7. **BLM — `Mana Wall` hold (#46)** *(Play time)*
+   - Activate `Mana Wall`, then cast `Cure IV`, `Stoneskin`, and `Aquaveil`: verify `buff.Mana Wall` (feet/cape) stays on through precast and midcast.
+   - Optionally turn **on** `blm.mana_wall_hold` in Nexus and use `Myrkr`: verify `buff.Mana Wall` stays on during WS/JA precast too.
+
+8. **BLM — Low-MP `Seidr` body & Quick Magic (#47)** *(Play time)*
+   - Set `blm.seidr_mpp` (e.g., `50`) in Nexus. Drop below 50% MP and cast a nuke: verify `midcast.Elemental.Seidr` equips.
+   - Cast `Raise` or `Dispel` (with `Burst = Off`): verify `precast.FC.QuickMagic` equips if filled.
+
+9. **WHM — `QuickStatusRemoval` (#48), `CureMode = Melee` & `engaged.DW` (#49)** *(Play time)*
+   - Cast `Paralyna` (normal -> `precast.FC.QuickStatusRemoval` equips), then cast `Erase` and `Paralyna` with `Divine Caress` up (both skip Quick Magic).
+   - Set `CureMode = Melee` while **idle** and cast `Cure IV`: verify your weapons stay locked (no TP wipe). On WHM/NIN engaged, verify `engaged.DW` layers over `engaged`.
+
+10. **WHM — Anti-blink `Paralyna` & `Devotion` HP floor (#50), plus Moonshade buffs (#2)** *(Play time)*
+    - *(Settings start **off**)* Turn **on** `whm.paralyna_no_swap` and set `whm.devotion_min_hpp` (e.g., `50`) in Nexus: verify `Paralyna` does not blink while paralyzed, and `Devotion` cancels below 50% HP.
+    - On WAR (`Warcry` or 1H + shield `Fencer`) or SAM (`Sekkanoki`), WS near 2300/1800 TP: verify `overlay.MaxTP` replaces Moonshade Earring.

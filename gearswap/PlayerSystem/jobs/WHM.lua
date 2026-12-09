@@ -62,6 +62,9 @@ M.options={
         {path={'engaged'},family='status'},
         {path={'engaged','Accuracy'},family='status',variant='Accuracy'},
         {path={'engaged','Defensive'},family='status',variant='Defensive'},
+        {path={'engaged','DW'},family='status'},
+        {path={'engaged','DW','Accuracy'},family='status',variant='Accuracy'},
+        {path={'engaged','DW','Defensive'},family='status',variant='Defensive'},
         {path={'precast','FC'},family='action'},
         {path={'precast','FC','Healing'},family='action'},
         {path={'precast','FC','Cure'},family='action'},
@@ -117,8 +120,31 @@ local function has_buff(buffs,id,name)
     return buffs[id] or buffs[name] or buffs[name:lower()]
 end
 
+local function paralyna_suppressed(spell,ctx)
+    local policy=ctx and ctx.settings and ctx.settings.features.whm
+    return policy and policy.paralyna_no_swap and spell and spell.english=='Paralyna'
+        and has_buff(ctx.buffs,4,'Paralysis')
+end
+
+function M.precast_intercept(spell,ctx,env,notify)
+    if not spell or spell.english~='Devotion'
+        or not (spell.action_type=='Ability' or spell.type=='JobAbility' or spell.prefix=='/jobability') then
+        return false
+    end
+    local policy=ctx and ctx.settings and ctx.settings.features.whm
+    local floor=policy and policy.devotion_min_hpp or 0
+    local hpp=ctx and ctx.player and ctx.player.hpp
+    if floor>0 and type(hpp)=='number' and hpp<floor then
+        env.cancel_spell()
+        notify(('Devotion cancelled: HP is %d%% (below %d%% floor).'):format(hpp,floor))
+        return true
+    end
+    return false
+end
+
 function M.action_paths(phase,spell,day_element,weather_element,context)
     if not spell then return end
+    if paralyna_suppressed(spell,context) then return end
     local name=spell.english or ''
     local has_set=context and context.has_set
     if spell.type=='WeaponSkill' or spell.action_type=='WeaponSkill' or spell.prefix=='/weaponskill' then
@@ -235,15 +261,26 @@ function M.status_paths(status,context)
         end
         return {{'idle'}}
     end
-    if status==1 or status=='Engaged' then return {{'engaged'}} end
+    if status==1 or status=='Engaged' then
+        local paths={{'engaged'}}
+        local sub=context and context.sub
+        local has_set=context and context.has_set
+        if (sub=='NIN' or sub=='DNC') and has_set and has_set({'engaged','DW'}) then
+            paths[#paths+1]={'engaged','DW'}
+        end
+        return paths
+    end
 end
 
 function M.action_overlays(phase,spell,ctx,add)
     local name,buffs=spell.english or '',ctx.buffs
-    if spell.action_type~='Magic' then return end
+    if spell.action_type~='Magic' or paralyna_suppressed(spell,ctx) then return end
     if phase=='precast' then
         if spell.skill=='Enhancing Magic' then add('precast','FC','Enhancing') end
         if name=='Stoneskin' then add('precast','FC','Stoneskin') end
+        if status_removals[name] and name~='Sacrifice' and not has_buff(buffs,453,'Divine Caress') then
+            add('precast','FC','QuickStatusRemoval')
+        end
     elseif phase=='midcast' then
         if name:match('^Regen') then add('midcast','Regen',ctx.modes.RegenMode)
         elseif name:match('^Boost%-') then add('midcast','BoostStat')

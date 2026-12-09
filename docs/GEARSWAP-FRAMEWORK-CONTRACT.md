@@ -325,6 +325,26 @@ of this contract by reference, with the answers below. Data `schema` stays 1 and
   arity table gains `['ps.enchant'] = {1,1}` and the one-shot job commands `ps.step`, `ps.rune`, `ps.qd`,
   `ps.ready`, `ps.pact` and `ps.ninjutsu`, each `{1,1}` (§11).
 
+### Framework 1.2.23 additions (approved in VESPER-20261208-02)
+
+Batch 2 (all-jobs + RDM, SCH, BLM, WHM). Data `schema` stays 1 and `response_version` stays 2 (additive only).
+
+- **New destinations:**
+  - All jobs: `overlay.Fotia` (sparse overlay laid onto physical weapon skills).
+  - `WHM`: `engaged.DW`, `engaged.DW.Accuracy`, `engaged.DW.Defensive`.
+- **New shared feature & command:**
+  - `shared.features.unpack.enabled` (bool, default `false`): enables manual hotkey/G13 command `gs c ps unpack <item>` (`ps.unpack`, arity `{1,1}`) to open one ammo pouch, quiver, or toolbag.
+- **New live per-job settings (projected in `settings_schema`):**
+  - `RDM`: `rdm.quick_magic` (bool, default `true`), `rdm.self_phalanx_upgrade` (bool, default `false`), `rdm.enfeeble_timers` (bool, default `false`).
+  - `BLM`: `blm.seidr_mpp` (int 0–100, default `0`), `blm.quick_magic` (bool, default `true`), `blm.mana_wall_hold` (bool, default `false`).
+  - `WHM`: `whm.paralyna_no_swap` (bool, default `false`), `whm.devotion_min_hpp` (int 0–100, default `0`).
+- **Behavior extensions (no new modes):**
+  - All jobs: `elemental_belt` extended to Blue Magic nukes, Dark Magic (`Drain`/`Aspir`/`Absorb-*`), Divine Magic (`Banish`/`Holy`), and RUN `Lunge`/`Swipe`; `moonshade` `MaxTP` counts `Warcry`, `Fencer`, and `Sekkanoki`; `DWTier = Auto` falls back to estimating Dual Wield from active Haste, March, Embrava, and Mighty Guard when neither GearInfo nor HasteInfo is running.
+  - `RDM`: `precast.FC.QuickMagic` on utility spells (never on Magic Bursts); optional self-cast `Phalanx II` → `Phalanx`; optional `Timers` addon countdown bars for Sleep, Bind, Break, and Gravity.
+  - `SCH`: `idle.Sublimation` lays over `Idle = Refresh` as well as `Idle = Normal` (never `Defensive`).
+  - `BLM`: `DeathMode = Single | Lock` uses `idle.Death` while idle and `Single` auto-resets to `Off` after Death completes; `buff.Mana Wall` held across precast, Cure, Stoneskin, Aquaveil, and Enhancing (and WS/JA when `mana_wall_hold` is on); low-MP `midcast.Elemental.Seidr` and optional `precast.FC.QuickMagic`.
+  - `WHM`: `precast.FC.QuickStatusRemoval` on `-na` spells (skipped on `Erase` and while `Divine Caress` is active); `CureMode = Melee` holds weapons while idle; optional anti-blink `Paralyna` while paralyzed and minimum-HP `Devotion` guard.
+
 ## 5. Write access (app edits)
 
 ### Eligibility

@@ -18,7 +18,7 @@ ALL_FEATURES = {'elemental_belt', 'kiting', 'lockstyle', 'lugra', 'macros', 'moo
                 'sleep_wakeup', 'th', 'town_idle', 'transport_lock'}
 # Framework 1.2.0 (contract v1.4): the 12 Tier 1 IDs above, 10 more shared IDs and the 22 lowercase job IDs.
 FEATURES_120 = ALL_FEATURES | {'aftermath', 'ammo_tp_guard', 'ammo_warning', 'cp', 'dw_receiver', 'enchantment',
-                               'required_gear', 'skillchain_observer', 'utsu_guard', 'weakness'} | {
+                               'required_gear', 'skillchain_observer', 'utsu_guard', 'weakness', 'unpack'} | {
     'war', 'mnk', 'whm', 'blm', 'rdm', 'thf', 'pld', 'drk', 'bst', 'brd', 'rng', 'sam', 'nin', 'drg', 'smn', 'blu',
     'cor', 'pup', 'dnc', 'sch', 'geo', 'run'}
 
@@ -226,7 +226,7 @@ def test_reader_normalizes_feature_shapes_and_the_manifest_gate():
     assert response['features']['moonshade']['tp_bonus'] == {}
     assert response['jobs']['THF']['features']['no_swap_gear']['items'] == []
     manifest = (ROOT / 'gearswap' / 'PlayerSystem' / 'manifest.lua').read_bytes()
-    assert framework_read.manifest_features(manifest) == FEATURES_120 and len(FEATURES_120) == 44
+    assert framework_read.manifest_features(manifest) == FEATURES_120 and len(FEATURES_120) == 45
     older = re.sub(rb'features = \{.*?\},', b'', manifest, count=1, flags=re.S)
     assert framework_read.manifest_features(older) == set()
 

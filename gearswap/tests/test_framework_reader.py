@@ -351,7 +351,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.22'
+    assert result[b'framework_version'] == b'1.2.23'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -674,10 +674,10 @@ def test_wave3_and_wave4_real_job_registries_and_starters(lua, reader, job, expe
     assert expected in destinations
     if job == 'DRG':
         assert destinations[expected]['family'] == 'pet'
-        assert data['revision'] == 'ps-rev-1:7ad922de0409be2741d8b105996e828693e8c57baeea5dfb9103e57d612736cc'
+        assert data['revision'] == 'ps-rev-1:baf740d9021848bcb44ffca3a3de9f3eb84c913465225d3cde1a9afcb582f081'
     if job == 'BST':
         assert destinations[expected]['family'] == 'pet'
-        assert data['revision'] == 'ps-rev-1:901d73a5f0a445a60163b143acffaa5044fef2c29711cef95068aab72af1dd1a'
+        assert data['revision'] == 'ps-rev-1:92bcb48f185a52d3167937ba83832b916f24bc87c254ae4e546213aa9c301d96'
 
 
 @pytest.mark.parametrize('fields', [
@@ -855,7 +855,7 @@ def test_tier1_fixture_declares_routes_and_preserves_thf_alias(lua, reader, tier
         row['definition_id'] for row in destinations.values() if 'definition_id' in row
     }
     assert {path[1] for path, row in destinations.items() if row['family'] == 'overlay'} == {
-        'Hachirin', 'Orpheus', 'MaxTP', 'Lugra',
+        'Hachirin', 'Orpheus', 'MaxTP', 'Lugra', 'Fotia',
     }
     assert not data['features']['kiting']['engaged']
     assert thf['features']['kiting']['engaged']
@@ -934,7 +934,7 @@ def test_d11_insert_canonical_features_into_legacy_settings(lua, reader, tier1_p
         b'kiting', b'sleep_wakeup', b'received', b'moonshade', b'lugra', b'th',
         b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
         b'aftermath', b'ammo_tp_guard', b'ammo_warning', b'cp', b'dw_receiver', b'enchantment',
-        b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness',
+        b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness', b'unpack',
     }
     assert shared[b'feature_tables'][b'tp_bonus'] is None
 
@@ -1002,7 +1002,7 @@ def test_tier1_manifest_gates_new_features_and_accepts_legacy_manifest(reader):
         b'town_idle', b'kiting', b'sleep_wakeup', b'received', b'elemental_belt', b'moonshade',
         b'lugra', b'th', b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
         b'aftermath', b'ammo_tp_guard', b'ammo_warning', b'cp', b'dw_receiver', b'enchantment',
-        b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness',
+        b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness', b'unpack',
     } | {p.stem.lower().encode() for p in (PAYLOAD / 'jobs').glob('*.lua')}
     legacy = payload[:payload.index(b'    features = {')] + payload[payload.index(b'    addon_operations = {'):]
     legacy = legacy.replace(b"'1.2.0'", b"'1.0.16'")
@@ -1117,6 +1117,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'transport_lock': 'enabled window',
         'lockstyle': 'enabled delay',
         'macros': 'enabled',
+        'unpack': 'enabled',
     }
     expected = {f'features.{name}.{field}' if field else f'features.{name}'
                 for name, fields in shared_features.items() for field in fields.split() or ['']}
@@ -1126,7 +1127,7 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
 
     # Every projected job field below has an explicit consumer in its job or a shared module.
     job_fields = {
-        'BLM': 'spaekona_auto spaekona_mpp latent_dt_hpp latent_refresh_mpp',
+        'BLM': 'spaekona_auto spaekona_mpp seidr_mpp quick_magic latent_dt_hpp latent_refresh_mpp mana_wall_hold',
         'BLU': 'unbridled_notice latent_refresh_mpp',
         'BRD': 'nightingale_instant troubadour_duration miracle_cheer',
         'BST': 'ready_tp_bonus_below always_swap_moves',
@@ -1136,12 +1137,12 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         'GEO': 'pet_hpp_floor seidr_mpp',
         'NIN': 'migawari_notice nagi_swap day_movement tool_warning',
         'PUP': 'overdrive_hold',
-        'RDM': 'instant_precise_gear latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling',
+        'RDM': 'instant_precise_gear quick_magic self_phalanx_upgrade latent_refresh_mpp enspell_tp_ceiling buff_weapon_tp_ceiling enfeeble_timers',
         'RNG': 'camouflage_hold',
         'RUN': 'ignore_sird embolden_hold ward_cancel',
         'SCH': 'seidr_mpp latent_refresh_mpp klimaform_weather_only',
         'SMN': 'enticer_merit_tp enticer_rage_tp pet_gear_timeout siphon_zodiac',
-        'WHM': 'latent_refresh_mpp',
+        'WHM': 'paralyna_no_swap latent_refresh_mpp devotion_min_hpp',
     }
     ammo_fields = {'ranged_id', 'accuracy_id', 'ws_id', 'magic_id', 'qd_id', 'melee_ws_id', 'reserve'}
     assert len(list(result[b'jobs'])) == 22

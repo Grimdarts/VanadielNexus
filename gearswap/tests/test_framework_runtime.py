@@ -979,13 +979,14 @@ local player = {
 local info = { server = 123, day = 0, weather = 0 }
 local world, buffactive, pet, ability_recasts = {}, {}, { isvalid = false }, {}
 local sent, messages, equipped, events, live_log = {}, {}, {}, {}, {}
+local cancel_state = { count = 0 }
 local send_state = { loaded = true }
 local now_time = 0
 
 env.player, env.world, env.buffactive, env.pet = player, world, buffactive, pet
 env.midaction = function() return false end
 env.pet_midaction = function() return false end
-env.cancel_spell = function() end
+env.cancel_spell = function() cancel_state.count = cancel_state.count + 1 end
 env.cast_delay = function() end
 env.equip = function(gear)
     local copy = {}
@@ -1055,7 +1056,7 @@ return {
     env = env, player = player, info = info, world = world, buffactive = buffactive, pet = pet,
     ability_recasts = ability_recasts, sent = sent, messages = messages, equipped = equipped,
     events = events, session = session, sources = sources,
-    live = live_log, send_state = send_state,
+    live = live_log, send_state = send_state, cancel_state = cancel_state,
     revision = function() return reader_mod.revision(sources, job_name) end,
     set_time = function(t) now_time = t end,
 }
@@ -2546,7 +2547,7 @@ def test_wave2_blm_free_nuke_magic_burst_spaekona_weather_death_and_manawall(lua
     host[b'info'][b'day'] = 7
     death = _mk_spell(lua, 'Death', skill='Dark Magic')
     env[b'precast'](death)
-    assert _last_paths(host) == [(b'precast', b'FC', b'Death')]
+    assert _last_paths(host) == [(b'precast', b'FC', b'Death'), (b'buff', b'Mana Wall')]
     env[b'midcast'](death)
     assert _last_paths(host) == [
         (b'midcast', b'Death'), (b'midcast', b'Death', b'MagicBurst'),
@@ -5809,3 +5810,594 @@ def test_rdm_enfeebling_without_a_base_set_matches_1_2_21(lua):
     env[b'aftercast'](para)
     new = [host[b'messages'][i] for i in range(before + 1, len(host[b'messages']) + 1)]
     assert not any(b'Enfeebling' in m and (b'missing' in m or b'no ' in m) for m in new), new
+
+
+def test_rdm_quick_magic_precast_utility_and_not_burst(lua):
+    sets = {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'FC'): {'head': 'RdmFcHead', 'back': 'RdmFcBack'},
+        ('precast', 'FC', 'QuickMagic'): {'back': 'RdmQmBack'},
+    }
+    host = _wave1_host(lua, 'RDM', sets)
+    env = host[b'env']
+
+    for name, skill in [('Raise', 'Healing Magic'), ('Paralyna', 'Healing Magic'),
+                        ('Erase', 'Enhancing Magic'), ('Dispel', 'Enfeebling Magic')]:
+        sp = _mk_spell(lua, name, skill=skill)
+        env[b'precast'](sp)
+        assert (b'precast', b'FC', b'QuickMagic') in _last_paths(host), name
+        assert _latest_gear(host)[b'back'] == b'RdmQmBack', name
+        env[b'aftercast'](sp)
+
+    nuke = _mk_spell(lua, 'Fire V', skill='Elemental Magic')
+    env[b'precast'](nuke)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host)
+    assert _latest_gear(host)[b'back'] == b'RdmFcBack'
+    env[b'aftercast'](nuke)
+
+    # Never on Magic Bursts (Burst = On).
+    env[b'self_command'](b'ps mode burst On')
+    sp = _mk_spell(lua, 'Dispel', skill='Enfeebling Magic')
+    env[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host)
+    env[b'aftercast'](sp)
+
+    # Setting off disables Quick Magic.
+    off_settings = "return {schema=1, kind='settings', shared={}, jobs={RDM={features={rdm={quick_magic=false}}}}}"
+    host_off = _wave1_host(lua, 'RDM', sets, settings_lua=off_settings)
+    env_off = host_off[b'env']
+    sp = _mk_spell(lua, 'Raise', skill='Healing Magic')
+    env_off[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host_off)
+    env_off[b'aftercast'](sp)
+
+
+def test_rdm_self_phalanx_ii_becomes_phalanx(lua):
+    sets = {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'FC'): {'head': 'RdmFcHead'},
+        ('midcast', 'Phalanx'): {'body': 'RdmPhalanxBody'},
+    }
+    # Default: off, does not cancel self-cast Phalanx II.
+    host_default = _wave1_host(lua, 'RDM', sets)
+    env_d = host_default[b'env']
+    ph2_self = _mk_spell(lua, 'Phalanx II', skill='Enhancing Magic', target_type='SELF')
+    env_d[b'precast'](ph2_self)
+    assert host_default[b'cancel_state'][b'count'] == 0
+    assert not any(b'Phalanx' in cmd for cmd in host_default[b'sent'].values())
+    env_d[b'aftercast'](ph2_self)
+
+    # Setting on: self-cast Phalanx II cancels and casts Phalanx on <me>.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={RDM={features={rdm={self_phalanx_upgrade=true}}}}}"
+    host = _wave1_host(lua, 'RDM', sets, settings_lua=on_settings)
+    env = host[b'env']
+    env[b'precast'](ph2_self)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert any(b'input /ma "Phalanx" <me>' == cmd for cmd in host[b'sent'].values())
+
+    # Casting Phalanx II on another player is untouched.
+    ph2_other = _mk_spell(lua, 'Phalanx II', skill='Enhancing Magic', target_type='PLAYER')
+    before_cancels = host[b'cancel_state'][b'count']
+    env[b'precast'](ph2_other)
+    assert host[b'cancel_state'][b'count'] == before_cancels
+    env[b'aftercast'](ph2_other)
+
+    # Casting Phalanx on self is untouched.
+    ph1_self = _mk_spell(lua, 'Phalanx', skill='Enhancing Magic', target_type='SELF')
+    env[b'precast'](ph1_self)
+    assert host[b'cancel_state'][b'count'] == before_cancels
+    env[b'aftercast'](ph1_self)
+
+
+def test_rdm_enfeebling_timers_bars(lua):
+    sets = {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'FC'): {'head': 'RdmFcHead'},
+        ('midcast', 'Enfeebling'): {'head': 'RdmEnfHead'},
+    }
+    def _mk_mob_spell(name, interrupted=False):
+        sp = _mk_spell(lua, name, skill='Enfeebling Magic')
+        sp[b'target'] = lua.table_from({b'type': b'MONSTER', b'name': b'Apex Crab'})
+        if interrupted:
+            sp[b'interrupted'] = True
+        return sp
+
+    # Default: off, sends no timers command.
+    host_default = _wave1_host(lua, 'RDM', sets)
+    env_d = host_default[b'env']
+    sp = _mk_mob_spell('Sleep II')
+    env_d[b'midcast'](sp)
+    env_d[b'aftercast'](sp)
+    assert not any(b'timers ' in cmd for cmd in host_default[b'sent'].values())
+
+    # Setting on: Sleep, Bind, Break, Gravity send Timers bars counting Saboteur & Composure.
+    on_settings = "return {schema=1, kind='settings', shared={}, jobs={RDM={features={rdm={enfeeble_timers=true}}}}}"
+    host = _wave1_host(lua, 'RDM', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    sp = _mk_mob_spell('Sleep II')
+    env[b'midcast'](sp)
+    env[b'aftercast'](sp)
+    assert any(b'timers c "Sleep II [Apex Crab]" 90 down' == cmd for cmd in host[b'sent'].values())
+
+    # Saboteur active at midcast, consumed before aftercast -> 60 * 2 = 120s.
+    host[b'buffactive'][454] = True
+    sp_sleep = _mk_mob_spell('Sleep')
+    env[b'midcast'](sp_sleep)
+    host[b'buffactive'][454] = None
+    env[b'aftercast'](sp_sleep)
+    assert any(b'timers c "Sleep [Apex Crab]" 120 down' == cmd for cmd in host[b'sent'].values())
+
+    # Composure active -> Bind 60 * 1.2 = 72s.
+    host[b'buffactive'][419] = True
+    sp_bind = _mk_mob_spell('Bind')
+    env[b'midcast'](sp_bind)
+    env[b'aftercast'](sp_bind)
+    assert any(b'timers c "Bind [Apex Crab]" 72 down' == cmd for cmd in host[b'sent'].values())
+
+    # Saboteur + Composure -> Gravity II 120 * 2 * 1.2 = 288s.
+    host[b'buffactive'][454] = True
+    sp_grav = _mk_mob_spell('Gravity II')
+    env[b'midcast'](sp_grav)
+    env[b'aftercast'](sp_grav)
+    assert any(b'timers c "Gravity II [Apex Crab]" 288 down' == cmd for cmd in host[b'sent'].values())
+    _clear_lua_table(host[b'buffactive'])
+
+    # Interrupted Break sends no timer.
+    before = len(host[b'sent'])
+    sp_break = _mk_mob_spell('Break', interrupted=True)
+    env[b'midcast'](sp_break)
+    env[b'aftercast'](sp_break)
+    sent_after = [host[b'sent'][i] for i in range(before + 1, len(host[b'sent']) + 1)]
+    assert not any(b'timers ' in cmd for cmd in sent_after)
+
+    # Non-timed enfeeble (Paralyze II) sends no timer.
+    sp_para = _mk_mob_spell('Paralyze II')
+    env[b'midcast'](sp_para)
+    env[b'aftercast'](sp_para)
+    sent_after = [host[b'sent'][i] for i in range(before + 1, len(host[b'sent']) + 1)]
+    assert not any(b'timers ' in cmd for cmd in sent_after)
+
+
+def test_sch_sublimation_lays_over_refresh_not_defensive(lua):
+    host = _wave1_host(lua, 'SCH', {
+        ('idle',): {'head': 'SchIdleHead', 'body': 'SchIdleBody', 'waist': 'SchIdleWaist'},
+        ('idle', 'Refresh'): {'body': 'SchRefreshBody'},
+        ('idle', 'Defensive'): {'head': 'SchDefHead', 'body': 'SchDefBody', 'waist': 'SchDefWaist'},
+        ('idle', 'Sublimation'): {'head': 'SchSubHead', 'waist': 'SchSubWaist'},
+    })
+    env = host[b'env']
+    host[b'buffactive'][187] = True
+
+    env[b'status_change'](b'Idle')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Sublimation')]
+    assert _latest_gear(host)[b'head'] == b'SchSubHead'
+
+    env[b'self_command'](b'ps mode idle Refresh')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Refresh'), (b'idle', b'Sublimation')]
+    assert _latest_gear(host) == {b'head': b'SchSubHead', b'body': b'SchRefreshBody', b'waist': b'SchSubWaist'}
+
+    env[b'self_command'](b'ps mode idle Defensive')
+    assert _last_paths(host) == [(b'idle',), (b'idle', b'Defensive')]
+    assert _latest_gear(host)[b'head'] == b'SchDefHead'
+    assert _latest_gear(host)[b'waist'] == b'SchDefWaist'
+
+
+def test_all_jobs_belt_blu_dark_divine_and_run_lunge(lua):
+    # BLU nuke (Tenebral Crush, Dark element) on Dark weather -> Hachirin.
+    blu_host = _wave1_host(lua, 'BLU', {
+        ('idle',): {'head': 'BluIdleHead'},
+        ('midcast', 'BlueMagic', 'Magical'): {'head': 'BluNukeHead', 'waist': 'BaseWaist'},
+        ('overlay', 'Hachirin'): {'waist': 'Hachirin-no-Obi'},
+    })
+    blu_host[b'info'][b'day'] = 7
+    tenebral = _mk_spell(lua, 'Tenebral Crush', skill='Blue Magic', element='Dark')
+    blu_host[b'env'][b'midcast'](tenebral)
+    assert (b'overlay', b'Hachirin') in _last_paths(blu_host)
+    assert _latest_gear(blu_host)[b'waist'] == b'Hachirin-no-Obi'
+    blu_host[b'env'][b'aftercast'](tenebral)
+
+    # Dark Magic (Drain III, Aspir II, Absorb-TP) on Dark day -> Hachirin.
+    rdm_host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('midcast', 'Dark'): {'head': 'DarkHead', 'waist': 'BaseWaist'},
+        ('overlay', 'Hachirin'): {'waist': 'Hachirin-no-Obi'},
+    })
+    rdm_host[b'info'][b'day'] = 7
+    for name in ('Drain III', 'Aspir II', 'Absorb-TP'):
+        sp = _mk_spell(lua, name, skill='Dark Magic')
+        rdm_host[b'env'][b'midcast'](sp)
+        assert (b'overlay', b'Hachirin') in _last_paths(rdm_host), name
+        rdm_host[b'env'][b'aftercast'](sp)
+
+    # Divine Magic (Banish III, Holy II) on Light day -> Hachirin.
+    whm_host = _wave1_host(lua, 'WHM', {
+        ('idle',): {'head': 'WhmIdleHead'},
+        ('midcast', 'Divine'): {'head': 'DivHead', 'waist': 'BaseWaist'},
+        ('overlay', 'Hachirin'): {'waist': 'Hachirin-no-Obi'},
+    })
+    whm_host[b'info'][b'day'] = 6
+    for name in ('Banish III', 'Holy II'):
+        sp = _mk_spell(lua, name, skill='Divine Magic')
+        whm_host[b'env'][b'midcast'](sp)
+        assert (b'overlay', b'Hachirin') in _last_paths(whm_host), name
+        whm_host[b'env'][b'aftercast'](sp)
+
+    # RUN Lunge & Swipe (precast JA) with Ignis rune on Fire day -> Hachirin.
+    run_host = _wave1_host(lua, 'RUN', {
+        ('idle',): {'head': 'RunIdleHead'},
+        ('precast', 'JA', 'Lunge'): {'head': 'LungeHead', 'waist': 'BaseWaist'},
+        ('precast', 'JA', 'Swipe'): {'head': 'SwipeHead', 'waist': 'BaseWaist'},
+        ('overlay', 'Hachirin'): {'waist': 'Hachirin-no-Obi'},
+    })
+    run_host[b'info'][b'day'] = 0  # Fire day
+    run_host[b'buffactive'][523] = True  # Ignis
+    for name in ('Lunge', 'Swipe'):
+        sp = _mk_spell(lua, name, action_type='Ability', type='JobAbility', prefix='/jobability')
+        run_host[b'env'][b'precast'](sp)
+        assert (b'overlay', b'Hachirin') in _last_paths(run_host), name
+        run_host[b'env'][b'aftercast'](sp)
+
+
+def test_all_jobs_moonshade_warcry_fencer_and_sekkanoki(lua):
+    # WAR with 2H weapon (no Fencer): Warcry (+500) pushes 2300 TP -> 2800 >= 2750 -> MaxTP.
+    war_host = _wave1_host(lua, 'WAR', {
+        ('idle',): {'head': 'WarIdleHead'},
+        ('precast', 'WS'): {'ear1': 'Moonshade Earring', 'ear2': 'Ishvara Earring'},
+        ('overlay', 'MaxTP'): {'ear1': 'Thrud Earring'},
+    })
+    war_host[b'env'][b'gearswap'][b'res'][b'items'][20001] = lua.table_from({
+        b'id': 20001, b'en': b'Chango', b'enl': b'Chango', b'category': b'Weapon', b'skill': 6,
+    })
+    war_host[b'env'][b'gearswap'][b'res'][b'items'][20002] = lua.table_from({
+        b'id': 20002, b'en': b'Naegling', b'enl': b'Naegling', b'category': b'Weapon', b'skill': 3,
+    })
+    war_host[b'env'][b'gearswap'][b'res'][b'items'][20003] = lua.table_from({
+        b'id': 20003, b'en': b'Blurred Shield +1', b'enl': b'Blurred Shield +1', b'category': b'Armor', b'shield_size': 2,
+    })
+    war_host[b'env'][b'gearswap'][b'res'][b'items'][20004] = lua.table_from({
+        b'id': 20004, b'en': b'Gleti Knife', b'enl': b'Gleti Knife', b'category': b'Weapon', b'skill': 2,
+    })
+    war_host[b'player'][b'tp'] = 2300
+    war_host[b'player'][b'equipment'] = lua.table_from({b'main': b'Chango', b'sub': b'Utu Grip'})
+    ws = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    war_host[b'env'][b'precast'](ws)
+    assert _latest_gear(war_host)[b'ear1'] == b'Moonshade Earring'
+    war_host[b'env'][b'aftercast'](ws)
+
+    # Warcry active -> +500 -> MaxTP.
+    war_host[b'buffactive'][68] = True
+    war_host[b'env'][b'precast'](ws)
+    assert _latest_gear(war_host)[b'ear1'] == b'Thrud Earring'
+    war_host[b'env'][b'aftercast'](ws)
+    _clear_lua_table(war_host[b'buffactive'])
+
+    # Fencer (1H + shield on WAR -> +450 -> 2750 >= 2750 -> MaxTP); dual-wield offhand -> no Fencer.
+    war_host[b'player'][b'equipment'] = lua.table_from({b'main': b'Naegling', b'sub': b'Blurred Shield +1'})
+    war_host[b'env'][b'precast'](ws)
+    assert _latest_gear(war_host)[b'ear1'] == b'Thrud Earring'
+    war_host[b'env'][b'aftercast'](ws)
+
+    war_host[b'player'][b'equipment'] = lua.table_from({b'main': b'Naegling', b'sub': b'Gleti Knife'})
+    war_host[b'env'][b'precast'](ws)
+    assert _latest_gear(war_host)[b'ear1'] == b'Moonshade Earring'
+    war_host[b'env'][b'aftercast'](ws)
+
+    # SAM with Sekkanoki (+1000) at 1800 TP -> 2800 >= 2750 -> MaxTP.
+    sam_host = _wave1_host(lua, 'SAM', {
+        ('idle',): {'head': 'SamIdleHead'},
+        ('precast', 'WS'): {'ear1': 'Moonshade Earring', 'ear2': 'Ishvara Earring'},
+        ('overlay', 'MaxTP'): {'ear1': 'Thrud Earring'},
+    })
+    sam_host[b'player'][b'tp'] = 1800
+    sam_host[b'env'][b'precast'](ws)
+    assert _latest_gear(sam_host)[b'ear1'] == b'Moonshade Earring'
+    sam_host[b'env'][b'aftercast'](ws)
+
+    sam_host[b'buffactive'][408] = True
+    sam_host[b'env'][b'precast'](ws)
+    assert _latest_gear(sam_host)[b'ear1'] == b'Thrud Earring'
+    sam_host[b'env'][b'aftercast'](ws)
+
+
+def test_all_jobs_dw_tier_auto_buff_haste_fallback(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('engaged',): {'head': 'EngHead', 'body': 'EngBody'},
+        ('engaged', 'DW', 'DWCap'): {'body': 'DwCapBody'},
+        ('engaged', 'DW', 'DW35'): {'body': 'Dw35Body'},
+        ('engaged', 'DW', 'DW30'): {'body': 'Dw30Body'},
+        ('engaged', 'DW', 'DW15'): {'body': 'Dw15Body'},
+    }, sub_job='NIN', sub_job_id=13)
+    env = host[b'env']
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'self_command'](b'ps mode dwtier Auto')
+
+    # No haste buffs (/NIN 25% trait) -> needs ~48% DW -> DWCap.
+    assert _latest_gear(host)[b'body'] == b'DwCapBody'
+
+    # Haste (30%) -> needs ~31% DW -> DW35.
+    host[b'buffactive'][33] = True
+    env[b'buff_change'](b'Haste', True)
+    assert _latest_gear(host)[b'body'] == b'Dw35Body'
+
+    # Haste + March (capped 43.75%) -> needs 11% DW -> DW15.
+    host[b'buffactive'][214] = True
+    env[b'buff_change'](b'March', True)
+    assert _latest_gear(host)[b'body'] == b'Dw15Body'
+
+    # Embrava (25%) + Mighty Guard (15%) -> 40% magic haste -> needs ~18% DW -> DW30.
+    _clear_lua_table(host[b'buffactive'])
+    host[b'buffactive'][228] = True
+    host[b'buffactive'][604] = True
+    env[b'buff_change'](b'Mighty Guard', True)
+    assert _latest_gear(host)[b'body'] == b'Dw30Body'
+
+
+def test_all_jobs_fotia_overlay_on_physical_ws_only(lua):
+    host = _wave1_host(lua, 'RDM', {
+        ('idle',): {'head': 'RdmIdleHead'},
+        ('precast', 'WS'): {'head': 'WsHead', 'neck': 'WsNeck', 'waist': 'WsWaist'},
+        ('overlay', 'Fotia'): {'neck': 'Fotia Gorget', 'waist': 'Fotia Belt'},
+    })
+    env = host[b'env']
+
+    phys = _mk_spell(lua, 'Savage Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](phys)
+    assert (b'overlay', b'Fotia') in _last_paths(host)
+    assert _latest_gear(host)[b'neck'] == b'Fotia Gorget'
+    assert _latest_gear(host)[b'waist'] == b'Fotia Belt'
+    env[b'aftercast'](phys)
+
+    mag = _mk_spell(lua, 'Sanguine Blade', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](mag)
+    assert (b'overlay', b'Fotia') not in _last_paths(host)
+    assert _latest_gear(host)[b'neck'] == b'WsNeck'
+    env[b'aftercast'](mag)
+
+
+def test_all_jobs_ps_unpack_setting_and_command(lua):
+    sets = {('idle',): {'head': 'RdmIdleHead'}}
+    host_off = _wave1_host(lua, 'RDM', sets)
+    host_off[b'env'][b'self_command'](b'ps unpack Toolbag (Shihe)')
+    assert not any(b'/item' in cmd for cmd in host_off[b'sent'].values())
+
+    on_settings = "return {schema=1, kind='settings', shared={features={unpack={enabled=true}}}, jobs={}}"
+    host_on = _wave1_host(lua, 'RDM', sets, settings_lua=on_settings)
+    host_on[b'env'][b'self_command'](b'ps unpack Toolbag (Shihe)')
+    assert any(b'input /item "Toolbag (Shihe)" <me>' == cmd for cmd in host_on[b'sent'].values())
+
+
+def test_blm_death_mode_idle_and_single_auto_reset(lua):
+    host = _wave1_host(lua, 'BLM', {
+        ('idle',): {'head': 'BlmIdleHead', 'body': 'BlmIdleBody'},
+        ('idle', 'Death'): {'head': 'BlmDeathIdleHead', 'body': 'BlmDeathIdleBody'},
+        ('idle', 'LatentRefresh'): {'body': 'BlmLatentRefBody'},
+        ('precast', 'FC', 'Death'): {'head': 'BlmDeathFcHead'},
+        ('midcast', 'Death'): {'head': 'BlmDeathMidHead'},
+    })
+    env = host[b'env']
+    host[b'player'][b'mpp'] = 20
+
+    # DeathMode = Single -> idle uses idle.Death and skips LatentRefresh.
+    env[b'self_command'](b'ps mode deathmode Single')
+    assert (b'idle', b'Death') in _last_paths(host)
+    assert (b'idle', b'LatentRefresh') not in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'BlmDeathIdleHead'
+
+    # Interrupted Death does NOT reset DeathMode = Single.
+    death_int = _mk_spell(lua, 'Death', skill='Dark Magic', interrupted=True)
+    env[b'precast'](death_int)
+    env[b'aftercast'](death_int)
+    assert (b'idle', b'Death') in _last_paths(host)
+
+    # Completed Death resets DeathMode = Single -> Off and restores normal idle.
+    death = _mk_spell(lua, 'Death', skill='Dark Magic')
+    env[b'precast'](death)
+    env[b'midcast'](death)
+    env[b'aftercast'](death)
+    assert (b'idle', b'Death') not in _last_paths(host)
+    assert _latest_gear(host)[b'head'] == b'BlmIdleHead'
+
+    # DeathMode = Lock stays locked after Death completes.
+    env[b'self_command'](b'ps mode deathmode Lock')
+    assert (b'idle', b'Death') in _last_paths(host)
+    env[b'precast'](death)
+    env[b'midcast'](death)
+    env[b'aftercast'](death)
+    assert (b'idle', b'Death') in _last_paths(host)
+
+
+def test_blm_mana_wall_held_across_precast_cure_enhancing_and_hold_setting(lua):
+    sets = {
+        ('idle',): {'head': 'BlmIdleHead', 'feet': 'BlmIdleFeet'},
+        ('precast', 'FC'): {'head': 'BlmFcHead', 'feet': 'BlmFcFeet'},
+        ('precast', 'FC', 'Elemental'): {'head': 'BlmElFcHead', 'feet': 'BlmElFcFeet'},
+        ('precast', 'WS', 'Myrkr'): {'head': 'MyrkrHead', 'feet': 'MyrkrFeet'},
+        ('precast', 'JA', 'Cascade'): {'head': 'CascHead', 'feet': 'CascFeet'},
+        ('midcast', 'Cure'): {'head': 'CureHead', 'feet': 'CureFeet'},
+        ('midcast', 'Stoneskin'): {'head': 'SsHead', 'feet': 'SsFeet'},
+        ('midcast', 'Aquaveil'): {'head': 'AqHead', 'feet': 'AqFeet'},
+        ('midcast', 'Enhancing'): {'head': 'EnhHead', 'feet': 'EnhFeet'},
+        ('buff', 'Mana Wall'): {'feet': 'Wicce Sabots +3', 'back': 'Taranus Cape'},
+    }
+    host = _wave1_host(lua, 'BLM', sets)
+    env = host[b'env']
+    host[b'buffactive'][437] = True  # Mana Wall
+
+    for phase, name, skill in [
+        (b'precast', 'Fire V', 'Elemental Magic'),
+        (b'precast', 'Cure IV', 'Healing Magic'),
+        (b'midcast', 'Cure IV', 'Healing Magic'),
+        (b'midcast', 'Stoneskin', 'Enhancing Magic'),
+        (b'midcast', 'Aquaveil', 'Enhancing Magic'),
+        (b'midcast', 'Blink', 'Enhancing Magic'),
+    ]:
+        sp = _mk_spell(lua, name, skill=skill)
+        env[phase](sp)
+        assert (b'buff', b'Mana Wall') in _last_paths(host), (phase, name)
+        assert _latest_gear(host)[b'feet'] == b'Wicce Sabots +3', (phase, name)
+        env[b'aftercast'](sp)
+
+    # Default mana_wall_hold = false: WS/JA precast doesn't force buff.Mana Wall.
+    myrkr = _mk_spell(lua, 'Myrkr', action_type='WeaponSkill', type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](myrkr)
+    assert (b'buff', b'Mana Wall') not in _last_paths(host)
+    env[b'aftercast'](myrkr)
+
+    # mana_wall_hold = true: WS and JA precast hold buff.Mana Wall too.
+    hold_settings = "return {schema=1, kind='settings', shared={}, jobs={BLM={features={blm={mana_wall_hold=true}}}}}"
+    host_hold = _wave1_host(lua, 'BLM', sets, settings_lua=hold_settings)
+    host_hold[b'buffactive'][437] = True
+    host_hold[b'env'][b'precast'](myrkr)
+    assert (b'buff', b'Mana Wall') in _last_paths(host_hold)
+    assert _latest_gear(host_hold)[b'feet'] == b'Wicce Sabots +3'
+    host_hold[b'env'][b'aftercast'](myrkr)
+
+
+def test_blm_seidr_mpp_and_quick_magic(lua):
+    sets = {
+        ('idle',): {'head': 'BlmIdleHead'},
+        ('precast', 'FC'): {'head': 'BlmFcHead', 'back': 'BlmFcBack'},
+        ('precast', 'FC', 'QuickMagic'): {'back': 'BlmQmBack'},
+        ('midcast', 'Elemental'): {'head': 'BlmNukeHead', 'body': 'BlmNukeBody'},
+        ('midcast', 'Elemental', 'Seidr'): {'body': 'Seidr Cotehardie'},
+    }
+    seidr_settings = "return {schema=1, kind='settings', shared={}, jobs={BLM={features={blm={seidr_mpp=50}}}}}"
+    host = _wave1_host(lua, 'BLM', sets, settings_lua=seidr_settings)
+    env = host[b'env']
+
+    # Seidr body below threshold, not above threshold, not in DeathMode.
+    fire = _mk_spell(lua, 'Fire V', skill='Elemental Magic')
+    host[b'player'][b'mpp'] = 45
+    env[b'midcast'](fire)
+    assert (b'midcast', b'Elemental', b'Seidr') in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'Seidr Cotehardie'
+    env[b'aftercast'](fire)
+
+    host[b'player'][b'mpp'] = 70
+    env[b'midcast'](fire)
+    assert (b'midcast', b'Elemental', b'Seidr') not in _last_paths(host)
+    assert _latest_gear(host)[b'body'] == b'BlmNukeBody'
+    env[b'aftercast'](fire)
+
+    # Quick Magic on non-burst utility casts, never on Elemental or Burst=On.
+    sp = _mk_spell(lua, 'Raise', skill='Healing Magic')
+    env[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') in _last_paths(host)
+    assert _latest_gear(host)[b'back'] == b'BlmQmBack'
+    env[b'aftercast'](sp)
+
+    env[b'self_command'](b'ps mode burst On')
+    env[b'precast'](sp)
+    assert (b'precast', b'FC', b'QuickMagic') not in _last_paths(host)
+    env[b'aftercast'](sp)
+
+
+def test_whm_quick_status_removal_skips_erase_and_divine_caress(lua):
+    host = _wave1_host(lua, 'WHM', {
+        ('idle',): {'head': 'WhmIdleHead'},
+        ('precast', 'FC', 'StatusRemoval'): {'head': 'SrFcHead', 'back': 'SrFcBack'},
+        ('precast', 'FC', 'QuickStatusRemoval'): {'back': 'QmSrBack'},
+    })
+    env = host[b'env']
+
+    for name in ('Paralyna', 'Silena', 'Poisona', 'Blindna', 'Stona', 'Viruna'):
+        sp = _mk_spell(lua, name, skill='Healing Magic')
+        env[b'precast'](sp)
+        assert (b'precast', b'FC', b'QuickStatusRemoval') in _last_paths(host), name
+        assert _latest_gear(host)[b'back'] == b'QmSrBack', name
+        env[b'aftercast'](sp)
+
+    # Skipped on Erase.
+    erase = _mk_spell(lua, 'Erase', skill='Enhancing Magic')
+    env[b'precast'](erase)
+    assert (b'precast', b'FC', b'QuickStatusRemoval') not in _last_paths(host)
+    env[b'aftercast'](erase)
+
+    # Skipped while Divine Caress (453) is active.
+    host[b'buffactive'][453] = True
+    para = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    env[b'precast'](para)
+    assert (b'precast', b'FC', b'QuickStatusRemoval') not in _last_paths(host)
+    assert _latest_gear(host)[b'back'] == b'SrFcBack'
+    env[b'aftercast'](para)
+
+
+def test_whm_cure_mode_melee_holds_weapons_while_idle_and_engaged_dw(lua):
+    host = _wave1_host(lua, 'WHM', {
+        ('idle',): {'main': 'RefreshStaff', 'head': 'WhmIdleHead'},
+        ('engaged',): {'head': 'WhmEngHead', 'body': 'WhmEngBody'},
+        ('engaged', 'DW'): {'ear1': 'Suppanomimi'},
+        ('midcast', 'Cure'): {'main': 'CureClub', 'body': 'CureBody'},
+    }, sub_job='NIN', sub_job_id=13)
+    env = host[b'env']
+
+    # Normal CureMode while idle swaps weapons normally.
+    cure = _mk_spell(lua, 'Cure IV', skill='Healing Magic')
+    env[b'midcast'](cure)
+    assert _latest_gear(host)[b'main'] == b'CureClub'
+    env[b'aftercast'](cure)
+    assert _latest_gear(host)[b'main'] == b'RefreshStaff'
+
+    # CureMode = Melee keeps weapons locked on Cure and Idle even while idle.
+    env[b'self_command'](b'ps mode curemode Melee')
+    assert b'main' not in _latest_gear(host)
+    env[b'midcast'](cure)
+    assert b'main' not in _latest_gear(host)
+    assert _latest_gear(host)[b'body'] == b'CureBody'
+    env[b'aftercast'](cure)
+    assert b'main' not in _latest_gear(host)
+
+    # Engaged on /NIN lays engaged.DW over engaged; on /SCH it does not.
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'status_change'](b'Engaged')
+    assert _last_paths(host) == [(b'engaged',), (b'engaged', b'DW')]
+    assert _latest_gear(host)[b'ear1'] == b'Suppanomimi'
+
+    host[b'player'][b'sub_job'], host[b'player'][b'sub_job_id'] = b'SCH', 20
+    env[b'sub_job_change']()
+    assert _last_paths(host) == [(b'engaged',)]
+    assert b'ear1' not in _latest_gear(host)
+
+
+def test_whm_paralyna_no_swap_and_devotion_min_hpp(lua):
+    sets = {
+        ('idle',): {'head': 'WhmIdleHead'},
+        ('precast', 'FC', 'StatusRemoval'): {'head': 'SrFcHead'},
+        ('midcast', 'StatusRemoval'): {'head': 'SrMidHead'},
+        ('precast', 'JA', 'Devotion'): {'head': 'DevHead'},
+    }
+    on_settings = (
+        "return {schema=1, kind='settings', shared={}, "
+        "jobs={WHM={features={whm={paralyna_no_swap=true, devotion_min_hpp=50}}}}}"
+    )
+    host = _wave1_host(lua, 'WHM', sets, settings_lua=on_settings)
+    env = host[b'env']
+
+    # While paralyzed (buff 4), Paralyna suppresses gear swaps on precast and midcast.
+    host[b'buffactive'][4] = True
+    para = _mk_spell(lua, 'Paralyna', skill='Healing Magic')
+    before_swaps = len(host[b'equipped'])
+    env[b'precast'](para)
+    env[b'midcast'](para)
+    assert len(host[b'equipped']) == before_swaps
+    env[b'aftercast'](para)
+
+    # Without paralysis, Paralyna swaps normally.
+    _clear_lua_table(host[b'buffactive'])
+    env[b'precast'](para)
+    assert len(host[b'equipped']) > before_swaps
+    env[b'aftercast'](para)
+
+    # Devotion below 50% HP is cancelled; at or above 50% HP is allowed.
+    dev = _mk_spell(lua, 'Devotion', action_type='Ability', type='JobAbility', prefix='/jobability')
+    host[b'player'][b'hpp'] = 40
+    env[b'precast'](dev)
+    assert host[b'cancel_state'][b'count'] == 1
+
+    host[b'player'][b'hpp'] = 60
+    env[b'precast'](dev)
+    assert host[b'cancel_state'][b'count'] == 1
+    assert _latest_gear(host)[b'head'] == b'DevHead'
+    env[b'aftercast'](dev)
