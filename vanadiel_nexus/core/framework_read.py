@@ -39,7 +39,7 @@ _ARRAYS = {'diagnostics', 'path', 'bases', 'aliases', 'chain', 'augments', 'laye
 # Maps whose keys are names the player or the reader chose (set IDs, record IDs, record field names, mode names).
 # A key in one of these is never an array marker: a set called `chain` or a mode called `values` is still a map.
 _KEYED_BY_NAME = {'definitions', 'edit_targets', 'records', 'fields', 'mode_order', 'mode_defaults',
-                  'default_modes', 'features'}
+                  'default_modes', 'features', 'entries', 'spellset_macros', 'avatar_macros'}
 # v1.4 setting kinds (contract §7) and the list/map leaves 1.2.0 declares, used when a response has no schema.
 SETTING_KINDS = ('bool', 'int', 'num', 'enum', 'string_list', 'id_list', 'map')
 LIST_KINDS = ('string_list', 'id_list')

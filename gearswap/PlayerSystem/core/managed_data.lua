@@ -1206,7 +1206,7 @@ local function setting_targets(doc,profile)
     local function group(node)
         local values=node and node.value or {}
         local result={table=insertion(node),features=scalars(values.features),protections=scalars(values.protections),
-            features_table=insertion(values.features),feature_tables={},feature_list_tables={}}
+            features_table=insertion(values.features),feature_tables={},feature_list_tables={},feature_map_tables={}}
         local controls=values.controls
         if controls then
             result.controls_span=controls.span
@@ -1216,6 +1216,7 @@ local function setting_targets(doc,profile)
                 result.enabled_span=controls.value.enabled and controls.value.enabled.span
             end
         end
+        local macro_maps={blu='spellset_macros',smn='avatar_macros'}
         for key,feature in pairs(type(values.features and values.features.value)=='table' and values.features.value or {}) do
             if type(feature.value)=='table' then
                 result.feature_tables[key]=insertion(feature)
@@ -1227,6 +1228,16 @@ local function setting_targets(doc,profile)
                     result.features[key][name]=list.span
                     result.feature_list_tables[key]={[name]=insertion(list)}
                     if key=='no_swap_gear' then result.no_swap_items_table=insertion(list) end
+                end
+                local map_name=macro_maps[key]
+                local map_node=map_name and feature.value[map_name]
+                if map_node and type(map_node.value)=='table' then
+                    local entries={}
+                    for entry_key,entry_value in pairs(map_node.value) do
+                        entries[entry_key]={value_span=entry_value.span,entry_span=map_node.entries[entry_key]}
+                    end
+                    result.feature_map_tables[key]={[map_name]={table=insertion(map_node),
+                        entry_span=feature.entries[map_name],entries=entries}}
                 end
             end
         end

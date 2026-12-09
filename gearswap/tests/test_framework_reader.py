@@ -351,7 +351,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.27'
+    assert result[b'framework_version'] == b'1.2.28'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -1002,7 +1002,7 @@ def test_tier1_manifest_gates_new_features_and_accepts_legacy_manifest(reader):
         b'town_idle', b'kiting', b'sleep_wakeup', b'received', b'elemental_belt', b'moonshade',
         b'lugra', b'th', b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
         b'aftermath', b'ammo_tp_guard', b'ammo_warning', b'cp', b'dw_receiver', b'enchantment',
-        b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness', b'unpack',
+        b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness', b'unpack', b'macro_maps',
     } | {p.stem.lower().encode() for p in (PAYLOAD / 'jobs').glob('*.lua')}
     legacy = payload[:payload.index(b'    features = {')] + payload[payload.index(b'    addon_operations = {'):]
     legacy = legacy.replace(b"'1.2.0'", b"'1.0.16'")
@@ -1221,3 +1221,116 @@ def test_unknown_hotkey_is_skipped_with_one_warning(lua, reader, options, source
 def test_clean_profile_has_no_diagnostics(lua, reader, options, sources):
     result = read(lua, reader, options, sources)
     assert result[b'ok'] and len(result[b'diagnostics']) == 0
+
+
+def test_macro_map_edit_targets_for_blu_and_smn_only(lua, reader):
+    examples = FRAMEWORK / 'examples'
+    sources = {path.relative_to(examples).as_posix().encode(): path.read_bytes()
+               for path in examples.rglob('*.lua')}
+    sources[b'Profile.lua'] = (
+        b"return {schema=1,kind='profile',framework_version='1.2.28',"
+        b"profile_id='macromaps',character='Fictional',server=123,created_by='nexus',jobs={'BLU','SMN'}}"
+    )
+    sources[b'Settings.lua'] = b'''-- keep this header comment
+return {
+    schema = 1, kind = 'settings',
+    shared = {
+        features = {
+            moonshade = { enabled = true, tp_bonus = { ['Naegling'] = 250 } },
+        },
+    },
+    jobs = {
+        BLU = {
+            features = {
+                blu = {
+                    spellset_macros = {
+                        AOE = { book = 3, set = 2 },
+                        ['Cleave Set'] = { book = 4, set = 1 },
+                        OldSet = { remove = true },
+                    },
+                },
+            },
+        },
+        SMN = {
+            features = {
+                smn = {
+                    avatar_macros = {},
+                },
+            },
+        },
+    },
+}
+'''
+    configs = {
+        b'BLU': lua.execute((PAYLOAD / 'jobs' / 'BLU.lua').read_bytes())[b'options'],
+        b'SMN': lua.execute((PAYLOAD / 'jobs' / 'SMN.lua').read_bytes())[b'options'],
+    }
+    result = projection(lua, reader, lua.table_from(configs), sources)
+    targets = result[b'settings_edit_targets']
+    raw = sources[b'Settings.lua']
+
+    # Non-macro maps (moonshade.tp_bonus) stay read-only and are not exposed in feature_map_tables.
+    assert targets[b'shared'][b'feature_map_tables'][b'moonshade'] is None
+
+    # BLU existing map: entry_span, value_span, table insertion, and remove=true entry all exposed.
+    blu_map = targets[b'jobs'][b'BLU'][b'feature_map_tables'][b'blu'][b'spellset_macros']
+    assert blu_map is not None
+    assert blu_map[b'table'][b'empty'] is False
+    assert raw[source_range(blu_map[b'entries'][b'AOE'][b'value_span'])] == b'{ book = 3, set = 2 }'
+    assert raw[source_range(blu_map[b'entries'][b'AOE'][b'entry_span'])] == b'AOE = { book = 3, set = 2 },'
+    assert raw[source_range(blu_map[b'entries'][b'Cleave Set'][b'value_span'])] == b'{ book = 4, set = 1 }'
+    assert raw[source_range(blu_map[b'entries'][b'OldSet'][b'value_span'])] == b'{ remove = true }'
+    # Effective map omits OldSet because of { remove = true }.
+    blu_eff = result[b'jobs'][b'BLU'][b'features'][b'blu'][b'spellset_macros']
+    assert blu_eff[b'AOE'][b'book'] == 3 and blu_eff[b'AOE'][b'set'] == 2
+    assert blu_eff[b'Cleave Set'][b'book'] == 4 and blu_eff[b'Cleave Set'][b'set'] == 1
+    assert blu_eff[b'OldSet'] is None
+
+    # SMN empty map: table insertion reports empty=True and entries is empty.
+    smn_map = targets[b'jobs'][b'SMN'][b'feature_map_tables'][b'smn'][b'avatar_macros']
+    assert smn_map is not None
+    assert smn_map[b'table'][b'empty'] is True
+    assert list(smn_map[b'entries']) == []
+
+    # Splice only AOE's value_span: Cleave Set, OldSet, header comment, and unrelated bytes stay untouched.
+    aoe_span = blu_map[b'entries'][b'AOE'][b'value_span']
+    edited = dict(sources)
+    edited[b'Settings.lua'] = raw[:aoe_span[b'start'] - 1] + b'{ book = 5, set = 9 }' + raw[aoe_span[b'finish'] - 1:]
+    assert edited[b'Settings.lua'].startswith(b'-- keep this header comment\n')
+    assert b"['Cleave Set'] = { book = 4, set = 1 }," in edited[b'Settings.lua']
+    assert b'OldSet = { remove = true },' in edited[b'Settings.lua']
+    after = projection(lua, reader, lua.table_from(configs), edited)
+    assert after[b'jobs'][b'BLU'][b'features'][b'blu'][b'spellset_macros'][b'AOE'][b'book'] == 5
+    assert after[b'jobs'][b'BLU'][b'features'][b'blu'][b'spellset_macros'][b'AOE'][b'set'] == 9
+
+
+def test_macro_map_missing_and_inherited_remove(lua, reader):
+    # Missing map produces no feature_map_tables entry; M.settings removes an inherited row via { remove = true }.
+    examples = FRAMEWORK / 'examples'
+    sources = {path.relative_to(examples).as_posix().encode(): path.read_bytes()
+               for path in examples.rglob('*.lua')}
+    sources[b'Profile.lua'] = (
+        b"return {schema=1,kind='profile',framework_version='1.2.28',"
+        b"profile_id='macromissing',character='Fictional',server=123,created_by='nexus',jobs={'BLU'}}"
+    )
+    sources[b'Settings.lua'] = b"return {schema=1,kind='settings',shared={},jobs={BLU={}}}"
+    configs = {b'BLU': lua.execute((PAYLOAD / 'jobs' / 'BLU.lua').read_bytes())[b'options']}
+    result = projection(lua, reader, lua.table_from(configs), sources)
+    assert result[b'settings_edit_targets'][b'jobs'][b'BLU'][b'feature_map_tables'][b'blu'] is None
+    assert list(result[b'jobs'][b'BLU'][b'features'][b'blu'][b'spellset_macros']) == []
+
+    # Inherited map row removed for one job with { remove = true }.
+    doc = reader[b'parse'](
+        b"return {schema=1,kind='settings',"
+        b"shared={macros={Ifrit={book=1,set=1},Garuda={book=2,set=1}}},"
+        b"jobs={SMN={macros={Ifrit={remove=true},Shiva={book=3,set=2}}}}}",
+        b'Settings.lua',
+    )
+    schema = lua.eval(
+        "{type='map',fields={macros={type='map',values={type='map',fields="
+        "{book={type='integer',min=1,max=40,required=true},set={type='integer',min=1,max=10,required=true}}}}}}"
+    )
+    merged = reader[b'settings'](doc, b'SMN', schema, lua.eval('{macros={}}'))
+    assert merged[b'macros'][b'Ifrit'] is None
+    assert merged[b'macros'][b'Garuda'][b'book'] == 2
+    assert merged[b'macros'][b'Shiva'][b'book'] == 3 and merged[b'macros'][b'Shiva'][b'set'] == 2

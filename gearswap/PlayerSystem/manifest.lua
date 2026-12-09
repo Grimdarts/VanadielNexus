@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.27', reads_schema = {1},
+    framework_version = '1.2.28', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -38,6 +38,7 @@ return {
         'kiting',
         'lockstyle',
         'lugra',
+        'macro_maps',
         'macros',
         'moonshade',
         'no_swap_gear',
@@ -83,7 +84,7 @@ return {
         ['core/eligibility.lua'] = 'abd8a6b498dd908655a8fa28638bbfa731b466967c64e7a2b1c8422958b7a042',
         ['core/lifecycle.lua'] = '6b34fffe022cc4f9526e3a4c0217429964127b4af9704e3cb3dcac2da4ba530a',
         ['core/live_state.lua'] = '181cba391a7fd785057d32b6bb614bbf1b82c4ab525a6ea835cada593eb119b6',
-        ['core/managed_data.lua'] = '2f0c79a621862f5e2d2bb09937d5663eee6b77052314ffb5cc6b0b4a0799daab',
+        ['core/managed_data.lua'] = 'e801988c5189cd72174d5668f0df92e762886679249202452cb3283d1b642be8',
         ['core/reactions.lua'] = '1aff708004183575ecfb3c0ac86f742eaea4ce87ee17d2ed4622cd251332164a',
         ['core/routing.lua'] = '193d5a2fae6023758aa1abdd823d9345b6b86cc39d9b2fe893dde52c6f9d4de7',
         ['core/tier1.lua'] = '85e23e13fb9abc8f3adc15ba3ef2345c730130d57f44cdecffd9148b778dc040',

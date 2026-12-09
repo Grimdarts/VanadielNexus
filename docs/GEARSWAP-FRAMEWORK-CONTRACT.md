@@ -585,7 +585,9 @@ instead of an app-side copy; with a 1.1.0 reader (no schema) the v1.3 schema app
 | `enum` | replace; insert when missing | one of `values`, written as a Lua string |
 | `string_list` | replace the whole list, or insert only the new entries at `feature_list_tables` when the save adds to the end; insert when missing | plain names of up to 60 characters, no control characters, no duplicates; only `values` entries when the row has `values` (closed) |
 | `id_list` | as `string_list` | whole numbers 1–65535, no duplicates; only `values` entries when the row has `values` (closed) |
-| `map` | nothing (read-only) | |
+| `map` | read-only in general; **declared macro maps only** (`blu.spellset_macros`, `smn.avatar_macros`, framework 1.2.28): add, replace or remove `{book, set}` entries | plain names up to 60 characters, no control characters; `book` 1–40, `set` 1–10; gate `macro_maps` plus the job feature (`blu` / `smn`) |
+
+- **Declared macro maps (1.2.28).** Only `blu.spellset_macros` and `smn.avatar_macros` are writable; other `map` leaves (such as `moonshade.tp_bonus`) stay read-only. For these two maps, `settings_edit_targets.<scope>.feature_map_tables.<record>.<map>` exposes `{table = <insertion>, entry_span = <span?>, entries = {<name> = {value_span, entry_span}}}`. Edits write under `jobs.<JOB>.features.<record>.<map>` (creating missing parent tables the same way as other per-job features). Untouched or unrecognized entries are never dropped. Removing a row that is inherited from `shared` writes `<name> = {remove = true}` in the job section; removing a job-only row removes its entry. An app on an older installed framework (manifest without `macro_maps`) does not offer the macro-map editor.
 
 - **Shared leaves** live under `shared.features.<path>`. A requested 1.2.0 record that is missing is inserted
   whole, with its current effective values, inside the existing `features` table. When `shared.features` is
