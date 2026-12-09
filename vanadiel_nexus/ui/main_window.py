@@ -299,7 +299,8 @@ class MainWindow(QMainWindow):
     # --- game, setup and Windower folder ----------------------------------
     def _on_game_state(self, state: dict) -> None:
         name, job, sub = state.get("player_name", ""), state.get("main_job", ""), state.get("sub_job", "")
-        self.game_pill.setText(f"{name} · {job}/{sub}" if name else "Game connected")
+        pairing = f"{job}/{sub}" if sub else job
+        self.game_pill.setText(f"{name} · {pairing}" if name else "Game connected")
         widgets.set_tone(self.game_pill, "success")
         # The addon reports in when it (re)loads, e.g. after an update; the checks are a few small file reads.
         self.refresh_setup_pill()

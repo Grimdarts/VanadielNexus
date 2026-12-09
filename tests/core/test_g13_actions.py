@@ -479,3 +479,20 @@ def test_check_action_eligibility_flags_cross_job_and_fails_closed_for_addons(tm
             wdir, main_job='RUN', sub_job='WAR', supported_addon_ops={'checkparam.self'},
         )
         assert ok_tgt is False and 'this character only' in msg_tgt.lower()
+
+
+def test_unpack_suggestions_put_owned_containers_before_other_examples(monkeypatch):
+    from vanadiel_nexus.core import g13_actions, item_res
+
+    items = {i: item_res.Item(i, name, category=category) for i, name, category in (
+        (5363, 'Bullet Pouch', 'Usable'), (5314, 'Toolbag (Shihe)', 'Usable'),
+        (1, 'Toolbag (Cho)', 'Usable'), (2, 'Sup. Sh. Pouch', 'Usable'),
+        (3, 'Trump Card Case', 'Usable'), (4, 'Echo Drops', 'Usable'),
+        (5, 'Leather Pouch', 'General'),
+    )}
+    monkeypatch.setattr(item_res, 'all_items', lambda _: items)
+    assert g13_actions.unpack_item_names('fake') == ('Bullet Pouch', 'Toolbag (Shihe)')
+    scan = [{'item_id': i} for i in (1, 2, 3, 4, 5, 5314, 5314)]
+    assert g13_actions.unpack_item_names('fake', scan) == (
+        'Sup. Sh. Pouch', 'Toolbag (Cho)', 'Toolbag (Shihe)', 'Trump Card Case', 'Bullet Pouch',
+    )

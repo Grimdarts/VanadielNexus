@@ -289,19 +289,29 @@ class InventoryPage(Page):
     def _updated_text(self, char: str) -> str:
         updated = {c.casefold(): t for c, t in (self.ctx.settings.get("inventory_updated") or {}).items()
                    if isinstance(t, (int, float))}
-        chars = ({r["character"].casefold() for r in self.ctx.all_inventory()}
-                 | {c.casefold() for c in self.ctx.inventory_snapshot if not c.startswith("Imported: ")})
-        if char not in ("", "All characters"):
-            chars = {char.casefold()}
-        stamps = [updated[c] for c in chars if c in updated]
-        saved = bool(chars - updated.keys())
-        if not stamps:
+        single = char not in ("", "All characters")
+        if single:
+            chars = {char.casefold(): char}
+        else:
+            chars = {r["character"].casefold(): r["character"] for r in self.ctx.all_inventory()}
+            chars.update((c.casefold(), c) for c in self.ctx.inventory_snapshot if not c.startswith("Imported: "))
+        scanned = sorted((c for c in chars if c in updated), key=lambda c: (-updated[c], c))
+        if not scanned:
             return " · from saved files (click Refresh from game to update)"
-        # All-character freshness is only as fresh as its oldest known scan.
-        mins = int(max(0, time.time() - min(stamps)) // 60)
-        ago = "just now" if mins < 1 else f"{mins} min ago" if mins < 60 else (
-            f"{mins // 60} h ago" if mins < 1440 else f"{mins // 1440} days ago")
-        return f" · updated from the game {ago}" + (" · includes saved/imported characters" if saved else "")
+
+        now = time.time()
+        groups = {}
+        for c in scanned:
+            mins = int(max(0, now - updated[c]) // 60)
+            ago = "just now" if mins < 1 else f"{mins} min ago" if mins < 60 else (
+                f"{mins // 60} h ago" if mins < 1440 else f"{mins // 1440} days ago")
+            groups.setdefault(ago, []).append(chars[c])
+        if single:
+            return f" · updated from the game {ago}"
+        parts = [f"{', '.join(names)} updated {age}" for age, names in groups.items()]
+        if chars.keys() - updated.keys():
+            parts.append("includes saved/imported characters")
+        return " · " + " · ".join(parts)
 
     def _refresh_from_game(self) -> None:
         if not self.ctx.bridge.connected:

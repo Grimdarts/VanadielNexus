@@ -531,13 +531,23 @@ def unpack_item_valid(name: str) -> bool:
     return bool(name.strip() and _ITEM_NAME_RE.fullmatch(name))
 
 
-def unpack_item_names(windower_dir: str) -> tuple[str, ...]:
-    """Offer a few containers only when the game resources confirm their names."""
+def unpack_item_names(windower_dir: str, inventory=()) -> tuple[str, ...]:
+    """Offer containers from the character's scan first, then familiar examples."""
     if not windower_dir:
         return ()
     items = item_res.all_items(windower_dir)
-    return tuple(item.en for item_id in _UNPACK_EXAMPLE_IDS
-                 if (item := items.get(item_id)) and item.category == 'Usable' and unpack_item_valid(item.en))
+    owned = set()
+    for row in inventory:
+        item = items.get(row.get('item_id'))
+        if not item or item.category != 'Usable' or not unpack_item_valid(item.en):
+            continue
+        name = item.en.casefold()
+        if (item.id in _UNPACK_EXAMPLE_IDS or name.startswith('toolbag (')
+                or name.endswith((' pouch', ' quiver', ' bolt case', ' card case'))):
+            owned.add(item.en)
+    examples = (item.en for item_id in _UNPACK_EXAMPLE_IDS
+                if (item := items.get(item_id)) and item.category == 'Usable' and unpack_item_valid(item.en))
+    return (*sorted(owned, key=str.casefold), *(name for name in examples if name not in owned))
 
 
 def unpack_description(name: str) -> str:
@@ -853,6 +863,7 @@ def build_action_tree(
     supported_features: set[str] | None = None,
     mode_order: dict | None = None,
     enchant_items: tuple = (),
+    inventory=(),
 ) -> list[ActionCategory]:
     """Build the collapsed-by-default nested action tree filtered strictly to the active job & scope."""
     rules = load_rules()
@@ -866,7 +877,7 @@ def build_action_tree(
     )
     features = frozenset(supported_features or ())
     pacts = _blood_pacts(windower_dir, active, rules) if one_shot_available('ps.pact', active, features) else ()
-    unpack_items = unpack_item_names(windower_dir) if 'unpack' in features else ()
+    unpack_items = unpack_item_names(windower_dir, inventory) if 'unpack' in features else ()
     siphon = scope != 'shared' and siphon_available(windower_dir, main_job)
     rune_cycle = scope != 'shared' and rune_cycle_available(windower_dir, main_job)
     maneuver = scope != 'shared' and maneuver_available(windower_dir, main_job)

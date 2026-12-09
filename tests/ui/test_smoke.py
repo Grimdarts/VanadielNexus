@@ -267,3 +267,60 @@ def test_compare_in_sets_shows_sets_only_when_sets_accepts(window, monkeypatch):
     monkeypatch.setattr(sets_page, 'compare_from_guide', lambda *a: True)
     assert window.compare_in_sets('Alice', 'BLU', 'head', 1, 'Thing')
     assert window.stack.currentWidget().key == 'sets'
+
+
+@pytest.mark.parametrize(("sub", "label"), [("", "Alice · WHM"), ("RDM", "Alice · WHM/RDM")])
+def test_game_pill_labels_the_available_jobs(window, sub, label):
+    window._on_game_state({"player_name": "Alice", "main_job": "WHM", "sub_job": sub})
+    assert window.game_pill.text() == label
+
+
+def test_jse_and_wishlist_fit_text_with_narrow_saved_columns_at_130_percent(window, qapp):
+    from PySide6.QtCore import QRect
+    from PySide6.QtWidgets import QStyle, QStyleOptionViewItem
+    from vanadiel_nexus.ui import widgets
+    from vanadiel_nexus.ui.pages.gear import GearPage
+    from vanadiel_nexus.ui.pages.wishlist import WishlistPage
+
+    ctx = window.ctx
+    old_store = widgets.DataTable.store
+    widgets.DataTable.store = ctx.settings
+    ctx.settings.set('columns:gear-jse', [48] * 7)
+    ctx.settings.set('columns:wishlist', [48] * 7)
+    ctx.set_job('RDM')
+    ctx.db.data['wishlist'] = [{
+        'id': 'test', 'name': 'Test necklace', 'job': 'RDM', 'slot': 'Neck (All Jobs)',
+        'sourceType': 'Dynamis - Divergence', 'zone': 'Windurst (Dynamis)',
+    }]
+    gear = GearPage(ctx)
+    wishlist = WishlistPage(ctx)
+    try:
+        # Open the tables before increasing the setting, as with a running app.
+        gear.resize(1300, 800)
+        wishlist.resize(1300, 800)
+        gear.show()
+        wishlist.show()
+        wishlist._have[id(ctx.db.data['wishlist'][0])] = 'Upgrade (have base item)'
+        wishlist.table.set_rows(ctx.db.data['wishlist'])
+        window.apply_text_scale(1.3)
+        qapp.processEvents()
+        for table, columns in [(gear.jse, (0, 1, 2)), (wishlist.table, (1, 2, 3, 4, 5))]:
+            assert table.proxy.rowCount()
+            for row in range(table.proxy.rowCount()):
+                for column in columns:
+                    index = table.proxy.index(row, column)
+                    option = QStyleOptionViewItem()
+                    option.initFrom(table)
+                    table.itemDelegateForIndex(index).initStyleOption(option, index)
+                    option.rect = QRect(0, 0, table.columnWidth(column), table.rowHeight(row))
+                    text_rect = table.style().subElementRect(QStyle.SE_ItemViewItemText, option, table)
+                    assert option.fontMetrics.horizontalAdvance(option.text) <= text_rect.width(), option.text
+        gear.guide.show_row({'name': 'Test item'})
+        label = gear.guide.bar_label
+        assert label.text().startswith('No materials listed yet.')
+        assert label.heightForWidth(210) > label.fontMetrics().height()
+    finally:
+        window.apply_text_scale(1.0)
+        dispose_qobject(gear)
+        dispose_qobject(wishlist)
+        widgets.DataTable.store = old_store

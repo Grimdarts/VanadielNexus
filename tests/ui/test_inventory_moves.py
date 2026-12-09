@@ -138,3 +138,16 @@ def test_plan_moves_from_inventory_and_run_only_when_allowed(qtbot, tmp_path, mo
     mog.table.selectRow(0)
     mog.remove.click()
     assert not mog.table.model_.rows
+
+
+def test_inventory_freshness_names_characters_with_different_scan_ages(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setenv("VN_DATA_DIR", str(tmp_path))
+    now = 4_000_000
+    monkeypatch.setattr("vanadiel_nexus.ui.pages.inventory.time.time", lambda: now)
+    ctx = register_for_disposal(AppContext("test"))
+    ctx.inventory_snapshot = {"Alice": [], "Betty": [], "Cora": []}
+    ctx.settings.set("inventory_updated", {"ALICE": now, "Betty": now - 38 * 86400, "Cora": now - 38 * 86400})
+    page = InventoryPage(ctx)
+    qtbot.addWidget(page)
+    assert page._updated_text("All characters") == " · Alice updated just now · Betty, Cora updated 38 days ago"
+    assert page._updated_text("Betty") == " · updated from the game 38 days ago"

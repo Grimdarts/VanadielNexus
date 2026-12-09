@@ -129,7 +129,7 @@ def test_track_item_preserves_augment_target_and_agrees_with_set_tracking():
     assert track_item(db, first, item, 'RDM')
     assert db['wishlist'] == [{
         'id': 'guide-RDM-first-1', 'name': 'Cape', 'job': 'RDM', 'slot': 'Back',
-        'sourceType': 'Guide target', 'obtainHow': 'Player target', 'wikiUrl': first['url'],
+        'sourceType': 'Guide target', 'obtainHow': '', 'wikiUrl': first['url'],
         'guideSet': 'first', 'guideItemId': 1, 'guideTarget': item, 'pinned': False,
     }]
     assert not track_item(db, first, item, 'RDM')
@@ -175,3 +175,18 @@ def test_s10_lower_tier_owned_says_upgrade_not_missing():
     assert lower_tier_owned('Atrophy Tights', [{'name': 'Atrophy Tights +1'}]) is None
     assert lower_tier_owned('Leth. Fuseau +2', [{'name': 'Leth. Fuseau +3'}]) is None
     assert lower_tier_owned('Leth. Fuseau +2', [{'name': 'Lethargy Fuseau +1'}]) is None  # different name
+
+
+def test_wishlist_source_is_separate_from_guide_requirements():
+    from vanadiel_nexus.core.gear_guides import track_item, wishlist_obtain_how
+
+    db = {'wishlist': []}
+    target = {'item_id': 1, 'name': 'Hat', 'requirement_note': 'Any copy'}
+    assert track_item(db, {'id': 'guide', 'url': ''}, target, 'RDM')
+    row = db['wishlist'][0]
+    assert row['obtainHow'] == ''
+    assert wishlist_obtain_how({**row, 'obtainHow': 'Any copy'}) == ''
+    assert wishlist_obtain_how({**row, 'obtainHow': 'Buy with points'}) == 'Buy with points'
+    assert track_item(db, {'id': 'guide', 'url': ''},
+                      {**target, 'item_id': 2, 'obtainHow': 'Buy with points'}, 'RDM')
+    assert db['wishlist'][1]['obtainHow'] == 'Buy with points'
