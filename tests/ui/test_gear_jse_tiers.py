@@ -20,3 +20,16 @@ def test_at_max_uses_the_set_cap():
 
 def test_tier_choices_include_plus_four():
     assert JSE_TIERS[-1] == "+4"
+
+
+def test_next_jse_name_uses_the_upgrade_after_the_scanned_tier():
+    from vanadiel_nexus.core import jse_armor
+    from vanadiel_nexus.ui.pages.gear import _next_jse_name
+
+    catalog = jse_armor.catalog()['RDM']
+    inventory = [{'item_id': catalog[set_name]['Head']['ids'][tier][0]}
+                 for set_name, tier in [('Empyrean', '+2'), ('AF', '+3'), ('Relic', '+3')]]
+    heads = [row for row in jse_armor.rows('RDM', inventory) if row['slot'] == 'Head']
+    assert [_next_jse_name(row) for row in heads] == [
+        'Atrophy Chapeau +4', 'Vitiation Chapeau +4', 'Lethargy Chappel +3',
+    ]

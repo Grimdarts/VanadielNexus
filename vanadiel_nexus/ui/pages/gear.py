@@ -31,6 +31,14 @@ def jse_at_max(row) -> bool:
     return str(row.get("tier", "")).strip() == jse_max_tier(row.get("set"))
 
 
+def _next_jse_name(row) -> str:
+    tier = row.get("tier")
+    if tier not in JSE_TIERS or jse_at_max(row):
+        return row["name"]
+    base = row.get("base_name") or row["name"].removesuffix(f" {tier}")
+    return f"{base} {JSE_TIERS[JSE_TIERS.index(tier) + 1]}"
+
+
 def _stage_level(text) -> int | None:
     """The weapon level a stage names ('Level 99', 'iLvl 119 III' -> 99, 119); None when it names none."""
     match = re.search(r"\b(75|80|85|90|95|99|119)\b", str(text or ""))
@@ -341,9 +349,9 @@ class GearPage(Page):
                 items = [r for r in self.jse.model_.rows if str(r.get("set", "")).lower().startswith(s.lower()[:3])]
                 if items:
                     done = sum(1 for r in items if jse_at_max(r))
-                    nxt = next((r["name"] for r in items if not jse_at_max(r)), "Complete")
+                    nxt = next((_next_jse_name(r) for r in items if not jse_at_max(r)), None)
                     cards.append(widgets.ProgressCard(f"{job} {s}", f"{done} / {len(items)} at {jse_max_tier(s)}",
-                                                      100 * done / len(items), f"Next: {nxt}"))
+                                                      100 * done / len(items), f"Next: {nxt}" if nxt else "Complete"))
         elif idx == 1:
             tracked = [w for w in self.weapons.model_.rows if w.get("progressPct") not in (None, "")]
             for w in sorted(tracked, key=_pct)[:3]:
