@@ -12,6 +12,7 @@ finish before reading the counts.
    **Result 2026-12-09: Pass.** Satchel 2 + 3, none in Inventory/Sack/Case, in Yorcia Weald. Typed `/item "Echo Drops" <me>`: one used, Satchel ends with one stack of 4, none left in Inventory. The Ctrl+E hotkey first said `Echo Drops is out of stock.` (framework bug I16); a typo `"Echo Drop"` gave the game's command error. Holy Water part not tried.
 2. [ ] **One already in Inventory.** Leave Echo Drops in Satchel and put one in Inventory. Run the macro again
    while Silenced. Pass if Inventory supplies the item and the Satchel count and stacks stay the same.
+   **Result 2026-12-09: Pass** (not Silenced: Echo Drops can be used without it, and the check is about which bag supplies it). Inventory 1 + Satchel 4; typed `/item "Echo Drops" <me>`: chat `flask of echo drops → Someonesmall`, the Inventory one was used, Satchel still one stack of 4.
 3. [ ] **Full Inventory.** Keep Echo Drops only in Satchel and fill Inventory. Try the macro. Pass if chat says
    “Inventory is full: free one slot to use Echo Drops from your Satchel.” and the item command does not run.
    Free a slot afterward.
