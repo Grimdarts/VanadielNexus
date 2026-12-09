@@ -301,7 +301,7 @@ class GameRow(QFrame):
 class AddActionDialog(QDialog):
     """Add action…: pick what kind of action, its name from the game's list, and who it's used on."""
 
-    def __init__(self, parent, catalog, job: str = '', *, unpack_items=None):
+    def __init__(self, parent, catalog, job: str = '', *, unpack_items=None, windower_dir: str = ''):
         super().__init__(parent)
         self.setWindowTitle("Add action")
         self.catalog = catalog
@@ -312,6 +312,8 @@ class AddActionDialog(QDialog):
         self.unpack_items = unpack_items
         if unpack_items is not None:
             self.kind.addItem("Unpack", "ps.unpack")
+        if g13_actions.siphon_available(windower_dir, job):
+            self.kind.addItem(g13_actions.SIPHON_TITLE, "ps.siphon")
         self.name = QLineEdit()
         self.name.setPlaceholderText("Start typing a name…")
         self.completer = QCompleter([], self)
@@ -325,6 +327,7 @@ class AddActionDialog(QDialog):
             self.target.addItem(words[:1].upper() + words[1:], t)
         self.problem = widgets.label("", "Caption", wrap=True)
         self.problem.hide()
+        self.siphon_tip = widgets.label(g13_actions.SIPHON_TIP, "Caption", wrap=True)
         form = self.form = QFormLayout()
         form.addRow("Kind", self.kind)
         form.addRow("Name", self.name)
@@ -340,6 +343,7 @@ class AddActionDialog(QDialog):
             intro += f" The list has every job's actions; {job} may not have them all."
         lay.addWidget(widgets.label(intro, "Caption", wrap=True))
         lay.addLayout(form)
+        lay.addWidget(self.siphon_tip)
         lay.addWidget(self.problem)
         lay.addWidget(buttons)
         self.kind.currentIndexChanged.connect(self._kind_changed)
@@ -349,9 +353,12 @@ class AddActionDialog(QDialog):
     def _kind_changed(self, *_args) -> None:
         command = self.kind.currentData()
         unpack = command == "ps.unpack"
+        siphon = command == "ps.siphon"
         names = list(self.unpack_items) if unpack else hc.names_for(self.catalog, command)
         self.completer.setModel(QStringListModel(names, self.completer))
-        self.form.setRowVisible(self.target, not unpack)
+        self.form.setRowVisible(self.name, not siphon)
+        self.form.setRowVisible(self.target, not (unpack or siphon))
+        self.siphon_tip.setVisible(siphon)
         self.name.setToolTip(g13_actions.unpack_description("pouch, quiver, or toolbag") if unpack else "")
         if unpack:
             self.completer.setCompletionPrefix(self.name.text())
@@ -360,6 +367,8 @@ class AddActionDialog(QDialog):
     def picked(self):
         """(GameAction, target) for the form as filled in, or (None, plain reason)."""
         command, name = self.kind.currentData(), self.name.text().strip()
+        if command == 'ps.siphon':
+            return hc.GameAction(command, g13_actions.SIPHON_TITLE, ''), ''
         if not name:
             return None, "Type a name."
         if command == 'ps.unpack':
@@ -758,6 +767,8 @@ class HotkeysPage(Page):
                 out.append(info)
                 seen.add(info.id)
         for info in self._added:
+            if info.command == 'ps.siphon' and not g13_actions.siphon_available(self.ctx.windower_dir, self.job()):
+                continue
             if info.id not in seen:
                 out.append(info)
                 seen.add(info.id)
@@ -978,7 +989,7 @@ class HotkeysPage(Page):
         windower = self.ctx.windower_dir
         unpack_items = (g13_actions.unpack_item_names(windower)
                         if 'unpack' in framework_read.installed_features(windower) else None)
-        dialog = AddActionDialog(self, self.catalog(), self.job(), unpack_items=unpack_items)
+        dialog = AddActionDialog(self, self.catalog(), self.job(), unpack_items=unpack_items, windower_dir=windower)
         theme.dark_title_bar(dialog)
         if dialog.exec() == QDialog.Accepted and dialog.result_action:
             found, target = dialog.result_action

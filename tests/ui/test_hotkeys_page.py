@@ -454,6 +454,39 @@ def test_add_action_unpack_offers_presets_and_accepts_a_typed_name(game, qtbot):
     assert dialog.picked()[0] is None
 
 
+def test_add_action_siphon_is_argument_free_and_only_offered_for_supported_smn(game, qtbot, monkeypatch):
+    page, _ctx, _pd = game
+    installed_version = (1, 2, 23)
+
+    def installed_features(_windower, *, min_version=()):
+        return {'smn'} if installed_version >= min_version else set()
+
+    monkeypatch.setattr(page_mod.framework_read, 'installed_features', installed_features)
+
+    def picker(job):
+        dialog = page_mod.AddActionDialog(page, page.catalog(), job, windower_dir='fixture')
+        qtbot.addWidget(dialog)
+        return dialog
+
+    assert picker('SMN').kind.findData('ps.siphon') == -1
+    installed_version = (1, 2, 24)
+    assert picker('RDM').kind.findData('ps.siphon') == -1
+    dialog = picker('SMN')
+    dialog.kind.setCurrentIndex(dialog.kind.findData('ps.siphon'))
+    assert dialog.kind.currentText() == page_mod.g13_actions.SIPHON_TITLE
+    assert not dialog.form.isRowVisible(dialog.name)
+    assert not dialog.form.isRowVisible(dialog.target)
+    assert dialog.siphon_tip.text() == page_mod.g13_actions.SIPHON_TIP
+    dialog._accept()
+    page.job_combo.addItem('SMN', 'SMN')
+    page.job_combo.setCurrentIndex(page.job_combo.findData('SMN'))
+    page.add_game_action(*dialog.result_action)
+    assert page._capturing is _row(page, page_mod.g13_actions.SIPHON_TITLE)
+    assert page._capturing.action.args == ()
+    page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
+    assert all(action.command != 'ps.siphon' for action in page._my_actions())
+
+
 # ---- H6: unapplied changes are never lost silently ---------------------------------------------------------------
 
 def _answer(monkeypatch, button_text):

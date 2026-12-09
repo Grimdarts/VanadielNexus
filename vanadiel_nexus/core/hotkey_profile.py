@@ -25,7 +25,7 @@ import shutil
 
 from . import controls_edit, framework_install, framework_read, framework_writer
 from .framework_edit import Refusal, _profile_copy
-from .g13_actions import unpack_description, unpack_item_valid
+from .g13_actions import SIPHON_TIP, SIPHON_TITLE, unpack_description, unpack_item_valid
 
 HOTKEYS_FILE = 'Hotkeys.lua'
 
@@ -552,6 +552,8 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
     if command == 'ps.unpack':
         return HotkeyAction(ident, 'Items & rings', command, args, f'Unpack {first}',
                             unpack_description(first), order=40)
+    if command == 'ps.siphon':
+        return HotkeyAction(ident, 'Spells & abilities', command, args, SIPHON_TITLE, SIPHON_TIP, order=40)
     text = ' '.join((command, *args)).strip()
     return HotkeyAction(ident, 'Spells & abilities', command, args, text, 'A gear framework command.', order=90)
 

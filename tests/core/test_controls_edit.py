@@ -17,7 +17,8 @@ def reader(profile_dir, expected=None):
 
 
 @pytest.fixture
-def installed_profile(tmp_path):
+def installed_profile(tmp_path, request):
+    job = getattr(request, 'param', 'RDM')
     windower = tmp_path / 'Windower4'
     (windower / 'addons' / 'GearSwap' / 'data').mkdir(parents=True)
     roaming = tmp_path / 'roaming'
@@ -26,7 +27,9 @@ def installed_profile(tmp_path):
     framework_install.install(
         str(windower), str(app),
         profile_id='rdm_test', character='Testchar', server=28,
-        source_dir=str(FIXTURE), appdata=str(roaming), read_profile=reader,
+        jobs=(job,),
+        source_dir=str(FIXTURE if job == 'RDM' else FIXTURE.parents[2] / 'examples'),
+        appdata=str(roaming), read_profile=reader,
     )
     profile_dir = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerProfiles' / 'rdm_test'
     return windower, app, profile_dir
@@ -77,6 +80,34 @@ def test_unpack_refuses_bad_item_arguments(args):
     entry = hp.HotkeyEntry('ps.unpack', args)
     assert hp.validate_entry(entry)
     assert isinstance(ce.validate_and_render_action({'command': entry.command, 'args': args}, scope='shared'),
+                      Refusal)
+
+
+@pytest.mark.parametrize('installed_profile', ['SMN'], indirect=True)
+def test_siphon_round_trips_without_arguments(installed_profile, tmp_path):
+    windower, app, profile_dir = installed_profile
+    ce.enable_controls_file(str(windower), str(app), str(profile_dir), reader=reader)
+    profile = ce.discover_profiles(str(app), str(windower))[0]
+    entry = hp.HotkeyEntry('ps.siphon')
+    kw = dict(install_dir=str(app), windower_dir=str(windower), server=28, reader=reader)
+    doc = hp.set_key(hp.read_profile_hotkeys(str(profile_dir)), '%f9', entry, job='SMN')
+    plan = hp.plan_hotkeys_save(profile, doc, **kw)
+    assert isinstance(plan, hp.HotkeysSavePlan), plan
+    hp.commit_hotkeys_save(plan, str(tmp_path / 'journal'), reader=reader)
+    assert hp.read_profile_hotkeys(str(profile_dir)).jobs['SMN']['%f9'] == entry
+
+    edit = ce.KeyEdit('all', 'SMN', '', 'M1', 1, {'command': entry.command, 'args': []})
+    plan = ce.plan_controls_edits(profile, [edit], **kw)
+    assert isinstance(plan, ce.ControlsEditPlan), plan
+    ce.commit_controls_edit(plan, str(tmp_path / 'journal'), reader=reader)
+    saved = ce.controls_from_response(reader(str(profile_dir))['response'])['jobs']['SMN']['all']['M1'][1]
+    assert (saved['command'], saved['args']) == ('ps.siphon', [])
+
+
+def test_siphon_refuses_extra_arguments():
+    entry = hp.HotkeyEntry('ps.siphon', ('<me>',))
+    assert hp.validate_entry(entry)
+    assert isinstance(ce.validate_and_render_action({'command': entry.command, 'args': entry.args}, scope='all'),
                       Refusal)
 
 

@@ -333,7 +333,7 @@ def manifest_features(raw: bytes) -> set:
     return {features[i].decode('utf-8') for i in range(1, len(features) + 1) if isinstance(features[i], bytes)}
 
 
-def installed_features(windower_dir: str) -> set:
+def installed_features(windower_dir: str, *, min_version: tuple[int, ...] = ()) -> set:
     """Tier 1 feature IDs the framework installed under `windower_dir` runs: the app offers a Tier 1 toggle,
     destination or command only when this names it (contract v1.3 §3 gate)."""
     if not windower_dir:
@@ -350,7 +350,9 @@ def installed_features(windower_dir: str) -> set:
     except (OSError, framework_writer.WriterRefused):
         return set()
     # Only an installed manifest the app trusts unlocks features: a hand-edited or other-lane manifest gets none.
-    trusted = set(framework_install.TRUSTED_MANIFESTS.values()) | set(framework_install.PRIOR_MANIFESTS)
-    if hashlib.sha256(raw).hexdigest() not in trusted:
+    trusted = dict(framework_install.PRIOR_MANIFESTS)
+    trusted.update((digest, version) for version, digest in framework_install.TRUSTED_MANIFESTS.items())
+    version = trusted.get(hashlib.sha256(raw).hexdigest())
+    if version is None or framework_install._version_key(version) < min_version:
         return set()
     return manifest_features(raw)
