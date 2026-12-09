@@ -1790,6 +1790,35 @@ def test_skipped_hotkeys_show_a_warning_strip_and_the_sets(qtbot, setup):
     assert 'ps.overlay' in page.details.toPlainText()
 
 
+def test_i21_gear_eligibility_warning_shows_plain_words_and_keeps_sets_editable(qtbot, setup):
+    ctx, fake = setup
+    fake.results['BLU'] = job_read(warnings=[
+        "Sets/RDM.lua:16: Adhemar Jacket +1 can't be worn by RDM (Sets › engaged › DW › DWCap, body).",
+    ])
+    page = make_page(qtbot, ctx)
+    assert page.body.currentWidget() is page.workspace
+    assert page.strip.isVisibleTo(page)
+    assert page.strip_label.text() == "⚠ Adhemar Jacket +1 can't be worn by RDM (Sets › engaged › DW › DWCap, body)."
+    page.strip_details_btn.click()
+    assert 'Adhemar Jacket +1' in page.details.toPlainText()
+    assert 'still edit and save' in page.details.toPlainText()
+
+
+def test_i21_multiple_gear_warnings_summarize_and_list_all_in_details(qtbot, setup):
+    ctx, fake = setup
+    fake.results['BLU'] = job_read(warnings=[
+        "Sets/RDM.lua:16: Adhemar Jacket +1 can't be worn by RDM (Sets › engaged › DW › DWCap, body).",
+        "Sets/RDM.lua:22: Carmine Cuisses +1 can't be equipped in body (Sets › engaged › Test, body).",
+    ])
+    page = make_page(qtbot, ctx)
+    assert page.strip.isVisibleTo(page)
+    assert '2 gear warnings' in page.strip_label.text()
+    page.strip_details_btn.click()
+    details = page.details.toPlainText()
+    assert "Adhemar Jacket +1 can't be worn by RDM" in details
+    assert "Carmine Cuisses +1 can't be equipped in body" in details
+
+
 # ---------------------------------------------------------------- Weapon Sets group and hover text (2026-12-06)
 
 def test_weapon_sets_get_their_own_group_and_keep_their_subjob_hover_text(qtbot, setup):
