@@ -23,9 +23,9 @@ Approved items from `VESPER-20261208-02` (Batch 3: BLU #53-#56; BRD #57-#59; GEO
 - [x] #62: Base `engaged.DW` set for `/NIN` and `/DNC` (`85c2a47`)
 
 ## 4. SMN (`jobs/SMN.lua`)
-- [ ] #63: Layer `Physical > AM3` on physical pacts while Nirvana Aftermath Lv.3 is up, and `Rage > AstralFlow` on Astral Flow pacts
-- [ ] #64: Re-apply pet midcast set once ~0.5 s later when `lag_retry` is on and the pact is still pending (off)
-- [ ] #65: `avatar_macros` macro page switching on avatar summon (off), and manual `ps siphon` command to summon matching spirit, use Elemental Siphon, and release it (off)
+- [x] #63: Layer `Physical > AM3` on physical pacts while Nirvana Aftermath Lv.3 is up, and `Rage > AstralFlow` on Astral Flow pacts (`9ee3d90`)
+- [x] #64: Re-apply pet midcast set once ~0.5 s later when `lag_retry` is on and the pact is still pending (off) (`9ee3d90`)
+- [x] #65: `avatar_macros` macro page switching on avatar summon (off), and manual `ps siphon` command to summon matching spirit, use Elemental Siphon, and release it (off) (`9ee3d90`)
 
 ## Contract, Version Bump & Final Checks
 - [ ] Add `1.2.24 additions (approved in VESPER-20261208-02)` to `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`
