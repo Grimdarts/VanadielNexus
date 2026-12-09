@@ -19,6 +19,7 @@ Steps **1–5** can be checked in a single RDM/SCH session. Steps **6–10** are
    - Cast `Phalanx II` on `<me>`: verify it cancels and casts `Phalanx` on `<me>` instead.
    - Cast `Phalanx II` on a trust/party member: verify it casts `Phalanx II` normally.
    - **Result 2026-12-09: self half Pass; trust half moved to the field.** Setting ticked in Nexus (Settings.lua `self_phalanx_upgrade = true`), `//gs reload`. `Phalanx II` on `<me>` cast `Phalanx` (chat `Someonesmall Phalanx -> Someonesmall`), midcast wore the new Phalanx set (Befouled Crown, all four Taeon pieces); precast added Siegel Sash (new FC.Enhancing). Trusts can't be called in Jeuno, so Phalanx II on a trust runs with the field checks.
+   - **Result 2026-12-09 (trust half): Pass.** RDM/NIN in the field with Apururu (UC): Phalanx II on her cast as `Phalanx II -> Apururu (Phalanx)` (the bracket is the buff name the game gives). Midcast wore enhancing gear (Befouled Crown, Incanter's Torque, Andoa Earring, Viti. Gloves +3, Stikini rings, Ghostfyre, Olympus Sash, Atrophy Tights +2, Leth. Houseaux +2), no self-only Taeon pieces. Check 2 now passes both halves.
 
 3. **RDM — Enfeebling Timers bars (#44)** *(setting starts **off**)*
    - Ensure the Windower `Timers` addon is loaded (`//lua load timers`).
