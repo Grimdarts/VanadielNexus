@@ -175,7 +175,8 @@ class GuidePanel(QFrame):
         item_id = material.get("item_id")
         places = {}
         for row in self.ctx.all_inventory():
-            same = (isinstance(item_id, int) and row.get("item_id") == item_id) or                 str(row.get("name", "")).strip().lower() == key
+            same = ((isinstance(item_id, int) and row.get("item_id") == item_id)
+                    or str(row.get("name", "")).strip().lower() == key)
             if same:
                 where = " · ".join(x for x in (row.get("character"), row.get("bag")) if x) or "Unknown bag"
                 places[where] = places.get(where, 0) + int(row.get("count") or 0)
