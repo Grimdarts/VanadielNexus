@@ -114,14 +114,16 @@ Your long-term gear progress, in three tabs.
 
 | Tab | What it tracks |
 |-----|----------------|
-| **JSE armor** | Artifact, Relic and Empyrean pieces by job: slot, current tier (NQ to +3), where the piece is, and the next step. Pick a job in the job menu to see a progress card for each set ("2 / 5 at +3"). Pieces at +3 show in gold. |
+| **JSE armor** | Artifact, Relic and Empyrean pieces for every job, read from your last inventory scan: the best tier you own of each piece (older pieces from before reforging show as **Old**), which bag it is in, and the next upgrade. Pick a job in the job menu to see a progress card for each set ("2 / 5 at +3") with the next piece to work on. Fully upgraded pieces show in gold. |
 | **Weapons** | Relic, Mythic, Empyrean, Aeonic, Ergon and Prime weapons: stage, progress %, and the next step. The three furthest from done show as cards. |
 | **Goals** | Anything you can count: Alexandrite toward a mythic, NMs cleared, points earned. Each goal has a current and target number. Pinned goals show as cards at the top. |
 
-**Adding things.** Click the **Add** button (its label changes per tab). Double-click a row, or click
+**Upgrade steps for armour.** Click a JSE piece and the **Upgrade guide** panel shows its next step: what to do, where and who to see, what you need first, any extra costs, other routes, and the materials counted from your bags. Click a material to see which character and bag hold it, or open it on a wiki. **Guide page ↗** opens the BG-Wiki page the step comes from. A yellow line marks steps that are not fully confirmed yet, so check the guide page before you go. **Edit** on an armour piece is for your own notes, which show under **Your notes**.
+
+**Adding things.** On **Weapons** and **Goals**, click the **Add** button. Double-click a row, or click
 **Edit**, to change it.
 
-**Materials checklists.** Any piece, weapon or goal can list the materials it still needs. Type one per
+**Materials checklists.** Any weapon or goal can list the materials it still needs. Type one per
 line in any of these forms:
 
 ```
