@@ -1,4 +1,28 @@
 {
+  "647": {
+    "en": "Molybdenum Ore",
+    "enl": "chunk of molybdenum ore"
+  },
+  "658": {
+    "en": "Damascus Ingot",
+    "enl": "damascus ingot"
+  },
+  "720": {
+    "en": "Ancient Lumber",
+    "enl": "piece of ancient lumber"
+  },
+  "754": {
+    "en": "Platinum Sheet",
+    "enl": "platinum sheet"
+  },
+  "761": {
+    "en": "Gold Chain",
+    "enl": "gold chain"
+  },
+  "823": {
+    "en": "Gold Thread",
+    "enl": "spool of gold thread"
+  },
   "828": {
     "en": "Velvet Cloth",
     "enl": "square of velvet cloth"
@@ -19,6 +43,10 @@
     "en": "Tiger Leather",
     "enl": "square of black tiger leather"
   },
+  "879": {
+    "en": "Karakul Leather",
+    "enl": "square of karakul leather"
+  },
   "1040": {
     "en": "Nest Chest Key",
     "enl": "Nest chest key"
@@ -35,6 +63,18 @@
     "en": "Grl. Coffer Key",
     "enl": "Garlaige coffer key"
   },
+  "1049": {
+    "en": "Ugl. Coffer Key",
+    "enl": "Uggalepih coffer key"
+  },
+  "1057": {
+    "en": "Tor. Coffer Key",
+    "enl": "Toraimarai coffer key"
+  },
+  "1059": {
+    "en": "Grotto Coffer Key",
+    "enl": "Grotto coffer key"
+  },
   "1093": {
     "en": "Antique Coin",
     "enl": "antique coin"
@@ -47,6 +87,22 @@
     "en": "Beetle Blood",
     "enl": "vial of black beetle blood"
   },
+  "1132": {
+    "en": "Raxa",
+    "enl": "square of raxa"
+  },
+  "1171": {
+    "en": "Ice Pendulum",
+    "enl": "ice pendulum"
+  },
+  "1172": {
+    "en": "Ltng. Pendulum",
+    "enl": "lightning pendulum"
+  },
+  "1174": {
+    "en": "Wind Pendulum",
+    "enl": "wind pendulum"
+  },
   "1311": {
     "en": "Oxblood",
     "enl": "piece of oxblood"
@@ -54,6 +110,14 @@
   "1313": {
     "en": "Siren's Hair",
     "enl": "lock of Siren's hair"
+  },
+  "1449": {
+    "en": "T. Whiteshell",
+    "enl": "Tukuku whiteshell"
+  },
+  "1450": {
+    "en": "L. Jadeshell",
+    "enl": "Lungo-Nango jadeshell"
   },
   "1452": {
     "en": "O. Bronzepiece",
@@ -63,13 +127,41 @@
     "en": "M. Silverpiece",
     "enl": "Montiont silverpiece"
   },
+  "1461": {
+    "en": "Wootz Ingot",
+    "enl": "wootz ingot"
+  },
+  "1464": {
+    "en": "Lancewood Log",
+    "enl": "lancewood log"
+  },
   "1516": {
     "en": "Griffon Hide",
     "enl": "griffon hide"
   },
+  "1618": {
+    "en": "Uragnite Shell",
+    "enl": "uragnite shell"
+  },
   "1699": {
     "en": "Scarlet Linen",
     "enl": "square of scarlet linen cloth"
+  },
+  "1702": {
+    "en": "Smooth Velvet",
+    "enl": "square of smooth velvet cloth"
+  },
+  "1711": {
+    "en": "Molybden. Ingot",
+    "enl": "molybdenum ingot"
+  },
+  "1769": {
+    "en": "Galateia",
+    "enl": "square of galateia"
+  },
+  "1813": {
+    "en": "Vrml. Lacquer",
+    "enl": "pot of vermilion lacquer"
   },
   "1875": {
     "en": "Anct. Beastcoin",
@@ -83,9 +175,33 @@
     "en": "Cardinal Cloth",
     "enl": "square of cardinal cloth"
   },
+  "1958": {
+    "en": "Glittering Yarn",
+    "enl": "spool of glittering yarn"
+  },
+  "1959": {
+    "en": "Astral Leather",
+    "enl": "square of astral leather"
+  },
+  "1992": {
+    "en": "Holy Leather",
+    "enl": "square of holy leather"
+  },
+  "1993": {
+    "en": "Ether Leather",
+    "enl": "square of ether leather"
+  },
   "1996": {
     "en": "Rainbow Velvet",
     "enl": "square of rainbow velvet"
+  },
+  "2009": {
+    "en": "Coral Horn",
+    "enl": "coral horn"
+  },
+  "2010": {
+    "en": "Wolf Felt",
+    "enl": "square of wolf felt"
   },
   "2053": {
     "en": "Dls. Chapeau -1",
@@ -107,9 +223,105 @@
     "en": "Dls. Boots -1",
     "enl": "duelist's boots -1"
   },
+  "2103": {
+    "en": "Smn. Horn -1",
+    "enl": "summoner's horn -1"
+  },
+  "2104": {
+    "en": "Smn. Doublet -1",
+    "enl": "summoner's doublet -1"
+  },
+  "2105": {
+    "en": "Smn. Bracers -1",
+    "enl": "summoner's bracers -1"
+  },
+  "2106": {
+    "en": "Smn. Spats -1",
+    "enl": "summoner's spats -1"
+  },
+  "2107": {
+    "en": "Smn. Pigaches -1",
+    "enl": "summoner's pigaches -1"
+  },
   "2122": {
     "en": "Ovinnik Leather",
     "enl": "square of ovinnik leather"
+  },
+  "2169": {
+    "en": "Cerberus Hide",
+    "enl": "Cerberus hide"
+  },
+  "2175": {
+    "en": "Flan Meat",
+    "enl": "chunk of flan meat"
+  },
+  "2186": {
+    "en": "Imp. Mtl. Piece",
+    "enl": "Imperial mythril piece"
+  },
+  "2199": {
+    "en": "Sparkstrand",
+    "enl": "spool of sparkstrand thread"
+  },
+  "2229": {
+    "en": "Chimera Blood",
+    "enl": "vial of chimera blood"
+  },
+  "2275": {
+    "en": "Scintillant Ingot",
+    "enl": "scintillant ingot"
+  },
+  "2288": {
+    "en": "Karakul Cloth",
+    "enl": "square of karakul cloth"
+  },
+  "2289": {
+    "en": "Wamoura Cloth",
+    "enl": "square of wamoura cloth"
+  },
+  "2340": {
+    "en": "Imp. Silk Cloth",
+    "enl": "square of Imperial silk cloth"
+  },
+  "2408": {
+    "en": "Flocon-de-mer",
+    "enl": "flocon-de-mer"
+  },
+  "2656": {
+    "en": "Luminian Thread",
+    "enl": "spool of luminian thread"
+  },
+  "2657": {
+    "en": "Flameshun Cloth",
+    "enl": "square of flameshun cloth"
+  },
+  "2662": {
+    "en": "Mirage Keffiyeh -1",
+    "enl": "mirage keffiyeh -1"
+  },
+  "2663": {
+    "en": "Mirage Jubbah -1",
+    "enl": "mirage jubbah -1"
+  },
+  "2664": {
+    "en": "Mrg. Bazubands -1",
+    "enl": "mirage bazubands -1"
+  },
+  "2665": {
+    "en": "Mirage Shalwar -1",
+    "enl": "mirage shalwar -1"
+  },
+  "2666": {
+    "en": "Mirage Charuqs -1",
+    "enl": "mirage charuqs -1"
+  },
+  "2703": {
+    "en": "Khrom. Leather",
+    "enl": "square of khromated leather"
+  },
+  "2930": {
+    "en": "Carabosse's Gem",
+    "enl": "Carabosse's gem"
   },
   "2965": {
     "en": "Cirein. Lantern",
@@ -119,25 +331,81 @@
     "en": "Estq. Seal: Hd.",
     "enl": "estoqueur's seal: head"
   },
+  "3124": {
+    "en": "Caller Seal: Hd.",
+    "enl": "caller's seal: head"
+  },
+  "3125": {
+    "en": "Mavi Seal: Hd.",
+    "enl": "mavi seal: head"
+  },
   "3134": {
     "en": "Estq. Seal: Bd.",
     "enl": "estoqueur's seal: body"
+  },
+  "3144": {
+    "en": "Caller Seal: Bd.",
+    "enl": "caller's seal: body"
+  },
+  "3145": {
+    "en": "Mavi Seal: Bd.",
+    "enl": "mavi seal: body"
   },
   "3154": {
     "en": "Estq. Seal: Hn.",
     "enl": "estoqueur's seal: hands"
   },
+  "3164": {
+    "en": "Caller Seal: Hn.",
+    "enl": "caller's seal: hands"
+  },
+  "3165": {
+    "en": "Mavi Seal: Hn.",
+    "enl": "mavi seal: hands"
+  },
   "3174": {
     "en": "Estq. Seal: Lg.",
     "enl": "estoqueur's seal: legs"
+  },
+  "3184": {
+    "en": "Caller Seal: Lg.",
+    "enl": "caller's seal: legs"
+  },
+  "3185": {
+    "en": "Mavi Seal: Lg.",
+    "enl": "mavi seal: legs"
   },
   "3194": {
     "en": "Estq. Seal: Ft.",
     "enl": "estoqueur's seal: feet"
   },
+  "3204": {
+    "en": "Caller's Seal: Ft.",
+    "enl": "caller's seal: feet"
+  },
+  "3205": {
+    "en": "Mavi Seal: Ft.",
+    "enl": "mavi seal: feet"
+  },
+  "3211": {
+    "en": "Vision Coin",
+    "enl": "coin of vision"
+  },
   "3212": {
     "en": "Vision Jewel",
     "enl": "jewel of vision"
+  },
+  "3213": {
+    "en": "Vision Card",
+    "enl": "card of vision"
+  },
+  "3214": {
+    "en": "Ardor Stone",
+    "enl": "stone of ardor"
+  },
+  "3215": {
+    "en": "Ardor Coin",
+    "enl": "coin of ardor"
   },
   "3216": {
     "en": "Ardor Jewel",
@@ -147,13 +415,45 @@
     "en": "Wieldance Stone",
     "enl": "stone of wieldance"
   },
+  "3219": {
+    "en": "Wieldance Coin",
+    "enl": "coin of wieldance"
+  },
+  "3220": {
+    "en": "Wieldance Jewel",
+    "enl": "jewel of wieldance"
+  },
+  "3222": {
+    "en": "Balance Stone",
+    "enl": "stone of balance"
+  },
   "3223": {
     "en": "Balance Coin",
     "enl": "coin of balance"
   },
+  "3225": {
+    "en": "Balance Card",
+    "enl": "card of balance"
+  },
   "3226": {
     "en": "Voyage Stone",
     "enl": "stone of voyage"
+  },
+  "3227": {
+    "en": "Voyage Coin",
+    "enl": "coin of voyage"
+  },
+  "3290": {
+    "en": "Isgebind's Heart",
+    "enl": "Isgebind's heart"
+  },
+  "3445": {
+    "en": "Hahava's Mail",
+    "enl": "suit of Hahava's mail"
+  },
+  "3449": {
+    "en": "Celaeno's Cloth",
+    "enl": "Celaeno's cloth"
   },
   "3490": {
     "en": "Pil's Tuille",
@@ -179,6 +479,10 @@
     "en": "Forgotten Step",
     "enl": "forgotten step"
   },
+  "3923": {
+    "en": "Rhodium Ingot",
+    "enl": "rhodium ingot"
+  },
   "3977": {
     "en": "Gabbrath Horn",
     "enl": "gabbrath horn"
@@ -198,6 +502,22 @@
   "4014": {
     "en": "Yggdreant Bole",
     "enl": "yggdreant bole"
+  },
+  "4024": {
+    "en": "Snowsteel",
+    "enl": "chunk of snowsteel"
+  },
+  "4029": {
+    "en": "Runeweave",
+    "enl": "square of runeweave"
+  },
+  "4046": {
+    "en": "Corroded Ore",
+    "enl": "chunk of corroded ore"
+  },
+  "4047": {
+    "en": "Rdt. Silk Thread",
+    "enl": "spool of redoubtable silk thread"
   },
   "4064": {
     "en": "Rem's Tale Ch.1",
@@ -239,6 +559,38 @@
     "en": "Rem's Tale Ch.10",
     "enl": "copy of Rem's Tale, chapter 10"
   },
+  "4158": {
+    "en": "Venom Potion",
+    "enl": "flask of venom potion"
+  },
+  "4390": {
+    "en": "Mithran Tomato",
+    "enl": "Mithran tomato"
+  },
+  "4396": {
+    "en": "Sausage Roll",
+    "enl": "sausage roll"
+  },
+  "4405": {
+    "en": "Rice Ball",
+    "enl": "rice ball"
+  },
+  "4415": {
+    "en": "Roasted Corn",
+    "enl": "ear of roasted corn"
+  },
+  "4444": {
+    "en": "Rarab Tail",
+    "enl": "rarab tail"
+  },
+  "5943": {
+    "en": "Smoked Mackerel",
+    "enl": "strip of smoked mackerel"
+  },
+  "8708": {
+    "en": "Raaz Leather",
+    "enl": "square of raaz leather"
+  },
   "8720": {
     "en": "Maliya. Coral Orb",
     "enl": "Maliyakaleya orb"
@@ -258,6 +610,10 @@
   "8728": {
     "en": "Sif's Macrame",
     "enl": "spool of Sif's macrame"
+  },
+  "8798": {
+    "en": "H-P Bayld",
+    "enl": "pinch of high-purity bayld"
   },
   "8979": {
     "en": "Imperator's Wing",
@@ -331,6 +687,10 @@
     "en": "Cypress Lumber",
     "enl": "piece of cypress lumber"
   },
+  "9247": {
+    "en": "Niobium Ore",
+    "enl": "chunk of niobium ore"
+  },
   "9248": {
     "en": "Niobium Ingot",
     "enl": "niobium ingot"
@@ -371,49 +731,189 @@
     "en": "P. RDM Card",
     "enl": "paragon red mage card"
   },
+  "9295": {
+    "en": "P. SMN Card",
+    "enl": "paragon summoner card"
+  },
+  "9296": {
+    "en": "P. BLU Card",
+    "enl": "paragon blue mage card"
+  },
+  "9302": {
+    "en": "P. RUN Card",
+    "enl": "paragon rune fencer card"
+  },
+  "9304": {
+    "en": "Gin's Scale",
+    "enl": "Gin's scale"
+  },
   "9305": {
     "en": "Kei's Scale",
     "enl": "Kei's scale"
+  },
+  "9307": {
+    "en": "Fu's Scale",
+    "enl": "Fu's scale"
   },
   "9548": {
     "en": "Headshard: RDM",
     "enl": "headshard: RDM"
   },
+  "9558": {
+    "en": "Headshard: SMN",
+    "enl": "headshard: SMN"
+  },
+  "9559": {
+    "en": "Headshard: BLU",
+    "enl": "headshard: BLU"
+  },
+  "9565": {
+    "en": "Headshard: RUN",
+    "enl": "headshard: RUN"
+  },
   "9570": {
     "en": "Voidhead: RDM",
     "enl": "piece of void headwear: RDM"
+  },
+  "9580": {
+    "en": "Voidhead: SMN",
+    "enl": "piece of void headwear: SMN"
+  },
+  "9581": {
+    "en": "Voidhead: BLU",
+    "enl": "piece of void headwear: BLU"
+  },
+  "9587": {
+    "en": "Voidhead: RUN",
+    "enl": "piece of void headwear: RUN"
   },
   "9592": {
     "en": "Torsoshard: RDM",
     "enl": "torsoshard: RDM"
   },
+  "9602": {
+    "en": "Torsoshard: SMN",
+    "enl": "torsoshard: SMN"
+  },
+  "9603": {
+    "en": "Torsoshard: BLU",
+    "enl": "torsoshard: BLU"
+  },
+  "9609": {
+    "en": "Torsoshard: RUN",
+    "enl": "torsoshard: RUN"
+  },
   "9614": {
     "en": "Voidtorso: RDM",
     "enl": "piece of void torsowear: RDM"
+  },
+  "9624": {
+    "en": "Voidtorso: SMN",
+    "enl": "piece of void torsowear: SMN"
+  },
+  "9625": {
+    "en": "Voidtorso: BLU",
+    "enl": "piece of void torsowear: BLU"
+  },
+  "9631": {
+    "en": "Voidtorso: RUN",
+    "enl": "piece of void torsowear: RUN"
   },
   "9636": {
     "en": "Handshard: RDM",
     "enl": "handshard: RDM"
   },
+  "9646": {
+    "en": "Handshard: SMN",
+    "enl": "handshard: SMN"
+  },
+  "9647": {
+    "en": "Handshard: BLU",
+    "enl": "handshard: BLU"
+  },
+  "9653": {
+    "en": "Handshard: RUN",
+    "enl": "handshard: RUN"
+  },
   "9658": {
     "en": "Voidhand: RDM",
     "enl": "pair of void handwear: RDM"
+  },
+  "9668": {
+    "en": "Voidhand: SMN",
+    "enl": "pair of void handwear: SMN"
+  },
+  "9669": {
+    "en": "Voidhand: BLU",
+    "enl": "pair of void handwear: BLU"
+  },
+  "9675": {
+    "en": "Voidhand: RUN",
+    "enl": "pair of void handwear: RUN"
   },
   "9680": {
     "en": "Legshard: RDM",
     "enl": "legshard: RDM"
   },
+  "9690": {
+    "en": "Legshard: SMN",
+    "enl": "legshard: SMN"
+  },
+  "9691": {
+    "en": "Legshard: BLU",
+    "enl": "legshard: BLU"
+  },
+  "9697": {
+    "en": "Legshard: RUN",
+    "enl": "legshard: RUN"
+  },
   "9702": {
     "en": "Voidleg: RDM",
     "enl": "piece of void legwear: RDM"
+  },
+  "9712": {
+    "en": "Voidleg: SMN",
+    "enl": "piece of void legwear: SMN"
+  },
+  "9713": {
+    "en": "Voidleg: BLU",
+    "enl": "piece of void legwear: BLU"
+  },
+  "9719": {
+    "en": "Voidleg: RUN",
+    "enl": "piece of void legwear: RUN"
   },
   "9724": {
     "en": "Footshard: RDM",
     "enl": "footshard: RDM"
   },
+  "9734": {
+    "en": "Footshard: SMN",
+    "enl": "footshard: SMN"
+  },
+  "9735": {
+    "en": "Footshard: BLU",
+    "enl": "footshard: BLU"
+  },
+  "9741": {
+    "en": "Footshard: RUN",
+    "enl": "footshard: RUN"
+  },
   "9746": {
     "en": "Voidfoot: RDM",
     "enl": "pair of void footwear: RDM"
+  },
+  "9756": {
+    "en": "Voidfoot: SMN",
+    "enl": "pair of void footwear: SMN"
+  },
+  "9757": {
+    "en": "Voidfoot: BLU",
+    "enl": "pair of void footwear: BLU"
+  },
+  "9763": {
+    "en": "Voidfoot: RUN",
+    "enl": "pair of void footwear: RUN"
   },
   "9927": {
     "en": "Ra'Kaz. Sapphire",
@@ -427,321 +927,1125 @@
     "en": "Dls. Chapeau +2",
     "enl": "duelist's chapeau +2"
   },
+  "10664": {
+    "en": "Smn. Horn +2",
+    "enl": "summoner's horn +2"
+  },
+  "10665": {
+    "en": "Mirage Keffiyeh +2",
+    "enl": "mirage keffiyeh +2"
+  },
   "10674": {
     "en": "Dls. Tabard +2",
     "enl": "duelist's tabard +2"
+  },
+  "10684": {
+    "en": "Smn. Doublet +2",
+    "enl": "summoner's doublet +2"
+  },
+  "10685": {
+    "en": "Mirage Jubbah +2",
+    "enl": "mirage jubbah +2"
   },
   "10694": {
     "en": "Dls. Gloves +2",
     "enl": "duelist's gloves +2"
   },
+  "10704": {
+    "en": "Smn. Bracers +2",
+    "enl": "summoner's bracers +2"
+  },
+  "10705": {
+    "en": "Mrg. Bazubands +2",
+    "enl": "mirage bazubands +2"
+  },
   "10714": {
     "en": "Dls. Tights +2",
     "enl": "duelist's tights +2"
+  },
+  "10724": {
+    "en": "Smn. Spats +2",
+    "enl": "summoner's spats +2"
+  },
+  "10725": {
+    "en": "Mirage Shalwar +2",
+    "enl": "mirage shalwar +2"
   },
   "10734": {
     "en": "Dls. Boots +2",
     "enl": "duelist's boots +2"
   },
+  "10744": {
+    "en": "Smn. Pigaches +2",
+    "enl": "summoner's pigaches +2"
+  },
+  "10745": {
+    "en": "Mirage Charuqs +2",
+    "enl": "mirage charuqs +2"
+  },
   "11068": {
     "en": "Estq. Chappel +2",
     "enl": "estoqueur's chappel +2"
+  },
+  "11078": {
+    "en": "Caller's Horn +2",
+    "enl": "caller's horn +2"
+  },
+  "11079": {
+    "en": "Mavi Kavuk +2",
+    "enl": "mavi kavuk +2"
   },
   "11088": {
     "en": "Estq. Sayon +2",
     "enl": "estoqueur's sayon +2"
   },
+  "11098": {
+    "en": "Call. Doublet +2",
+    "enl": "caller's doublet +2"
+  },
+  "11099": {
+    "en": "Mavi Mintan +2",
+    "enl": "mavi mintan +2"
+  },
   "11108": {
     "en": "Estq. Ganthrt. +2",
     "enl": "estoqueur's gantherots +2"
+  },
+  "11118": {
+    "en": "Call. Bracers +2",
+    "enl": "caller's bracers +2"
+  },
+  "11119": {
+    "en": "Mv. Bazubands +2",
+    "enl": "mavi bazubands +2"
   },
   "11128": {
     "en": "Estqr. Fuseau +2",
     "enl": "estoqueur's fuseau +2"
   },
+  "11138": {
+    "en": "Caller's Spats +2",
+    "enl": "caller's spats +2"
+  },
+  "11139": {
+    "en": "Mavi Tayt +2",
+    "enl": "mavi tayt +2"
+  },
   "11148": {
     "en": "Estq. Houseaux +2",
     "enl": "estoqueur's houseaux +2"
+  },
+  "11158": {
+    "en": "Caller's Pgch. +2",
+    "enl": "caller's pigaches +2"
+  },
+  "11159": {
+    "en": "Mavi Basmak +2",
+    "enl": "mavi basmak +2"
   },
   "11168": {
     "en": "Estq. Chappel +1",
     "enl": "estoqueur's chappel +1"
   },
+  "11178": {
+    "en": "Caller's Horn +1",
+    "enl": "caller's horn +1"
+  },
+  "11179": {
+    "en": "Mavi Kavuk +1",
+    "enl": "mavi kavuk +1"
+  },
   "11188": {
     "en": "Estq. Sayon +1",
     "enl": "estoqueur's sayon +1"
+  },
+  "11198": {
+    "en": "Caller's Doublet +1",
+    "enl": "caller's doublet +1"
+  },
+  "11199": {
+    "en": "Mavi Mintan +1",
+    "enl": "mavi mintan +1"
   },
   "11208": {
     "en": "Estq. Ganthrt. +1",
     "enl": "estoqueur's gantherots +1"
   },
+  "11218": {
+    "en": "Caller's Bracers +1",
+    "enl": "caller's bracers +1"
+  },
+  "11219": {
+    "en": "Mv. Bazubands +1",
+    "enl": "mavi bazubands +1"
+  },
   "11228": {
     "en": "Estqr. Fuseau +1",
     "enl": "estoqueur's fuseau +1"
+  },
+  "11238": {
+    "en": "Caller's Spats +1",
+    "enl": "caller's spats +1"
+  },
+  "11239": {
+    "en": "Mavi Tayt +1",
+    "enl": "mavi tayt +1"
   },
   "11248": {
     "en": "Estq. Houseaux +1",
     "enl": "estoqueur's houseaux +1"
   },
+  "11258": {
+    "en": "Caller's Pgch. +1",
+    "enl": "caller's pigaches +1"
+  },
+  "11259": {
+    "en": "Mavi Basmak +1",
+    "enl": "mavi basmak +1"
+  },
+  "11291": {
+    "en": "Magus Jubbah +1",
+    "enl": "magus jubbah +1"
+  },
+  "11292": {
+    "en": "Mirage Jubbah",
+    "enl": "mirage jubbah"
+  },
+  "11293": {
+    "en": "Mirage Jubbah +1",
+    "enl": "mirage jubbah +1"
+  },
+  "11381": {
+    "en": "Magus Charuqs +1",
+    "enl": "magus charuqs +1"
+  },
+  "11382": {
+    "en": "Mirage Charuqs",
+    "enl": "mirage charuqs"
+  },
+  "11383": {
+    "en": "Mirage Charuqs +1",
+    "enl": "mirage charuqs +1"
+  },
+  "11464": {
+    "en": "Magus Keffiyeh +1",
+    "enl": "magus keffiyeh +1"
+  },
+  "11465": {
+    "en": "Mirage Keffiyeh",
+    "enl": "mirage keffiyeh"
+  },
+  "11466": {
+    "en": "Mirage Keffiyeh +1",
+    "enl": "mirage keffiyeh +1"
+  },
   "12012": {
     "en": "Estq. Chappel",
     "enl": "estoqueur's chappel"
+  },
+  "12022": {
+    "en": "Caller's Horn",
+    "enl": "caller's horn"
+  },
+  "12023": {
+    "en": "Mavi Kavuk",
+    "enl": "mavi kavuk"
   },
   "12032": {
     "en": "Estoqueur's Sayon",
     "enl": "estoqueur's sayon"
   },
+  "12042": {
+    "en": "Caller's Doublet",
+    "enl": "caller's doublet"
+  },
+  "12043": {
+    "en": "Mavi Mintan",
+    "enl": "mavi mintan"
+  },
   "12052": {
     "en": "Estq. Gantherots",
     "enl": "estoqueur's gantherots"
+  },
+  "12062": {
+    "en": "Caller's Bracers",
+    "enl": "caller's bracers"
+  },
+  "12063": {
+    "en": "Mavi Bazubands",
+    "enl": "mavi bazubands"
   },
   "12072": {
     "en": "Estq. Fuseau",
     "enl": "estoqueur's fuseau"
   },
+  "12082": {
+    "en": "Caller's Spats",
+    "enl": "caller's spats"
+  },
+  "12083": {
+    "en": "Mavi Tayt",
+    "enl": "mavi tayt"
+  },
   "12092": {
     "en": "Estq. Houseaux",
     "enl": "estoqueur's houseaux"
+  },
+  "12102": {
+    "en": "Caller's Pigaches",
+    "enl": "caller's pigaches"
+  },
+  "12103": {
+    "en": "Mavi Basmak",
+    "enl": "mavi basmak"
   },
   "12513": {
     "en": "Warlock's Chapeau",
     "enl": "warlock's chapeau"
   },
+  "12520": {
+    "en": "Evoker's Horn",
+    "enl": "evoker's horn"
+  },
   "12642": {
     "en": "Warlock's Tabard",
     "enl": "warlock's tabard"
+  },
+  "12650": {
+    "en": "Evoker's Doublet",
+    "enl": "evoker's doublet"
   },
   "13965": {
     "en": "Warlock's Gloves",
     "enl": "warlock's gloves"
   },
+  "13975": {
+    "en": "Evoker's Bracers",
+    "enl": "evoker's bracers"
+  },
   "14093": {
     "en": "Warlock's Boots",
     "enl": "warlock's boots"
+  },
+  "14103": {
+    "en": "Evoker's Pigaches",
+    "enl": "evoker's pigaches"
   },
   "14218": {
     "en": "Warlock's Tights",
     "enl": "warlock's tights"
   },
+  "14228": {
+    "en": "Evoker's Spats",
+    "enl": "evoker's spats"
+  },
   "14477": {
     "en": "Wlk. Tabard +1",
     "enl": "warlock's tabard +1"
+  },
+  "14487": {
+    "en": "Evk. Doublet +1",
+    "enl": "evoker's doublet +1"
   },
   "14504": {
     "en": "Dls. Tabard +1",
     "enl": "duelist's tabard +1"
   },
+  "14514": {
+    "en": "Smn. Doublet +1",
+    "enl": "summoner's doublet +1"
+  },
+  "14521": {
+    "en": "Magus Jubbah",
+    "enl": "magus jubbah"
+  },
   "14894": {
     "en": "Wlk. Gloves +1",
     "enl": "warlock's gloves +1"
+  },
+  "14904": {
+    "en": "Evk. Bracers +1",
+    "enl": "evoker's bracers +1"
   },
   "14913": {
     "en": "Dls. Gloves +1",
     "enl": "duelist's gloves +1"
   },
+  "14923": {
+    "en": "Smn. Bracers +1",
+    "enl": "summoner's bracers +1"
+  },
+  "14928": {
+    "en": "Magus Bazubands",
+    "enl": "magus bazubands"
+  },
+  "15024": {
+    "en": "Mag. Bazubands +1",
+    "enl": "magus bazubands +1"
+  },
+  "15025": {
+    "en": "Mirage Bazubands",
+    "enl": "mirage bazubands"
+  },
+  "15026": {
+    "en": "Mrg. Bazubands +1",
+    "enl": "mirage bazubands +1"
+  },
   "15076": {
     "en": "Duelist's Chapeau",
     "enl": "duelist's chapeau"
+  },
+  "15086": {
+    "en": "Summoner's Horn",
+    "enl": "summoner's horn"
   },
   "15091": {
     "en": "Duelist's Tabard",
     "enl": "duelist's tabard"
   },
+  "15101": {
+    "en": "Summoner's Dblt.",
+    "enl": "summoner's doublet"
+  },
   "15106": {
     "en": "Duelist's Gloves",
     "enl": "duelist's gloves"
+  },
+  "15116": {
+    "en": "Summoner's Brcr.",
+    "enl": "summoner's bracers"
   },
   "15121": {
     "en": "Duelist's Tights",
     "enl": "duelist's tights"
   },
+  "15131": {
+    "en": "Summoner's Spats",
+    "enl": "summoner's spats"
+  },
   "15136": {
     "en": "Duelist's Boots",
     "enl": "duelist's boots"
+  },
+  "15146": {
+    "en": "Summoner's Pgch.",
+    "enl": "summoner's pigaches"
   },
   "15229": {
     "en": "Wlk. Chapeau +1",
     "enl": "warlock's chapeau +1"
   },
+  "15239": {
+    "en": "Evk. Horn +1",
+    "enl": "evoker's horn +1"
+  },
   "15249": {
     "en": "Dls. Chapeau +1",
     "enl": "duelist's chapeau +1"
+  },
+  "15259": {
+    "en": "Smn. Horn +1",
+    "enl": "summoner's horn +1"
+  },
+  "15265": {
+    "en": "Magus Keffiyeh",
+    "enl": "magus keffiyeh"
   },
   "15356": {
     "en": "Wlk. Boots +1",
     "enl": "warlock's boots +1"
   },
+  "15366": {
+    "en": "Evk. Pigaches +1",
+    "enl": "evoker's pigaches +1"
+  },
   "15565": {
     "en": "Wlk. Tights +1",
     "enl": "warlock's tights +1"
+  },
+  "15575": {
+    "en": "Evk. Spats +1",
+    "enl": "evoker's spats +1"
   },
   "15584": {
     "en": "Dls. Tights +1",
     "enl": "duelist's tights +1"
   },
+  "15594": {
+    "en": "Smn. Spats +1",
+    "enl": "summoner's spats +1"
+  },
+  "15600": {
+    "en": "Magus Shalwar",
+    "enl": "magus shalwar"
+  },
   "15669": {
     "en": "Dls. Boots +1",
     "enl": "duelist's boots +1"
+  },
+  "15679": {
+    "en": "Smn. Pigaches +1",
+    "enl": "summoner's pigaches +1"
+  },
+  "15684": {
+    "en": "Magus Charuqs",
+    "enl": "magus charuqs"
+  },
+  "16345": {
+    "en": "Magus Shalwar +1",
+    "enl": "magus shalwar +1"
+  },
+  "16346": {
+    "en": "Mirage Shalwar",
+    "enl": "mirage shalwar"
+  },
+  "16347": {
+    "en": "Mirage Shalwar +1",
+    "enl": "mirage shalwar +1"
+  },
+  "17299": {
+    "en": "Astragalos",
+    "enl": "astragalos"
   },
   "23044": {
     "en": "Atro. Chapeau +2",
     "enl": "atrophy chapeau +2"
   },
+  "23054": {
+    "en": "Convoker's Horn +2",
+    "enl": "convoker's horn +2"
+  },
+  "23055": {
+    "en": "Assim. Keffiyeh +2",
+    "enl": "assimilator's keffiyeh +2"
+  },
+  "23062": {
+    "en": "Rune. Bandeau +2",
+    "enl": "runeist bandeau +2"
+  },
   "23067": {
     "en": "Viti. Chapeau +2",
     "enl": "vitiation chapeau +2"
+  },
+  "23077": {
+    "en": "Glyphic Horn +2",
+    "enl": "glyphic horn +2"
+  },
+  "23078": {
+    "en": "Luh. Keffiyeh +2",
+    "enl": "luhlaza keffiyeh +2"
+  },
+  "23084": {
+    "en": "Fu. Bandeau +2",
+    "enl": "futhark bandeau +2"
   },
   "23089": {
     "en": "Leth. Chappel +2",
     "enl": "lethargy chappel +2"
   },
+  "23099": {
+    "en": "Beckoner's Horn +2",
+    "enl": "beckoner's horn +2"
+  },
+  "23100": {
+    "en": "Hashishin Kavuk +2",
+    "enl": "hashishin kavuk +2"
+  },
+  "23106": {
+    "en": "Erilaz Galea +2",
+    "enl": "erilaz galea +2"
+  },
   "23111": {
     "en": "Atrophy Tabard +2",
     "enl": "atrophy tabard +2"
+  },
+  "23121": {
+    "en": "Con. Doublet +2",
+    "enl": "convoker's doublet +2"
+  },
+  "23122": {
+    "en": "Assim. Jubbah +2",
+    "enl": "assimilator's jubbah +2"
+  },
+  "23129": {
+    "en": "Runeist Coat +2",
+    "enl": "runeist coat +2"
   },
   "23134": {
     "en": "Viti. Tabard +2",
     "enl": "vitiation tabard +2"
   },
+  "23144": {
+    "en": "Glyphic Doublet +2",
+    "enl": "glyphic doublet +2"
+  },
+  "23145": {
+    "en": "Luhlaza Jubbah +2",
+    "enl": "luhlaza jubbah +2"
+  },
+  "23151": {
+    "en": "Futhark Coat +2",
+    "enl": "futhark coat +2"
+  },
   "23156": {
     "en": "Lethargy Sayon +2",
     "enl": "lethargy sayon +2"
+  },
+  "23166": {
+    "en": "Beck. Doublet +2",
+    "enl": "beckoner's doublet +2"
+  },
+  "23167": {
+    "en": "Hashishin Mintan +2",
+    "enl": "hashishin mintan +2"
+  },
+  "23173": {
+    "en": "Erilaz Surcoat +2",
+    "enl": "erilaz surcoat +2"
   },
   "23178": {
     "en": "Atrophy Gloves +2",
     "enl": "atrophy gloves +2"
   },
+  "23188": {
+    "en": "Convo. Bracers +2",
+    "enl": "convoker's bracers +2"
+  },
+  "23189": {
+    "en": "Assim. Bazu. +2",
+    "enl": "assimilator's bazubands +2"
+  },
+  "23196": {
+    "en": "Runeist Mitons +2",
+    "enl": "runeist mitons +2"
+  },
   "23201": {
     "en": "Viti. Gloves +2",
     "enl": "vitiation gloves +2"
+  },
+  "23211": {
+    "en": "Glyphic Bracers +2",
+    "enl": "glyphic bracers +2"
+  },
+  "23212": {
+    "en": "Luh. Bazubands +2",
+    "enl": "luhlaza bazubands +2"
+  },
+  "23218": {
+    "en": "Futhark Mitons +2",
+    "enl": "futhark mitons +2"
   },
   "23223": {
     "en": "Leth. Ganth. +2",
     "enl": "lethargy gantherots +2"
   },
+  "23233": {
+    "en": "Beck. Bracers +2",
+    "enl": "beckoner's bracers +2"
+  },
+  "23234": {
+    "en": "Hashi. Bazu. +2",
+    "enl": "hashishin bazubands +2"
+  },
+  "23240": {
+    "en": "Erilaz Gauntlets +2",
+    "enl": "erilaz gauntlets +2"
+  },
   "23245": {
     "en": "Atrophy Tights +2",
     "enl": "atrophy tights +2"
+  },
+  "23255": {
+    "en": "Convo. Spats +2",
+    "enl": "convoker's spats +2"
+  },
+  "23256": {
+    "en": "Assim. Shalwar +2",
+    "enl": "assimilator's shalwar +2"
+  },
+  "23263": {
+    "en": "Rune. Trousers +2",
+    "enl": "runeist trousers +2"
   },
   "23268": {
     "en": "Viti. Tights +2",
     "enl": "vitiation tights +2"
   },
+  "23278": {
+    "en": "Glyphic Spats +2",
+    "enl": "glyphic spats +2"
+  },
+  "23279": {
+    "en": "Luhlaza Shalwar +2",
+    "enl": "luhlaza shalwar +2"
+  },
+  "23285": {
+    "en": "Futhark Trousers +2",
+    "enl": "futhark trousers +2"
+  },
   "23290": {
     "en": "Leth. Fuseau +2",
     "enl": "lethargy fuseau +2"
+  },
+  "23300": {
+    "en": "Beck. Spats +2",
+    "enl": "beckoner's spats +2"
+  },
+  "23301": {
+    "en": "Hashishin Tayt +2",
+    "enl": "hashishin tayt +2"
+  },
+  "23307": {
+    "en": "Eri. Leg Guards +2",
+    "enl": "erilaz leg guards +2"
   },
   "23312": {
     "en": "Atro. Boots +2",
     "enl": "atrophy boots +2"
   },
+  "23322": {
+    "en": "Convo. Pigaches +2",
+    "enl": "convoker's pigaches +2"
+  },
+  "23323": {
+    "en": "Assim. Charuqs +2",
+    "enl": "assimilator's charuqs +2"
+  },
+  "23330": {
+    "en": "Runeist Bottes +2",
+    "enl": "runeist bottes +2"
+  },
   "23335": {
     "en": "Vitiation Boots +2",
     "enl": "vitiation boots +2"
+  },
+  "23345": {
+    "en": "Glyph. Pigaches +2",
+    "enl": "glyphic pigaches +2"
+  },
+  "23346": {
+    "en": "Luhlaza Charuqs +2",
+    "enl": "luhlaza charuqs +2"
+  },
+  "23352": {
+    "en": "Futhark Boots +2",
+    "enl": "futhark boots +2"
   },
   "23357": {
     "en": "Leth. Houseaux +2",
     "enl": "lethargy houseaux +2"
   },
+  "23367": {
+    "en": "Beck. Pigaches +2",
+    "enl": "beckoner's pigaches +2"
+  },
+  "23368": {
+    "en": "Hashi. Basmak +2",
+    "enl": "hashishin basmak +2"
+  },
+  "23374": {
+    "en": "Erilaz Greaves +2",
+    "enl": "erilaz greaves +2"
+  },
   "23379": {
     "en": "Atrophy Chapeau +3",
     "enl": "atrophy chapeau +3"
+  },
+  "23389": {
+    "en": "Convoker's Horn +3",
+    "enl": "convoker's horn +3"
+  },
+  "23390": {
+    "en": "Assim. Keffiyeh +3",
+    "enl": "assimilator's keffiyeh +3"
+  },
+  "23397": {
+    "en": "Rune. Bandeau +3",
+    "enl": "runeist bandeau +3"
   },
   "23402": {
     "en": "Viti. Chapeau +3",
     "enl": "vitiation chapeau +3"
   },
+  "23412": {
+    "en": "Glyphic Horn +3",
+    "enl": "glyphic horn +3"
+  },
+  "23413": {
+    "en": "Luh. Keffiyeh +3",
+    "enl": "luhlaza keffiyeh +3"
+  },
+  "23419": {
+    "en": "Fu. Bandeau +3",
+    "enl": "futhark bandeau +3"
+  },
   "23424": {
     "en": "Leth. Chappel +3",
     "enl": "lethargy chappel +3"
+  },
+  "23434": {
+    "en": "Beckoner's Horn +3",
+    "enl": "beckoner's horn +3"
+  },
+  "23435": {
+    "en": "Hashishin Kavuk +3",
+    "enl": "hashishin kavuk +3"
+  },
+  "23441": {
+    "en": "Erilaz Galea +3",
+    "enl": "erilaz galea +3"
   },
   "23446": {
     "en": "Atrophy Tabard +3",
     "enl": "atrophy tabard +3"
   },
+  "23456": {
+    "en": "Con. Doublet +3",
+    "enl": "convoker's doublet +3"
+  },
+  "23457": {
+    "en": "Assim. Jubbah +3",
+    "enl": "assimilator's jubbah +3"
+  },
+  "23464": {
+    "en": "Runeist Coat +3",
+    "enl": "runeist coat +3"
+  },
   "23469": {
     "en": "Viti. Tabard +3",
     "enl": "vitiation tabard +3"
+  },
+  "23479": {
+    "en": "Glyphic Doublet +3",
+    "enl": "glyphic doublet +3"
+  },
+  "23480": {
+    "en": "Luhlaza Jubbah +3",
+    "enl": "luhlaza jubbah +3"
+  },
+  "23486": {
+    "en": "Futhark Coat +3",
+    "enl": "futhark coat +3"
   },
   "23491": {
     "en": "Lethargy Sayon +3",
     "enl": "lethargy sayon +3"
   },
+  "23501": {
+    "en": "Beck. Doublet +3",
+    "enl": "beckoner's doublet +3"
+  },
+  "23502": {
+    "en": "Hashishin Mintan +3",
+    "enl": "hashishin mintan +3"
+  },
+  "23508": {
+    "en": "Erilaz Surcoat +3",
+    "enl": "erilaz surcoat +3"
+  },
   "23513": {
     "en": "Atrophy Gloves +3",
     "enl": "atrophy gloves +3"
+  },
+  "23523": {
+    "en": "Convo. Bracers +3",
+    "enl": "convoker's bracers +3"
+  },
+  "23524": {
+    "en": "Assim. Bazu. +3",
+    "enl": "assimilator's bazubands +3"
+  },
+  "23531": {
+    "en": "Runeist Mitons +3",
+    "enl": "runeist mitons +3"
   },
   "23536": {
     "en": "Viti. Gloves +3",
     "enl": "vitiation gloves +3"
   },
+  "23546": {
+    "en": "Glyphic Bracers +3",
+    "enl": "glyphic bracers +3"
+  },
+  "23547": {
+    "en": "Luh. Bazubands +3",
+    "enl": "luhlaza bazubands +3"
+  },
+  "23553": {
+    "en": "Futhark Mitons +3",
+    "enl": "futhark mitons +3"
+  },
   "23558": {
     "en": "Leth. Ganth. +3",
     "enl": "lethargy gantherots +3"
+  },
+  "23568": {
+    "en": "Beck. Bracers +3",
+    "enl": "beckoner's bracers +3"
+  },
+  "23569": {
+    "en": "Hashi. Bazu. +3",
+    "enl": "hashishin bazubands +3"
+  },
+  "23575": {
+    "en": "Erilaz Gauntlets +3",
+    "enl": "erilaz gauntlets +3"
   },
   "23580": {
     "en": "Atrophy Tights +3",
     "enl": "atrophy tights +3"
   },
+  "23590": {
+    "en": "Convo. Spats +3",
+    "enl": "convoker's spats +3"
+  },
+  "23591": {
+    "en": "Assim. Shalwar +3",
+    "enl": "assimilator's shalwar +3"
+  },
+  "23598": {
+    "en": "Rune. Trousers +3",
+    "enl": "runeist trousers +3"
+  },
   "23603": {
     "en": "Viti. Tights +3",
     "enl": "vitiation tights +3"
+  },
+  "23613": {
+    "en": "Glyphic Spats +3",
+    "enl": "glyphic spats +3"
+  },
+  "23614": {
+    "en": "Luhlaza Shalwar +3",
+    "enl": "luhlaza shalwar +3"
+  },
+  "23620": {
+    "en": "Futhark Trousers +3",
+    "enl": "futhark trousers +3"
   },
   "23625": {
     "en": "Leth. Fuseau +3",
     "enl": "lethargy fuseau +3"
   },
+  "23635": {
+    "en": "Beck. Spats +3",
+    "enl": "beckoner's spats +3"
+  },
+  "23636": {
+    "en": "Hashishin Tayt +3",
+    "enl": "hashishin tayt +3"
+  },
+  "23642": {
+    "en": "Eri. Leg Guards +3",
+    "enl": "erilaz leg guards +3"
+  },
   "23647": {
     "en": "Atro. Boots +3",
     "enl": "atrophy boots +3"
+  },
+  "23657": {
+    "en": "Convo. Pigaches +3",
+    "enl": "convoker's pigaches +3"
+  },
+  "23658": {
+    "en": "Assim. Charuqs +3",
+    "enl": "assimilator's charuqs +3"
+  },
+  "23665": {
+    "en": "Runeist Bottes +3",
+    "enl": "runeist bottes +3"
   },
   "23670": {
     "en": "Vitiation Boots +3",
     "enl": "vitiation boots +3"
   },
+  "23680": {
+    "en": "Glyph. Pigaches +3",
+    "enl": "glyphic pigaches +3"
+  },
+  "23681": {
+    "en": "Luhlaza Charuqs +3",
+    "enl": "luhlaza charuqs +3"
+  },
+  "23687": {
+    "en": "Futhark Boots +3",
+    "enl": "futhark boots +3"
+  },
   "23692": {
     "en": "Leth. Houseaux +3",
     "enl": "lethargy houseaux +3"
+  },
+  "23702": {
+    "en": "Beck. Pigaches +3",
+    "enl": "beckoner's pigaches +3"
+  },
+  "23703": {
+    "en": "Hashi. Basmak +3",
+    "enl": "hashishin basmak +3"
+  },
+  "23709": {
+    "en": "Erilaz Greaves +3",
+    "enl": "erilaz greaves +3"
   },
   "23899": {
     "en": "Atro. Chapeau +4",
     "enl": "atrophy chapeau +4"
   },
+  "23909": {
+    "en": "Con. Horn +4",
+    "enl": "convoker's horn +4"
+  },
+  "23910": {
+    "en": "Assim. Keffiyeh +4",
+    "enl": "assimilator's keffiyeh +4"
+  },
+  "23917": {
+    "en": "Runeist Bandeau +4",
+    "enl": "runeist bandeau +4"
+  },
   "23922": {
     "en": "Viti. Chapeau +4",
     "enl": "vitiation chapeau +4"
+  },
+  "23932": {
+    "en": "Glyphic Horn +4",
+    "enl": "glyphic horn +4"
+  },
+  "23933": {
+    "en": "Luhlaza Keffiyeh +4",
+    "enl": "luhlaza keffiyeh +4"
+  },
+  "23939": {
+    "en": "Fu. Bandeau +4",
+    "enl": "futhark bandeau +4"
   },
   "23944": {
     "en": "Atrophy Tabard +4",
     "enl": "atrophy tabard +4"
   },
+  "23954": {
+    "en": "Con. Doublet +4",
+    "enl": "convoker's doublet +4"
+  },
+  "23955": {
+    "en": "Assim. Jubbah +4",
+    "enl": "assimilator's jubbah +4"
+  },
+  "23962": {
+    "en": "Runeist Coat +4",
+    "enl": "runeist coat +4"
+  },
   "23967": {
     "en": "Viti. Tabard +4",
     "enl": "vitiation tabard +4"
+  },
+  "23977": {
+    "en": "Glyphic Doublet +4",
+    "enl": "glyphic doublet +4"
+  },
+  "23978": {
+    "en": "Luhlaza Jubbah +4",
+    "enl": "luhlaza jubbah +4"
+  },
+  "23984": {
+    "en": "Futhark Coat +4",
+    "enl": "futhark coat +4"
   },
   "23989": {
     "en": "Atro. Gloves +4",
     "enl": "atrophy gloves +4"
   },
+  "23999": {
+    "en": "Con. Bracers +4",
+    "enl": "convoker's bracers +4"
+  },
+  "24000": {
+    "en": "Assim. Bazu. +4",
+    "enl": "assimilator's bazubands +4"
+  },
+  "24007": {
+    "en": "Rune. Mitons +4",
+    "enl": "runeist mitons +4"
+  },
   "24012": {
     "en": "Viti. Gloves +4",
     "enl": "vitiation gloves +4"
+  },
+  "24022": {
+    "en": "Glyph. Bracers +4",
+    "enl": "glyphic bracers +4"
+  },
+  "24023": {
+    "en": "Luh. Bazu. +4",
+    "enl": "luhlaza bazubands +4"
+  },
+  "24029": {
+    "en": "Futhark Mitons +4",
+    "enl": "futhark mitons +4"
   },
   "24034": {
     "en": "Atro. Tights +4",
     "enl": "atrophy tights +4"
   },
+  "24044": {
+    "en": "Con. Spats +4",
+    "enl": "convoker's spats +4"
+  },
+  "24045": {
+    "en": "Assim. Shalwar +4",
+    "enl": "assimilator's shalwar +4"
+  },
+  "24052": {
+    "en": "Rune. Trousers +4",
+    "enl": "runeist trousers +4"
+  },
   "24057": {
     "en": "Viti. Tights +4",
     "enl": "vitiation tights +4"
+  },
+  "24067": {
+    "en": "Glyph. Spats +4",
+    "enl": "glyphic spats +4"
+  },
+  "24068": {
+    "en": "Luh. Shalwar +4",
+    "enl": "luhlaza shalwar +4"
+  },
+  "24074": {
+    "en": "Futh. Trousers +4",
+    "enl": "futhark trousers +4"
   },
   "24079": {
     "en": "Atro. Boots +4",
     "enl": "atrophy boots +4"
   },
+  "24089": {
+    "en": "Con. Pigaches +4",
+    "enl": "convoker's pigaches +4"
+  },
+  "24090": {
+    "en": "Assim. Charuqs +4",
+    "enl": "assimilator's charuqs +4"
+  },
+  "24097": {
+    "en": "Runeist Boots +4",
+    "enl": "runeist boots +4"
+  },
   "24102": {
     "en": "Viti. Boots +4",
     "enl": "vitiation boots +4"
+  },
+  "24112": {
+    "en": "Glyph. Pigaches +4",
+    "enl": "glyphic pigaches +4"
+  },
+  "24113": {
+    "en": "Luhlaza Ch. +4",
+    "enl": "luhlaza charuqs +4"
+  },
+  "24119": {
+    "en": "Futh. Boots +4",
+    "enl": "futhark boots +4"
   },
   "26632": {
     "en": "Vitiation Chapeau",
@@ -751,6 +2055,30 @@
     "en": "Viti. Chapeau +1",
     "enl": "vitiation chapeau +1"
   },
+  "26652": {
+    "en": "Glyphic Horn",
+    "enl": "glyphic horn"
+  },
+  "26653": {
+    "en": "Glyphic Horn +1",
+    "enl": "glyphic horn +1"
+  },
+  "26654": {
+    "en": "Luhlaza Keffiyeh",
+    "enl": "luhlaza keffiyeh"
+  },
+  "26655": {
+    "en": "Luh. Keffiyeh +1",
+    "enl": "luhlaza keffiyeh +1"
+  },
+  "26666": {
+    "en": "Futhark Bandeau",
+    "enl": "futhark bandeau"
+  },
+  "26667": {
+    "en": "Fu. Bandeau +1",
+    "enl": "futhark bandeau +1"
+  },
   "26748": {
     "en": "Lethargy Chappel",
     "enl": "lethargy chappel"
@@ -758,6 +2086,30 @@
   "26749": {
     "en": "Leth. Chappel +1",
     "enl": "lethargy chappel +1"
+  },
+  "26768": {
+    "en": "Beckoner's Horn",
+    "enl": "beckoner's horn"
+  },
+  "26769": {
+    "en": "Beckoner's Horn +1",
+    "enl": "beckoner's horn +1"
+  },
+  "26770": {
+    "en": "Hashishin Kavuk",
+    "enl": "hashishin kavuk"
+  },
+  "26771": {
+    "en": "Hashishin Kavuk +1",
+    "enl": "hashishin kavuk +1"
+  },
+  "26782": {
+    "en": "Erilaz Galea",
+    "enl": "erilaz galea"
+  },
+  "26783": {
+    "en": "Erilaz Galea +1",
+    "enl": "erilaz galea +1"
   },
   "26808": {
     "en": "Vitiation Tabard",
@@ -767,6 +2119,30 @@
     "en": "Viti. Tabard +1",
     "enl": "vitiation tabard +1"
   },
+  "26828": {
+    "en": "Glyphic Doublet",
+    "enl": "glyphic doublet"
+  },
+  "26829": {
+    "en": "Glyphic Doublet +1",
+    "enl": "glyphic doublet +1"
+  },
+  "26830": {
+    "en": "Luhlaza Jubbah",
+    "enl": "luhlaza jubbah"
+  },
+  "26831": {
+    "en": "Luhlaza Jubbah +1",
+    "enl": "luhlaza jubbah +1"
+  },
+  "26842": {
+    "en": "Futhark Coat",
+    "enl": "futhark coat"
+  },
+  "26843": {
+    "en": "Futhark Coat +1",
+    "enl": "futhark coat +1"
+  },
   "26906": {
     "en": "Lethargy Sayon",
     "enl": "lethargy sayon"
@@ -774,6 +2150,30 @@
   "26907": {
     "en": "Lethargy Sayon +1",
     "enl": "lethargy sayon +1"
+  },
+  "26926": {
+    "en": "Beckoner's Doublet",
+    "enl": "beckoner's doublet"
+  },
+  "26927": {
+    "en": "Beck. Doublet +1",
+    "enl": "beckoner's doublet +1"
+  },
+  "26928": {
+    "en": "Hashishin Mintan",
+    "enl": "hashishin mintan"
+  },
+  "26929": {
+    "en": "Hashishin Mintan +1",
+    "enl": "hashishin mintan +1"
+  },
+  "26940": {
+    "en": "Erilaz Surcoat",
+    "enl": "erilaz surcoat"
+  },
+  "26941": {
+    "en": "Erilaz Surcoat +1",
+    "enl": "erilaz surcoat +1"
   },
   "26984": {
     "en": "Vitiation Gloves",
@@ -783,6 +2183,30 @@
     "en": "Viti. Gloves +1",
     "enl": "vitiation gloves +1"
   },
+  "27004": {
+    "en": "Glyphic Bracers",
+    "enl": "glyphic bracers"
+  },
+  "27005": {
+    "en": "Glyphic Bracers +1",
+    "enl": "glyphic bracers +1"
+  },
+  "27006": {
+    "en": "Luhlaza Bazubands",
+    "enl": "luhlaza bazubands"
+  },
+  "27007": {
+    "en": "Luh. Bazubands +1",
+    "enl": "luhlaza bazubands +1"
+  },
+  "27018": {
+    "en": "Futhark Mitons",
+    "enl": "futhark mitons"
+  },
+  "27019": {
+    "en": "Futhark Mitons +1",
+    "enl": "futhark mitons +1"
+  },
   "27060": {
     "en": "Leth. Gantherots",
     "enl": "lethargy gantherots"
@@ -790,6 +2214,30 @@
   "27061": {
     "en": "Leth. Gantherots +1",
     "enl": "lethargy gantherots +1"
+  },
+  "27080": {
+    "en": "Beckoner's Bracers",
+    "enl": "beckoner's bracers"
+  },
+  "27081": {
+    "en": "Beck. Bracers +1",
+    "enl": "beckoner's bracers +1"
+  },
+  "27082": {
+    "en": "Hashi. Bazubands",
+    "enl": "hashishin bazubands"
+  },
+  "27083": {
+    "en": "Hashi. Bazu. +1",
+    "enl": "hashishin bazubands +1"
+  },
+  "27094": {
+    "en": "Erilaz Gauntlets",
+    "enl": "erilaz gauntlets"
+  },
+  "27095": {
+    "en": "Erilaz Gauntlets +1",
+    "enl": "erilaz gauntlets +1"
   },
   "27160": {
     "en": "Vitiation Tights",
@@ -799,6 +2247,30 @@
     "en": "Viti. Tights +1",
     "enl": "vitiation tights +1"
   },
+  "27180": {
+    "en": "Glyphic Spats",
+    "enl": "glyphic spats"
+  },
+  "27181": {
+    "en": "Glyphic Spats +1",
+    "enl": "glyphic spats +1"
+  },
+  "27182": {
+    "en": "Luhlaza Shalwar",
+    "enl": "luhlaza shalwar"
+  },
+  "27183": {
+    "en": "Luhlaza Shalwar +1",
+    "enl": "luhlaza shalwar +1"
+  },
+  "27194": {
+    "en": "Futhark Trousers",
+    "enl": "futhark trousers"
+  },
+  "27195": {
+    "en": "Futhark Trousers +1",
+    "enl": "futhark trousers +1"
+  },
   "27245": {
     "en": "Leth. Fuseau",
     "enl": "lethargy fuseau"
@@ -806,6 +2278,30 @@
   "27246": {
     "en": "Leth. Fuseau +1",
     "enl": "lethargy fuseau +1"
+  },
+  "27265": {
+    "en": "Beckoner's Spats",
+    "enl": "beckoner's spats"
+  },
+  "27266": {
+    "en": "Beck. Spats +1",
+    "enl": "beckoner's spats +1"
+  },
+  "27267": {
+    "en": "Hashishin Tayt",
+    "enl": "hashishin tayt"
+  },
+  "27268": {
+    "en": "Hashishin Tayt +1",
+    "enl": "hashishin tayt +1"
+  },
+  "27279": {
+    "en": "Erilaz Leg Guards",
+    "enl": "erilaz leg guards"
+  },
+  "27280": {
+    "en": "Eri. Leg Guards +1",
+    "enl": "erilaz leg guards +1"
   },
   "27336": {
     "en": "Vitiation Boots",
@@ -815,6 +2311,30 @@
     "en": "Vitiation Boots +1",
     "enl": "vitiation boots +1"
   },
+  "27356": {
+    "en": "Glyphic Pigaches",
+    "enl": "glyphic pigaches"
+  },
+  "27357": {
+    "en": "Glyph. Pigaches +1",
+    "enl": "glyphic pigaches +1"
+  },
+  "27358": {
+    "en": "Luhlaza Charuqs",
+    "enl": "luhlaza charuqs"
+  },
+  "27359": {
+    "en": "Luhlaza Charuqs +1",
+    "enl": "luhlaza charuqs +1"
+  },
+  "27370": {
+    "en": "Futhark Boots",
+    "enl": "futhark boots"
+  },
+  "27371": {
+    "en": "Futhark Boots +1",
+    "enl": "futhark boots +1"
+  },
   "27419": {
     "en": "Leth. Houseaux",
     "enl": "lethargy houseaux"
@@ -823,44 +2343,188 @@
     "en": "Leth. Houseaux +1",
     "enl": "lethargy houseaux +1"
   },
+  "27439": {
+    "en": "Beck. Pigaches",
+    "enl": "beckoner's pigaches"
+  },
+  "27440": {
+    "en": "Beck. Pigaches +1",
+    "enl": "beckoner's pigaches +1"
+  },
+  "27441": {
+    "en": "Hashishin Basmak",
+    "enl": "hashishin basmak"
+  },
+  "27442": {
+    "en": "Hashi. Basmak +1",
+    "enl": "hashishin basmak +1"
+  },
+  "27453": {
+    "en": "Erilaz Greaves",
+    "enl": "erilaz greaves"
+  },
+  "27454": {
+    "en": "Erilaz Greaves +1",
+    "enl": "erilaz greaves +1"
+  },
   "27667": {
     "en": "Atrophy Chapeau",
     "enl": "atrophy chapeau"
+  },
+  "27677": {
+    "en": "Convoker's Horn",
+    "enl": "convoker's horn"
+  },
+  "27678": {
+    "en": "Assim. Keffiyeh",
+    "enl": "assimilator's keffiyeh"
   },
   "27688": {
     "en": "Atro. Chapeau +1",
     "enl": "atrophy chapeau +1"
   },
+  "27698": {
+    "en": "Con. Horn +1",
+    "enl": "convoker's horn +1"
+  },
+  "27699": {
+    "en": "Assim. Keffiyeh +1",
+    "enl": "assimilator's keffiyeh +1"
+  },
+  "27706": {
+    "en": "Rune. Bandeau +1",
+    "enl": "runeist bandeau +1"
+  },
+  "27787": {
+    "en": "Runeist Bandeau",
+    "enl": "runeist bandeau"
+  },
   "27811": {
     "en": "Atrophy Tabard",
     "enl": "atrophy tabard"
+  },
+  "27821": {
+    "en": "Convo. Doublet",
+    "enl": "convoker's doublet"
+  },
+  "27822": {
+    "en": "Assim. Jubbah",
+    "enl": "assimilator's jubbah"
   },
   "27832": {
     "en": "Atrophy Tabard +1",
     "enl": "atrophy tabard +1"
   },
+  "27842": {
+    "en": "Con. Doublet +1",
+    "enl": "convoker's doublet +1"
+  },
+  "27843": {
+    "en": "Assim. Jubbah +1",
+    "enl": "assimilator's jubbah +1"
+  },
+  "27850": {
+    "en": "Runeist Coat +1",
+    "enl": "runeist coat +1"
+  },
+  "27927": {
+    "en": "Runeist Coat",
+    "enl": "runeist coat"
+  },
   "27947": {
     "en": "Atrophy Gloves",
     "enl": "atrophy gloves"
+  },
+  "27957": {
+    "en": "Con. Bracers",
+    "enl": "convoker's bracers"
+  },
+  "27958": {
+    "en": "Assim. Bazu.",
+    "enl": "assimilator's bazubands"
   },
   "27968": {
     "en": "Atrophy Gloves +1",
     "enl": "atrophy gloves +1"
   },
+  "27978": {
+    "en": "Con. Bracers +1",
+    "enl": "convoker's bracers +1"
+  },
+  "27979": {
+    "en": "Assim. Bazu. +1",
+    "enl": "assimilator's bazubands +1"
+  },
+  "27986": {
+    "en": "Runeist Mitons +1",
+    "enl": "runeist mitons +1"
+  },
+  "28067": {
+    "en": "Runeist Mitons",
+    "enl": "runeist mitons"
+  },
   "28094": {
     "en": "Atrophy Tights",
     "enl": "atrophy tights"
+  },
+  "28104": {
+    "en": "Convoker's Spats",
+    "enl": "convoker's spats"
+  },
+  "28105": {
+    "en": "Assim. Shalwar",
+    "enl": "assimilator's shalwar"
   },
   "28115": {
     "en": "Atrophy Tights +1",
     "enl": "atrophy tights +1"
   },
+  "28125": {
+    "en": "Con. Spats +1",
+    "enl": "convoker's spats +1"
+  },
+  "28126": {
+    "en": "Assim. Shalwar +1",
+    "enl": "assimilator's shalwar +1"
+  },
+  "28133": {
+    "en": "Rune. Trousers +1",
+    "enl": "runeist trousers +1"
+  },
+  "28207": {
+    "en": "Runeist Trousers",
+    "enl": "runeist trousers"
+  },
   "28227": {
     "en": "Atrophy Boots",
     "enl": "atrophy boots"
   },
+  "28237": {
+    "en": "Con. Pigaches",
+    "enl": "convoker's pigaches"
+  },
+  "28238": {
+    "en": "Assim. Charuqs",
+    "enl": "assimilator's charuqs"
+  },
   "28248": {
     "en": "Atrophy Boots +1",
     "enl": "atrophy boots +1"
+  },
+  "28258": {
+    "en": "Con. Pigaches +1",
+    "enl": "convoker's pigaches +1"
+  },
+  "28259": {
+    "en": "Assim. Charuqs +1",
+    "enl": "assimilator's charuqs +1"
+  },
+  "28266": {
+    "en": "Runeist Bottes +1",
+    "enl": "runeist bottes +1"
+  },
+  "28347": {
+    "en": "Runeist Bottes",
+    "enl": "runeist bottes"
   }
 }

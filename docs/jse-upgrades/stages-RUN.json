@@ -1,0 +1,1719 @@
+{
+  "job": "RUN",
+  "sets": {
+    "AF": {
+      "Head": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Artifact_Armor",
+          "how": "Order the piece through the Jerra Ndala Commission.",
+          "where": "Jerra Ndala",
+          "materials": [
+            {
+              "name": "Corroded Ore",
+              "need": 2
+            },
+            {
+              "name": "Rhodium Ingot",
+              "need": 1
+            },
+            {
+              "name": "Vrml. Lacquer",
+              "need": 1
+            },
+            {
+              "name": "Mithran Tomato",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "12,500 Bayld"
+          ],
+          "check": true,
+          "note": "The stage page lists the quest or commission. Check its location."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.6",
+              "need": 8
+            },
+            {
+              "name": "Damascus Ingot",
+              "need": 1
+            },
+            {
+              "name": "Maliya. Coral Orb",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 4
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Arthro's Shell",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 12
+            },
+            {
+              "name": "Gin's Scale",
+              "need": 1
+            },
+            {
+              "name": "Khoma Cloth",
+              "need": 1
+            },
+            {
+              "name": "S. Faulpie Leather",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 2
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Khoma Cloth, S. Faulpie Leather, Cyan Orb x2."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "20,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ],
+      "Body": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Artifact_Armor",
+          "how": "Complete Destiny's Device to obtain the piece.",
+          "check": true,
+          "note": "The stage page lists the quest or commission. Check its location."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.7",
+              "need": 8
+            },
+            {
+              "name": "Damascus Ingot",
+              "need": 1
+            },
+            {
+              "name": "Hepatizon Ingot",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 5
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Joyous's Moss",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 15
+            },
+            {
+              "name": "Gin's Scale",
+              "need": 1
+            },
+            {
+              "name": "Niobium Ingot",
+              "need": 1
+            },
+            {
+              "name": "Cypress Lumber",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 3
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Niobium Ingot, Cypress Lumber, Cyan Orb x3."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "30,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ],
+      "Hands": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Artifact_Armor",
+          "how": "Order the piece through the Jerra Ndala Commission.",
+          "where": "Jerra Ndala",
+          "materials": [
+            {
+              "name": "Rdt. Silk Thread",
+              "need": 1
+            },
+            {
+              "name": "Runeweave",
+              "need": 1
+            },
+            {
+              "name": "Rhodium Ingot",
+              "need": 1
+            },
+            {
+              "name": "Gold Thread",
+              "need": 1
+            },
+            {
+              "name": "Mithran Tomato",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Bayld"
+          ],
+          "check": true,
+          "note": "The stage page lists the quest or commission. Check its location."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.8",
+              "need": 8
+            },
+            {
+              "name": "Damascus Ingot",
+              "need": 1
+            },
+            {
+              "name": "Beryllium Ingot",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 3
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Imperator's Wing",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 9
+            },
+            {
+              "name": "Gin's Scale",
+              "need": 1
+            },
+            {
+              "name": "Faulpie Leather",
+              "need": 3
+            },
+            {
+              "name": "Cypress Log",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Faulpie Leather x3, Cypress Log, Cyan Orb."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "15,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ],
+      "Legs": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Artifact_Armor",
+          "how": "Complete Legacies Lost and Found to obtain the piece.",
+          "check": true,
+          "note": "The stage page lists the quest or commission. Check its location."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.9",
+              "need": 8
+            },
+            {
+              "name": "Damascus Ingot",
+              "need": 1
+            },
+            {
+              "name": "Exalted Lumber",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 4
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Warblade's Hide",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 12
+            },
+            {
+              "name": "Gin's Scale",
+              "need": 1
+            },
+            {
+              "name": "Ruthenium Ingot",
+              "need": 1
+            },
+            {
+              "name": "Cypress Lumber",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 2
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Ruthenium Ingot, Cypress Lumber, Cyan Orb x2."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "25,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ],
+      "Feet": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Artifact_Armor",
+          "how": "Order the piece through the Jerra Ndala Commission.",
+          "where": "Jerra Ndala",
+          "materials": [
+            {
+              "name": "Rdt. Silk Thread",
+              "need": 1
+            },
+            {
+              "name": "Runeweave",
+              "need": 1
+            },
+            {
+              "name": "Uragnite Shell",
+              "need": 1
+            },
+            {
+              "name": "Tiger Leather",
+              "need": 1
+            },
+            {
+              "name": "Mithran Tomato",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Bayld"
+          ],
+          "check": true,
+          "note": "The stage page lists the quest or commission. Check its location."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.10",
+              "need": 8
+            },
+            {
+              "name": "Damascus Ingot",
+              "need": 1
+            },
+            {
+              "name": "Sif's Macrame",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 3
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Abyssdiver Feather",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. RUN Card",
+              "need": 9
+            },
+            {
+              "name": "Gin's Scale",
+              "need": 1
+            },
+            {
+              "name": "Azure Cermet",
+              "need": 3
+            },
+            {
+              "name": "Khoma Thread",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Azure Cermet x3, Khoma Thread, Cyan Orb."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "10,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ]
+    },
+    "Relic": {
+      "Head": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Order the piece through the Yestin-Ovestin Commission.",
+          "where": "Yestin-Ovestin",
+          "materials": [
+            {
+              "name": "Wootz Ingot",
+              "need": 1
+            },
+            {
+              "name": "Scintillant Ingot",
+              "need": 1
+            },
+            {
+              "name": "Snowsteel",
+              "need": 1
+            },
+            {
+              "name": "Rice Ball",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements.",
+          "costs": [
+            "97,000 Bayld"
+          ]
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.6",
+              "need": 8
+            },
+            {
+              "name": "Celaeno's Cloth",
+              "need": 1
+            },
+            {
+              "name": "Gabbrath Horn",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named).",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Headshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Gabbrath Horn",
+              "need": 1
+            }
+          ],
+          "condition": "Enter Windurst in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Headshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Voidhead: RUN",
+              "need": 2
+            },
+            {
+              "name": "Defiant Scarf",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Windurst in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "20,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ],
+      "Body": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Order the piece through the Yestin-Ovestin Commission.",
+          "where": "Yestin-Ovestin",
+          "materials": [
+            {
+              "name": "Wootz Ingot",
+              "need": 1
+            },
+            {
+              "name": "Ether Leather",
+              "need": 1
+            },
+            {
+              "name": "Runeweave",
+              "need": 1
+            },
+            {
+              "name": "Sausage Roll",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements.",
+          "costs": [
+            "97,000 Bayld"
+          ]
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.7",
+              "need": 8
+            },
+            {
+              "name": "Celaeno's Cloth",
+              "need": 1
+            },
+            {
+              "name": "Yggdreant Bole",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named).",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Torsoshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Yggdreant Bole",
+              "need": 1
+            }
+          ],
+          "condition": "Enter all four zones in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Torsoshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Voidtorso: RUN",
+              "need": 2
+            },
+            {
+              "name": "Hades' Claw",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in all four zones in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "30,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ],
+      "Hands": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Order the piece through the Yestin-Ovestin Commission.",
+          "where": "Yestin-Ovestin",
+          "materials": [
+            {
+              "name": "Wootz Ingot",
+              "need": 1
+            },
+            {
+              "name": "Raaz Leather",
+              "need": 1
+            },
+            {
+              "name": "Runeweave",
+              "need": 1
+            },
+            {
+              "name": "Roasted Corn",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements.",
+          "costs": [
+            "97,000 Bayld"
+          ]
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.8",
+              "need": 8
+            },
+            {
+              "name": "Celaeno's Cloth",
+              "need": 1
+            },
+            {
+              "name": "Bztavian Stinger",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named).",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Handshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Bztavian Stinger",
+              "need": 1
+            }
+          ],
+          "condition": "Enter Bastok in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Handshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Voidhand: RUN",
+              "need": 2
+            },
+            {
+              "name": "Macuil Plating",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Bastok in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "15,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ],
+      "Legs": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Order the piece through the Yestin-Ovestin Commission.",
+          "where": "Yestin-Ovestin",
+          "materials": [
+            {
+              "name": "Wootz Ingot",
+              "need": 1
+            },
+            {
+              "name": "Holy Leather",
+              "need": 1
+            },
+            {
+              "name": "Runeweave",
+              "need": 1
+            },
+            {
+              "name": "Smoked Mackerel",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements.",
+          "costs": [
+            "97,000 Bayld"
+          ]
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.9",
+              "need": 8
+            },
+            {
+              "name": "Celaeno's Cloth",
+              "need": 1
+            },
+            {
+              "name": "Waktza Rostrum",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named).",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Legshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Waktza Rostrum",
+              "need": 1
+            }
+          ],
+          "condition": "Enter Jeuno in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Legshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Voidleg: RUN",
+              "need": 2
+            },
+            {
+              "name": "Tartarian Soul",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Jeuno in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "25,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ],
+      "Feet": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Order the piece through the Yestin-Ovestin Commission.",
+          "where": "Yestin-Ovestin",
+          "materials": [
+            {
+              "name": "Wootz Ingot",
+              "need": 1
+            },
+            {
+              "name": "Holy Leather",
+              "need": 1
+            },
+            {
+              "name": "Sparkstrand",
+              "need": 1
+            },
+            {
+              "name": "Rarab Tail",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements.",
+          "costs": [
+            "97,000 Bayld"
+          ]
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.10",
+              "need": 8
+            },
+            {
+              "name": "Celaeno's Cloth",
+              "need": 1
+            },
+            {
+              "name": "Rockfin Tooth",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named).",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Footshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Niobium Ore",
+              "need": 1
+            },
+            {
+              "name": "Rockfin Tooth",
+              "need": 1
+            }
+          ],
+          "condition": "Enter San d'Oria in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Footshard: RUN",
+              "need": 2
+            },
+            {
+              "name": "Voidfoot: RUN",
+              "need": 2
+            },
+            {
+              "name": "Plovid Flesh",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in San d'Oria in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "10,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ]
+    },
+    "Empyrean": {
+      "Head": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Order the piece through the Octavernost Commission.",
+          "where": "Octavernost",
+          "materials": [
+            {
+              "name": "Isgebind's Heart",
+              "need": 1
+            },
+            {
+              "name": "Molybden. Ingot",
+              "need": 1
+            },
+            {
+              "name": "Molybdenum Ore",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements."
+        },
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Order the piece through the Octavernost Commission.",
+          "where": "Octavernost",
+          "materials": [
+            {
+              "name": "H-P Bayld",
+              "need": 15
+            }
+          ],
+          "condition": "This is the listed High-Purity Bayld option.",
+          "check": true,
+          "note": "After Quiescence, ask the commission NPC about the lower payment. Confirm the NPC location and which crafting items also apply to this payment."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.6",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 15
+            },
+            {
+              "name": "Defiant Sweat",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Palloritus in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ],
+      "Body": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Complete Epiphany to obtain the piece.",
+          "check": true,
+          "note": "Check the quest NPC and location."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.7",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 25
+            },
+            {
+              "name": "Dark Matter",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Plouton in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ],
+      "Hands": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Order the piece through the Octavernost Commission.",
+          "where": "Octavernost",
+          "materials": [
+            {
+              "name": "Isgebind's Heart",
+              "need": 1
+            },
+            {
+              "name": "Flocon-de-mer",
+              "need": 1
+            },
+            {
+              "name": "Cerberus Hide",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements."
+        },
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Order the piece through the Octavernost Commission.",
+          "where": "Octavernost",
+          "materials": [
+            {
+              "name": "H-P Bayld",
+              "need": 10
+            }
+          ],
+          "condition": "This is the listed High-Purity Bayld option.",
+          "check": true,
+          "note": "After Quiescence, ask the commission NPC about the lower payment. Confirm the NPC location and which crafting items also apply to this payment."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.8",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 15
+            },
+            {
+              "name": "Macuil Horn",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Putraxia in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ],
+      "Legs": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Order the piece through the Octavernost Commission.",
+          "where": "Octavernost",
+          "materials": [
+            {
+              "name": "Isgebind's Heart",
+              "need": 1
+            },
+            {
+              "name": "Galateia",
+              "need": 1
+            },
+            {
+              "name": "Cerberus Hide",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements."
+        },
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Order the piece through the Octavernost Commission.",
+          "where": "Octavernost",
+          "materials": [
+            {
+              "name": "H-P Bayld",
+              "need": 25
+            }
+          ],
+          "condition": "This is the listed High-Purity Bayld option.",
+          "check": true,
+          "note": "After Quiescence, ask the commission NPC about the lower payment. Confirm the NPC location and which crafting items also apply to this payment."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.9",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 20
+            },
+            {
+              "name": "Tartarian Chain",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Perfidien in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ],
+      "Feet": [
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Order the piece through the Octavernost Commission.",
+          "where": "Octavernost",
+          "materials": [
+            {
+              "name": "Isgebind's Heart",
+              "need": 1
+            },
+            {
+              "name": "Molybden. Ingot",
+              "need": 1
+            },
+            {
+              "name": "Cerberus Hide",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the commission NPC location and any unlock requirements."
+        },
+        {
+          "step": "obtain",
+          "result": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Order the piece through the Octavernost Commission.",
+          "where": "Octavernost",
+          "materials": [
+            {
+              "name": "H-P Bayld",
+              "need": 20
+            }
+          ],
+          "condition": "This is the listed High-Purity Bayld option.",
+          "check": true,
+          "note": "After Quiescence, ask the commission NPC about the lower payment. Confirm the NPC location and which crafting items also apply to this payment."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.10",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 15
+            },
+            {
+              "name": "Plovid Effluvium",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Rancibus in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ]
+    }
+  }
+}
