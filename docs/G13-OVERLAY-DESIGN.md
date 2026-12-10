@@ -24,7 +24,7 @@ NOVA · RDM/WHM · M1                Idle:Refresh  TP:Normal
 Last: G1 Cure IV
 ```
 
-- **Header:** "NOVA" in the brand gold, then main/sub job, the active bank (M1/M2/M3), and the first two gear modes.
+- **Header:** "NEXUS" in the brand gold, then main/sub job, the active bank (M1/M2/M3), and the first two gear modes.
 - **Keys:** rows of 7 / 7 / 5 / 3, like the device. Each key shows its G number and the **full** spell, ability or
   command name from Controls. Long names wrap to a second line. They're never cut with `~`. Only names longer than
   two lines use the short-name table shared with the G13 bridge.

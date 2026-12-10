@@ -43,7 +43,7 @@ local function render(job,sub,modes,controls,kiting)
     if modes.TH and modes.TH~='None' and modes.TH~='Off' then mode_text=mode_text..'  TH:'..modes.TH end
     local job_text='  '..job..'/'..(sub or '--')..'  '
     local page_text=controls.page..(controls.page_name and (' '..controls.page_name) or '')
-    local prefix=tint(gold,'NOVA')..job_text..tint(teal,page_text)..'  '
+    local prefix=tint(gold,'NEXUS')..job_text..tint(teal,page_text)..'  '
     local lines={prefix..fit(mode_text,panel_width-#job_text-length(page_text)-6)}
     local key=0
     for _,count in ipairs(row_sizes) do

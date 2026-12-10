@@ -452,6 +452,10 @@ Live-test fixes from the 2026-12-09 session. Data `schema` stays 1 and `response
 | `Lux` | Light | Dark | Sleep, Blind, Curse, Doom, Bio |
 | `Tenebrae` | Dark | Light | Charm, Lullaby, Repose, Dia |
 
+### Framework 1.2.30 additions (G13 overlay header)
+
+- The G13 overlay header reads `NEXUS` (brand gold) instead of `NOVA` (Jason, 2026-12-09). No other change.
+
 ### Framework 1.2.29 additions (RUN rune chat colour)
 
 - `jobs/RUN.lua`: `ps rune select` and `ps rune cycle` now print in the normal status colour (`207`, via `inform`) instead of per-element chat colours; the rune text is unchanged. Data `schema` stays 1 and `response_version` stays 2.

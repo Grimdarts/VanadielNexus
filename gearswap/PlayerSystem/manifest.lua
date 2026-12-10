@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.29', reads_schema = {1},
+    framework_version = '1.2.30', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -114,7 +114,7 @@ return {
         ['jobs/WAR.lua'] = 'e0e9777e964f9e675deb036a8d54776dc040cb4e44959ac1bdf61593560b6c00',
         ['jobs/WHM.lua'] = '190db7571b967aa84380f9aa6da8df169d07ae34d6592020adcb8c8bfca47dc3',
         ['modules/controls.lua'] = '577581280a704b0b77c5bf0c968661b659eb63eaebdbf05aaabf41ebbf65de96',
-        ['modules/g13_overlay.lua'] = 'f9967624b804fae83c4d8a083cef886fec58fbb209e3122bb7febf4d2b228d15',
+        ['modules/g13_overlay.lua'] = 'c61f01856de1d126a5b0cc061a8b663f9af97cdc13fb5e5f323ec1946c5d5f98',
         ['modules/hotkeys.lua'] = 'd5176378f2cebb8cea5ffd3fb8b032c19506423ab031014884f861d9f094a58e',
     },
 }

@@ -3504,13 +3504,13 @@ def test_overlay_shows_compact_keypad_modes_and_last_dispatch(overlay_host):
     rows = [line for line in body.splitlines() if re.search(rb'\bG\d+\b', line)]
     assert [len(re.findall(rb'\bG\d+\b', row)) for row in rows] == [7, 7, 5, 3]
     assert re.findall(rb'\bG(\d+)\b', body) == [str(n).encode() for n in range(1, 23)]
-    assert body.splitlines()[0].split() == [b'NOVA', b'RDM/NIN', b'M1', b'Idle:Normal', b'Engaged:Normal']
+    assert body.splitlines()[0].split() == [b'NEXUS', b'RDM/NIN', b'M1', b'Idle:Normal', b'Engaged:Normal']
     assert len(body.splitlines()) == 6
     assert [len(row) - len(row.lstrip()) for row in rows] == [0, 0, 11, 22]
     assert max(map(len, body.splitlines())) == 76
     assert rows[0][:55] == b'G1 Cure IV G2 Siphon  G3 Distin. G4 Elemen. G5         '
     assert rb'\cs(104,117,135)G5' in text[b'body']
-    assert rb'\cs(208,180,119)NOVA' in text[b'body']
+    assert rb'\cs(208,180,119)NEXUS' in text[b'body']
     assert rb'\cs(106,180,191)M1' in text[b'body']
     assert b'READY' not in body and b'~' not in body
     assert not re.search(rb'\b(?:\d+:\d\d|\d+s)\b', body)
