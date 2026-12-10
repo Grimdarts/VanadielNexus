@@ -1,4 +1,12 @@
 {
+  "534": {
+    "en": "Gausebit Grass",
+    "enl": "clump of Gausebit wildgrass"
+  },
+  "605": {
+    "en": "Pickaxe",
+    "enl": "pickaxe"
+  },
   "647": {
     "en": "Molybdenum Ore",
     "enl": "chunk of molybdenum ore"
@@ -14,6 +22,10 @@
   "663": {
     "en": "Mythril Sheet",
     "enl": "mythril sheet"
+  },
+  "717": {
+    "en": "Mahogany Lbr.",
+    "enl": "piece of mahogany lumber"
   },
   "720": {
     "en": "Ancient Lumber",
@@ -39,6 +51,10 @@
     "en": "Velvet Cloth",
     "enl": "square of velvet cloth"
   },
+  "829": {
+    "en": "Silk Cloth",
+    "enl": "square of silk cloth"
+  },
   "836": {
     "en": "Damascene Cloth",
     "enl": "square of damascene cloth"
@@ -51,21 +67,49 @@
     "en": "Phoenix Feather",
     "enl": "phoenix feather"
   },
+  "848": {
+    "en": "Dhalmel Leather",
+    "enl": "square of dhalmel leather"
+  },
   "855": {
     "en": "Tiger Leather",
     "enl": "square of black tiger leather"
+  },
+  "862": {
+    "en": "Behem. Leather",
+    "enl": "square of behemoth leather"
   },
   "879": {
     "en": "Karakul Leather",
     "enl": "square of karakul leather"
   },
+  "936": {
+    "en": "Rock Salt",
+    "enl": "chunk of rock salt"
+  },
+  "1035": {
+    "en": "Oztroja Chest Key",
+    "enl": "Oztroja chest key"
+  },
   "1040": {
     "en": "Nest Chest Key",
     "enl": "Nest chest key"
   },
+  "1042": {
+    "en": "Davoi Coffer Key",
+    "enl": "Davoi coffer key"
+  },
+  "1043": {
+    "en": "Bdx. Coffer Key",
+    "enl": "Beadeaux coffer key"
+  },
   "1044": {
     "en": "Ozt. Coffer Key",
     "enl": "Oztroja coffer key"
+  },
+  "1045": {
+    "en": "Nest Coffer Key",
+    "enl": "Nest coffer key"
   },
   "1046": {
     "en": "Eld. Coffer Key",
@@ -74,6 +118,10 @@
   "1047": {
     "en": "Grl. Coffer Key",
     "enl": "Garlaige coffer key"
+  },
+  "1048": {
+    "en": "Zvahl Coffer Key",
+    "enl": "Zvahl coffer key"
   },
   "1049": {
     "en": "Ugl. Coffer Key",
@@ -106,6 +154,22 @@
   "1094": {
     "en": "Nail Puller",
     "enl": "nail puller"
+  },
+  "1099": {
+    "en": "Parasite Skin",
+    "enl": "parasite skin"
+  },
+  "1101": {
+    "en": "Mottled Qdv. Egg",
+    "enl": "mottled Quadav egg"
+  },
+  "1105": {
+    "en": "Bag of Seeds",
+    "enl": "bag of seeds"
+  },
+  "1106": {
+    "en": "Whine Cellar Key",
+    "enl": "Whine Cellar key"
   },
   "1110": {
     "en": "Beetle Blood",
@@ -159,6 +223,10 @@
     "en": "100 Byne Bill",
     "enl": "one hundred byne bill"
   },
+  "1458": {
+    "en": "Mammoth Tusk",
+    "enl": "mammoth tusk"
+  },
   "1461": {
     "en": "Wootz Ingot",
     "enl": "wootz ingot"
@@ -170,6 +238,10 @@
   "1466": {
     "en": "Relic Iron",
     "enl": "pile of relic iron"
+  },
+  "1469": {
+    "en": "Wootz Ore",
+    "enl": "chunk of wootz ore"
   },
   "1470": {
     "en": "Sparkling Stone",
@@ -211,6 +283,22 @@
     "en": "Anct. Beastcoin",
     "enl": "ancient beastcoin"
   },
+  "1930": {
+    "en": "Ecarlate Cloth",
+    "enl": "square of ecarlate cloth"
+  },
+  "1931": {
+    "en": "Argyro Rivet",
+    "enl": "argyro rivet"
+  },
+  "1936": {
+    "en": "Diabolic Silk",
+    "enl": "square of diabolic silk"
+  },
+  "1937": {
+    "en": "Diabolic Yarn",
+    "enl": "spool of diabolic yarn"
+  },
   "1938": {
     "en": "Rby. Silk Thread",
     "enl": "spool of ruby silk thread"
@@ -218,6 +306,22 @@
   "1939": {
     "en": "Cardinal Cloth",
     "enl": "square of cardinal cloth"
+  },
+  "1940": {
+    "en": "Supple Skin",
+    "enl": "square of supple skin"
+  },
+  "1941": {
+    "en": "Light Filament",
+    "enl": "spool of light filament"
+  },
+  "1946": {
+    "en": "Smalt Leather",
+    "enl": "square of smalt leather"
+  },
+  "1947": {
+    "en": "Fetid Lanolin",
+    "enl": "fetid lanolin cube"
   },
   "1954": {
     "en": "Plaited Cord",
@@ -235,6 +339,10 @@
     "en": "Astral Leather",
     "enl": "square of astral leather"
   },
+  "1990": {
+    "en": "Drk. Brz. Sheet",
+    "enl": "dark bronze sheet"
+  },
   "1992": {
     "en": "Holy Leather",
     "enl": "square of holy leather"
@@ -243,6 +351,14 @@
     "en": "Ether Leather",
     "enl": "square of ether leather"
   },
+  "1994": {
+    "en": "Ether Cotton",
+    "enl": "square of ether cotton"
+  },
+  "1995": {
+    "en": "Ether Holly",
+    "enl": "piece of ether holly"
+  },
   "1996": {
     "en": "Rainbow Velvet",
     "enl": "square of rainbow velvet"
@@ -250,6 +366,18 @@
   "1997": {
     "en": "Sailcloth",
     "enl": "square of sailcloth"
+  },
+  "1998": {
+    "en": "Sheep Chammy",
+    "enl": "square of sheep chammy"
+  },
+  "2002": {
+    "en": "Beast Horn",
+    "enl": "beast horn"
+  },
+  "2003": {
+    "en": "White Mouton",
+    "enl": "square of white mouton"
   },
   "2007": {
     "en": "Lm. Bf. Leather",
@@ -271,6 +399,46 @@
     "en": "Lm. Rm. Leather",
     "enl": "square of laminated ram leather"
   },
+  "2033": {
+    "en": "War. Mask -1",
+    "enl": "warrior's mask -1"
+  },
+  "2034": {
+    "en": "War. Lorica -1",
+    "enl": "warrior's lorica -1"
+  },
+  "2035": {
+    "en": "War. Mufflers -1",
+    "enl": "warrior's mufflers -1"
+  },
+  "2036": {
+    "en": "War. Cuisses -1",
+    "enl": "warrior's cuisses -1"
+  },
+  "2037": {
+    "en": "War. Calligae -1",
+    "enl": "warrior's calligae -1"
+  },
+  "2048": {
+    "en": "Src. Petasos -1",
+    "enl": "sorcerer's petasos -1"
+  },
+  "2049": {
+    "en": "Src. Coat -1",
+    "enl": "sorcerer's coat -1"
+  },
+  "2050": {
+    "en": "Src. Gloves -1",
+    "enl": "sorcerer's gloves -1"
+  },
+  "2051": {
+    "en": "Src. Tonban -1",
+    "enl": "sorcerer's tonban -1"
+  },
+  "2052": {
+    "en": "Src. Sabots -1",
+    "enl": "sorcerer's sabots -1"
+  },
   "2053": {
     "en": "Dls. Chapeau -1",
     "enl": "duelist's chapeau -1"
@@ -290,6 +458,46 @@
   "2057": {
     "en": "Dls. Boots -1",
     "enl": "duelist's boots -1"
+  },
+  "2058": {
+    "en": "Asn. Bonnet -1",
+    "enl": "assassin's bonnet -1"
+  },
+  "2059": {
+    "en": "Asn. Vest -1",
+    "enl": "assassin's vest -1"
+  },
+  "2060": {
+    "en": "Asn. Armlets -1",
+    "enl": "assassin's armlets -1"
+  },
+  "2061": {
+    "en": "Asn. Culotte -1",
+    "enl": "assassin's culotte -1"
+  },
+  "2062": {
+    "en": "Asn. Poulaines -1",
+    "enl": "assassin's poulaines -1"
+  },
+  "2073": {
+    "en": "Mst. Helm -1",
+    "enl": "monster helm -1"
+  },
+  "2074": {
+    "en": "Mst. Jackcoat -1",
+    "enl": "monster jackcoat -1"
+  },
+  "2075": {
+    "en": "Mst. Gloves -1",
+    "enl": "monster gloves -1"
+  },
+  "2076": {
+    "en": "Mst. Trousers -1",
+    "enl": "monster trousers -1"
+  },
+  "2077": {
+    "en": "Mst. Gaiters -1",
+    "enl": "monster gaiters -1"
   },
   "2093": {
     "en": "Kog. Hatsuburi -1",
@@ -334,6 +542,14 @@
   "2122": {
     "en": "Ovinnik Leather",
     "enl": "square of ovinnik leather"
+  },
+  "2124": {
+    "en": "Catobl. Leather",
+    "enl": "square of catoblepas leather"
+  },
+  "2125": {
+    "en": "Yellow Mouton",
+    "enl": "square of yellow mouton"
   },
   "2152": {
     "en": "Marid Leather",
@@ -402,6 +618,10 @@
   "2424": {
     "en": "Incomb. Wool",
     "enl": "square of incombustible wool"
+  },
+  "2476": {
+    "en": "Platinum Silk",
+    "enl": "spool of platinum silk thread"
   },
   "2530": {
     "en": "Lynx Leather",
@@ -503,6 +723,14 @@
     "en": "Argute Loafers -1",
     "enl": "argute loafers -1"
   },
+  "2927": {
+    "en": "Glavoid Shell",
+    "enl": "glavoid shell"
+  },
+  "2929": {
+    "en": "Helm of Briareus",
+    "enl": "helm of Briareus"
+  },
   "2930": {
     "en": "Carabosse's Gem",
     "enl": "Carabosse's gem"
@@ -523,9 +751,25 @@
     "en": "Sedna's Tusk",
     "enl": "Sedna's tusk"
   },
+  "3110": {
+    "en": "Rvg. Seal: Hd.",
+    "enl": "ravager's seal: head"
+  },
+  "3113": {
+    "en": "Goetia Seal: Hd.",
+    "enl": "goetia seal: head"
+  },
   "3114": {
     "en": "Estq. Seal: Hd.",
     "enl": "estoqueur's seal: head"
+  },
+  "3115": {
+    "en": "Raid. Seal: Hd.",
+    "enl": "raider's seal: head"
+  },
+  "3118": {
+    "en": "Ferine Seal: Hd.",
+    "enl": "ferine seal: head"
   },
   "3122": {
     "en": "Iga Seal: Hd.",
@@ -547,9 +791,25 @@
     "en": "Svnt. Seal: Hd.",
     "enl": "savant's seal: head"
   },
+  "3130": {
+    "en": "Rvg. Seal: Bd.",
+    "enl": "ravager's seal: body"
+  },
+  "3133": {
+    "en": "Goetia Seal: Bd.",
+    "enl": "goetia seal: body"
+  },
   "3134": {
     "en": "Estq. Seal: Bd.",
     "enl": "estoqueur's seal: body"
+  },
+  "3135": {
+    "en": "Raid. Seal: Bd.",
+    "enl": "raider's seal: body"
+  },
+  "3138": {
+    "en": "Ferine Seal: Bd.",
+    "enl": "ferine seal: body"
   },
   "3142": {
     "en": "Iga Seal: Bd.",
@@ -571,9 +831,25 @@
     "en": "Svnt. Seal: Bd.",
     "enl": "savant's seal: body"
   },
+  "3150": {
+    "en": "Rvg. Seal: Hn.",
+    "enl": "ravager's seal: hands"
+  },
+  "3153": {
+    "en": "Goetia Seal: Hn.",
+    "enl": "goetia seal: hands"
+  },
   "3154": {
     "en": "Estq. Seal: Hn.",
     "enl": "estoqueur's seal: hands"
+  },
+  "3155": {
+    "en": "Raid. Seal: Hn.",
+    "enl": "raider's seal: hands"
+  },
+  "3158": {
+    "en": "Ferine Seal: Hn.",
+    "enl": "ferine seal: hands"
   },
   "3162": {
     "en": "Iga Seal: Hn.",
@@ -595,9 +871,25 @@
     "en": "Svnt. Seal: Hn.",
     "enl": "savant's seal: hands"
   },
+  "3170": {
+    "en": "Rvg. Seal: Lg.",
+    "enl": "ravager's seal: legs"
+  },
+  "3173": {
+    "en": "Goetia Seal: Lg.",
+    "enl": "goetia seal: legs"
+  },
   "3174": {
     "en": "Estq. Seal: Lg.",
     "enl": "estoqueur's seal: legs"
+  },
+  "3175": {
+    "en": "Raid. Seal: Lg.",
+    "enl": "raider's seal: legs"
+  },
+  "3178": {
+    "en": "Ferine Seal: Lg.",
+    "enl": "ferine seal: legs"
   },
   "3182": {
     "en": "Iga Seal: Lg.",
@@ -619,9 +911,25 @@
     "en": "Svnt. Seal: Lg.",
     "enl": "savant's seal: legs"
   },
+  "3190": {
+    "en": "Rvg. Seal: Ft.",
+    "enl": "ravager's seal: feet"
+  },
+  "3193": {
+    "en": "Goetia Seal: Ft.",
+    "enl": "goetia seal: feet"
+  },
   "3194": {
     "en": "Estq. Seal: Ft.",
     "enl": "estoqueur's seal: feet"
+  },
+  "3195": {
+    "en": "Raid. Seal: Ft.",
+    "enl": "raider's seal: feet"
+  },
+  "3198": {
+    "en": "Ferine Seal: Ft.",
+    "enl": "ferine seal: feet"
   },
   "3202": {
     "en": "Iga Seal: Ft.",
@@ -642,6 +950,10 @@
   "3209": {
     "en": "Svnt. Seal: Ft.",
     "enl": "savant's seal: feet"
+  },
+  "3210": {
+    "en": "Vision Stone",
+    "enl": "stone of vision"
   },
   "3211": {
     "en": "Vision Coin",
@@ -711,6 +1023,10 @@
     "en": "Voyage Coin",
     "enl": "coin of voyage"
   },
+  "3228": {
+    "en": "Voyage Jewel",
+    "enl": "jewel of voyage"
+  },
   "3229": {
     "en": "Voyage Card",
     "enl": "card of voyage"
@@ -718,6 +1034,10 @@
   "3290": {
     "en": "Isgebind's Heart",
     "enl": "Isgebind's heart"
+  },
+  "3291": {
+    "en": "Alfard's Fang",
+    "enl": "Alfard's fang"
   },
   "3445": {
     "en": "Hahava's Mail",
@@ -847,9 +1167,17 @@
     "en": "Venom Potion",
     "enl": "flask of venom potion"
   },
+  "4362": {
+    "en": "Lizard Egg",
+    "enl": "lizard egg"
+  },
   "4390": {
     "en": "Mithran Tomato",
     "enl": "Mithran tomato"
+  },
+  "4394": {
+    "en": "Ginger Cookie",
+    "enl": "ginger cookie"
   },
   "4396": {
     "en": "Sausage Roll",
@@ -1015,9 +1343,25 @@
     "en": "Azure Cermet",
     "enl": "azure cermet"
   },
+  "9281": {
+    "en": "P. WAR Card",
+    "enl": "paragon warrior card"
+  },
+  "9284": {
+    "en": "P. BLM Card",
+    "enl": "paragon black mage card"
+  },
   "9285": {
     "en": "P. RDM Card",
     "enl": "paragon red mage card"
+  },
+  "9286": {
+    "en": "P. THF Card",
+    "enl": "paragon thief card"
+  },
+  "9289": {
+    "en": "P. BST Card",
+    "enl": "paragon beastmaster card"
   },
   "9293": {
     "en": "P. NIN Card",
@@ -1043,6 +1387,10 @@
     "en": "P. RUN Card",
     "enl": "paragon rune fencer card"
   },
+  "9303": {
+    "en": "Kin's Scale",
+    "enl": "Kin's scale"
+  },
   "9304": {
     "en": "Gin's Scale",
     "enl": "Gin's scale"
@@ -1059,9 +1407,25 @@
     "en": "Fu's Scale",
     "enl": "Fu's scale"
   },
+  "9544": {
+    "en": "Headshard: WAR",
+    "enl": "headshard: WAR"
+  },
+  "9547": {
+    "en": "Headshard: BLM",
+    "enl": "headshard: BLM"
+  },
   "9548": {
     "en": "Headshard: RDM",
     "enl": "headshard: RDM"
+  },
+  "9549": {
+    "en": "Headshard: THF",
+    "enl": "headshard: THF"
+  },
+  "9552": {
+    "en": "Headshard: BST",
+    "enl": "headshard: BST"
   },
   "9556": {
     "en": "Headshard: NIN",
@@ -1087,9 +1451,25 @@
     "en": "Headshard: RUN",
     "enl": "headshard: RUN"
   },
+  "9566": {
+    "en": "Voidhead: WAR",
+    "enl": "piece of void headwear: WAR"
+  },
+  "9569": {
+    "en": "Voidhead: BLM",
+    "enl": "piece of void headwear: BLM"
+  },
   "9570": {
     "en": "Voidhead: RDM",
     "enl": "piece of void headwear: RDM"
+  },
+  "9571": {
+    "en": "Voidhead: THF",
+    "enl": "piece of void headwear: THF"
+  },
+  "9574": {
+    "en": "Voidhead: BST",
+    "enl": "piece of void headwear: BST"
   },
   "9578": {
     "en": "Voidhead: NIN",
@@ -1115,9 +1495,25 @@
     "en": "Voidhead: RUN",
     "enl": "piece of void headwear: RUN"
   },
+  "9588": {
+    "en": "Torsoshard: WAR",
+    "enl": "torsoshard: WAR"
+  },
+  "9591": {
+    "en": "Torsoshard: BLM",
+    "enl": "torsoshard: BLM"
+  },
   "9592": {
     "en": "Torsoshard: RDM",
     "enl": "torsoshard: RDM"
+  },
+  "9593": {
+    "en": "Torsoshard: THF",
+    "enl": "torsoshard: THF"
+  },
+  "9596": {
+    "en": "Torsoshard: BST",
+    "enl": "torsoshard: BST"
   },
   "9600": {
     "en": "Torsoshard: NIN",
@@ -1143,9 +1539,25 @@
     "en": "Torsoshard: RUN",
     "enl": "torsoshard: RUN"
   },
+  "9610": {
+    "en": "Voidtorso: WAR",
+    "enl": "piece of void torsowear: WAR"
+  },
+  "9613": {
+    "en": "Voidtorso: BLM",
+    "enl": "piece of void torsowear: BLM"
+  },
   "9614": {
     "en": "Voidtorso: RDM",
     "enl": "piece of void torsowear: RDM"
+  },
+  "9615": {
+    "en": "Voidtorso: THF",
+    "enl": "piece of void torsowear: THF"
+  },
+  "9618": {
+    "en": "Voidtorso: BST",
+    "enl": "piece of void torsowear: BST"
   },
   "9622": {
     "en": "Voidtorso: NIN",
@@ -1171,9 +1583,25 @@
     "en": "Voidtorso: RUN",
     "enl": "piece of void torsowear: RUN"
   },
+  "9632": {
+    "en": "Handshard: WAR",
+    "enl": "handshard: WAR"
+  },
+  "9635": {
+    "en": "Handshard: BLM",
+    "enl": "handshard: BLM"
+  },
   "9636": {
     "en": "Handshard: RDM",
     "enl": "handshard: RDM"
+  },
+  "9637": {
+    "en": "Handshard: THF",
+    "enl": "handshard: THF"
+  },
+  "9640": {
+    "en": "Handshard: BST",
+    "enl": "handshard: BST"
   },
   "9644": {
     "en": "Handshard: NIN",
@@ -1199,9 +1627,25 @@
     "en": "Handshard: RUN",
     "enl": "handshard: RUN"
   },
+  "9654": {
+    "en": "Voidhand: WAR",
+    "enl": "pair of void handwear: WAR"
+  },
+  "9657": {
+    "en": "Voidhand: BLM",
+    "enl": "pair of void handwear: BLM"
+  },
   "9658": {
     "en": "Voidhand: RDM",
     "enl": "pair of void handwear: RDM"
+  },
+  "9659": {
+    "en": "Voidhand: THF",
+    "enl": "pair of void handwear: THF"
+  },
+  "9662": {
+    "en": "Voidhand: BST",
+    "enl": "pair of void handwear: BST"
   },
   "9666": {
     "en": "Voidhand: NIN",
@@ -1227,9 +1671,25 @@
     "en": "Voidhand: RUN",
     "enl": "pair of void handwear: RUN"
   },
+  "9676": {
+    "en": "Legshard: WAR",
+    "enl": "legshard: WAR"
+  },
+  "9679": {
+    "en": "Legshard: BLM",
+    "enl": "legshard: BLM"
+  },
   "9680": {
     "en": "Legshard: RDM",
     "enl": "legshard: RDM"
+  },
+  "9681": {
+    "en": "Legshard: THF",
+    "enl": "legshard: THF"
+  },
+  "9684": {
+    "en": "Legshard: BST",
+    "enl": "legshard: BST"
   },
   "9688": {
     "en": "Legshard: NIN",
@@ -1255,9 +1715,25 @@
     "en": "Legshard: RUN",
     "enl": "legshard: RUN"
   },
+  "9698": {
+    "en": "Voidleg: WAR",
+    "enl": "piece of void legwear: WAR"
+  },
+  "9701": {
+    "en": "Voidleg: BLM",
+    "enl": "piece of void legwear: BLM"
+  },
   "9702": {
     "en": "Voidleg: RDM",
     "enl": "piece of void legwear: RDM"
+  },
+  "9703": {
+    "en": "Voidleg: THF",
+    "enl": "piece of void legwear: THF"
+  },
+  "9706": {
+    "en": "Voidleg: BST",
+    "enl": "piece of void legwear: BST"
   },
   "9710": {
     "en": "Voidleg: NIN",
@@ -1283,9 +1759,25 @@
     "en": "Voidleg: RUN",
     "enl": "piece of void legwear: RUN"
   },
+  "9720": {
+    "en": "Footshard: WAR",
+    "enl": "footshard: WAR"
+  },
+  "9723": {
+    "en": "Footshard: BLM",
+    "enl": "footshard: BLM"
+  },
   "9724": {
     "en": "Footshard: RDM",
     "enl": "footshard: RDM"
+  },
+  "9725": {
+    "en": "Footshard: THF",
+    "enl": "footshard: THF"
+  },
+  "9728": {
+    "en": "Footshard: BST",
+    "enl": "footshard: BST"
   },
   "9732": {
     "en": "Footshard: NIN",
@@ -1311,9 +1803,25 @@
     "en": "Footshard: RUN",
     "enl": "footshard: RUN"
   },
+  "9742": {
+    "en": "Voidfoot: WAR",
+    "enl": "pair of void footwear: WAR"
+  },
+  "9745": {
+    "en": "Voidfoot: BLM",
+    "enl": "pair of void footwear: BLM"
+  },
   "9746": {
     "en": "Voidfoot: RDM",
     "enl": "pair of void footwear: RDM"
+  },
+  "9747": {
+    "en": "Voidfoot: THF",
+    "enl": "pair of void footwear: THF"
+  },
+  "9750": {
+    "en": "Voidfoot: BST",
+    "enl": "pair of void footwear: BST"
   },
   "9754": {
     "en": "Voidfoot: NIN",
@@ -1347,9 +1855,25 @@
     "en": "Ra'Kaz. Starstone",
     "enl": "Ra'Kaznar starstone"
   },
+  "10650": {
+    "en": "War. Mask +2",
+    "enl": "warrior's mask +2"
+  },
+  "10653": {
+    "en": "Src. Petasos +2",
+    "enl": "sorcerer's petasos +2"
+  },
   "10654": {
     "en": "Dls. Chapeau +2",
     "enl": "duelist's chapeau +2"
+  },
+  "10655": {
+    "en": "Asn. Bonnet +2",
+    "enl": "assassin's bonnet +2"
+  },
+  "10658": {
+    "en": "Mst. Helm +2",
+    "enl": "monster helm +2"
   },
   "10662": {
     "en": "Kog. Hatsuburi +2",
@@ -1371,9 +1895,25 @@
     "en": "Argute M.board +2",
     "enl": "argute mortarboard +2"
   },
+  "10670": {
+    "en": "War. Lorica +2",
+    "enl": "warrior's lorica +2"
+  },
+  "10673": {
+    "en": "Src. Coat +2",
+    "enl": "sorcerer's coat +2"
+  },
   "10674": {
     "en": "Dls. Tabard +2",
     "enl": "duelist's tabard +2"
+  },
+  "10675": {
+    "en": "Asn. Vest +2",
+    "enl": "assassin's vest +2"
+  },
+  "10678": {
+    "en": "Mst. Jackcoat +2",
+    "enl": "monster jackcoat +2"
   },
   "10682": {
     "en": "Kog. Chainmail +2",
@@ -1395,9 +1935,25 @@
     "en": "Argute Gown +2",
     "enl": "argute gown +2"
   },
+  "10690": {
+    "en": "War. Mufflers +2",
+    "enl": "warrior's mufflers +2"
+  },
+  "10693": {
+    "en": "Src. Gloves +2",
+    "enl": "sorcerer's gloves +2"
+  },
   "10694": {
     "en": "Dls. Gloves +2",
     "enl": "duelist's gloves +2"
+  },
+  "10695": {
+    "en": "Asn. Armlets +2",
+    "enl": "assassin's armlets +2"
+  },
+  "10698": {
+    "en": "Mst. Gloves +2",
+    "enl": "monster gloves +2"
   },
   "10702": {
     "en": "Kog. Tekko +2",
@@ -1419,9 +1975,25 @@
     "en": "Argute Bracers +2",
     "enl": "argute bracers +2"
   },
+  "10710": {
+    "en": "War. Cuisses +2",
+    "enl": "warrior's cuisses +2"
+  },
+  "10713": {
+    "en": "Src. Tonban +2",
+    "enl": "sorcerer's tonban +2"
+  },
   "10714": {
     "en": "Dls. Tights +2",
     "enl": "duelist's tights +2"
+  },
+  "10715": {
+    "en": "Asn. Culottes +2",
+    "enl": "assassin's culottes +2"
+  },
+  "10718": {
+    "en": "Mst. Trousers +2",
+    "enl": "monster trousers +2"
   },
   "10722": {
     "en": "Kog. Hakama +2",
@@ -1443,9 +2015,25 @@
     "en": "Argute Pants +2",
     "enl": "argute pants +2"
   },
+  "10730": {
+    "en": "War. Calligae +2",
+    "enl": "warrior's calligae +2"
+  },
+  "10733": {
+    "en": "Src. Sabots +2",
+    "enl": "sorcerer's sabots +2"
+  },
   "10734": {
     "en": "Dls. Boots +2",
     "enl": "duelist's boots +2"
+  },
+  "10735": {
+    "en": "Asn. Poulaines +2",
+    "enl": "assassin's poulaines +2"
+  },
+  "10738": {
+    "en": "Mst. Gaiters +2",
+    "enl": "monster gaiters +2"
   },
   "10742": {
     "en": "Kog. Kyahan +2",
@@ -1467,9 +2055,25 @@
     "en": "Argute Loafers +2",
     "enl": "argute loafers +2"
   },
+  "11064": {
+    "en": "Ravager's Mask +2",
+    "enl": "ravager's mask +2"
+  },
+  "11067": {
+    "en": "Goetia Petasos +2",
+    "enl": "goetia petasos +2"
+  },
   "11068": {
     "en": "Estq. Chappel +2",
     "enl": "estoqueur's chappel +2"
+  },
+  "11069": {
+    "en": "Raid. Bonnet +2",
+    "enl": "raider's bonnet +2"
+  },
+  "11072": {
+    "en": "Ferine Cabasset +2",
+    "enl": "ferine cabasset +2"
   },
   "11076": {
     "en": "Iga Zukin +2",
@@ -1491,9 +2095,25 @@
     "en": "Svnt. Bonnet +2",
     "enl": "savant's bonnet +2"
   },
+  "11084": {
+    "en": "Rvg. Lorica +2",
+    "enl": "ravager's lorica +2"
+  },
+  "11087": {
+    "en": "Goetia Coat +2",
+    "enl": "goetia coat +2"
+  },
   "11088": {
     "en": "Estq. Sayon +2",
     "enl": "estoqueur's sayon +2"
+  },
+  "11089": {
+    "en": "Raider's Vest +2",
+    "enl": "raider's vest +2"
+  },
+  "11092": {
+    "en": "Ferine Gausape +2",
+    "enl": "ferine gausape +2"
   },
   "11096": {
     "en": "Iga Ningi +2",
@@ -1515,9 +2135,25 @@
     "en": "Savant's Gown +2",
     "enl": "savant's gown +2"
   },
+  "11104": {
+    "en": "Rvg. Mufflers +2",
+    "enl": "ravager's mufflers +2"
+  },
+  "11107": {
+    "en": "Goetia Gloves +2",
+    "enl": "goetia gloves +2"
+  },
   "11108": {
     "en": "Estq. Ganthrt. +2",
     "enl": "estoqueur's gantherots +2"
+  },
+  "11109": {
+    "en": "Raid. Armlets +2",
+    "enl": "raider's armlets +2"
+  },
+  "11112": {
+    "en": "Frn. Manoplas +2",
+    "enl": "ferine manoplas +2"
   },
   "11116": {
     "en": "Iga Tekko +2",
@@ -1539,9 +2175,25 @@
     "en": "Svnt. Bracers +2",
     "enl": "savant's bracers +2"
   },
+  "11124": {
+    "en": "Rvg. Cuisses +2",
+    "enl": "ravager's cuisses +2"
+  },
+  "11127": {
+    "en": "Goet. Chausses +2",
+    "enl": "goetia chausses +2"
+  },
   "11128": {
     "en": "Estqr. Fuseau +2",
     "enl": "estoqueur's fuseau +2"
+  },
+  "11129": {
+    "en": "Raid. Culottes +2",
+    "enl": "raider's culottes +2"
+  },
+  "11132": {
+    "en": "Ferine Quijotes +2",
+    "enl": "ferine quijotes +2"
   },
   "11136": {
     "en": "Iga Hakama +2",
@@ -1563,9 +2215,25 @@
     "en": "Savant's Pants +2",
     "enl": "savant's pants +2"
   },
+  "11144": {
+    "en": "Rvg. Calligae +2",
+    "enl": "ravager's calligae +2"
+  },
+  "11147": {
+    "en": "Goetia Sabots +2",
+    "enl": "goetia sabots +2"
+  },
   "11148": {
     "en": "Estq. Houseaux +2",
     "enl": "estoqueur's houseaux +2"
+  },
+  "11149": {
+    "en": "Raid. Poulaines +2",
+    "enl": "raider's poulaines +2"
+  },
+  "11152": {
+    "en": "Ferine Ocreae +2",
+    "enl": "ferine ocreae +2"
   },
   "11156": {
     "en": "Iga Kyahan +2",
@@ -1587,9 +2255,25 @@
     "en": "Svnt. Loafers +2",
     "enl": "savant's loafers +2"
   },
+  "11164": {
+    "en": "Ravager's Mask +1",
+    "enl": "ravager's mask +1"
+  },
+  "11167": {
+    "en": "Goetia Petasos +1",
+    "enl": "goetia petasos +1"
+  },
   "11168": {
     "en": "Estq. Chappel +1",
     "enl": "estoqueur's chappel +1"
+  },
+  "11169": {
+    "en": "Raid. Bonnet +1",
+    "enl": "raider's bonnet +1"
+  },
+  "11172": {
+    "en": "Ferine Cabasset +1",
+    "enl": "ferine cabasset +1"
   },
   "11176": {
     "en": "Iga Zukin +1",
@@ -1611,9 +2295,25 @@
     "en": "Svnt. Bonnet +1",
     "enl": "savant's bonnet +1"
   },
+  "11184": {
+    "en": "Rvg. Lorica +1",
+    "enl": "ravager's lorica +1"
+  },
+  "11187": {
+    "en": "Goetia Coat +1",
+    "enl": "goetia coat +1"
+  },
   "11188": {
     "en": "Estq. Sayon +1",
     "enl": "estoqueur's sayon +1"
+  },
+  "11189": {
+    "en": "Raider's Vest +1",
+    "enl": "raider's vest +1"
+  },
+  "11192": {
+    "en": "Ferine Gausape +1",
+    "enl": "ferine gausape +1"
   },
   "11196": {
     "en": "Iga Ningi +1",
@@ -1635,9 +2335,25 @@
     "en": "Savant's Gown +1",
     "enl": "savant's gown +1"
   },
+  "11204": {
+    "en": "Rvg. Mufflers +1",
+    "enl": "ravager's mufflers +1"
+  },
+  "11207": {
+    "en": "Goetia Gloves +1",
+    "enl": "goetia gloves +1"
+  },
   "11208": {
     "en": "Estq. Ganthrt. +1",
     "enl": "estoqueur's gantherots +1"
+  },
+  "11209": {
+    "en": "Raid. Armlets +1",
+    "enl": "raider's armlets +1"
+  },
+  "11212": {
+    "en": "Frn. Manoplas +1",
+    "enl": "ferine manoplas +1"
   },
   "11216": {
     "en": "Iga Tekko +1",
@@ -1659,9 +2375,25 @@
     "en": "Svnt. Bracers +1",
     "enl": "savant's bracers +1"
   },
+  "11224": {
+    "en": "Rvg. Cuisses +1",
+    "enl": "ravager's cuisses +1"
+  },
+  "11227": {
+    "en": "Goet. Chausses +1",
+    "enl": "goetia chausses +1"
+  },
   "11228": {
     "en": "Estqr. Fuseau +1",
     "enl": "estoqueur's fuseau +1"
+  },
+  "11229": {
+    "en": "Raid. Culottes +1",
+    "enl": "raider's culottes +1"
+  },
+  "11232": {
+    "en": "Ferine Quijotes +1",
+    "enl": "ferine quijotes +1"
   },
   "11236": {
     "en": "Iga Hakama +1",
@@ -1683,9 +2415,25 @@
     "en": "Savant's Pants +1",
     "enl": "savant's pants +1"
   },
+  "11244": {
+    "en": "Rvg. Calligae +1",
+    "enl": "ravager's calligae +1"
+  },
+  "11247": {
+    "en": "Goetia Sabots +1",
+    "enl": "goetia sabots +1"
+  },
   "11248": {
     "en": "Estq. Houseaux +1",
     "enl": "estoqueur's houseaux +1"
+  },
+  "11249": {
+    "en": "Raid. Poulaines +1",
+    "enl": "raider's poulaines +1"
+  },
+  "11252": {
+    "en": "Ferine Ocreae +1",
+    "enl": "ferine ocreae +1"
   },
   "11256": {
     "en": "Iga Kyahan +1",
@@ -1815,9 +2563,25 @@
     "en": "Argute M.board +1",
     "enl": "argute mortarboard +1"
   },
+  "12008": {
+    "en": "Ravager's Mask",
+    "enl": "ravager's mask"
+  },
+  "12011": {
+    "en": "Goetia Petasos",
+    "enl": "goetia petasos"
+  },
   "12012": {
     "en": "Estq. Chappel",
     "enl": "estoqueur's chappel"
+  },
+  "12013": {
+    "en": "Raider's Bonnet",
+    "enl": "raider's bonnet"
+  },
+  "12016": {
+    "en": "Ferine Cabasset",
+    "enl": "ferine cabasset"
   },
   "12020": {
     "en": "Iga Zukin",
@@ -1839,9 +2603,25 @@
     "en": "Savant's Bonnet",
     "enl": "savant's bonnet"
   },
+  "12028": {
+    "en": "Ravager's Lorica",
+    "enl": "ravager's lorica"
+  },
+  "12031": {
+    "en": "Goetia Coat",
+    "enl": "goetia coat"
+  },
   "12032": {
     "en": "Estoqueur's Sayon",
     "enl": "estoqueur's sayon"
+  },
+  "12033": {
+    "en": "Raider's Vest",
+    "enl": "raider's vest"
+  },
+  "12036": {
+    "en": "Ferine Gausape",
+    "enl": "ferine gausape"
   },
   "12040": {
     "en": "Iga Ningi",
@@ -1863,9 +2643,25 @@
     "en": "Savant's Gown",
     "enl": "savant's gown"
   },
+  "12048": {
+    "en": "Ravager's Mufflers",
+    "enl": "ravager's mufflers"
+  },
+  "12051": {
+    "en": "Goetia Gloves",
+    "enl": "goetia gloves"
+  },
   "12052": {
     "en": "Estq. Gantherots",
     "enl": "estoqueur's gantherots"
+  },
+  "12053": {
+    "en": "Raider's Armlets",
+    "enl": "raider's armlets"
+  },
+  "12056": {
+    "en": "Ferine Manoplas",
+    "enl": "ferine manoplas"
   },
   "12060": {
     "en": "Iga Tekko",
@@ -1887,9 +2683,25 @@
     "en": "Savant's Bracers",
     "enl": "savant's bracers"
   },
+  "12068": {
+    "en": "Ravager's Cuisses",
+    "enl": "ravager's cuisses"
+  },
+  "12071": {
+    "en": "Goetia Chausses",
+    "enl": "goetia chausses"
+  },
   "12072": {
     "en": "Estq. Fuseau",
     "enl": "estoqueur's fuseau"
+  },
+  "12073": {
+    "en": "Raider's Culottes",
+    "enl": "raider's culottes"
+  },
+  "12076": {
+    "en": "Ferine Quijotes",
+    "enl": "ferine quijotes"
   },
   "12080": {
     "en": "Iga Hakama",
@@ -1911,9 +2723,25 @@
     "en": "Savant's Pants",
     "enl": "savant's pants"
   },
+  "12088": {
+    "en": "Ravager's Calligae",
+    "enl": "ravager's calligae"
+  },
+  "12091": {
+    "en": "Goetia Sabots",
+    "enl": "goetia sabots"
+  },
   "12092": {
     "en": "Estq. Houseaux",
     "enl": "estoqueur's houseaux"
+  },
+  "12093": {
+    "en": "Raider's Poulaines",
+    "enl": "raider's poulaines"
+  },
+  "12096": {
+    "en": "Ferine Ocreae",
+    "enl": "ferine ocreae"
   },
   "12100": {
     "en": "Iga Kyahan",
@@ -1935,33 +2763,85 @@
     "en": "Savant's Loafers",
     "enl": "savant's loafers"
   },
+  "12511": {
+    "en": "Fighter's Mask",
+    "enl": "fighter's mask"
+  },
   "12513": {
     "en": "Warlock's Chapeau",
     "enl": "warlock's chapeau"
+  },
+  "12514": {
+    "en": "Rogue's Bonnet",
+    "enl": "rogue's bonnet"
+  },
+  "12517": {
+    "en": "Beast Helm",
+    "enl": "beast helm"
   },
   "12520": {
     "en": "Evoker's Horn",
     "enl": "evoker's horn"
   },
+  "12638": {
+    "en": "Fighter's Lorica",
+    "enl": "fighter's lorica"
+  },
+  "12641": {
+    "en": "Wizard's Coat",
+    "enl": "wizard's coat"
+  },
   "12642": {
     "en": "Warlock's Tabard",
     "enl": "warlock's tabard"
+  },
+  "12643": {
+    "en": "Rogue's Vest",
+    "enl": "rogue's vest"
+  },
+  "12646": {
+    "en": "Beast Jackcoat",
+    "enl": "beast jackcoat"
   },
   "12650": {
     "en": "Evoker's Doublet",
     "enl": "evoker's doublet"
   },
+  "13121": {
+    "en": "Beast Collar",
+    "enl": "beast collar"
+  },
   "13782": {
     "en": "Ninja Chainmail",
     "enl": "ninja chainmail"
+  },
+  "13856": {
+    "en": "Wizard's Petasos",
+    "enl": "wizard's petasos"
   },
   "13869": {
     "en": "Ninja Hatsuburi",
     "enl": "ninja hatsuburi"
   },
+  "13961": {
+    "en": "Fighter's Mufflers",
+    "enl": "fighter's mufflers"
+  },
+  "13964": {
+    "en": "Wizard's Gloves",
+    "enl": "wizard's gloves"
+  },
   "13965": {
     "en": "Warlock's Gloves",
     "enl": "warlock's gloves"
+  },
+  "13966": {
+    "en": "Rogue's Armlets",
+    "enl": "rogue's armlets"
+  },
+  "13969": {
+    "en": "Beast Gloves",
+    "enl": "beast gloves"
   },
   "13973": {
     "en": "Ninja Tekko",
@@ -1971,9 +2851,25 @@
     "en": "Evoker's Bracers",
     "enl": "evoker's bracers"
   },
+  "14089": {
+    "en": "Fighter's Calligae",
+    "enl": "fighter's calligae"
+  },
+  "14092": {
+    "en": "Wizard's Sabots",
+    "enl": "wizard's sabots"
+  },
   "14093": {
     "en": "Warlock's Boots",
     "enl": "warlock's boots"
+  },
+  "14094": {
+    "en": "Rogue's Poulaines",
+    "enl": "rogue's poulaines"
+  },
+  "14097": {
+    "en": "Beast Gaiters",
+    "enl": "beast gaiters"
   },
   "14101": {
     "en": "Ninja Kyahan",
@@ -1983,9 +2879,25 @@
     "en": "Evoker's Pigaches",
     "enl": "evoker's pigaches"
   },
+  "14214": {
+    "en": "Fighter's Cuisses",
+    "enl": "fighter's cuisses"
+  },
+  "14217": {
+    "en": "Wizard's Tonban",
+    "enl": "wizard's tonban"
+  },
   "14218": {
     "en": "Warlock's Tights",
     "enl": "warlock's tights"
+  },
+  "14219": {
+    "en": "Rogue's Culottes",
+    "enl": "rogue's culottes"
+  },
+  "14222": {
+    "en": "Beast Trousers",
+    "enl": "beast trousers"
   },
   "14226": {
     "en": "Ninja Hakama",
@@ -1995,9 +2907,25 @@
     "en": "Evoker's Spats",
     "enl": "evoker's spats"
   },
+  "14473": {
+    "en": "Ftr. Lorica +1",
+    "enl": "fighter's lorica +1"
+  },
+  "14476": {
+    "en": "Wzd. Coat +1",
+    "enl": "wizard's coat +1"
+  },
   "14477": {
     "en": "Wlk. Tabard +1",
     "enl": "warlock's tabard +1"
+  },
+  "14478": {
+    "en": "Rog. Vest +1",
+    "enl": "rogue's vest +1"
+  },
+  "14481": {
+    "en": "Bst. Jackcoat +1",
+    "enl": "beast jackcoat +1"
   },
   "14485": {
     "en": "Nin. Chainmail +1",
@@ -2007,9 +2935,25 @@
     "en": "Evk. Doublet +1",
     "enl": "evoker's doublet +1"
   },
+  "14500": {
+    "en": "War. Lorica +1",
+    "enl": "warrior's lorica +1"
+  },
+  "14503": {
+    "en": "Src. Coat +1",
+    "enl": "sorcerer's coat +1"
+  },
   "14504": {
     "en": "Dls. Tabard +1",
     "enl": "duelist's tabard +1"
+  },
+  "14505": {
+    "en": "Asn. Vest +1",
+    "enl": "assassin's vest +1"
+  },
+  "14508": {
+    "en": "Mst. Jackcoat +1",
+    "enl": "monster jackcoat +1"
   },
   "14512": {
     "en": "Kog. Chainmail +1",
@@ -2031,9 +2975,25 @@
     "en": "Scholar's Gown",
     "enl": "scholar's gown"
   },
+  "14890": {
+    "en": "Ftr. Mufflers +1",
+    "enl": "fighter's mufflers +1"
+  },
+  "14893": {
+    "en": "Wzd. Gloves +1",
+    "enl": "wizard's gloves +1"
+  },
   "14894": {
     "en": "Wlk. Gloves +1",
     "enl": "warlock's gloves +1"
+  },
+  "14895": {
+    "en": "Rog. Armlets +1",
+    "enl": "rogue's armlets +1"
+  },
+  "14898": {
+    "en": "Bst. Gloves +1",
+    "enl": "beast gloves +1"
   },
   "14902": {
     "en": "Nin. Tekko +1",
@@ -2043,9 +3003,25 @@
     "en": "Evk. Bracers +1",
     "enl": "evoker's bracers +1"
   },
+  "14909": {
+    "en": "War. Mufflers +1",
+    "enl": "warrior's mufflers +1"
+  },
+  "14912": {
+    "en": "Src. Gloves +1",
+    "enl": "sorcerer's gloves +1"
+  },
   "14913": {
     "en": "Dls. Gloves +1",
     "enl": "duelist's gloves +1"
+  },
+  "14914": {
+    "en": "Asn. Armlets +1",
+    "enl": "assassin's armlets +1"
+  },
+  "14917": {
+    "en": "Mst. Gloves +1",
+    "enl": "monster gloves +1"
   },
   "14921": {
     "en": "Kog. Tekko +1",
@@ -2103,9 +3079,25 @@
     "en": "Argute Bracers +1",
     "enl": "argute bracers +1"
   },
+  "15072": {
+    "en": "Warrior's Mask",
+    "enl": "warrior's mask"
+  },
+  "15075": {
+    "en": "Sorcerer's Petas.",
+    "enl": "sorcerer's petasos"
+  },
   "15076": {
     "en": "Duelist's Chapeau",
     "enl": "duelist's chapeau"
+  },
+  "15077": {
+    "en": "Assassin's Bonnet",
+    "enl": "assassin's bonnet"
+  },
+  "15080": {
+    "en": "Monster Helm",
+    "enl": "monster helm"
   },
   "15084": {
     "en": "Koga Hatsuburi",
@@ -2115,9 +3107,25 @@
     "en": "Summoner's Horn",
     "enl": "summoner's horn"
   },
+  "15087": {
+    "en": "Warrior's Lorica",
+    "enl": "warrior's lorica"
+  },
+  "15090": {
+    "en": "Sorcerer's Coat",
+    "enl": "sorcerer's coat"
+  },
   "15091": {
     "en": "Duelist's Tabard",
     "enl": "duelist's tabard"
+  },
+  "15092": {
+    "en": "Assassin's Vest",
+    "enl": "assassin's vest"
+  },
+  "15095": {
+    "en": "Monster Jackcoat",
+    "enl": "monster jackcoat"
   },
   "15099": {
     "en": "Koga Chainmail",
@@ -2127,9 +3135,25 @@
     "en": "Summoner's Dblt.",
     "enl": "summoner's doublet"
   },
+  "15102": {
+    "en": "Warrior's Mufflers",
+    "enl": "warrior's mufflers"
+  },
+  "15105": {
+    "en": "Sorcerer's Gloves",
+    "enl": "sorcerer's gloves"
+  },
   "15106": {
     "en": "Duelist's Gloves",
     "enl": "duelist's gloves"
+  },
+  "15107": {
+    "en": "Assassin's Armlets",
+    "enl": "assassin's armlets"
+  },
+  "15110": {
+    "en": "Monster Gloves",
+    "enl": "monster gloves"
   },
   "15114": {
     "en": "Koga Tekko",
@@ -2139,9 +3163,25 @@
     "en": "Summoner's Brcr.",
     "enl": "summoner's bracers"
   },
+  "15117": {
+    "en": "Warrior's Cuisses",
+    "enl": "warrior's cuisses"
+  },
+  "15120": {
+    "en": "Sorcerer's Tonban",
+    "enl": "sorcerer's tonban"
+  },
   "15121": {
     "en": "Duelist's Tights",
     "enl": "duelist's tights"
+  },
+  "15122": {
+    "en": "Assassin's Culottes",
+    "enl": "assassin's culottes"
+  },
+  "15125": {
+    "en": "Monster Trousers",
+    "enl": "monster trousers"
   },
   "15129": {
     "en": "Koga Hakama",
@@ -2151,9 +3191,25 @@
     "en": "Summoner's Spats",
     "enl": "summoner's spats"
   },
+  "15132": {
+    "en": "Warrior's Calligae",
+    "enl": "warrior's calligae"
+  },
+  "15135": {
+    "en": "Sorcerer's Sabots",
+    "enl": "sorcerer's sabots"
+  },
   "15136": {
     "en": "Duelist's Boots",
     "enl": "duelist's boots"
+  },
+  "15137": {
+    "en": "Assassin's Pouln.",
+    "enl": "assassin's poulaines"
+  },
+  "15140": {
+    "en": "Monster Gaiters",
+    "enl": "monster gaiters"
   },
   "15144": {
     "en": "Koga Kyahan",
@@ -2163,9 +3219,25 @@
     "en": "Summoner's Pgch.",
     "enl": "summoner's pigaches"
   },
+  "15225": {
+    "en": "Ftr. Mask +1",
+    "enl": "fighter's mask +1"
+  },
+  "15228": {
+    "en": "Wzd. Petasos +1",
+    "enl": "wizard's petasos +1"
+  },
   "15229": {
     "en": "Wlk. Chapeau +1",
     "enl": "warlock's chapeau +1"
+  },
+  "15230": {
+    "en": "Rog. Bonnet +1",
+    "enl": "rogue's bonnet +1"
+  },
+  "15233": {
+    "en": "Bst. Helm +1",
+    "enl": "beast helm +1"
   },
   "15237": {
     "en": "Nin. Hatsuburi +1",
@@ -2175,9 +3247,25 @@
     "en": "Evk. Horn +1",
     "enl": "evoker's horn +1"
   },
+  "15245": {
+    "en": "War. Mask +1",
+    "enl": "warrior's mask +1"
+  },
+  "15248": {
+    "en": "Src. Petasos +1",
+    "enl": "sorcerer's petasos +1"
+  },
   "15249": {
     "en": "Dls. Chapeau +1",
     "enl": "duelist's chapeau +1"
+  },
+  "15250": {
+    "en": "Asn. Bonnet +1",
+    "enl": "assassin's bonnet +1"
+  },
+  "15253": {
+    "en": "Mst. Helm +1",
+    "enl": "monster helm +1"
   },
   "15257": {
     "en": "Kog. Hatsuburi +1",
@@ -2195,9 +3283,25 @@
     "en": "Corsair's Tricorne",
     "enl": "corsair's tricorne"
   },
+  "15352": {
+    "en": "Ftr. Calligae +1",
+    "enl": "fighter's calligae +1"
+  },
+  "15355": {
+    "en": "Wzd. Sabots +1",
+    "enl": "wizard's sabots +1"
+  },
   "15356": {
     "en": "Wlk. Boots +1",
     "enl": "warlock's boots +1"
+  },
+  "15357": {
+    "en": "Rog. Poulaines +1",
+    "enl": "rogue's poulaines +1"
+  },
+  "15360": {
+    "en": "Bst. Gaiters +1",
+    "enl": "beast gaiters +1"
   },
   "15364": {
     "en": "Nin. Kyahan +1",
@@ -2207,9 +3311,25 @@
     "en": "Evk. Pigaches +1",
     "enl": "evoker's pigaches +1"
   },
+  "15561": {
+    "en": "Ftr. Cuisses +1",
+    "enl": "fighter's cuisses +1"
+  },
+  "15564": {
+    "en": "Wzd. Tonban +1",
+    "enl": "wizard's tonban +1"
+  },
   "15565": {
     "en": "Wlk. Tights +1",
     "enl": "warlock's tights +1"
+  },
+  "15566": {
+    "en": "Rog. Culottes +1",
+    "enl": "rogue's culottes +1"
+  },
+  "15569": {
+    "en": "Bst. Trousers +1",
+    "enl": "beast trousers +1"
   },
   "15573": {
     "en": "Nin. Hakama +1",
@@ -2219,9 +3339,25 @@
     "en": "Evk. Spats +1",
     "enl": "evoker's spats +1"
   },
+  "15580": {
+    "en": "War. Cuisses +1",
+    "enl": "warrior's cuisses +1"
+  },
+  "15583": {
+    "en": "Src. Tonban +1",
+    "enl": "sorcerer's tonban +1"
+  },
   "15584": {
     "en": "Dls. Tights +1",
     "enl": "duelist's tights +1"
+  },
+  "15585": {
+    "en": "Asn. Culottes +1",
+    "enl": "assassin's culottes +1"
+  },
+  "15588": {
+    "en": "Mst. Trousers +1",
+    "enl": "monster trousers +1"
   },
   "15592": {
     "en": "Kog. Hakama +1",
@@ -2239,9 +3375,25 @@
     "en": "Corsair's Culottes",
     "enl": "corsair's culottes"
   },
+  "15665": {
+    "en": "War. Calligae +1",
+    "enl": "warrior's calligae +1"
+  },
+  "15668": {
+    "en": "Src. Sabots +1",
+    "enl": "sorcerer's sabots +1"
+  },
   "15669": {
     "en": "Dls. Boots +1",
     "enl": "duelist's boots +1"
+  },
+  "15670": {
+    "en": "Asn. Poulaines +1",
+    "enl": "assassin's poulaines +1"
+  },
+  "15673": {
+    "en": "Mst. Gaiters +1",
+    "enl": "monster gaiters +1"
   },
   "15677": {
     "en": "Kog. Kyahan +1",
@@ -2315,9 +3467,29 @@
     "en": "Astragalos",
     "enl": "astragalos"
   },
+  "17314": {
+    "en": "Quake Grenade",
+    "enl": "quake grenade"
+  },
+  "23040": {
+    "en": "Pummeler's Mask +2",
+    "enl": "pummeler's mask +2"
+  },
+  "23043": {
+    "en": "Spae. Petasos +2",
+    "enl": "spaekona's petasos +2"
+  },
   "23044": {
     "en": "Atro. Chapeau +2",
     "enl": "atrophy chapeau +2"
+  },
+  "23045": {
+    "en": "Pill. Bonnet +2",
+    "enl": "pillager's bonnet +2"
+  },
+  "23048": {
+    "en": "Totemic Helm +2",
+    "enl": "totemic helm +2"
   },
   "23052": {
     "en": "Hachiya Hatsu. +2",
@@ -2343,9 +3515,25 @@
     "en": "Rune. Bandeau +2",
     "enl": "runeist bandeau +2"
   },
+  "23063": {
+    "en": "Agoge Mask +2",
+    "enl": "agoge mask +2"
+  },
+  "23066": {
+    "en": "Arch. Petasos +2",
+    "enl": "archmage's petasos +2"
+  },
   "23067": {
     "en": "Viti. Chapeau +2",
     "enl": "vitiation chapeau +2"
+  },
+  "23068": {
+    "en": "Plun. Bonnet +2",
+    "enl": "plunderer's bonnet +2"
+  },
+  "23071": {
+    "en": "Ankusa Helm +2",
+    "enl": "ankusa helm +2"
   },
   "23075": {
     "en": "Mochi. Hatsuburi +2",
@@ -2371,9 +3559,25 @@
     "en": "Fu. Bandeau +2",
     "enl": "futhark bandeau +2"
   },
+  "23085": {
+    "en": "Boii Mask +2",
+    "enl": "boii mask +2"
+  },
+  "23088": {
+    "en": "Wicce Petasos +2",
+    "enl": "wicce petasos +2"
+  },
   "23089": {
     "en": "Leth. Chappel +2",
     "enl": "lethargy chappel +2"
+  },
+  "23090": {
+    "en": "Skulker's Bonnet +2",
+    "enl": "skulker's bonnet +2"
+  },
+  "23093": {
+    "en": "Nuk. Cabasset +2",
+    "enl": "nukumi cabasset +2"
   },
   "23097": {
     "en": "Hattori Zukin +2",
@@ -2399,9 +3603,25 @@
     "en": "Erilaz Galea +2",
     "enl": "erilaz galea +2"
   },
+  "23107": {
+    "en": "Pumm. Lorica +2",
+    "enl": "pummeler's lorica +2"
+  },
+  "23110": {
+    "en": "Spaekona's Coat +2",
+    "enl": "spaekona's coat +2"
+  },
   "23111": {
     "en": "Atrophy Tabard +2",
     "enl": "atrophy tabard +2"
+  },
+  "23112": {
+    "en": "Pillager's Vest +2",
+    "enl": "pillager's vest +2"
+  },
+  "23115": {
+    "en": "Tot. Jackcoat +2",
+    "enl": "totemic jackcoat +2"
   },
   "23119": {
     "en": "Hachiya Chain. +2",
@@ -2427,9 +3647,25 @@
     "en": "Runeist Coat +2",
     "enl": "runeist coat +2"
   },
+  "23130": {
+    "en": "Agoge Lorica +2",
+    "enl": "agoge lorica +2"
+  },
+  "23133": {
+    "en": "Arch. Coat +2",
+    "enl": "archmage's coat +2"
+  },
   "23134": {
     "en": "Viti. Tabard +2",
     "enl": "vitiation tabard +2"
+  },
+  "23135": {
+    "en": "Plunderer's Vest +2",
+    "enl": "plunderer's vest +2"
+  },
+  "23138": {
+    "en": "An. Jackcoat +2",
+    "enl": "ankusa jackcoat +2"
   },
   "23142": {
     "en": "Mochi. Chainmail +2",
@@ -2455,9 +3691,25 @@
     "en": "Futhark Coat +2",
     "enl": "futhark coat +2"
   },
+  "23152": {
+    "en": "Boii Lorica +2",
+    "enl": "boii lorica +2"
+  },
+  "23155": {
+    "en": "Wicce Coat +2",
+    "enl": "wicce coat +2"
+  },
   "23156": {
     "en": "Lethargy Sayon +2",
     "enl": "lethargy sayon +2"
+  },
+  "23157": {
+    "en": "Skulker's Vest +2",
+    "enl": "skulker's vest +2"
+  },
+  "23160": {
+    "en": "Nukumi Gausape +2",
+    "enl": "nukumi gausape +2"
   },
   "23164": {
     "en": "Hattori Ningi +2",
@@ -2483,9 +3735,25 @@
     "en": "Erilaz Surcoat +2",
     "enl": "erilaz surcoat +2"
   },
+  "23174": {
+    "en": "Pumm. Mufflers +2",
+    "enl": "pummeler's mufflers +2"
+  },
+  "23177": {
+    "en": "Spae. Gloves +2",
+    "enl": "spaekona's gloves +2"
+  },
   "23178": {
     "en": "Atrophy Gloves +2",
     "enl": "atrophy gloves +2"
+  },
+  "23179": {
+    "en": "Pill. Armlets +2",
+    "enl": "pillager's armlets +2"
+  },
+  "23182": {
+    "en": "Totemic Gloves +2",
+    "enl": "totemic gloves +2"
   },
   "23186": {
     "en": "Hachiya Tekko +2",
@@ -2511,9 +3779,25 @@
     "en": "Runeist Mitons +2",
     "enl": "runeist mitons +2"
   },
+  "23197": {
+    "en": "Agoge Mufflers +2",
+    "enl": "agoge mufflers +2"
+  },
+  "23200": {
+    "en": "Arch. Gloves +2",
+    "enl": "archmage's gloves +2"
+  },
   "23201": {
     "en": "Viti. Gloves +2",
     "enl": "vitiation gloves +2"
+  },
+  "23202": {
+    "en": "Plun. Armlets +2",
+    "enl": "plunderer's armlets +2"
+  },
+  "23205": {
+    "en": "Ankusa Gloves +2",
+    "enl": "ankusa gloves +2"
   },
   "23209": {
     "en": "Mochizuki Tekko +2",
@@ -2539,9 +3823,25 @@
     "en": "Futhark Mitons +2",
     "enl": "futhark mitons +2"
   },
+  "23219": {
+    "en": "Boii Mufflers +2",
+    "enl": "boii mufflers +2"
+  },
+  "23222": {
+    "en": "Wicce Gloves +2",
+    "enl": "wicce gloves +2"
+  },
   "23223": {
     "en": "Leth. Ganth. +2",
     "enl": "lethargy gantherots +2"
+  },
+  "23224": {
+    "en": "Skulk. Armlets +2",
+    "enl": "skulker's armlets +2"
+  },
+  "23227": {
+    "en": "Nukumi Manoplas +2",
+    "enl": "nukumi manoplas +2"
   },
   "23231": {
     "en": "Hattori Tekko +2",
@@ -2567,9 +3867,25 @@
     "en": "Erilaz Gauntlets +2",
     "enl": "erilaz gauntlets +2"
   },
+  "23241": {
+    "en": "Pumm. Cuisses +2",
+    "enl": "pummeler's cuisses +2"
+  },
+  "23244": {
+    "en": "Spae. Tonban +2",
+    "enl": "spaekona's tonban +2"
+  },
   "23245": {
     "en": "Atrophy Tights +2",
     "enl": "atrophy tights +2"
+  },
+  "23246": {
+    "en": "Pill. Culottes +2",
+    "enl": "pillager's culottes +2"
+  },
+  "23249": {
+    "en": "Tot. Trousers +2",
+    "enl": "totemic trousers +2"
   },
   "23253": {
     "en": "Hachiya Hakama +2",
@@ -2595,9 +3911,25 @@
     "en": "Rune. Trousers +2",
     "enl": "runeist trousers +2"
   },
+  "23264": {
+    "en": "Agoge Cuisses +2",
+    "enl": "agoge cuisses +2"
+  },
+  "23267": {
+    "en": "Arch. Tonban +2",
+    "enl": "archmage's tonban +2"
+  },
   "23268": {
     "en": "Viti. Tights +2",
     "enl": "vitiation tights +2"
+  },
+  "23269": {
+    "en": "Plun. Culottes +2",
+    "enl": "plunderer's culottes +2"
+  },
+  "23272": {
+    "en": "Ankusa Trousers +2",
+    "enl": "ankusa trousers +2"
   },
   "23276": {
     "en": "Mochi. Hakama +2",
@@ -2623,9 +3955,25 @@
     "en": "Futhark Trousers +2",
     "enl": "futhark trousers +2"
   },
+  "23286": {
+    "en": "Boii Cuisses +2",
+    "enl": "boii cuisses +2"
+  },
+  "23289": {
+    "en": "Wicce Chausses +2",
+    "enl": "wicce chausses +2"
+  },
   "23290": {
     "en": "Leth. Fuseau +2",
     "enl": "lethargy fuseau +2"
+  },
+  "23291": {
+    "en": "Skulk. Culottes +2",
+    "enl": "skulker's culottes +2"
+  },
+  "23294": {
+    "en": "Nukumi Quijotes +2",
+    "enl": "nukumi quijotes +2"
   },
   "23298": {
     "en": "Hattori Hakama +2",
@@ -2651,9 +3999,25 @@
     "en": "Eri. Leg Guards +2",
     "enl": "erilaz leg guards +2"
   },
+  "23308": {
+    "en": "Pumm. Calligae +2",
+    "enl": "pummeler's calligae +2"
+  },
+  "23311": {
+    "en": "Spae. Sabots +2",
+    "enl": "spaekona's sabots +2"
+  },
   "23312": {
     "en": "Atro. Boots +2",
     "enl": "atrophy boots +2"
+  },
+  "23313": {
+    "en": "Pill. Poulaines +2",
+    "enl": "pillager's poulaines +2"
+  },
+  "23316": {
+    "en": "Tot. Gaiters +2",
+    "enl": "totemic gaiters +2"
   },
   "23320": {
     "en": "Hachiya Kyahan +2",
@@ -2679,9 +4043,25 @@
     "en": "Runeist Bottes +2",
     "enl": "runeist bottes +2"
   },
+  "23331": {
+    "en": "Agoge Calligae +2",
+    "enl": "agoge calligae +2"
+  },
+  "23334": {
+    "en": "Arch. Sabots +2",
+    "enl": "archmage's sabots +2"
+  },
   "23335": {
     "en": "Vitiation Boots +2",
     "enl": "vitiation boots +2"
+  },
+  "23336": {
+    "en": "Plun. Poulaines +2",
+    "enl": "plunderer's poulaines +2"
+  },
+  "23339": {
+    "en": "Ankusa Gaiters +2",
+    "enl": "ankusa gaiters +2"
   },
   "23343": {
     "en": "Mochi. Kyahan +2",
@@ -2707,9 +4087,25 @@
     "en": "Futhark Boots +2",
     "enl": "futhark boots +2"
   },
+  "23353": {
+    "en": "Boii Calligae +2",
+    "enl": "boii calligae +2"
+  },
+  "23356": {
+    "en": "Wicce Sabots +2",
+    "enl": "wicce sabots +2"
+  },
   "23357": {
     "en": "Leth. Houseaux +2",
     "enl": "lethargy houseaux +2"
+  },
+  "23358": {
+    "en": "Skulk. Poulaines +2",
+    "enl": "skulker's poulaines +2"
+  },
+  "23361": {
+    "en": "Nukumi Ocreae +2",
+    "enl": "nukumi ocreae +2"
   },
   "23365": {
     "en": "Hattori Kyahan +2",
@@ -2735,9 +4131,25 @@
     "en": "Erilaz Greaves +2",
     "enl": "erilaz greaves +2"
   },
+  "23375": {
+    "en": "Pummeler's Mask +3",
+    "enl": "pummeler's mask +3"
+  },
+  "23378": {
+    "en": "Spae. Petasos +3",
+    "enl": "spaekona's petasos +3"
+  },
   "23379": {
     "en": "Atrophy Chapeau +3",
     "enl": "atrophy chapeau +3"
+  },
+  "23380": {
+    "en": "Pill. Bonnet +3",
+    "enl": "pillager's bonnet +3"
+  },
+  "23383": {
+    "en": "Totemic Helm +3",
+    "enl": "totemic helm +3"
   },
   "23387": {
     "en": "Hachiya Hatsu. +3",
@@ -2763,9 +4175,25 @@
     "en": "Rune. Bandeau +3",
     "enl": "runeist bandeau +3"
   },
+  "23398": {
+    "en": "Agoge Mask +3",
+    "enl": "agoge mask +3"
+  },
+  "23401": {
+    "en": "Arch. Petasos +3",
+    "enl": "archmage's petasos +3"
+  },
   "23402": {
     "en": "Viti. Chapeau +3",
     "enl": "vitiation chapeau +3"
+  },
+  "23403": {
+    "en": "Plun. Bonnet +3",
+    "enl": "plunderer's bonnet +3"
+  },
+  "23406": {
+    "en": "Ankusa Helm +3",
+    "enl": "ankusa helm +3"
   },
   "23410": {
     "en": "Mochi. Hatsuburi +3",
@@ -2791,9 +4219,25 @@
     "en": "Fu. Bandeau +3",
     "enl": "futhark bandeau +3"
   },
+  "23420": {
+    "en": "Boii Mask +3",
+    "enl": "boii mask +3"
+  },
+  "23423": {
+    "en": "Wicce Petasos +3",
+    "enl": "wicce petasos +3"
+  },
   "23424": {
     "en": "Leth. Chappel +3",
     "enl": "lethargy chappel +3"
+  },
+  "23425": {
+    "en": "Skulker's Bonnet +3",
+    "enl": "skulker's bonnet +3"
+  },
+  "23428": {
+    "en": "Nuk. Cabasset +3",
+    "enl": "nukumi cabasset +3"
   },
   "23432": {
     "en": "Hattori Zukin +3",
@@ -2819,9 +4263,25 @@
     "en": "Erilaz Galea +3",
     "enl": "erilaz galea +3"
   },
+  "23442": {
+    "en": "Pumm. Lorica +3",
+    "enl": "pummeler's lorica +3"
+  },
+  "23445": {
+    "en": "Spaekona's Coat +3",
+    "enl": "spaekona's coat +3"
+  },
   "23446": {
     "en": "Atrophy Tabard +3",
     "enl": "atrophy tabard +3"
+  },
+  "23447": {
+    "en": "Pillager's Vest +3",
+    "enl": "pillager's vest +3"
+  },
+  "23450": {
+    "en": "Tot. Jackcoat +3",
+    "enl": "totemic jackcoat +3"
   },
   "23454": {
     "en": "Hachiya Chain. +3",
@@ -2847,9 +4307,25 @@
     "en": "Runeist Coat +3",
     "enl": "runeist coat +3"
   },
+  "23465": {
+    "en": "Agoge Lorica +3",
+    "enl": "agoge lorica +3"
+  },
+  "23468": {
+    "en": "Arch. Coat +3",
+    "enl": "archmage's coat +3"
+  },
   "23469": {
     "en": "Viti. Tabard +3",
     "enl": "vitiation tabard +3"
+  },
+  "23470": {
+    "en": "Plunderer's Vest +3",
+    "enl": "plunderer's vest +3"
+  },
+  "23473": {
+    "en": "An. Jackcoat +3",
+    "enl": "ankusa jackcoat +3"
   },
   "23477": {
     "en": "Mochi. Chainmail +3",
@@ -2875,9 +4351,25 @@
     "en": "Futhark Coat +3",
     "enl": "futhark coat +3"
   },
+  "23487": {
+    "en": "Boii Lorica +3",
+    "enl": "boii lorica +3"
+  },
+  "23490": {
+    "en": "Wicce Coat +3",
+    "enl": "wicce coat +3"
+  },
   "23491": {
     "en": "Lethargy Sayon +3",
     "enl": "lethargy sayon +3"
+  },
+  "23492": {
+    "en": "Skulker's Vest +3",
+    "enl": "skulker's vest +3"
+  },
+  "23495": {
+    "en": "Nukumi Gausape +3",
+    "enl": "nukumi gausape +3"
   },
   "23499": {
     "en": "Hattori Ningi +3",
@@ -2903,9 +4395,25 @@
     "en": "Erilaz Surcoat +3",
     "enl": "erilaz surcoat +3"
   },
+  "23509": {
+    "en": "Pumm. Mufflers +3",
+    "enl": "pummeler's mufflers +3"
+  },
+  "23512": {
+    "en": "Spae. Gloves +3",
+    "enl": "spaekona's gloves +3"
+  },
   "23513": {
     "en": "Atrophy Gloves +3",
     "enl": "atrophy gloves +3"
+  },
+  "23514": {
+    "en": "Pill. Armlets +3",
+    "enl": "pillager's armlets +3"
+  },
+  "23517": {
+    "en": "Totemic Gloves +3",
+    "enl": "totemic gloves +3"
   },
   "23521": {
     "en": "Hachiya Tekko +3",
@@ -2931,9 +4439,25 @@
     "en": "Runeist Mitons +3",
     "enl": "runeist mitons +3"
   },
+  "23532": {
+    "en": "Agoge Mufflers +3",
+    "enl": "agoge mufflers +3"
+  },
+  "23535": {
+    "en": "Arch. Gloves +3",
+    "enl": "archmage's gloves +3"
+  },
   "23536": {
     "en": "Viti. Gloves +3",
     "enl": "vitiation gloves +3"
+  },
+  "23537": {
+    "en": "Plun. Armlets +3",
+    "enl": "plunderer's armlets +3"
+  },
+  "23540": {
+    "en": "Ankusa Gloves +3",
+    "enl": "ankusa gloves +3"
   },
   "23544": {
     "en": "Mochizuki Tekko +3",
@@ -2959,9 +4483,25 @@
     "en": "Futhark Mitons +3",
     "enl": "futhark mitons +3"
   },
+  "23554": {
+    "en": "Boii Mufflers +3",
+    "enl": "boii mufflers +3"
+  },
+  "23557": {
+    "en": "Wicce Gloves +3",
+    "enl": "wicce gloves +3"
+  },
   "23558": {
     "en": "Leth. Ganth. +3",
     "enl": "lethargy gantherots +3"
+  },
+  "23559": {
+    "en": "Skulk. Armlets +3",
+    "enl": "skulker's armlets +3"
+  },
+  "23562": {
+    "en": "Nukumi Manoplas +3",
+    "enl": "nukumi manoplas +3"
   },
   "23566": {
     "en": "Hattori Tekko +3",
@@ -2987,9 +4527,25 @@
     "en": "Erilaz Gauntlets +3",
     "enl": "erilaz gauntlets +3"
   },
+  "23576": {
+    "en": "Pumm. Cuisses +3",
+    "enl": "pummeler's cuisses +3"
+  },
+  "23579": {
+    "en": "Spae. Tonban +3",
+    "enl": "spaekona's tonban +3"
+  },
   "23580": {
     "en": "Atrophy Tights +3",
     "enl": "atrophy tights +3"
+  },
+  "23581": {
+    "en": "Pill. Culottes +3",
+    "enl": "pillager's culottes +3"
+  },
+  "23584": {
+    "en": "Tot. Trousers +3",
+    "enl": "totemic trousers +3"
   },
   "23588": {
     "en": "Hachiya Hakama +3",
@@ -3015,9 +4571,25 @@
     "en": "Rune. Trousers +3",
     "enl": "runeist trousers +3"
   },
+  "23599": {
+    "en": "Agoge Cuisses +3",
+    "enl": "agoge cuisses +3"
+  },
+  "23602": {
+    "en": "Arch. Tonban +3",
+    "enl": "archmage's tonban +3"
+  },
   "23603": {
     "en": "Viti. Tights +3",
     "enl": "vitiation tights +3"
+  },
+  "23604": {
+    "en": "Plun. Culottes +3",
+    "enl": "plunderer's culottes +3"
+  },
+  "23607": {
+    "en": "Ankusa Trousers +3",
+    "enl": "ankusa trousers +3"
   },
   "23611": {
     "en": "Mochi. Hakama +3",
@@ -3043,9 +4615,25 @@
     "en": "Futhark Trousers +3",
     "enl": "futhark trousers +3"
   },
+  "23621": {
+    "en": "Boii Cuisses +3",
+    "enl": "boii cuisses +3"
+  },
+  "23624": {
+    "en": "Wicce Chausses +3",
+    "enl": "wicce chausses +3"
+  },
   "23625": {
     "en": "Leth. Fuseau +3",
     "enl": "lethargy fuseau +3"
+  },
+  "23626": {
+    "en": "Skulk. Culottes +3",
+    "enl": "skulker's culottes +3"
+  },
+  "23629": {
+    "en": "Nukumi Quijotes +3",
+    "enl": "nukumi quijotes +3"
   },
   "23633": {
     "en": "Hattori Hakama +3",
@@ -3071,9 +4659,25 @@
     "en": "Eri. Leg Guards +3",
     "enl": "erilaz leg guards +3"
   },
+  "23643": {
+    "en": "Pumm. Calligae +3",
+    "enl": "pummeler's calligae +3"
+  },
+  "23646": {
+    "en": "Spae. Sabots +3",
+    "enl": "spaekona's sabots +3"
+  },
   "23647": {
     "en": "Atro. Boots +3",
     "enl": "atrophy boots +3"
+  },
+  "23648": {
+    "en": "Pill. Poulaines +3",
+    "enl": "pillager's poulaines +3"
+  },
+  "23651": {
+    "en": "Tot. Gaiters +3",
+    "enl": "totemic gaiters +3"
   },
   "23655": {
     "en": "Hachiya Kyahan +3",
@@ -3099,9 +4703,25 @@
     "en": "Runeist Bottes +3",
     "enl": "runeist bottes +3"
   },
+  "23666": {
+    "en": "Agoge Calligae +3",
+    "enl": "agoge calligae +3"
+  },
+  "23669": {
+    "en": "Arch. Sabots +3",
+    "enl": "archmage's sabots +3"
+  },
   "23670": {
     "en": "Vitiation Boots +3",
     "enl": "vitiation boots +3"
+  },
+  "23671": {
+    "en": "Plun. Poulaines +3",
+    "enl": "plunderer's poulaines +3"
+  },
+  "23674": {
+    "en": "Ankusa Gaiters +3",
+    "enl": "ankusa gaiters +3"
   },
   "23678": {
     "en": "Mochi. Kyahan +3",
@@ -3127,9 +4747,25 @@
     "en": "Futhark Boots +3",
     "enl": "futhark boots +3"
   },
+  "23688": {
+    "en": "Boii Calligae +3",
+    "enl": "boii calligae +3"
+  },
+  "23691": {
+    "en": "Wicce Sabots +3",
+    "enl": "wicce sabots +3"
+  },
   "23692": {
     "en": "Leth. Houseaux +3",
     "enl": "lethargy houseaux +3"
+  },
+  "23693": {
+    "en": "Skulk. Poulaines +3",
+    "enl": "skulker's poulaines +3"
+  },
+  "23696": {
+    "en": "Nukumi Ocreae +3",
+    "enl": "nukumi ocreae +3"
   },
   "23700": {
     "en": "Hattori Kyahan +3",
@@ -3155,9 +4791,25 @@
     "en": "Erilaz Greaves +3",
     "enl": "erilaz greaves +3"
   },
+  "23895": {
+    "en": "Pumm. Mask +4",
+    "enl": "pummeler's mask +4"
+  },
+  "23898": {
+    "en": "Spae. Petasos +4",
+    "enl": "spaekona's petasos +4"
+  },
   "23899": {
     "en": "Atro. Chapeau +4",
     "enl": "atrophy chapeau +4"
+  },
+  "23900": {
+    "en": "Pill. Bonnet +4",
+    "enl": "pillager's bonnet +4"
+  },
+  "23903": {
+    "en": "Totemic Helm +4",
+    "enl": "totemic helm +4"
   },
   "23907": {
     "en": "Hachi. Hatsu. +4",
@@ -3183,9 +4835,25 @@
     "en": "Runeist Bandeau +4",
     "enl": "runeist bandeau +4"
   },
+  "23918": {
+    "en": "Agoge Mask +4",
+    "enl": "agoge mask +4"
+  },
+  "23921": {
+    "en": "Arch. Petasos +4",
+    "enl": "archmage's petasos +4"
+  },
   "23922": {
     "en": "Viti. Chapeau +4",
     "enl": "vitiation chapeau +4"
+  },
+  "23923": {
+    "en": "Plun. Bonnet +4",
+    "enl": "plunderer's bonnet +4"
+  },
+  "23926": {
+    "en": "Ankusa Helm +4",
+    "enl": "ankusa helm +4"
   },
   "23930": {
     "en": "Mochi. Hatsu. +4",
@@ -3211,9 +4879,25 @@
     "en": "Fu. Bandeau +4",
     "enl": "futhark bandeau +4"
   },
+  "23940": {
+    "en": "Pumm. Lorica +4",
+    "enl": "pummeler's lorica +4"
+  },
+  "23943": {
+    "en": "Spae. Coat +4",
+    "enl": "spaekona's coat +4"
+  },
   "23944": {
     "en": "Atrophy Tabard +4",
     "enl": "atrophy tabard +4"
+  },
+  "23945": {
+    "en": "Pill. Vest +4",
+    "enl": "pillager's vest +4"
+  },
+  "23948": {
+    "en": "Tot. Jackcoat +4",
+    "enl": "totemic jackcoat +4"
   },
   "23952": {
     "en": "Hachi. Chain. +4",
@@ -3239,9 +4923,25 @@
     "en": "Runeist Coat +4",
     "enl": "runeist coat +4"
   },
+  "23963": {
+    "en": "Agoge Lorica +4",
+    "enl": "agoge lorica +4"
+  },
+  "23966": {
+    "en": "Arch. Coat +4",
+    "enl": "archmage's coat +4"
+  },
   "23967": {
     "en": "Viti. Tabard +4",
     "enl": "vitiation tabard +4"
+  },
+  "23968": {
+    "en": "Plunderer's Vest +4",
+    "enl": "plunderer's vest +4"
+  },
+  "23971": {
+    "en": "An. Jackcoat +4",
+    "enl": "ankusa jackcoat +4"
   },
   "23975": {
     "en": "Mochi. Chainmail +4",
@@ -3267,9 +4967,25 @@
     "en": "Futhark Coat +4",
     "enl": "futhark coat +4"
   },
+  "23985": {
+    "en": "Pumm. Mufflers +4",
+    "enl": "pummeler's mufflers +4"
+  },
+  "23988": {
+    "en": "Spae. Gloves +4",
+    "enl": "spaekona's gloves"
+  },
   "23989": {
     "en": "Atro. Gloves +4",
     "enl": "atrophy gloves +4"
+  },
+  "23990": {
+    "en": "Pill. Armlets +4",
+    "enl": "pillager's armlets +4"
+  },
+  "23993": {
+    "en": "Tot. Gloves +4",
+    "enl": "totemic gloves +4"
   },
   "23997": {
     "en": "Hachiya Tekko +4",
@@ -3295,9 +5011,25 @@
     "en": "Rune. Mitons +4",
     "enl": "runeist mitons +4"
   },
+  "24008": {
+    "en": "Agoge Mufflers +4",
+    "enl": "agoge mufflers +4"
+  },
+  "24011": {
+    "en": "Arch. Gloves +4",
+    "enl": "archmage's gloves +4"
+  },
   "24012": {
     "en": "Viti. Gloves +4",
     "enl": "vitiation gloves +4"
+  },
+  "24013": {
+    "en": "Plun. Armlets +4",
+    "enl": "plunderer's armlets +4"
+  },
+  "24016": {
+    "en": "Ankusa Gloves +4",
+    "enl": "ankusa gloves +4"
   },
   "24020": {
     "en": "Mochi. Tekko +4",
@@ -3323,9 +5055,25 @@
     "en": "Futhark Mitons +4",
     "enl": "futhark mitons +4"
   },
+  "24030": {
+    "en": "Pumm. Cuisses +4",
+    "enl": "pummeler's cuisses +4"
+  },
+  "24033": {
+    "en": "Spae. Tonban +4",
+    "enl": "spaekona's tonban +4"
+  },
   "24034": {
     "en": "Atro. Tights +4",
     "enl": "atrophy tights +4"
+  },
+  "24035": {
+    "en": "Pill. Culottes +4",
+    "enl": "pillager's culottes +4"
+  },
+  "24038": {
+    "en": "Tot. Trousers +4",
+    "enl": "totemic trousers +4"
   },
   "24042": {
     "en": "Hachiya Hakama +4",
@@ -3351,9 +5099,25 @@
     "en": "Rune. Trousers +4",
     "enl": "runeist trousers +4"
   },
+  "24053": {
+    "en": "Agoge Cuisses +4",
+    "enl": "agoge cuisses +4"
+  },
+  "24056": {
+    "en": "Arch. Tonban +4",
+    "enl": "archmage's tonban +4"
+  },
   "24057": {
     "en": "Viti. Tights +4",
     "enl": "vitiation tights +4"
+  },
+  "24058": {
+    "en": "Plun. Culottes +4",
+    "enl": "plunderer's culottes +4"
+  },
+  "24061": {
+    "en": "An. Trousers +4",
+    "enl": "ankusa trousers +4"
   },
   "24065": {
     "en": "Mochi. Hakama +4",
@@ -3379,9 +5143,25 @@
     "en": "Futh. Trousers +4",
     "enl": "futhark trousers +4"
   },
+  "24075": {
+    "en": "Pumm. Calligae +4",
+    "enl": "pummeler's calligae +4"
+  },
+  "24078": {
+    "en": "Spae. Sabots +4",
+    "enl": "spaekona's sabots +4"
+  },
   "24079": {
     "en": "Atro. Boots +4",
     "enl": "atrophy boots +4"
+  },
+  "24080": {
+    "en": "Pill. Poulaines +4",
+    "enl": "pillager's poulaines +4"
+  },
+  "24083": {
+    "en": "Tot. Gaiters +4",
+    "enl": "totemic gaiters +4"
   },
   "24087": {
     "en": "Hachiya Kyahan +4",
@@ -3407,9 +5187,25 @@
     "en": "Runeist Boots +4",
     "enl": "runeist boots +4"
   },
+  "24098": {
+    "en": "Agoge Calligae +4",
+    "enl": "agoge calligae +4"
+  },
+  "24101": {
+    "en": "Arch. Sabots +4",
+    "enl": "archmage's sabots +4"
+  },
   "24102": {
     "en": "Viti. Boots +4",
     "enl": "vitiation boots +4"
+  },
+  "24103": {
+    "en": "Plun. Poulaines +4",
+    "enl": "plunderer's poulaines +4"
+  },
+  "24106": {
+    "en": "Ankusa Gaiters +4",
+    "enl": "ankusa gaiters +4"
   },
   "24110": {
     "en": "Mochi. Kyahan +4",
@@ -3435,6 +5231,22 @@
     "en": "Futh. Boots +4",
     "enl": "futhark boots +4"
   },
+  "26624": {
+    "en": "Agoge Mask",
+    "enl": "agoge mask"
+  },
+  "26625": {
+    "en": "Agoge Mask +1",
+    "enl": "agoge mask +1"
+  },
+  "26630": {
+    "en": "Arch. Petasos",
+    "enl": "archmage's petasos"
+  },
+  "26631": {
+    "en": "Arch. Petasos +1",
+    "enl": "archmage's petasos +1"
+  },
   "26632": {
     "en": "Vitiation Chapeau",
     "enl": "vitiation chapeau"
@@ -3442,6 +5254,22 @@
   "26633": {
     "en": "Viti. Chapeau +1",
     "enl": "vitiation chapeau +1"
+  },
+  "26634": {
+    "en": "Plun. Bonnet",
+    "enl": "plunderer's bonnet"
+  },
+  "26635": {
+    "en": "Plun. Bonnet +1",
+    "enl": "plunderer's bonnet +1"
+  },
+  "26640": {
+    "en": "Ankusa Helm",
+    "enl": "ankusa helm"
+  },
+  "26641": {
+    "en": "Ankusa Helm +1",
+    "enl": "ankusa helm +1"
   },
   "26648": {
     "en": "Mochi. Hatsuburi",
@@ -3491,6 +5319,22 @@
     "en": "Fu. Bandeau +1",
     "enl": "futhark bandeau +1"
   },
+  "26740": {
+    "en": "Boii Mask",
+    "enl": "boii mask"
+  },
+  "26741": {
+    "en": "Boii Mask +1",
+    "enl": "boii mask +1"
+  },
+  "26746": {
+    "en": "Wicce Petasos",
+    "enl": "wicce petasos"
+  },
+  "26747": {
+    "en": "Wicce Petasos +1",
+    "enl": "wicce petasos +1"
+  },
   "26748": {
     "en": "Lethargy Chappel",
     "enl": "lethargy chappel"
@@ -3498,6 +5342,22 @@
   "26749": {
     "en": "Leth. Chappel +1",
     "enl": "lethargy chappel +1"
+  },
+  "26750": {
+    "en": "Skulker's Bonnet",
+    "enl": "skulker's bonnet"
+  },
+  "26751": {
+    "en": "Skulker's Bonnet +1",
+    "enl": "skulker's bonnet +1"
+  },
+  "26756": {
+    "en": "Nukumi Cabasset",
+    "enl": "nukumi cabasset"
+  },
+  "26757": {
+    "en": "Nuk. Cabasset +1",
+    "enl": "nukumi cabasset +1"
   },
   "26764": {
     "en": "Hattori Zukin",
@@ -3547,6 +5407,22 @@
     "en": "Erilaz Galea +1",
     "enl": "erilaz galea +1"
   },
+  "26800": {
+    "en": "Agoge Lorica",
+    "enl": "agoge lorica"
+  },
+  "26801": {
+    "en": "Agoge Lorica +1",
+    "enl": "agoge lorica +1"
+  },
+  "26806": {
+    "en": "Arch. Coat",
+    "enl": "archmage's coat"
+  },
+  "26807": {
+    "en": "Arch. Coat +1",
+    "enl": "archmage's coat +1"
+  },
   "26808": {
     "en": "Vitiation Tabard",
     "enl": "vitiation tabard"
@@ -3554,6 +5430,22 @@
   "26809": {
     "en": "Viti. Tabard +1",
     "enl": "vitiation tabard +1"
+  },
+  "26810": {
+    "en": "Plunderer's Vest",
+    "enl": "plunderer's vest"
+  },
+  "26811": {
+    "en": "Plunderer's Vest +1",
+    "enl": "plunderer's vest +1"
+  },
+  "26816": {
+    "en": "Ankusa Jackcoat",
+    "enl": "ankusa jackcoat"
+  },
+  "26817": {
+    "en": "An. Jackcoat +1",
+    "enl": "ankusa jackcoat +1"
   },
   "26824": {
     "en": "Mochi. Chainmail",
@@ -3603,6 +5495,22 @@
     "en": "Futhark Coat +1",
     "enl": "futhark coat +1"
   },
+  "26898": {
+    "en": "Boii Lorica",
+    "enl": "boii lorica"
+  },
+  "26899": {
+    "en": "Boii Lorica +1",
+    "enl": "boii lorica +1"
+  },
+  "26904": {
+    "en": "Wicce Coat",
+    "enl": "wicce coat"
+  },
+  "26905": {
+    "en": "Wicce Coat +1",
+    "enl": "wicce coat +1"
+  },
   "26906": {
     "en": "Lethargy Sayon",
     "enl": "lethargy sayon"
@@ -3610,6 +5518,22 @@
   "26907": {
     "en": "Lethargy Sayon +1",
     "enl": "lethargy sayon +1"
+  },
+  "26908": {
+    "en": "Skulker's Vest",
+    "enl": "skulker's vest"
+  },
+  "26909": {
+    "en": "Skulker's Vest +1",
+    "enl": "skulker's vest +1"
+  },
+  "26914": {
+    "en": "Nukumi Gausape",
+    "enl": "nukumi gausape"
+  },
+  "26915": {
+    "en": "Nukumi Gausape +1",
+    "enl": "nukumi gausape +1"
   },
   "26922": {
     "en": "Hattori Ningi",
@@ -3659,6 +5583,22 @@
     "en": "Erilaz Surcoat +1",
     "enl": "erilaz surcoat +1"
   },
+  "26976": {
+    "en": "Agoge Mufflers",
+    "enl": "agoge mufflers"
+  },
+  "26977": {
+    "en": "Agoge Mufflers +1",
+    "enl": "agoge mufflers +1"
+  },
+  "26982": {
+    "en": "Arch. Gloves",
+    "enl": "archmage's gloves"
+  },
+  "26983": {
+    "en": "Arch. Gloves +1",
+    "enl": "archmage's gloves +1"
+  },
   "26984": {
     "en": "Vitiation Gloves",
     "enl": "vitiation gloves"
@@ -3666,6 +5606,22 @@
   "26985": {
     "en": "Viti. Gloves +1",
     "enl": "vitiation gloves +1"
+  },
+  "26986": {
+    "en": "Plun. Armlets",
+    "enl": "plunderer's armlets"
+  },
+  "26987": {
+    "en": "Plun. Armlets +1",
+    "enl": "plunderer's armlets +1"
+  },
+  "26992": {
+    "en": "Ankusa Gloves",
+    "enl": "ankusa gloves"
+  },
+  "26993": {
+    "en": "Ankusa Gloves +1",
+    "enl": "ankusa gloves +1"
   },
   "27000": {
     "en": "Mochizuki Tekko",
@@ -3715,6 +5671,22 @@
     "en": "Futhark Mitons +1",
     "enl": "futhark mitons +1"
   },
+  "27052": {
+    "en": "Boii Mufflers",
+    "enl": "boii mufflers"
+  },
+  "27053": {
+    "en": "Boii Mufflers +1",
+    "enl": "boii mufflers +1"
+  },
+  "27058": {
+    "en": "Wicce Gloves",
+    "enl": "wicce gloves"
+  },
+  "27059": {
+    "en": "Wicce Gloves +1",
+    "enl": "wicce gloves +1"
+  },
   "27060": {
     "en": "Leth. Gantherots",
     "enl": "lethargy gantherots"
@@ -3722,6 +5694,22 @@
   "27061": {
     "en": "Leth. Gantherots +1",
     "enl": "lethargy gantherots +1"
+  },
+  "27062": {
+    "en": "Skulker's Armlets",
+    "enl": "skulker's armlets"
+  },
+  "27063": {
+    "en": "Skulk. Armlets +1",
+    "enl": "skulker's armlets +1"
+  },
+  "27068": {
+    "en": "Nukumi Manoplas",
+    "enl": "nukumi manoplas"
+  },
+  "27069": {
+    "en": "Nukumi Manoplas +1",
+    "enl": "nukumi manoplas +1"
   },
   "27076": {
     "en": "Hattori Tekko",
@@ -3771,6 +5759,22 @@
     "en": "Erilaz Gauntlets +1",
     "enl": "erilaz gauntlets +1"
   },
+  "27152": {
+    "en": "Agoge Cuisses",
+    "enl": "agoge cuisses"
+  },
+  "27153": {
+    "en": "Agoge Cuisses +1",
+    "enl": "agoge cuisses +1"
+  },
+  "27158": {
+    "en": "Arch. Tonban",
+    "enl": "archmage's tonban"
+  },
+  "27159": {
+    "en": "Arch. Tonban +1",
+    "enl": "archmage's tonban +1"
+  },
   "27160": {
     "en": "Vitiation Tights",
     "enl": "vitiation tights"
@@ -3778,6 +5782,22 @@
   "27161": {
     "en": "Viti. Tights +1",
     "enl": "vitiation tights +1"
+  },
+  "27162": {
+    "en": "Plun. Culottes",
+    "enl": "plunderer's culottes"
+  },
+  "27163": {
+    "en": "Plun. Culottes +1",
+    "enl": "plunderer's culottes +1"
+  },
+  "27168": {
+    "en": "Ankusa Trousers",
+    "enl": "ankusa trousers"
+  },
+  "27169": {
+    "en": "Ankusa Trousers +1",
+    "enl": "ankusa trousers +1"
   },
   "27176": {
     "en": "Mochizuki Hakama",
@@ -3827,6 +5847,22 @@
     "en": "Futhark Trousers +1",
     "enl": "futhark trousers +1"
   },
+  "27237": {
+    "en": "Boii Cuisses",
+    "enl": "boii cuisses"
+  },
+  "27238": {
+    "en": "Boii Cuisses +1",
+    "enl": "boii cuisses +1"
+  },
+  "27243": {
+    "en": "Wicce Chausses",
+    "enl": "wicce chausses"
+  },
+  "27244": {
+    "en": "Wicce Chausses +1",
+    "enl": "wicce chausses +1"
+  },
   "27245": {
     "en": "Leth. Fuseau",
     "enl": "lethargy fuseau"
@@ -3834,6 +5870,22 @@
   "27246": {
     "en": "Leth. Fuseau +1",
     "enl": "lethargy fuseau +1"
+  },
+  "27247": {
+    "en": "Skulker's Culottes",
+    "enl": "skulker's culottes"
+  },
+  "27248": {
+    "en": "Skulk. Culottes +1",
+    "enl": "skulker's culottes +1"
+  },
+  "27253": {
+    "en": "Nukumi Quijotes",
+    "enl": "nukumi quijotes"
+  },
+  "27254": {
+    "en": "Nukumi Quijotes +1",
+    "enl": "nukumi quijotes +1"
   },
   "27261": {
     "en": "Hattori Hakama",
@@ -3883,6 +5935,22 @@
     "en": "Eri. Leg Guards +1",
     "enl": "erilaz leg guards +1"
   },
+  "27328": {
+    "en": "Agoge Calligae",
+    "enl": "agoge calligae"
+  },
+  "27329": {
+    "en": "Agoge Calligae +1",
+    "enl": "agoge calligae +1"
+  },
+  "27334": {
+    "en": "Arch. Sabots",
+    "enl": "archmage's sabots"
+  },
+  "27335": {
+    "en": "Arch. Sabots +1",
+    "enl": "archmage's sabots +1"
+  },
   "27336": {
     "en": "Vitiation Boots",
     "enl": "vitiation boots"
@@ -3890,6 +5958,22 @@
   "27337": {
     "en": "Vitiation Boots +1",
     "enl": "vitiation boots +1"
+  },
+  "27338": {
+    "en": "Plun. Poulaines",
+    "enl": "plunderer's poulaines"
+  },
+  "27339": {
+    "en": "Plun. Poulaines +1",
+    "enl": "plunderer's poulaines +1"
+  },
+  "27344": {
+    "en": "Ankusa Gaiters",
+    "enl": "ankusa gaiters"
+  },
+  "27345": {
+    "en": "Ankusa Gaiters +1",
+    "enl": "ankusa gaiters +1"
   },
   "27352": {
     "en": "Mochizuki Kyahan",
@@ -3939,6 +6023,22 @@
     "en": "Futhark Boots +1",
     "enl": "futhark boots +1"
   },
+  "27411": {
+    "en": "Boii Calligae",
+    "enl": "boii calligae"
+  },
+  "27412": {
+    "en": "Boii Calligae +1",
+    "enl": "boii calligae +1"
+  },
+  "27417": {
+    "en": "Wicce Sabots",
+    "enl": "wicce sabots"
+  },
+  "27418": {
+    "en": "Wicce Sabots +1",
+    "enl": "wicce sabots +1"
+  },
   "27419": {
     "en": "Leth. Houseaux",
     "enl": "lethargy houseaux"
@@ -3946,6 +6046,22 @@
   "27420": {
     "en": "Leth. Houseaux +1",
     "enl": "lethargy houseaux +1"
+  },
+  "27421": {
+    "en": "Skulk. Poulaines",
+    "enl": "skulker's poulaines"
+  },
+  "27422": {
+    "en": "Skulk. Poulaines +1",
+    "enl": "skulker's poulaines +1"
+  },
+  "27427": {
+    "en": "Nukumi Ocreae",
+    "enl": "nukumi ocreae"
+  },
+  "27428": {
+    "en": "Nukumi Ocreae +1",
+    "enl": "nukumi ocreae +1"
   },
   "27435": {
     "en": "Hattori Kyahan",
@@ -3995,9 +6111,25 @@
     "en": "Erilaz Greaves +1",
     "enl": "erilaz greaves +1"
   },
+  "27663": {
+    "en": "Pummeler's Mask",
+    "enl": "pummeler's mask"
+  },
+  "27666": {
+    "en": "Spae. Petasos",
+    "enl": "spaekona's petasos"
+  },
   "27667": {
     "en": "Atrophy Chapeau",
     "enl": "atrophy chapeau"
+  },
+  "27668": {
+    "en": "Pillager's Bonnet",
+    "enl": "pillager's bonnet"
+  },
+  "27671": {
+    "en": "Totemic Helm",
+    "enl": "totemic helm"
   },
   "27675": {
     "en": "Hachiya Hatsuburi",
@@ -4019,9 +6151,25 @@
     "en": "Acad. Mortarboard",
     "enl": "academic's mortarboard"
   },
+  "27684": {
+    "en": "Pumm. Mask +1",
+    "enl": "pummeler's mask +1"
+  },
+  "27687": {
+    "en": "Spae. Petasos +1",
+    "enl": "spaekona's petasos +1"
+  },
   "27688": {
     "en": "Atro. Chapeau +1",
     "enl": "atrophy chapeau +1"
+  },
+  "27689": {
+    "en": "Pill. Bonnet +1",
+    "enl": "pillager's bonnet +1"
+  },
+  "27692": {
+    "en": "Totemic Helm +1",
+    "enl": "totemic helm +1"
   },
   "27696": {
     "en": "Hachi. Hatsu. +1",
@@ -4051,9 +6199,25 @@
     "en": "Runeist Bandeau",
     "enl": "runeist bandeau"
   },
+  "27807": {
+    "en": "Pummeler's Lorica",
+    "enl": "pummeler's lorica"
+  },
+  "27810": {
+    "en": "Spaekona's Coat",
+    "enl": "spaekona's coat"
+  },
   "27811": {
     "en": "Atrophy Tabard",
     "enl": "atrophy tabard"
+  },
+  "27812": {
+    "en": "Pillager's Vest",
+    "enl": "pillager's vest"
+  },
+  "27815": {
+    "en": "Totemic Jackcoat",
+    "enl": "totemic jackcoat"
   },
   "27819": {
     "en": "Hachi. Chainmail",
@@ -4075,9 +6239,25 @@
     "en": "Academic's Gown",
     "enl": "academic's gown"
   },
+  "27828": {
+    "en": "Pumm. Lorica +1",
+    "enl": "pummeler's lorica +1"
+  },
+  "27831": {
+    "en": "Spae. Coat +1",
+    "enl": "spaekona's coat +1"
+  },
   "27832": {
     "en": "Atrophy Tabard +1",
     "enl": "atrophy tabard +1"
+  },
+  "27833": {
+    "en": "Pillager's Vest +1",
+    "enl": "pillager's vest +1"
+  },
+  "27836": {
+    "en": "Tot. Jackcoat +1",
+    "enl": "totemic jackcoat +1"
   },
   "27840": {
     "en": "Hachi. Chain. +1",
@@ -4107,9 +6287,25 @@
     "en": "Runeist Coat",
     "enl": "runeist coat"
   },
+  "27943": {
+    "en": "Pumm. Mufflers",
+    "enl": "pummeler's mufflers"
+  },
+  "27946": {
+    "en": "Spaekona's Gloves",
+    "enl": "spaekona's gloves"
+  },
   "27947": {
     "en": "Atrophy Gloves",
     "enl": "atrophy gloves"
+  },
+  "27948": {
+    "en": "Pillager's Armlets",
+    "enl": "pillager's armlets"
+  },
+  "27951": {
+    "en": "Totemic Gloves",
+    "enl": "totemic gloves"
   },
   "27955": {
     "en": "Hachiya Tekko",
@@ -4131,9 +6327,25 @@
     "en": "Acad. Bracers",
     "enl": "academic's bracers"
   },
+  "27964": {
+    "en": "Pumm. Mufflers +1",
+    "enl": "pummeler's mufflers +1"
+  },
+  "27967": {
+    "en": "Spae. Gloves +1",
+    "enl": "spaekona's gloves +1"
+  },
   "27968": {
     "en": "Atrophy Gloves +1",
     "enl": "atrophy gloves +1"
+  },
+  "27969": {
+    "en": "Pill. Armlets +1",
+    "enl": "pillager's armlets +1"
+  },
+  "27972": {
+    "en": "Tot. Gloves +1",
+    "enl": "totemic gloves +1"
   },
   "27976": {
     "en": "Hachiya Tekko +1",
@@ -4163,9 +6375,25 @@
     "en": "Runeist Mitons",
     "enl": "runeist mitons"
   },
+  "28090": {
+    "en": "Pumm. Cuisses",
+    "enl": "pummeler's cuisses"
+  },
+  "28093": {
+    "en": "Spaekona's Tonban",
+    "enl": "spaekona's tonban"
+  },
   "28094": {
     "en": "Atrophy Tights",
     "enl": "atrophy tights"
+  },
+  "28095": {
+    "en": "Pillager's Culottes",
+    "enl": "pillager's culottes"
+  },
+  "28098": {
+    "en": "Totemic Trousers",
+    "enl": "totemic trousers"
   },
   "28102": {
     "en": "Hachiya Hakama",
@@ -4187,9 +6415,25 @@
     "en": "Academic's Pants",
     "enl": "academic's pants"
   },
+  "28111": {
+    "en": "Pumm. Cuisses +1",
+    "enl": "pummeler's cuisses +1"
+  },
+  "28114": {
+    "en": "Spae. Tonban +1",
+    "enl": "spaekona's tonban +1"
+  },
   "28115": {
     "en": "Atrophy Tights +1",
     "enl": "atrophy tights +1"
+  },
+  "28116": {
+    "en": "Pill. Culottes +1",
+    "enl": "pillager's culottes +1"
+  },
+  "28119": {
+    "en": "Tot. Trousers +1",
+    "enl": "totemic trousers +1"
   },
   "28123": {
     "en": "Hachi. Hakama +1",
@@ -4219,9 +6463,25 @@
     "en": "Runeist Trousers",
     "enl": "runeist trousers"
   },
+  "28223": {
+    "en": "Pumm. Calligae",
+    "enl": "pummeler's calligae"
+  },
+  "28226": {
+    "en": "Spaekona's Sabots",
+    "enl": "spaekona's sabots"
+  },
   "28227": {
     "en": "Atrophy Boots",
     "enl": "atrophy boots"
+  },
+  "28228": {
+    "en": "Pillager's Poulaines",
+    "enl": "pillager's poulaines"
+  },
+  "28231": {
+    "en": "Totemic Gaiters",
+    "enl": "totemic gaiters"
   },
   "28235": {
     "en": "Hachiya Kyahan",
@@ -4243,9 +6503,25 @@
     "en": "Acad. Loafers",
     "enl": "academic's loafers"
   },
+  "28244": {
+    "en": "Pumm. Calligae +1",
+    "enl": "pummeler's calligae +1"
+  },
+  "28247": {
+    "en": "Spae. Sabots +1",
+    "enl": "spaekona's sabots +1"
+  },
   "28248": {
     "en": "Atrophy Boots +1",
     "enl": "atrophy boots +1"
+  },
+  "28249": {
+    "en": "Pill. Poulaines +1",
+    "enl": "pillager's poulaines +1"
+  },
+  "28252": {
+    "en": "Tot. Gaiters +1",
+    "enl": "totemic gaiters +1"
   },
   "28256": {
     "en": "Hachi. Kyahan +1",
