@@ -111,11 +111,20 @@ local player = {
     name = cfg.character, main_job = cfg.job, main_job_full = cfg.job_long, main_job_id = cfg.job_id,
     sub_job = cfg.sub_job, sub_job_full = cfg.sub_job_long, sub_job_id = cfg.sub_job_id,
     main_job_level = 99, sub_job_level = 49, jobs = {}, equipment = {}, status = 'Idle', status_id = 0,
-    buffs = {}, hp = 1000, hpp = 100, mp = 1000, mpp = 100, tp = 0, max_hp = 1000, max_mp = 1000,
+    buffs = {}, buff_details = {}, hp = 1000, hpp = 100, mp = 1000, mpp = 100, tp = 0, max_hp = 1000, max_mp = 1000,
     race_id = 1, superior_level = 0, skills = {}, merits = {}, job_points = {}, target_locked = false,
     in_combat = false, vitals = {hp = 1000, hpp = 100, mp = 1000, mpp = 100, tp = 0}, id = 1, index = 1,
 }
 if cfg.job then player.jobs[cfg.job] = 99 end
+-- Job files read these at load time (Selindrile: windower.ffxi.get_player().job_points.rdm.jp_spent and
+-- .merits.sic_recast): every job has 0 job points spent and every merit is 0.
+setmetatable(player.job_points, {__index = function(t, key)
+    if type(key) ~= 'string' then return nil end
+    local value = {jp = 0, jp_spent = 0, cp = 0}
+    rawset(t, key, value)
+    return value
+end})
+setmetatable(player.merits, {__index = function(_, key) return type(key) == 'string' and 0 or nil end})
 if cfg.sub_job then player.jobs[cfg.sub_job] = 49 end
 
 local function safe_info()
@@ -251,12 +260,25 @@ local function load_resources()
     end
     package.loaded.resources = res
 end
+-- Most of these libs return nothing, so package.loaded[name] is `true` and GearSwap's include_user runs them a
+-- second time inside the job's environment, which leaves their globals (_meta, _raw, N, ...) there. The sandbox
+-- can't re-run them (they call debug.setmetatable at load), so it remembers what they added and hands that over.
+local preloaded_libs, lib_globals = {}, {}
+local before_libs = {}
+for key in next, G do before_libs[key] = true end
 for _, name in ipairs({'functions', 'maths', 'tables', 'sets', 'lists', 'strings', 'queues'}) do
     load_lib(name)
 end
 load_resources()
 for _, name in ipairs({'files', 'json', 'chat', 'luau'}) do
     load_lib(name)
+end
+for _, name in ipairs({'functions', 'maths', 'tables', 'sets', 'lists', 'strings', 'queues', 'files', 'json',
+                       'chat', 'luau'}) do
+    if package.loaded[name] ~= nil then preloaded_libs[name] = true end
+end
+for key, value in next, G do
+    if not before_libs[key] and type(key) == 'string' then lib_globals[key] = value end
 end
 local resources = package.loaded.resources
 
@@ -289,19 +311,23 @@ local function text_file(text)
     end
     local function read_one(fmt)
         fmt = fmt or '*l'
+        if type(fmt) == 'string' then
+            -- Like Lua 5.1's io: only the letter after an optional '*' counts ('*all*' from libs/files.lua).
+            fmt = sub(gsub(fmt, '^%*', ''), 1, 1)
+        end
         if type(fmt) == 'number' then
             if pos > #text then return nil end
             local chunk = sub(text, pos, pos + fmt - 1)
             pos = pos + fmt
             return chunk
         end
-        if fmt == '*a' or fmt == '*all' or fmt == 'a' then
+        if fmt == 'a' then
             local rest = sub(text, pos)
             pos = #text + 1
             return rest
-        elseif fmt == '*L' or fmt == 'L' then
+        elseif fmt == 'L' then
             return read_line(true)
-        elseif fmt == '*n' or fmt == 'n' then
+        elseif fmt == 'n' then
             local number_text, stop = match(text, '^%s*([%-%+]?%d*%.?%d+[eE]?[%-%+]?%d*)()', pos)
             if not number_text then return nil end
             pos = stop
@@ -498,6 +524,12 @@ local function include_user(str, dest)
         error("require('" .. str .. "')" .. NOT_AVAILABLE, 2)
     end
     if type(package.loaded[str]) == 'table' then
+        return package.loaded[str]
+    elseif package.loaded[str] ~= nil and preloaded_libs[str] then
+        -- A Windower lib with no return value: GearSwap re-runs it in the job's env (see section 4).
+        for key, value in next, lib_globals do
+            if rawget(user_env, key) == nil then rawset(user_env, key, value) end
+        end
         return package.loaded[str]
     elseif str == 'pack' then
         return

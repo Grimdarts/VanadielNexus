@@ -103,3 +103,14 @@ def test_characters_with_files(win):
     touch(data / 'icons' / 'readme.txt')
     touch(data / 'common' / 'BLU.lua')
     assert gf.characters_with_files(str(win)) == {'Alice', 'Bob', 'Carol'}
+
+
+def test_selindrile_gear_files_name_their_character(win):
+    data = win / 'addons' / 'GearSwap' / 'data'
+    touch(data / 'RDM.lua')                            # Selindrile's shared job file
+    touch(data / 'Mytha' / 'Mytha_Rdm_Gear.lua')       # the character's gear for it
+    touch(data / 'Mytha' / 'Mytha-Globals.lua')
+    touch(data / 'Other' / 'Mytha_RDM_Gear.lua')       # a gear file in someone else's folder doesn't count
+    touch(data / 'Dana_RDM_Gear.lua')                  # top level stays strict, like Nova-BLU-sets.lua
+    touch(data / 'Erin' / 'Erin_Crafting.lua')
+    assert gf.characters_with_files(str(win)) == {'Mytha'}

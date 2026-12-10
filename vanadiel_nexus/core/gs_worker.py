@@ -41,8 +41,27 @@ _TOKEN_RE = re.compile(r'''
 # Only sources that might use the extensions below go through the tokenizer (res/items.lua is 5 MB).
 _MAYBE_EXTENDED_RE = re.compile(
     r'''["'\]}]\s*(?::\s*[A-Za-z_]|\.(?!\.)|\(|\[)|\b(?:end|true|false|nil|\d+)\s*:\s*[A-Za-z_]|\bend\s*[.(\[]''')
+# A backslash before a character stock LuaJIT has no escape for (anywhere in the file: only strings get rewritten).
+_UNKNOWN_ESCAPE_RE = re.compile(r'''\\[^abfnrtvzxu0-9\\"'\r\n]''')
 _OPENS = {'function', 'if', 'do', 'repeat'}
 _CLOSES = {'end', 'until'}
+
+
+def _plain_escapes(source: str) -> str:
+    """`"\\/"` -> `"/"`: drop the backslash of an unknown escape inside quoted strings only (comments, long
+    strings and code are copied as they are; `\\\\` pairs are kept, so `"\\\\/"` stays a backslash and a slash)."""
+    if not _UNKNOWN_ESCAPE_RE.search(source):
+        return source
+    out, pos = [], 0
+    for m in _TOKEN_RE.finditer(source):
+        if m.lastgroup != 'str' or not _UNKNOWN_ESCAPE_RE.search(m[0]):
+            continue
+        out.append(source[pos:m.start()])
+        out.append(re.sub(r'''\\([\s\S])''',
+                          lambda e: e[0] if re.match(r'''[abfnrtvzxu0-9\\"'\r\n]''', e[1]) else e[1], m[0]))
+        pos = m.end()
+    out.append(source[pos:])
+    return ''.join(out)
 
 
 def windower_syntax(source: str) -> str:
@@ -53,7 +72,11 @@ def windower_syntax(source: str) -> str:
     `('%s'):format(x)`. A string, table or function literal directly followed by `:`, `.`, `[` or `(` (and a
     number or boolean followed by `:`) is wrapped in parentheses, which is how Windower reads it. Comments and
     strings are never touched.
+
+    Windower's Lua also reads an unknown escape in a quoted string as the plain character (`"\\/"` is `"/"`, as in
+    Lua 5.1); stock LuaJIT refuses to compile it, so those backslashes are dropped first (_plain_escapes).
     """
+    source = _plain_escapes(source)
     if not _MAYBE_EXTENDED_RE.search(source):
         return source
     tokens = [(m.lastgroup, m[0], m.start(), m.end()) for m in _TOKEN_RE.finditer(source)

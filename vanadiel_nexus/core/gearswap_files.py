@@ -148,5 +148,8 @@ def characters_with_files(windower_dir: str) -> set[str]:
                 match = _CHARACTER_FILE_RE.match(name)
                 if (name.lower().endswith('.lua') and _job_part(name[:-4])) or (match and _job_part(match[2])):
                     found.add(entry.name)
+                elif (match and match[1].casefold() == entry.name.casefold()
+                      and match[2].casefold().endswith('_gear') and _job_part(match[2][:-5])):
+                    found.add(entry.name)  # Selindrile: data/Mytha/Mytha_RDM_Gear.lua beside a shared data/RDM.lua
                     break
     return found
