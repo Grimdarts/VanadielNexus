@@ -4,7 +4,7 @@ import re
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QComboBox, QGridLayout, QMenu, QSplitter, QStackedWidget, QTabBar, QWidget
 
-from ...core import jse_armor, materials as mats, prema_weapons
+from ...core import jse_armor, jse_upgrades, materials as mats, prema_weapons
 from ...core.database import new_id
 from ...core.equipment_matching import identity
 from ...core.jobs import ALL_FFXI_JOBS
@@ -32,6 +32,9 @@ def jse_at_max(row) -> bool:
 
 
 def _next_jse_name(row) -> str:
+    stage = row.get("next_stage")  # S14: the real next item, from the upgrade guide
+    if stage:
+        return stage["result"]["name"]
     tier = row.get("tier")
     if tier not in JSE_TIERS[:-1] or jse_at_max(row):
         return row["name"]
@@ -93,7 +96,7 @@ class GearPage(Page):
             Column("Job", "job", fit_contents=True), Column("Set", "set", fit_contents=True),
             Column("Slot", "slot", fit_contents=True),
             Column("Item", "name", 240, tone=gold), Column("Tier", "tier", 95),
-            Column("Where", "location", 120, fit="Wardrobe 8"), Column("Next step", "mats", stretch=True),
+            Column("Where", "location", 120, fit="Wardrobe 8"), Column("Next step", lambda r: r.get("next_step") or r.get("mats") or "", stretch=True),
         ], name="gear-jse")
         self.weapons = DataTable([
             Column("Weapon", "name", 160, tone=lambda r: theme.GOLD if _pct(r) >= 100 else None),
@@ -207,12 +210,16 @@ class GearPage(Page):
                 extra.append(record)
         inventory = self.ctx.all_inventory()
         self._jse_character = self._character()
+        by_id = jse_upgrades.owned_by_id(inventory, self._jse_character)
         rows = []
         for one in [job] if job else jse_armor.JOBS:
             for row in jse_armor.rows(one, inventory, self._jse_character):
                 note = notes.get(row["id"]) or typed.get(row["id"]) or {}
-                row["mats"] = note.get("mats", "")
-                if note.get("materials"):
+                row["mats"] = note.get("mats", "")   # S14: the player's own notes; the next step comes from the guide
+                jse_upgrades.apply(row, by_id)
+                if row["next_stage"]:
+                    row["materials"] = jse_upgrades.materials(row["next_stage"])
+                elif note.get("materials"):
                     row["materials"] = note["materials"]
                 row["from_game"] = True
                 rows.append(row)
@@ -289,6 +296,9 @@ class GearPage(Page):
         row = self._table().selected_row()
         if row is None:
             return
+        if row.get("from_game") and row.get("next_stage"):
+            self.status("These materials come from the upgrade guide for the next stage. Use Edit for your own notes.")
+            return
         values = FormDialog.ask(self, f"Materials for {row.get('name') or row.get('title')}",
                                 [Field("materials", "Materials needed", "materials")], row)
         if values is not None:
@@ -319,7 +329,8 @@ class GearPage(Page):
         """The player's own notes for one game piece, starting from a matching hand-typed record's."""
         notes = self._jse_notes()
         if row["id"] not in notes:
-            notes[row["id"]] = {"mats": row.get("mats", ""), "materials": row.get("materials", [])}
+            own = [] if row.get("next_stage") else row.get("materials", [])  # guide materials aren't the player's
+            notes[row["id"]] = {"mats": row.get("mats", ""), "materials": own}
         return notes[row["id"]]
 
     def _show_jse_source(self) -> None:
@@ -437,7 +448,7 @@ class GearPage(Page):
                 notes.append(("info", f"Next: {detail}"))
         elif table is self.jse:
             tier = str(row.get("tier") or "").strip()
-            mats_text = str(row.get("mats") or "").strip()
+            mats_text = str(row.get("next_step") or row.get("mats") or "").strip()
             parts = []
             if row.get("from_game"):
                 parts.append(f"Best you own: {tier}" if row.get("owned") else "You don't have any tier of this yet")
@@ -538,12 +549,15 @@ class GearPage(Page):
         if row is None:
             return
         if row.get("from_game") and self.tabs.currentIndex() == 0:  # S11: armour tier and bag come from the scan
-            values = FormDialog.ask(self, f"Notes for {row['base_name']}",
-                                    [Field("mats", "Next step", "long"),
-                                     Field("materials", "Materials needed", "materials")], row)
+            fields = [Field("mats", "Your notes", "long")]
+            if not row.get("next_stage"):  # S14: a piece's materials come from the upgrade guide while it has a stage
+                fields.append(Field("materials", "Materials needed", "materials"))
+            values = FormDialog.ask(self, f"Notes for {row['base_name']}", fields, row)
             if values:
                 note = self._note(row)
-                note.update(mats=values["mats"], materials=values["materials"])
+                note["mats"] = values["mats"]
+                if "materials" in values:
+                    note["materials"] = values["materials"]
                 self.ctx.save_db()
             return
         if self.tabs.currentIndex() == 1:  # S11: the weapon and its stage come from the game; notes are yours

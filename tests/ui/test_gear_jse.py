@@ -175,3 +175,48 @@ def test_armor_wardrobe_number_is_readable_at_130_percent(qtbot, qapp, tmp_path,
     finally:
         qapp.setStyleSheet(original_style)
         qapp.setFont(original_font)
+
+
+def test_s14_next_step_and_materials_come_from_the_upgrade_guide(qtbot, tmp_path, monkeypatch):
+    from vanadiel_nexus.core import jse_upgrades
+    ctx, GearPage = make_page(tmp_path, monkeypatch)
+    stages = jse_upgrades.piece('RDM', 'Empyrean', 'Legs')['stages']
+    old = next(s for s in stages if s['result']['name'] == "Estoqueur's Fuseau +1")['result']['item_id']
+    ctx.inventory_snapshot = {'Main': [
+        {'character': 'Main', 'item_id': old, 'name': "Estq. Fuseau +1", 'bag': 'Mog Safe', 'count': 1},
+        {'character': 'Main', 'item_id': 4067, 'name': "Rem's Tale Ch.4", 'bag': 'Satchel', 'count': 4}]}
+    ctx.bridge.state = {'player_name': 'Main'}
+    ctx.db.data['jse_notes'] = {'rdm-empyrean-legs': {'mats': 'Complete (Sortie +3 Unlocked)', 'materials': []}}
+    ctx.set_job('RDM')
+    page = GearPage(ctx)
+    qtbot.addWidget(page)
+    rows = {r['id']: r for r in page.jse.model_.rows}
+    legs = rows['rdm-empyrean-legs']
+    assert (legs['tier'], legs['name']) == ('Old', "Estoqueur's Fuseau +1")
+    assert legs['next_step'].startswith('Reforge to Lethargy Fuseau')
+    assert legs['mats'] == 'Complete (Sortie +3 Unlocked)'              # the old note is kept, as a note
+    tale = next(m for m in legs['materials'] if m['name'] == "Rem's Tale Ch.4")
+    assert tale['need'] == 10
+    # the table shows the guide's step, not the old note
+    from PySide6.QtCore import Qt
+    model = page.jse.model_
+    col = [c for c in range(model.columnCount()) if model.headerData(c, Qt.Horizontal, Qt.DisplayRole) == 'Next step'][0]
+    index = page.jse.model_.index(page.jse.model_.rows.index(legs), col)
+    assert page.jse.model_.data(index).startswith('Reforge to Lethargy Fuseau')
+    # the side panel shows the step, the old note under Your notes, and a clickable material
+    page.guide.show_row(legs)
+    texts = [w.text() for w in page.guide.body.findChildren(type(page.count))]
+    assert 'Your notes' in texts and 'Complete (Sortie +3 Unlocked)' in texts
+    assert any('Lethargy Fuseau' in t for t in texts) and 'Or instead' in texts
+    assert page.guide.source_btn.isVisibleTo(page.guide)
+    menu = page.guide._material_menu(tale)
+    labels = [a.text() for a in menu.actions()]
+    assert '4 in Main · Satchel' in labels
+    assert any(t.startswith('Open on') for t in labels)
+    # Edit on a piece with a guide stage only asks for your notes
+    dialogs = []
+    monkeypatch.setattr('vanadiel_nexus.ui.pages.gear.FormDialog.ask',
+                        lambda _p, title, fields, _row: dialogs.append([f.key for f in fields]))
+    monkeypatch.setattr(page.jse, 'selected_row', lambda: legs)
+    page._edit()
+    assert dialogs == [['mats']]
