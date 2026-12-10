@@ -2,7 +2,7 @@
 
 Short in-town verification pass on **RDM** and **RUN** after updating the GearSwap framework to **1.2.27** from Vana'diel Nexus and running `//gs reload`.
 
-> **Note:** Framework **1.2.28** supersedes 1.2.27 (adds I18 macro map editing on top of all 1.2.27 fixes) — install **1.2.28** instead.
+> **Note:** Framework **1.2.29** supersedes 1.2.27 and 1.2.28 (adds I18 macro map editing and switches RUN rune lines to the normal chat colour) — install **1.2.29** instead.
 
 ## Before you start
 
@@ -18,4 +18,4 @@ Short in-town verification pass on **RDM** and **RUN** after updating the GearSw
 | 2 | RDM | **I17 — Empty Kiting set counts as missing** | With `utility.Kiting` empty (`slots = {}`), press `Win+K` (or run `//gs c ps toggle kiting`). | Prints `RDM has no Kiting set, so movement-speed gear cannot be turned on. Add a Kiting set (Utility > Kiting) in Vana'diel Nexus.` and does **not** print `Kiting on.`. |
 | 3 | RDM | **I17 — Filled Kiting set toggles normally** | Put a movement-speed piece in `Utility > Kiting` in Nexus, save/Apply Now, then press `Win+K` twice. | First press prints `Kiting on.` (normal colour 207) and equips the piece; second press prints `Kiting off.` and restores Idle gear. |
 | 4 | RDM | **I19 — Status lines in normal chat colour** | Cycle a mode (e.g. `//gs c ps cycle idle`) and toggle controls (`//gs c ps controls on` / `off`). Also trigger an error (e.g. `//gs c ps bogus`). | Mode change and Controls on/off print in normal chat colour (`207`), not red. The error line still prints in red (`123`). |
-| 5 | RUN | **S15 — Rune cycle shows resists, ailments, and element colour** | Change to **RUN**, `//gs reload`, and press **Next rune** (`//gs c ps rune cycle`) 8 times. | Each step prints `Selected rune: <Rune> (resists <Element>: <Ailments>).` in that rune's elemental colour (`Ignis` 167, `Gelus` 207, `Flabra` 158, `Tellus` 204, `Sulpor` 211, `Unda` 219, `Lux` 1, `Tenebrae` 160). |
+| 5 | RUN | **S15 — Rune cycle shows resists and ailments in normal chat colour** | Change to **RUN**, `//gs reload`, and press **Next rune** (`//gs c ps rune cycle`) 8 times. | Each step prints `Selected rune: <Rune> (resists <Element>: <Ailments>).` in the normal status colour (`207`) for every rune line. |

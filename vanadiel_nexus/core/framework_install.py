@@ -49,11 +49,13 @@ TRUSTED_MANIFESTS = {
     # 1.2.26 = 1.2.25 + Batch 4 leftovers (PLD #10, SAM #20, MNK #26) + Batch 5 final additions (THF #27-#29, NIN #30-#31, DNC #32-#34 + closed_position fix, RNG #35-#37, COR #38-#41, BST #66-#68, PUP #69-#72).
     # 1.2.27 = 1.2.26 + Fix Batch 1 (I16 item hotkeys count Satchel/Sack/Case, I17 empty sets count as missing + silent passive Kiting, I19 inform 207 for status lines, S15 RUN rune resist/ailment lines in element colours).
     # 1.2.28 = 1.2.27 + I18 macro map edit targets (blu.spellset_macros and smn.avatar_macros) and macro_maps feature gate.
-    '1.2.28': 'b645933cb8dfd53330292ce1c86ff26701cdbe3b562ea8d7ae0a25a69dda48b3',
+    # 1.2.29 = 1.2.28 + RUN rune select/cycle lines print in normal status colour (207, via inform) instead of element colours.
+    '1.2.29': '893122abc217196be5a0903248fb2943bdc46c8a5c138d6f19d91ae0e07629b3',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    'b645933cb8dfd53330292ce1c86ff26701cdbe3b562ea8d7ae0a25a69dda48b3': '1.2.28',
     '91660cfe98d95e4147d4b79e2f376f5ffd9d9e5f646f334ef8a0887fc373d3dd': '1.2.27',
     '51b80e91959d475392580eb0b23ab7393d4fc3b341164502ff178969bc218c79': '1.2.26',
     '22e62b3a8ff0bc4e55c230c623c9fe4765353bcb191260b16b3a49877c47bbc0': '1.2.25',
