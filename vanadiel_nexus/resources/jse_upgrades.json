@@ -1,0 +1,4207 @@
+{
+  "about": "Upgrade stages for Artifact, Relic and Empyrean armour, by job, set and slot. Built by tools/build_jse_upgrades.py from BG-Wiki; item IDs from Windower res/items.lua.",
+  "built": "2026-12-10",
+  "jobs": {
+    "RDM": {
+      "AF": {
+        "Head": {
+          "base_name": "Atrophy Chapeau",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Warlock's Chapeau",
+                "item_id": 12513,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Complete Peace for the Spirit to obtain the piece.",
+              "where": "",
+              "materials": [
+                {
+                  "name": "Antique Coin",
+                  "item_id": 1093,
+                  "need": 1
+                },
+                {
+                  "name": "Nail Puller",
+                  "item_id": 1094,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor",
+              "check": true,
+              "note": "Check the quest NPC and location."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Warlock's Chapeau +1",
+                "item_id": 15229,
+                "tier": "old"
+              },
+              "needs_item_id": 12513,
+              "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "Anct. Beastcoin",
+                  "item_id": 1875,
+                  "need": 20
+                },
+                {
+                  "name": "Cardinal Cloth",
+                  "item_id": 1939,
+                  "need": 1
+                },
+                {
+                  "name": "Rby. Silk Thread",
+                  "item_id": 1938,
+                  "need": 1
+                },
+                {
+                  "name": "Rainbow Velvet",
+                  "item_id": 1996,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor_%2B1",
+              "check": false,
+              "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Chapeau",
+                "item_id": 27667,
+                "tier": "NQ"
+              },
+              "needs_item_id": 12513,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.1",
+                  "item_id": 4064,
+                  "need": 10
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Phoenix Feather",
+                  "item_id": 844,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": "Usual route from the original Artifact piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Chapeau",
+                "item_id": 27667,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15229,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.1",
+                  "item_id": 4064,
+                  "need": 5
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Phoenix Feather",
+                  "item_id": 844,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Chapeau +1",
+                "item_id": 27688,
+                "tier": "+1"
+              },
+              "needs_item_id": 27667,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.6",
+                  "item_id": 4069,
+                  "need": 8
+                },
+                {
+                  "name": "Siren's Hair",
+                  "item_id": 1313,
+                  "need": 1
+                },
+                {
+                  "name": "Maliya. Coral Orb",
+                  "item_id": 8720,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Chapeau +2",
+                "item_id": 23044,
+                "tier": "+2"
+              },
+              "needs_item_id": 27688,
+              "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 4
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Arthro's Shell",
+                  "item_id": 8983,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10 Escha Beads",
+                "500 Escha Beads for instant completion"
+              ],
+              "condition": "Enter Omen at least once.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Chapeau +3",
+                "item_id": 23379,
+                "tier": "+3"
+              },
+              "needs_item_id": 23044,
+              "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 12
+                },
+                {
+                  "name": "Kei's Scale",
+                  "item_id": 9305,
+                  "need": 1
+                },
+                {
+                  "name": "Khoma Cloth",
+                  "item_id": 9252,
+                  "need": 1
+                },
+                {
+                  "name": "S. Faulpie Leather",
+                  "item_id": 9253,
+                  "need": 1
+                },
+                {
+                  "name": "Cyan Orb",
+                  "item_id": 9256,
+                  "need": 2
+                }
+              ],
+              "costs": [
+                "200 Escha Beads day one",
+                "300 Escha Beads day two",
+                "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+              ],
+              "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B3",
+              "check": false,
+              "note": "Day two materials: Khoma Cloth, S. Faulpie Leather, Cyan Orb x2."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Chapeau +4",
+                "item_id": 23899,
+                "tier": "+4"
+              },
+              "needs_item_id": 23379,
+              "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+              "where": "Apollyon, Apollyon Furnace",
+              "materials": [],
+              "costs": [
+                "20,000 Apollyon Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Body": {
+          "base_name": "Atrophy Tabard",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Warlock's Tabard",
+                "item_id": 12642,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Open the listed coffer during Enveloped in Darkness.",
+              "where": "Castle Oztroja Treasure Coffer",
+              "materials": [
+                {
+                  "name": "Ozt. Coffer Key",
+                  "item_id": 1044,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Warlock's Tabard +1",
+                "item_id": 14477,
+                "tier": "old"
+              },
+              "needs_item_id": 12642,
+              "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "Anct. Beastcoin",
+                  "item_id": 1875,
+                  "need": 30
+                },
+                {
+                  "name": "Cardinal Cloth",
+                  "item_id": 1939,
+                  "need": 1
+                },
+                {
+                  "name": "Rby. Silk Thread",
+                  "item_id": 1938,
+                  "need": 1
+                },
+                {
+                  "name": "Rainbow Velvet",
+                  "item_id": 1996,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor_%2B1",
+              "check": false,
+              "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Tabard",
+                "item_id": 27811,
+                "tier": "NQ"
+              },
+              "needs_item_id": 12642,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.2",
+                  "item_id": 4065,
+                  "need": 10
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Malboro Fiber",
+                  "item_id": 837,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": "Usual route from the original Artifact piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Tabard",
+                "item_id": 27811,
+                "tier": "NQ"
+              },
+              "needs_item_id": 14477,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.2",
+                  "item_id": 4065,
+                  "need": 5
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Malboro Fiber",
+                  "item_id": 837,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Tabard +1",
+                "item_id": 27832,
+                "tier": "+1"
+              },
+              "needs_item_id": 27811,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.7",
+                  "item_id": 4070,
+                  "need": 8
+                },
+                {
+                  "name": "Siren's Hair",
+                  "item_id": 1313,
+                  "need": 1
+                },
+                {
+                  "name": "Hepatizon Ingot",
+                  "item_id": 8722,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Tabard +2",
+                "item_id": 23111,
+                "tier": "+2"
+              },
+              "needs_item_id": 27832,
+              "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 5
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Joyous's Moss",
+                  "item_id": 8986,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10 Escha Beads",
+                "500 Escha Beads for instant completion"
+              ],
+              "condition": "Enter Omen at least once.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Tabard +3",
+                "item_id": 23446,
+                "tier": "+3"
+              },
+              "needs_item_id": 23111,
+              "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 15
+                },
+                {
+                  "name": "Kei's Scale",
+                  "item_id": 9305,
+                  "need": 1
+                },
+                {
+                  "name": "Niobium Ingot",
+                  "item_id": 9248,
+                  "need": 1
+                },
+                {
+                  "name": "Cypress Lumber",
+                  "item_id": 9246,
+                  "need": 1
+                },
+                {
+                  "name": "Cyan Orb",
+                  "item_id": 9256,
+                  "need": 3
+                }
+              ],
+              "costs": [
+                "200 Escha Beads day one",
+                "300 Escha Beads day two",
+                "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+              ],
+              "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B3",
+              "check": false,
+              "note": "Day two materials: Niobium Ingot, Cypress Lumber, Cyan Orb x3."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Tabard +4",
+                "item_id": 23944,
+                "tier": "+4"
+              },
+              "needs_item_id": 23446,
+              "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+              "where": "Apollyon, Apollyon Furnace",
+              "materials": [],
+              "costs": [
+                "30,000 Apollyon Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Hands": {
+          "base_name": "Atrophy Gloves",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Warlock's Gloves",
+                "item_id": 13965,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Complete Borghertz's Vermillion Hands to obtain the piece.",
+              "where": "",
+              "materials": [
+                {
+                  "name": "Eld. Coffer Key",
+                  "item_id": 1046,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor",
+              "check": true,
+              "note": "Check the quest NPC and location."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Warlock's Gloves +1",
+                "item_id": 14894,
+                "tier": "old"
+              },
+              "needs_item_id": 13965,
+              "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "Anct. Beastcoin",
+                  "item_id": 1875,
+                  "need": 15
+                },
+                {
+                  "name": "Cardinal Cloth",
+                  "item_id": 1939,
+                  "need": 1
+                },
+                {
+                  "name": "Rby. Silk Thread",
+                  "item_id": 1938,
+                  "need": 1
+                },
+                {
+                  "name": "Rainbow Velvet",
+                  "item_id": 1996,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor_%2B1",
+              "check": false,
+              "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Gloves",
+                "item_id": 27947,
+                "tier": "NQ"
+              },
+              "needs_item_id": 13965,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.3",
+                  "item_id": 4066,
+                  "need": 10
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Beetle Blood",
+                  "item_id": 1110,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": "Usual route from the original Artifact piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Gloves",
+                "item_id": 27947,
+                "tier": "NQ"
+              },
+              "needs_item_id": 14894,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.3",
+                  "item_id": 4066,
+                  "need": 5
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Beetle Blood",
+                  "item_id": 1110,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Gloves +1",
+                "item_id": 27968,
+                "tier": "+1"
+              },
+              "needs_item_id": 27947,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.8",
+                  "item_id": 4071,
+                  "need": 8
+                },
+                {
+                  "name": "Siren's Hair",
+                  "item_id": 1313,
+                  "need": 1
+                },
+                {
+                  "name": "Beryllium Ingot",
+                  "item_id": 8724,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Gloves +2",
+                "item_id": 23178,
+                "tier": "+2"
+              },
+              "needs_item_id": 27968,
+              "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 3
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Imperator's Wing",
+                  "item_id": 8979,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10 Escha Beads",
+                "500 Escha Beads for instant completion"
+              ],
+              "condition": "Enter Omen at least once.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Gloves +3",
+                "item_id": 23513,
+                "tier": "+3"
+              },
+              "needs_item_id": 23178,
+              "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 9
+                },
+                {
+                  "name": "Kei's Scale",
+                  "item_id": 9305,
+                  "need": 1
+                },
+                {
+                  "name": "Faulpie Leather",
+                  "item_id": 9254,
+                  "need": 3
+                },
+                {
+                  "name": "Cypress Log",
+                  "item_id": 9245,
+                  "need": 1
+                },
+                {
+                  "name": "Cyan Orb",
+                  "item_id": 9256,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "200 Escha Beads day one",
+                "300 Escha Beads day two",
+                "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+              ],
+              "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B3",
+              "check": false,
+              "note": "Day two materials: Faulpie Leather x3, Cypress Log, Cyan Orb."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Gloves +4",
+                "item_id": 23989,
+                "tier": "+4"
+              },
+              "needs_item_id": 23513,
+              "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+              "where": "Apollyon, Apollyon Furnace",
+              "materials": [],
+              "costs": [
+                "15,000 Apollyon Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Legs": {
+          "base_name": "Atrophy Tights",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Warlock's Tights",
+                "item_id": 14218,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Open the listed coffer during Enveloped in Darkness.",
+              "where": "Garlaige Citadel Treasure Coffer",
+              "materials": [
+                {
+                  "name": "Grl. Coffer Key",
+                  "item_id": 1047,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Warlock's Tights +1",
+                "item_id": 15565,
+                "tier": "old"
+              },
+              "needs_item_id": 14218,
+              "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "Anct. Beastcoin",
+                  "item_id": 1875,
+                  "need": 20
+                },
+                {
+                  "name": "Cardinal Cloth",
+                  "item_id": 1939,
+                  "need": 1
+                },
+                {
+                  "name": "Rby. Silk Thread",
+                  "item_id": 1938,
+                  "need": 1
+                },
+                {
+                  "name": "Rainbow Velvet",
+                  "item_id": 1996,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor_%2B1",
+              "check": false,
+              "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Tights",
+                "item_id": 28094,
+                "tier": "NQ"
+              },
+              "needs_item_id": 14218,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.4",
+                  "item_id": 4067,
+                  "need": 10
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Damascene Cloth",
+                  "item_id": 836,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": "Usual route from the original Artifact piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Tights",
+                "item_id": 28094,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15565,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.4",
+                  "item_id": 4067,
+                  "need": 5
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Damascene Cloth",
+                  "item_id": 836,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Tights +1",
+                "item_id": 28115,
+                "tier": "+1"
+              },
+              "needs_item_id": 28094,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.9",
+                  "item_id": 4072,
+                  "need": 8
+                },
+                {
+                  "name": "Siren's Hair",
+                  "item_id": 1313,
+                  "need": 1
+                },
+                {
+                  "name": "Exalted Lumber",
+                  "item_id": 8726,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Tights +2",
+                "item_id": 23245,
+                "tier": "+2"
+              },
+              "needs_item_id": 28115,
+              "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 4
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Warblade's Hide",
+                  "item_id": 8988,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10 Escha Beads",
+                "500 Escha Beads for instant completion"
+              ],
+              "condition": "Enter Omen at least once.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Tights +3",
+                "item_id": 23580,
+                "tier": "+3"
+              },
+              "needs_item_id": 23245,
+              "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 12
+                },
+                {
+                  "name": "Kei's Scale",
+                  "item_id": 9305,
+                  "need": 1
+                },
+                {
+                  "name": "Ruthenium Ingot",
+                  "item_id": 9250,
+                  "need": 1
+                },
+                {
+                  "name": "Cypress Lumber",
+                  "item_id": 9246,
+                  "need": 1
+                },
+                {
+                  "name": "Cyan Orb",
+                  "item_id": 9256,
+                  "need": 2
+                }
+              ],
+              "costs": [
+                "200 Escha Beads day one",
+                "300 Escha Beads day two",
+                "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+              ],
+              "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B3",
+              "check": false,
+              "note": "Day two materials: Ruthenium Ingot, Cypress Lumber, Cyan Orb x2."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Tights +4",
+                "item_id": 24034,
+                "tier": "+4"
+              },
+              "needs_item_id": 23580,
+              "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+              "where": "Apollyon, Apollyon Furnace",
+              "materials": [],
+              "costs": [
+                "25,000 Apollyon Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Feet": {
+          "base_name": "Atrophy Boots",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Warlock's Boots",
+                "item_id": 14093,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Complete Enveloped in Darkness to obtain the piece.",
+              "where": "",
+              "materials": [
+                {
+                  "name": "Nest Chest Key",
+                  "item_id": 1040,
+                  "need": 1
+                },
+                {
+                  "name": "Velvet Cloth",
+                  "item_id": 828,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor",
+              "check": true,
+              "note": "Check the quest NPC and location."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Warlock's Boots +1",
+                "item_id": 15356,
+                "tier": "old"
+              },
+              "needs_item_id": 14093,
+              "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "Anct. Beastcoin",
+                  "item_id": 1875,
+                  "need": 25
+                },
+                {
+                  "name": "Cardinal Cloth",
+                  "item_id": 1939,
+                  "need": 1
+                },
+                {
+                  "name": "Rby. Silk Thread",
+                  "item_id": 1938,
+                  "need": 1
+                },
+                {
+                  "name": "Tiger Leather",
+                  "item_id": 855,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Artifact_Armor_%2B1",
+              "check": false,
+              "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Boots",
+                "item_id": 28227,
+                "tier": "NQ"
+              },
+              "needs_item_id": 14093,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.5",
+                  "item_id": 4068,
+                  "need": 10
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Oxblood",
+                  "item_id": 1311,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": "Usual route from the original Artifact piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Atrophy Boots",
+                "item_id": 28227,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15356,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.5",
+                  "item_id": 4068,
+                  "need": 5
+                },
+                {
+                  "name": "Scarlet Linen",
+                  "item_id": 1699,
+                  "need": 1
+                },
+                {
+                  "name": "Oxblood",
+                  "item_id": 1311,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Boots +1",
+                "item_id": 28248,
+                "tier": "+1"
+              },
+              "needs_item_id": 28227,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.10",
+                  "item_id": 4073,
+                  "need": 8
+                },
+                {
+                  "name": "Siren's Hair",
+                  "item_id": 1313,
+                  "need": 1
+                },
+                {
+                  "name": "Sif's Macrame",
+                  "item_id": 8728,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Boots +2",
+                "item_id": 23312,
+                "tier": "+2"
+              },
+              "needs_item_id": 28248,
+              "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 3
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Abyssdiver Feather",
+                  "item_id": 8981,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10 Escha Beads",
+                "500 Escha Beads for instant completion"
+              ],
+              "condition": "Enter Omen at least once.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Boots +3",
+                "item_id": 23647,
+                "tier": "+3"
+              },
+              "needs_item_id": 23312,
+              "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+              "where": "Reisenjima, Coelestrox",
+              "materials": [
+                {
+                  "name": "P. RDM Card",
+                  "item_id": 9285,
+                  "need": 9
+                },
+                {
+                  "name": "Kei's Scale",
+                  "item_id": 9305,
+                  "need": 1
+                },
+                {
+                  "name": "Azure Cermet",
+                  "item_id": 9258,
+                  "need": 3
+                },
+                {
+                  "name": "Khoma Thread",
+                  "item_id": 9251,
+                  "need": 1
+                },
+                {
+                  "name": "Cyan Orb",
+                  "item_id": 9256,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "200 Escha Beads day one",
+                "300 Escha Beads day two",
+                "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+              ],
+              "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B3",
+              "check": false,
+              "note": "Day two materials: Azure Cermet x3, Khoma Thread, Cyan Orb."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Atrophy Boots +4",
+                "item_id": 24079,
+                "tier": "+4"
+              },
+              "needs_item_id": 23647,
+              "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+              "where": "Apollyon, Apollyon Furnace",
+              "materials": [],
+              "costs": [
+                "10,000 Apollyon Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Artifact_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        }
+      },
+      "Relic": {
+        "Head": {
+          "base_name": "Vitiation Chapeau",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Duelist's Chapeau",
+                "item_id": 15076,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+              "where": "Dynamis - Xarcabard or Dynamis - Tavnazia",
+              "materials": [],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Chapeau +1",
+                "item_id": 15249,
+                "tier": "old"
+              },
+              "needs_item_id": 15076,
+              "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "O. Bronzepiece",
+                  "item_id": 1452,
+                  "need": 22
+                },
+                {
+                  "name": "Dls. Chapeau -1",
+                  "item_id": 2053,
+                  "need": 1
+                },
+                {
+                  "name": "Rainbow Velvet",
+                  "item_id": 1996,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Chapeau +2",
+                "item_id": 10654,
+                "tier": "old"
+              },
+              "needs_item_id": 15076,
+              "how": "Complete Trial 4694 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Frgtn. Thought",
+                  "item_id": 3493,
+                  "need": 50
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4974. Zones: Dynamis - Xarcabard or Dynamis - Tavnazia. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Chapeau +2",
+                "item_id": 10654,
+                "tier": "old"
+              },
+              "needs_item_id": 15249,
+              "how": "Complete Trial 4695 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Frgtn. Thought",
+                  "item_id": 3493,
+                  "need": 30
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4974. Zones: Dynamis - Xarcabard or Dynamis - Tavnazia. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Chapeau",
+                "item_id": 26632,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15076,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.1",
+                  "item_id": 4064,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 2
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Phoenix Feather",
+                  "item_id": 844,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Usual route directly from the original Relic piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Chapeau",
+                "item_id": 26632,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15249,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.1",
+                  "item_id": 4064,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 1
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Phoenix Feather",
+                  "item_id": 844,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Chapeau",
+                "item_id": 26632,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10654,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.1",
+                  "item_id": 4064,
+                  "need": 5
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Chapeau",
+                "item_id": 26632,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10654,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.1",
+                  "item_id": 4064,
+                  "need": 10
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Phoenix Feather",
+                  "item_id": 844,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Chapeau +1",
+                "item_id": 26633,
+                "tier": "+1"
+              },
+              "needs_item_id": 26632,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.6",
+                  "item_id": 4069,
+                  "need": 8
+                },
+                {
+                  "name": "Pil's Tuille",
+                  "item_id": 3490,
+                  "need": 1
+                },
+                {
+                  "name": "Gabbrath Horn",
+                  "item_id": 3977,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Chapeau +2",
+                "item_id": 23067,
+                "tier": "+2"
+              },
+              "needs_item_id": 26633,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Headshard: RDM",
+                  "item_id": 9548,
+                  "need": 2
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Gabbrath Horn",
+                  "item_id": 3977,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Enter Windurst in Dynamis - Divergence on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Chapeau +3",
+                "item_id": 23402,
+                "tier": "+3"
+              },
+              "needs_item_id": 23067,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Headshard: RDM",
+                  "item_id": 9548,
+                  "need": 2
+                },
+                {
+                  "name": "Voidhead: RDM",
+                  "item_id": 9570,
+                  "need": 2
+                },
+                {
+                  "name": "Defiant Scarf",
+                  "item_id": 9006,
+                  "need": 2
+                }
+              ],
+              "costs": [],
+              "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Windurst in Dynamis - Divergence.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B3",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Chapeau +4",
+                "item_id": 23922,
+                "tier": "+4"
+              },
+              "needs_item_id": 23402,
+              "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+              "where": "Temenos, Temenos Furnace",
+              "materials": [],
+              "costs": [
+                "20,000 Temenos Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Body": {
+          "base_name": "Vitiation Tabard",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Duelist's Tabard",
+                "item_id": 15091,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+              "where": "Dynamis - Beaucedine or Dynamis - Tavnazia",
+              "materials": [],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Tabard +1",
+                "item_id": 14504,
+                "tier": "old"
+              },
+              "needs_item_id": 15091,
+              "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "O. Bronzepiece",
+                  "item_id": 1452,
+                  "need": 22
+                },
+                {
+                  "name": "Dls. Tabard -1",
+                  "item_id": 2054,
+                  "need": 1
+                },
+                {
+                  "name": "Rainbow Velvet",
+                  "item_id": 1996,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Tabard +2",
+                "item_id": 10674,
+                "tier": "old"
+              },
+              "needs_item_id": 15091,
+              "how": "Complete Trial 4696 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Forgotten Hope",
+                  "item_id": 3494,
+                  "need": 50
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4975. Zones: Dynamis - Beaucedine or Dynamis - Tavnazia. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Tabard +2",
+                "item_id": 10674,
+                "tier": "old"
+              },
+              "needs_item_id": 14504,
+              "how": "Complete Trial 4697 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Forgotten Hope",
+                  "item_id": 3494,
+                  "need": 30
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4975. Zones: Dynamis - Beaucedine or Dynamis - Tavnazia. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Tabard",
+                "item_id": 26808,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15091,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.2",
+                  "item_id": 4065,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 2
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Malboro Fiber",
+                  "item_id": 837,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Usual route directly from the original Relic piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Tabard",
+                "item_id": 26808,
+                "tier": "NQ"
+              },
+              "needs_item_id": 14504,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.2",
+                  "item_id": 4065,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 1
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Malboro Fiber",
+                  "item_id": 837,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Tabard",
+                "item_id": 26808,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10674,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.2",
+                  "item_id": 4065,
+                  "need": 5
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Tabard",
+                "item_id": 26808,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10674,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.2",
+                  "item_id": 4065,
+                  "need": 10
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Malboro Fiber",
+                  "item_id": 837,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Tabard +1",
+                "item_id": 26809,
+                "tier": "+1"
+              },
+              "needs_item_id": 26808,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.7",
+                  "item_id": 4070,
+                  "need": 8
+                },
+                {
+                  "name": "Pil's Tuille",
+                  "item_id": 3490,
+                  "need": 1
+                },
+                {
+                  "name": "Yggdreant Bole",
+                  "item_id": 4014,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Tabard +2",
+                "item_id": 23134,
+                "tier": "+2"
+              },
+              "needs_item_id": 26809,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Torsoshard: RDM",
+                  "item_id": 9592,
+                  "need": 2
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Yggdreant Bole",
+                  "item_id": 4014,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Enter all four zones in Dynamis - Divergence on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Tabard +3",
+                "item_id": 23469,
+                "tier": "+3"
+              },
+              "needs_item_id": 23134,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Torsoshard: RDM",
+                  "item_id": 9592,
+                  "need": 2
+                },
+                {
+                  "name": "Voidtorso: RDM",
+                  "item_id": 9614,
+                  "need": 2
+                },
+                {
+                  "name": "Hades' Claw",
+                  "item_id": 9061,
+                  "need": 2
+                }
+              ],
+              "costs": [],
+              "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in all four zones in Dynamis - Divergence.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B3",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Tabard +4",
+                "item_id": 23967,
+                "tier": "+4"
+              },
+              "needs_item_id": 23469,
+              "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+              "where": "Temenos, Temenos Furnace",
+              "materials": [],
+              "costs": [
+                "30,000 Temenos Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Hands": {
+          "base_name": "Vitiation Gloves",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Duelist's Gloves",
+                "item_id": 15106,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+              "where": "Dynamis - Bastok or Dynamis - Buburimu",
+              "materials": [],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Gloves +1",
+                "item_id": 14913,
+                "tier": "old"
+              },
+              "needs_item_id": 15106,
+              "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "O. Bronzepiece",
+                  "item_id": 1452,
+                  "need": 22
+                },
+                {
+                  "name": "Dls. Gloves -1",
+                  "item_id": 2055,
+                  "need": 1
+                },
+                {
+                  "name": "Rainbow Velvet",
+                  "item_id": 1996,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Gloves +2",
+                "item_id": 10694,
+                "tier": "old"
+              },
+              "needs_item_id": 15106,
+              "how": "Complete Trial 4698 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Forgotten Touch",
+                  "item_id": 3495,
+                  "need": 50
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4976. Zones: Dynamis - Bastok or Dynamis - Buburimu. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Gloves +2",
+                "item_id": 10694,
+                "tier": "old"
+              },
+              "needs_item_id": 14913,
+              "how": "Complete Trial 4699 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Forgotten Touch",
+                  "item_id": 3495,
+                  "need": 30
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4976. Zones: Dynamis - Bastok or Dynamis - Buburimu. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Gloves",
+                "item_id": 26984,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15106,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.3",
+                  "item_id": 4066,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 2
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Beetle Blood",
+                  "item_id": 1110,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Usual route directly from the original Relic piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Gloves",
+                "item_id": 26984,
+                "tier": "NQ"
+              },
+              "needs_item_id": 14913,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.3",
+                  "item_id": 4066,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 1
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Beetle Blood",
+                  "item_id": 1110,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Gloves",
+                "item_id": 26984,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10694,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.3",
+                  "item_id": 4066,
+                  "need": 5
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Gloves",
+                "item_id": 26984,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10694,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.3",
+                  "item_id": 4066,
+                  "need": 10
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Beetle Blood",
+                  "item_id": 1110,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Gloves +1",
+                "item_id": 26985,
+                "tier": "+1"
+              },
+              "needs_item_id": 26984,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.8",
+                  "item_id": 4071,
+                  "need": 8
+                },
+                {
+                  "name": "Pil's Tuille",
+                  "item_id": 3490,
+                  "need": 1
+                },
+                {
+                  "name": "Bztavian Stinger",
+                  "item_id": 3980,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Gloves +2",
+                "item_id": 23201,
+                "tier": "+2"
+              },
+              "needs_item_id": 26985,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Handshard: RDM",
+                  "item_id": 9636,
+                  "need": 2
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Bztavian Stinger",
+                  "item_id": 3980,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Enter Bastok in Dynamis - Divergence on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Gloves +3",
+                "item_id": 23536,
+                "tier": "+3"
+              },
+              "needs_item_id": 23201,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Handshard: RDM",
+                  "item_id": 9636,
+                  "need": 2
+                },
+                {
+                  "name": "Voidhand: RDM",
+                  "item_id": 9658,
+                  "need": 2
+                },
+                {
+                  "name": "Macuil Plating",
+                  "item_id": 9004,
+                  "need": 2
+                }
+              ],
+              "costs": [],
+              "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Bastok in Dynamis - Divergence.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B3",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Gloves +4",
+                "item_id": 24012,
+                "tier": "+4"
+              },
+              "needs_item_id": 23536,
+              "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+              "where": "Temenos, Temenos Furnace",
+              "materials": [],
+              "costs": [
+                "15,000 Temenos Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Legs": {
+          "base_name": "Vitiation Tights",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Duelist's Tights",
+                "item_id": 15121,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+              "where": "Dynamis - Jeuno or Dynamis - Qufim",
+              "materials": [],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Tights +1",
+                "item_id": 15584,
+                "tier": "old"
+              },
+              "needs_item_id": 15121,
+              "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "O. Bronzepiece",
+                  "item_id": 1452,
+                  "need": 22
+                },
+                {
+                  "name": "Dls. Tights -1",
+                  "item_id": 2056,
+                  "need": 1
+                },
+                {
+                  "name": "Rainbow Velvet",
+                  "item_id": 1996,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Tights +2",
+                "item_id": 10714,
+                "tier": "old"
+              },
+              "needs_item_id": 15121,
+              "how": "Complete Trial 4700 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Frgtn. Journey",
+                  "item_id": 3496,
+                  "need": 50
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4977. Zones: Dynamis - Jeuno or Dynamis - Qufim. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Tights +2",
+                "item_id": 10714,
+                "tier": "old"
+              },
+              "needs_item_id": 15584,
+              "how": "Complete Trial 4701 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Frgtn. Journey",
+                  "item_id": 3496,
+                  "need": 30
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4977. Zones: Dynamis - Jeuno or Dynamis - Qufim. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Tights",
+                "item_id": 27160,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15121,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.4",
+                  "item_id": 4067,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 2
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Damascene Cloth",
+                  "item_id": 836,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Usual route directly from the original Relic piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Tights",
+                "item_id": 27160,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15584,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.4",
+                  "item_id": 4067,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 1
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Damascene Cloth",
+                  "item_id": 836,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Tights",
+                "item_id": 27160,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10714,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.4",
+                  "item_id": 4067,
+                  "need": 5
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Tights",
+                "item_id": 27160,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10714,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.4",
+                  "item_id": 4067,
+                  "need": 10
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Damascene Cloth",
+                  "item_id": 836,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Tights +1",
+                "item_id": 27161,
+                "tier": "+1"
+              },
+              "needs_item_id": 27160,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.9",
+                  "item_id": 4072,
+                  "need": 8
+                },
+                {
+                  "name": "Pil's Tuille",
+                  "item_id": 3490,
+                  "need": 1
+                },
+                {
+                  "name": "Waktza Rostrum",
+                  "item_id": 4012,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Tights +2",
+                "item_id": 23268,
+                "tier": "+2"
+              },
+              "needs_item_id": 27161,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Legshard: RDM",
+                  "item_id": 9680,
+                  "need": 2
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Waktza Rostrum",
+                  "item_id": 4012,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Enter Jeuno in Dynamis - Divergence on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Tights +3",
+                "item_id": 23603,
+                "tier": "+3"
+              },
+              "needs_item_id": 23268,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Legshard: RDM",
+                  "item_id": 9680,
+                  "need": 2
+                },
+                {
+                  "name": "Voidleg: RDM",
+                  "item_id": 9702,
+                  "need": 2
+                },
+                {
+                  "name": "Tartarian Soul",
+                  "item_id": 9063,
+                  "need": 2
+                }
+              ],
+              "costs": [],
+              "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Jeuno in Dynamis - Divergence.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B3",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Tights +4",
+                "item_id": 24057,
+                "tier": "+4"
+              },
+              "needs_item_id": 23603,
+              "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+              "where": "Temenos, Temenos Furnace",
+              "materials": [],
+              "costs": [
+                "25,000 Temenos Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Feet": {
+          "base_name": "Vitiation Boots",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Duelist's Boots",
+                "item_id": 15136,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+              "where": "Dynamis - San d'Oria or Dynamis - Valkurm",
+              "materials": [],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Boots +1",
+                "item_id": 15669,
+                "tier": "old"
+              },
+              "needs_item_id": 15136,
+              "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+              "where": "Port Jeuno (I-8), Sagheera",
+              "materials": [
+                {
+                  "name": "O. Bronzepiece",
+                  "item_id": 1452,
+                  "need": 26
+                },
+                {
+                  "name": "Dls. Boots -1",
+                  "item_id": 2057,
+                  "need": 1
+                },
+                {
+                  "name": "Ovinnik Leather",
+                  "item_id": 2122,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Boots +2",
+                "item_id": 10734,
+                "tier": "old"
+              },
+              "needs_item_id": 15136,
+              "how": "Complete Trial 4702 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Forgotten Step",
+                  "item_id": 3497,
+                  "need": 50
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4978. Zones: Dynamis - San d'Oria or Dynamis - Valkurm. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Duelist's Boots +2",
+                "item_id": 10734,
+                "tier": "old"
+              },
+              "needs_item_id": 15669,
+              "how": "Complete Trial 4703 with the piece and Forgotten items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Forgotten Step",
+                  "item_id": 3497,
+                  "need": 30
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Relic_Armor_%2B2",
+              "check": true,
+              "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 4978. Zones: Dynamis - San d'Oria or Dynamis - Valkurm. The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Boots",
+                "item_id": 27336,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15136,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.5",
+                  "item_id": 4068,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 2
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Oxblood",
+                  "item_id": 1311,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Usual route directly from the original Relic piece."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Boots",
+                "item_id": 27336,
+                "tier": "NQ"
+              },
+              "needs_item_id": 15669,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.5",
+                  "item_id": 4068,
+                  "need": 10
+                },
+                {
+                  "name": "M. Silverpiece",
+                  "item_id": 1453,
+                  "need": 1
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Oxblood",
+                  "item_id": 1311,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Boots",
+                "item_id": 27336,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10734,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.5",
+                  "item_id": 4068,
+                  "need": 5
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Vitiation Boots",
+                "item_id": 27336,
+                "tier": "NQ"
+              },
+              "needs_item_id": 10734,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.5",
+                  "item_id": 4068,
+                  "need": 10
+                },
+                {
+                  "name": "Griffon Hide",
+                  "item_id": 1516,
+                  "need": 1
+                },
+                {
+                  "name": "Oxblood",
+                  "item_id": 1311,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor",
+              "check": false,
+              "note": "Check the augment on your piece before choosing a recipe."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Boots +1",
+                "item_id": 27337,
+                "tier": "+1"
+              },
+              "needs_item_id": 27336,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.10",
+                  "item_id": 4073,
+                  "need": 8
+                },
+                {
+                  "name": "Pil's Tuille",
+                  "item_id": 3490,
+                  "need": 1
+                },
+                {
+                  "name": "Rockfin Tooth",
+                  "item_id": 3979,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Boots +2",
+                "item_id": 23335,
+                "tier": "+2"
+              },
+              "needs_item_id": 27337,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Footshard: RDM",
+                  "item_id": 9724,
+                  "need": 2
+                },
+                {
+                  "name": "Cyan Coral",
+                  "item_id": 9255,
+                  "need": 1
+                },
+                {
+                  "name": "Rockfin Tooth",
+                  "item_id": 3979,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Enter San d'Oria in Dynamis - Divergence on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Boots +3",
+                "item_id": 23670,
+                "tier": "+3"
+              },
+              "needs_item_id": 23335,
+              "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+              "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+              "materials": [
+                {
+                  "name": "Footshard: RDM",
+                  "item_id": 9724,
+                  "need": 2
+                },
+                {
+                  "name": "Voidfoot: RDM",
+                  "item_id": 9746,
+                  "need": 2
+                },
+                {
+                  "name": "Plovid Flesh",
+                  "item_id": 9003,
+                  "need": 2
+                }
+              ],
+              "costs": [],
+              "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in San d'Oria in Dynamis - Divergence.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B3",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Vitiation Boots +4",
+                "item_id": 24102,
+                "tier": "+4"
+              },
+              "needs_item_id": 23670,
+              "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+              "where": "Temenos, Temenos Furnace",
+              "materials": [],
+              "costs": [
+                "10,000 Temenos Units"
+              ],
+              "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Relic_Armor_%2B4",
+              "check": false,
+              "note": ""
+            }
+          ]
+        }
+      },
+      "Empyrean": {
+        "Head": {
+          "base_name": "Lethargy Chappel",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Estoqueur's Chappel",
+                "item_id": 12012,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Purchase the piece from the listed NPC.",
+              "where": "Abyssea - Attohwa, Cruor Prospector",
+              "materials": [],
+              "costs": [
+                "5000 Cruor"
+              ],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Chappel +1",
+                "item_id": 11168,
+                "tier": "old"
+              },
+              "needs_item_id": 12012,
+              "how": "Complete Trial 4160 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Estq. Seal: Hd.",
+                  "item_id": 3114,
+                  "need": 8
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B1",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Chappel +2",
+                "item_id": 11068,
+                "tier": "old"
+              },
+              "needs_item_id": 11168,
+              "how": "Complete Trial 4220 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Vision Jewel",
+                  "item_id": 3212,
+                  "need": 6
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B2",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Chappel",
+                "item_id": 26748,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11168,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.1",
+                  "item_id": 4064,
+                  "need": 10
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Phoenix Feather",
+                  "item_id": 844,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": "Direct route from old +1. The old +2 upgrade is optional."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Chappel",
+                "item_id": 26748,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11068,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.1",
+                  "item_id": 4064,
+                  "need": 5
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Phoenix Feather",
+                  "item_id": 844,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Chappel +1",
+                "item_id": 26749,
+                "tier": "+1"
+              },
+              "needs_item_id": 26748,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.6",
+                  "item_id": 4069,
+                  "need": 8
+                },
+                {
+                  "name": "Etched Memory",
+                  "item_id": 9009,
+                  "need": 15
+                },
+                {
+                  "name": "Defiant Sweat",
+                  "item_id": 9007,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete The Truth Beckons and defeat Palloritus in Vagary or clear its alternate battlefield.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Chappel +2",
+                "item_id": 23089,
+                "tier": "+2"
+              },
+              "needs_item_id": 26749,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Sapphire",
+                  "item_id": 9927,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Chappel +3",
+                "item_id": 23424,
+                "tier": "+3"
+              },
+              "needs_item_id": 23089,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Starstone",
+                  "item_id": 9928,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "70,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B3",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Body": {
+          "base_name": "Lethargy Sayon",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Estoqueur's Sayon",
+                "item_id": 12032,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Purchase the piece from the listed NPC.",
+              "where": "Abyssea - Altepa, Dominion Tactician",
+              "materials": [],
+              "costs": [
+                "1,500 Dominion Notes"
+              ],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Sayon +1",
+                "item_id": 11188,
+                "tier": "old"
+              },
+              "needs_item_id": 12032,
+              "how": "Complete Trial 4340 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Estq. Seal: Bd.",
+                  "item_id": 3134,
+                  "need": 10
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B1",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Sayon +2",
+                "item_id": 11088,
+                "tier": "old"
+              },
+              "needs_item_id": 11188,
+              "how": "Complete Trial 4380 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Ardor Jewel",
+                  "item_id": 3216,
+                  "need": 9
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B2",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Sayon",
+                "item_id": 26906,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11188,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.2",
+                  "item_id": 4065,
+                  "need": 10
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Malboro Fiber",
+                  "item_id": 837,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": "Direct route from old +1. The old +2 upgrade is optional."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Sayon",
+                "item_id": 26906,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11088,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.2",
+                  "item_id": 4065,
+                  "need": 5
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Malboro Fiber",
+                  "item_id": 837,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Sayon +1",
+                "item_id": 26907,
+                "tier": "+1"
+              },
+              "needs_item_id": 26906,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.7",
+                  "item_id": 4070,
+                  "need": 8
+                },
+                {
+                  "name": "Etched Memory",
+                  "item_id": 9009,
+                  "need": 25
+                },
+                {
+                  "name": "Dark Matter",
+                  "item_id": 9062,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete The Truth Beckons and defeat Plouton in Vagary or clear its alternate battlefield.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Sayon +2",
+                "item_id": 23156,
+                "tier": "+2"
+              },
+              "needs_item_id": 26907,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Sapphire",
+                  "item_id": 9927,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Sayon +3",
+                "item_id": 23491,
+                "tier": "+3"
+              },
+              "needs_item_id": 23156,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Starstone",
+                  "item_id": 9928,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "70,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B3",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Hands": {
+          "base_name": "Lethargy Gantherots",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Estoqueur's Gantherots",
+                "item_id": 12052,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Purchase the piece from the listed NPC.",
+              "where": "Abyssea - Altepa, Cruor Prospector",
+              "materials": [],
+              "costs": [
+                "5000 Cruor"
+              ],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Gantherots +1",
+                "item_id": 11208,
+                "tier": "old"
+              },
+              "needs_item_id": 12052,
+              "how": "Complete Trial 4320 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Estq. Seal: Hn.",
+                  "item_id": 3154,
+                  "need": 8
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B1",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Gantherots +2",
+                "item_id": 11108,
+                "tier": "old"
+              },
+              "needs_item_id": 11208,
+              "how": "Complete Trial 4360 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Wieldance Stone",
+                  "item_id": 3218,
+                  "need": 6
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B2",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Gantherots",
+                "item_id": 27060,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11208,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.3",
+                  "item_id": 4066,
+                  "need": 10
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Beetle Blood",
+                  "item_id": 1110,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": "Direct route from old +1. The old +2 upgrade is optional."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Gantherots",
+                "item_id": 27060,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11108,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.3",
+                  "item_id": 4066,
+                  "need": 5
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Beetle Blood",
+                  "item_id": 1110,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Gantherots +1",
+                "item_id": 27061,
+                "tier": "+1"
+              },
+              "needs_item_id": 27060,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.8",
+                  "item_id": 4071,
+                  "need": 8
+                },
+                {
+                  "name": "Etched Memory",
+                  "item_id": 9009,
+                  "need": 15
+                },
+                {
+                  "name": "Macuil Horn",
+                  "item_id": 9005,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete The Truth Beckons and defeat Putraxia in Vagary or clear its alternate battlefield.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Gantherots +2",
+                "item_id": 23223,
+                "tier": "+2"
+              },
+              "needs_item_id": 27061,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Sapphire",
+                  "item_id": 9927,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Gantherots +3",
+                "item_id": 23558,
+                "tier": "+3"
+              },
+              "needs_item_id": 23223,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Starstone",
+                  "item_id": 9928,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "70,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B3",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Legs": {
+          "base_name": "Lethargy Fuseau",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Estoqueur's Fuseau",
+                "item_id": 12072,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Purchase the piece from the listed NPC.",
+              "where": "Abyssea - Attohwa, Bastion Prefect",
+              "materials": [],
+              "costs": [
+                "300 Resistance Credits"
+              ],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Fuseau +1",
+                "item_id": 11228,
+                "tier": "old"
+              },
+              "needs_item_id": 12072,
+              "how": "Complete Trial 4180 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Estq. Seal: Lg.",
+                  "item_id": 3174,
+                  "need": 8
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B1",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Fuseau +2",
+                "item_id": 11128,
+                "tier": "old"
+              },
+              "needs_item_id": 11228,
+              "how": "Complete Trial 4240 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Balance Coin",
+                  "item_id": 3223,
+                  "need": 6
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B2",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Fuseau",
+                "item_id": 27245,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11228,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.4",
+                  "item_id": 4067,
+                  "need": 10
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Damascene Cloth",
+                  "item_id": 836,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": "Direct route from old +1. The old +2 upgrade is optional."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Fuseau",
+                "item_id": 27245,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11128,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.4",
+                  "item_id": 4067,
+                  "need": 5
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Damascene Cloth",
+                  "item_id": 836,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Fuseau +1",
+                "item_id": 27246,
+                "tier": "+1"
+              },
+              "needs_item_id": 27245,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.9",
+                  "item_id": 4072,
+                  "need": 8
+                },
+                {
+                  "name": "Etched Memory",
+                  "item_id": 9009,
+                  "need": 20
+                },
+                {
+                  "name": "Tartarian Chain",
+                  "item_id": 9064,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete The Truth Beckons and defeat Perfidien in Vagary or clear its alternate battlefield.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Fuseau +2",
+                "item_id": 23290,
+                "tier": "+2"
+              },
+              "needs_item_id": 27246,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Sapphire",
+                  "item_id": 9927,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Fuseau +3",
+                "item_id": 23625,
+                "tier": "+3"
+              },
+              "needs_item_id": 23290,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Starstone",
+                  "item_id": 9928,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "70,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B3",
+              "check": false,
+              "note": ""
+            }
+          ]
+        },
+        "Feet": {
+          "base_name": "Lethargy Houseaux",
+          "stages": [
+            {
+              "step": "obtain",
+              "result": {
+                "name": "Estoqueur's Houseaux",
+                "item_id": 12092,
+                "tier": "old"
+              },
+              "needs_item_id": null,
+              "how": "Find the piece in a Gold Sturdy Pyxis.",
+              "where": "Abyssea - Attohwa, Gold Sturdy Pyxides",
+              "materials": [],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Houseaux +1",
+                "item_id": 11248,
+                "tier": "old"
+              },
+              "needs_item_id": 12092,
+              "how": "Complete Trial 4200 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Estq. Seal: Ft.",
+                  "item_id": 3194,
+                  "need": 8
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B1",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Estoqueur's Houseaux +2",
+                "item_id": 11148,
+                "tier": "old"
+              },
+              "needs_item_id": 11248,
+              "how": "Complete Trial 4260 with the piece and required items.",
+              "where": "Magian Moogle with the blue puffball",
+              "materials": [
+                {
+                  "name": "Voyage Stone",
+                  "item_id": 3226,
+                  "need": 6
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Empyrean_Armor_%2B2",
+              "check": true,
+              "note": "The stage page names the moogle. Check its zone."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Houseaux",
+                "item_id": 27419,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11248,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.5",
+                  "item_id": 4068,
+                  "need": 10
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Oxblood",
+                  "item_id": 1311,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": "Direct route from old +1. The old +2 upgrade is optional."
+            },
+            {
+              "step": "reforge",
+              "result": {
+                "name": "Lethargy Houseaux",
+                "item_id": 27419,
+                "tier": "NQ"
+              },
+              "needs_item_id": 11148,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.5",
+                  "item_id": 4068,
+                  "need": 5
+                },
+                {
+                  "name": "Cirein. Lantern",
+                  "item_id": 2965,
+                  "need": 1
+                },
+                {
+                  "name": "Oxblood",
+                  "item_id": 1311,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Houseaux +1",
+                "item_id": 27420,
+                "tier": "+1"
+              },
+              "needs_item_id": 27419,
+              "how": "Trade the piece and materials to Monisette, then return after one game day.",
+              "where": "Port Jeuno (I-8), Monisette",
+              "materials": [
+                {
+                  "name": "Rem's Tale Ch.10",
+                  "item_id": 4073,
+                  "need": 8
+                },
+                {
+                  "name": "Etched Memory",
+                  "item_id": 9009,
+                  "need": 15
+                },
+                {
+                  "name": "Plovid Effluvium",
+                  "item_id": 9002,
+                  "need": 1
+                }
+              ],
+              "costs": [],
+              "condition": "Complete The Truth Beckons and defeat Rancibus in Vagary or clear its alternate battlefield.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B1",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Houseaux +2",
+                "item_id": 23357,
+                "tier": "+2"
+              },
+              "needs_item_id": 27420,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Sapphire",
+                  "item_id": 9927,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "10,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B2",
+              "check": false,
+              "note": ""
+            },
+            {
+              "step": "upgrade",
+              "result": {
+                "name": "Lethargy Houseaux +3",
+                "item_id": 23692,
+                "tier": "+3"
+              },
+              "needs_item_id": 23357,
+              "how": "Trade the piece and material to Ruspix and return after one game day.",
+              "where": "Leafallia (H-8), Ruspix",
+              "materials": [
+                {
+                  "name": "Ra'Kaz. Starstone",
+                  "item_id": 9928,
+                  "need": 1
+                }
+              ],
+              "costs": [
+                "70,000 Gallimaufry"
+              ],
+              "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+              "source": "https://www.bg-wiki.com/ffxi/Category:Reforged_Empyrean_Armor_%2B3",
+              "check": false,
+              "note": ""
+            }
+          ]
+        }
+      }
+    }
+  }
+}
