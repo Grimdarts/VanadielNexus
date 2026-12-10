@@ -40,6 +40,7 @@ SHA_1226 = '51b80e91959d475392580eb0b23ab7393d4fc3b341164502ff178969bc218c79'
 SHA_1227 = '91660cfe98d95e4147d4b79e2f376f5ffd9d9e5f646f334ef8a0887fc373d3dd'
 SHA_1228 = 'b645933cb8dfd53330292ce1c86ff26701cdbe3b562ea8d7ae0a25a69dda48b3'
 SHA_1230 = '0ae6c6bddc5c289306e1e942378001b2ec076aa1df991e03ab2a2f50e813a58d'
+SHA_1231 = '2a9a6346e154cd854aef86f5145b6cd6edab0ca5f187453e3a25e78fcfcc375d'
 SHA_120 = '77e8eeea0069b32af4c8059260410b0ff37ffd0316fc29665e8be0e376917b23'
 SHA_110 = '137c0ea43c1011176d5511fbc7419668482080625a923aaf0ba99e1cc1e8814b'
 MANIFEST_FEATURES = framework_read.manifest_features((PAYLOAD / 'manifest.lua').read_bytes())
@@ -88,8 +89,9 @@ def tier2(tmp_path):
 # ---- the bundled payload is the trusted 1.2.0 ---------------------------------------------------------------
 
 def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
-    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_1230
-    assert framework_install.TRUSTED_MANIFESTS == {'1.2.30': SHA_1230}
+    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_1231
+    assert framework_install.TRUSTED_MANIFESTS == {'1.2.31': SHA_1231}
+    assert framework_install.PRIOR_MANIFESTS[SHA_1230] == '1.2.30'
     assert framework_install.PRIOR_MANIFESTS[SHA_1228] == '1.2.28'
     assert framework_install.PRIOR_MANIFESTS[SHA_1227] == '1.2.27'
     assert framework_install.PRIOR_MANIFESTS[SHA_1226] == '1.2.26'
@@ -113,7 +115,7 @@ def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
     assert framework_install.PRIOR_MANIFESTS[SHA_120] == '1.2.0'
     assert framework_install.PRIOR_MANIFESTS[SHA_110] == '1.1.0'
     manifest = framework_install.verify_payload()
-    assert manifest.framework_version == '1.2.30'
+    assert manifest.framework_version == '1.2.31'
     assert (PAYLOAD / 'core' / 'tier2.lua').is_file()
 
 
@@ -183,7 +185,7 @@ def test_the_real_reader_marks_effect_sets_sparse(examples_response):
 # ---- staged guide rows activate with 1.2.0 -------------------------------------------------------------------
 
 def test_the_staged_120_guide_rows_are_active_with_the_bundled_framework():
-    assert gd.bundled_framework_version() == '1.2.30'
+    assert gd.bundled_framework_version() == '1.2.31'
     assert gd.staged_active()
     routes = gd.load_routes()
     assert routes['RNG']['nexus:rng:preshot-gastraphetes-f1'].path == ('precast', 'RA', 'Gastraphetes', 'Flurry1')

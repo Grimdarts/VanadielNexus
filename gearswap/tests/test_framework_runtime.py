@@ -4844,7 +4844,7 @@ def test_teleport_ring_holds_right_slot_and_restores(lua, create_host, ending):
     ffxi[b'get_items'] = get_items
     command = env[b'self_command']
     command(b'ps hotkey ^%w')
-    assert host[b'swaps'][len(host[b'swaps'])][b'ring2'] == b'Warp Ring', list(host[b'messages'].values())
+    assert b'input /equip ring2 "Warp Ring"' in host[b'sent'].values(), list(host[b'messages'].values())
     after_equip = len(host[b'swaps'])
     command(b'ps mode idle defensive')
     env[b'status_change'](b'Idle')
@@ -4871,6 +4871,125 @@ def test_teleport_ring_holds_right_slot_and_restores(lua, create_host, ending):
     get_items(1, 1)[b'extdata'] = bytes((0, 10, 0, 64)) + bytes(8)
     advance_overlay(host, 2)
     assert list(host[b'sent'].values()).count(item_command) == (ending == 'complete')
+
+
+
+@pytest.mark.parametrize('blocker', ['defense_lock', 'protected_ring', 'right_disabled', 'both_disabled'])
+def test_teleport_ring_overrides_soft_locks_and_falls_back_left(lua, create_host, blocker):
+    # Ctrl+W is a deliberate exit: the defense lock and no_swap gear yield; a GearSwap disable
+    # on the right ring moves the teleport ring to the left one.
+    host = create_host()
+    extend_sets(host, b"ring_idle={path={'idle','Defensive'},slots={ring2='Stillwind Ring'}},")
+    add_resource(lua, host, b'Warp Ring', 14, 5)
+    add_resource(lua, host, b'Capacity Ring', 14, 5)
+    env = host[b'env']
+    env[b'get_sets']()
+    if blocker == 'defense_lock':
+        env[b'self_command'](b'ps lock defense')
+        env[b'player'][b'equipment'][b'right_ring'] = b'Stillwind Ring'
+    elif blocker == 'protected_ring':
+        env[b'player'][b'equipment'][b'right_ring'] = b'Capacity Ring'
+    else:
+        env[b'gearswap'][b'slot_map'] = lua.table_from({b'lring': 13, b'rring': 14})
+        disabled = {14: True, 13: True} if blocker == 'both_disabled' else {14: True}
+        env[b'gearswap'][b'disable_table'] = lua.table_from(disabled)
+    items = env[b'gearswap'][b'res'][b'items']
+    ring_id = next(key for key, row in items.items() if row[b'en'] == b'Warp Ring')
+    items[ring_id][b'id'] = ring_id
+    host[b'player'][b'id'] = 301
+    env[b'windower'][b'ffxi'][b'get_items'] = lua.eval(b"""
+        function(id)
+            local ring={id=id,count=1,extdata=string.char(0,10,0,0)..string.rep(string.char(0),8)}
+            return function(bag,index)
+                if bag=='equipment' then return {} end
+                if bag==1 then return index and ring or {ring} end
+                return {}
+            end
+        end
+    """)(ring_id)
+    swaps_before = len(host[b'swaps'])
+    env[b'self_command'](b'ps ring Warp Ring')
+    messages = list(host[b'messages'].values())
+    if blocker == 'both_disabled':
+        assert len(host[b'swaps']) == swaps_before
+        assert any(b'Neither ring slot can take Warp Ring' in m for m in messages), messages
+        return
+    slot = b'ring1' if blocker == 'right_disabled' else b'ring2'
+    assert b'input /equip %s "Warp Ring"' % slot in host[b'sent'].values(), messages
+    if blocker == 'protected_ring':
+        env[b'self_command'](b'ps ring Warp Ring')  # pressing again cancels and restores
+        assert host[b'swaps'][len(host[b'swaps'])][b'ring2'] == b'Capacity Ring'
+
+
+
+@pytest.mark.parametrize('ending', ['cancel', 'never_arrives', 'inventory_full'])
+def test_teleport_ring_in_satchel_is_fetched_equipped_and_put_back(lua, create_host, ending):
+    # A Warp Ring kept in the Satchel comes into the inventory (windower.ffxi.get_item, no Itemizer),
+    # is equipped once it lands, and goes back to the Satchel (put_item) when it is off the finger.
+    host = create_host()
+    add_resource(lua, host, b'Warp Ring', 14, 5)
+    env = host[b'env']
+    env[b'get_sets']()
+    items = env[b'gearswap'][b'res'][b'items']
+    ring_id = next(key for key, row in items.items() if row[b'en'] == b'Warp Ring')
+    items[ring_id][b'id'] = ring_id
+    host[b'player'][b'id'] = 301
+    ffxi = env[b'windower'][b'ffxi']
+    get_items, bags, gear, moves = lua.eval(b"""
+        function(id, full, arrives, ffxi)
+            local ring={id=id,count=1,status=0,slot=4,extdata=string.char(0,10,0,0)..string.rep(string.char(0),8)}
+            local bags={[0]={max=full and 1 or 80,count=full and 1 or 0},[5]={[4]=ring,enabled=true,max=80,count=1}}
+            local gear,moves={},{}
+            ffxi.get_item=function(bag,slot,count)
+                moves[#moves+1]=('get %d %d %d'):format(bag,slot,count)
+                if arrives then bags[bag][slot]=nil; ring.slot=7; bags[0][7]=ring end
+                return true
+            end
+            ffxi.put_item=function(bag,slot,count)
+                moves[#moves+1]=('put %d %d %d'):format(bag,slot,count)
+                bags[0][slot]=nil; ring.slot=4; bags[bag][4]=ring
+                return true
+            end
+            return function(bag,index)
+                if bag=='equipment' then return gear end
+                local b=bags[bag] or {}
+                if index then return b[index] end
+                return b
+            end,bags,gear,moves
+        end
+    """)(ring_id, ending == 'inventory_full', ending != 'never_arrives', ffxi)
+    ffxi[b'get_items'] = get_items
+    def tick(t):
+        advance_overlay(host, t)
+    sent = lambda: list(host[b'sent'].values())
+    messages = lambda: list(host[b'messages'].values())
+    equip = b'input /equip ring2 "Warp Ring"'
+    env[b'self_command'](b'ps ring Warp Ring')
+    if ending == 'inventory_full':
+        assert any(b'Inventory is full, so Warp Ring cannot come out of your satchel.' in m for m in messages())
+        assert list(moves.values()) == []
+        return
+    assert list(moves.values()) == [b'get 5 4 1'], messages()
+    assert equip not in sent()                           # nothing to equip until it lands
+    if ending == 'never_arrives':
+        tick(6)
+        assert any(b'Warp Ring did not come out of your satchel.' in m for m in messages()), messages()
+        tick(8)
+        assert equip not in sent() and list(moves.values()) == [b'get 5 4 1']
+        return
+    tick(1)
+    assert sent().count(equip) == 1, messages()
+    gear[b'right_ring_bag'], gear[b'right_ring'] = 0, 7
+    tick(2)
+    env[b'self_command'](b'ps ring Warp Ring')           # pressing again cancels
+    assert any(b'Warp Ring cancelled.' in m for m in messages())
+    tick(3)
+    assert list(moves.values()) == [b'get 5 4 1']        # still on the finger
+    gear[b'right_ring_bag'], gear[b'right_ring'] = None, None
+    tick(5)
+    assert list(moves.values()) == [b'get 5 4 1', b'put 5 7 1']
+    tick(7)
+    assert list(moves.values()) == [b'get 5 4 1', b'put 5 7 1']
 
 
 def test_overlay_alt_f12_has_one_owner(overlay_host, sources):

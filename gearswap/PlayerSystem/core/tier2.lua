@@ -56,6 +56,8 @@ local ready_families={physical='Physical',multihit='MultiHit',magic='Magic',magi
     debuff='MagicAccuracy',physicaldebuff='PhysicalDebuff',support='Support',buff='Support'}
 local shot_names={Fire=true,Ice=true,Wind=true,Earth=true,Thunder=true,Water=true,Light=true,Dark=true}
 local ring_slots={ring1='left_ring',ring2='right_ring'}
+-- Bags a teleport ring may be fetched from (windower.ffxi.get_item) and put back into afterwards.
+local stash_bags={{id=5,name='satchel'},{id=6,name='sack'},{id=7,name='case'}}
 local phase_roots={precast='precast',midcast='midcast'}
 
 local function name_of(value)
@@ -111,6 +113,45 @@ function M.new(env,job,now,notify)
 
     function state.owns(item)
         return (inventory_count(item) or 0)>0
+    end
+
+    -- A teleport ring kept in Satchel, Sack or Case: the first enabled bag holding it, if any.
+    local function stashed_in(item_id)
+        if not ffxi.get_items then return end
+        for _,bag in ipairs(stash_bags) do
+            local items=ffxi.get_items(bag.id)
+            if type(items)=='table' and items.enabled~=false then
+                for index,entry in pairs(items) do
+                    if type(entry)=='table' and entry.id==item_id and (entry.count or 0)>0 then
+                        return bag,entry.slot or index
+                    end
+                end
+            end
+        end
+    end
+
+    -- The main Inventory slot holding this item, if any: get_item moves into it, put_item moves out of it.
+    local function in_inventory(item_id)
+        local bag=ffxi.get_items and ffxi.get_items(0)
+        if type(bag)~='table' then return end
+        for index,entry in pairs(bag) do
+            if type(entry)=='table' and entry.id==item_id and (entry.count or 0)>0 then return entry.slot or index end
+        end
+    end
+
+    local function inventory_full()
+        local bag=ffxi.get_items and ffxi.get_items(0)
+        return type(bag)=='table' and type(bag.max)=='number' and type(bag.count)=='number' and bag.count>=bag.max
+    end
+
+    -- Once a fetched ring is used or given up, put_item moves it back where it came from as soon as
+    -- it is off the finger and back in the inventory (after the warp's zone, normally).
+    local function release_enchant()
+        local ring=state.enchant
+        state.enchant=nil
+        if ring and ring.fetch then
+            state.stash_return={id=ring.id,name=ring.name,bag=ring.fetch,bag_id=ring.fetch_bag,deadline=now()+180}
+        end
     end
 
     function state.required_slots(spell)
@@ -230,7 +271,7 @@ function M.new(env,job,now,notify)
         end
         local ring=state.enchant
         if ring and ring.sent and action and action.actor_id==ring.actor and action.category==5
-            and action.param==ring.id then state.enchant=nil; return true end
+            and action.param==ring.id then release_enchant(); return true end
         local pending=state.roll
         if not pending or not pending.actor or not action or action.actor_id~=pending.actor
             or action.category~=6 and action.category~=14 then return end
@@ -253,7 +294,7 @@ function M.new(env,job,now,notify)
         if target and (message==6 or message==20 or message==113) then chains[target]=nil end
         local ring=state.enchant
         if ring and ring.sent and actor==ring.actor and (message==55 or message==56 or message==62) then
-            state.enchant=nil
+            release_enchant()
             return true
         end
         local pending=state.roll
@@ -355,6 +396,14 @@ function M.new(env,job,now,notify)
         if type(bag)=='number' and type(index)=='number' and index>0 then
             return ffxi.get_items(bag,index)
         end
+    end
+
+    local function worn(item_id)
+        for slot in pairs(ring_slots) do
+            local item=equipped_item(slot)
+            if item and item.id==item_id then return true end
+        end
+        return false
     end
 
     function state.equipped_item_id(slot)
@@ -532,28 +581,45 @@ function M.new(env,job,now,notify)
         local policy=candidate.settings.features.enchantment
         if not teleport and not policy.enabled then return nil,'Enchantment is off.' end
         if state.enchant or state.roll then return nil,'Temporary equipment is already active.' end
-        local row
+        local row,fetch
         for id,item in pairs(resources.items) do
             if available_rings[item.en] and (tonumber(args)==id or lower(args)==lower(item.en)) then
                 local allowed=teleport or #policy.allowed_items==0
                 for _,selected in ipairs(policy.allowed_items) do if id==selected then allowed=true; break end end
                 if allowed and state.owns(id) then row=item; break end
+                if teleport and not fetch then
+                    local bag,index=stashed_in(id)
+                    if bag then fetch={row=item,bag=bag,index=index} end
+                end
             end
         end
+        if not row and fetch then
+            if inventory_full() then return nil,'Inventory is full, so '..fetch.row.en..' cannot come out of your '..fetch.bag.name..'.' end
+            if type(ffxi.get_item)~='function' then return nil,'This Windower cannot move '..fetch.row.en..' out of your '..fetch.bag.name..'.' end
+            if state.stash_return and state.stash_return.id==fetch.row.id then state.stash_return=nil end
+            row=fetch.row
+        end
         if not row then
-            if teleport then return nil,args..' is missing from equippable bags.' end
+            if teleport then return nil,args..' is not in your inventory, wardrobes, Satchel, Sack or Case.' end
             return nil,'Select an allowed, accessible enchanted ring.'
         end
         local player=ffxi.get_player()
         if not player or not player.id then return nil,'Character identity is unavailable.' end
-        for _,slot in ipairs(teleport and {'ring2'} or {'ring1','ring2'}) do
+        -- Teleports prefer the right ring and fall back to the left one.
+        for _,slot in ipairs(teleport and {'ring2','ring1'} or {'ring1','ring2'}) do
             if not locked(slot) and candidate.validate_item(row.en,slot) then
                 state.enchant={id=row.id,name=row.en,slot=slot,actor=player.id,teleport=teleport,
                     deadline=now()+(teleport and 30 or policy.timeout)}
+                if fetch and fetch.row==row then
+                    -- Moved into the inventory here; tick equips it once it lands there.
+                    state.enchant.fetch,state.enchant.fetch_bag=fetch.bag.name,fetch.bag.id
+                    state.enchant.fetch_deadline=now()+5
+                    ffxi.get_item(fetch.bag.id,fetch.index,1)
+                end
                 return state.enchant
             end
         end
-        if teleport then return nil,'The right ring slot cannot equip '..row.en..'.' end
+        if teleport then return nil,'Neither ring slot can take '..row.en..' right now (check //gs enable).' end
         return nil,'Neither ring slot can equip '..row.en..'.'
     end
 
@@ -641,14 +707,24 @@ function M.new(env,job,now,notify)
 
     function state.cancel_teleport()
         if not (state.enchant and state.enchant.teleport) then return false end
-        state.enchant=nil
+        release_enchant()
         return true
     end
 
     function state.tick(busy)
         local ring=state.enchant
         if ring then
-            if now()>=ring.deadline then state.enchant=nil; notify('Enchantment timed out.'); return 'enchant' end
+            if now()>=ring.deadline then release_enchant(); notify('Enchantment timed out.'); return 'enchant' end
+            if ring.fetch and not ring.fetched then
+                if in_inventory(ring.id) then
+                    ring.fetched=true
+                    if ring.equip then ring.equip() end
+                elseif now()>=ring.fetch_deadline then
+                    release_enchant()
+                    notify(('%s did not come out of your %s.'):format(ring.name,ring.fetch))
+                    return 'enchant'
+                end
+            end
             if not ring.sent and not busy and now()>=(ring.next_check or 0) then
                 ring.next_check=now()+0.25
                 local item=equipped_item(ring.slot)
@@ -665,6 +741,18 @@ function M.new(env,job,now,notify)
                         ring.sent=true
                         env.windower.send_command(('input /item "%s" <me>'):format(ring.name))
                     end
+                end
+            end
+        end
+        local back=state.stash_return
+        if back and not busy then
+            if now()>=back.deadline then state.stash_return=nil
+            elseif not state.enchant and now()>=(back.next_check or 0) then
+                back.next_check=now()+1
+                local index=not worn(back.id) and in_inventory(back.id)
+                if index and type(ffxi.put_item)=='function' then
+                    state.stash_return=nil
+                    ffxi.put_item(back.bag_id,index,1)
                 end
             end
         end

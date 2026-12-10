@@ -452,6 +452,12 @@ Live-test fixes from the 2026-12-09 session. Data `schema` stays 1 and `response
 | `Lux` | Light | Dark | Sleep, Blind, Curse, Doom, Bio |
 | `Tenebrae` | Dark | Light | Charm, Lullaby, Repose, Dia |
 
+### Framework 1.2.31 additions (teleport ring locks)
+
+- `ps ring` with a teleport ring (Warp Ring, Dim. Rings) is a deliberate exit: the Defense Lock and `no_swap_gear` no longer hold its slot; only a GearSwap `disable` does. It still prefers the right ring and now falls back to the left ring when the right one is disabled. Restore puts the worn ring back afterwards (Jason, 2026-12-10: Ctrl+W refused with "The right ring slot cannot equip Warp Ring").
+- A teleport ring is equipped with the game's own `/equip ring2|ring1 "<name>"`, not GearSwap's equip: live on 2026-12-10 the server ignored GearSwap's equip of Warp Ring and Dim. Ring (Holla) while `/equip` worked.
+- A teleport ring found only in Satchel, Sack or Case is moved into the Inventory with `windower.ffxi.get_item` (no Itemizer: it clashes with Nexus field items, Jason 2026-12-10), equipped when it lands, and moved back with `put_item` once it is off the finger and in the Inventory again (within 180 s). A full Inventory refuses up front; if it has not arrived in 5 s the attempt ends with a plain message.
+
 ### Framework 1.2.30 additions (G13 overlay header)
 
 - The G13 overlay header reads `NEXUS` (brand gold) instead of `NOVA` (Jason, 2026-12-09). No other change.

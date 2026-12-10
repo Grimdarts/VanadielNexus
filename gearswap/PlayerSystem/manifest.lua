@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.30', reads_schema = {1},
+    framework_version = '1.2.31', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -86,9 +86,9 @@ return {
         ['core/live_state.lua'] = '181cba391a7fd785057d32b6bb614bbf1b82c4ab525a6ea835cada593eb119b6',
         ['core/managed_data.lua'] = 'e801988c5189cd72174d5668f0df92e762886679249202452cb3283d1b642be8',
         ['core/reactions.lua'] = '1aff708004183575ecfb3c0ac86f742eaea4ce87ee17d2ed4622cd251332164a',
-        ['core/routing.lua'] = '193d5a2fae6023758aa1abdd823d9345b6b86cc39d9b2fe893dde52c6f9d4de7',
+        ['core/routing.lua'] = 'dce95d6a37397c9d84c6279c28b67a2a66a201faa7a125a8feb80f8ae277575a',
         ['core/tier1.lua'] = '85e23e13fb9abc8f3adc15ba3ef2345c730130d57f44cdecffd9148b778dc040',
-        ['core/tier2.lua'] = '9f9eb1f01945663a60edca7215e2a2d252081f5f5b7d2e2b78fb187ac39ad1e1',
+        ['core/tier2.lua'] = '3b2db17e3a977c02a24b69f3113ab603a0e8be73c4b405308326d85ffe2b6103',
         ['core/windows_profile_files.lua'] = 'f4363567530547801e21168dba442da5e1b0d8e34e7b474be5bec270f257153f',
         ['core/wording.lua'] = '749e09fc295e7cb6f94d84c8fba8d59e7cf5894b0d864b4c3d6a4d4065777284',
         ['jobs/BLM.lua'] = '0b15bd4db9dd5c16e6583366c664d8920cd2c71d000ed3a1c84ca17a771328a5',

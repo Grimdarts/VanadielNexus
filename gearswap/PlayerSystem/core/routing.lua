@@ -196,6 +196,9 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
 
     function state.enchant(candidate,args,ctx,teleport)
         local function locked(slot)
+            -- A teleport ring is a deliberate exit: only a GearSwap disable holds its slot. The
+            -- defense lock and no_swap gear yield, and restore puts the worn ring back afterwards.
+            if teleport then return native_disabled(slot) end
             local defense=definition(candidate,state.defense_lock)
             return native_disabled(slot) or no_swap(candidate,slot)
                 or defense and defense.provenance[slot] and not defense.provenance[slot].omitted
@@ -206,7 +209,17 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
         local current=ctx.equipment[ring.slot=='ring1' and 'left_ring' or 'right_ring']
         temporary[ring.slot]=current and current~='empty' and current or env.empty
         state.restore_pending=true
-        env.equip({[ring.slot]=ring.name})
+        ring.equip=function()
+            if ring.teleport then
+                -- The game's own /equip (as the pre-Nexus luas did): live, GearSwap's equip of a
+                -- Warp or Dim. Ring was ignored by the server while /equip worked (2026-12-10).
+                env.windower.send_command(('input /equip %s "%s"'):format(ring.slot,ring.name))
+            else
+                env.equip({[ring.slot]=ring.name})
+            end
+        end
+        -- A ring still on its way from Satchel, Sack or Case is equipped by tier2 when it lands.
+        if not ring.fetch then ring.equip() end
         return true
     end
 

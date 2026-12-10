@@ -149,18 +149,18 @@ def test_install_then_settings_lists_the_character_and_update_replaces_an_older_
     assert 'BLU' not in again.boxes and 'BLU is already set up by Nexus.' in again.blocked.text()
 
     manifest = data / 'PlayerSystem' / 'manifest.lua'
-    raw = manifest.read_bytes().replace(b"framework_version = '1.2.30'", b"framework_version = '1.0.11'")
+    raw = manifest.read_bytes().replace(b"framework_version = '1.2.31'", b"framework_version = '1.0.11'")
     manifest.write_bytes(raw)
     monkeypatch.setitem(fi.PRIOR_MANIFESTS, hashlib.sha256(raw).hexdigest(), '1.0.11')
     page.refresh_framework()
-    assert page.framework_label.text() == 'Update available: 1.0.11 to 1.2.30'
+    assert page.framework_label.text() == 'Update available: 1.0.11 to 1.2.31'
     assert not page.framework_update_btn.isHidden() and not page.framework_install_btn.isEnabled()
 
     shown = []
     monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.Yes)
     monkeypatch.setattr(QMessageBox, 'information', lambda _p, title, text: shown.append((title, text)))
     page.framework_update_btn.click()
-    assert shown and shown[0][0] == 'Framework updated' and 'Updated to 1.2.30' in shown[0][1]
+    assert shown and shown[0][0] == 'Framework updated' and 'Updated to 1.2.31' in shown[0][1]
     assert 'PlayerSystem.backups' in shown[0][1]
     assert page.framework_label.text().startswith('Installed, up to date')
     assert any((data / 'PlayerSystem.backups').iterdir())
