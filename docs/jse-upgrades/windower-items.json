@@ -11,6 +11,10 @@
     "en": "Molybdenum Ore",
     "enl": "chunk of molybdenum ore"
   },
+  "654": {
+    "en": "Darksteel Ingot",
+    "enl": "darksteel ingot"
+  },
   "657": {
     "en": "Tama-Hagane",
     "enl": "lump of tama-hagane"
@@ -23,6 +27,18 @@
     "en": "Mythril Sheet",
     "enl": "mythril sheet"
   },
+  "664": {
+    "en": "Darksteel Sheet",
+    "enl": "darksteel sheet"
+  },
+  "667": {
+    "en": "Blsd. Mtl. Sheet",
+    "enl": "blessed mythril sheet"
+  },
+  "668": {
+    "en": "Ocl. Sheet",
+    "enl": "orichalcum sheet"
+  },
   "717": {
     "en": "Mahogany Lbr.",
     "enl": "piece of mahogany lumber"
@@ -31,13 +47,25 @@
     "en": "Ancient Lumber",
     "enl": "piece of ancient lumber"
   },
+  "745": {
+    "en": "Gold Ingot",
+    "enl": "gold ingot"
+  },
   "746": {
     "en": "Platinum Ingot",
     "enl": "platinum ingot"
   },
+  "752": {
+    "en": "Gold Sheet",
+    "enl": "gold sheet"
+  },
   "754": {
     "en": "Platinum Sheet",
     "enl": "platinum sheet"
+  },
+  "758": {
+    "en": "Durium Sheet",
+    "enl": "durium sheet"
   },
   "761": {
     "en": "Gold Chain",
@@ -155,9 +183,25 @@
     "en": "Nail Puller",
     "enl": "nail puller"
   },
+  "1095": {
+    "en": "Well Weight",
+    "enl": "well weight"
+  },
+  "1097": {
+    "en": "Yag. Holy Water",
+    "enl": "canteen of Yagudo holy water"
+  },
+  "1098": {
+    "en": "Tavnazia Bell",
+    "enl": "Tavnazia bell"
+  },
   "1099": {
     "en": "Parasite Skin",
     "enl": "parasite skin"
+  },
+  "1100": {
+    "en": "Xalmo Feather",
+    "enl": "Xalmo feather"
   },
   "1101": {
     "en": "Mottled Qdv. Egg",
@@ -174,6 +218,14 @@
   "1110": {
     "en": "Beetle Blood",
     "enl": "vial of black beetle blood"
+  },
+  "1114": {
+    "en": "Qdv. Mage Blood",
+    "enl": "vial of Quadav mage blood"
+  },
+  "1117": {
+    "en": "Manticore Lth.",
+    "enl": "square of manticore leather"
   },
   "1132": {
     "en": "Raxa",
@@ -291,6 +343,22 @@
     "en": "Argyro Rivet",
     "enl": "argyro rivet"
   },
+  "1932": {
+    "en": "Ut. Gold Thread",
+    "enl": "utopian gold thread"
+  },
+  "1933": {
+    "en": "Ancient Brass",
+    "enl": "ancient brass ingot"
+  },
+  "1934": {
+    "en": "Benedict Silk",
+    "enl": "square of benedict silk"
+  },
+  "1935": {
+    "en": "Benedict Yarn",
+    "enl": "spool of benedict yarn"
+  },
   "1936": {
     "en": "Diabolic Silk",
     "enl": "square of diabolic silk"
@@ -314,6 +382,22 @@
   "1941": {
     "en": "Light Filament",
     "enl": "spool of light filament"
+  },
+  "1942": {
+    "en": "Snowy Cermet",
+    "enl": "chunk of snowy cermet"
+  },
+  "1943": {
+    "en": "White Rivet",
+    "enl": "white rivet"
+  },
+  "1944": {
+    "en": "Dark Orichalcum",
+    "enl": "dark orichalcum ingot"
+  },
+  "1945": {
+    "en": "Black Rivet",
+    "enl": "black rivet"
   },
   "1946": {
     "en": "Smalt Leather",
@@ -343,6 +427,10 @@
     "en": "Drk. Brz. Sheet",
     "enl": "dark bronze sheet"
   },
+  "1991": {
+    "en": "Silver Brocade",
+    "enl": "square of silver brocade"
+  },
   "1992": {
     "en": "Holy Leather",
     "enl": "square of holy leather"
@@ -370,6 +458,14 @@
   "1998": {
     "en": "Sheep Chammy",
     "enl": "square of sheep chammy"
+  },
+  "1999": {
+    "en": "Gold Brocade",
+    "enl": "square of gold brocade"
+  },
+  "2001": {
+    "en": "Drk. Adm. Sheet",
+    "enl": "sheet of dark adaman"
   },
   "2002": {
     "en": "Beast Horn",
@@ -418,6 +514,46 @@
   "2037": {
     "en": "War. Calligae -1",
     "enl": "warrior's calligae -1"
+  },
+  "2038": {
+    "en": "Mel. Crown -1",
+    "enl": "melee crown -1"
+  },
+  "2039": {
+    "en": "Mel. Cyclas -1",
+    "enl": "melee cyclas -1"
+  },
+  "2040": {
+    "en": "Mel. Gloves -1",
+    "enl": "melee gloves -1"
+  },
+  "2041": {
+    "en": "Mel. Hose -1",
+    "enl": "melee hose -1"
+  },
+  "2042": {
+    "en": "Mel. Gaiters -1",
+    "enl": "melee gaiters -1"
+  },
+  "2043": {
+    "en": "Clr. Cap -1",
+    "enl": "cleric's cap -1"
+  },
+  "2044": {
+    "en": "Clr. Bliaut -1",
+    "enl": "cleric's bliaut -1"
+  },
+  "2045": {
+    "en": "Clr. Mitts -1",
+    "enl": "cleric's mitts -1"
+  },
+  "2046": {
+    "en": "Clr. Pantaln. -1",
+    "enl": "cleric's pantaloons -1"
+  },
+  "2047": {
+    "en": "Clr. Duckbills -1",
+    "enl": "cleric's duckbills -1"
   },
   "2048": {
     "en": "Src. Petasos -1",
@@ -478,6 +614,46 @@
   "2062": {
     "en": "Asn. Poulaines -1",
     "enl": "assassin's poulaines -1"
+  },
+  "2063": {
+    "en": "Vlr. Coronet -1",
+    "enl": "valor coronet -1"
+  },
+  "2064": {
+    "en": "Vlr. Surcoat -1",
+    "enl": "valor surcoat -1"
+  },
+  "2065": {
+    "en": "Vlr. Gauntlets -1",
+    "enl": "valor gauntlets -1"
+  },
+  "2066": {
+    "en": "Vlr. Breeches -1",
+    "enl": "valor breeches -1"
+  },
+  "2067": {
+    "en": "Vlr. Leggings -1",
+    "enl": "valor leggings -1"
+  },
+  "2068": {
+    "en": "Abs. Burgeonet -1",
+    "enl": "abyss burgeonet -1"
+  },
+  "2069": {
+    "en": "Abs. Cuirass -1",
+    "enl": "abyss cuirass -1"
+  },
+  "2070": {
+    "en": "Abs. Gauntlets -1",
+    "enl": "abyss gauntlets -1"
+  },
+  "2071": {
+    "en": "Abs. Flanchard -1",
+    "enl": "abyss flanchard -1"
+  },
+  "2072": {
+    "en": "Abs. Sollerets -1",
+    "enl": "abyss sollerets -1"
   },
   "2073": {
     "en": "Mst. Helm -1",
@@ -735,6 +911,14 @@
     "en": "Carabosse's Gem",
     "enl": "Carabosse's gem"
   },
+  "2932": {
+    "en": "Kukulkan's Fang",
+    "enl": "Kukulkan's fang"
+  },
+  "2962": {
+    "en": "Itzpapa. Scale",
+    "enl": "Itzpapalotl's scale"
+  },
   "2964": {
     "en": "Sobek's Skin",
     "enl": "Sobek's skin"
@@ -755,6 +939,14 @@
     "en": "Rvg. Seal: Hd.",
     "enl": "ravager's seal: head"
   },
+  "3111": {
+    "en": "Tantra Seal: Hd.",
+    "enl": "tantra seal: head"
+  },
+  "3112": {
+    "en": "Orison Seal: Hd.",
+    "enl": "orison seal: head"
+  },
   "3113": {
     "en": "Goetia Seal: Hd.",
     "enl": "goetia seal: head"
@@ -766,6 +958,14 @@
   "3115": {
     "en": "Raid. Seal: Hd.",
     "enl": "raider's seal: head"
+  },
+  "3116": {
+    "en": "Creed Seal: Hd.",
+    "enl": "creed seal: head"
+  },
+  "3117": {
+    "en": "Bale Seal: Hd.",
+    "enl": "bale seal: head"
   },
   "3118": {
     "en": "Ferine Seal: Hd.",
@@ -795,6 +995,14 @@
     "en": "Rvg. Seal: Bd.",
     "enl": "ravager's seal: body"
   },
+  "3131": {
+    "en": "Tantra Seal: Bd.",
+    "enl": "tantra seal: body"
+  },
+  "3132": {
+    "en": "Orison Seal: Bd.",
+    "enl": "orison seal: body"
+  },
   "3133": {
     "en": "Goetia Seal: Bd.",
     "enl": "goetia seal: body"
@@ -806,6 +1014,14 @@
   "3135": {
     "en": "Raid. Seal: Bd.",
     "enl": "raider's seal: body"
+  },
+  "3136": {
+    "en": "Creed Seal: Bd.",
+    "enl": "creed seal: body"
+  },
+  "3137": {
+    "en": "Bale Seal: Bd.",
+    "enl": "bale seal: body"
   },
   "3138": {
     "en": "Ferine Seal: Bd.",
@@ -835,6 +1051,14 @@
     "en": "Rvg. Seal: Hn.",
     "enl": "ravager's seal: hands"
   },
+  "3151": {
+    "en": "Tantra Seal: Hn.",
+    "enl": "tantra seal: hands"
+  },
+  "3152": {
+    "en": "Orison Seal: Hn.",
+    "enl": "orison seal: hands"
+  },
   "3153": {
     "en": "Goetia Seal: Hn.",
     "enl": "goetia seal: hands"
@@ -846,6 +1070,14 @@
   "3155": {
     "en": "Raid. Seal: Hn.",
     "enl": "raider's seal: hands"
+  },
+  "3156": {
+    "en": "Creed Seal: Hn.",
+    "enl": "creed seal: hands"
+  },
+  "3157": {
+    "en": "Bale Seal: Hn.",
+    "enl": "bale seal: hands"
   },
   "3158": {
     "en": "Ferine Seal: Hn.",
@@ -875,6 +1107,14 @@
     "en": "Rvg. Seal: Lg.",
     "enl": "ravager's seal: legs"
   },
+  "3171": {
+    "en": "Tantra Seal: Lg.",
+    "enl": "tantra seal: legs"
+  },
+  "3172": {
+    "en": "Orison Seal: Lg.",
+    "enl": "orison seal: legs"
+  },
   "3173": {
     "en": "Goetia Seal: Lg.",
     "enl": "goetia seal: legs"
@@ -886,6 +1126,14 @@
   "3175": {
     "en": "Raid. Seal: Lg.",
     "enl": "raider's seal: legs"
+  },
+  "3176": {
+    "en": "Creed Seal: Lg.",
+    "enl": "creed seal: legs"
+  },
+  "3177": {
+    "en": "Bale Seal: Lg.",
+    "enl": "bale seal: legs"
   },
   "3178": {
     "en": "Ferine Seal: Lg.",
@@ -915,6 +1163,14 @@
     "en": "Rvg. Seal: Ft.",
     "enl": "ravager's seal: feet"
   },
+  "3191": {
+    "en": "Tantra Seal: Ft.",
+    "enl": "tantra seal: feet"
+  },
+  "3192": {
+    "en": "Orison Seal: Ft.",
+    "enl": "orison seal: feet"
+  },
   "3193": {
     "en": "Goetia Seal: Ft.",
     "enl": "goetia seal: feet"
@@ -926,6 +1182,14 @@
   "3195": {
     "en": "Raid. Seal: Ft.",
     "enl": "raider's seal: feet"
+  },
+  "3196": {
+    "en": "Creed Seal: Ft.",
+    "enl": "creed seal: feet"
+  },
+  "3197": {
+    "en": "Bale Seal: Ft.",
+    "enl": "bale seal: feet"
   },
   "3198": {
     "en": "Ferine Seal: Ft.",
@@ -1030,6 +1294,10 @@
   "3229": {
     "en": "Voyage Card",
     "enl": "card of voyage"
+  },
+  "3287": {
+    "en": "Orthrus's Claw",
+    "enl": "Orthrus's claw"
   },
   "3290": {
     "en": "Isgebind's Heart",
@@ -1195,6 +1463,14 @@
     "en": "Rarab Tail",
     "enl": "rarab tail"
   },
+  "4558": {
+    "en": "Yagudo Drink",
+    "enl": "bottle of Yagudo drink"
+  },
+  "4562": {
+    "en": "Odontotyrannus",
+    "enl": "odontotyrannus"
+  },
   "5943": {
     "en": "Smoked Mackerel",
     "enl": "strip of smoked mackerel"
@@ -1307,6 +1583,10 @@
     "en": "Niobium Ingot",
     "enl": "niobium ingot"
   },
+  "9249": {
+    "en": "Ruthenium Ore",
+    "enl": "chunk of ruthenium ore"
+  },
   "9250": {
     "en": "Ruthenium Ingot",
     "enl": "ruthenium ingot"
@@ -1347,6 +1627,14 @@
     "en": "P. WAR Card",
     "enl": "paragon warrior card"
   },
+  "9282": {
+    "en": "P. MNK Card",
+    "enl": "paragon monk card"
+  },
+  "9283": {
+    "en": "P. WHM Card",
+    "enl": "paragon white mage card"
+  },
   "9284": {
     "en": "P. BLM Card",
     "enl": "paragon black mage card"
@@ -1358,6 +1646,14 @@
   "9286": {
     "en": "P. THF Card",
     "enl": "paragon thief card"
+  },
+  "9287": {
+    "en": "P. PLD Card",
+    "enl": "paragon paladin card"
+  },
+  "9288": {
+    "en": "P. DRK Card",
+    "enl": "paragon dark knight card"
   },
   "9289": {
     "en": "P. BST Card",
@@ -1411,6 +1707,14 @@
     "en": "Headshard: WAR",
     "enl": "headshard: WAR"
   },
+  "9545": {
+    "en": "Headshard: MNK",
+    "enl": "headshard: MNK"
+  },
+  "9546": {
+    "en": "Headshard: WHM",
+    "enl": "headshard: WHM"
+  },
   "9547": {
     "en": "Headshard: BLM",
     "enl": "headshard: BLM"
@@ -1422,6 +1726,14 @@
   "9549": {
     "en": "Headshard: THF",
     "enl": "headshard: THF"
+  },
+  "9550": {
+    "en": "Headshard: PLD",
+    "enl": "headshard: PLD"
+  },
+  "9551": {
+    "en": "Headshard: DRK",
+    "enl": "headshard: DRK"
   },
   "9552": {
     "en": "Headshard: BST",
@@ -1455,6 +1767,14 @@
     "en": "Voidhead: WAR",
     "enl": "piece of void headwear: WAR"
   },
+  "9567": {
+    "en": "Voidhead: MNK",
+    "enl": "piece of void headwear: MNK"
+  },
+  "9568": {
+    "en": "Voidhead: WHM",
+    "enl": "piece of void headwear: WHM"
+  },
   "9569": {
     "en": "Voidhead: BLM",
     "enl": "piece of void headwear: BLM"
@@ -1466,6 +1786,14 @@
   "9571": {
     "en": "Voidhead: THF",
     "enl": "piece of void headwear: THF"
+  },
+  "9572": {
+    "en": "Voidhead: PLD",
+    "enl": "piece of void headwear: PLD"
+  },
+  "9573": {
+    "en": "Voidhead: DRK",
+    "enl": "piece of void headwear: DRK"
   },
   "9574": {
     "en": "Voidhead: BST",
@@ -1499,6 +1827,14 @@
     "en": "Torsoshard: WAR",
     "enl": "torsoshard: WAR"
   },
+  "9589": {
+    "en": "Torsoshard: MNK",
+    "enl": "torsoshard: MNK"
+  },
+  "9590": {
+    "en": "Torsoshard: WHM",
+    "enl": "torsoshard: WHM"
+  },
   "9591": {
     "en": "Torsoshard: BLM",
     "enl": "torsoshard: BLM"
@@ -1510,6 +1846,14 @@
   "9593": {
     "en": "Torsoshard: THF",
     "enl": "torsoshard: THF"
+  },
+  "9594": {
+    "en": "Torsoshard: PLD",
+    "enl": "torsoshard: PLD"
+  },
+  "9595": {
+    "en": "Torsoshard: DRK",
+    "enl": "torsoshard: DRK"
   },
   "9596": {
     "en": "Torsoshard: BST",
@@ -1543,6 +1887,14 @@
     "en": "Voidtorso: WAR",
     "enl": "piece of void torsowear: WAR"
   },
+  "9611": {
+    "en": "Voidtorso: MNK",
+    "enl": "piece of void torsowear: MNK"
+  },
+  "9612": {
+    "en": "Voidtorso: WHM",
+    "enl": "piece of void torsowear: WHM"
+  },
   "9613": {
     "en": "Voidtorso: BLM",
     "enl": "piece of void torsowear: BLM"
@@ -1554,6 +1906,14 @@
   "9615": {
     "en": "Voidtorso: THF",
     "enl": "piece of void torsowear: THF"
+  },
+  "9616": {
+    "en": "Voidtorso: PLD",
+    "enl": "piece of void torsowear: PLD"
+  },
+  "9617": {
+    "en": "Voidtorso: DRK",
+    "enl": "piece of void torsowear: DRK"
   },
   "9618": {
     "en": "Voidtorso: BST",
@@ -1587,6 +1947,14 @@
     "en": "Handshard: WAR",
     "enl": "handshard: WAR"
   },
+  "9633": {
+    "en": "Handshard: MNK",
+    "enl": "handshard: MNK"
+  },
+  "9634": {
+    "en": "Handshard: WHM",
+    "enl": "handshard: WHM"
+  },
   "9635": {
     "en": "Handshard: BLM",
     "enl": "handshard: BLM"
@@ -1598,6 +1966,14 @@
   "9637": {
     "en": "Handshard: THF",
     "enl": "handshard: THF"
+  },
+  "9638": {
+    "en": "Handshard: PLD",
+    "enl": "handshard: PLD"
+  },
+  "9639": {
+    "en": "Handshard: DRK",
+    "enl": "handshard: DRK"
   },
   "9640": {
     "en": "Handshard: BST",
@@ -1631,6 +2007,14 @@
     "en": "Voidhand: WAR",
     "enl": "pair of void handwear: WAR"
   },
+  "9655": {
+    "en": "Voidhand: MNK",
+    "enl": "pair of void handwear: MNK"
+  },
+  "9656": {
+    "en": "Voidhand: WHM",
+    "enl": "pair of void handwear: WHM"
+  },
   "9657": {
     "en": "Voidhand: BLM",
     "enl": "pair of void handwear: BLM"
@@ -1642,6 +2026,14 @@
   "9659": {
     "en": "Voidhand: THF",
     "enl": "pair of void handwear: THF"
+  },
+  "9660": {
+    "en": "Voidhand: PLD",
+    "enl": "pair of void handwear: PLD"
+  },
+  "9661": {
+    "en": "Voidhand: DRK",
+    "enl": "pair of void handwear: DRK"
   },
   "9662": {
     "en": "Voidhand: BST",
@@ -1675,6 +2067,14 @@
     "en": "Legshard: WAR",
     "enl": "legshard: WAR"
   },
+  "9677": {
+    "en": "Legshard: MNK",
+    "enl": "legshard: MNK"
+  },
+  "9678": {
+    "en": "Legshard: WHM",
+    "enl": "legshard: WHM"
+  },
   "9679": {
     "en": "Legshard: BLM",
     "enl": "legshard: BLM"
@@ -1686,6 +2086,14 @@
   "9681": {
     "en": "Legshard: THF",
     "enl": "legshard: THF"
+  },
+  "9682": {
+    "en": "Legshard: PLD",
+    "enl": "legshard: PLD"
+  },
+  "9683": {
+    "en": "Legshard: DRK",
+    "enl": "legshard: DRK"
   },
   "9684": {
     "en": "Legshard: BST",
@@ -1719,6 +2127,14 @@
     "en": "Voidleg: WAR",
     "enl": "piece of void legwear: WAR"
   },
+  "9699": {
+    "en": "Voidleg: MNK",
+    "enl": "piece of void legwear: MNK"
+  },
+  "9700": {
+    "en": "Voidleg: WHM",
+    "enl": "piece of void legwear: WHM"
+  },
   "9701": {
     "en": "Voidleg: BLM",
     "enl": "piece of void legwear: BLM"
@@ -1730,6 +2146,14 @@
   "9703": {
     "en": "Voidleg: THF",
     "enl": "piece of void legwear: THF"
+  },
+  "9704": {
+    "en": "Voidleg: PLD",
+    "enl": "piece of void legwear: PLD"
+  },
+  "9705": {
+    "en": "Voidleg: DRK",
+    "enl": "piece of void legwear: DRK"
   },
   "9706": {
     "en": "Voidleg: BST",
@@ -1763,6 +2187,14 @@
     "en": "Footshard: WAR",
     "enl": "footshard: WAR"
   },
+  "9721": {
+    "en": "Footshard: MNK",
+    "enl": "footshard: MNK"
+  },
+  "9722": {
+    "en": "Footshard: WHM",
+    "enl": "footshard: WHM"
+  },
   "9723": {
     "en": "Footshard: BLM",
     "enl": "footshard: BLM"
@@ -1774,6 +2206,14 @@
   "9725": {
     "en": "Footshard: THF",
     "enl": "footshard: THF"
+  },
+  "9726": {
+    "en": "Footshard: PLD",
+    "enl": "footshard: PLD"
+  },
+  "9727": {
+    "en": "Footshard: DRK",
+    "enl": "footshard: DRK"
   },
   "9728": {
     "en": "Footshard: BST",
@@ -1807,6 +2247,14 @@
     "en": "Voidfoot: WAR",
     "enl": "pair of void footwear: WAR"
   },
+  "9743": {
+    "en": "Voidfoot: MNK",
+    "enl": "pair of void footwear: MNK"
+  },
+  "9744": {
+    "en": "Voidfoot: WHM",
+    "enl": "pair of void footwear: WHM"
+  },
   "9745": {
     "en": "Voidfoot: BLM",
     "enl": "pair of void footwear: BLM"
@@ -1818,6 +2266,14 @@
   "9747": {
     "en": "Voidfoot: THF",
     "enl": "pair of void footwear: THF"
+  },
+  "9748": {
+    "en": "Voidfoot: PLD",
+    "enl": "pair of void footwear: PLD"
+  },
+  "9749": {
+    "en": "Voidfoot: DRK",
+    "enl": "pair of void footwear: DRK"
   },
   "9750": {
     "en": "Voidfoot: BST",
@@ -1859,6 +2315,14 @@
     "en": "War. Mask +2",
     "enl": "warrior's mask +2"
   },
+  "10651": {
+    "en": "Mel. Crown +2",
+    "enl": "melee crown +2"
+  },
+  "10652": {
+    "en": "Clr. Cap +2",
+    "enl": "cleric's cap +2"
+  },
   "10653": {
     "en": "Src. Petasos +2",
     "enl": "sorcerer's petasos +2"
@@ -1870,6 +2334,14 @@
   "10655": {
     "en": "Asn. Bonnet +2",
     "enl": "assassin's bonnet +2"
+  },
+  "10656": {
+    "en": "Vlr. Coronet +2",
+    "enl": "valor coronet +2"
+  },
+  "10657": {
+    "en": "Abs. Burgeonet +2",
+    "enl": "abyss burgeonet +2"
   },
   "10658": {
     "en": "Mst. Helm +2",
@@ -1899,6 +2371,14 @@
     "en": "War. Lorica +2",
     "enl": "warrior's lorica +2"
   },
+  "10671": {
+    "en": "Mel. Cyclas +2",
+    "enl": "melee cyclas +2"
+  },
+  "10672": {
+    "en": "Clr. Bliaut +2",
+    "enl": "cleric's bliaut +2"
+  },
   "10673": {
     "en": "Src. Coat +2",
     "enl": "sorcerer's coat +2"
@@ -1910,6 +2390,14 @@
   "10675": {
     "en": "Asn. Vest +2",
     "enl": "assassin's vest +2"
+  },
+  "10676": {
+    "en": "Vlr. Surcoat +2",
+    "enl": "valor surcoat +2"
+  },
+  "10677": {
+    "en": "Abs. Cuirass +2",
+    "enl": "abyss cuirass +2"
   },
   "10678": {
     "en": "Mst. Jackcoat +2",
@@ -1939,6 +2427,14 @@
     "en": "War. Mufflers +2",
     "enl": "warrior's mufflers +2"
   },
+  "10691": {
+    "en": "Mel. Gloves +2",
+    "enl": "melee gloves +2"
+  },
+  "10692": {
+    "en": "Clr. Mitts +2",
+    "enl": "cleric's mitts +2"
+  },
   "10693": {
     "en": "Src. Gloves +2",
     "enl": "sorcerer's gloves +2"
@@ -1950,6 +2446,14 @@
   "10695": {
     "en": "Asn. Armlets +2",
     "enl": "assassin's armlets +2"
+  },
+  "10696": {
+    "en": "Vlr. Gauntlets +2",
+    "enl": "valor gauntlets +2"
+  },
+  "10697": {
+    "en": "Abs. Gauntlets +2",
+    "enl": "abyss gauntlets +2"
   },
   "10698": {
     "en": "Mst. Gloves +2",
@@ -1979,6 +2483,14 @@
     "en": "War. Cuisses +2",
     "enl": "warrior's cuisses +2"
   },
+  "10711": {
+    "en": "Mel. Hose +2",
+    "enl": "melee hose +2"
+  },
+  "10712": {
+    "en": "Clr. Pantaln. +2",
+    "enl": "cleric's pantaloons +2"
+  },
   "10713": {
     "en": "Src. Tonban +2",
     "enl": "sorcerer's tonban +2"
@@ -1990,6 +2502,14 @@
   "10715": {
     "en": "Asn. Culottes +2",
     "enl": "assassin's culottes +2"
+  },
+  "10716": {
+    "en": "Vlr. Breeches +2",
+    "enl": "valor breeches +2"
+  },
+  "10717": {
+    "en": "Abs. Flanchard +2",
+    "enl": "abyss flanchard +2"
   },
   "10718": {
     "en": "Mst. Trousers +2",
@@ -2019,6 +2539,14 @@
     "en": "War. Calligae +2",
     "enl": "warrior's calligae +2"
   },
+  "10731": {
+    "en": "Mel. Gaiters +2",
+    "enl": "melee gaiters +2"
+  },
+  "10732": {
+    "en": "Clr. Duckbills +2",
+    "enl": "cleric's duckbills +2"
+  },
   "10733": {
     "en": "Src. Sabots +2",
     "enl": "sorcerer's sabots +2"
@@ -2030,6 +2558,14 @@
   "10735": {
     "en": "Asn. Poulaines +2",
     "enl": "assassin's poulaines +2"
+  },
+  "10736": {
+    "en": "Vlr. Leggings +2",
+    "enl": "valor leggings +2"
+  },
+  "10737": {
+    "en": "Abs. Sollerets +2",
+    "enl": "abyss sollerets +2"
   },
   "10738": {
     "en": "Mst. Gaiters +2",
@@ -2059,6 +2595,14 @@
     "en": "Ravager's Mask +2",
     "enl": "ravager's mask +2"
   },
+  "11065": {
+    "en": "Tantra Crown +2",
+    "enl": "tantra crown +2"
+  },
+  "11066": {
+    "en": "Orison Cap +2",
+    "enl": "orison cap +2"
+  },
   "11067": {
     "en": "Goetia Petasos +2",
     "enl": "goetia petasos +2"
@@ -2070,6 +2614,14 @@
   "11069": {
     "en": "Raid. Bonnet +2",
     "enl": "raider's bonnet +2"
+  },
+  "11070": {
+    "en": "Creed Armet +2",
+    "enl": "creed armet +2"
+  },
+  "11071": {
+    "en": "Bale Burgeonet +2",
+    "enl": "bale burgeonet +2"
   },
   "11072": {
     "en": "Ferine Cabasset +2",
@@ -2099,6 +2651,14 @@
     "en": "Rvg. Lorica +2",
     "enl": "ravager's lorica +2"
   },
+  "11085": {
+    "en": "Tantra Cyclas +2",
+    "enl": "tantra cyclas +2"
+  },
+  "11086": {
+    "en": "Orison Bliaut +2",
+    "enl": "orison bliaut +2"
+  },
   "11087": {
     "en": "Goetia Coat +2",
     "enl": "goetia coat +2"
@@ -2110,6 +2670,14 @@
   "11089": {
     "en": "Raider's Vest +2",
     "enl": "raider's vest +2"
+  },
+  "11090": {
+    "en": "Creed Cuirass +2",
+    "enl": "creed cuirass +2"
+  },
+  "11091": {
+    "en": "Bale Cuirass +2",
+    "enl": "bale cuirass +2"
   },
   "11092": {
     "en": "Ferine Gausape +2",
@@ -2139,6 +2707,14 @@
     "en": "Rvg. Mufflers +2",
     "enl": "ravager's mufflers +2"
   },
+  "11105": {
+    "en": "Tantra Gloves +2",
+    "enl": "tantra gloves +2"
+  },
+  "11106": {
+    "en": "Orison Mitts +2",
+    "enl": "orison mitts +2"
+  },
   "11107": {
     "en": "Goetia Gloves +2",
     "enl": "goetia gloves +2"
@@ -2150,6 +2726,14 @@
   "11109": {
     "en": "Raid. Armlets +2",
     "enl": "raider's armlets +2"
+  },
+  "11110": {
+    "en": "Crd. Gauntlets +2",
+    "enl": "creed gauntlets +2"
+  },
+  "11111": {
+    "en": "Bale Gauntlets +2",
+    "enl": "bale gauntlets +2"
   },
   "11112": {
     "en": "Frn. Manoplas +2",
@@ -2179,6 +2763,14 @@
     "en": "Rvg. Cuisses +2",
     "enl": "ravager's cuisses +2"
   },
+  "11125": {
+    "en": "Tantra Hose +2",
+    "enl": "tantra hose +2"
+  },
+  "11126": {
+    "en": "Orsn. Pantaln. +2",
+    "enl": "orison pantaloons +2"
+  },
   "11127": {
     "en": "Goet. Chausses +2",
     "enl": "goetia chausses +2"
@@ -2190,6 +2782,14 @@
   "11129": {
     "en": "Raid. Culottes +2",
     "enl": "raider's culottes +2"
+  },
+  "11130": {
+    "en": "Creed Cuisses +2",
+    "enl": "creed cuisses +2"
+  },
+  "11131": {
+    "en": "Bale Flanchard +2",
+    "enl": "bale flanchard +2"
   },
   "11132": {
     "en": "Ferine Quijotes +2",
@@ -2219,6 +2819,14 @@
     "en": "Rvg. Calligae +2",
     "enl": "ravager's calligae +2"
   },
+  "11145": {
+    "en": "Tantra Gaiters +2",
+    "enl": "tantra gaiters +2"
+  },
+  "11146": {
+    "en": "Orsn. Duckbills +2",
+    "enl": "orison duckbills +2"
+  },
   "11147": {
     "en": "Goetia Sabots +2",
     "enl": "goetia sabots +2"
@@ -2230,6 +2838,14 @@
   "11149": {
     "en": "Raid. Poulaines +2",
     "enl": "raider's poulaines +2"
+  },
+  "11150": {
+    "en": "Creed Sabatons +2",
+    "enl": "creed sabatons +2"
+  },
+  "11151": {
+    "en": "Bale Sollerets +2",
+    "enl": "bale sollerets +2"
   },
   "11152": {
     "en": "Ferine Ocreae +2",
@@ -2259,6 +2875,14 @@
     "en": "Ravager's Mask +1",
     "enl": "ravager's mask +1"
   },
+  "11165": {
+    "en": "Tantra Crown +1",
+    "enl": "tantra crown +1"
+  },
+  "11166": {
+    "en": "Orison Cap +1",
+    "enl": "orison cap +1"
+  },
   "11167": {
     "en": "Goetia Petasos +1",
     "enl": "goetia petasos +1"
@@ -2270,6 +2894,14 @@
   "11169": {
     "en": "Raid. Bonnet +1",
     "enl": "raider's bonnet +1"
+  },
+  "11170": {
+    "en": "Creed Armet +1",
+    "enl": "creed armet +1"
+  },
+  "11171": {
+    "en": "Bale Burgeonet +1",
+    "enl": "bale burgeonet +1"
   },
   "11172": {
     "en": "Ferine Cabasset +1",
@@ -2299,6 +2931,14 @@
     "en": "Rvg. Lorica +1",
     "enl": "ravager's lorica +1"
   },
+  "11185": {
+    "en": "Tantra Cyclas +1",
+    "enl": "tantra cyclas +1"
+  },
+  "11186": {
+    "en": "Orison Bliaut +1",
+    "enl": "orison bliaut +1"
+  },
   "11187": {
     "en": "Goetia Coat +1",
     "enl": "goetia coat +1"
@@ -2310,6 +2950,14 @@
   "11189": {
     "en": "Raider's Vest +1",
     "enl": "raider's vest +1"
+  },
+  "11190": {
+    "en": "Creed Cuirass +1",
+    "enl": "creed cuirass +1"
+  },
+  "11191": {
+    "en": "Bale Cuirass +1",
+    "enl": "bale cuirass +1"
   },
   "11192": {
     "en": "Ferine Gausape +1",
@@ -2339,6 +2987,14 @@
     "en": "Rvg. Mufflers +1",
     "enl": "ravager's mufflers +1"
   },
+  "11205": {
+    "en": "Tantra Gloves +1",
+    "enl": "tantra gloves +1"
+  },
+  "11206": {
+    "en": "Orison Mitts +1",
+    "enl": "orison mitts +1"
+  },
   "11207": {
     "en": "Goetia Gloves +1",
     "enl": "goetia gloves +1"
@@ -2350,6 +3006,14 @@
   "11209": {
     "en": "Raid. Armlets +1",
     "enl": "raider's armlets +1"
+  },
+  "11210": {
+    "en": "Crd. Gauntlets +1",
+    "enl": "creed gauntlets +1"
+  },
+  "11211": {
+    "en": "Bale Gauntlets +1",
+    "enl": "bale gauntlets +1"
   },
   "11212": {
     "en": "Frn. Manoplas +1",
@@ -2379,6 +3043,14 @@
     "en": "Rvg. Cuisses +1",
     "enl": "ravager's cuisses +1"
   },
+  "11225": {
+    "en": "Tantra Hose +1",
+    "enl": "tantra hose +1"
+  },
+  "11226": {
+    "en": "Orsn. Pantaln. +1",
+    "enl": "orison pantaloons +1"
+  },
   "11227": {
     "en": "Goet. Chausses +1",
     "enl": "goetia chausses +1"
@@ -2390,6 +3062,14 @@
   "11229": {
     "en": "Raid. Culottes +1",
     "enl": "raider's culottes +1"
+  },
+  "11230": {
+    "en": "Creed Cuisses +1",
+    "enl": "creed cuisses +1"
+  },
+  "11231": {
+    "en": "Bale Flanchard +1",
+    "enl": "bale flanchard +1"
   },
   "11232": {
     "en": "Ferine Quijotes +1",
@@ -2419,6 +3099,14 @@
     "en": "Rvg. Calligae +1",
     "enl": "ravager's calligae +1"
   },
+  "11245": {
+    "en": "Tantra Gaiters +1",
+    "enl": "tantra gaiters +1"
+  },
+  "11246": {
+    "en": "Orsn. Duckbills +1",
+    "enl": "orison duckbills +1"
+  },
   "11247": {
     "en": "Goetia Sabots +1",
     "enl": "goetia sabots +1"
@@ -2430,6 +3118,14 @@
   "11249": {
     "en": "Raid. Poulaines +1",
     "enl": "raider's poulaines +1"
+  },
+  "11250": {
+    "en": "Creed Sabatons +1",
+    "enl": "creed sabatons +1"
+  },
+  "11251": {
+    "en": "Bale Sollerets +1",
+    "enl": "bale sollerets +1"
   },
   "11252": {
     "en": "Ferine Ocreae +1",
@@ -2567,6 +3263,14 @@
     "en": "Ravager's Mask",
     "enl": "ravager's mask"
   },
+  "12009": {
+    "en": "Tantra Crown",
+    "enl": "tantra crown"
+  },
+  "12010": {
+    "en": "Orison Cap",
+    "enl": "orison cap"
+  },
   "12011": {
     "en": "Goetia Petasos",
     "enl": "goetia petasos"
@@ -2578,6 +3282,14 @@
   "12013": {
     "en": "Raider's Bonnet",
     "enl": "raider's bonnet"
+  },
+  "12014": {
+    "en": "Creed Armet",
+    "enl": "creed armet"
+  },
+  "12015": {
+    "en": "Bale Burgeonet",
+    "enl": "bale burgeonet"
   },
   "12016": {
     "en": "Ferine Cabasset",
@@ -2607,6 +3319,14 @@
     "en": "Ravager's Lorica",
     "enl": "ravager's lorica"
   },
+  "12029": {
+    "en": "Tantra Cyclas",
+    "enl": "tantra cyclas"
+  },
+  "12030": {
+    "en": "Orison Bliaut",
+    "enl": "orison bliaut"
+  },
   "12031": {
     "en": "Goetia Coat",
     "enl": "goetia coat"
@@ -2618,6 +3338,14 @@
   "12033": {
     "en": "Raider's Vest",
     "enl": "raider's vest"
+  },
+  "12034": {
+    "en": "Creed Cuirass",
+    "enl": "creed cuirass"
+  },
+  "12035": {
+    "en": "Bale Cuirass",
+    "enl": "bale cuirass"
   },
   "12036": {
     "en": "Ferine Gausape",
@@ -2647,6 +3375,14 @@
     "en": "Ravager's Mufflers",
     "enl": "ravager's mufflers"
   },
+  "12049": {
+    "en": "Tantra Gloves",
+    "enl": "tantra gloves"
+  },
+  "12050": {
+    "en": "Orison Mitts",
+    "enl": "orison mitts"
+  },
   "12051": {
     "en": "Goetia Gloves",
     "enl": "goetia gloves"
@@ -2658,6 +3394,14 @@
   "12053": {
     "en": "Raider's Armlets",
     "enl": "raider's armlets"
+  },
+  "12054": {
+    "en": "Creed Gauntlets",
+    "enl": "creed gauntlets"
+  },
+  "12055": {
+    "en": "Bale Gauntlets",
+    "enl": "bale gauntlets"
   },
   "12056": {
     "en": "Ferine Manoplas",
@@ -2687,6 +3431,14 @@
     "en": "Ravager's Cuisses",
     "enl": "ravager's cuisses"
   },
+  "12069": {
+    "en": "Tantra Hose",
+    "enl": "tantra hose"
+  },
+  "12070": {
+    "en": "Orison Pantaloons",
+    "enl": "orison pantaloons"
+  },
   "12071": {
     "en": "Goetia Chausses",
     "enl": "goetia chausses"
@@ -2698,6 +3450,14 @@
   "12073": {
     "en": "Raider's Culottes",
     "enl": "raider's culottes"
+  },
+  "12074": {
+    "en": "Creed Cuisses",
+    "enl": "creed cuisses"
+  },
+  "12075": {
+    "en": "Bale Flanchard",
+    "enl": "bale flanchard"
   },
   "12076": {
     "en": "Ferine Quijotes",
@@ -2727,6 +3487,14 @@
     "en": "Ravager's Calligae",
     "enl": "ravager's calligae"
   },
+  "12089": {
+    "en": "Tantra Gaiters",
+    "enl": "tantra gaiters"
+  },
+  "12090": {
+    "en": "Orison Duckbills",
+    "enl": "orison duckbills"
+  },
   "12091": {
     "en": "Goetia Sabots",
     "enl": "goetia sabots"
@@ -2738,6 +3506,14 @@
   "12093": {
     "en": "Raider's Poulaines",
     "enl": "raider's poulaines"
+  },
+  "12094": {
+    "en": "Creed Sabatons",
+    "enl": "creed sabatons"
+  },
+  "12095": {
+    "en": "Bale Sollerets",
+    "enl": "bale sollerets"
   },
   "12096": {
     "en": "Ferine Ocreae",
@@ -2767,6 +3543,10 @@
     "en": "Fighter's Mask",
     "enl": "fighter's mask"
   },
+  "12512": {
+    "en": "Temple Crown",
+    "enl": "temple crown"
+  },
   "12513": {
     "en": "Warlock's Chapeau",
     "enl": "warlock's chapeau"
@@ -2774,6 +3554,14 @@
   "12514": {
     "en": "Rogue's Bonnet",
     "enl": "rogue's bonnet"
+  },
+  "12515": {
+    "en": "Gallant Coronet",
+    "enl": "gallant coronet"
+  },
+  "12516": {
+    "en": "Chaos Burgeonet",
+    "enl": "chaos burgeonet"
   },
   "12517": {
     "en": "Beast Helm",
@@ -2787,6 +3575,14 @@
     "en": "Fighter's Lorica",
     "enl": "fighter's lorica"
   },
+  "12639": {
+    "en": "Temple Cyclas",
+    "enl": "temple cyclas"
+  },
+  "12640": {
+    "en": "Healer's Bliaut",
+    "enl": "healer's bliaut"
+  },
   "12641": {
     "en": "Wizard's Coat",
     "enl": "wizard's coat"
@@ -2799,6 +3595,14 @@
     "en": "Rogue's Vest",
     "enl": "rogue's vest"
   },
+  "12644": {
+    "en": "Gallant Surcoat",
+    "enl": "gallant surcoat"
+  },
+  "12645": {
+    "en": "Chaos Cuirass",
+    "enl": "chaos cuirass"
+  },
   "12646": {
     "en": "Beast Jackcoat",
     "enl": "beast jackcoat"
@@ -2807,6 +3611,10 @@
     "en": "Evoker's Doublet",
     "enl": "evoker's doublet"
   },
+  "12995": {
+    "en": "Moccasins",
+    "enl": "moccasins"
+  },
   "13121": {
     "en": "Beast Collar",
     "enl": "beast collar"
@@ -2814,6 +3622,14 @@
   "13782": {
     "en": "Ninja Chainmail",
     "enl": "ninja chainmail"
+  },
+  "13842": {
+    "en": "Tavnazian Mask",
+    "enl": "Tavnazian mask"
+  },
+  "13855": {
+    "en": "Healer's Cap",
+    "enl": "healer's cap"
   },
   "13856": {
     "en": "Wizard's Petasos",
@@ -2827,6 +3643,14 @@
     "en": "Fighter's Mufflers",
     "enl": "fighter's mufflers"
   },
+  "13962": {
+    "en": "Temple Gloves",
+    "enl": "temple gloves"
+  },
+  "13963": {
+    "en": "Healer's Mitts",
+    "enl": "healer's mitts"
+  },
   "13964": {
     "en": "Wizard's Gloves",
     "enl": "wizard's gloves"
@@ -2838,6 +3662,14 @@
   "13966": {
     "en": "Rogue's Armlets",
     "enl": "rogue's armlets"
+  },
+  "13967": {
+    "en": "Gallant Gauntlets",
+    "enl": "gallant gauntlets"
+  },
+  "13968": {
+    "en": "Chaos Gauntlets",
+    "enl": "chaos gauntlets"
   },
   "13969": {
     "en": "Beast Gloves",
@@ -2855,6 +3687,14 @@
     "en": "Fighter's Calligae",
     "enl": "fighter's calligae"
   },
+  "14090": {
+    "en": "Temple Gaiters",
+    "enl": "temple gaiters"
+  },
+  "14091": {
+    "en": "Healer's Duckbills",
+    "enl": "healer's duckbills"
+  },
   "14092": {
     "en": "Wizard's Sabots",
     "enl": "wizard's sabots"
@@ -2866,6 +3706,14 @@
   "14094": {
     "en": "Rogue's Poulaines",
     "enl": "rogue's poulaines"
+  },
+  "14095": {
+    "en": "Gallant Leggings",
+    "enl": "gallant leggings"
+  },
+  "14096": {
+    "en": "Chaos Sollerets",
+    "enl": "chaos sollerets"
   },
   "14097": {
     "en": "Beast Gaiters",
@@ -2883,6 +3731,14 @@
     "en": "Fighter's Cuisses",
     "enl": "fighter's cuisses"
   },
+  "14215": {
+    "en": "Temple Hose",
+    "enl": "temple hose"
+  },
+  "14216": {
+    "en": "Healer's Pantaln.",
+    "enl": "healer's pantaloons"
+  },
   "14217": {
     "en": "Wizard's Tonban",
     "enl": "wizard's tonban"
@@ -2894,6 +3750,14 @@
   "14219": {
     "en": "Rogue's Culottes",
     "enl": "rogue's culottes"
+  },
+  "14220": {
+    "en": "Gallant Breeches",
+    "enl": "gallant breeches"
+  },
+  "14221": {
+    "en": "Chaos Flanchard",
+    "enl": "chaos flanchard"
   },
   "14222": {
     "en": "Beast Trousers",
@@ -2911,6 +3775,14 @@
     "en": "Ftr. Lorica +1",
     "enl": "fighter's lorica +1"
   },
+  "14474": {
+    "en": "Tpl. Cyclas +1",
+    "enl": "temple cyclas +1"
+  },
+  "14475": {
+    "en": "Hlr. Bliaut +1",
+    "enl": "healer's bliaut +1"
+  },
   "14476": {
     "en": "Wzd. Coat +1",
     "enl": "wizard's coat +1"
@@ -2922,6 +3794,14 @@
   "14478": {
     "en": "Rog. Vest +1",
     "enl": "rogue's vest +1"
+  },
+  "14479": {
+    "en": "Glt. Surcoat +1",
+    "enl": "gallant surcoat +1"
+  },
+  "14480": {
+    "en": "Chs. Cuirass +1",
+    "enl": "chaos cuirass +1"
   },
   "14481": {
     "en": "Bst. Jackcoat +1",
@@ -2939,6 +3819,14 @@
     "en": "War. Lorica +1",
     "enl": "warrior's lorica +1"
   },
+  "14501": {
+    "en": "Mel. Cyclas +1",
+    "enl": "melee cyclas +1"
+  },
+  "14502": {
+    "en": "Clr. Bliaut +1",
+    "enl": "cleric's bliaut +1"
+  },
   "14503": {
     "en": "Src. Coat +1",
     "enl": "sorcerer's coat +1"
@@ -2950,6 +3838,14 @@
   "14505": {
     "en": "Asn. Vest +1",
     "enl": "assassin's vest +1"
+  },
+  "14506": {
+    "en": "Vlr. Surcoat +1",
+    "enl": "valor surcoat +1"
+  },
+  "14507": {
+    "en": "Abs. Cuirass +1",
+    "enl": "abyss cuirass +1"
   },
   "14508": {
     "en": "Mst. Jackcoat +1",
@@ -2979,6 +3875,14 @@
     "en": "Ftr. Mufflers +1",
     "enl": "fighter's mufflers +1"
   },
+  "14891": {
+    "en": "Tpl. Gloves +1",
+    "enl": "temple gloves +1"
+  },
+  "14892": {
+    "en": "Hlr. Mitts +1",
+    "enl": "healer's mitts +1"
+  },
   "14893": {
     "en": "Wzd. Gloves +1",
     "enl": "wizard's gloves +1"
@@ -2990,6 +3894,14 @@
   "14895": {
     "en": "Rog. Armlets +1",
     "enl": "rogue's armlets +1"
+  },
+  "14896": {
+    "en": "Glt. Gauntlets +1",
+    "enl": "gallant gauntlets +1"
+  },
+  "14897": {
+    "en": "Chs. Gauntlets +1",
+    "enl": "chaos gauntlets +1"
   },
   "14898": {
     "en": "Bst. Gloves +1",
@@ -3007,6 +3919,14 @@
     "en": "War. Mufflers +1",
     "enl": "warrior's mufflers +1"
   },
+  "14910": {
+    "en": "Mel. Gloves +1",
+    "enl": "melee gloves +1"
+  },
+  "14911": {
+    "en": "Clr. Mitts +1",
+    "enl": "cleric's mitts +1"
+  },
   "14912": {
     "en": "Src. Gloves +1",
     "enl": "sorcerer's gloves +1"
@@ -3018,6 +3938,14 @@
   "14914": {
     "en": "Asn. Armlets +1",
     "enl": "assassin's armlets +1"
+  },
+  "14915": {
+    "en": "Vlr. Gauntlets +1",
+    "enl": "valor gauntlets +1"
+  },
+  "14916": {
+    "en": "Abs. Gauntlets +1",
+    "enl": "abyss gauntlets +1"
   },
   "14917": {
     "en": "Mst. Gloves +1",
@@ -3083,6 +4011,14 @@
     "en": "Warrior's Mask",
     "enl": "warrior's mask"
   },
+  "15073": {
+    "en": "Melee Crown",
+    "enl": "melee crown"
+  },
+  "15074": {
+    "en": "Cleric's Cap",
+    "enl": "cleric's cap"
+  },
   "15075": {
     "en": "Sorcerer's Petas.",
     "enl": "sorcerer's petasos"
@@ -3094,6 +4030,14 @@
   "15077": {
     "en": "Assassin's Bonnet",
     "enl": "assassin's bonnet"
+  },
+  "15078": {
+    "en": "Valor Coronet",
+    "enl": "valor coronet"
+  },
+  "15079": {
+    "en": "Abyss Burgeonet",
+    "enl": "abyss burgeonet"
   },
   "15080": {
     "en": "Monster Helm",
@@ -3111,6 +4055,14 @@
     "en": "Warrior's Lorica",
     "enl": "warrior's lorica"
   },
+  "15088": {
+    "en": "Melee Cyclas",
+    "enl": "melee cyclas"
+  },
+  "15089": {
+    "en": "Cleric's Bliaut",
+    "enl": "cleric's bliaut"
+  },
   "15090": {
     "en": "Sorcerer's Coat",
     "enl": "sorcerer's coat"
@@ -3122,6 +4074,14 @@
   "15092": {
     "en": "Assassin's Vest",
     "enl": "assassin's vest"
+  },
+  "15093": {
+    "en": "Valor Surcoat",
+    "enl": "valor surcoat"
+  },
+  "15094": {
+    "en": "Abyss Cuirass",
+    "enl": "abyss cuirass"
   },
   "15095": {
     "en": "Monster Jackcoat",
@@ -3139,6 +4099,14 @@
     "en": "Warrior's Mufflers",
     "enl": "warrior's mufflers"
   },
+  "15103": {
+    "en": "Melee Gloves",
+    "enl": "melee gloves"
+  },
+  "15104": {
+    "en": "Cleric's Mitts",
+    "enl": "cleric's mitts"
+  },
   "15105": {
     "en": "Sorcerer's Gloves",
     "enl": "sorcerer's gloves"
@@ -3150,6 +4118,14 @@
   "15107": {
     "en": "Assassin's Armlets",
     "enl": "assassin's armlets"
+  },
+  "15108": {
+    "en": "Valor Gauntlets",
+    "enl": "valor gauntlets"
+  },
+  "15109": {
+    "en": "Abyss Gauntlets",
+    "enl": "abyss gauntlets"
   },
   "15110": {
     "en": "Monster Gloves",
@@ -3167,6 +4143,14 @@
     "en": "Warrior's Cuisses",
     "enl": "warrior's cuisses"
   },
+  "15118": {
+    "en": "Melee Hose",
+    "enl": "melee hose"
+  },
+  "15119": {
+    "en": "Cleric's Pantaln.",
+    "enl": "cleric's pantaloons"
+  },
   "15120": {
     "en": "Sorcerer's Tonban",
     "enl": "sorcerer's tonban"
@@ -3178,6 +4162,14 @@
   "15122": {
     "en": "Assassin's Culottes",
     "enl": "assassin's culottes"
+  },
+  "15123": {
+    "en": "Valor Breeches",
+    "enl": "valor breeches"
+  },
+  "15124": {
+    "en": "Abyss Flanchard",
+    "enl": "abyss flanchard"
   },
   "15125": {
     "en": "Monster Trousers",
@@ -3195,6 +4187,14 @@
     "en": "Warrior's Calligae",
     "enl": "warrior's calligae"
   },
+  "15133": {
+    "en": "Melee Gaiters",
+    "enl": "melee gaiters"
+  },
+  "15134": {
+    "en": "Cleric's Duckbills",
+    "enl": "cleric's duckbills"
+  },
   "15135": {
     "en": "Sorcerer's Sabots",
     "enl": "sorcerer's sabots"
@@ -3206,6 +4206,14 @@
   "15137": {
     "en": "Assassin's Pouln.",
     "enl": "assassin's poulaines"
+  },
+  "15138": {
+    "en": "Valor Leggings",
+    "enl": "valor leggings"
+  },
+  "15139": {
+    "en": "Abyss Sollerets",
+    "enl": "abyss sollerets"
   },
   "15140": {
     "en": "Monster Gaiters",
@@ -3223,6 +4231,14 @@
     "en": "Ftr. Mask +1",
     "enl": "fighter's mask +1"
   },
+  "15226": {
+    "en": "Tpl. Crown +1",
+    "enl": "temple crown +1"
+  },
+  "15227": {
+    "en": "Hlr. Cap +1",
+    "enl": "healer's cap +1"
+  },
   "15228": {
     "en": "Wzd. Petasos +1",
     "enl": "wizard's petasos +1"
@@ -3234,6 +4250,14 @@
   "15230": {
     "en": "Rog. Bonnet +1",
     "enl": "rogue's bonnet +1"
+  },
+  "15231": {
+    "en": "Glt. Coronet +1",
+    "enl": "gallant coronet +1"
+  },
+  "15232": {
+    "en": "Chs. Burgeonet +1",
+    "enl": "chaos burgeonet +1"
   },
   "15233": {
     "en": "Bst. Helm +1",
@@ -3251,6 +4275,14 @@
     "en": "War. Mask +1",
     "enl": "warrior's mask +1"
   },
+  "15246": {
+    "en": "Mel. Crown +1",
+    "enl": "melee crown +1"
+  },
+  "15247": {
+    "en": "Clr. Cap +1",
+    "enl": "cleric's cap +1"
+  },
   "15248": {
     "en": "Src. Petasos +1",
     "enl": "sorcerer's petasos +1"
@@ -3262,6 +4294,14 @@
   "15250": {
     "en": "Asn. Bonnet +1",
     "enl": "assassin's bonnet +1"
+  },
+  "15251": {
+    "en": "Vlr. Coronet +1",
+    "enl": "valor coronet +1"
+  },
+  "15252": {
+    "en": "Abs. Burgeonet +1",
+    "enl": "abyss burgeonet +1"
   },
   "15253": {
     "en": "Mst. Helm +1",
@@ -3287,6 +4327,14 @@
     "en": "Ftr. Calligae +1",
     "enl": "fighter's calligae +1"
   },
+  "15353": {
+    "en": "Tpl. Gaiters +1",
+    "enl": "temple gaiters +1"
+  },
+  "15354": {
+    "en": "Hlr. Duckbills +1",
+    "enl": "healer's duckbills +1"
+  },
   "15355": {
     "en": "Wzd. Sabots +1",
     "enl": "wizard's sabots +1"
@@ -3298,6 +4346,14 @@
   "15357": {
     "en": "Rog. Poulaines +1",
     "enl": "rogue's poulaines +1"
+  },
+  "15358": {
+    "en": "Glt. Leggings +1",
+    "enl": "gallant leggings +1"
+  },
+  "15359": {
+    "en": "Chs. Sollerets +1",
+    "enl": "chaos sollerets +1"
   },
   "15360": {
     "en": "Bst. Gaiters +1",
@@ -3315,6 +4371,14 @@
     "en": "Ftr. Cuisses +1",
     "enl": "fighter's cuisses +1"
   },
+  "15562": {
+    "en": "Tpl. Hose +1",
+    "enl": "temple hose +1"
+  },
+  "15563": {
+    "en": "Hlr. Pantaln. +1",
+    "enl": "healer's pantaloons +1"
+  },
   "15564": {
     "en": "Wzd. Tonban +1",
     "enl": "wizard's tonban +1"
@@ -3326,6 +4390,14 @@
   "15566": {
     "en": "Rog. Culottes +1",
     "enl": "rogue's culottes +1"
+  },
+  "15567": {
+    "en": "Glt. Breeches +1",
+    "enl": "gallant breeches +1"
+  },
+  "15568": {
+    "en": "Chs. Flanchard +1",
+    "enl": "chaos flanchard +1"
   },
   "15569": {
     "en": "Bst. Trousers +1",
@@ -3343,6 +4415,14 @@
     "en": "War. Cuisses +1",
     "enl": "warrior's cuisses +1"
   },
+  "15581": {
+    "en": "Mel. Hose +1",
+    "enl": "melee hose +1"
+  },
+  "15582": {
+    "en": "Clr. Pantaln. +1",
+    "enl": "cleric's pantaloons +1"
+  },
   "15583": {
     "en": "Src. Tonban +1",
     "enl": "sorcerer's tonban +1"
@@ -3354,6 +4434,14 @@
   "15585": {
     "en": "Asn. Culottes +1",
     "enl": "assassin's culottes +1"
+  },
+  "15586": {
+    "en": "Vlr. Breeches +1",
+    "enl": "valor breeches +1"
+  },
+  "15587": {
+    "en": "Abs. Flanchard +1",
+    "enl": "abyss flanchard +1"
   },
   "15588": {
     "en": "Mst. Trousers +1",
@@ -3379,6 +4467,14 @@
     "en": "War. Calligae +1",
     "enl": "warrior's calligae +1"
   },
+  "15666": {
+    "en": "Mel. Gaiters +1",
+    "enl": "melee gaiters +1"
+  },
+  "15667": {
+    "en": "Clr. Duckbills +1",
+    "enl": "cleric's duckbills +1"
+  },
   "15668": {
     "en": "Src. Sabots +1",
     "enl": "sorcerer's sabots +1"
@@ -3390,6 +4486,14 @@
   "15670": {
     "en": "Asn. Poulaines +1",
     "enl": "assassin's poulaines +1"
+  },
+  "15671": {
+    "en": "Vlr. Leggings +1",
+    "enl": "valor leggings +1"
+  },
+  "15672": {
+    "en": "Abs. Sollerets +1",
+    "enl": "abyss sollerets +1"
   },
   "15673": {
     "en": "Mst. Gaiters +1",
@@ -3459,6 +4563,18 @@
     "en": "Argute Pants +1",
     "enl": "argute pants +1"
   },
+  "16681": {
+    "en": "Gerwitz's Axe",
+    "enl": "Gerwitz's axe"
+  },
+  "16940": {
+    "en": "Gerwitz's Sword",
+    "enl": "Gerwitz's sword"
+  },
+  "17001": {
+    "en": "Giant Shell Bug",
+    "enl": "giant shell bug"
+  },
   "17098": {
     "en": "Oak Pole",
     "enl": "oak pole"
@@ -3475,6 +4591,14 @@
     "en": "Pummeler's Mask +2",
     "enl": "pummeler's mask +2"
   },
+  "23041": {
+    "en": "Anch. Crown +2",
+    "enl": "anchorite's crown +2"
+  },
+  "23042": {
+    "en": "Theophany Cap +2",
+    "enl": "theophany cap +2"
+  },
   "23043": {
     "en": "Spae. Petasos +2",
     "enl": "spaekona's petasos +2"
@@ -3486,6 +4610,14 @@
   "23045": {
     "en": "Pill. Bonnet +2",
     "enl": "pillager's bonnet +2"
+  },
+  "23046": {
+    "en": "Rev. Coronet +2",
+    "enl": "reverence coronet +2"
+  },
+  "23047": {
+    "en": "Ig. Burgeonet +2",
+    "enl": "ignominy burgeonet +2"
   },
   "23048": {
     "en": "Totemic Helm +2",
@@ -3519,6 +4651,14 @@
     "en": "Agoge Mask +2",
     "enl": "agoge mask +2"
   },
+  "23064": {
+    "en": "Hes. Crown +2",
+    "enl": "hesychast's crown +2"
+  },
+  "23065": {
+    "en": "Piety Cap +2",
+    "enl": "piety cap +2"
+  },
   "23066": {
     "en": "Arch. Petasos +2",
     "enl": "archmage's petasos +2"
@@ -3530,6 +4670,14 @@
   "23068": {
     "en": "Plun. Bonnet +2",
     "enl": "plunderer's bonnet +2"
+  },
+  "23069": {
+    "en": "Cab. Coronet +2",
+    "enl": "caballarius coronet +2"
+  },
+  "23070": {
+    "en": "Fall. Burgeonet +2",
+    "enl": "fallen's burgeonet +2"
   },
   "23071": {
     "en": "Ankusa Helm +2",
@@ -3563,6 +4711,14 @@
     "en": "Boii Mask +2",
     "enl": "boii mask +2"
   },
+  "23086": {
+    "en": "Bhikku Crown +2",
+    "enl": "bhikku crown +2"
+  },
+  "23087": {
+    "en": "Ebers Cap +2",
+    "enl": "ebers cap +2"
+  },
   "23088": {
     "en": "Wicce Petasos +2",
     "enl": "wicce petasos +2"
@@ -3574,6 +4730,14 @@
   "23090": {
     "en": "Skulker's Bonnet +2",
     "enl": "skulker's bonnet +2"
+  },
+  "23091": {
+    "en": "Chev. Armet +2",
+    "enl": "chevalier's armet +2"
+  },
+  "23092": {
+    "en": "Heath. Burgeon. +2",
+    "enl": "heathen's burgeonet +2"
   },
   "23093": {
     "en": "Nuk. Cabasset +2",
@@ -3607,6 +4771,14 @@
     "en": "Pumm. Lorica +2",
     "enl": "pummeler's lorica +2"
   },
+  "23108": {
+    "en": "Anch. Cyclas +2",
+    "enl": "anchorite's cyclas +2"
+  },
+  "23109": {
+    "en": "Theo. Bliaut +2",
+    "enl": "theophany bliaut +2"
+  },
   "23110": {
     "en": "Spaekona's Coat +2",
     "enl": "spaekona's coat +2"
@@ -3618,6 +4790,14 @@
   "23112": {
     "en": "Pillager's Vest +2",
     "enl": "pillager's vest +2"
+  },
+  "23113": {
+    "en": "Rev. Surcoat +2",
+    "enl": "reverence surcoat +2"
+  },
+  "23114": {
+    "en": "Ignominy Cuirass +2",
+    "enl": "ignominy cuirass +2"
   },
   "23115": {
     "en": "Tot. Jackcoat +2",
@@ -3651,6 +4831,14 @@
     "en": "Agoge Lorica +2",
     "enl": "agoge lorica +2"
   },
+  "23131": {
+    "en": "Hes. Cyclas +2",
+    "enl": "hesychast's cyclas +2"
+  },
+  "23132": {
+    "en": "Piety Bliaut +2",
+    "enl": "piety bliaut +2"
+  },
   "23133": {
     "en": "Arch. Coat +2",
     "enl": "archmage's coat +2"
@@ -3662,6 +4850,14 @@
   "23135": {
     "en": "Plunderer's Vest +2",
     "enl": "plunderer's vest +2"
+  },
+  "23136": {
+    "en": "Cab. Surcoat +2",
+    "enl": "caballarius surcoat +2"
+  },
+  "23137": {
+    "en": "Fall. Cuirass +2",
+    "enl": "fallen's cuirass +2"
   },
   "23138": {
     "en": "An. Jackcoat +2",
@@ -3695,6 +4891,14 @@
     "en": "Boii Lorica +2",
     "enl": "boii lorica +2"
   },
+  "23153": {
+    "en": "Bhikku Cyclas +2",
+    "enl": "bhikku cyclas +2"
+  },
+  "23154": {
+    "en": "Ebers Bliaut +2",
+    "enl": "ebers bliaut +2"
+  },
   "23155": {
     "en": "Wicce Coat +2",
     "enl": "wicce coat +2"
@@ -3706,6 +4910,14 @@
   "23157": {
     "en": "Skulker's Vest +2",
     "enl": "skulker's vest +2"
+  },
+  "23158": {
+    "en": "Chev. Cuirass +2",
+    "enl": "chevalier's cuirass +2"
+  },
+  "23159": {
+    "en": "Heath. Cuirass +2",
+    "enl": "heathen's cuirass +2"
   },
   "23160": {
     "en": "Nukumi Gausape +2",
@@ -3739,6 +4951,14 @@
     "en": "Pumm. Mufflers +2",
     "enl": "pummeler's mufflers +2"
   },
+  "23175": {
+    "en": "Anchor. Gloves +2",
+    "enl": "anchorite's gloves +2"
+  },
+  "23176": {
+    "en": "Theophany Mitts +2",
+    "enl": "theophany mitts +2"
+  },
   "23177": {
     "en": "Spae. Gloves +2",
     "enl": "spaekona's gloves +2"
@@ -3750,6 +4970,14 @@
   "23179": {
     "en": "Pill. Armlets +2",
     "enl": "pillager's armlets +2"
+  },
+  "23180": {
+    "en": "Rev. Gauntlets +2",
+    "enl": "reverence gauntlets +2"
+  },
+  "23181": {
+    "en": "Ig. Gauntlets +2",
+    "enl": "ignominy gauntlets +2"
   },
   "23182": {
     "en": "Totemic Gloves +2",
@@ -3783,6 +5011,14 @@
     "en": "Agoge Mufflers +2",
     "enl": "agoge mufflers +2"
   },
+  "23198": {
+    "en": "Hes. Gloves +2",
+    "enl": "hesychast's gloves +2"
+  },
+  "23199": {
+    "en": "Piety Mitts +2",
+    "enl": "piety mitts +2"
+  },
   "23200": {
     "en": "Arch. Gloves +2",
     "enl": "archmage's gloves +2"
@@ -3794,6 +5030,14 @@
   "23202": {
     "en": "Plun. Armlets +2",
     "enl": "plunderer's armlets +2"
+  },
+  "23203": {
+    "en": "Cab. Gauntlets +2",
+    "enl": "caballarius gauntlets +2"
+  },
+  "23204": {
+    "en": "Fall. Fin. Gaunt. +2",
+    "enl": "fallen's finger gauntlets +2"
   },
   "23205": {
     "en": "Ankusa Gloves +2",
@@ -3827,6 +5071,14 @@
     "en": "Boii Mufflers +2",
     "enl": "boii mufflers +2"
   },
+  "23220": {
+    "en": "Bhikku Gloves +2",
+    "enl": "bhikku gloves +2"
+  },
+  "23221": {
+    "en": "Ebers Mitts +2",
+    "enl": "ebers mitts +2"
+  },
   "23222": {
     "en": "Wicce Gloves +2",
     "enl": "wicce gloves +2"
@@ -3838,6 +5090,14 @@
   "23224": {
     "en": "Skulk. Armlets +2",
     "enl": "skulker's armlets +2"
+  },
+  "23225": {
+    "en": "Chev. Gauntlets +2",
+    "enl": "chevalier's gauntlets +2"
+  },
+  "23226": {
+    "en": "Heath. Gauntlets +2",
+    "enl": "heathen's gauntlets +2"
   },
   "23227": {
     "en": "Nukumi Manoplas +2",
@@ -3871,6 +5131,14 @@
     "en": "Pumm. Cuisses +2",
     "enl": "pummeler's cuisses +2"
   },
+  "23242": {
+    "en": "Anch. Hose +2",
+    "enl": "anchorite's hose +2"
+  },
+  "23243": {
+    "en": "Th. Pantaloons +2",
+    "enl": "theophany pantaloons +2"
+  },
   "23244": {
     "en": "Spae. Tonban +2",
     "enl": "spaekona's tonban +2"
@@ -3882,6 +5150,14 @@
   "23246": {
     "en": "Pill. Culottes +2",
     "enl": "pillager's culottes +2"
+  },
+  "23247": {
+    "en": "Rev. Breeches +2",
+    "enl": "reverence breeches +2"
+  },
+  "23248": {
+    "en": "Ig. Flanchard +2",
+    "enl": "ignominy flanchard +2"
   },
   "23249": {
     "en": "Tot. Trousers +2",
@@ -3915,6 +5191,14 @@
     "en": "Agoge Cuisses +2",
     "enl": "agoge cuisses +2"
   },
+  "23265": {
+    "en": "Hes. Hose +2",
+    "enl": "hesychast's hose +2"
+  },
+  "23266": {
+    "en": "Piety Pantaln. +2",
+    "enl": "piety pantaloons +2"
+  },
   "23267": {
     "en": "Arch. Tonban +2",
     "enl": "archmage's tonban +2"
@@ -3926,6 +5210,14 @@
   "23269": {
     "en": "Plun. Culottes +2",
     "enl": "plunderer's culottes +2"
+  },
+  "23270": {
+    "en": "Cab. Breeches +2",
+    "enl": "caballarius breeches +2"
+  },
+  "23271": {
+    "en": "Fall. Flanchard +2",
+    "enl": "fallen's flanchard +2"
   },
   "23272": {
     "en": "Ankusa Trousers +2",
@@ -3959,6 +5251,14 @@
     "en": "Boii Cuisses +2",
     "enl": "boii cuisses +2"
   },
+  "23287": {
+    "en": "Bhikku Hose +2",
+    "enl": "bhikku hose +2"
+  },
+  "23288": {
+    "en": "Ebers Pant. +2",
+    "enl": "ebers pantaloons +2"
+  },
   "23289": {
     "en": "Wicce Chausses +2",
     "enl": "wicce chausses +2"
@@ -3970,6 +5270,14 @@
   "23291": {
     "en": "Skulk. Culottes +2",
     "enl": "skulker's culottes +2"
+  },
+  "23292": {
+    "en": "Chev. Cuisses +2",
+    "enl": "chevalier's cuisses +2"
+  },
+  "23293": {
+    "en": "Heath. Flanchard +2",
+    "enl": "heathen's flanchard +2"
   },
   "23294": {
     "en": "Nukumi Quijotes +2",
@@ -4003,6 +5311,14 @@
     "en": "Pumm. Calligae +2",
     "enl": "pummeler's calligae +2"
   },
+  "23309": {
+    "en": "Anch. Gaiters +2",
+    "enl": "anchorite's gaiters +2"
+  },
+  "23310": {
+    "en": "Theo. Duckbills +2",
+    "enl": "theophany duckbills +2"
+  },
   "23311": {
     "en": "Spae. Sabots +2",
     "enl": "spaekona's sabots +2"
@@ -4014,6 +5330,14 @@
   "23313": {
     "en": "Pill. Poulaines +2",
     "enl": "pillager's poulaines +2"
+  },
+  "23314": {
+    "en": "Rev. Leggings +2",
+    "enl": "reverence leggings +2"
+  },
+  "23315": {
+    "en": "Ig. Sollerets +2",
+    "enl": "ignominy sollerets +2"
   },
   "23316": {
     "en": "Tot. Gaiters +2",
@@ -4047,6 +5371,14 @@
     "en": "Agoge Calligae +2",
     "enl": "agoge calligae +2"
   },
+  "23332": {
+    "en": "Hes. Gaiters +2",
+    "enl": "hesychast's gaiters +2"
+  },
+  "23333": {
+    "en": "Piety Duckbills +2",
+    "enl": "piety duckbills +2"
+  },
   "23334": {
     "en": "Arch. Sabots +2",
     "enl": "archmage's sabots +2"
@@ -4058,6 +5390,14 @@
   "23336": {
     "en": "Plun. Poulaines +2",
     "enl": "plunderer's poulaines +2"
+  },
+  "23337": {
+    "en": "Cab. Leggings +2",
+    "enl": "caballarius leggings +2"
+  },
+  "23338": {
+    "en": "Fall. Sollerets +2",
+    "enl": "fallen's sollerets +2"
   },
   "23339": {
     "en": "Ankusa Gaiters +2",
@@ -4091,6 +5431,14 @@
     "en": "Boii Calligae +2",
     "enl": "boii calligae +2"
   },
+  "23354": {
+    "en": "Bhikku Gaiters +2",
+    "enl": "bhikku gaiters +2"
+  },
+  "23355": {
+    "en": "Ebers Duckbills +2",
+    "enl": "ebers duckbills +2"
+  },
   "23356": {
     "en": "Wicce Sabots +2",
     "enl": "wicce sabots +2"
@@ -4102,6 +5450,14 @@
   "23358": {
     "en": "Skulk. Poulaines +2",
     "enl": "skulker's poulaines +2"
+  },
+  "23359": {
+    "en": "Chev. Sabatons +2",
+    "enl": "chevalier's sabatons +2"
+  },
+  "23360": {
+    "en": "Heath. Sollerets +2",
+    "enl": "heathen's sollerets +2"
   },
   "23361": {
     "en": "Nukumi Ocreae +2",
@@ -4135,6 +5491,14 @@
     "en": "Pummeler's Mask +3",
     "enl": "pummeler's mask +3"
   },
+  "23376": {
+    "en": "Anch. Crown +3",
+    "enl": "anchorite's crown +3"
+  },
+  "23377": {
+    "en": "Theophany Cap +3",
+    "enl": "theophany cap +3"
+  },
   "23378": {
     "en": "Spae. Petasos +3",
     "enl": "spaekona's petasos +3"
@@ -4146,6 +5510,14 @@
   "23380": {
     "en": "Pill. Bonnet +3",
     "enl": "pillager's bonnet +3"
+  },
+  "23381": {
+    "en": "Rev. Coronet +3",
+    "enl": "reverence coronet +3"
+  },
+  "23382": {
+    "en": "Ig. Burgeonet +3",
+    "enl": "ignominy burgeonet +3"
   },
   "23383": {
     "en": "Totemic Helm +3",
@@ -4179,6 +5551,14 @@
     "en": "Agoge Mask +3",
     "enl": "agoge mask +3"
   },
+  "23399": {
+    "en": "Hes. Crown +3",
+    "enl": "hesychast's crown +3"
+  },
+  "23400": {
+    "en": "Piety Cap +3",
+    "enl": "piety cap +3"
+  },
   "23401": {
     "en": "Arch. Petasos +3",
     "enl": "archmage's petasos +3"
@@ -4190,6 +5570,14 @@
   "23403": {
     "en": "Plun. Bonnet +3",
     "enl": "plunderer's bonnet +3"
+  },
+  "23404": {
+    "en": "Cab. Coronet +3",
+    "enl": "caballarius coronet +3"
+  },
+  "23405": {
+    "en": "Fall. Burgeonet +3",
+    "enl": "fallen's burgeonet +3"
   },
   "23406": {
     "en": "Ankusa Helm +3",
@@ -4223,6 +5611,14 @@
     "en": "Boii Mask +3",
     "enl": "boii mask +3"
   },
+  "23421": {
+    "en": "Bhikku Crown +3",
+    "enl": "bhikku crown +3"
+  },
+  "23422": {
+    "en": "Ebers Cap +3",
+    "enl": "ebers cap +3"
+  },
   "23423": {
     "en": "Wicce Petasos +3",
     "enl": "wicce petasos +3"
@@ -4234,6 +5630,14 @@
   "23425": {
     "en": "Skulker's Bonnet +3",
     "enl": "skulker's bonnet +3"
+  },
+  "23426": {
+    "en": "Chev. Armet +3",
+    "enl": "chevalier's armet +3"
+  },
+  "23427": {
+    "en": "Heath. Bur. +3",
+    "enl": "heathen's burgeonet +3"
   },
   "23428": {
     "en": "Nuk. Cabasset +3",
@@ -4267,6 +5671,14 @@
     "en": "Pumm. Lorica +3",
     "enl": "pummeler's lorica +3"
   },
+  "23443": {
+    "en": "Anch. Cyclas +3",
+    "enl": "anchorite's cyclas +3"
+  },
+  "23444": {
+    "en": "Theo. Bliaut +3",
+    "enl": "theophany bliaut +3"
+  },
   "23445": {
     "en": "Spaekona's Coat +3",
     "enl": "spaekona's coat +3"
@@ -4278,6 +5690,14 @@
   "23447": {
     "en": "Pillager's Vest +3",
     "enl": "pillager's vest +3"
+  },
+  "23448": {
+    "en": "Rev. Surcoat +3",
+    "enl": "reverence surcoat +3"
+  },
+  "23449": {
+    "en": "Ignominy Cuirass +3",
+    "enl": "ignominy cuirass +3"
   },
   "23450": {
     "en": "Tot. Jackcoat +3",
@@ -4311,6 +5731,14 @@
     "en": "Agoge Lorica +3",
     "enl": "agoge lorica +3"
   },
+  "23466": {
+    "en": "Hes. Cyclas +3",
+    "enl": "hesychast's cyclas +3"
+  },
+  "23467": {
+    "en": "Piety Bliaut +3",
+    "enl": "piety bliaut +3"
+  },
   "23468": {
     "en": "Arch. Coat +3",
     "enl": "archmage's coat +3"
@@ -4322,6 +5750,14 @@
   "23470": {
     "en": "Plunderer's Vest +3",
     "enl": "plunderer's vest +3"
+  },
+  "23471": {
+    "en": "Cab. Surcoat +3",
+    "enl": "caballarius surcoat +3"
+  },
+  "23472": {
+    "en": "Fall. Cuirass +3",
+    "enl": "fallen's cuirass +3"
   },
   "23473": {
     "en": "An. Jackcoat +3",
@@ -4355,6 +5791,14 @@
     "en": "Boii Lorica +3",
     "enl": "boii lorica +3"
   },
+  "23488": {
+    "en": "Bhikku Cyclas +3",
+    "enl": "bhikku cyclas +3"
+  },
+  "23489": {
+    "en": "Ebers Bliaut +3",
+    "enl": "ebers bliaut +3"
+  },
   "23490": {
     "en": "Wicce Coat +3",
     "enl": "wicce coat +3"
@@ -4366,6 +5810,14 @@
   "23492": {
     "en": "Skulker's Vest +3",
     "enl": "skulker's vest +3"
+  },
+  "23493": {
+    "en": "Chev. Cuirass +3",
+    "enl": "chevalier's cuirass +3"
+  },
+  "23494": {
+    "en": "Heath. Cuirass +3",
+    "enl": "heathen's cuirass +3"
   },
   "23495": {
     "en": "Nukumi Gausape +3",
@@ -4399,6 +5851,14 @@
     "en": "Pumm. Mufflers +3",
     "enl": "pummeler's mufflers +3"
   },
+  "23510": {
+    "en": "Anchor. Gloves +3",
+    "enl": "anchorite's gloves +3"
+  },
+  "23511": {
+    "en": "Theophany Mitts +3",
+    "enl": "theophany mitts +3"
+  },
   "23512": {
     "en": "Spae. Gloves +3",
     "enl": "spaekona's gloves +3"
@@ -4410,6 +5870,14 @@
   "23514": {
     "en": "Pill. Armlets +3",
     "enl": "pillager's armlets +3"
+  },
+  "23515": {
+    "en": "Rev. Gauntlets +3",
+    "enl": "reverence gauntlets +3"
+  },
+  "23516": {
+    "en": "Ig. Gauntlets +3",
+    "enl": "ignominy gauntlets +3"
   },
   "23517": {
     "en": "Totemic Gloves +3",
@@ -4443,6 +5911,14 @@
     "en": "Agoge Mufflers +3",
     "enl": "agoge mufflers +3"
   },
+  "23533": {
+    "en": "Hes. Gloves +3",
+    "enl": "hesychast's gloves +3"
+  },
+  "23534": {
+    "en": "Piety Mitts +3",
+    "enl": "piety mitts +3"
+  },
   "23535": {
     "en": "Arch. Gloves +3",
     "enl": "archmage's gloves +3"
@@ -4454,6 +5930,14 @@
   "23537": {
     "en": "Plun. Armlets +3",
     "enl": "plunderer's armlets +3"
+  },
+  "23538": {
+    "en": "Cab. Gauntlets +3",
+    "enl": "caballarius gauntlets +3"
+  },
+  "23539": {
+    "en": "Fall. Fin. Gaunt. +3",
+    "enl": "fallen's finger gauntlets +3"
   },
   "23540": {
     "en": "Ankusa Gloves +3",
@@ -4487,6 +5971,14 @@
     "en": "Boii Mufflers +3",
     "enl": "boii mufflers +3"
   },
+  "23555": {
+    "en": "Bhikku Gloves +3",
+    "enl": "bhikku gloves +3"
+  },
+  "23556": {
+    "en": "Ebers Mitts +3",
+    "enl": "ebers mitts +3"
+  },
   "23557": {
     "en": "Wicce Gloves +3",
     "enl": "wicce gloves +3"
@@ -4498,6 +5990,14 @@
   "23559": {
     "en": "Skulk. Armlets +3",
     "enl": "skulker's armlets +3"
+  },
+  "23560": {
+    "en": "Chev. Gauntlets +3",
+    "enl": "chevalier's gauntlets +3"
+  },
+  "23561": {
+    "en": "Heath. Gauntlets +3",
+    "enl": "heathen's gauntlets +3"
   },
   "23562": {
     "en": "Nukumi Manoplas +3",
@@ -4531,6 +6031,14 @@
     "en": "Pumm. Cuisses +3",
     "enl": "pummeler's cuisses +3"
   },
+  "23577": {
+    "en": "Anch. Hose +3",
+    "enl": "anchorite's hose +3"
+  },
+  "23578": {
+    "en": "Th. Pant. +3",
+    "enl": "theophany pantaloons +3"
+  },
   "23579": {
     "en": "Spae. Tonban +3",
     "enl": "spaekona's tonban +3"
@@ -4542,6 +6050,14 @@
   "23581": {
     "en": "Pill. Culottes +3",
     "enl": "pillager's culottes +3"
+  },
+  "23582": {
+    "en": "Rev. Breeches +3",
+    "enl": "reverence breeches +3"
+  },
+  "23583": {
+    "en": "Ig. Flanchard +3",
+    "enl": "ignominy flanchard +3"
   },
   "23584": {
     "en": "Tot. Trousers +3",
@@ -4575,6 +6091,14 @@
     "en": "Agoge Cuisses +3",
     "enl": "agoge cuisses +3"
   },
+  "23600": {
+    "en": "Hes. Hose +3",
+    "enl": "hesychast's hose +3"
+  },
+  "23601": {
+    "en": "Piety Pantaln. +3",
+    "enl": "piety pantaloons +3"
+  },
   "23602": {
     "en": "Arch. Tonban +3",
     "enl": "archmage's tonban +3"
@@ -4586,6 +6110,14 @@
   "23604": {
     "en": "Plun. Culottes +3",
     "enl": "plunderer's culottes +3"
+  },
+  "23605": {
+    "en": "Cab. Breeches +3",
+    "enl": "caballarius breeches +3"
+  },
+  "23606": {
+    "en": "Fall. Flanchard +3",
+    "enl": "fallen's flanchard +3"
   },
   "23607": {
     "en": "Ankusa Trousers +3",
@@ -4619,6 +6151,14 @@
     "en": "Boii Cuisses +3",
     "enl": "boii cuisses +3"
   },
+  "23622": {
+    "en": "Bhikku Hose +3",
+    "enl": "bhikku hose +3"
+  },
+  "23623": {
+    "en": "Ebers Pant. +3",
+    "enl": "ebers pantaloons +3"
+  },
   "23624": {
     "en": "Wicce Chausses +3",
     "enl": "wicce chausses +3"
@@ -4630,6 +6170,14 @@
   "23626": {
     "en": "Skulk. Culottes +3",
     "enl": "skulker's culottes +3"
+  },
+  "23627": {
+    "en": "Chev. Cuisses +3",
+    "enl": "chevalier's cuisses +3"
+  },
+  "23628": {
+    "en": "Heath. Flanchard +3",
+    "enl": "heathen's flanchards +3"
   },
   "23629": {
     "en": "Nukumi Quijotes +3",
@@ -4663,6 +6211,14 @@
     "en": "Pumm. Calligae +3",
     "enl": "pummeler's calligae +3"
   },
+  "23644": {
+    "en": "Anch. Gaiters +3",
+    "enl": "anchorite's gaiters +3"
+  },
+  "23645": {
+    "en": "Theo. Duckbills +3",
+    "enl": "theophany duckbills +3"
+  },
   "23646": {
     "en": "Spae. Sabots +3",
     "enl": "spaekona's sabots +3"
@@ -4674,6 +6230,14 @@
   "23648": {
     "en": "Pill. Poulaines +3",
     "enl": "pillager's poulaines +3"
+  },
+  "23649": {
+    "en": "Rev. Leggings +3",
+    "enl": "reverence leggings +3"
+  },
+  "23650": {
+    "en": "Ig. Sollerets +3",
+    "enl": "ignominy sollerets +3"
   },
   "23651": {
     "en": "Tot. Gaiters +3",
@@ -4707,6 +6271,14 @@
     "en": "Agoge Calligae +3",
     "enl": "agoge calligae +3"
   },
+  "23667": {
+    "en": "Hes. Gaiters +3",
+    "enl": "hesychast's gaiters +3"
+  },
+  "23668": {
+    "en": "Piety Duckbills +3",
+    "enl": "piety duckbills +3"
+  },
   "23669": {
     "en": "Arch. Sabots +3",
     "enl": "archmage's sabots +3"
@@ -4718,6 +6290,14 @@
   "23671": {
     "en": "Plun. Poulaines +3",
     "enl": "plunderer's poulaines +3"
+  },
+  "23672": {
+    "en": "Cab. Leggings +3",
+    "enl": "caballarius leggings +3"
+  },
+  "23673": {
+    "en": "Fall. Sollerets +3",
+    "enl": "fallen's sollerets +3"
   },
   "23674": {
     "en": "Ankusa Gaiters +3",
@@ -4751,6 +6331,14 @@
     "en": "Boii Calligae +3",
     "enl": "boii calligae +3"
   },
+  "23689": {
+    "en": "Bhikku Gaiters +3",
+    "enl": "bhikku gaiters +3"
+  },
+  "23690": {
+    "en": "Ebers Duckbills +3",
+    "enl": "ebers duckbills +3"
+  },
   "23691": {
     "en": "Wicce Sabots +3",
     "enl": "wicce sabots +3"
@@ -4762,6 +6350,14 @@
   "23693": {
     "en": "Skulk. Poulaines +3",
     "enl": "skulker's poulaines +3"
+  },
+  "23694": {
+    "en": "Chev. Sabatons +3",
+    "enl": "chevalier's sabatons +3"
+  },
+  "23695": {
+    "en": "Heath. Sollerets +3",
+    "enl": "heathen's sollerets +3"
   },
   "23696": {
     "en": "Nukumi Ocreae +3",
@@ -4795,6 +6391,14 @@
     "en": "Pumm. Mask +4",
     "enl": "pummeler's mask +4"
   },
+  "23896": {
+    "en": "Anchor. Crown +4",
+    "enl": "anchorite's crown +4"
+  },
+  "23897": {
+    "en": "Theo. Cap +4",
+    "enl": "theophany cap +4"
+  },
   "23898": {
     "en": "Spae. Petasos +4",
     "enl": "spaekona's petasos +4"
@@ -4806,6 +6410,14 @@
   "23900": {
     "en": "Pill. Bonnet +4",
     "enl": "pillager's bonnet +4"
+  },
+  "23901": {
+    "en": "Rev. Coronet +4",
+    "enl": "reverence coronet +4"
+  },
+  "23902": {
+    "en": "Ig. Burgeonet +4",
+    "enl": "ignominy burgeonet +4"
   },
   "23903": {
     "en": "Totemic Helm +4",
@@ -4839,6 +6451,14 @@
     "en": "Agoge Mask +4",
     "enl": "agoge mask +4"
   },
+  "23919": {
+    "en": "Hes. Crown +4",
+    "enl": "hesychast's crown +4"
+  },
+  "23920": {
+    "en": "Piety Cap +4",
+    "enl": "piety cap +4"
+  },
   "23921": {
     "en": "Arch. Petasos +4",
     "enl": "archmage's petasos +4"
@@ -4850,6 +6470,14 @@
   "23923": {
     "en": "Plun. Bonnet +4",
     "enl": "plunderer's bonnet +4"
+  },
+  "23924": {
+    "en": "Cab. Coronet +4",
+    "enl": "caballarius coronet +4"
+  },
+  "23925": {
+    "en": "Fall. Burgeonet +4",
+    "enl": "fallen's burgeonet +4"
   },
   "23926": {
     "en": "Ankusa Helm +4",
@@ -4883,6 +6511,14 @@
     "en": "Pumm. Lorica +4",
     "enl": "pummeler's lorica +4"
   },
+  "23941": {
+    "en": "Anch. Cyclas +4",
+    "enl": "anchorite's cyclas +4"
+  },
+  "23942": {
+    "en": "Theo. Bliaut +4",
+    "enl": "theophany bliaut +4"
+  },
   "23943": {
     "en": "Spae. Coat +4",
     "enl": "spaekona's coat +4"
@@ -4894,6 +6530,14 @@
   "23945": {
     "en": "Pill. Vest +4",
     "enl": "pillager's vest +4"
+  },
+  "23946": {
+    "en": "Rev. Surcoat +4",
+    "enl": "reverence surcoat +4"
+  },
+  "23947": {
+    "en": "Ig. Cuirass +4",
+    "enl": "ignominy cuirass +4"
   },
   "23948": {
     "en": "Tot. Jackcoat +4",
@@ -4927,6 +6571,14 @@
     "en": "Agoge Lorica +4",
     "enl": "agoge lorica +4"
   },
+  "23964": {
+    "en": "Hesy. Cyclas +4",
+    "enl": "hesychast's cyclas +4"
+  },
+  "23965": {
+    "en": "Piety Bliaut +4",
+    "enl": "piety bliaut +4"
+  },
   "23966": {
     "en": "Arch. Coat +4",
     "enl": "archmage's coat +4"
@@ -4938,6 +6590,14 @@
   "23968": {
     "en": "Plunderer's Vest +4",
     "enl": "plunderer's vest +4"
+  },
+  "23969": {
+    "en": "Cab. Surcoat +4",
+    "enl": "caballarius surcoat +4"
+  },
+  "23970": {
+    "en": "Fall. Cuirass +4",
+    "enl": "fallen's cuirass +4"
   },
   "23971": {
     "en": "An. Jackcoat +4",
@@ -4971,6 +6631,14 @@
     "en": "Pumm. Mufflers +4",
     "enl": "pummeler's mufflers +4"
   },
+  "23986": {
+    "en": "Anch. Gloves +4",
+    "enl": "anchorite's gloves +4"
+  },
+  "23987": {
+    "en": "Theo. Mitts +4",
+    "enl": "theophany mitts +4"
+  },
   "23988": {
     "en": "Spae. Gloves +4",
     "enl": "spaekona's gloves"
@@ -4982,6 +6650,14 @@
   "23990": {
     "en": "Pill. Armlets +4",
     "enl": "pillager's armlets +4"
+  },
+  "23991": {
+    "en": "Rev. Gauntlets +4",
+    "enl": "reverence gauntlets +4"
+  },
+  "23992": {
+    "en": "Ig. Fin. Gaunt. +4",
+    "enl": "ignominy finger gauntlets +4"
   },
   "23993": {
     "en": "Tot. Gloves +4",
@@ -5015,6 +6691,14 @@
     "en": "Agoge Mufflers +4",
     "enl": "agoge mufflers +4"
   },
+  "24009": {
+    "en": "Hesy. Gloves +4",
+    "enl": "hesychast's gloves +4"
+  },
+  "24010": {
+    "en": "Piety Mitts +4",
+    "enl": "piety mitts +4"
+  },
   "24011": {
     "en": "Arch. Gloves +4",
     "enl": "archmage's gloves +4"
@@ -5026,6 +6710,14 @@
   "24013": {
     "en": "Plun. Armlets +4",
     "enl": "plunderer's armlets +4"
+  },
+  "24014": {
+    "en": "Cab. Gauntlets +4",
+    "enl": "caballarius gauntlets +4"
+  },
+  "24015": {
+    "en": "Fall. Fin. Gaunt. +4",
+    "enl": "fallen's finger gauntlets +4"
   },
   "24016": {
     "en": "Ankusa Gloves +4",
@@ -5059,6 +6751,14 @@
     "en": "Pumm. Cuisses +4",
     "enl": "pummeler's cuisses +4"
   },
+  "24031": {
+    "en": "Anch. Hose +4",
+    "enl": "anchorite's hose +4"
+  },
+  "24032": {
+    "en": "Theo. Pant. +4",
+    "enl": "theophany pantaloons +4"
+  },
   "24033": {
     "en": "Spae. Tonban +4",
     "enl": "spaekona's tonban +4"
@@ -5070,6 +6770,14 @@
   "24035": {
     "en": "Pill. Culottes +4",
     "enl": "pillager's culottes +4"
+  },
+  "24036": {
+    "en": "Rev. Breeches +4",
+    "enl": "reverence breeches +4"
+  },
+  "24037": {
+    "en": "Ig. Flanchard +4",
+    "enl": "ignominy flanchard +4"
   },
   "24038": {
     "en": "Tot. Trousers +4",
@@ -5103,6 +6811,14 @@
     "en": "Agoge Cuisses +4",
     "enl": "agoge cuisses +4"
   },
+  "24054": {
+    "en": "Hesy. Hose +4",
+    "enl": "hesychast's hose +4"
+  },
+  "24055": {
+    "en": "Piety Panta. +4",
+    "enl": "piety pantaloons +4"
+  },
   "24056": {
     "en": "Arch. Tonban +4",
     "enl": "archmage's tonban +4"
@@ -5114,6 +6830,14 @@
   "24058": {
     "en": "Plun. Culottes +4",
     "enl": "plunderer's culottes +4"
+  },
+  "24059": {
+    "en": "Cab. Breeches +4",
+    "enl": "caballarius breeches +4"
+  },
+  "24060": {
+    "en": "Fall. Flanchard +4",
+    "enl": "fallen's flanchard +4"
   },
   "24061": {
     "en": "An. Trousers +4",
@@ -5147,6 +6871,14 @@
     "en": "Pumm. Calligae +4",
     "enl": "pummeler's calligae +4"
   },
+  "24076": {
+    "en": "Anch. Gaiters +4",
+    "enl": "anchorite's gaiters +4"
+  },
+  "24077": {
+    "en": "Theo. Duckbills +4",
+    "enl": "theophany duckbills +4"
+  },
   "24078": {
     "en": "Spae. Sabots +4",
     "enl": "spaekona's sabots +4"
@@ -5158,6 +6890,14 @@
   "24080": {
     "en": "Pill. Poulaines +4",
     "enl": "pillager's poulaines +4"
+  },
+  "24081": {
+    "en": "Rev. Leggings +4",
+    "enl": "reverence leggings +4"
+  },
+  "24082": {
+    "en": "Ig. Sollerets +4",
+    "enl": "ignominy sollerets +4"
   },
   "24083": {
     "en": "Tot. Gaiters +4",
@@ -5191,6 +6931,14 @@
     "en": "Agoge Calligae +4",
     "enl": "agoge calligae +4"
   },
+  "24099": {
+    "en": "Hesy. Gaiters +4",
+    "enl": "hesychast's gaiters +4"
+  },
+  "24100": {
+    "en": "Piety Duckbills +4",
+    "enl": "piety duckbills +4"
+  },
   "24101": {
     "en": "Arch. Sabots +4",
     "enl": "archmage's sabots +4"
@@ -5202,6 +6950,14 @@
   "24103": {
     "en": "Plun. Poulaines +4",
     "enl": "plunderer's poulaines +4"
+  },
+  "24104": {
+    "en": "Cab. Leggings +4",
+    "enl": "caballarius leggings +4"
+  },
+  "24105": {
+    "en": "Fallen's So. +4",
+    "enl": "fallen's sollerets +4"
   },
   "24106": {
     "en": "Ankusa Gaiters +4",
@@ -5239,6 +6995,22 @@
     "en": "Agoge Mask +1",
     "enl": "agoge mask +1"
   },
+  "26626": {
+    "en": "Hes. Crown",
+    "enl": "hesychast's crown"
+  },
+  "26627": {
+    "en": "Hes. Crown +1",
+    "enl": "hesychast's crown +1"
+  },
+  "26628": {
+    "en": "Piety Cap",
+    "enl": "piety cap"
+  },
+  "26629": {
+    "en": "Piety Cap +1",
+    "enl": "piety cap +1"
+  },
   "26630": {
     "en": "Arch. Petasos",
     "enl": "archmage's petasos"
@@ -5262,6 +7034,22 @@
   "26635": {
     "en": "Plun. Bonnet +1",
     "enl": "plunderer's bonnet +1"
+  },
+  "26636": {
+    "en": "Cab. Coronet",
+    "enl": "caballarius coronet"
+  },
+  "26637": {
+    "en": "Cab. Coronet +1",
+    "enl": "caballarius coronet +1"
+  },
+  "26638": {
+    "en": "Fallen's Burgeonet",
+    "enl": "fallen's burgeonet"
+  },
+  "26639": {
+    "en": "Fall. Burgeonet +1",
+    "enl": "fallen's burgeonet +1"
   },
   "26640": {
     "en": "Ankusa Helm",
@@ -5327,6 +7115,22 @@
     "en": "Boii Mask +1",
     "enl": "boii mask +1"
   },
+  "26742": {
+    "en": "Bhikku Crown",
+    "enl": "bhikku crown"
+  },
+  "26743": {
+    "en": "Bhikku Crown +1",
+    "enl": "bhikku crown +1"
+  },
+  "26744": {
+    "en": "Ebers Cap",
+    "enl": "ebers cap"
+  },
+  "26745": {
+    "en": "Ebers Cap +1",
+    "enl": "ebers cap +1"
+  },
   "26746": {
     "en": "Wicce Petasos",
     "enl": "wicce petasos"
@@ -5350,6 +7154,22 @@
   "26751": {
     "en": "Skulker's Bonnet +1",
     "enl": "skulker's bonnet +1"
+  },
+  "26752": {
+    "en": "Chevalier's Armet",
+    "enl": "chevalier's armet"
+  },
+  "26753": {
+    "en": "Chev. Armet +1",
+    "enl": "chevalier's armet +1"
+  },
+  "26754": {
+    "en": "Heathen's Burgeonet",
+    "enl": "heathen's burgeonet"
+  },
+  "26755": {
+    "en": "Heath. Burgeonet +1",
+    "enl": "heathen's burgeonet +1"
   },
   "26756": {
     "en": "Nukumi Cabasset",
@@ -5415,6 +7235,22 @@
     "en": "Agoge Lorica +1",
     "enl": "agoge lorica +1"
   },
+  "26802": {
+    "en": "Hes. Cyclas",
+    "enl": "hesychast's cyclas"
+  },
+  "26803": {
+    "en": "Hes. Cyclas +1",
+    "enl": "hesychast's cyclas +1"
+  },
+  "26804": {
+    "en": "Piety Bliaut",
+    "enl": "piety bliaut"
+  },
+  "26805": {
+    "en": "Piety Bliaut +1",
+    "enl": "piety bliaut +1"
+  },
   "26806": {
     "en": "Arch. Coat",
     "enl": "archmage's coat"
@@ -5438,6 +7274,22 @@
   "26811": {
     "en": "Plunderer's Vest +1",
     "enl": "plunderer's vest +1"
+  },
+  "26812": {
+    "en": "Cab. Surcoat",
+    "enl": "caballarius surcoat"
+  },
+  "26813": {
+    "en": "Cab. Surcoat +1",
+    "enl": "caballarius surcoat +1"
+  },
+  "26814": {
+    "en": "Fallen's Cuirass",
+    "enl": "fallen's cuirass"
+  },
+  "26815": {
+    "en": "Fall. Cuirass +1",
+    "enl": "fallen's cuirass +1"
   },
   "26816": {
     "en": "Ankusa Jackcoat",
@@ -5503,6 +7355,22 @@
     "en": "Boii Lorica +1",
     "enl": "boii lorica +1"
   },
+  "26900": {
+    "en": "Bhikku Cyclas",
+    "enl": "bhikku cyclas"
+  },
+  "26901": {
+    "en": "Bhikku Cyclas +1",
+    "enl": "bhikku cyclas +1"
+  },
+  "26902": {
+    "en": "Ebers Bliaut",
+    "enl": "ebers bliaut"
+  },
+  "26903": {
+    "en": "Ebers Bliaut +1",
+    "enl": "ebers bliaut +1"
+  },
   "26904": {
     "en": "Wicce Coat",
     "enl": "wicce coat"
@@ -5526,6 +7394,22 @@
   "26909": {
     "en": "Skulker's Vest +1",
     "enl": "skulker's vest +1"
+  },
+  "26910": {
+    "en": "Chev. Cuirass",
+    "enl": "chevalier's cuirass"
+  },
+  "26911": {
+    "en": "Chev. Cuirass +1",
+    "enl": "chevalier's cuirass +1"
+  },
+  "26912": {
+    "en": "Heathen's Cuirass",
+    "enl": "heathen's cuirass"
+  },
+  "26913": {
+    "en": "Heath. Cuirass +1",
+    "enl": "heathen's cuirass +1"
   },
   "26914": {
     "en": "Nukumi Gausape",
@@ -5591,6 +7475,22 @@
     "en": "Agoge Mufflers +1",
     "enl": "agoge mufflers +1"
   },
+  "26978": {
+    "en": "Hes. Gloves",
+    "enl": "hesychast's gloves"
+  },
+  "26979": {
+    "en": "Hes. Gloves +1",
+    "enl": "hesychast's gloves +1"
+  },
+  "26980": {
+    "en": "Piety Mitts",
+    "enl": "piety mitts"
+  },
+  "26981": {
+    "en": "Piety Mitts +1",
+    "enl": "piety mitts +1"
+  },
   "26982": {
     "en": "Arch. Gloves",
     "enl": "archmage's gloves"
@@ -5614,6 +7514,22 @@
   "26987": {
     "en": "Plun. Armlets +1",
     "enl": "plunderer's armlets +1"
+  },
+  "26988": {
+    "en": "Cab. Gauntlets",
+    "enl": "caballarius gauntlets"
+  },
+  "26989": {
+    "en": "Cab. Gauntlets +1",
+    "enl": "caballarius gauntlets +1"
+  },
+  "26990": {
+    "en": "Fall. Fin. Gaunt.",
+    "enl": "fallen's finger gauntlets"
+  },
+  "26991": {
+    "en": "Fall. Fin. Gaunt. +1",
+    "enl": "fallen's finger gauntlets +1"
   },
   "26992": {
     "en": "Ankusa Gloves",
@@ -5679,6 +7595,22 @@
     "en": "Boii Mufflers +1",
     "enl": "boii mufflers +1"
   },
+  "27054": {
+    "en": "Bhikku Gloves",
+    "enl": "bhikku gloves"
+  },
+  "27055": {
+    "en": "Bhikku Gloves +1",
+    "enl": "bhikku gloves +1"
+  },
+  "27056": {
+    "en": "Ebers Mitts",
+    "enl": "ebers mitts"
+  },
+  "27057": {
+    "en": "Ebers Mitts +1",
+    "enl": "ebers mitts +1"
+  },
   "27058": {
     "en": "Wicce Gloves",
     "enl": "wicce gloves"
@@ -5702,6 +7634,22 @@
   "27063": {
     "en": "Skulk. Armlets +1",
     "enl": "skulker's armlets +1"
+  },
+  "27064": {
+    "en": "Chev. Gauntlets",
+    "enl": "chevalier's gauntlets"
+  },
+  "27065": {
+    "en": "Chev. Gauntlets +1",
+    "enl": "chevalier's gauntlets +1"
+  },
+  "27066": {
+    "en": "Heath. Gauntlets",
+    "enl": "heathen's gauntlets"
+  },
+  "27067": {
+    "en": "Heath. Gauntlets +1",
+    "enl": "heathen's gauntlets +1"
   },
   "27068": {
     "en": "Nukumi Manoplas",
@@ -5767,6 +7715,22 @@
     "en": "Agoge Cuisses +1",
     "enl": "agoge cuisses +1"
   },
+  "27154": {
+    "en": "Hes. Hose",
+    "enl": "hesychast's hose"
+  },
+  "27155": {
+    "en": "Hes. Hose +1",
+    "enl": "hesychast's hose +1"
+  },
+  "27156": {
+    "en": "Piety Pantaloons",
+    "enl": "piety pantaloons"
+  },
+  "27157": {
+    "en": "Piety Pantaln. +1",
+    "enl": "piety pantaloons +1"
+  },
   "27158": {
     "en": "Arch. Tonban",
     "enl": "archmage's tonban"
@@ -5790,6 +7754,22 @@
   "27163": {
     "en": "Plun. Culottes +1",
     "enl": "plunderer's culottes +1"
+  },
+  "27164": {
+    "en": "Cab. Breeches",
+    "enl": "caballarius breeches"
+  },
+  "27165": {
+    "en": "Cab. Breeches +1",
+    "enl": "caballarius breeches +1"
+  },
+  "27166": {
+    "en": "Fallen's Flanchard",
+    "enl": "fallen's flanchard"
+  },
+  "27167": {
+    "en": "Fall. Flanchard +1",
+    "enl": "fallen's flanchard +1"
   },
   "27168": {
     "en": "Ankusa Trousers",
@@ -5855,6 +7835,22 @@
     "en": "Boii Cuisses +1",
     "enl": "boii cuisses +1"
   },
+  "27239": {
+    "en": "Bhikku Hose",
+    "enl": "bhikku hose"
+  },
+  "27240": {
+    "en": "Bhikku Hose +1",
+    "enl": "bhikku hose +1"
+  },
+  "27241": {
+    "en": "Ebers Pantaloons",
+    "enl": "ebers pantaloons"
+  },
+  "27242": {
+    "en": "Ebers Pant. +1",
+    "enl": "ebers pantaloons +1"
+  },
   "27243": {
     "en": "Wicce Chausses",
     "enl": "wicce chausses"
@@ -5878,6 +7874,22 @@
   "27248": {
     "en": "Skulk. Culottes +1",
     "enl": "skulker's culottes +1"
+  },
+  "27249": {
+    "en": "Chevalier's Cuisses",
+    "enl": "chevalier's cuisses"
+  },
+  "27250": {
+    "en": "Chev. Cuisses +1",
+    "enl": "chevalier's cuisses +1"
+  },
+  "27251": {
+    "en": "Heath. Flanchard",
+    "enl": "heathen's flanchard"
+  },
+  "27252": {
+    "en": "Heath. Flanchard +1",
+    "enl": "heathen's flanchard +1"
   },
   "27253": {
     "en": "Nukumi Quijotes",
@@ -5943,6 +7955,22 @@
     "en": "Agoge Calligae +1",
     "enl": "agoge calligae +1"
   },
+  "27330": {
+    "en": "Hes. Gaiters",
+    "enl": "hesychast's gaiters"
+  },
+  "27331": {
+    "en": "Hes. Gaiters +1",
+    "enl": "hesychast's gaiters +1"
+  },
+  "27332": {
+    "en": "Piety Duckbills",
+    "enl": "piety duckbills"
+  },
+  "27333": {
+    "en": "Piety Duckbills +1",
+    "enl": "piety duckbills +1"
+  },
   "27334": {
     "en": "Arch. Sabots",
     "enl": "archmage's sabots"
@@ -5966,6 +7994,22 @@
   "27339": {
     "en": "Plun. Poulaines +1",
     "enl": "plunderer's poulaines +1"
+  },
+  "27340": {
+    "en": "Cab. Leggings",
+    "enl": "caballarius leggings"
+  },
+  "27341": {
+    "en": "Cab. Leggings +1",
+    "enl": "caballarius leggings +1"
+  },
+  "27342": {
+    "en": "Fallen's Sollerets",
+    "enl": "fallen's sollerets"
+  },
+  "27343": {
+    "en": "Fall. Sollerets +1",
+    "enl": "fallen's sollerets +1"
   },
   "27344": {
     "en": "Ankusa Gaiters",
@@ -6031,6 +8075,22 @@
     "en": "Boii Calligae +1",
     "enl": "boii calligae +1"
   },
+  "27413": {
+    "en": "Bhikku Gaiters",
+    "enl": "bhikku gaiters"
+  },
+  "27414": {
+    "en": "Bhikku Gaiters +1",
+    "enl": "bhikku gaiters +1"
+  },
+  "27415": {
+    "en": "Ebers Duckbills",
+    "enl": "ebers duckbills"
+  },
+  "27416": {
+    "en": "Ebers Duckbills +1",
+    "enl": "ebers duckbills +1"
+  },
   "27417": {
     "en": "Wicce Sabots",
     "enl": "wicce sabots"
@@ -6054,6 +8114,22 @@
   "27422": {
     "en": "Skulk. Poulaines +1",
     "enl": "skulker's poulaines +1"
+  },
+  "27423": {
+    "en": "Chev. Sabatons",
+    "enl": "chevalier's sabatons"
+  },
+  "27424": {
+    "en": "Chev. Sabatons +1",
+    "enl": "chevalier's sabatons +1"
+  },
+  "27425": {
+    "en": "Heath. Sollerets",
+    "enl": "heathen's sollerets"
+  },
+  "27426": {
+    "en": "Heath. Sollerets +1",
+    "enl": "heathen's sollerets +1"
   },
   "27427": {
     "en": "Nukumi Ocreae",
@@ -6115,6 +8191,14 @@
     "en": "Pummeler's Mask",
     "enl": "pummeler's mask"
   },
+  "27664": {
+    "en": "Anchorite's Crown",
+    "enl": "anchorite's crown"
+  },
+  "27665": {
+    "en": "Theophany Cap",
+    "enl": "theophany cap"
+  },
   "27666": {
     "en": "Spae. Petasos",
     "enl": "spaekona's petasos"
@@ -6126,6 +8210,14 @@
   "27668": {
     "en": "Pillager's Bonnet",
     "enl": "pillager's bonnet"
+  },
+  "27669": {
+    "en": "Rev. Coronet",
+    "enl": "reverence coronet"
+  },
+  "27670": {
+    "en": "Ignominy Burgeonet",
+    "enl": "ignominy burgeonet"
   },
   "27671": {
     "en": "Totemic Helm",
@@ -6155,6 +8247,14 @@
     "en": "Pumm. Mask +1",
     "enl": "pummeler's mask +1"
   },
+  "27685": {
+    "en": "Anchor. Crown +1",
+    "enl": "anchorite's crown +1"
+  },
+  "27686": {
+    "en": "Theo. Cap +1",
+    "enl": "theophany cap +1"
+  },
   "27687": {
     "en": "Spae. Petasos +1",
     "enl": "spaekona's petasos +1"
@@ -6166,6 +8266,14 @@
   "27689": {
     "en": "Pill. Bonnet +1",
     "enl": "pillager's bonnet +1"
+  },
+  "27690": {
+    "en": "Rev. Coronet +1",
+    "enl": "reverence coronet +1"
+  },
+  "27691": {
+    "en": "Igno. Burgeonet +1",
+    "enl": "ignominy burgeonet +1"
   },
   "27692": {
     "en": "Totemic Helm +1",
@@ -6203,6 +8311,14 @@
     "en": "Pummeler's Lorica",
     "enl": "pummeler's lorica"
   },
+  "27808": {
+    "en": "Anchorite's Cyclas",
+    "enl": "anchorite's cyclas"
+  },
+  "27809": {
+    "en": "Theo. Bliaut",
+    "enl": "theophany bliaut"
+  },
   "27810": {
     "en": "Spaekona's Coat",
     "enl": "spaekona's coat"
@@ -6214,6 +8330,14 @@
   "27812": {
     "en": "Pillager's Vest",
     "enl": "pillager's vest"
+  },
+  "27813": {
+    "en": "Reverence Surcoat",
+    "enl": "reverence surcoat"
+  },
+  "27814": {
+    "en": "Ignominy Cuirass",
+    "enl": "ignominy cuirass"
   },
   "27815": {
     "en": "Totemic Jackcoat",
@@ -6243,6 +8367,14 @@
     "en": "Pumm. Lorica +1",
     "enl": "pummeler's lorica +1"
   },
+  "27829": {
+    "en": "Anch. Cyclas +1",
+    "enl": "anchorite's cyclas +1"
+  },
+  "27830": {
+    "en": "Theo. Bliaut +1",
+    "enl": "theophany bliaut +1"
+  },
   "27831": {
     "en": "Spae. Coat +1",
     "enl": "spaekona's coat +1"
@@ -6254,6 +8386,14 @@
   "27833": {
     "en": "Pillager's Vest +1",
     "enl": "pillager's vest +1"
+  },
+  "27834": {
+    "en": "Rev. Surcoat +1",
+    "enl": "reverence surcoat +1"
+  },
+  "27835": {
+    "en": "Igno. Cuirass +1",
+    "enl": "ignominy cuirass +1"
   },
   "27836": {
     "en": "Tot. Jackcoat +1",
@@ -6291,6 +8431,14 @@
     "en": "Pumm. Mufflers",
     "enl": "pummeler's mufflers"
   },
+  "27944": {
+    "en": "Anchorite's Gloves",
+    "enl": "anchorite's gloves"
+  },
+  "27945": {
+    "en": "Theophany Mitts",
+    "enl": "theophany mitts"
+  },
   "27946": {
     "en": "Spaekona's Gloves",
     "enl": "spaekona's gloves"
@@ -6302,6 +8450,14 @@
   "27948": {
     "en": "Pillager's Armlets",
     "enl": "pillager's armlets"
+  },
+  "27949": {
+    "en": "Rev. Gauntlets",
+    "enl": "reverence gauntlets"
+  },
+  "27950": {
+    "en": "Igno. Gauntlets",
+    "enl": "ignominy gauntlets"
   },
   "27951": {
     "en": "Totemic Gloves",
@@ -6331,6 +8487,14 @@
     "en": "Pumm. Mufflers +1",
     "enl": "pummeler's mufflers +1"
   },
+  "27965": {
+    "en": "Anch. Gloves +1",
+    "enl": "anchorite's gloves +1"
+  },
+  "27966": {
+    "en": "Theo. Mitts +1",
+    "enl": "theophany mitts +1"
+  },
   "27967": {
     "en": "Spae. Gloves +1",
     "enl": "spaekona's gloves +1"
@@ -6342,6 +8506,14 @@
   "27969": {
     "en": "Pill. Armlets +1",
     "enl": "pillager's armlets +1"
+  },
+  "27970": {
+    "en": "Rev. Gauntlets +1",
+    "enl": "reverence gauntlets +1"
+  },
+  "27971": {
+    "en": "Igno. Gauntlets +1",
+    "enl": "ignominy gauntlets +1"
   },
   "27972": {
     "en": "Tot. Gloves +1",
@@ -6379,6 +8551,14 @@
     "en": "Pumm. Cuisses",
     "enl": "pummeler's cuisses"
   },
+  "28091": {
+    "en": "Anchorite's Hose",
+    "enl": "anchorite's hose"
+  },
+  "28092": {
+    "en": "Theo. Pantaloons",
+    "enl": "theophany pantaloons"
+  },
   "28093": {
     "en": "Spaekona's Tonban",
     "enl": "spaekona's tonban"
@@ -6390,6 +8570,14 @@
   "28095": {
     "en": "Pillager's Culottes",
     "enl": "pillager's culottes"
+  },
+  "28096": {
+    "en": "Rev. Breeches",
+    "enl": "reverence breeches"
+  },
+  "28097": {
+    "en": "Ignominy Flanchard",
+    "enl": "ignominy flanchard"
   },
   "28098": {
     "en": "Totemic Trousers",
@@ -6419,6 +8607,14 @@
     "en": "Pumm. Cuisses +1",
     "enl": "pummeler's cuisses +1"
   },
+  "28112": {
+    "en": "Anch. Hose +1",
+    "enl": "anchorite's hose +1"
+  },
+  "28113": {
+    "en": "Theo. Pant. +1",
+    "enl": "theophany pantaloons +1"
+  },
   "28114": {
     "en": "Spae. Tonban +1",
     "enl": "spaekona's tonban +1"
@@ -6430,6 +8626,14 @@
   "28116": {
     "en": "Pill. Culottes +1",
     "enl": "pillager's culottes +1"
+  },
+  "28117": {
+    "en": "Rev. Breeches +1",
+    "enl": "reverence breeches +1"
+  },
+  "28118": {
+    "en": "Igno. Flan. +1",
+    "enl": "ignominy flanchard +1"
   },
   "28119": {
     "en": "Tot. Trousers +1",
@@ -6467,6 +8671,14 @@
     "en": "Pumm. Calligae",
     "enl": "pummeler's calligae"
   },
+  "28224": {
+    "en": "Anch. Gaiters",
+    "enl": "anchorite's gaiters"
+  },
+  "28225": {
+    "en": "Theo. Duckbills",
+    "enl": "theophany duckbills"
+  },
   "28226": {
     "en": "Spaekona's Sabots",
     "enl": "spaekona's sabots"
@@ -6478,6 +8690,14 @@
   "28228": {
     "en": "Pillager's Poulaines",
     "enl": "pillager's poulaines"
+  },
+  "28229": {
+    "en": "Rev. Leggings",
+    "enl": "reverence leggings"
+  },
+  "28230": {
+    "en": "Igno. Sollerets",
+    "enl": "ignominy sollerets"
   },
   "28231": {
     "en": "Totemic Gaiters",
@@ -6507,6 +8727,14 @@
     "en": "Pumm. Calligae +1",
     "enl": "pummeler's calligae +1"
   },
+  "28245": {
+    "en": "Anch. Gaiters +1",
+    "enl": "anchorite's gaiters +1"
+  },
+  "28246": {
+    "en": "Theo. Duckbills +1",
+    "enl": "theophany duckbills +1"
+  },
   "28247": {
     "en": "Spae. Sabots +1",
     "enl": "spaekona's sabots +1"
@@ -6518,6 +8746,14 @@
   "28249": {
     "en": "Pill. Poulaines +1",
     "enl": "pillager's poulaines +1"
+  },
+  "28250": {
+    "en": "Rev. Leggings +1",
+    "enl": "reverence leggings +1"
+  },
+  "28251": {
+    "en": "Igno. Sollerets +1",
+    "enl": "ignominy sollerets +1"
   },
   "28252": {
     "en": "Tot. Gaiters +1",
