@@ -1050,10 +1050,19 @@ class SetsPage(Page):
             self._fill_catalog = catalog
         return catalog
 
+    def _profile_unready(self, title: str) -> bool:
+        """Say why the open job can't be used yet: still reading (I26), or no Nexus profile."""
+        if self._busy:
+            self.info(title, 'Still reading your GearSwap files. Try again in a moment.')
+            return True
+        if self.read is None or self.read.framework is None:
+            self.info(title, 'Open a job that uses a Nexus GearSwap profile first.')
+            return True
+        return False
+
     def _fill_ready(self, title: str = 'Fill from Guides') -> bool:
         """A Nexus profile with declared destinations, a known server and nothing half written."""
-        if self.read is None or self.read.framework is None or self._busy:
-            self.info(title, 'Open a job that uses a Nexus GearSwap profile first.')
+        if self._profile_unready(title):
             return False
         if not getattr(self.read.framework, 'destinations', None):
             self.info(title, "This profile's framework doesn't list sets to fill. Update the Nexus "
@@ -1244,8 +1253,7 @@ class SetsPage(Page):
 
     def open_framework_settings(self) -> bool:
         """GearSwap settings: Tier 1 switches and per-job Lockstyle & Macros (contract v1.3 §5 D5/D10/D11)."""
-        if self.read is None or self.read.framework is None or self._busy:
-            self.info('GearSwap settings', 'Open a job that uses a Nexus GearSwap profile first.')
+        if self._profile_unready('GearSwap settings'):
             return False
         server = self.ctx.snapshot_server(self.read.character)
         if server is None:

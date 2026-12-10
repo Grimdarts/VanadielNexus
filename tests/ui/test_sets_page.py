@@ -1833,3 +1833,23 @@ def test_weapon_sets_get_their_own_group_and_keep_their_subjob_hover_text(qtbot,
     assert 'Weapon Set: Only on /WHM.' in item.toolTip(0)
     stage(page, 'sets.weapons.Heal', slot='main', item_id=21609, name='Naegling')
     assert 'Weapon Set: Only on /WHM.' in item.toolTip(0) and '1 staged swap' in item.toolTip(0)
+
+
+def test_settings_while_reading_says_still_reading_not_no_profile(qtbot, setup, monkeypatch):
+    """I26 (live check 2026-12-09): GearSwap settings clicked while Sets re-read its files said
+    "Open a job that uses a Nexus GearSwap profile first." even on a Nexus profile job."""
+    ctx, _fake = setup
+    page = make_page(qtbot, ctx)
+    shown = []
+    monkeypatch.setattr(page, 'info', lambda title, text: shown.append((title, text)))
+    page.read.framework = object()
+    page._busy = True
+    assert page.open_framework_settings() is False
+    assert page._fill_ready() is False
+    assert shown == [('GearSwap settings', 'Still reading your GearSwap files. Try again in a moment.'),
+                     ('Fill from Guides', 'Still reading your GearSwap files. Try again in a moment.')]
+    page._busy = False
+    page.read.framework = None
+    shown.clear()
+    assert page.open_framework_settings() is False
+    assert shown == [('GearSwap settings', 'Open a job that uses a Nexus GearSwap profile first.')]
