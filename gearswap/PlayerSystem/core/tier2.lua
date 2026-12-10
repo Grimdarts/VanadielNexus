@@ -139,6 +139,17 @@ function M.new(env,job,now,notify)
         end
     end
 
+    -- Like the Nexus addon: move_item when this Windower has it, else get_item/put_item via the Inventory.
+    local function move(from_bag,to_bag,slot)
+        local ok,err
+        if type(ffxi.move_item)=='function' then ok,err=pcall(ffxi.move_item,from_bag,to_bag,slot,1)
+        elseif to_bag==0 and type(ffxi.get_item)=='function' then ok,err=pcall(ffxi.get_item,from_bag,slot,1)
+        elseif from_bag==0 and type(ffxi.put_item)=='function' then ok,err=pcall(ffxi.put_item,to_bag,slot,1)
+        else return false,'this Windower cannot move items' end
+        if not ok then return false,tostring(err) end
+        return true
+    end
+
     local function inventory_full()
         local bag=ffxi.get_items and ffxi.get_items(0)
         return type(bag)=='table' and type(bag.max)=='number' and type(bag.count)=='number' and bag.count>=bag.max
@@ -595,7 +606,6 @@ function M.new(env,job,now,notify)
         end
         if not row and fetch then
             if inventory_full() then return nil,'Inventory is full, so '..fetch.row.en..' cannot come out of your '..fetch.bag.name..'.' end
-            if type(ffxi.get_item)~='function' then return nil,'This Windower cannot move '..fetch.row.en..' out of your '..fetch.bag.name..'.' end
             if state.stash_return and state.stash_return.id==fetch.row.id then state.stash_return=nil end
             row=fetch.row
         end
@@ -614,7 +624,12 @@ function M.new(env,job,now,notify)
                     -- Moved into the inventory here; tick equips it once it lands there.
                     state.enchant.fetch,state.enchant.fetch_bag=fetch.bag.name,fetch.bag.id
                     state.enchant.fetch_deadline=now()+5
-                    ffxi.get_item(fetch.bag.id,fetch.index,1)
+                    state.enchant.fetch_slot=fetch.index
+                    local moved,err=move(fetch.bag.id,0,fetch.index)
+                    if not moved then
+                        state.enchant=nil
+                        return nil,row.en..' could not come out of your '..fetch.bag.name..': '..err
+                    end
                 end
                 return state.enchant
             end
@@ -721,7 +736,7 @@ function M.new(env,job,now,notify)
                     if ring.equip then ring.equip() end
                 elseif now()>=ring.fetch_deadline then
                     release_enchant()
-                    notify(('%s did not come out of your %s.'):format(ring.name,ring.fetch))
+                    notify(('%s did not come out of your %s (slot %s).'):format(ring.name,ring.fetch,tostring(ring.fetch_slot)))
                     return 'enchant'
                 end
             end
@@ -750,9 +765,10 @@ function M.new(env,job,now,notify)
             elseif not state.enchant and now()>=(back.next_check or 0) then
                 back.next_check=now()+1
                 local index=not worn(back.id) and in_inventory(back.id)
-                if index and type(ffxi.put_item)=='function' then
+                if index then
                     state.stash_return=nil
-                    ffxi.put_item(back.bag_id,index,1)
+                    local moved,err=move(0,back.bag_id,index)
+                    if not moved then notify(back.name..' could not go back to your '..back.bag..': '..err) end
                 end
             end
         end

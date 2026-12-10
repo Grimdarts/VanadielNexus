@@ -4945,6 +4945,7 @@ def test_teleport_ring_in_satchel_is_fetched_equipped_and_put_back(lua, create_h
                 if arrives then bags[bag][slot]=nil; ring.slot=7; bags[0][7]=ring end
                 return true
             end
+            ffxi.move_item=nil
             ffxi.put_item=function(bag,slot,count)
                 moves[#moves+1]=('put %d %d %d'):format(bag,slot,count)
                 bags[0][slot]=nil; ring.slot=4; bags[bag][4]=ring
@@ -4973,7 +4974,7 @@ def test_teleport_ring_in_satchel_is_fetched_equipped_and_put_back(lua, create_h
     assert equip not in sent()                           # nothing to equip until it lands
     if ending == 'never_arrives':
         tick(6)
-        assert any(b'Warp Ring did not come out of your satchel.' in m for m in messages()), messages()
+        assert any(b'Warp Ring did not come out of your satchel (slot 4).' in m for m in messages()), messages()
         tick(8)
         assert equip not in sent() and list(moves.values()) == [b'get 5 4 1']
         return
