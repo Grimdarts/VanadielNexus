@@ -1,0 +1,3063 @@
+{
+  "job": "PUP",
+  "sets": {
+    "AF": {
+      "Head": [
+        {
+          "step": "obtain",
+          "result": "Pup. Taj",
+          "page": "Category:Artifact_Armor",
+          "how": "Complete Puppetmaster Blues to obtain the piece.",
+          "check": true,
+          "note": "Check the quest NPC and location."
+        },
+        {
+          "step": "upgrade",
+          "result": "Puppetry Taj +1",
+          "needs": "Pup. Taj",
+          "page": "Category:Artifact_Armor_%2B1",
+          "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "Anct. Beastcoin",
+              "need": 20
+            },
+            {
+              "name": "Corduroy Cloth",
+              "need": 1
+            },
+            {
+              "name": "Pantin Wire",
+              "need": 1
+            },
+            {
+              "name": "Foulard",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+          "check": false,
+          "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Taj",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.1",
+              "need": 10
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Phoenix Feather",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false,
+          "note": "Usual route from the original Artifact piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Puppetry Taj +1",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.1",
+              "need": 5
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Phoenix Feather",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.6",
+              "need": 8
+            },
+            {
+              "name": "Twill Damask",
+              "need": 1
+            },
+            {
+              "name": "Maliya. Coral Orb",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 4
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Arthro's Shell",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 12
+            },
+            {
+              "name": "Fu's Scale",
+              "need": 1
+            },
+            {
+              "name": "Khoma Cloth",
+              "need": 1
+            },
+            {
+              "name": "S. Faulpie Leather",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 2
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Khoma Cloth, S. Faulpie Leather, Cyan Orb x2."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "20,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ],
+      "Body": [
+        {
+          "step": "obtain",
+          "result": "Pup. Tobe",
+          "page": "Category:Artifact_Armor",
+          "how": "Order the piece through the Dhima Polevhia Commission.",
+          "materials": [
+            {
+              "name": "Ruby",
+              "need": 1
+            },
+            {
+              "name": "Moblinweave",
+              "need": 1
+            },
+            {
+              "name": "Scarlet Linen",
+              "need": 1
+            },
+            {
+              "name": "Wamoura Cloth",
+              "need": 1
+            },
+            {
+              "name": "Imp. Gold Piece",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the quest NPC and location."
+        },
+        {
+          "step": "upgrade",
+          "result": "Pup. Tobe +1",
+          "needs": "Pup. Tobe",
+          "page": "Category:Artifact_Armor_%2B1",
+          "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "Anct. Beastcoin",
+              "need": 30
+            },
+            {
+              "name": "Corduroy Cloth",
+              "need": 1
+            },
+            {
+              "name": "Pantin Wire",
+              "need": 1
+            },
+            {
+              "name": "Scarlet Linen",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+          "check": false,
+          "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Tobe",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.2",
+              "need": 10
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Malboro Fiber",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false,
+          "note": "Usual route from the original Artifact piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Tobe +1",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.2",
+              "need": 5
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Malboro Fiber",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.7",
+              "need": 8
+            },
+            {
+              "name": "Twill Damask",
+              "need": 1
+            },
+            {
+              "name": "Hepatizon Ingot",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 5
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Joyous's Moss",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 15
+            },
+            {
+              "name": "Fu's Scale",
+              "need": 1
+            },
+            {
+              "name": "Niobium Ingot",
+              "need": 1
+            },
+            {
+              "name": "Cypress Lumber",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 3
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Niobium Ingot, Cypress Lumber, Cyan Orb x3."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "30,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ],
+      "Hands": [
+        {
+          "step": "obtain",
+          "result": "Pup. Dastanas",
+          "page": "Category:Artifact_Armor",
+          "how": "Order the piece through the Dhima Polevhia Commission.",
+          "materials": [
+            {
+              "name": "Rainbow Thread",
+              "need": 1
+            },
+            {
+              "name": "Wamoura Cloth",
+              "need": 1
+            },
+            {
+              "name": "Marid Leather",
+              "need": 1
+            },
+            {
+              "name": "Platinum Sheet",
+              "need": 1
+            },
+            {
+              "name": "Imp. Mtl. Piece",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the quest NPC and location."
+        },
+        {
+          "step": "upgrade",
+          "result": "Pup. Dastanas +1",
+          "needs": "Pup. Dastanas",
+          "page": "Category:Artifact_Armor_%2B1",
+          "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "Anct. Beastcoin",
+              "need": 20
+            },
+            {
+              "name": "Corduroy Cloth",
+              "need": 1
+            },
+            {
+              "name": "Pantin Wire",
+              "need": 1
+            },
+            {
+              "name": "Foulard",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+          "check": false,
+          "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Dastanas",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.3",
+              "need": 10
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Beetle Blood",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false,
+          "note": "Usual route from the original Artifact piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Dastanas +1",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.3",
+              "need": 5
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Beetle Blood",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.8",
+              "need": 8
+            },
+            {
+              "name": "Twill Damask",
+              "need": 1
+            },
+            {
+              "name": "Beryllium Ingot",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 3
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Imperator's Wing",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 9
+            },
+            {
+              "name": "Fu's Scale",
+              "need": 1
+            },
+            {
+              "name": "Faulpie Leather",
+              "need": 3
+            },
+            {
+              "name": "Cypress Log",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Faulpie Leather x3, Cypress Log, Cyan Orb."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "15,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ],
+      "Legs": [
+        {
+          "step": "obtain",
+          "result": "Pup. Churidars",
+          "page": "Category:Artifact_Armor",
+          "how": "Complete Operation Teatime to obtain the piece.",
+          "materials": [
+            {
+              "name": "Sleeping Potion",
+              "need": 1
+            },
+            {
+              "name": "Chai",
+              "need": 1
+            },
+            {
+              "name": "Lamian Fang Key",
+              "need": 1
+            }
+          ],
+          "check": true,
+          "note": "Check the quest NPC and location."
+        },
+        {
+          "step": "upgrade",
+          "result": "Pup. Churidars +1",
+          "needs": "Pup. Churidars",
+          "page": "Category:Artifact_Armor_%2B1",
+          "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "Anct. Beastcoin",
+              "need": 20
+            },
+            {
+              "name": "Corduroy Cloth",
+              "need": 1
+            },
+            {
+              "name": "Pantin Wire",
+              "need": 1
+            },
+            {
+              "name": "Foulard",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+          "check": false,
+          "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Churidars",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.4",
+              "need": 10
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Damascene Cloth",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false,
+          "note": "Usual route from the original Artifact piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Churidars +1",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.4",
+              "need": 5
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Damascene Cloth",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.9",
+              "need": 8
+            },
+            {
+              "name": "Twill Damask",
+              "need": 1
+            },
+            {
+              "name": "Exalted Lumber",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 4
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Warblade's Hide",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 12
+            },
+            {
+              "name": "Fu's Scale",
+              "need": 1
+            },
+            {
+              "name": "Ruthenium Ingot",
+              "need": 1
+            },
+            {
+              "name": "Cypress Lumber",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 2
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Ruthenium Ingot, Cypress Lumber, Cyan Orb x2."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "25,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ],
+      "Feet": [
+        {
+          "step": "obtain",
+          "result": "Pup. Babouches",
+          "page": "Category:Artifact_Armor",
+          "how": "Order the piece through the Dhima Polevhia Commission.",
+          "materials": [
+            {
+              "name": "Ruby",
+              "need": 1
+            },
+            {
+              "name": "Wamoura Cloth",
+              "need": 1
+            },
+            {
+              "name": "Marid Leather",
+              "need": 1
+            },
+            {
+              "name": "Platinum Sheet",
+              "need": 1
+            },
+            {
+              "name": "Imp. Mtl. Piece",
+              "need": 2
+            }
+          ],
+          "check": true,
+          "note": "Check the quest NPC and location."
+        },
+        {
+          "step": "upgrade",
+          "result": "Pup. Babouches +1",
+          "needs": "Pup. Babouches",
+          "page": "Category:Artifact_Armor_%2B1",
+          "how": "Give Sagheera the piece, Limbus items, crafting item and coins, then return after one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "Anct. Beastcoin",
+              "need": 20
+            },
+            {
+              "name": "Corduroy Cloth",
+              "need": 1
+            },
+            {
+              "name": "Pantin Wire",
+              "need": 1
+            },
+            {
+              "name": "Ether Leather",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path).",
+          "check": false,
+          "note": "Optional before reforging. Sagheera can use stored Ancient Beastcoins."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Babouches",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.5",
+              "need": 10
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Oxblood",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false,
+          "note": "Usual route from the original Artifact piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pup. Babouches +1",
+          "page": "Category:Reforged_Artifact_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.5",
+              "need": 5
+            },
+            {
+              "name": "Karakul Cloth",
+              "need": 1
+            },
+            {
+              "name": "Oxblood",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Speak with Sagheera first.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Artifact_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.10",
+              "need": 8
+            },
+            {
+              "name": "Twill Damask",
+              "need": 1
+            },
+            {
+              "name": "Sif's Macrame",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Ask Sagheera about Artifact Restoration.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Artifact_Armor_%2B2",
+          "how": "Trade the piece and materials to Coelestrox and collect it after one game day.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 3
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Abyssdiver Feather",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10 Escha Beads",
+            "500 Escha Beads for instant completion"
+          ],
+          "condition": "Enter Omen at least once.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Artifact_Armor_%2B3",
+          "how": "Trade the piece, cards and scale first, then give Coelestrox the remaining materials on day two.",
+          "where": "Reisenjima, Coelestrox",
+          "materials": [
+            {
+              "name": "P. PUP Card",
+              "need": 9
+            },
+            {
+              "name": "Fu's Scale",
+              "need": 1
+            },
+            {
+              "name": "Azure Cermet",
+              "need": 3
+            },
+            {
+              "name": "Khoma Thread",
+              "need": 1
+            },
+            {
+              "name": "Cyan Orb",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "200 Escha Beads day one",
+            "300 Escha Beads day two",
+            "10,000 or 15,000 Escha Beads to finish the respective day instantly"
+          ],
+          "condition": "Defeat a Glassy mid-boss in Omen or get a Distorted fragment.",
+          "check": false,
+          "note": "Day two materials: Azure Cermet x3, Khoma Thread, Cyan Orb."
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Artifact_Armor_%2B4",
+          "how": "Trade the +3 piece to the Apollyon Furnace and pay the units to finish immediately.",
+          "where": "Apollyon, Apollyon Furnace",
+          "costs": [
+            "10,000 Apollyon Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Apollyon verification key.",
+          "check": false
+        }
+      ]
+    },
+    "Relic": {
+      "Head": [
+        {
+          "step": "obtain",
+          "result": "Pantin Taj",
+          "page": "Category:Relic_Armor",
+          "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+          "where": "Dynamis - Xarcabard or Dynamis - Tavnazia",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Taj +1",
+          "needs": "Pantin Taj",
+          "page": "Category:Relic_Armor_%2B1",
+          "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "T. Whiteshell",
+              "need": 26
+            },
+            {
+              "name": "Pantin Taj -1",
+              "need": 1
+            },
+            {
+              "name": "Foulard",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Taj +2",
+          "needs": "Pantin Taj",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4824 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Frgtn. Thought",
+              "need": 50
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5039. Zones: Dynamis - Xarcabard or Dynamis - Tavnazia. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Taj +2",
+          "needs": "Pantin Taj +1",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4825 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Frgtn. Thought",
+              "need": 30
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5039. Zones: Dynamis - Xarcabard or Dynamis - Tavnazia. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Taj",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.1",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 2
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Phoenix Feather",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false,
+          "note": "Usual route directly from the original Relic piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Taj +1",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.1",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 1
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Phoenix Feather",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Taj +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.1",
+              "need": 5
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Taj +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.1",
+              "need": 10
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Phoenix Feather",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.6",
+              "need": 8
+            },
+            {
+              "name": "Hahava's Mail",
+              "need": 1
+            },
+            {
+              "name": "Gabbrath Horn",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Headshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Gabbrath Horn",
+              "need": 1
+            }
+          ],
+          "condition": "Enter Windurst in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Headshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Voidhead: PUP",
+              "need": 2
+            },
+            {
+              "name": "Defiant Scarf",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Windurst in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "20,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ],
+      "Body": [
+        {
+          "step": "obtain",
+          "result": "Pantin Tobe",
+          "page": "Category:Relic_Armor",
+          "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+          "where": "Dynamis - Beaucedine or Dynamis - Tavnazia",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Tobe +1",
+          "needs": "Pantin Tobe",
+          "page": "Category:Relic_Armor_%2B1",
+          "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "T. Whiteshell",
+              "need": 26
+            },
+            {
+              "name": "Pantin Tobe -1",
+              "need": 1
+            },
+            {
+              "name": "Gold Brocade",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Tobe +2",
+          "needs": "Pantin Tobe",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4826 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Forgotten Hope",
+              "need": 50
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5040. Zones: Dynamis - Beaucedine or Dynamis - Tavnazia. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Tobe +2",
+          "needs": "Pantin Tobe +1",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4827 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Forgotten Hope",
+              "need": 30
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5040. Zones: Dynamis - Beaucedine or Dynamis - Tavnazia. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Tobe",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.2",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 2
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Malboro Fiber",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false,
+          "note": "Usual route directly from the original Relic piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Tobe +1",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.2",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 1
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Malboro Fiber",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Tobe +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.2",
+              "need": 5
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Tobe +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.2",
+              "need": 10
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Malboro Fiber",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.7",
+              "need": 8
+            },
+            {
+              "name": "Hahava's Mail",
+              "need": 1
+            },
+            {
+              "name": "Yggdreant Bole",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Torsoshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Yggdreant Bole",
+              "need": 1
+            }
+          ],
+          "condition": "Enter all four zones in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Torsoshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Voidtorso: PUP",
+              "need": 2
+            },
+            {
+              "name": "Hades' Claw",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in all four zones in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "30,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ],
+      "Hands": [
+        {
+          "step": "obtain",
+          "result": "Pantin Dastanas",
+          "page": "Category:Relic_Armor",
+          "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+          "where": "Dynamis - Windurst or Dynamis - Qufim",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Dastanas +1",
+          "needs": "Pantin Dastanas",
+          "page": "Category:Relic_Armor_%2B1",
+          "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "T. Whiteshell",
+              "need": 26
+            },
+            {
+              "name": "Ptn. Dastanas -1",
+              "need": 1
+            },
+            {
+              "name": "Foulard",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Dastanas +2",
+          "needs": "Pantin Dastanas",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4828 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Forgotten Touch",
+              "need": 50
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5041. Zones: Dynamis - Windurst or Dynamis - Qufim. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Pantin Dastanas +2",
+          "needs": "Pantin Dastanas +1",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4829 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Forgotten Touch",
+              "need": 30
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5041. Zones: Dynamis - Windurst or Dynamis - Qufim. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Dastanas",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.3",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 2
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Beetle Blood",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false,
+          "note": "Usual route directly from the original Relic piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Dastanas +1",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.3",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 1
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Beetle Blood",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Dastanas +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.3",
+              "need": 5
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Dastanas +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.3",
+              "need": 10
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Beetle Blood",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.8",
+              "need": 8
+            },
+            {
+              "name": "Hahava's Mail",
+              "need": 1
+            },
+            {
+              "name": "Bztavian Stinger",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Handshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Bztavian Stinger",
+              "need": 1
+            }
+          ],
+          "condition": "Enter Bastok in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Handshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Voidhand: PUP",
+              "need": 2
+            },
+            {
+              "name": "Macuil Plating",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Bastok in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "15,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ],
+      "Legs": [
+        {
+          "step": "obtain",
+          "result": "Pantin Churidars",
+          "page": "Category:Relic_Armor",
+          "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+          "where": "Dynamis - Jeuno or Dynamis - Valkurm",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Ptn. Churidars +1",
+          "needs": "Pantin Churidars",
+          "page": "Category:Relic_Armor_%2B1",
+          "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "T. Whiteshell",
+              "need": 26
+            },
+            {
+              "name": "Ptn. Churidars -1",
+              "need": 1
+            },
+            {
+              "name": "Foulard",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Ptn. Churidars +2",
+          "needs": "Pantin Churidars",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4830 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Frgtn. Journey",
+              "need": 50
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5042. Zones: Dynamis - Jeuno or Dynamis - Valkurm. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Ptn. Churidars +2",
+          "needs": "Ptn. Churidars +1",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4831 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Frgtn. Journey",
+              "need": 30
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5042. Zones: Dynamis - Jeuno or Dynamis - Valkurm. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Churidars",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.4",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 2
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Damascene Cloth",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false,
+          "note": "Usual route directly from the original Relic piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Ptn. Churidars +1",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.4",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 1
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Damascene Cloth",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Ptn. Churidars +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.4",
+              "need": 5
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Ptn. Churidars +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.4",
+              "need": 10
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Damascene Cloth",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.9",
+              "need": 8
+            },
+            {
+              "name": "Hahava's Mail",
+              "need": 1
+            },
+            {
+              "name": "Waktza Rostrum",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Legshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Waktza Rostrum",
+              "need": 1
+            }
+          ],
+          "condition": "Enter Jeuno in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Legshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Voidleg: PUP",
+              "need": 2
+            },
+            {
+              "name": "Tartarian Soul",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in Jeuno in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "25,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ],
+      "Feet": [
+        {
+          "step": "obtain",
+          "result": "Pantin Babouches",
+          "page": "Category:Relic_Armor",
+          "how": "Defeat enemies that drop this piece in one of the listed Dynamis zones.",
+          "where": "Dynamis - San d'Oria or Dynamis - Buburimu",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Ptn. Babouches +1",
+          "needs": "Pantin Babouches",
+          "page": "Category:Relic_Armor_%2B1",
+          "how": "Trade the original and -1 pieces, currency and crafting item to Sagheera, then wait one game day.",
+          "where": "Port Jeuno (I-8), Sagheera",
+          "materials": [
+            {
+              "name": "T. Whiteshell",
+              "need": 26
+            },
+            {
+              "name": "Ptn. Babouches -1",
+              "need": 1
+            },
+            {
+              "name": "Peiste Leather",
+              "need": 1
+            }
+          ],
+          "condition": "Complete Promathia 7-5 (The Warrior's Path). Unlock Dynamis and speak to Sagheera while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Ptn. Babouches +2",
+          "needs": "Pantin Babouches",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4832 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Forgotten Step",
+              "need": 50
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5043. Zones: Dynamis - San d'Oria or Dynamis - Buburimu. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Ptn. Babouches +2",
+          "needs": "Ptn. Babouches +1",
+          "page": "Category:Relic_Armor_%2B2",
+          "how": "Complete Trial 4833 with the piece and Forgotten items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Forgotten Step",
+              "need": 30
+            }
+          ],
+          "check": true,
+          "note": "For the optional augment, wear the +2 piece and earn 20,000 XP in one of the listed Dynamis zones during Trial 5043. Zones: Dynamis - San d'Oria or Dynamis - Buburimu. The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Pantin Babouches",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.5",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 2
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Oxblood",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false,
+          "note": "Usual route directly from the original Relic piece."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Ptn. Babouches +1",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.5",
+              "need": 10
+            },
+            {
+              "name": "L. Jadeshell",
+              "need": 1
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Oxblood",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Ptn. Babouches +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.5",
+              "need": 5
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the augmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Ptn. Babouches +2",
+          "page": "Category:Reforged_Relic_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.5",
+              "need": 10
+            },
+            {
+              "name": "Lancewood Log",
+              "need": 1
+            },
+            {
+              "name": "Oxblood",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour. This recipe uses the unaugmented old +2 piece.",
+          "check": false,
+          "note": "Check the augment on your piece before choosing a recipe."
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Relic_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.10",
+              "need": 8
+            },
+            {
+              "name": "Hahava's Mail",
+              "need": 1
+            },
+            {
+              "name": "Rockfin Tooth",
+              "need": 1
+            }
+          ],
+          "condition": "Start the Dynamis quest line and complete Promathia 3-5 (Darkness Named). Ask Sagheera about Relic Restoration while wearing Relic armour.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Relic_Armor_%2B2",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Footshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Azure Leaf",
+              "need": 1
+            },
+            {
+              "name": "Rockfin Tooth",
+              "need": 1
+            }
+          ],
+          "condition": "Enter San d'Oria in Dynamis - Divergence on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Relic_Armor_%2B3",
+          "how": "Trade the piece and materials to Aurix and collect the upgrade after one game day.",
+          "where": "Ru'Lude Gardens (G-8), Aurix at the ???",
+          "materials": [
+            {
+              "name": "Footshard: PUP",
+              "need": 2
+            },
+            {
+              "name": "Voidfoot: PUP",
+              "need": 2
+            },
+            {
+              "name": "Plovid Flesh",
+              "need": 2
+            }
+          ],
+          "condition": "On this job, defeat the mid-boss or 100 first-wave squadron enemies in San d'Oria in Dynamis - Divergence.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+4",
+          "needs": "+3",
+          "page": "Category:Reforged_Relic_Armor_%2B4",
+          "how": "Trade the +3 piece to the Temenos Furnace and pay the units to finish immediately.",
+          "where": "Temenos, Temenos Furnace",
+          "costs": [
+            "10,000 Temenos Units"
+          ],
+          "condition": "Complete Garden of Antiquity and obtain Scintillating Rhapsody and the Temenos verification key.",
+          "check": false
+        }
+      ]
+    },
+    "Empyrean": {
+      "Head": [
+        {
+          "step": "obtain",
+          "result": "Cirque Cappello",
+          "page": "Category:Empyrean_Armor",
+          "how": "Purchase the piece from the listed NPC.",
+          "where": "Abyssea - Vunkerl, Cruor Prospector",
+          "costs": [
+            "5000 Cruor"
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirque Cappello +1",
+          "needs": "Cirque Cappello",
+          "page": "Category:Empyrean_Armor_%2B1",
+          "how": "Complete Trial 4173 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Cirque Seal: Hd.",
+              "need": 8
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirque Cappello +2",
+          "needs": "Cirque Cappello +1",
+          "page": "Category:Empyrean_Armor_%2B2",
+          "how": "Complete Trial 4233 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Vision Jewel",
+              "need": 6
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirque Cappello +1",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.1",
+              "need": 10
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Phoenix Feather",
+              "need": 1
+            }
+          ],
+          "check": false,
+          "note": "Direct route from old +1. The old +2 upgrade is optional."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirque Cappello +2",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.1",
+              "need": 5
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Phoenix Feather",
+              "need": 1
+            }
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.6",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 15
+            },
+            {
+              "name": "Defiant Sweat",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Palloritus in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ],
+      "Body": [
+        {
+          "step": "obtain",
+          "result": "Cirque Farsetto",
+          "page": "Category:Empyrean_Armor",
+          "how": "Purchase the piece from the listed NPC.",
+          "where": "Abyssea - Grauberg, Dominion Tactician",
+          "costs": [
+            "1,500 Dominion Notes"
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirque Farsetto +1",
+          "needs": "Cirque Farsetto",
+          "page": "Category:Empyrean_Armor_%2B1",
+          "how": "Complete Trial 4353 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Cirque Seal: Bd.",
+              "need": 10
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirque Farsetto +2",
+          "needs": "Cirque Farsetto +1",
+          "page": "Category:Empyrean_Armor_%2B2",
+          "how": "Complete Trial 4393 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Ardor Jewel",
+              "need": 9
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirque Farsetto +1",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.2",
+              "need": 10
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Malboro Fiber",
+              "need": 1
+            }
+          ],
+          "check": false,
+          "note": "Direct route from old +1. The old +2 upgrade is optional."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirque Farsetto +2",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.2",
+              "need": 5
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Malboro Fiber",
+              "need": 1
+            }
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.7",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 25
+            },
+            {
+              "name": "Dark Matter",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Plouton in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ],
+      "Hands": [
+        {
+          "step": "obtain",
+          "result": "Cirque Guanti",
+          "page": "Category:Empyrean_Armor",
+          "how": "Purchase the piece from the listed NPC.",
+          "where": "Abyssea - Grauberg, Cruor Prospector",
+          "costs": [
+            "5000 Cruor"
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirque Guanti +1",
+          "needs": "Cirque Guanti",
+          "page": "Category:Empyrean_Armor_%2B1",
+          "how": "Complete Trial 4333 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Cirque Seal: Hn.",
+              "need": 8
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirque Guanti +2",
+          "needs": "Cirque Guanti +1",
+          "page": "Category:Empyrean_Armor_%2B2",
+          "how": "Complete Trial 4373 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Wieldance Card",
+              "need": 6
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirque Guanti +1",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.3",
+              "need": 10
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Beetle Blood",
+              "need": 1
+            }
+          ],
+          "check": false,
+          "note": "Direct route from old +1. The old +2 upgrade is optional."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirque Guanti +2",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.3",
+              "need": 5
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Beetle Blood",
+              "need": 1
+            }
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.8",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 15
+            },
+            {
+              "name": "Macuil Horn",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Putraxia in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ],
+      "Legs": [
+        {
+          "step": "obtain",
+          "result": "Cirque Pantaloni",
+          "page": "Category:Empyrean_Armor",
+          "how": "Purchase the piece from the listed NPC.",
+          "where": "Abyssea - Vunkerl, Bastion Prefect",
+          "costs": [
+            "300 Resistance Credits"
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirq. Pantaloni +1",
+          "needs": "Cirque Pantaloni",
+          "page": "Category:Empyrean_Armor_%2B1",
+          "how": "Complete Trial 4193 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Cirque Seal: Lg.",
+              "need": 8
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirq. Pantaloni +2",
+          "needs": "Cirq. Pantaloni +1",
+          "page": "Category:Empyrean_Armor_%2B2",
+          "how": "Complete Trial 4253 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Balance Stone",
+              "need": 6
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirq. Pantaloni +1",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.4",
+              "need": 10
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Damascene Cloth",
+              "need": 1
+            }
+          ],
+          "check": false,
+          "note": "Direct route from old +1. The old +2 upgrade is optional."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirq. Pantaloni +2",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.4",
+              "need": 5
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Damascene Cloth",
+              "need": 1
+            }
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.9",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 20
+            },
+            {
+              "name": "Tartarian Chain",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Perfidien in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ],
+      "Feet": [
+        {
+          "step": "obtain",
+          "result": "Cirque Scarpe",
+          "page": "Category:Empyrean_Armor",
+          "how": "Find the piece in a Gold Sturdy Pyxis.",
+          "where": "Abyssea - Vunkerl, Gold Sturdy Pyxides",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirque Scarpe +1",
+          "needs": "Cirque Scarpe",
+          "page": "Category:Empyrean_Armor_%2B1",
+          "how": "Complete Trial 4213 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Cirque Seal: Ft.",
+              "need": 8
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "upgrade",
+          "result": "Cirque Scarpe +2",
+          "needs": "Cirque Scarpe +1",
+          "page": "Category:Empyrean_Armor_%2B2",
+          "how": "Complete Trial 4273 with the piece and required items.",
+          "where": "Magian Moogle with the blue puffball",
+          "materials": [
+            {
+              "name": "Voyage Jewel",
+              "need": 6
+            }
+          ],
+          "check": true,
+          "note": "The stage page names the moogle. Check its zone."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirque Scarpe +1",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.5",
+              "need": 10
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Oxblood",
+              "need": 1
+            }
+          ],
+          "check": false,
+          "note": "Direct route from old +1. The old +2 upgrade is optional."
+        },
+        {
+          "step": "reforge",
+          "result": "NQ",
+          "needs": "Cirque Scarpe +2",
+          "page": "Category:Reforged_Empyrean_Armor",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.5",
+              "need": 5
+            },
+            {
+              "name": "Carabosse's Gem",
+              "need": 1
+            },
+            {
+              "name": "Oxblood",
+              "need": 1
+            }
+          ],
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+1",
+          "needs": "NQ",
+          "page": "Category:Reforged_Empyrean_Armor_%2B1",
+          "how": "Trade the piece and materials to Monisette, then return after one game day.",
+          "where": "Port Jeuno (I-8), Monisette",
+          "materials": [
+            {
+              "name": "Rem's Tale Ch.10",
+              "need": 8
+            },
+            {
+              "name": "Etched Memory",
+              "need": 15
+            },
+            {
+              "name": "Plovid Effluvium",
+              "need": 1
+            }
+          ],
+          "condition": "Complete The Truth Beckons and defeat Rancibus in Vagary or clear its alternate battlefield.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+2",
+          "needs": "+1",
+          "page": "Category:Reforged_Empyrean_Armor_%2B2",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Sapphire",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "10,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Enter Sortie on this job.",
+          "check": false
+        },
+        {
+          "step": "upgrade",
+          "result": "+3",
+          "needs": "+2",
+          "page": "Category:Reforged_Empyrean_Armor_%2B3",
+          "how": "Trade the piece and material to Ruspix and return after one game day.",
+          "where": "Leafallia (H-8), Ruspix",
+          "materials": [
+            {
+              "name": "Ra'Kaz. Starstone",
+              "need": 1
+            }
+          ],
+          "costs": [
+            "70,000 Gallimaufry"
+          ],
+          "condition": "Complete The Light Within and obtain Scintillating Rhapsody. Reach a Sortie area using a Bitzer on this job.",
+          "check": false
+        }
+      ]
+    }
+  }
+}

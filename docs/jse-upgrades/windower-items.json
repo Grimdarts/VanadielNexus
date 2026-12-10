@@ -43,6 +43,10 @@
     "en": "Ocl. Sheet",
     "enl": "orichalcum sheet"
   },
+  "685": {
+    "en": "Khroma Ore",
+    "enl": "chunk of khroma ore"
+  },
   "717": {
     "en": "Mahogany Lbr.",
     "enl": "piece of mahogany lumber"
@@ -75,6 +79,14 @@
     "en": "Gold Chain",
     "enl": "gold chain"
   },
+  "786": {
+    "en": "Ruby",
+    "enl": "ruby"
+  },
+  "821": {
+    "en": "Rainbow Thread",
+    "enl": "spool of rainbow thread"
+  },
   "823": {
     "en": "Gold Thread",
     "enl": "spool of gold thread"
@@ -86,6 +98,10 @@
   "829": {
     "en": "Silk Cloth",
     "enl": "square of silk cloth"
+  },
+  "830": {
+    "en": "Rainbow Cloth",
+    "enl": "square of rainbow cloth"
   },
   "836": {
     "en": "Damascene Cloth",
@@ -102,6 +118,10 @@
   "848": {
     "en": "Dhalmel Leather",
     "enl": "square of dhalmel leather"
+  },
+  "850": {
+    "en": "Sheep Leather",
+    "enl": "square of sheep leather"
   },
   "851": {
     "en": "Ram Leather",
@@ -267,6 +287,10 @@
     "en": "Wind Pendulum",
     "enl": "wind pendulum"
   },
+  "1294": {
+    "en": "Arachne Thread",
+    "enl": "spool of Arachne thread"
+  },
   "1311": {
     "en": "Oxblood",
     "enl": "piece of oxblood"
@@ -334,6 +358,10 @@
   "1618": {
     "en": "Uragnite Shell",
     "enl": "uragnite shell"
+  },
+  "1636": {
+    "en": "Moblinweave",
+    "enl": "square of Moblinweave"
   },
   "1699": {
     "en": "Scarlet Linen",
@@ -895,6 +923,10 @@
     "en": "Imp. Gold Piece",
     "enl": "Imperial gold piece"
   },
+  "2189": {
+    "en": "Fiendish Skin",
+    "enl": "fiendish skin"
+  },
   "2199": {
     "en": "Sparkstrand",
     "enl": "spool of sparkstrand thread"
@@ -955,6 +987,18 @@
     "en": "Electrum Ingot",
     "enl": "electrum ingot"
   },
+  "2537": {
+    "en": "Cilice",
+    "enl": "square of cilice"
+  },
+  "2538": {
+    "en": "Peiste Leather",
+    "enl": "square of peiste leather"
+  },
+  "2558": {
+    "en": "Yagudo Glue",
+    "enl": "block of Yagudo glue"
+  },
   "2656": {
     "en": "Luminian Thread",
     "enl": "spool of luminian thread"
@@ -970,6 +1014,14 @@
   "2659": {
     "en": "Canvas Toile",
     "enl": "square of canvas toile"
+  },
+  "2660": {
+    "en": "Pantin Wire",
+    "enl": "pantin wire"
+  },
+  "2661": {
+    "en": "Corduroy Cloth",
+    "enl": "square of corduroy cloth"
   },
   "2662": {
     "en": "Mirage Keffiyeh -1",
@@ -1011,6 +1063,26 @@
     "en": "Comm. Bottes -1",
     "enl": "commodore bottes -1"
   },
+  "2672": {
+    "en": "Pantin Taj -1",
+    "enl": "pantin taj -1"
+  },
+  "2673": {
+    "en": "Pantin Tobe -1",
+    "enl": "pantin tobe -1"
+  },
+  "2674": {
+    "en": "Ptn. Dastanas -1",
+    "enl": "pantin dastanas -1"
+  },
+  "2675": {
+    "en": "Ptn. Churidars -1",
+    "enl": "pantin churidars -1"
+  },
+  "2676": {
+    "en": "Ptn. Babouches -1",
+    "enl": "pantin babouches -1"
+  },
   "2703": {
     "en": "Khrom. Leather",
     "enl": "square of khromated leather"
@@ -1019,6 +1091,18 @@
     "en": "Oil-Soaked Clth.",
     "enl": "square of oil-soaked cloth"
   },
+  "2705": {
+    "en": "Foulard",
+    "enl": "square of foulard"
+  },
+  "2714": {
+    "en": "Filet Lace",
+    "enl": "square of filet lace"
+  },
+  "2715": {
+    "en": "Gold Stud",
+    "enl": "gold stud"
+  },
   "2716": {
     "en": "Brilliantine",
     "enl": "square of brilliantine"
@@ -1026,6 +1110,26 @@
   "2717": {
     "en": "Electrum Stud",
     "enl": "electrum stud"
+  },
+  "2718": {
+    "en": "Etoile Tiara -1",
+    "enl": "etoile tiara -1"
+  },
+  "2719": {
+    "en": "Etoile Casaque -1",
+    "enl": "etoile casaque -1"
+  },
+  "2720": {
+    "en": "Etoile Bangles -1",
+    "enl": "etoile bangles -1"
+  },
+  "2721": {
+    "en": "Etoile Tights -1",
+    "enl": "etoile tights -1"
+  },
+  "2722": {
+    "en": "Etoile Toe Shoes -1",
+    "enl": "etoile toe shoes -1"
   },
   "2723": {
     "en": "Argute M.board -1",
@@ -1047,9 +1151,17 @@
     "en": "Argute Loafers -1",
     "enl": "argute loafers -1"
   },
+  "2737": {
+    "en": "Silky Suede",
+    "enl": "square of silky suede"
+  },
   "2927": {
     "en": "Glavoid Shell",
     "enl": "glavoid shell"
+  },
+  "2928": {
+    "en": "2Lf. Chloris Bud",
+    "enl": "two-leaf chloris bud"
   },
   "2929": {
     "en": "Helm of Briareus",
@@ -1155,6 +1267,14 @@
     "en": "Nvrch. Seal: Hd.",
     "enl": "navarch's seal: head"
   },
+  "3127": {
+    "en": "Cirque Seal: Hd.",
+    "enl": "cirque seal: head"
+  },
+  "3128": {
+    "en": "Charis Seal: Hd.",
+    "enl": "charis seal: head"
+  },
   "3129": {
     "en": "Svnt. Seal: Hd.",
     "enl": "savant's seal: head"
@@ -1226,6 +1346,14 @@
   "3146": {
     "en": "Nvrch. Seal: Bd.",
     "enl": "navarch's seal: body"
+  },
+  "3147": {
+    "en": "Cirque Seal: Bd.",
+    "enl": "cirque seal: body"
+  },
+  "3148": {
+    "en": "Charis Seal: Bd.",
+    "enl": "charis seal: body"
   },
   "3149": {
     "en": "Svnt. Seal: Bd.",
@@ -1299,6 +1427,14 @@
     "en": "Nvrch. Seal: Hn.",
     "enl": "navarch's seal: hands"
   },
+  "3167": {
+    "en": "Cirque Seal: Hn.",
+    "enl": "cirque seal: hands"
+  },
+  "3168": {
+    "en": "Charis Seal: Hn.",
+    "enl": "charis seal: hands"
+  },
   "3169": {
     "en": "Svnt. Seal: Hn.",
     "enl": "savant's seal: hands"
@@ -1371,6 +1507,14 @@
     "en": "Nvrch. Seal: Lg.",
     "enl": "navarch's seal: legs"
   },
+  "3187": {
+    "en": "Cirque Seal: Lg.",
+    "enl": "cirque seal: legs"
+  },
+  "3188": {
+    "en": "Charis Seal: Lg.",
+    "enl": "charis seal: legs"
+  },
   "3189": {
     "en": "Svnt. Seal: Lg.",
     "enl": "savant's seal: legs"
@@ -1442,6 +1586,14 @@
   "3206": {
     "en": "Nvrch. Seal: Ft.",
     "enl": "navarch's seal: feet"
+  },
+  "3207": {
+    "en": "Cirque Seal: Ft.",
+    "enl": "cirque seal: feet"
+  },
+  "3208": {
+    "en": "Charis Seal: Ft.",
+    "enl": "charis seal: feet"
   },
   "3209": {
     "en": "Svnt. Seal: Ft.",
@@ -1599,6 +1751,10 @@
     "en": "Rhodium Ingot",
     "enl": "rhodium ingot"
   },
+  "3927": {
+    "en": "Urunday Lumber",
+    "enl": "piece of urunday lumber"
+  },
   "3977": {
     "en": "Gabbrath Horn",
     "enl": "gabbrath horn"
@@ -1623,9 +1779,37 @@
     "en": "Snowsteel",
     "enl": "chunk of snowsteel"
   },
+  "4027": {
+    "en": "Akaso Thread",
+    "enl": "spool of akaso thread"
+  },
+  "4028": {
+    "en": "Akaso Cloth",
+    "enl": "square of akaso cloth"
+  },
   "4029": {
     "en": "Runeweave",
     "enl": "square of runeweave"
+  },
+  "4030": {
+    "en": "Sekishitsu",
+    "enl": "pot of sekishitsu"
+  },
+  "4042": {
+    "en": "Acuex Ore",
+    "enl": "chunk of acuex ore"
+  },
+  "4043": {
+    "en": "Lavarion",
+    "enl": "lavarion"
+  },
+  "4044": {
+    "en": "Atramenterrane",
+    "enl": "atramenterrane"
+  },
+  "4045": {
+    "en": "Cyclone Cotton",
+    "enl": "ball of cyclone cotton"
   },
   "4046": {
     "en": "Corroded Ore",
@@ -1675,6 +1859,10 @@
     "en": "Rem's Tale Ch.10",
     "enl": "copy of Rem's Tale, chapter 10"
   },
+  "4095": {
+    "en": "Bismuth Sheet",
+    "enl": "bismuth sheet"
+  },
   "4154": {
     "en": "Holy Water",
     "enl": "flask of holy water"
@@ -1682,6 +1870,10 @@
   "4158": {
     "en": "Venom Potion",
     "enl": "flask of venom potion"
+  },
+  "4161": {
+    "en": "Sleeping Potion",
+    "enl": "flask of sleeping potion"
   },
   "4362": {
     "en": "Lizard Egg",
@@ -1727,9 +1919,33 @@
     "en": "Odontotyrannus",
     "enl": "odontotyrannus"
   },
+  "5570": {
+    "en": "Chai",
+    "enl": "cup of chai"
+  },
+  "5775": {
+    "en": "Chocolate Crepe",
+    "enl": "chocolate crepe"
+  },
+  "5940": {
+    "en": "Trail Cookie",
+    "enl": "trail cookie"
+  },
+  "5941": {
+    "en": "Campfire Choco",
+    "enl": "bar of campfire chocolate"
+  },
+  "5942": {
+    "en": "Cascade Candy",
+    "enl": "piece of cascade candy"
+  },
   "5943": {
     "en": "Smoked Mackerel",
     "enl": "strip of smoked mackerel"
+  },
+  "5944": {
+    "en": "Frontier Soda",
+    "enl": "bottle of frontier soda"
   },
   "8708": {
     "en": "Raaz Leather",
@@ -1947,9 +2163,21 @@
     "en": "P. COR Card",
     "enl": "paragon corsair card"
   },
+  "9298": {
+    "en": "P. PUP Card",
+    "enl": "paragon puppetmaster card"
+  },
+  "9299": {
+    "en": "P. DNC Card",
+    "enl": "paragon dancer card"
+  },
   "9300": {
     "en": "P. SCH Card",
     "enl": "paragon scholar card"
+  },
+  "9301": {
+    "en": "P. GEO Card",
+    "enl": "paragon geomancer card"
   },
   "9302": {
     "en": "P. RUN Card",
@@ -2043,9 +2271,21 @@
     "en": "Headshard: COR",
     "enl": "headshard: COR"
   },
+  "9561": {
+    "en": "Headshard: PUP",
+    "enl": "headshard: PUP"
+  },
+  "9562": {
+    "en": "Headshard: DNC",
+    "enl": "headshard: DNC"
+  },
   "9563": {
     "en": "Headshard: SCH",
     "enl": "headshard: SCH"
+  },
+  "9564": {
+    "en": "Headshard: GEO",
+    "enl": "headshard: GEO"
   },
   "9565": {
     "en": "Headshard: RUN",
@@ -2119,9 +2359,21 @@
     "en": "Voidhead: COR",
     "enl": "piece of void headwear: COR"
   },
+  "9583": {
+    "en": "Voidhead: PUP",
+    "enl": "piece of void headwear: PUP"
+  },
+  "9584": {
+    "en": "Voidhead: DNC",
+    "enl": "piece of void headwear: DNC"
+  },
   "9585": {
     "en": "Voidhead: SCH",
     "enl": "piece of void headwear: SCH"
+  },
+  "9586": {
+    "en": "Voidhead: GEO",
+    "enl": "piece of void headwear: GEO"
   },
   "9587": {
     "en": "Voidhead: RUN",
@@ -2195,9 +2447,21 @@
     "en": "Torsoshard: COR",
     "enl": "torsoshard: COR"
   },
+  "9605": {
+    "en": "Torsoshard: PUP",
+    "enl": "torsoshard: PUP"
+  },
+  "9606": {
+    "en": "Torsoshard: DNC",
+    "enl": "torsoshard: DNC"
+  },
   "9607": {
     "en": "Torsoshard: SCH",
     "enl": "torsoshard: SCH"
+  },
+  "9608": {
+    "en": "Torsoshard: GEO",
+    "enl": "torsoshard: GEO"
   },
   "9609": {
     "en": "Torsoshard: RUN",
@@ -2271,9 +2535,21 @@
     "en": "Voidtorso: COR",
     "enl": "piece of void torsowear: COR"
   },
+  "9627": {
+    "en": "Voidtorso: PUP",
+    "enl": "piece of void torsowear: PUP"
+  },
+  "9628": {
+    "en": "Voidtorso: DNC",
+    "enl": "piece of void torsowear: DNC"
+  },
   "9629": {
     "en": "Voidtorso: SCH",
     "enl": "piece of void torsowear: SCH"
+  },
+  "9630": {
+    "en": "Voidtorso: GEO",
+    "enl": "piece of void torsowear: GEO"
   },
   "9631": {
     "en": "Voidtorso: RUN",
@@ -2347,9 +2623,21 @@
     "en": "Handshard: COR",
     "enl": "handshard: COR"
   },
+  "9649": {
+    "en": "Handshard: PUP",
+    "enl": "handshard: PUP"
+  },
+  "9650": {
+    "en": "Handshard: DNC",
+    "enl": "handshard: DNC"
+  },
   "9651": {
     "en": "Handshard: SCH",
     "enl": "handshard: SCH"
+  },
+  "9652": {
+    "en": "Handshard: GEO",
+    "enl": "handshard: GEO"
   },
   "9653": {
     "en": "Handshard: RUN",
@@ -2423,9 +2711,21 @@
     "en": "Voidhand: COR",
     "enl": "pair of void handwear: COR"
   },
+  "9671": {
+    "en": "Voidhand: PUP",
+    "enl": "pair of void handwear: PUP"
+  },
+  "9672": {
+    "en": "Voidhand: DNC",
+    "enl": "pair of void handwear: DNC"
+  },
   "9673": {
     "en": "Voidhand: SCH",
     "enl": "pair of void handwear: SCH"
+  },
+  "9674": {
+    "en": "Voidhand: GEO",
+    "enl": "pair of void handwear: GEO"
   },
   "9675": {
     "en": "Voidhand: RUN",
@@ -2499,9 +2799,21 @@
     "en": "Legshard: COR",
     "enl": "legshard: COR"
   },
+  "9693": {
+    "en": "Legshard: PUP",
+    "enl": "legshard: PUP"
+  },
+  "9694": {
+    "en": "Legshard: DNC",
+    "enl": "legshard: DNC"
+  },
   "9695": {
     "en": "Legshard: SCH",
     "enl": "legshard: SCH"
+  },
+  "9696": {
+    "en": "Legshard: GEO",
+    "enl": "legshard: GEO"
   },
   "9697": {
     "en": "Legshard: RUN",
@@ -2575,9 +2887,21 @@
     "en": "Voidleg: COR",
     "enl": "piece of void legwear: COR"
   },
+  "9715": {
+    "en": "Voidleg: PUP",
+    "enl": "piece of void legwear: PUP"
+  },
+  "9716": {
+    "en": "Voidleg: DNC",
+    "enl": "piece of void legwear: DNC"
+  },
   "9717": {
     "en": "Voidleg: SCH",
     "enl": "piece of void legwear: SCH"
+  },
+  "9718": {
+    "en": "Voidleg: GEO",
+    "enl": "piece of void legwear: GEO"
   },
   "9719": {
     "en": "Voidleg: RUN",
@@ -2651,9 +2975,21 @@
     "en": "Footshard: COR",
     "enl": "footshard: COR"
   },
+  "9737": {
+    "en": "Footshard: PUP",
+    "enl": "footshard: PUP"
+  },
+  "9738": {
+    "en": "Footshard: DNC",
+    "enl": "footshard: DNC"
+  },
   "9739": {
     "en": "Footshard: SCH",
     "enl": "footshard: SCH"
+  },
+  "9740": {
+    "en": "Footshard: GEO",
+    "enl": "footshard: GEO"
   },
   "9741": {
     "en": "Footshard: RUN",
@@ -2727,9 +3063,21 @@
     "en": "Voidfoot: COR",
     "enl": "pair of void footwear: COR"
   },
+  "9759": {
+    "en": "Voidfoot: PUP",
+    "enl": "pair of void footwear: PUP"
+  },
+  "9760": {
+    "en": "Voidfoot: DNC",
+    "enl": "pair of void footwear: DNC"
+  },
   "9761": {
     "en": "Voidfoot: SCH",
     "enl": "pair of void footwear: SCH"
+  },
+  "9762": {
+    "en": "Voidfoot: GEO",
+    "enl": "pair of void footwear: GEO"
   },
   "9763": {
     "en": "Voidfoot: RUN",
@@ -2811,6 +3159,14 @@
     "en": "Comm. Tricorne +2",
     "enl": "commodore's tricorne +2"
   },
+  "10667": {
+    "en": "Pantin Taj +2",
+    "enl": "pantin taj +2"
+  },
+  "10668": {
+    "en": "Etoile Tiara +2",
+    "enl": "etoile tiara +2"
+  },
   "10669": {
     "en": "Argute M.board +2",
     "enl": "argute mortarboard +2"
@@ -2882,6 +3238,14 @@
   "10686": {
     "en": "Comm. Frac +2",
     "enl": "commodore frac +2"
+  },
+  "10687": {
+    "en": "Pantin Tobe +2",
+    "enl": "pantin tobe +2"
+  },
+  "10688": {
+    "en": "Etoile Casaque +2",
+    "enl": "etoile casaque +2"
   },
   "10689": {
     "en": "Argute Gown +2",
@@ -2955,6 +3319,14 @@
     "en": "Comm. Gants +2",
     "enl": "commodore gants +2"
   },
+  "10707": {
+    "en": "Pantin Dastanas +2",
+    "enl": "pantin dastanas +2"
+  },
+  "10708": {
+    "en": "Etoile Bangles +2",
+    "enl": "etoile bangles +2"
+  },
   "10709": {
     "en": "Argute Bracers +2",
     "enl": "argute bracers +2"
@@ -3026,6 +3398,14 @@
   "10726": {
     "en": "Comm. Trews +2",
     "enl": "commodore trews +2"
+  },
+  "10727": {
+    "en": "Ptn. Churidars +2",
+    "enl": "pantin churidars +2"
+  },
+  "10728": {
+    "en": "Etoile Tights +2",
+    "enl": "etoile tights +2"
   },
   "10729": {
     "en": "Argute Pants +2",
@@ -3099,6 +3479,14 @@
     "en": "Comm. Bottes +2",
     "enl": "commodore bottes +2"
   },
+  "10747": {
+    "en": "Ptn. Babouches +2",
+    "enl": "pantin babouches +2"
+  },
+  "10748": {
+    "en": "Etoile Toe Shoes +2",
+    "enl": "etoile toe shoes +2"
+  },
   "10749": {
     "en": "Argute Loafers +2",
     "enl": "argute loafers +2"
@@ -3170,6 +3558,14 @@
   "11080": {
     "en": "Nvrch. Tricorne +2",
     "enl": "navarch's tricorne +2"
+  },
+  "11081": {
+    "en": "Cirque Cappello +2",
+    "enl": "cirque cappello +2"
+  },
+  "11082": {
+    "en": "Charis Tiara +2",
+    "enl": "charis tiara +2"
   },
   "11083": {
     "en": "Svnt. Bonnet +2",
@@ -3243,6 +3639,14 @@
     "en": "Nvrch. Frac +2",
     "enl": "navarch's frac +2"
   },
+  "11101": {
+    "en": "Cirque Farsetto +2",
+    "enl": "cirque farsetto +2"
+  },
+  "11102": {
+    "en": "Charis Casaque +2",
+    "enl": "charis casaque +2"
+  },
   "11103": {
     "en": "Savant's Gown +2",
     "enl": "savant's gown +2"
@@ -3314,6 +3718,14 @@
   "11120": {
     "en": "Nvrch. Gants +2",
     "enl": "navarch's gants +2"
+  },
+  "11121": {
+    "en": "Cirque Guanti +2",
+    "enl": "cirque guanti +2"
+  },
+  "11122": {
+    "en": "Charis Bangles +2",
+    "enl": "charis bangles +2"
   },
   "11123": {
     "en": "Svnt. Bracers +2",
@@ -3387,6 +3799,14 @@
     "en": "Nvrch. Culottes +2",
     "enl": "navarch's culottes +2"
   },
+  "11141": {
+    "en": "Cirq. Pantaloni +2",
+    "enl": "cirque pantaloni +2"
+  },
+  "11142": {
+    "en": "Charis Tights +2",
+    "enl": "charis tights +2"
+  },
   "11143": {
     "en": "Savant's Pants +2",
     "enl": "savant's pants +2"
@@ -3458,6 +3878,14 @@
   "11160": {
     "en": "Nvrch. Bottes +2",
     "enl": "navarch's bottes +2"
+  },
+  "11161": {
+    "en": "Cirque Scarpe +2",
+    "enl": "cirque scarpe +2"
+  },
+  "11162": {
+    "en": "Charis Toe Shoes +2",
+    "enl": "charis toe shoes +2"
   },
   "11163": {
     "en": "Svnt. Loafers +2",
@@ -3531,6 +3959,14 @@
     "en": "Nvrch. Tricorne +1",
     "enl": "navarch's tricorne +1"
   },
+  "11181": {
+    "en": "Cirque Cappello +1",
+    "enl": "cirque cappello +1"
+  },
+  "11182": {
+    "en": "Charis Tiara +1",
+    "enl": "charis tiara +1"
+  },
   "11183": {
     "en": "Svnt. Bonnet +1",
     "enl": "savant's bonnet +1"
@@ -3602,6 +4038,14 @@
   "11200": {
     "en": "Navarch's Frac +1",
     "enl": "navarch's frac +1"
+  },
+  "11201": {
+    "en": "Cirque Farsetto +1",
+    "enl": "cirque farsetto +1"
+  },
+  "11202": {
+    "en": "Charis Casaque +1",
+    "enl": "charis casaque +1"
   },
   "11203": {
     "en": "Savant's Gown +1",
@@ -3675,6 +4119,14 @@
     "en": "Nvrch. Gants +1",
     "enl": "navarch's gants +1"
   },
+  "11221": {
+    "en": "Cirque Guanti +1",
+    "enl": "cirque guanti +1"
+  },
+  "11222": {
+    "en": "Charis Bangles +1",
+    "enl": "charis bangles +1"
+  },
   "11223": {
     "en": "Svnt. Bracers +1",
     "enl": "savant's bracers +1"
@@ -3746,6 +4198,14 @@
   "11240": {
     "en": "Nvrch. Culottes +1",
     "enl": "navarch's culottes +1"
+  },
+  "11241": {
+    "en": "Cirq. Pantaloni +1",
+    "enl": "cirque pantaloni +1"
+  },
+  "11242": {
+    "en": "Charis Tights +1",
+    "enl": "charis tights +1"
   },
   "11243": {
     "en": "Savant's Pants +1",
@@ -3819,6 +4279,14 @@
     "en": "Nvrch. Bottes +1",
     "enl": "navarch's bottes +1"
   },
+  "11261": {
+    "en": "Cirque Scarpe +1",
+    "enl": "cirque scarpe +1"
+  },
+  "11262": {
+    "en": "Charis Toe Shoes +1",
+    "enl": "charis toe shoes +1"
+  },
   "11263": {
     "en": "Svnt. Loafers +1",
     "enl": "savant's loafers +1"
@@ -3847,9 +4315,37 @@
     "en": "Comm. Frac +1",
     "enl": "commodore frac +1"
   },
+  "11297": {
+    "en": "Pup. Tobe +1",
+    "enl": "puppetry tobe +1"
+  },
+  "11298": {
+    "en": "Pantin Tobe",
+    "enl": "pantin tobe"
+  },
+  "11299": {
+    "en": "Pantin Tobe +1",
+    "enl": "pantin tobe +1"
+  },
+  "11302": {
+    "en": "Dnc. Casaque +1",
+    "enl": "dancer's casaque +1"
+  },
+  "11303": {
+    "en": "Dnc. Casaque +1",
+    "enl": "dancer's casaque +1"
+  },
   "11304": {
     "en": "Scholar's Gown +1",
     "enl": "scholar's gown +1"
+  },
+  "11305": {
+    "en": "Etoile Casaque",
+    "enl": "etoile casaque"
+  },
+  "11306": {
+    "en": "Etoile Casaque +1",
+    "enl": "etoile casaque +1"
   },
   "11307": {
     "en": "Argute Gown",
@@ -3883,9 +4379,37 @@
     "en": "Comm. Bottes +1",
     "enl": "commodore bottes +1"
   },
+  "11387": {
+    "en": "Pup. Babouches +1",
+    "enl": "puppetry babouches +1"
+  },
+  "11388": {
+    "en": "Pantin Babouches",
+    "enl": "pantin babouches"
+  },
+  "11389": {
+    "en": "Ptn. Babouches +1",
+    "enl": "pantin babouches +1"
+  },
+  "11393": {
+    "en": "Dnc. Toe Shoes +1",
+    "enl": "dancer's toe shoes +1"
+  },
+  "11394": {
+    "en": "Dnc. Toe Shoes +1",
+    "enl": "dancer's toe shoes +1"
+  },
   "11395": {
     "en": "Sch. Loafers +1",
     "enl": "scholar's loafers +1"
+  },
+  "11396": {
+    "en": "Etoile Toe Shoes",
+    "enl": "etoile toe shoes"
+  },
+  "11397": {
+    "en": "Etoile Toe Shoes +1",
+    "enl": "etoile toe shoes +1"
   },
   "11398": {
     "en": "Argute Loafers",
@@ -3919,9 +4443,37 @@
     "en": "Comm. Tricorne +1",
     "enl": "commodore tricorne +1"
   },
+  "11470": {
+    "en": "Puppetry Taj +1",
+    "enl": "puppetry taj +1"
+  },
+  "11471": {
+    "en": "Pantin Taj",
+    "enl": "pantin taj"
+  },
+  "11472": {
+    "en": "Pantin Taj +1",
+    "enl": "pantin taj +1"
+  },
+  "11475": {
+    "en": "Dancer's Tiara +1",
+    "enl": "dancer's tiara +1"
+  },
+  "11476": {
+    "en": "Dancer's Tiara +1",
+    "enl": "dancer's tiara +1"
+  },
   "11477": {
     "en": "Sch. M.board +1",
     "enl": "scholar's mortarboard +1"
+  },
+  "11478": {
+    "en": "Etoile Tiara",
+    "enl": "etoile tiara"
+  },
+  "11479": {
+    "en": "Etoile Tiara +1",
+    "enl": "etoile tiara +1"
   },
   "11480": {
     "en": "Argute M.board",
@@ -3999,6 +4551,14 @@
     "en": "Navarch's Tricorne",
     "enl": "navarch's tricorne"
   },
+  "12025": {
+    "en": "Cirque Cappello",
+    "enl": "cirque cappello"
+  },
+  "12026": {
+    "en": "Charis Tiara",
+    "enl": "charis tiara"
+  },
   "12027": {
     "en": "Savant's Bonnet",
     "enl": "savant's bonnet"
@@ -4070,6 +4630,14 @@
   "12044": {
     "en": "Navarch's Frac",
     "enl": "navarch's frac"
+  },
+  "12045": {
+    "en": "Cirque Farsetto",
+    "enl": "cirque farsetto"
+  },
+  "12046": {
+    "en": "Charis Casaque",
+    "enl": "charis casaque"
   },
   "12047": {
     "en": "Savant's Gown",
@@ -4143,6 +4711,14 @@
     "en": "Navarch's Gants",
     "enl": "navarch's gants"
   },
+  "12065": {
+    "en": "Cirque Guanti",
+    "enl": "cirque guanti"
+  },
+  "12066": {
+    "en": "Charis Bangles",
+    "enl": "charis bangles"
+  },
   "12067": {
     "en": "Savant's Bracers",
     "enl": "savant's bracers"
@@ -4215,6 +4791,14 @@
     "en": "Navarch's Culottes",
     "enl": "navarch's culottes"
   },
+  "12085": {
+    "en": "Cirque Pantaloni",
+    "enl": "cirque pantaloni"
+  },
+  "12086": {
+    "en": "Charis Tights",
+    "enl": "charis tights"
+  },
   "12087": {
     "en": "Savant's Pants",
     "enl": "savant's pants"
@@ -4286,6 +4870,14 @@
   "12104": {
     "en": "Navarch's Bottes",
     "enl": "navarch's bottes"
+  },
+  "12105": {
+    "en": "Cirque Scarpe",
+    "enl": "cirque scarpe"
+  },
+  "12106": {
+    "en": "Charis Toe Shoes",
+    "enl": "charis toe shoes"
   },
   "12107": {
     "en": "Savant's Loafers",
@@ -4743,6 +5335,18 @@
     "en": "Corsair's Frac",
     "enl": "corsair's frac"
   },
+  "14523": {
+    "en": "Pup. Tobe",
+    "enl": "puppetry tobe"
+  },
+  "14578": {
+    "en": "Dancer's Casaque",
+    "enl": "dancer's casaque"
+  },
+  "14579": {
+    "en": "Dancer's Casaque",
+    "enl": "dancer's casaque"
+  },
   "14580": {
     "en": "Scholar's Gown",
     "enl": "scholar's gown"
@@ -4875,6 +5479,18 @@
     "en": "Corsair's Gants",
     "enl": "corsair's gants"
   },
+  "14930": {
+    "en": "Pup. Dastanas",
+    "enl": "puppetry dastanas"
+  },
+  "15002": {
+    "en": "Dancer's Bangles",
+    "enl": "dancer's bangles"
+  },
+  "15003": {
+    "en": "Dancer's Bangles",
+    "enl": "dancer's bangles"
+  },
   "15004": {
     "en": "Scholar's Bracers",
     "enl": "scholar's bracers"
@@ -4903,9 +5519,37 @@
     "en": "Comm. Gants +1",
     "enl": "commodore gants +1"
   },
+  "15030": {
+    "en": "Pup. Dastanas +1",
+    "enl": "puppetry dastanas +1"
+  },
+  "15031": {
+    "en": "Pantin Dastanas",
+    "enl": "pantin dastanas"
+  },
+  "15032": {
+    "en": "Pantin Dastanas +1",
+    "enl": "pantin dastanas +1"
+  },
+  "15035": {
+    "en": "Dnc. Bangles +1",
+    "enl": "dancer's bangles +1"
+  },
+  "15036": {
+    "en": "Dnc. Bangles +1",
+    "enl": "dancer's bangles +1"
+  },
   "15037": {
     "en": "Sch. Bracers +1",
     "enl": "scholar's bracers +1"
+  },
+  "15038": {
+    "en": "Etoile Bangles",
+    "enl": "etoile bangles"
+  },
+  "15039": {
+    "en": "Etoile Bangles +1",
+    "enl": "etoile bangles +1"
   },
   "15040": {
     "en": "Argute Bracers",
@@ -5343,6 +5987,10 @@
     "en": "Corsair's Tricorne",
     "enl": "corsair's tricorne"
   },
+  "15267": {
+    "en": "Pup. Taj",
+    "enl": "puppetry taj"
+  },
   "15352": {
     "en": "Ftr. Calligae +1",
     "enl": "fighter's calligae +1"
@@ -5531,6 +6179,18 @@
     "en": "Corsair's Culottes",
     "enl": "corsair's culottes"
   },
+  "15602": {
+    "en": "Pup. Churidars",
+    "enl": "puppetry churidars"
+  },
+  "15659": {
+    "en": "Dancer's Tights",
+    "enl": "dancer's tights"
+  },
+  "15660": {
+    "en": "Dancer's Tights",
+    "enl": "dancer's tights"
+  },
   "15665": {
     "en": "War. Calligae +1",
     "enl": "warrior's calligae +1"
@@ -5599,6 +6259,18 @@
     "en": "Corsair's Bottes",
     "enl": "corsair's bottes"
   },
+  "15686": {
+    "en": "Pup. Babouches",
+    "enl": "puppetry babouches"
+  },
+  "15746": {
+    "en": "Dancer's Toe Shoes",
+    "enl": "dancer's toe shoes"
+  },
+  "15747": {
+    "en": "Dancer's Toe Shoes",
+    "enl": "dancer's toe shoes"
+  },
   "15748": {
     "en": "Scholar's Loafers",
     "enl": "scholar's loafers"
@@ -5606,6 +6278,14 @@
   "15805": {
     "en": "Star Ring",
     "enl": "star ring"
+  },
+  "16138": {
+    "en": "Dancer's Tiara",
+    "enl": "dancer's tiara"
+  },
+  "16139": {
+    "en": "Dancer's Tiara",
+    "enl": "dancer's tiara"
   },
   "16140": {
     "en": "Scholar's M.board",
@@ -5639,9 +6319,37 @@
     "en": "Comm. Trews +1",
     "enl": "commodore trews +1"
   },
+  "16351": {
+    "en": "Pup. Churidars +1",
+    "enl": "puppetry churidars +1"
+  },
+  "16352": {
+    "en": "Pantin Churidars",
+    "enl": "pantin churidars"
+  },
+  "16353": {
+    "en": "Ptn. Churidars +1",
+    "enl": "pantin churidars +1"
+  },
+  "16357": {
+    "en": "Dancer's Tights +1",
+    "enl": "dancer's tights +1"
+  },
+  "16358": {
+    "en": "Dancer's Tights +1",
+    "enl": "dancer's tights +1"
+  },
   "16359": {
     "en": "Scholar's Pants +1",
     "enl": "scholar's pants +1"
+  },
+  "16360": {
+    "en": "Etoile Tights",
+    "enl": "etoile tights"
+  },
+  "16361": {
+    "en": "Etoile Tights +1",
+    "enl": "etoile tights +1"
   },
   "16362": {
     "en": "Argute Pants",
@@ -5743,9 +6451,25 @@
     "en": "Laksa. Tricorne +2",
     "enl": "laksamana's tricorne +2"
   },
+  "23057": {
+    "en": "Foire Taj +2",
+    "enl": "foire taj +2"
+  },
+  "23058": {
+    "en": "Maxixi Tiara +2",
+    "enl": "maxixi tiara +2"
+  },
+  "23059": {
+    "en": "Maxixi Tiara +2",
+    "enl": "maxixi tiara +2"
+  },
   "23060": {
     "en": "Acad. Mortar. +2",
     "enl": "academic's mortarboard +2"
+  },
+  "23061": {
+    "en": "Geo. Galero +2",
+    "enl": "geomancy galero +2"
   },
   "23062": {
     "en": "Rune. Bandeau +2",
@@ -5819,9 +6543,21 @@
     "en": "Lanun Tricorne +2",
     "enl": "lanun tricorne +2"
   },
+  "23080": {
+    "en": "Pitre Taj +2",
+    "enl": "pitre taj +2"
+  },
+  "23081": {
+    "en": "Horos Tiara +2",
+    "enl": "horos tiara +2"
+  },
   "23082": {
     "en": "Peda. M.Board +2",
     "enl": "pedagogy mortarboard +2"
+  },
+  "23083": {
+    "en": "Bagua Galero +2",
+    "enl": "bagua galero +2"
   },
   "23084": {
     "en": "Fu. Bandeau +2",
@@ -5895,9 +6631,21 @@
     "en": "Chass. Tricorne +2",
     "enl": "chasseur's tricorne +2"
   },
+  "23102": {
+    "en": "Kara. Cappello +2",
+    "enl": "karagoz cappello +2"
+  },
+  "23103": {
+    "en": "Maculele Tiara +2",
+    "enl": "maculele tiara +2"
+  },
   "23104": {
     "en": "Arbatel Bonnet +2",
     "enl": "arbatel bonnet +2"
+  },
+  "23105": {
+    "en": "Azimuth Hood +2",
+    "enl": "azimuth hood +2"
   },
   "23106": {
     "en": "Erilaz Galea +2",
@@ -5971,9 +6719,25 @@
     "en": "Laksa. Frac +2",
     "enl": "laksamana's frac +2"
   },
+  "23124": {
+    "en": "Foire Tobe +2",
+    "enl": "foire tobe +2"
+  },
+  "23125": {
+    "en": "Maxixi Casaque +2",
+    "enl": "maxixi casaque +2"
+  },
+  "23126": {
+    "en": "Maxixi Casaque +2",
+    "enl": "maxixi casaque +2"
+  },
   "23127": {
     "en": "Acad. Gown +2",
     "enl": "academic's gown +2"
+  },
+  "23128": {
+    "en": "Geomancy Tunic +2",
+    "enl": "geomancy tunic +2"
   },
   "23129": {
     "en": "Runeist Coat +2",
@@ -6047,9 +6811,21 @@
     "en": "Lanun Frac +2",
     "enl": "lanun frac +2"
   },
+  "23147": {
+    "en": "Pitre Tobe +2",
+    "enl": "pitre tobe +2"
+  },
+  "23148": {
+    "en": "Horos Casaque +2",
+    "enl": "horos casaque +2"
+  },
   "23149": {
     "en": "Peda. Gown +2",
     "enl": "pedagogy gown +2"
+  },
+  "23150": {
+    "en": "Bagua Tunic +2",
+    "enl": "bagua tunic +2"
   },
   "23151": {
     "en": "Futhark Coat +2",
@@ -6123,9 +6899,21 @@
     "en": "Chasseur's Frac +2",
     "enl": "chasseur's frac +2"
   },
+  "23169": {
+    "en": "Kara. Farsetto +2",
+    "enl": "karagoz farsetto +2"
+  },
+  "23170": {
+    "en": "Macu. Casaque +2",
+    "enl": "maculele casaque +2"
+  },
   "23171": {
     "en": "Arbatel Gown +2",
     "enl": "arbatel gown +2"
+  },
+  "23172": {
+    "en": "Azimuth Coat +2",
+    "enl": "azimuth coat +2"
   },
   "23173": {
     "en": "Erilaz Surcoat +2",
@@ -6199,9 +6987,25 @@
     "en": "Laksa. Gants +2",
     "enl": "laksamana's gants +2"
   },
+  "23191": {
+    "en": "Foire Dastanas +2",
+    "enl": "foire dastanas +2"
+  },
+  "23192": {
+    "en": "Maxixi Bangles +2",
+    "enl": "maxixi bangles +2"
+  },
+  "23193": {
+    "en": "Maxixi Bangles +2",
+    "enl": "maxixi bangles +2"
+  },
   "23194": {
     "en": "Acad. Bracers +2",
     "enl": "academic's bracers +2"
+  },
+  "23195": {
+    "en": "Geo. Mitaines +2",
+    "enl": "geomancy mitaines +2"
   },
   "23196": {
     "en": "Runeist Mitons +2",
@@ -6275,9 +7079,21 @@
     "en": "Lanun Gants +2",
     "enl": "lanun gants +2"
   },
+  "23214": {
+    "en": "Pitre Dastanas +2",
+    "enl": "pitre dastanas +2"
+  },
+  "23215": {
+    "en": "Horos Bangles +2",
+    "enl": "horos bangles +2"
+  },
   "23216": {
     "en": "Peda. Bracers +2",
     "enl": "pedagogy bracers +2"
+  },
+  "23217": {
+    "en": "Bagua Mitaines +2",
+    "enl": "bagua mitaines +2"
   },
   "23218": {
     "en": "Futhark Mitons +2",
@@ -6351,9 +7167,21 @@
     "en": "Chasseur's Gants +2",
     "enl": "chasseur's gants +2"
   },
+  "23236": {
+    "en": "Karagoz Guanti +2",
+    "enl": "karagoz guanti +2"
+  },
+  "23237": {
+    "en": "Macu. Bangles +2",
+    "enl": "maculele bangles +2"
+  },
   "23238": {
     "en": "Arbatel Bracers +2",
     "enl": "arbatel bracers +2"
+  },
+  "23239": {
+    "en": "Azimuth Gloves +2",
+    "enl": "azimuth gloves +2"
   },
   "23240": {
     "en": "Erilaz Gauntlets +2",
@@ -6427,9 +7255,25 @@
     "en": "Laksa. Trews +2",
     "enl": "laksamana's trews +2"
   },
+  "23258": {
+    "en": "Foire Churidars +2",
+    "enl": "foire churidars +2"
+  },
+  "23259": {
+    "en": "Maxixi Tights +2",
+    "enl": "maxixi tights +2"
+  },
+  "23260": {
+    "en": "Maxixi Tights +2",
+    "enl": "maxixi tights +2"
+  },
   "23261": {
     "en": "Acad. Pants +2",
     "enl": "academic's pants +2"
+  },
+  "23262": {
+    "en": "Geomancy Pants +2",
+    "enl": "geomancy pants +2"
   },
   "23263": {
     "en": "Rune. Trousers +2",
@@ -6503,9 +7347,21 @@
     "en": "Lanun Trews +2",
     "enl": "lanun trews +2"
   },
+  "23281": {
+    "en": "Pitre Churidars +2",
+    "enl": "pitre churidars +2"
+  },
+  "23282": {
+    "en": "Horos Tights +2",
+    "enl": "horos tights +2"
+  },
   "23283": {
     "en": "Peda. Pants +2",
     "enl": "pedagogy pants +2"
+  },
+  "23284": {
+    "en": "Bagua Pants +2",
+    "enl": "bagua pants +2"
   },
   "23285": {
     "en": "Futhark Trousers +2",
@@ -6579,9 +7435,21 @@
     "en": "Chas. Culottes +2",
     "enl": "chasseur's culottes +2"
   },
+  "23303": {
+    "en": "Kara. Pantaloni +2",
+    "enl": "karagoz pantaloni +2"
+  },
+  "23304": {
+    "en": "Maculele Tights +2",
+    "enl": "maculele tights +2"
+  },
   "23305": {
     "en": "Arbatel Pants +2",
     "enl": "arbatel pants +2"
+  },
+  "23306": {
+    "en": "Azimuth Tights +2",
+    "enl": "azimuth tights +2"
   },
   "23307": {
     "en": "Eri. Leg Guards +2",
@@ -6655,9 +7523,25 @@
     "en": "Laksa. Bottes +2",
     "enl": "laksamana's bottes +2"
   },
+  "23325": {
+    "en": "Foire Babouches +2",
+    "enl": "foire babouches +2"
+  },
+  "23326": {
+    "en": "Maxixi Toe Shoes +2",
+    "enl": "maxixi toe shoes +2"
+  },
+  "23327": {
+    "en": "Maxixi Toe Shoes +2",
+    "enl": "maxixi toe shoes +2"
+  },
   "23328": {
     "en": "Acad. Loafers +2",
     "enl": "academic's loafers +2"
+  },
+  "23329": {
+    "en": "Geo. Sandals +2",
+    "enl": "geomancy sandals +2"
   },
   "23330": {
     "en": "Runeist Bottes +2",
@@ -6731,9 +7615,21 @@
     "en": "Lanun Bottes +2",
     "enl": "lanun bottes +2"
   },
+  "23348": {
+    "en": "Pitre Babouches +2",
+    "enl": "pitre babouches +2"
+  },
+  "23349": {
+    "en": "Horos T. Shoes +2",
+    "enl": "horos toe shoes +2"
+  },
   "23350": {
     "en": "Peda. Loafers +2",
     "enl": "pedagogy loafers +2"
+  },
+  "23351": {
+    "en": "Bagua Sandals +2",
+    "enl": "bagua sandals +2"
   },
   "23352": {
     "en": "Futhark Boots +2",
@@ -6807,9 +7703,21 @@
     "en": "Chass. Bottes +2",
     "enl": "chasseur's bottes +2"
   },
+  "23370": {
+    "en": "Karagoz Scarpe +2",
+    "enl": "karagoz scarpe +2"
+  },
+  "23371": {
+    "en": "Macu. Toe Sh. +2",
+    "enl": "maculele toe shoes +2"
+  },
   "23372": {
     "en": "Arbatel Loafers +2",
     "enl": "arbatel loafers +2"
+  },
+  "23373": {
+    "en": "Azimuth Gaiters +2",
+    "enl": "azimuth gaiters +2"
   },
   "23374": {
     "en": "Erilaz Greaves +2",
@@ -6883,9 +7791,25 @@
     "en": "Laksa. Tricorne +3",
     "enl": "laksamana's tricorne +3"
   },
+  "23392": {
+    "en": "Foire Taj +3",
+    "enl": "foire taj +3"
+  },
+  "23393": {
+    "en": "Maxixi Tiara +3",
+    "enl": "maxixi tiara +3"
+  },
+  "23394": {
+    "en": "Maxixi Tiara +3",
+    "enl": "maxixi tiara +3"
+  },
   "23395": {
     "en": "Acad. Mortar. +3",
     "enl": "academic's mortarboard +3"
+  },
+  "23396": {
+    "en": "Geo. Galero +3",
+    "enl": "geomancy galero +3"
   },
   "23397": {
     "en": "Rune. Bandeau +3",
@@ -6959,9 +7883,21 @@
     "en": "Lanun Tricorne +3",
     "enl": "lanun tricorne +3"
   },
+  "23415": {
+    "en": "Pitre Taj +3",
+    "enl": "pitre taj +3"
+  },
+  "23416": {
+    "en": "Horos Tiara +3",
+    "enl": "horos tiara +3"
+  },
   "23417": {
     "en": "Peda. M.Board +3",
     "enl": "pedagogy mortarboard +3"
+  },
+  "23418": {
+    "en": "Bagua Galero +3",
+    "enl": "bagua galero +3"
   },
   "23419": {
     "en": "Fu. Bandeau +3",
@@ -7035,9 +7971,21 @@
     "en": "Chass. Tricorne +3",
     "enl": "chasseur's tricorne +3"
   },
+  "23437": {
+    "en": "Kara. Cappello +3",
+    "enl": "karagoz cappello +3"
+  },
+  "23438": {
+    "en": "Maculele Tiara +3",
+    "enl": "maculele tiara +3"
+  },
   "23439": {
     "en": "Arbatel Bonnet +3",
     "enl": "arbatel bonnet +3"
+  },
+  "23440": {
+    "en": "Azimuth Hood +3",
+    "enl": "azimuth hood +3"
   },
   "23441": {
     "en": "Erilaz Galea +3",
@@ -7111,9 +8059,25 @@
     "en": "Laksa. Frac +3",
     "enl": "laksamana's frac +3"
   },
+  "23459": {
+    "en": "Foire Tobe +3",
+    "enl": "foire tobe +3"
+  },
+  "23460": {
+    "en": "Maxixi Casaque +3",
+    "enl": "maxixi casaque +3"
+  },
+  "23461": {
+    "en": "Maxixi Casaque +3",
+    "enl": "maxixi casaque +3"
+  },
   "23462": {
     "en": "Acad. Gown +3",
     "enl": "academic's gown +3"
+  },
+  "23463": {
+    "en": "Geomancy Tunic +3",
+    "enl": "geomancy tunic +3"
   },
   "23464": {
     "en": "Runeist Coat +3",
@@ -7187,9 +8151,21 @@
     "en": "Lanun Frac +3",
     "enl": "lanun frac +3"
   },
+  "23482": {
+    "en": "Pitre Tobe +3",
+    "enl": "pitre tobe +3"
+  },
+  "23483": {
+    "en": "Horos Casaque +3",
+    "enl": "horos casaque +3"
+  },
   "23484": {
     "en": "Peda. Gown +3",
     "enl": "pedagogy gown +3"
+  },
+  "23485": {
+    "en": "Bagua Tunic +3",
+    "enl": "bagua tunic +3"
   },
   "23486": {
     "en": "Futhark Coat +3",
@@ -7263,9 +8239,21 @@
     "en": "Chasseur's Frac +3",
     "enl": "chasseur's frac +3"
   },
+  "23504": {
+    "en": "Kara. Farsetto +3",
+    "enl": "karagoz farsetto +3"
+  },
+  "23505": {
+    "en": "Macu. Casaque +3",
+    "enl": "maculele casaque +3"
+  },
   "23506": {
     "en": "Arbatel Gown +3",
     "enl": "arbatel gown +3"
+  },
+  "23507": {
+    "en": "Azimuth Coat +3",
+    "enl": "azimuth coat +3"
   },
   "23508": {
     "en": "Erilaz Surcoat +3",
@@ -7339,9 +8327,25 @@
     "en": "Laksa. Gants +3",
     "enl": "laksamana's gants +3"
   },
+  "23526": {
+    "en": "Foire Dastanas +3",
+    "enl": "foire dastanas +3"
+  },
+  "23527": {
+    "en": "Maxixi Bangles +3",
+    "enl": "maxixi bangles +3"
+  },
+  "23528": {
+    "en": "Maxixi Bangles +3",
+    "enl": "maxixi bangles +3"
+  },
   "23529": {
     "en": "Acad. Bracers +3",
     "enl": "academic's bracers +3"
+  },
+  "23530": {
+    "en": "Geo. Mitaines +3",
+    "enl": "geomancy mitaines +3"
   },
   "23531": {
     "en": "Runeist Mitons +3",
@@ -7415,9 +8419,21 @@
     "en": "Lanun Gants +3",
     "enl": "lanun gants +3"
   },
+  "23549": {
+    "en": "Pitre Dastanas +3",
+    "enl": "pitre dastanas +3"
+  },
+  "23550": {
+    "en": "Horos Bangles +3",
+    "enl": "horos bangles +3"
+  },
   "23551": {
     "en": "Peda. Bracers +3",
     "enl": "pedagogy bracers +3"
+  },
+  "23552": {
+    "en": "Bagua Mitaines +3",
+    "enl": "bagua mitaines +3"
   },
   "23553": {
     "en": "Futhark Mitons +3",
@@ -7491,9 +8507,21 @@
     "en": "Chasseur's Gants +3",
     "enl": "chasseur's gants +3"
   },
+  "23571": {
+    "en": "Karagoz Guanti +3",
+    "enl": "karagoz guanti +3"
+  },
+  "23572": {
+    "en": "Macu. Bangles +3",
+    "enl": "maculele bangles +3"
+  },
   "23573": {
     "en": "Arbatel Bracers +3",
     "enl": "arbatel bracers +3"
+  },
+  "23574": {
+    "en": "Azimuth Gloves +3",
+    "enl": "azimuth gloves +3"
   },
   "23575": {
     "en": "Erilaz Gauntlets +3",
@@ -7567,9 +8595,25 @@
     "en": "Laksa. Trews +3",
     "enl": "laksamana's trews +3"
   },
+  "23593": {
+    "en": "Foire Churidars +3",
+    "enl": "foire churidars +3"
+  },
+  "23594": {
+    "en": "Maxixi Tights +3",
+    "enl": "maxixi tights +3"
+  },
+  "23595": {
+    "en": "Maxixi Tights +3",
+    "enl": "maxixi tights +3"
+  },
   "23596": {
     "en": "Acad. Pants +3",
     "enl": "academic's pants +3"
+  },
+  "23597": {
+    "en": "Geomancy Pants +3",
+    "enl": "geomancy pants +3"
   },
   "23598": {
     "en": "Rune. Trousers +3",
@@ -7643,9 +8687,21 @@
     "en": "Lanun Trews +3",
     "enl": "lanun trews +3"
   },
+  "23616": {
+    "en": "Pitre Churidars +3",
+    "enl": "pitre churidars +3"
+  },
+  "23617": {
+    "en": "Horos Tights +3",
+    "enl": "horos tights +3"
+  },
   "23618": {
     "en": "Peda. Pants +3",
     "enl": "pedagogy pants +3"
+  },
+  "23619": {
+    "en": "Bagua Pants +3",
+    "enl": "bagua pants +3"
   },
   "23620": {
     "en": "Futhark Trousers +3",
@@ -7719,9 +8775,21 @@
     "en": "Chas. Culottes +3",
     "enl": "chasseur's culottes +3"
   },
+  "23638": {
+    "en": "Kara. Pantaloni +3",
+    "enl": "karagoz pantaloni +3"
+  },
+  "23639": {
+    "en": "Maculele Tights +3",
+    "enl": "maculele tights +3"
+  },
   "23640": {
     "en": "Arbatel Pants +3",
     "enl": "arbatel pants +3"
+  },
+  "23641": {
+    "en": "Azimuth Tights +3",
+    "enl": "azimuth tights +3"
   },
   "23642": {
     "en": "Eri. Leg Guards +3",
@@ -7795,9 +8863,25 @@
     "en": "Laksa. Bottes +3",
     "enl": "laksamana's bottes +3"
   },
+  "23660": {
+    "en": "Foire Babouches +3",
+    "enl": "foire babouches +3"
+  },
+  "23661": {
+    "en": "Maxixi Toe Shoes +3",
+    "enl": "maxixi toe shoes +3"
+  },
+  "23662": {
+    "en": "Maxixi Toe Shoes +3",
+    "enl": "maxixi toe shoes +3"
+  },
   "23663": {
     "en": "Acad. Loafers +3",
     "enl": "academic's loafers +3"
+  },
+  "23664": {
+    "en": "Geo. Sandals +3",
+    "enl": "geomancy sandals +3"
   },
   "23665": {
     "en": "Runeist Bottes +3",
@@ -7871,9 +8955,21 @@
     "en": "Lanun Bottes +3",
     "enl": "lanun bottes +3"
   },
+  "23683": {
+    "en": "Pitre Babouches +3",
+    "enl": "pitre babouches +3"
+  },
+  "23684": {
+    "en": "Horos T. Shoes +3",
+    "enl": "horos toe shoes +3"
+  },
   "23685": {
     "en": "Peda. Loafers +3",
     "enl": "pedagogy loafers +3"
+  },
+  "23686": {
+    "en": "Bagua Sandals +3",
+    "enl": "bagua sandals +3"
   },
   "23687": {
     "en": "Futhark Boots +3",
@@ -7947,9 +9043,21 @@
     "en": "Chass. Bottes +3",
     "enl": "chasseur's bottes +3"
   },
+  "23705": {
+    "en": "Karagoz Scarpe +3",
+    "enl": "karagoz scarpe +3"
+  },
+  "23706": {
+    "en": "Macu. Toe Sh. +3",
+    "enl": "maculele toe shoes +3"
+  },
   "23707": {
     "en": "Arbatel Loafers +3",
     "enl": "arbatel loafers +3"
+  },
+  "23708": {
+    "en": "Azimuth Gaiters +3",
+    "enl": "azimuth gaiters +3"
   },
   "23709": {
     "en": "Erilaz Greaves +3",
@@ -8023,9 +9131,25 @@
     "en": "Laksa. Tricorne +4",
     "enl": "laksamana tricorne +4"
   },
+  "23912": {
+    "en": "Foire Taj +4",
+    "enl": "foire taj +4"
+  },
+  "23913": {
+    "en": "Maxixi Tiara +4",
+    "enl": "maxixi tiara +4"
+  },
+  "23914": {
+    "en": "Maxixi Tiara +4",
+    "enl": "maxixi tiara +4"
+  },
   "23915": {
     "en": "Acad. Mortar. +4",
     "enl": "academic's mortarboard +4"
+  },
+  "23916": {
+    "en": "Geo. Galero +4",
+    "enl": "geomancy galero +4"
   },
   "23917": {
     "en": "Runeist Bandeau +4",
@@ -8099,9 +9223,21 @@
     "en": "Lanun Tricorne +4",
     "enl": "lanun tricorne +4"
   },
+  "23935": {
+    "en": "Pitre Taj +4",
+    "enl": "pitre taj +4"
+  },
+  "23936": {
+    "en": "Horos Tiara +4",
+    "enl": "horos tiara +4"
+  },
   "23937": {
     "en": "Peda. Mortar. +4",
     "enl": "pedagogy mortarboard +4"
+  },
+  "23938": {
+    "en": "Bagua Galero +4",
+    "enl": "bagua galero +4"
   },
   "23939": {
     "en": "Fu. Bandeau +4",
@@ -8175,9 +9311,25 @@
     "en": "Laksa. Frac +4",
     "enl": "laksamana frac +4"
   },
+  "23957": {
+    "en": "Foire Tobe +4",
+    "enl": "foire tobe +4"
+  },
+  "23958": {
+    "en": "Maxixi Casaque +4",
+    "enl": "maxixi casaque +4"
+  },
+  "23959": {
+    "en": "Maxixi Casaque +4",
+    "enl": "maxixi casaque +4"
+  },
   "23960": {
     "en": "Acad. Gown +4",
     "enl": "academic's gown +4"
+  },
+  "23961": {
+    "en": "Geo. Tunic +4",
+    "enl": "geomancy tunic +4"
   },
   "23962": {
     "en": "Runeist Coat +4",
@@ -8251,9 +9403,21 @@
     "en": "Lanun Frac +4",
     "enl": "lanun frac +4"
   },
+  "23980": {
+    "en": "Pitre Tobe +4",
+    "enl": "pitre tobe +4"
+  },
+  "23981": {
+    "en": "Horos Casaque +4",
+    "enl": "horos casaque +4"
+  },
   "23982": {
     "en": "Peda. Gown +4",
     "enl": "pedagogy gown +4"
+  },
+  "23983": {
+    "en": "Bagua Tunic +4",
+    "enl": "bagua tunic +4"
   },
   "23984": {
     "en": "Futhark Coat +4",
@@ -8327,9 +9491,25 @@
     "en": "Lak. Gants +4",
     "enl": "laksamana's gants +4"
   },
+  "24002": {
+    "en": "Foire Dastanas +4",
+    "enl": "foire dastanas +4"
+  },
+  "24003": {
+    "en": "Maxixi Bangles +4",
+    "enl": "maxixi bangles +4"
+  },
+  "24004": {
+    "en": "Maxixi Bangles +4",
+    "enl": "maxixi bangles +4"
+  },
   "24005": {
     "en": "Acad. Bracers +4",
     "enl": "academic's bracers +4"
+  },
+  "24006": {
+    "en": "Geo. Mitaines +4",
+    "enl": "geomancy mitaines +4"
   },
   "24007": {
     "en": "Rune. Mitons +4",
@@ -8403,9 +9583,21 @@
     "en": "Lanun Gants +4",
     "enl": "lanun gants +4"
   },
+  "24025": {
+    "en": "Pitre Dastanas +4",
+    "enl": "pitre dastanas +4"
+  },
+  "24026": {
+    "en": "Horos Bangles +4",
+    "enl": "horos bangles +4"
+  },
   "24027": {
     "en": "Peda. Bracers +4",
     "enl": "pedagogy bracers +4"
+  },
+  "24028": {
+    "en": "Bagua Mitaines +4",
+    "enl": "bagua mitaines +4"
   },
   "24029": {
     "en": "Futhark Mitons +4",
@@ -8479,9 +9671,25 @@
     "en": "Laksa. Trews +4",
     "enl": "laksamana's trews +4"
   },
+  "24047": {
+    "en": "Foire Churidars +4",
+    "enl": "foire churidars +4"
+  },
+  "24048": {
+    "en": "Maxixi Tights +4",
+    "enl": "maxixi tights +4"
+  },
+  "24049": {
+    "en": "Maxixi Tights +4",
+    "enl": "maxixi tights +4"
+  },
   "24050": {
     "en": "Acad. Pants +4",
     "enl": "academic's pants +4"
+  },
+  "24051": {
+    "en": "Geo. Pants +4",
+    "enl": "geomancy pants +4"
   },
   "24052": {
     "en": "Rune. Trousers +4",
@@ -8555,9 +9763,21 @@
     "en": "Lanun Trews +4",
     "enl": "lanun trews +4"
   },
+  "24070": {
+    "en": "Pitre Churidars +4",
+    "enl": "pitre churidars +4"
+  },
+  "24071": {
+    "en": "Horos Tights +4",
+    "enl": "horos tights +4"
+  },
   "24072": {
     "en": "Peda. Pants +4",
     "enl": "pedagogy pants +4"
+  },
+  "24073": {
+    "en": "Bagua Pants +4",
+    "enl": "bagua pants +4"
   },
   "24074": {
     "en": "Futh. Trousers +4",
@@ -8631,9 +9851,25 @@
     "en": "Laksa. Bottes +4",
     "enl": "laksamana bottes +4"
   },
+  "24092": {
+    "en": "Foire Babouches +4",
+    "enl": "foire babouches +4"
+  },
+  "24093": {
+    "en": "Maxixi Toe Sh. +4",
+    "enl": "maxixi toe shoes +4"
+  },
+  "24094": {
+    "en": "Maxixi Toe Sh. +4",
+    "enl": "maxixi toe shoes +4"
+  },
   "24095": {
     "en": "Acad. Loafers +4",
     "enl": "academic's loafers +4"
+  },
+  "24096": {
+    "en": "Geo. Sandals +4",
+    "enl": "geomancy sandals +4"
   },
   "24097": {
     "en": "Runeist Boots +4",
@@ -8707,9 +9943,21 @@
     "en": "Lanun Bottes +4",
     "enl": "lanun bottes +4"
   },
+  "24115": {
+    "en": "Pitre Babouches +4",
+    "enl": "pitre babouches +4"
+  },
+  "24116": {
+    "en": "Horos Toe Sh. +4",
+    "enl": "horos toe shoes +4"
+  },
   "24117": {
     "en": "Peda. Loafers +4",
     "enl": "pedagogy loafers +4"
+  },
+  "24118": {
+    "en": "Bagua Sandals +4",
+    "enl": "bagua sandals +4"
   },
   "24119": {
     "en": "Futh. Boots +4",
@@ -8851,6 +10099,22 @@
     "en": "Lanun Tricorne +1",
     "enl": "lanun tricorne +1"
   },
+  "26658": {
+    "en": "Pitre Taj",
+    "enl": "pitre taj"
+  },
+  "26659": {
+    "en": "Pitre Taj +1",
+    "enl": "pitre taj +1"
+  },
+  "26660": {
+    "en": "Horos Tiara",
+    "enl": "horos tiara"
+  },
+  "26661": {
+    "en": "Horos Tiara +1",
+    "enl": "horos tiara +1"
+  },
   "26662": {
     "en": "Peda. M.Board",
     "enl": "pedagogy mortarboard"
@@ -8858,6 +10122,14 @@
   "26663": {
     "en": "Peda. M.Board +1",
     "enl": "pedagogy mortarboard +1"
+  },
+  "26664": {
+    "en": "Bagua Galero",
+    "enl": "bagua galero"
+  },
+  "26665": {
+    "en": "Bagua Galero +1",
+    "enl": "bagua galero +1"
   },
   "26666": {
     "en": "Futhark Bandeau",
@@ -9003,6 +10275,22 @@
     "en": "Chass. Tricorne +1",
     "enl": "chasseur's tricorne +1"
   },
+  "26774": {
+    "en": "Karagoz Cappello",
+    "enl": "karagoz cappello"
+  },
+  "26775": {
+    "en": "Kara. Cappello +1",
+    "enl": "karagoz cappello +1"
+  },
+  "26776": {
+    "en": "Maculele Tiara",
+    "enl": "maculele tiara"
+  },
+  "26777": {
+    "en": "Maculele Tiara +1",
+    "enl": "maculele tiara +1"
+  },
   "26778": {
     "en": "Arbatel Bonnet",
     "enl": "arbatel bonnet"
@@ -9010,6 +10298,14 @@
   "26779": {
     "en": "Arbatel Bonnet +1",
     "enl": "arbatel bonnet +1"
+  },
+  "26780": {
+    "en": "Azimuth Hood",
+    "enl": "azimuth hood"
+  },
+  "26781": {
+    "en": "Azimuth Hood +1",
+    "enl": "azimuth hood +1"
   },
   "26782": {
     "en": "Erilaz Galea",
@@ -9155,6 +10451,22 @@
     "en": "Lanun Frac +1",
     "enl": "lanun frac +1"
   },
+  "26834": {
+    "en": "Pitre Tobe",
+    "enl": "pitre tobe"
+  },
+  "26835": {
+    "en": "Pitre Tobe +1",
+    "enl": "pitre tobe +1"
+  },
+  "26836": {
+    "en": "Horos Casaque",
+    "enl": "horos casaque"
+  },
+  "26837": {
+    "en": "Horos Casaque +1",
+    "enl": "horos casaque +1"
+  },
   "26838": {
     "en": "Pedagogy Gown",
     "enl": "pedagogy gown"
@@ -9162,6 +10474,14 @@
   "26839": {
     "en": "Peda. Gown +1",
     "enl": "pedagogy gown +1"
+  },
+  "26840": {
+    "en": "Bagua Tunic",
+    "enl": "bagua tunic"
+  },
+  "26841": {
+    "en": "Bagua Tunic +1",
+    "enl": "bagua tunic +1"
   },
   "26842": {
     "en": "Futhark Coat",
@@ -9307,6 +10627,22 @@
     "en": "Chasseur's Frac +1",
     "enl": "chasseur's frac +1"
   },
+  "26932": {
+    "en": "Karagoz Farsetto",
+    "enl": "karagoz farsetto"
+  },
+  "26933": {
+    "en": "Kara. Farsetto +1",
+    "enl": "karagoz farsetto +1"
+  },
+  "26934": {
+    "en": "Maculele Casaque",
+    "enl": "maculele casaque"
+  },
+  "26935": {
+    "en": "Macu. Casaque +1",
+    "enl": "maculele casaque +1"
+  },
   "26936": {
     "en": "Arbatel Gown",
     "enl": "arbatel gown"
@@ -9314,6 +10650,14 @@
   "26937": {
     "en": "Arbatel Gown +1",
     "enl": "arbatel gown +1"
+  },
+  "26938": {
+    "en": "Azimuth Coat",
+    "enl": "azimuth coat"
+  },
+  "26939": {
+    "en": "Azimuth Coat +1",
+    "enl": "azimuth coat +1"
   },
   "26940": {
     "en": "Erilaz Surcoat",
@@ -9459,6 +10803,22 @@
     "en": "Lanun Gants +1",
     "enl": "lanun gants +1"
   },
+  "27010": {
+    "en": "Pitre Dastanas",
+    "enl": "pitre dastanas"
+  },
+  "27011": {
+    "en": "Pitre Dastanas +1",
+    "enl": "pitre dastanas +1"
+  },
+  "27012": {
+    "en": "Horos Bangles",
+    "enl": "horos bangles"
+  },
+  "27013": {
+    "en": "Horos Bangles +1",
+    "enl": "horos bangles +1"
+  },
   "27014": {
     "en": "Peda. Bracers",
     "enl": "pedagogy bracers"
@@ -9466,6 +10826,14 @@
   "27015": {
     "en": "Peda. Bracers +1",
     "enl": "pedagogy bracers +1"
+  },
+  "27016": {
+    "en": "Bagua Mitaines",
+    "enl": "bagua mitaines"
+  },
+  "27017": {
+    "en": "Bagua Mitaines +1",
+    "enl": "bagua mitaines +1"
   },
   "27018": {
     "en": "Futhark Mitons",
@@ -9611,6 +10979,22 @@
     "en": "Chasseur's Gants +1",
     "enl": "chasseur's gants +1"
   },
+  "27086": {
+    "en": "Karagoz Guanti",
+    "enl": "karagoz guanti"
+  },
+  "27087": {
+    "en": "Karagoz Guanti +1",
+    "enl": "karagoz guanti +1"
+  },
+  "27088": {
+    "en": "Maculele Bangles",
+    "enl": "maculele bangles"
+  },
+  "27089": {
+    "en": "Macu. Bangles +1",
+    "enl": "maculele bangles +1"
+  },
   "27090": {
     "en": "Arbatel Bracers",
     "enl": "arbatel bracers"
@@ -9618,6 +11002,14 @@
   "27091": {
     "en": "Arbatel Bracers +1",
     "enl": "arbatel bracers +1"
+  },
+  "27092": {
+    "en": "Azimuth Gloves",
+    "enl": "azimuth gloves"
+  },
+  "27093": {
+    "en": "Azimuth Gloves +1",
+    "enl": "azimuth gloves +1"
   },
   "27094": {
     "en": "Erilaz Gauntlets",
@@ -9763,6 +11155,22 @@
     "en": "Lanun Trews +1",
     "enl": "lanun trews +1"
   },
+  "27186": {
+    "en": "Pitre Churidars",
+    "enl": "pitre churidars"
+  },
+  "27187": {
+    "en": "Pitre Churidars +1",
+    "enl": "pitre churidars +1"
+  },
+  "27188": {
+    "en": "Horos Tights",
+    "enl": "horos tights"
+  },
+  "27189": {
+    "en": "Horos Tights +1",
+    "enl": "horos tights +1"
+  },
   "27190": {
     "en": "Pedagogy Pants",
     "enl": "pedagogy pants"
@@ -9770,6 +11178,14 @@
   "27191": {
     "en": "Peda. Pants +1",
     "enl": "pedagogy pants +1"
+  },
+  "27192": {
+    "en": "Bagua Pants",
+    "enl": "bagua pants"
+  },
+  "27193": {
+    "en": "Bagua Pants +1",
+    "enl": "bagua pants +1"
   },
   "27194": {
     "en": "Futhark Trousers",
@@ -9915,6 +11331,22 @@
     "en": "Chas. Culottes +1",
     "enl": "chasseur's culottes +1"
   },
+  "27271": {
+    "en": "Karagoz Pantaloni",
+    "enl": "karagoz pantaloni"
+  },
+  "27272": {
+    "en": "Kara. Pantaloni +1",
+    "enl": "karagoz pantaloni +1"
+  },
+  "27273": {
+    "en": "Maculele Tights",
+    "enl": "maculele tights"
+  },
+  "27274": {
+    "en": "Maculele Tights +1",
+    "enl": "maculele tights +1"
+  },
   "27275": {
     "en": "Arbatel Pants",
     "enl": "arbatel pants"
@@ -9922,6 +11354,14 @@
   "27276": {
     "en": "Arbatel Pants +1",
     "enl": "arbatel pants +1"
+  },
+  "27277": {
+    "en": "Azimuth Tights",
+    "enl": "azimuth tights"
+  },
+  "27278": {
+    "en": "Azimuth Tights +1",
+    "enl": "azimuth tights +1"
   },
   "27279": {
     "en": "Erilaz Leg Guards",
@@ -10067,6 +11507,22 @@
     "en": "Lanun Bottes +1",
     "enl": "lanun bottes +1"
   },
+  "27362": {
+    "en": "Pitre Babouches",
+    "enl": "pitre babouches"
+  },
+  "27363": {
+    "en": "Pitre Babouches +1",
+    "enl": "pitre babouches +1"
+  },
+  "27364": {
+    "en": "Horos Toe Shoes",
+    "enl": "horos toe shoes"
+  },
+  "27365": {
+    "en": "Horos Toe Shoes +1",
+    "enl": "horos toe shoes +1"
+  },
   "27366": {
     "en": "Peda. Loafers",
     "enl": "pedagogy loafers"
@@ -10074,6 +11530,14 @@
   "27367": {
     "en": "Peda. Loafers +1",
     "enl": "pedagogy loafers +1"
+  },
+  "27368": {
+    "en": "Bagua Sandals",
+    "enl": "bagua sandals"
+  },
+  "27369": {
+    "en": "Bagua Sandals +1",
+    "enl": "bagua sandals +1"
   },
   "27370": {
     "en": "Futhark Boots",
@@ -10219,6 +11683,22 @@
     "en": "Chass. Bottes +1",
     "enl": "chasseur's bottes +1"
   },
+  "27445": {
+    "en": "Karagoz Scarpe",
+    "enl": "karagoz scarpe"
+  },
+  "27446": {
+    "en": "Karagoz Scarpe +1",
+    "enl": "karagoz scarpe +1"
+  },
+  "27447": {
+    "en": "Macu. Toe Shoes",
+    "enl": "maculele toe shoes"
+  },
+  "27448": {
+    "en": "Macu. Toe Shoes +1",
+    "enl": "maculele toe shoes +1"
+  },
   "27449": {
     "en": "Arbatel Loafers",
     "enl": "arbatel loafers"
@@ -10226,6 +11706,14 @@
   "27450": {
     "en": "Arbatel Loafers +1",
     "enl": "arbatel loafers +1"
+  },
+  "27451": {
+    "en": "Azimuth Gaiters",
+    "enl": "azimuth gaiters"
+  },
+  "27452": {
+    "en": "Azimuth Gaiters +1",
+    "enl": "azimuth gaiters +1"
   },
   "27453": {
     "en": "Erilaz Greaves",
@@ -10303,6 +11791,18 @@
     "en": "Laksa. Tricorne",
     "enl": "laksamana's tricorne"
   },
+  "27680": {
+    "en": "Foire Taj",
+    "enl": "foire taj"
+  },
+  "27681": {
+    "en": "Maxixi Tiara",
+    "enl": "maxixi tiara"
+  },
+  "27682": {
+    "en": "Maxixi Tiara",
+    "enl": "maxixi tiara"
+  },
   "27683": {
     "en": "Acad. Mortarboard",
     "enl": "academic's mortarboard"
@@ -10375,13 +11875,33 @@
     "en": "Laksa. Tricorne +1",
     "enl": "laksamana's tricorne +1"
   },
+  "27701": {
+    "en": "Foire Taj +1",
+    "enl": "foire taj +1"
+  },
+  "27702": {
+    "en": "Maxixi Tiara +1",
+    "enl": "maxixi tiara +1"
+  },
+  "27703": {
+    "en": "Maxixi Tiara +1",
+    "enl": "maxixi tiara +1"
+  },
   "27704": {
     "en": "Acad. Mortar. +1",
     "enl": "academic's mortarboard +1"
   },
+  "27705": {
+    "en": "Geo. Galero +1",
+    "enl": "geomancy galero +1"
+  },
   "27706": {
     "en": "Rune. Bandeau +1",
     "enl": "runeist bandeau +1"
+  },
+  "27786": {
+    "en": "Geomancy Galero",
+    "enl": "geomancy galero"
   },
   "27787": {
     "en": "Runeist Bandeau",
@@ -10455,6 +11975,18 @@
     "en": "Laksa. Frac",
     "enl": "laksamana's frac"
   },
+  "27824": {
+    "en": "Foire Tobe",
+    "enl": "foire tobe"
+  },
+  "27825": {
+    "en": "Maxixi Casaque",
+    "enl": "maxixi casaque"
+  },
+  "27826": {
+    "en": "Maxixi Casaque",
+    "enl": "maxixi casaque"
+  },
   "27827": {
     "en": "Academic's Gown",
     "enl": "academic's gown"
@@ -10527,13 +12059,33 @@
     "en": "Laksa. Frac +1",
     "enl": "laksamana's frac +1"
   },
+  "27845": {
+    "en": "Foire Tobe +1",
+    "enl": "foire tobe +1"
+  },
+  "27846": {
+    "en": "Maxixi Casaque +1",
+    "enl": "maxixi casaque +1"
+  },
+  "27847": {
+    "en": "Maxixi Casaque +1",
+    "enl": "maxixi casaque +1"
+  },
   "27848": {
     "en": "Acad. Gown +1",
     "enl": "academic's gown +1"
   },
+  "27849": {
+    "en": "Geo. Tunic +1",
+    "enl": "geomancy tunic +1"
+  },
   "27850": {
     "en": "Runeist Coat +1",
     "enl": "runeist coat +1"
+  },
+  "27926": {
+    "en": "Geomancy Tunic",
+    "enl": "geomancy tunic"
   },
   "27927": {
     "en": "Runeist Coat",
@@ -10607,6 +12159,18 @@
     "en": "Laksa. Gants",
     "enl": "laksamana's gants"
   },
+  "27960": {
+    "en": "Foire Dastanas",
+    "enl": "foire dastanas"
+  },
+  "27961": {
+    "en": "Maxixi Bangles",
+    "enl": "maxixi bangles"
+  },
+  "27962": {
+    "en": "Maxixi Bangles",
+    "enl": "maxixi bangles"
+  },
   "27963": {
     "en": "Acad. Bracers",
     "enl": "academic's bracers"
@@ -10679,13 +12243,33 @@
     "en": "Laksa. Gants +1",
     "enl": "laksamana's gants +1"
   },
+  "27981": {
+    "en": "Foire Dastanas +1",
+    "enl": "foire dastanas +1"
+  },
+  "27982": {
+    "en": "Maxixi Bangles +1",
+    "enl": "maxixi bangles +1"
+  },
+  "27983": {
+    "en": "Maxixi Bangles +1",
+    "enl": "maxixi bangles +1"
+  },
   "27984": {
     "en": "Acad. Bracers +1",
     "enl": "academic's bracers +1"
   },
+  "27985": {
+    "en": "Geo. Mitaines +1",
+    "enl": "geomancy mitaines +1"
+  },
   "27986": {
     "en": "Runeist Mitons +1",
     "enl": "runeist mitons +1"
+  },
+  "28066": {
+    "en": "Geomancy Mitaines",
+    "enl": "geomancy mitaines"
   },
   "28067": {
     "en": "Runeist Mitons",
@@ -10759,6 +12343,18 @@
     "en": "Laksa. Trews",
     "enl": "laksamana's trews"
   },
+  "28107": {
+    "en": "Foire Churidars",
+    "enl": "foire churidars"
+  },
+  "28108": {
+    "en": "Maxixi Tights",
+    "enl": "maxixi tights"
+  },
+  "28109": {
+    "en": "Maxixi Tights",
+    "enl": "maxixi tights"
+  },
   "28110": {
     "en": "Academic's Pants",
     "enl": "academic's pants"
@@ -10831,13 +12427,33 @@
     "en": "Laksa. Trews +1",
     "enl": "laksamana's trews +1"
   },
+  "28128": {
+    "en": "Foire Churidars +1",
+    "enl": "foire churidars +1"
+  },
+  "28129": {
+    "en": "Maxixi Tights +1",
+    "enl": "maxixi tights +1"
+  },
+  "28130": {
+    "en": "Maxixi Tights +1",
+    "enl": "maxixi tights +1"
+  },
   "28131": {
     "en": "Acad. Pants +1",
     "enl": "academic's pants +1"
   },
+  "28132": {
+    "en": "Geo. Pants +1",
+    "enl": "geomancy pants +1"
+  },
   "28133": {
     "en": "Rune. Trousers +1",
     "enl": "runeist trousers +1"
+  },
+  "28206": {
+    "en": "Geomancy Pants",
+    "enl": "geomancy pants"
   },
   "28207": {
     "en": "Runeist Trousers",
@@ -10911,6 +12527,18 @@
     "en": "Laksa. Bottes",
     "enl": "laksamana's bottes"
   },
+  "28240": {
+    "en": "Foire Babouches",
+    "enl": "foire babouches"
+  },
+  "28241": {
+    "en": "Maxixi Toe Shoes",
+    "enl": "maxixi toe shoes"
+  },
+  "28242": {
+    "en": "Maxixi Toe Shoes",
+    "enl": "maxixi toe shoes"
+  },
   "28243": {
     "en": "Acad. Loafers",
     "enl": "academic's loafers"
@@ -10983,13 +12611,33 @@
     "en": "Laksa. Bottes +1",
     "enl": "laksamana's bottes +1"
   },
+  "28261": {
+    "en": "Foire Bab. +1",
+    "enl": "foire babouches +1"
+  },
+  "28262": {
+    "en": "Maxixi Toe Shoes +1",
+    "enl": "maxixi toe shoes +1"
+  },
+  "28263": {
+    "en": "Maxixi Toe Shoes +1",
+    "enl": "maxixi toe shoes +1"
+  },
   "28264": {
     "en": "Acad. Loafers +1",
     "enl": "academic's loafers +1"
   },
+  "28265": {
+    "en": "Geo. Sandals +1",
+    "enl": "geomancy sandals +1"
+  },
   "28266": {
     "en": "Runeist Bottes +1",
     "enl": "runeist bottes +1"
+  },
+  "28346": {
+    "en": "Geomancy Sandals",
+    "enl": "geomancy sandals"
   },
   "28347": {
     "en": "Runeist Bottes",

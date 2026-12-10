@@ -11,23 +11,17 @@ RESOURCE = ROOT / 'vanadiel_nexus' / 'resources' / 'jse_upgrades.json'
 ITEMS = ROOT / 'docs' / 'jse-upgrades' / 'windower-items.json'
 WIKI = 'https://www.bg-wiki.com/ffxi/'
 
-# S14 PARTIAL: add each committed job here. Remove the skip once all 22 are built.
-BUILT_JOBS = {'BLM', 'BLU', 'BRD', 'BST', 'COR', 'DRG', 'DRK', 'MNK', 'NIN', 'PLD', 'RDM', 'RNG', 'RUN', 'SAM', 'SCH', 'SMN', 'THF', 'WAR', 'WHM'}
-
-
 @pytest.fixture(scope='module')
 def data():
     return json.loads(RESOURCE.read_text(encoding='utf-8'))
 
 
-def test_only_built_jobs_present(data):
-    assert set(data['jobs']) == BUILT_JOBS <= set(jse_armor.JOBS)
+def test_all_jobs_present(data):
+    assert set(data['jobs']) == set(jse_armor.JOBS)
 
 
 @pytest.mark.parametrize('job', jse_armor.JOBS)
 def test_job_coverage_and_upgrade_links(data, job):
-    if job not in BUILT_JOBS:
-        pytest.skip('S14 partial catalog: job not built yet')
     source_sets = jse_armor.catalog()[job]
     upgrade_sets = data['jobs'][job]
     assert set(upgrade_sets) == set(source_sets)
