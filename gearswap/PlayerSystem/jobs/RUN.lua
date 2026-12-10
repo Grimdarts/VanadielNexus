@@ -8,21 +8,21 @@ local runes={
     ignis='Ignis',gelus='Gelus',flabra='Flabra',tellus='Tellus',
     sulpor='Sulpor',unda='Unda',lux='Lux',tenebrae='Tenebrae',
 }
--- Element resisted, key ailments (BG-Wiki Rune Enchantment / Bar-element / Status Effects), and Windower chat colour.
+-- Element resisted and key ailments (BG-Wiki Rune Enchantment / Bar-element / Status Effects).
 local rune_info={
-    Ignis={resists='Ice',ailments='Paralyze, Bind, Frost',colour=167},
-    Gelus={resists='Wind',ailments='Silence, Gravity, Choke',colour=207},
-    Flabra={resists='Earth',ailments='Slow, Petrify, Rasp',colour=158},
-    Tellus={resists='Thunder',ailments='Stun, Shock',colour=204},
-    Sulpor={resists='Water',ailments='Poison, Drown',colour=211},
-    Unda={resists='Fire',ailments='Amnesia, Addle, Plague, Burn',colour=219},
-    Lux={resists='Dark',ailments='Sleep, Blind, Curse, Doom, Bio',colour=1},
-    Tenebrae={resists='Light',ailments='Charm, Lullaby, Repose, Dia',colour=160},
+    Ignis={resists='Ice',ailments='Paralyze, Bind, Frost'},
+    Gelus={resists='Wind',ailments='Silence, Gravity, Choke'},
+    Flabra={resists='Earth',ailments='Slow, Petrify, Rasp'},
+    Tellus={resists='Thunder',ailments='Stun, Shock'},
+    Sulpor={resists='Water',ailments='Poison, Drown'},
+    Unda={resists='Fire',ailments='Amnesia, Addle, Plague, Burn'},
+    Lux={resists='Dark',ailments='Sleep, Blind, Curse, Doom, Bio'},
+    Tenebrae={resists='Light',ailments='Charm, Lullaby, Repose, Dia'},
 }
 local function rune_line(name)
     local info=rune_info[name]
-    if not info then return 'Selected rune: '..tostring(name)..'.',207 end
-    return ('Selected rune: %s (resists %s: %s).'):format(name,info.resists,info.ailments),info.colour
+    if not info then return 'Selected rune: '..tostring(name)..'.' end
+    return ('Selected rune: %s (resists %s: %s).'):format(name,info.resists,info.ailments)
 end
 local pulse_ailments={
     3,4,5,6,7,8,9,15,20,31,
@@ -211,8 +211,7 @@ function M.command(verb,arguments,env,notify,_,inform)
             return true
         end
         selected_rune=normalized
-        local text,colour=rune_line(selected_rune)
-        notify(text,colour)
+        inform(rune_line(selected_rune))
         return true
     elseif sub=='use' then
         local normalized=element and runes[element:lower()]
@@ -230,8 +229,7 @@ function M.command(verb,arguments,env,notify,_,inform)
             end
         end
         selected_rune=rune_order[next_index]
-        local text,colour=rune_line(selected_rune)
-        notify(text,colour)
+        inform(rune_line(selected_rune))
         return true
     elseif sub=='apply' then
         if not selected_rune then

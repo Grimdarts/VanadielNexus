@@ -1376,7 +1376,7 @@ def test_wave1_run_modes_runes_enmity_sird_embolden_and_ws(lua):
 
     env[b'self_command'](b'ps rune select ignis')
     assert b'Selected rune: Ignis (resists Ice: Paralyze, Bind, Frost).' in host[b'messages'][len(host[b'messages'])]
-    assert host[b'colours'][len(host[b'messages'])] == 167
+    assert host[b'colours'][len(host[b'messages'])] == 207
     env[b'self_command'](b'ps status')
     assert b'Rune: Ignis' in host[b'messages'][len(host[b'messages'])]
 
@@ -8744,33 +8744,33 @@ def test_i19_chat_colours_separate_status_207_and_problems_123(create_host, lua)
     assert sch[b'colours'][len(sch[b'messages'])] == 123
 
 
-def test_s15_all_eight_runes_report_resists_ailments_and_element_colour(lua):
+def test_s15_all_eight_runes_report_resists_ailments_in_normal_colour(lua):
     expected = [
-        (b'Ignis', b'Selected rune: Ignis (resists Ice: Paralyze, Bind, Frost).', 167),
-        (b'Gelus', b'Selected rune: Gelus (resists Wind: Silence, Gravity, Choke).', 207),
-        (b'Flabra', b'Selected rune: Flabra (resists Earth: Slow, Petrify, Rasp).', 158),
-        (b'Tellus', b'Selected rune: Tellus (resists Thunder: Stun, Shock).', 204),
-        (b'Sulpor', b'Selected rune: Sulpor (resists Water: Poison, Drown).', 211),
-        (b'Unda', b'Selected rune: Unda (resists Fire: Amnesia, Addle, Plague, Burn).', 219),
-        (b'Lux', b'Selected rune: Lux (resists Dark: Sleep, Blind, Curse, Doom, Bio).', 1),
-        (b'Tenebrae', b'Selected rune: Tenebrae (resists Light: Charm, Lullaby, Repose, Dia).', 160),
+        (b'Ignis', b'Selected rune: Ignis (resists Ice: Paralyze, Bind, Frost).'),
+        (b'Gelus', b'Selected rune: Gelus (resists Wind: Silence, Gravity, Choke).'),
+        (b'Flabra', b'Selected rune: Flabra (resists Earth: Slow, Petrify, Rasp).'),
+        (b'Tellus', b'Selected rune: Tellus (resists Thunder: Stun, Shock).'),
+        (b'Sulpor', b'Selected rune: Sulpor (resists Water: Poison, Drown).'),
+        (b'Unda', b'Selected rune: Unda (resists Fire: Amnesia, Addle, Plague, Burn).'),
+        (b'Lux', b'Selected rune: Lux (resists Dark: Sleep, Blind, Curse, Doom, Bio).'),
+        (b'Tenebrae', b'Selected rune: Tenebrae (resists Light: Charm, Lullaby, Repose, Dia).'),
     ]
     host = _wave1_host(lua, 'RUN', {('idle',): {'head': 'RunIdle'}})
     env = host[b'env']
 
-    # Cycle visits all eight runes with the exact resist line and element colour.
-    for _, line, colour in expected:
+    # Cycle visits all eight runes with the exact resist line in normal status colour (207).
+    for _, line in expected:
         env[b'self_command'](b'ps rune cycle')
         idx = len(host[b'messages'])
         assert line in host[b'messages'][idx]
-        assert host[b'colours'][idx] == colour
+        assert host[b'colours'][idx] == 207
 
-    # Select produces the same line and colour for every rune.
-    for rune, line, colour in expected:
+    # Select produces the same line and normal status colour (207) for every rune.
+    for rune, line in expected:
         env[b'self_command'](b'ps rune select ' + rune.lower())
         idx = len(host[b'messages'])
         assert line in host[b'messages'][idx]
-        assert host[b'colours'][idx] == colour
+        assert host[b'colours'][idx] == 207
 
 
 
