@@ -47,3 +47,15 @@
 - **1.2.25** updates melee jobs. WAR can switch between Berserk and Defender in one press. PLD gets Blue Magic enmity swaps and can hold max-HP gear after a self-Cure. RUN gets more status coverage for Vivacious Pulse, optional Rayke and Gambit timers, and a **Next rune** shortcut for Hotkeys and G13 on RUN main that selects the next element for your Apply rune key. DRK can fall back to a ready Drain or Aspir. SAM gets Meikyo Shisui gear handling and an Attack Capped weapon skill mode. DRG gets Healing Breath and Stardiver gear updates and optional wyvern guards. MNK can hold Boost gear briefly and warn when Boost and Warcry conflict.
 
 - **1.2.26** finishes the job-by-job pass. THF, NIN, DNC, RNG, COR, BST and PUP get new gear rules: critical and attack-capped weapon skill gear, Utsusemi casting gear, True Shot distance help on RNG and COR, Roll and Flurry gear modes on COR, jug broth and Oil equipping on BST and PUP, and automaton role and enmity gear on PUP. Optional extras start off, such as DNC stance cancels, NIN shadow cancel, and Shadowbind and Light Shot timers. PLD, SAM and MNK get the last melee fixes. PUP also gets a **Refresh Maneuver** shortcut for Hotkeys and G13 that reuses the active Maneuver with the least time left. Turn on **Enable the Maneuver refresh shortcut** in GearSwap settings to use it.
+
+- **1.2.27 to 1.2.30** fix item hotkeys such as Echo Drops so they also find items in Satchel, Sack and Case, treat an empty set as "no set" (an empty Kiting set leaves its key free), and print mode and rune lines in the normal chat colour, with each rune naming the element it resists. **GearSwap settings** gains **Spell set macros** on BLU and **Avatar macros** on SMN: loading a spell set or avatar from a Nexus hotkey or G13 key switches your macro book and set. The G13 overlay header now reads **NEXUS**.
+
+## Fixes
+
+- A bag move cut off by zoning no longer leaves a copy of the item listed in two bags, and a planned move whose item turns up in the right bag is marked done.
+- Right after zoning, a move the game hasn't confirmed yet says your bags are still loading.
+- **Hotkeys**: **Add action…** sits beside **Job**, and **Unpack** lists the pouches and toolbags you own first.
+- **Inventory** with **All characters** shows how old each character's scan is.
+- Instructions such as the Itemizer reload line stay beside their controls instead of fading away.
+- The party pill shows a job without a subjob as just the job (e.g. **WHM**).
+- At 130% text size, JSE armour and Wishlist columns stay readable and long messages wrap.
