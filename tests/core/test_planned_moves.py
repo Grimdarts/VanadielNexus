@@ -213,3 +213,29 @@ def test_retry_reuses_id_and_recovers_lost_terminal_result(qtbot, tmp_path):
     assert bridge.requests[-1] == ("game", "MOVE_STATUS", 6)
     bridge.result()
     runner.stop()
+
+
+CAPE = "01010088db96062000000000000000000000000000000000"
+
+
+@pytest.mark.parametrize("found, expected", [
+    ([("Inventory",)], "done"),                       # arrived, and the old slot is gone
+    ([("Inventory",), ("Mog Satchel",)], "skipped"),  # both places: still unclear
+    ([("Mog Satchel",)], "skipped"),                  # never moved
+])
+def test_unconfirmed_copy_found_in_destination_is_marked_done(qtbot, tmp_path, found, expected):
+    runner = PlannedMoves(FakeBridge(), tmp_path)
+    bridge = runner.bridge
+    cape = item(11538, move_copy=CAPE, count=1, move_stack=1)
+    runner.store.add(OWNER, [Move.from_inventory(cape, 0)])
+    bridge.publish(inventory=[cape])
+    runner.start("anywhere", OWNER)
+    bridge.scan()
+    bridge.publish(move_zone=1, move_bags_loaded=False)
+    bridge.result("unconfirmed", message="The game did not confirm the transfer. Check your bags before trying again.")
+    assert runner.store.rows(OWNER)[0].status == "skipped"
+    bridge.publish(move_bags_loaded=True, inventory=[cape | {"bag": bag} for (bag,) in found])
+    row = runner.store.rows(OWNER)[0]
+    assert row.status == expected
+    if expected == "done":
+        assert row.reason == "Found in Inventory on the next scan."

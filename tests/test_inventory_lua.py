@@ -747,3 +747,102 @@ def test_player_state_reports_the_actual_subjob(addon, fields, sub, level):
                   + fields + "} end; events['load']()")
     _, state = decode_sent(addon)
     assert (state['main_job'], state['sub_job'], state['sub_job_lvl']) == ('WHM', sub, level)
+
+
+# I25: a move cut off by a zone left a stale Windower slot, so one cape showed in two bags.
+def item_update(bag, index, item_id, count=1, sequence=20):
+    body = count.to_bytes(4, 'little') + bytes(4) + item_id.to_bytes(2, 'little') + bytes([bag, index, 0]) + bytes(27)
+    return bytes([0x20, 0, sequence % 256, sequence // 256]) + body
+
+
+def zone_load(addon, updates, finished=True):
+    chunk = addon.globals().events['incoming chunk']
+    chunk(0x00A, bytes([0x0A, 0, 10, 0]))
+    for bag, index, item_id, count in updates:
+        chunk(0x020, item_update(bag, index, item_id, count))
+    chunk(0x01D, bytes([0x1D, 0, 21, 0, 1 if finished else 0, 18, 0, 0]))
+    addon.execute('sent={}')
+    chunk(0x037, bytes([0x37, 0, 22, 0]))
+
+
+def satchel_ghost(addon):
+    # Real Sword in Wardrobe slot 2, real Ore in Satchel slot 1, stale Sword in Satchel slot 3.
+    addon.execute('bags[5][1] = {id=1, count=5}; bags[5][3] = {id=2, count=1}')
+
+
+def listed(addon):
+    return sorted((item['bag'], item['name']) for item in decode_sent(addon)[1]['inventory'])
+
+
+def test_zone_load_hides_a_slot_the_server_never_sent(addon):
+    satchel_ghost(addon)
+    zone_load(addon, [(0, 1, 1, 2), (8, 2, 2, 1), (5, 1, 1, 5)])
+    assert decode_sent(addon)[1]['snapshot_complete'] is True
+    assert listed(addon) == [('Inventory', 'Ore'), ('Mog Satchel', 'Ore'), ('Wardrobe 1', 'Sword')]
+
+
+def test_stale_slot_stays_until_a_full_zone_load(addon):
+    satchel_ghost(addon)
+    addon.execute('sent={}; events["addon command"]("scan")')
+    assert ('Mog Satchel', 'Sword') in listed(addon)
+    zone_load(addon, [(0, 1, 1, 2), (8, 2, 2, 1), (5, 1, 1, 5)], finished=False)
+    assert ('Mog Satchel', 'Sword') in listed(addon)
+
+
+def test_unsent_slot_stays_when_the_server_has_no_other_copy(addon):
+    satchel_ghost(addon)
+    zone_load(addon, [(0, 1, 1, 2), (5, 1, 1, 5)])
+    assert ('Mog Satchel', 'Sword') in listed(addon)
+    assert ('Wardrobe 1', 'Sword') in listed(addon)
+
+
+def test_bag_the_server_did_not_send_is_left_alone(addon):
+    addon.execute('bags[5][3] = {id=2, count=1}')
+    zone_load(addon, [(0, 1, 1, 2), (8, 2, 2, 1)])
+    assert ('Mog Satchel', 'Sword') in listed(addon)
+
+
+def test_emptied_slot_packet_counts_as_never_sent(addon):
+    satchel_ghost(addon)
+    zone_load(addon, [(0, 1, 1, 2), (8, 2, 2, 1), (5, 1, 1, 5), (5, 3, 2, 1)])
+    assert ('Mog Satchel', 'Sword') in listed(addon)
+    quantity = (0).to_bytes(4, 'little') + bytes([5, 3, 0, 0])
+    addon.globals().events['incoming chunk'](0x01E, bytes([0x1E, 0, 30, 0]) + quantity)
+    addon.execute('sent={}; events["addon command"]("scan")')
+    assert ('Mog Satchel', 'Sword') not in listed(addon)
+
+
+def test_move_skips_the_stale_copy(move_addon):
+    addon = move_addon
+    addon.execute("""
+        bags[5][2]={id=2,count=1,status=0,extdata=string.rep('a',24)}
+        bags[5][3]={id=2,count=1,status=0,extdata=string.rep('a',24)}
+        bags[5].count=3
+    """)
+    zone_load(addon, [(5, 1, 1, 6), (7, 4, 1, 5), (5, 3, 2, 1)])
+    move_request(addon, args=f"2|5|7|1|{'61' * 24}")
+    assert move_calls(addon) == [[5, 7, 3, 1]]
+    addon.execute("""
+        bags[7][8], bags[7].count = bags[5][3], bags[7].count + 1
+        bags[5][3], bags[5].count = nil, bags[5].count - 1
+        frame(.25); frame(.25); frame(.25)
+    """)
+    assert move_packets(addon)[-1]["status"] == "moved"
+
+
+# I24: right after a zone, an unconfirmed move says the bags are still loading.
+def test_unconfirmed_move_right_after_zone_says_bags_are_loading(move_addon):
+    zone_load(move_addon, [(5, 1, 1, 6), (7, 4, 1, 5)])
+    move_request(move_addon)
+    move_addon.execute("frame(5.1)")
+    result = move_packets(move_addon)[-1]
+    assert result["status"] == "unconfirmed"
+    assert result["message"] == "Your bags are still loading after the zone. Try again in a moment."
+
+
+def test_unconfirmed_move_later_keeps_the_check_your_bags_line(move_addon):
+    zone_load(move_addon, [(5, 1, 1, 6), (7, 4, 1, 5)])
+    move_addon.execute("frame(9)")
+    move_request(move_addon)
+    move_addon.execute("frame(5.1)")
+    assert "did not confirm the transfer" in move_packets(move_addon)[-1]["message"]

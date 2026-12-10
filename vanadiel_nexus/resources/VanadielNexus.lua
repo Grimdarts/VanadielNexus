@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.9.3'
+_addon.version = '1.9.4'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -165,6 +165,64 @@ end
 local inventory_ready = windower.ffxi.get_info().logged_in == true
 local inventory_commit_pending = false
 
+-- I25: a move cut off by a zone can leave a stale slot in Windower's bag view that the
+-- server never clears, so the same copy shows in two places. Track the item slots the
+-- server itself sent since the last zone. After the full zone load (0x01D flag 1), a
+-- slot the server never sent is hidden from scans, but only in a bag the server did
+-- send and only when the same item sits in a slot the server did confirm.
+local server_slots, server_loaded = {}, false
+local zone_ready_at, bags_loaded_at
+local BAGS_SETTLING = 'Your bags are still loading after the zone. Try again in a moment.'
+local SETTLE_SECONDS = 8
+
+local function u32(data, offset)
+    local a, b, c, d = data:byte(offset + 1, offset + 4)
+    if not d then return nil end
+    return a + 256 * b + 65536 * c + 16777216 * d
+end
+
+local function u16(data, offset)
+    local a, b = data:byte(offset + 1, offset + 2)
+    if not b then return nil end
+    return a + 256 * b
+end
+
+local function record_item_packet(id, data)
+    if type(data) ~= 'string' then return end
+    local count, item, bag, index
+    if id == 0x01E then
+        count, bag, index = u32(data, 4), data:byte(9), data:byte(10)
+        if count ~= 0 then return end
+    elseif id == 0x01F then
+        count, item, bag, index = u32(data, 4), u16(data, 8), data:byte(11), data:byte(12)
+    else
+        count, item, bag, index = u32(data, 4), u16(data, 12), data:byte(15), data:byte(16)
+    end
+    if not count or not bag or not index then return end
+    server_slots[bag] = server_slots[bag] or {}
+    server_slots[bag][index] = (count > 0 and item and item > 0) and item or false
+end
+
+local function server_confirms(item_id)
+    for _, slots in pairs(server_slots) do
+        for _, seen in pairs(slots) do
+            if seen == item_id then return true end
+        end
+    end
+    return false
+end
+
+local function ghost_slot(bag, index, item_id)
+    local seen = server_loaded and server_slots[bag]
+    if not seen or not next(seen) or seen[index] then return false end
+    return server_confirms(item_id)
+end
+
+local function bags_settling(at)
+    if not zone_ready_at or not at then return false end
+    return at - math.max(zone_ready_at, bags_loaded_at or 0) < SETTLE_SECONDS
+end
+
 local function move_ext(item)
     if type(item.extdata) ~= 'string' then return nil end
     return (item.extdata:gsub('.', function(byte) return string.format('%02x', byte:byte()) end))
@@ -228,7 +286,11 @@ local function scan_all_bags()
                         or (itm.id > 0 and itm.count == 0)
                         or (itm.id == 0 and itm.count ~= 0) then return nil end
                 end
-                if type(idx) == 'number' and type(itm) == 'table' and itm.id and itm.id > 0 and itm.count and itm.count > 0 then
+                if type(idx) == 'number' and type(itm) == 'table' and itm.id and itm.id > 0 and itm.count and itm.count > 0
+                    and ghost_slot(bdef.id, idx, itm.id) then
+                    -- Still counted as occupied: Windower's own count includes it.
+                    occupied = occupied + 1
+                elseif type(idx) == 'number' and type(itm) == 'table' and itm.id and itm.id > 0 and itm.count and itm.count > 0 then
                     occupied = occupied + 1
                     local r_item = res.items[itm.id]
                     if not r_item or not r_item.en or r_item.en == '' then return nil end
@@ -809,8 +871,8 @@ local function move_observe(job, now)
         if pending.merge then
             move_finish(job, 'merge_unconfirmed', move_partial_message(job, 'Stacks could not be confirmed.'))
         else
-            move_finish(job, 'unconfirmed', move_partial_message(job,
-                'The game did not confirm the transfer. Check your bags before trying again.'))
+            move_finish(job, 'unconfirmed', move_partial_message(job, bags_settling(pending.started) and BAGS_SETTLING
+                or 'The game did not confirm the transfer. Check your bags before trying again.'))
         end
     end
 end
@@ -824,10 +886,17 @@ local function move_transfer(job, now)
     local target, target_reason, free = move_read(to_bag, true)
     if not target then return move_finish(job, 'skipped', move_partial_message(job, target_reason)) end
     if free == 0 then return move_finish(job, 'skipped', move_partial_message(job, move_bags[to_bag] .. ' is full.')) end
-    local from_counts, from_total, matches = move_counts(from, job)
+    local from_counts, from_total = move_counts(from, job)
+    -- Pick only among slots the server confirmed (I25). from_counts stays whole for the arrival check.
+    local choices, matches = {}, 0
+    for candidate, count in pairs(from_counts) do
+        if not ghost_slot(from_bag, candidate, job.item_id) then
+            choices[candidate], matches = count, matches + 1
+        end
+    end
     local slot = job.slot
     if not slot and job.stack_count then
-        for candidate, count in pairs(from_counts) do
+        for candidate, count in pairs(choices) do
             if count == job.stack_count and not move_available(from, from_bag, candidate) then
                 if not slot or candidate < slot then slot = candidate end
             end
@@ -839,7 +908,7 @@ local function move_transfer(job, now)
                 or 'More than one copy matches. Pick the exact copy.'
             return move_finish(job, 'skipped', message)
         end
-        slot = next(from_counts)
+        slot = next(choices)
     end
     if (from_counts[slot] or 0) < job.count or (job.slot and
         (from[slot].count ~= job.arrival_count or move_ext(from[slot]) ~= job.arrival_ext)) then
@@ -853,7 +922,7 @@ local function move_transfer(job, now)
         return move_finish(job, 'already_carried', '')
     end
     job.pending = {from_bag=from_bag, to_bag=to_bag, slot=slot, from=from_counts, from_total=from_total,
-        from_count=from_counts[slot], to=to_counts, to_total=to_total, deadline=now + MOVE_TIMEOUT}
+        from_count=from_counts[slot], to=to_counts, to_total=to_total, deadline=now + MOVE_TIMEOUT, started=now}
     job.refresh, last_move_at = true, now
     -- A call can fail after reaching Windower. Observe the bags even if Lua raises.
     if not job.via_inventory then
@@ -1143,16 +1212,23 @@ windower.register_event('incoming chunk', function(id, original, modified, injec
     local lo, hi
     if type(original) == 'string' then lo, hi = original:byte(3, 4) end
     local sequence = lo and hi and (lo + 256 * hi) or nil
+    if id == 0x01E or id == 0x01F or id == 0x020 then
+        record_item_packet(id, original)
+    elseif id == 0x01D and type(original) == 'string' and original:byte(5) == 1 then
+        server_loaded, bags_loaded_at = true, socket.gettime()
+    end
     if id == 0x00A or id == 0x00B then
         if inventory_ready then move_zone = move_zone + 1 end
         stop_inventory_move('Zone changed. The move stopped.')
         inventory_ready = false
         inventory_commit_pending = false
+        server_slots, server_loaded, bags_loaded_at, zone_ready_at = {}, false, nil, nil
     elseif inventory_commit_pending and sequence and sequence ~= inventory_commit_pending then
         -- Wait for a different network sequence, not another chunk in the same
         -- packet. get_items() must see the committed 0x01D data first.
         inventory_commit_pending = false
         inventory_ready = true
+        zone_ready_at = socket.gettime()
         next_move_poll = 0
         build_and_send_state(true)
     elseif id == 0x01D and not inventory_ready and sequence then

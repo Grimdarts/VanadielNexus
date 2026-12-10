@@ -26,6 +26,8 @@ FINISHED = ("done", "skipped")
 COPY = re.compile(r"-|[0-9a-f]{48}")
 BAGS_LOADING = "Wait for your bags to finish loading."
 RESCAN = "Refresh from game and check where the last move ended before running more moves."
+# Skip reasons for a move the game never confirmed (the addon's unconfirmed lines, or the app timing out).
+UNCONFIRMED = ("did not confirm the transfer", "still loading after the zone", "didn't confirm where")
 
 
 def owner_key(name, server):
@@ -329,6 +331,16 @@ class PlannedMoves(QObject):
         rows = list(self.store.rows(owner))
         changed = False
         for index, row in enumerate(rows):
+            if (row.status == "skipped" and row.copy != "-"
+                    and any(text in row.reason for text in UNCONFIRMED)):
+                # I25: one exact copy that a fresh scan shows only in the destination did move.
+                arrived = [i for i in state["inventory"]
+                           if (i.get("item_id"), BAG_IDS.get(i.get("bag")), i.get("move_copy"))
+                           == (row.item_id, row.to_bag, row.copy)]
+                if len(arrived) == 1 and not source_items(row, state):
+                    rows[index] = replace(row, status="done", reason=f"Found in {BAGS[row.to_bag]} on the next scan.")
+                    changed = True
+                continue
             bag = capacity.get(str(row.from_bag), {})
             if row.status != "skipped" or row.reason != BAGS_LOADING or bag.get("enabled") is not True:
                 continue
