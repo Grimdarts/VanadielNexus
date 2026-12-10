@@ -1,4 +1,8 @@
 {
+  "506": {
+    "en": "Coeurl Leather",
+    "enl": "square of coeurl leather"
+  },
   "534": {
     "en": "Gausebit Grass",
     "enl": "clump of Gausebit wildgrass"
@@ -99,6 +103,10 @@
     "en": "Dhalmel Leather",
     "enl": "square of dhalmel leather"
   },
+  "851": {
+    "en": "Ram Leather",
+    "enl": "square of ram leather"
+  },
   "855": {
     "en": "Tiger Leather",
     "enl": "square of black tiger leather"
@@ -114,6 +122,10 @@
   "936": {
     "en": "Rock Salt",
     "enl": "chunk of rock salt"
+  },
+  "939": {
+    "en": "Hecteyes Eye",
+    "enl": "hecteyes eye"
   },
   "1035": {
     "en": "Oztroja Chest Key",
@@ -167,6 +179,10 @@
     "en": "Cld. Coffer Key",
     "enl": "Cauldron coffer key"
   },
+  "1054": {
+    "en": "Qsd. Coffer Key",
+    "enl": "Quicksand coffer key"
+  },
   "1057": {
     "en": "Tor. Coffer Key",
     "enl": "Toraimarai coffer key"
@@ -219,6 +235,10 @@
     "en": "Beetle Blood",
     "enl": "vial of black beetle blood"
   },
+  "1113": {
+    "en": "Old Earring",
+    "enl": "old earring"
+  },
   "1114": {
     "en": "Qdv. Mage Blood",
     "enl": "vial of Quadav mage blood"
@@ -230,6 +250,10 @@
   "1132": {
     "en": "Raxa",
     "enl": "square of raxa"
+  },
+  "1166": {
+    "en": "Banishing Charm",
+    "enl": "banishing charm"
   },
   "1171": {
     "en": "Ice Pendulum",
@@ -278,6 +302,10 @@
   "1458": {
     "en": "Mammoth Tusk",
     "enl": "mammoth tusk"
+  },
+  "1459": {
+    "en": "Griffon Leather",
+    "enl": "square of griffon leather"
   },
   "1461": {
     "en": "Wootz Ingot",
@@ -407,6 +435,30 @@
     "en": "Fetid Lanolin",
     "enl": "fetid lanolin cube"
   },
+  "1948": {
+    "en": "Coiled Yarn",
+    "enl": "spool of coiled yarn"
+  },
+  "1949": {
+    "en": "Brown Doeskin",
+    "enl": "square of brown doeskin"
+  },
+  "1950": {
+    "en": "Chameleon Yarn",
+    "enl": "spool of chameleon yarn"
+  },
+  "1951": {
+    "en": "Charcoal Cotton",
+    "enl": "square of charcoal cotton"
+  },
+  "1952": {
+    "en": "Scarlet Odoshi",
+    "enl": "spool of scarlet odoshi"
+  },
+  "1953": {
+    "en": "Kurogane",
+    "enl": "sheet of kurogane"
+  },
   "1954": {
     "en": "Plaited Cord",
     "enl": "plaited cord"
@@ -414,6 +466,14 @@
   "1955": {
     "en": "Ebony Lacquer",
     "enl": "pot of ebony lacquer"
+  },
+  "1956": {
+    "en": "Cbl. Myth. Sheet",
+    "enl": "sheet of cobalt mythril"
+  },
+  "1957": {
+    "en": "Blue Rivet",
+    "enl": "blue rivet"
   },
   "1958": {
     "en": "Glittering Yarn",
@@ -474,6 +534,14 @@
   "2003": {
     "en": "White Mouton",
     "enl": "square of white mouton"
+  },
+  "2005": {
+    "en": "Hunter's Cotton",
+    "enl": "square of hunter's cotton"
+  },
+  "2006": {
+    "en": "Iyo Scale",
+    "enl": "Iyo scale"
   },
   "2007": {
     "en": "Lm. Bf. Leather",
@@ -675,6 +743,66 @@
     "en": "Mst. Gaiters -1",
     "enl": "monster gaiters -1"
   },
+  "2078": {
+    "en": "Brd. Roundlet -1",
+    "enl": "bard's roundlet -1"
+  },
+  "2079": {
+    "en": "Brd. Jstcorps -1",
+    "enl": "bard's justaucorps -1"
+  },
+  "2080": {
+    "en": "Brd. Cuffs -1",
+    "enl": "bard's cuffs -1"
+  },
+  "2081": {
+    "en": "Brd. Cannions -1",
+    "enl": "bard's cannions -1"
+  },
+  "2082": {
+    "en": "Brd. Slippers -1",
+    "enl": "bard's slippers -1"
+  },
+  "2083": {
+    "en": "Sct. Beret -1",
+    "enl": "scout's beret -1"
+  },
+  "2084": {
+    "en": "Sct. Jerkin -1",
+    "enl": "scout's jerkin -1"
+  },
+  "2085": {
+    "en": "Sct. Bracers -1",
+    "enl": "scout's bracers -1"
+  },
+  "2086": {
+    "en": "Sct. Braccae -1",
+    "enl": "scout's braccae -1"
+  },
+  "2087": {
+    "en": "Sct. Socks -1",
+    "enl": "scout's socks -1"
+  },
+  "2088": {
+    "en": "Sao. Kabuto -1",
+    "enl": "saotome kabuto -1"
+  },
+  "2089": {
+    "en": "Sao. Domaru -1",
+    "enl": "saotome domaru -1"
+  },
+  "2090": {
+    "en": "Sao. Kote -1",
+    "enl": "saotome kote -1"
+  },
+  "2091": {
+    "en": "Sao. Haidate -1",
+    "enl": "saotome haidate -1"
+  },
+  "2092": {
+    "en": "Sao. Sune-Ate -1",
+    "enl": "saotome sune-ate -1"
+  },
   "2093": {
     "en": "Kog. Hatsuburi -1",
     "enl": "koga hatsuburi -1"
@@ -694,6 +822,26 @@
   "2097": {
     "en": "Kog. Kyahan -1",
     "enl": "koga kyahan -1"
+  },
+  "2098": {
+    "en": "Wym. Armet -1",
+    "enl": "wyrm armet -1"
+  },
+  "2099": {
+    "en": "Wym. Mail -1",
+    "enl": "wyrm mail -1"
+  },
+  "2100": {
+    "en": "Wym. Fng. Gnt. -1",
+    "enl": "wyrm finger gauntlets -1"
+  },
+  "2101": {
+    "en": "Wym. Brais -1",
+    "enl": "wyrm brais -1"
+  },
+  "2102": {
+    "en": "Wym. Greaves -1",
+    "enl": "wyrm greaves -1"
   },
   "2103": {
     "en": "Smn. Horn -1",
@@ -919,6 +1067,10 @@
     "en": "Itzpapa. Scale",
     "enl": "Itzpapalotl's scale"
   },
+  "2963": {
+    "en": "Ulhuadshi's Fang",
+    "enl": "Ulhuadshi's fang"
+  },
   "2964": {
     "en": "Sobek's Skin",
     "enl": "Sobek's skin"
@@ -971,9 +1123,25 @@
     "en": "Ferine Seal: Hd.",
     "enl": "ferine seal: head"
   },
+  "3119": {
+    "en": "Aoid. Seal: Hd.",
+    "enl": "aoidos' seal: head"
+  },
+  "3120": {
+    "en": "Sylvan Seal: Hd.",
+    "enl": "sylvan seal: head"
+  },
+  "3121": {
+    "en": "Unkai Seal: Hd.",
+    "enl": "unkai seal: head"
+  },
   "3122": {
     "en": "Iga Seal: Hd.",
     "enl": "iga seal: head"
+  },
+  "3123": {
+    "en": "Lncr. Seal: Hd.",
+    "enl": "lancer's seal: head"
   },
   "3124": {
     "en": "Caller Seal: Hd.",
@@ -1027,9 +1195,25 @@
     "en": "Ferine Seal: Bd.",
     "enl": "ferine seal: body"
   },
+  "3139": {
+    "en": "Aoid. Seal: Bd.",
+    "enl": "aoidos' seal: body"
+  },
+  "3140": {
+    "en": "Sylvan Seal: Bd.",
+    "enl": "sylvan seal: body"
+  },
+  "3141": {
+    "en": "Unkai Seal: Bd.",
+    "enl": "unkai seal: body"
+  },
   "3142": {
     "en": "Iga Seal: Bd.",
     "enl": "iga seal: body"
+  },
+  "3143": {
+    "en": "Lncr. Seal: Bd.",
+    "enl": "lancer's seal: body"
   },
   "3144": {
     "en": "Caller Seal: Bd.",
@@ -1083,9 +1267,25 @@
     "en": "Ferine Seal: Hn.",
     "enl": "ferine seal: hands"
   },
+  "3159": {
+    "en": "Aoid. Seal: Hn.",
+    "enl": "aoidos' seal: hands"
+  },
+  "3160": {
+    "en": "Sylvan Seal: Hn.",
+    "enl": "sylvan seal: hands"
+  },
+  "3161": {
+    "en": "Unkai Seal: Hn.",
+    "enl": "unkai seal: hands"
+  },
   "3162": {
     "en": "Iga Seal: Hn.",
     "enl": "iga seal: hands"
+  },
+  "3163": {
+    "en": "Lncr. Seal: Hn.",
+    "enl": "lancer's seal: hands"
   },
   "3164": {
     "en": "Caller Seal: Hn.",
@@ -1139,9 +1339,25 @@
     "en": "Ferine Seal: Lg.",
     "enl": "ferine seal: legs"
   },
+  "3179": {
+    "en": "Aoid. Seal: Lg.",
+    "enl": "aoidos' seal: legs"
+  },
+  "3180": {
+    "en": "Sylvan Seal: Lg.",
+    "enl": "sylvan seal: legs"
+  },
+  "3181": {
+    "en": "Unkai Seal: Lg.",
+    "enl": "unkai seal: legs"
+  },
   "3182": {
     "en": "Iga Seal: Lg.",
     "enl": "iga seal: legs"
+  },
+  "3183": {
+    "en": "Lncr. Seal: Lg.",
+    "enl": "lancer's seal: legs"
   },
   "3184": {
     "en": "Caller Seal: Lg.",
@@ -1195,9 +1411,25 @@
     "en": "Ferine Seal: Ft.",
     "enl": "ferine seal: feet"
   },
+  "3199": {
+    "en": "Aoid. Seal: Ft.",
+    "enl": "aoidos' seal: feet"
+  },
+  "3200": {
+    "en": "Sylvan Seal: Ft.",
+    "enl": "sylvan seal: feet"
+  },
+  "3201": {
+    "en": "Unkai Seal: Ft.",
+    "enl": "unkai seal: feet"
+  },
   "3202": {
     "en": "Iga Seal: Ft.",
     "enl": "iga seal: feet"
+  },
+  "3203": {
+    "en": "Lncr. Seal: Ft.",
+    "enl": "lancer's seal: feet"
   },
   "3204": {
     "en": "Caller's Seal: Ft.",
@@ -1299,6 +1531,14 @@
     "en": "Orthrus's Claw",
     "enl": "Orthrus's claw"
   },
+  "3288": {
+    "en": "Dragua's Scale",
+    "enl": "Dragua's scale"
+  },
+  "3289": {
+    "en": "Apademak Horn",
+    "enl": "Apademak's horn"
+  },
   "3290": {
     "en": "Isgebind's Heart",
     "enl": "Isgebind's heart"
@@ -1306,6 +1546,10 @@
   "3291": {
     "en": "Alfard's Fang",
     "enl": "Alfard's fang"
+  },
+  "3292": {
+    "en": "Azdaja's Horn",
+    "enl": "Azdaja's horn"
   },
   "3445": {
     "en": "Hahava's Mail",
@@ -1431,6 +1675,10 @@
     "en": "Rem's Tale Ch.10",
     "enl": "copy of Rem's Tale, chapter 10"
   },
+  "4154": {
+    "en": "Holy Water",
+    "enl": "flask of holy water"
+  },
   "4158": {
     "en": "Venom Potion",
     "enl": "flask of venom potion"
@@ -1438,6 +1686,14 @@
   "4362": {
     "en": "Lizard Egg",
     "enl": "lizard egg"
+  },
+  "4372": {
+    "en": "G. Sheep Meat",
+    "enl": "slice of giant sheep meat"
+  },
+  "4382": {
+    "en": "Frost Turnip",
+    "enl": "frost turnip"
   },
   "4390": {
     "en": "Mithran Tomato",
@@ -1659,9 +1915,25 @@
     "en": "P. BST Card",
     "enl": "paragon beastmaster card"
   },
+  "9290": {
+    "en": "P. BRD Card",
+    "enl": "paragon bard card"
+  },
+  "9291": {
+    "en": "P. RNG Card",
+    "enl": "paragon ranger card"
+  },
+  "9292": {
+    "en": "P. SAM Card",
+    "enl": "paragon samurai card"
+  },
   "9293": {
     "en": "P. NIN Card",
     "enl": "paragon ninja card"
+  },
+  "9294": {
+    "en": "P. DRG Card",
+    "enl": "paragon dragoon card"
   },
   "9295": {
     "en": "P. SMN Card",
@@ -1739,9 +2011,25 @@
     "en": "Headshard: BST",
     "enl": "headshard: BST"
   },
+  "9553": {
+    "en": "Headshard: BRD",
+    "enl": "headshard: BRD"
+  },
+  "9554": {
+    "en": "Headshard: RNG",
+    "enl": "headshard: RNG"
+  },
+  "9555": {
+    "en": "Headshard: SAM",
+    "enl": "headshard: SAM"
+  },
   "9556": {
     "en": "Headshard: NIN",
     "enl": "headshard: NIN"
+  },
+  "9557": {
+    "en": "Headshard: DRG",
+    "enl": "headshard: DRG"
   },
   "9558": {
     "en": "Headshard: SMN",
@@ -1799,9 +2087,25 @@
     "en": "Voidhead: BST",
     "enl": "piece of void headwear: BST"
   },
+  "9575": {
+    "en": "Voidhead: BRD",
+    "enl": "piece of void headwear: BRD"
+  },
+  "9576": {
+    "en": "Voidhead: RNG",
+    "enl": "piece of void headwear: RNG"
+  },
+  "9577": {
+    "en": "Voidhead: SAM",
+    "enl": "piece of void headwear: SAM"
+  },
   "9578": {
     "en": "Voidhead: NIN",
     "enl": "piece of void headwear: NIN"
+  },
+  "9579": {
+    "en": "Voidhead: DRG",
+    "enl": "piece of void headwear: DRG"
   },
   "9580": {
     "en": "Voidhead: SMN",
@@ -1859,9 +2163,25 @@
     "en": "Torsoshard: BST",
     "enl": "torsoshard: BST"
   },
+  "9597": {
+    "en": "Torsoshard: BRD",
+    "enl": "torsoshard: BRD"
+  },
+  "9598": {
+    "en": "Torsoshard: RNG",
+    "enl": "torsoshard: RNG"
+  },
+  "9599": {
+    "en": "Torsoshard: SAM",
+    "enl": "torsoshard: SAM"
+  },
   "9600": {
     "en": "Torsoshard: NIN",
     "enl": "torsoshard: NIN"
+  },
+  "9601": {
+    "en": "Torsoshard: DRG",
+    "enl": "torsoshard: DRG"
   },
   "9602": {
     "en": "Torsoshard: SMN",
@@ -1919,9 +2239,25 @@
     "en": "Voidtorso: BST",
     "enl": "piece of void torsowear: BST"
   },
+  "9619": {
+    "en": "Voidtorso: BRD",
+    "enl": "piece of void torsowear: BRD"
+  },
+  "9620": {
+    "en": "Voidtorso: RNG",
+    "enl": "piece of void torsowear: RNG"
+  },
+  "9621": {
+    "en": "Voidtorso: SAM",
+    "enl": "piece of void torsowear: SAM"
+  },
   "9622": {
     "en": "Voidtorso: NIN",
     "enl": "piece of void torsowear: NIN"
+  },
+  "9623": {
+    "en": "Voidtorso: DRG",
+    "enl": "piece of void torsowear: DRG"
   },
   "9624": {
     "en": "Voidtorso: SMN",
@@ -1979,9 +2315,25 @@
     "en": "Handshard: BST",
     "enl": "handshard: BST"
   },
+  "9641": {
+    "en": "Handshard: BRD",
+    "enl": "handshard: BRD"
+  },
+  "9642": {
+    "en": "Handshard: RNG",
+    "enl": "handshard: RNG"
+  },
+  "9643": {
+    "en": "Handshard: SAM",
+    "enl": "handshard: SAM"
+  },
   "9644": {
     "en": "Handshard: NIN",
     "enl": "handshard: NIN"
+  },
+  "9645": {
+    "en": "Handshard: DRG",
+    "enl": "handshard: DRG"
   },
   "9646": {
     "en": "Handshard: SMN",
@@ -2039,9 +2391,25 @@
     "en": "Voidhand: BST",
     "enl": "pair of void handwear: BST"
   },
+  "9663": {
+    "en": "Voidhand: BRD",
+    "enl": "pair of void handwear: BRD"
+  },
+  "9664": {
+    "en": "Voidhand: RNG",
+    "enl": "pair of void handwear: RNG"
+  },
+  "9665": {
+    "en": "Voidhand: SAM",
+    "enl": "pair of void handwear: SAM"
+  },
   "9666": {
     "en": "Voidhand: NIN",
     "enl": "pair of void handwear: NIN"
+  },
+  "9667": {
+    "en": "Voidhand: DRG",
+    "enl": "pair of void handwear: DRG"
   },
   "9668": {
     "en": "Voidhand: SMN",
@@ -2099,9 +2467,25 @@
     "en": "Legshard: BST",
     "enl": "legshard: BST"
   },
+  "9685": {
+    "en": "Legshard: BRD",
+    "enl": "legshard: BRD"
+  },
+  "9686": {
+    "en": "Legshard: RNG",
+    "enl": "legshard: RNG"
+  },
+  "9687": {
+    "en": "Legshard: SAM",
+    "enl": "legshard: SAM"
+  },
   "9688": {
     "en": "Legshard: NIN",
     "enl": "legshard: NIN"
+  },
+  "9689": {
+    "en": "Legshard: DRG",
+    "enl": "legshard: DRG"
   },
   "9690": {
     "en": "Legshard: SMN",
@@ -2159,9 +2543,25 @@
     "en": "Voidleg: BST",
     "enl": "piece of void legwear: BST"
   },
+  "9707": {
+    "en": "Voidleg: BRD",
+    "enl": "piece of void legwear: BRD"
+  },
+  "9708": {
+    "en": "Voidleg: RNG",
+    "enl": "piece of void legwear: RNG"
+  },
+  "9709": {
+    "en": "Voidleg: SAM",
+    "enl": "piece of void legwear: SAM"
+  },
   "9710": {
     "en": "Voidleg: NIN",
     "enl": "piece of void legwear: NIN"
+  },
+  "9711": {
+    "en": "Voidleg: DRG",
+    "enl": "piece of void legwear: DRG"
   },
   "9712": {
     "en": "Voidleg: SMN",
@@ -2219,9 +2619,25 @@
     "en": "Footshard: BST",
     "enl": "footshard: BST"
   },
+  "9729": {
+    "en": "Footshard: BRD",
+    "enl": "footshard: BRD"
+  },
+  "9730": {
+    "en": "Footshard: RNG",
+    "enl": "footshard: RNG"
+  },
+  "9731": {
+    "en": "Footshard: SAM",
+    "enl": "footshard: SAM"
+  },
   "9732": {
     "en": "Footshard: NIN",
     "enl": "footshard: NIN"
+  },
+  "9733": {
+    "en": "Footshard: DRG",
+    "enl": "footshard: DRG"
   },
   "9734": {
     "en": "Footshard: SMN",
@@ -2279,9 +2695,25 @@
     "en": "Voidfoot: BST",
     "enl": "pair of void footwear: BST"
   },
+  "9751": {
+    "en": "Voidfoot: BRD",
+    "enl": "pair of void footwear: BRD"
+  },
+  "9752": {
+    "en": "Voidfoot: RNG",
+    "enl": "pair of void footwear: RNG"
+  },
+  "9753": {
+    "en": "Voidfoot: SAM",
+    "enl": "pair of void footwear: SAM"
+  },
   "9754": {
     "en": "Voidfoot: NIN",
     "enl": "pair of void footwear: NIN"
+  },
+  "9755": {
+    "en": "Voidfoot: DRG",
+    "enl": "pair of void footwear: DRG"
   },
   "9756": {
     "en": "Voidfoot: SMN",
@@ -2347,9 +2779,25 @@
     "en": "Mst. Helm +2",
     "enl": "monster helm +2"
   },
+  "10659": {
+    "en": "Brd. Roundlet +2",
+    "enl": "bard's roundlet +2"
+  },
+  "10660": {
+    "en": "Sct. Beret +2",
+    "enl": "scout's beret +2"
+  },
+  "10661": {
+    "en": "Sao. Kabuto +2",
+    "enl": "saotome kabuto +2"
+  },
   "10662": {
     "en": "Kog. Hatsuburi +2",
     "enl": "koga hatsuburi +2"
+  },
+  "10663": {
+    "en": "Wym. Armet +2",
+    "enl": "wyrm armet +2"
   },
   "10664": {
     "en": "Smn. Horn +2",
@@ -2403,9 +2851,25 @@
     "en": "Mst. Jackcoat +2",
     "enl": "monster jackcoat +2"
   },
+  "10679": {
+    "en": "Brd. Jstcorps +2",
+    "enl": "bard's justaucorps +2"
+  },
+  "10680": {
+    "en": "Sct. Jerkin +2",
+    "enl": "scout's jerkin +2"
+  },
+  "10681": {
+    "en": "Sao. Domaru +2",
+    "enl": "saotome domaru +2"
+  },
   "10682": {
     "en": "Kog. Chainmail +2",
     "enl": "koga chainmail +2"
+  },
+  "10683": {
+    "en": "Wym. Mail +2",
+    "enl": "wyrm mail +2"
   },
   "10684": {
     "en": "Smn. Doublet +2",
@@ -2459,9 +2923,25 @@
     "en": "Mst. Gloves +2",
     "enl": "monster gloves +2"
   },
+  "10699": {
+    "en": "Brd. Cuffs +2",
+    "enl": "bard's cuffs +2"
+  },
+  "10700": {
+    "en": "Sct. Bracers +2",
+    "enl": "scout's bracers +2"
+  },
+  "10701": {
+    "en": "Sao. Kote +2",
+    "enl": "saotome kote +2"
+  },
   "10702": {
     "en": "Kog. Tekko +2",
     "enl": "koga tekko +2"
+  },
+  "10703": {
+    "en": "Wym. Fng. Gnt. +2",
+    "enl": "wyrm finger gauntlets +2"
   },
   "10704": {
     "en": "Smn. Bracers +2",
@@ -2515,9 +2995,25 @@
     "en": "Mst. Trousers +2",
     "enl": "monster trousers +2"
   },
+  "10719": {
+    "en": "Brd. Cannions +2",
+    "enl": "bard's cannions +2"
+  },
+  "10720": {
+    "en": "Sct. Braccae +2",
+    "enl": "scout's braccae +2"
+  },
+  "10721": {
+    "en": "Sao. Haidate +2",
+    "enl": "saotome haidate +2"
+  },
   "10722": {
     "en": "Kog. Hakama +2",
     "enl": "koga hakama +2"
+  },
+  "10723": {
+    "en": "Wym. Brais +2",
+    "enl": "wyrm brais +2"
   },
   "10724": {
     "en": "Smn. Spats +2",
@@ -2571,9 +3067,25 @@
     "en": "Mst. Gaiters +2",
     "enl": "monster gaiters +2"
   },
+  "10739": {
+    "en": "Brd. Slippers +2",
+    "enl": "bard's slippers +2"
+  },
+  "10740": {
+    "en": "Sct. Socks +2",
+    "enl": "scout's socks +2"
+  },
+  "10741": {
+    "en": "Sao. Sune-Ate +2",
+    "enl": "saotome sune-ate +2"
+  },
   "10742": {
     "en": "Kog. Kyahan +2",
     "enl": "koga kyahan +2"
+  },
+  "10743": {
+    "en": "Wym. Greaves +2",
+    "enl": "wyrm greaves +2"
   },
   "10744": {
     "en": "Smn. Pigaches +2",
@@ -2627,9 +3139,25 @@
     "en": "Ferine Cabasset +2",
     "enl": "ferine cabasset +2"
   },
+  "11073": {
+    "en": "Aoidos' Calot +2",
+    "enl": "aoidos' calot +2"
+  },
+  "11074": {
+    "en": "Sylvan Gapette +2",
+    "enl": "sylvan gapette +2"
+  },
+  "11075": {
+    "en": "Unkai Kabuto +2",
+    "enl": "unkai kabuto +2"
+  },
   "11076": {
     "en": "Iga Zukin +2",
     "enl": "iga zukin +2"
+  },
+  "11077": {
+    "en": "Lancer's Mezail +2",
+    "enl": "lancer's mezail +2"
   },
   "11078": {
     "en": "Caller's Horn +2",
@@ -2683,9 +3211,25 @@
     "en": "Ferine Gausape +2",
     "enl": "ferine gausape +2"
   },
+  "11093": {
+    "en": "Aoidos' Hngrln. +2",
+    "enl": "aoidos' hongreline +2"
+  },
+  "11094": {
+    "en": "Sylvan Caban +2",
+    "enl": "sylvan caban +2"
+  },
+  "11095": {
+    "en": "Unkai Domaru +2",
+    "enl": "unkai domaru +2"
+  },
   "11096": {
     "en": "Iga Ningi +2",
     "enl": "iga ningi +2"
+  },
+  "11097": {
+    "en": "Lncr. Plackart +2",
+    "enl": "lancer's plackart +2"
   },
   "11098": {
     "en": "Call. Doublet +2",
@@ -2739,9 +3283,25 @@
     "en": "Frn. Manoplas +2",
     "enl": "ferine manoplas +2"
   },
+  "11113": {
+    "en": "Ad. Mnchtte. +2",
+    "enl": "aoidos' manchettes +2"
+  },
+  "11114": {
+    "en": "Syl. Glvltte. +2",
+    "enl": "sylvan glovelettes +2"
+  },
+  "11115": {
+    "en": "Unkai Kote +2",
+    "enl": "unkai kote +2"
+  },
   "11116": {
     "en": "Iga Tekko +2",
     "enl": "iga tekko +2"
+  },
+  "11117": {
+    "en": "Lncr. Vmbrc. +2",
+    "enl": "lancer's vambraces +2"
   },
   "11118": {
     "en": "Call. Bracers +2",
@@ -2795,9 +3355,25 @@
     "en": "Ferine Quijotes +2",
     "enl": "ferine quijotes +2"
   },
+  "11133": {
+    "en": "Aoidos' Rhing. +2",
+    "enl": "aoidos' rhingrave +2"
+  },
+  "11134": {
+    "en": "Sylvan Bragues +2",
+    "enl": "sylvan bragues +2"
+  },
+  "11135": {
+    "en": "Unkai Haidate +2",
+    "enl": "unkai haidate +2"
+  },
   "11136": {
     "en": "Iga Hakama +2",
     "enl": "iga hakama +2"
+  },
+  "11137": {
+    "en": "Lncr. Cuissots +2",
+    "enl": "lancer's cuissots +2"
   },
   "11138": {
     "en": "Caller's Spats +2",
@@ -2851,9 +3427,25 @@
     "en": "Ferine Ocreae +2",
     "enl": "ferine ocreae +2"
   },
+  "11153": {
+    "en": "Aoidos' Cothrn. +2",
+    "enl": "aoidos' cothurnes +2"
+  },
+  "11154": {
+    "en": "Sylvan Bottln. +2",
+    "enl": "sylvan bottillons +2"
+  },
+  "11155": {
+    "en": "Unkai Sune-Ate +2",
+    "enl": "unkai sune-ate +2"
+  },
   "11156": {
     "en": "Iga Kyahan +2",
     "enl": "iga kyahan +2"
+  },
+  "11157": {
+    "en": "Lncr. Schynbld. +2",
+    "enl": "lancer's schynbalds +2"
   },
   "11158": {
     "en": "Caller's Pgch. +2",
@@ -2907,9 +3499,25 @@
     "en": "Ferine Cabasset +1",
     "enl": "ferine cabasset +1"
   },
+  "11173": {
+    "en": "Aoidos' Calot +1",
+    "enl": "aoidos' calot +1"
+  },
+  "11174": {
+    "en": "Sylvan Gapette +1",
+    "enl": "sylvan gapette +1"
+  },
+  "11175": {
+    "en": "Unkai Kabuto +1",
+    "enl": "unkai kabuto +1"
+  },
   "11176": {
     "en": "Iga Zukin +1",
     "enl": "iga zukin +1"
+  },
+  "11177": {
+    "en": "Lancer's Mezail +1",
+    "enl": "lancer's mezail +1"
   },
   "11178": {
     "en": "Caller's Horn +1",
@@ -2963,9 +3571,25 @@
     "en": "Ferine Gausape +1",
     "enl": "ferine gausape +1"
   },
+  "11193": {
+    "en": "Aoidos' Hngrln. +1",
+    "enl": "aoidos' hongreline +1"
+  },
+  "11194": {
+    "en": "Sylvan Caban +1",
+    "enl": "sylvan caban +1"
+  },
+  "11195": {
+    "en": "Unkai Domaru +1",
+    "enl": "unkai domaru +1"
+  },
   "11196": {
     "en": "Iga Ningi +1",
     "enl": "iga ningi +1"
+  },
+  "11197": {
+    "en": "Lncr. Plackart +1",
+    "enl": "lancer's plackart +1"
   },
   "11198": {
     "en": "Caller's Doublet +1",
@@ -3019,9 +3643,25 @@
     "en": "Frn. Manoplas +1",
     "enl": "ferine manoplas +1"
   },
+  "11213": {
+    "en": "Ad. Mnchtte. +1",
+    "enl": "aoidos' manchettes +1"
+  },
+  "11214": {
+    "en": "Syl. Glvltte. +1",
+    "enl": "sylvan glovelettes +1"
+  },
+  "11215": {
+    "en": "Unkai Kote +1",
+    "enl": "unkai kote +1"
+  },
   "11216": {
     "en": "Iga Tekko +1",
     "enl": "iga tekko +1"
+  },
+  "11217": {
+    "en": "Lncr. Vmbrc. +1",
+    "enl": "lancer's vambraces +1"
   },
   "11218": {
     "en": "Caller's Bracers +1",
@@ -3075,9 +3715,25 @@
     "en": "Ferine Quijotes +1",
     "enl": "ferine quijotes +1"
   },
+  "11233": {
+    "en": "Aoidos' Rhing. +1",
+    "enl": "aoidos' rhingrave +1"
+  },
+  "11234": {
+    "en": "Sylvan Bragues +1",
+    "enl": "sylvan bragues +1"
+  },
+  "11235": {
+    "en": "Unkai Haidate +1",
+    "enl": "unkai haidate +1"
+  },
   "11236": {
     "en": "Iga Hakama +1",
     "enl": "iga hakama +1"
+  },
+  "11237": {
+    "en": "Lncr. Cuissots +1",
+    "enl": "lancer's cuissots +1"
   },
   "11238": {
     "en": "Caller's Spats +1",
@@ -3131,9 +3787,25 @@
     "en": "Ferine Ocreae +1",
     "enl": "ferine ocreae +1"
   },
+  "11253": {
+    "en": "Aoidos' Cothrn. +1",
+    "enl": "aoidos' cothurnes +1"
+  },
+  "11254": {
+    "en": "Sylvan Bottln. +1",
+    "enl": "sylvan bottillons +1"
+  },
+  "11255": {
+    "en": "Unkai Sune-Ate +1",
+    "enl": "unkai sune-ate +1"
+  },
   "11256": {
     "en": "Iga Kyahan +1",
     "enl": "iga kyahan +1"
+  },
+  "11257": {
+    "en": "Lncr. Schynbld. +1",
+    "enl": "lancer's schynbalds +1"
   },
   "11258": {
     "en": "Caller's Pgch. +1",
@@ -3295,9 +3967,25 @@
     "en": "Ferine Cabasset",
     "enl": "ferine cabasset"
   },
+  "12017": {
+    "en": "Aoidos' Calot",
+    "enl": "aoidos' calot"
+  },
+  "12018": {
+    "en": "Sylvan Gapette",
+    "enl": "sylvan gapette"
+  },
+  "12019": {
+    "en": "Unkai Kabuto",
+    "enl": "unkai kabuto"
+  },
   "12020": {
     "en": "Iga Zukin",
     "enl": "iga zukin"
+  },
+  "12021": {
+    "en": "Lancer's Mezail",
+    "enl": "lancer's mezail"
   },
   "12022": {
     "en": "Caller's Horn",
@@ -3351,9 +4039,25 @@
     "en": "Ferine Gausape",
     "enl": "ferine gausape"
   },
+  "12037": {
+    "en": "Aoidos' Hongreline",
+    "enl": "aoidos' hongreline"
+  },
+  "12038": {
+    "en": "Sylvan Caban",
+    "enl": "sylvan caban"
+  },
+  "12039": {
+    "en": "Unkai Domaru",
+    "enl": "unkai domaru"
+  },
   "12040": {
     "en": "Iga Ningi",
     "enl": "iga ningi"
+  },
+  "12041": {
+    "en": "Lncr. Plackart",
+    "enl": "lancer's plackart"
   },
   "12042": {
     "en": "Caller's Doublet",
@@ -3407,9 +4111,25 @@
     "en": "Ferine Manoplas",
     "enl": "ferine manoplas"
   },
+  "12057": {
+    "en": "Aoidos' Mnchtte.",
+    "enl": "aoidos' manchettes"
+  },
+  "12058": {
+    "en": "Syl. Glovelettes",
+    "enl": "sylvan glovelettes"
+  },
+  "12059": {
+    "en": "Unkai Kote",
+    "enl": "unkai kote"
+  },
   "12060": {
     "en": "Iga Tekko",
     "enl": "iga tekko"
+  },
+  "12061": {
+    "en": "Lancer's Vambraces",
+    "enl": "lancer's vambraces"
   },
   "12062": {
     "en": "Caller's Bracers",
@@ -3463,9 +4183,25 @@
     "en": "Ferine Quijotes",
     "enl": "ferine quijotes"
   },
+  "12077": {
+    "en": "Aoidos' Rhingrave",
+    "enl": "aoidos' rhingrave"
+  },
+  "12078": {
+    "en": "Sylvan Bragues",
+    "enl": "sylvan bragues"
+  },
+  "12079": {
+    "en": "Unkai Haidate",
+    "enl": "unkai haidate"
+  },
   "12080": {
     "en": "Iga Hakama",
     "enl": "iga hakama"
+  },
+  "12081": {
+    "en": "Lancer's Cuissots",
+    "enl": "lancer's cuissots"
   },
   "12082": {
     "en": "Caller's Spats",
@@ -3519,9 +4255,25 @@
     "en": "Ferine Ocreae",
     "enl": "ferine ocreae"
   },
+  "12097": {
+    "en": "Aoidos' Cothurnes",
+    "enl": "aoidos' cothurnes"
+  },
+  "12098": {
+    "en": "Sylvan Bottillons",
+    "enl": "sylvan bottillons"
+  },
+  "12099": {
+    "en": "Unkai Sune-Ate",
+    "enl": "unkai sune-ate"
+  },
   "12100": {
     "en": "Iga Kyahan",
     "enl": "iga kyahan"
+  },
+  "12101": {
+    "en": "Lncr. Schynbalds",
+    "enl": "lancer's schynbalds"
   },
   "12102": {
     "en": "Caller's Pigaches",
@@ -3538,6 +4290,10 @@
   "12107": {
     "en": "Savant's Loafers",
     "enl": "savant's loafers"
+  },
+  "12494": {
+    "en": "Gold Hairpin",
+    "enl": "gold hairpin"
   },
   "12511": {
     "en": "Fighter's Mask",
@@ -3566,6 +4322,14 @@
   "12517": {
     "en": "Beast Helm",
     "enl": "beast helm"
+  },
+  "12518": {
+    "en": "Hunter's Beret",
+    "enl": "hunter's beret"
+  },
+  "12519": {
+    "en": "Drachen Armet",
+    "enl": "drachen armet"
   },
   "12520": {
     "en": "Evoker's Horn",
@@ -3607,6 +4371,18 @@
     "en": "Beast Jackcoat",
     "enl": "beast jackcoat"
   },
+  "12647": {
+    "en": "Choral Jstcorps",
+    "enl": "choral justaucorps"
+  },
+  "12648": {
+    "en": "Hunter's Jerkin",
+    "enl": "hunter's jerkin"
+  },
+  "12649": {
+    "en": "Drachen Mail",
+    "enl": "drachen mail"
+  },
   "12650": {
     "en": "Evoker's Doublet",
     "enl": "evoker's doublet"
@@ -3618,6 +4394,18 @@
   "13121": {
     "en": "Beast Collar",
     "enl": "beast collar"
+  },
+  "13315": {
+    "en": "Gold Earring",
+    "enl": "gold earring"
+  },
+  "13491": {
+    "en": "Moon Ring",
+    "enl": "moon ring"
+  },
+  "13781": {
+    "en": "Myochin Domaru",
+    "enl": "myochin domaru"
   },
   "13782": {
     "en": "Ninja Chainmail",
@@ -3634,6 +4422,14 @@
   "13856": {
     "en": "Wizard's Petasos",
     "enl": "wizard's petasos"
+  },
+  "13857": {
+    "en": "Choral Roundlet",
+    "enl": "choral roundlet"
+  },
+  "13868": {
+    "en": "Myochin Kabuto",
+    "enl": "myochin kabuto"
   },
   "13869": {
     "en": "Ninja Hatsuburi",
@@ -3675,9 +4471,25 @@
     "en": "Beast Gloves",
     "enl": "beast gloves"
   },
+  "13970": {
+    "en": "Choral Cuffs",
+    "enl": "choral cuffs"
+  },
+  "13971": {
+    "en": "Hunter's Bracers",
+    "enl": "hunter's bracers"
+  },
+  "13972": {
+    "en": "Myochin Kote",
+    "enl": "myochin kote"
+  },
   "13973": {
     "en": "Ninja Tekko",
     "enl": "ninja tekko"
+  },
+  "13974": {
+    "en": "Drachen Fng. Gnt.",
+    "enl": "drachen finger gauntlets"
   },
   "13975": {
     "en": "Evoker's Bracers",
@@ -3719,9 +4531,25 @@
     "en": "Beast Gaiters",
     "enl": "beast gaiters"
   },
+  "14098": {
+    "en": "Choral Slippers",
+    "enl": "choral slippers"
+  },
+  "14099": {
+    "en": "Hunter's Socks",
+    "enl": "hunter's socks"
+  },
+  "14100": {
+    "en": "Myochin Sune-Ate",
+    "enl": "myochin sune-ate"
+  },
   "14101": {
     "en": "Ninja Kyahan",
     "enl": "ninja kyahan"
+  },
+  "14102": {
+    "en": "Drachen Greaves",
+    "enl": "drachen greaves"
   },
   "14103": {
     "en": "Evoker's Pigaches",
@@ -3763,9 +4591,25 @@
     "en": "Beast Trousers",
     "enl": "beast trousers"
   },
+  "14223": {
+    "en": "Choral Cannions",
+    "enl": "choral cannions"
+  },
+  "14224": {
+    "en": "Hunter's Braccae",
+    "enl": "hunter's braccae"
+  },
+  "14225": {
+    "en": "Myochin Haidate",
+    "enl": "myochin haidate"
+  },
   "14226": {
     "en": "Ninja Hakama",
     "enl": "ninja hakama"
+  },
+  "14227": {
+    "en": "Drachen Brais",
+    "enl": "drachen brais"
   },
   "14228": {
     "en": "Evoker's Spats",
@@ -3807,9 +4651,25 @@
     "en": "Bst. Jackcoat +1",
     "enl": "beast jackcoat +1"
   },
+  "14482": {
+    "en": "Chl. Jstcorps +1",
+    "enl": "choral justaucorps +1"
+  },
+  "14483": {
+    "en": "Htr. Jerkin +1",
+    "enl": "hunter's jerkin +1"
+  },
+  "14484": {
+    "en": "Myn. Domaru +1",
+    "enl": "myochin domaru +1"
+  },
   "14485": {
     "en": "Nin. Chainmail +1",
     "enl": "ninja chainmail +1"
+  },
+  "14486": {
+    "en": "Drn. Mail +1",
+    "enl": "drachen mail +1"
   },
   "14487": {
     "en": "Evk. Doublet +1",
@@ -3851,9 +4711,25 @@
     "en": "Mst. Jackcoat +1",
     "enl": "monster jackcoat +1"
   },
+  "14509": {
+    "en": "Brd. Jstcorps +1",
+    "enl": "bard's justaucorps +1"
+  },
+  "14510": {
+    "en": "Sct. Jerkin +1",
+    "enl": "scout's jerkin +1"
+  },
+  "14511": {
+    "en": "Sao. Domaru +1",
+    "enl": "saotome domaru +1"
+  },
   "14512": {
     "en": "Kog. Chainmail +1",
     "enl": "koga chainmail +1"
+  },
+  "14513": {
+    "en": "Wym. Mail +1",
+    "enl": "wyrm mail +1"
   },
   "14514": {
     "en": "Smn. Doublet +1",
@@ -3907,9 +4783,25 @@
     "en": "Bst. Gloves +1",
     "enl": "beast gloves +1"
   },
+  "14899": {
+    "en": "Chl. Cuffs +1",
+    "enl": "choral cuffs +1"
+  },
+  "14900": {
+    "en": "Htr. Bracers +1",
+    "enl": "hunter's bracers +1"
+  },
+  "14901": {
+    "en": "Myn. Kote +1",
+    "enl": "myochin kote +1"
+  },
   "14902": {
     "en": "Nin. Tekko +1",
     "enl": "ninja tekko +1"
+  },
+  "14903": {
+    "en": "Drn. Fng. Gnt. +1",
+    "enl": "drachen finger gauntlets +1"
   },
   "14904": {
     "en": "Evk. Bracers +1",
@@ -3951,9 +4843,25 @@
     "en": "Mst. Gloves +1",
     "enl": "monster gloves +1"
   },
+  "14918": {
+    "en": "Brd. Cuffs +1",
+    "enl": "bard's cuffs +1"
+  },
+  "14919": {
+    "en": "Sct. Bracers +1",
+    "enl": "scout's bracers +1"
+  },
+  "14920": {
+    "en": "Sao. Kote +1",
+    "enl": "saotome kote +1"
+  },
   "14921": {
     "en": "Kog. Tekko +1",
     "enl": "koga tekko +1"
+  },
+  "14922": {
+    "en": "Wym. Fng. Gnt. +1",
+    "enl": "wyrm finger gauntlets +1"
   },
   "14923": {
     "en": "Smn. Bracers +1",
@@ -4043,9 +4951,25 @@
     "en": "Monster Helm",
     "enl": "monster helm"
   },
+  "15081": {
+    "en": "Bard's Roundlet",
+    "enl": "bard's roundlet"
+  },
+  "15082": {
+    "en": "Scout's Beret",
+    "enl": "scout's beret"
+  },
+  "15083": {
+    "en": "Saotome Kabuto",
+    "enl": "saotome kabuto"
+  },
   "15084": {
     "en": "Koga Hatsuburi",
     "enl": "koga hatsuburi"
+  },
+  "15085": {
+    "en": "Wyrm Armet",
+    "enl": "wyrm armet"
   },
   "15086": {
     "en": "Summoner's Horn",
@@ -4087,9 +5011,25 @@
     "en": "Monster Jackcoat",
     "enl": "monster jackcoat"
   },
+  "15096": {
+    "en": "Bard's Jstcorps",
+    "enl": "bard's justaucorps"
+  },
+  "15097": {
+    "en": "Scout's Jerkin",
+    "enl": "scout's jerkin"
+  },
+  "15098": {
+    "en": "Saotome Domaru",
+    "enl": "saotome domaru"
+  },
   "15099": {
     "en": "Koga Chainmail",
     "enl": "koga chainmail"
+  },
+  "15100": {
+    "en": "Wyrm Mail",
+    "enl": "wyrm mail"
   },
   "15101": {
     "en": "Summoner's Dblt.",
@@ -4131,9 +5071,25 @@
     "en": "Monster Gloves",
     "enl": "monster gloves"
   },
+  "15111": {
+    "en": "Bard's Cuffs",
+    "enl": "bard's cuffs"
+  },
+  "15112": {
+    "en": "Scout's Bracers",
+    "enl": "scout's bracers"
+  },
+  "15113": {
+    "en": "Saotome Kote",
+    "enl": "saotome kote"
+  },
   "15114": {
     "en": "Koga Tekko",
     "enl": "koga tekko"
+  },
+  "15115": {
+    "en": "Wyrm Fng.Gnt.",
+    "enl": "wyrm finger gauntlets"
   },
   "15116": {
     "en": "Summoner's Brcr.",
@@ -4175,9 +5131,25 @@
     "en": "Monster Trousers",
     "enl": "monster trousers"
   },
+  "15126": {
+    "en": "Bard's Cannions",
+    "enl": "bard's cannions"
+  },
+  "15127": {
+    "en": "Scout's Braccae",
+    "enl": "scout's braccae"
+  },
+  "15128": {
+    "en": "Saotome Haidate",
+    "enl": "saotome haidate"
+  },
   "15129": {
     "en": "Koga Hakama",
     "enl": "koga hakama"
+  },
+  "15130": {
+    "en": "Wyrm Brais",
+    "enl": "wyrm brais"
   },
   "15131": {
     "en": "Summoner's Spats",
@@ -4219,9 +5191,25 @@
     "en": "Monster Gaiters",
     "enl": "monster gaiters"
   },
+  "15141": {
+    "en": "Bard's Slippers",
+    "enl": "bard's slippers"
+  },
+  "15142": {
+    "en": "Scout's Socks",
+    "enl": "scout's socks"
+  },
+  "15143": {
+    "en": "Saotome Sune-Ate",
+    "enl": "saotome sune-ate"
+  },
   "15144": {
     "en": "Koga Kyahan",
     "enl": "koga kyahan"
+  },
+  "15145": {
+    "en": "Wyrm Greaves",
+    "enl": "wyrm greaves"
   },
   "15146": {
     "en": "Summoner's Pgch.",
@@ -4263,9 +5251,25 @@
     "en": "Bst. Helm +1",
     "enl": "beast helm +1"
   },
+  "15234": {
+    "en": "Chl. Roundlet +1",
+    "enl": "choral roundlet +1"
+  },
+  "15235": {
+    "en": "Htr. Beret +1",
+    "enl": "hunter's beret +1"
+  },
+  "15236": {
+    "en": "Myn. Kabuto +1",
+    "enl": "myochin kabuto +1"
+  },
   "15237": {
     "en": "Nin. Hatsuburi +1",
     "enl": "ninja hatsuburi +1"
+  },
+  "15238": {
+    "en": "Drn. Armet +1",
+    "enl": "drachen armet +1"
   },
   "15239": {
     "en": "Evk. Horn +1",
@@ -4307,9 +5311,25 @@
     "en": "Mst. Helm +1",
     "enl": "monster helm +1"
   },
+  "15254": {
+    "en": "Brd. Roundlet +1",
+    "enl": "bard's roundlet +1"
+  },
+  "15255": {
+    "en": "Sct. Beret +1",
+    "enl": "scout's beret +1"
+  },
+  "15256": {
+    "en": "Sao. Kabuto +1",
+    "enl": "saotome kabuto +1"
+  },
   "15257": {
     "en": "Kog. Hatsuburi +1",
     "enl": "koga hatsuburi +1"
+  },
+  "15258": {
+    "en": "Wym. Armet +1",
+    "enl": "wyrm armet +1"
   },
   "15259": {
     "en": "Smn. Horn +1",
@@ -4359,9 +5379,25 @@
     "en": "Bst. Gaiters +1",
     "enl": "beast gaiters +1"
   },
+  "15361": {
+    "en": "Chl. Slippers +1",
+    "enl": "choral slippers +1"
+  },
+  "15362": {
+    "en": "Htr. Socks +1",
+    "enl": "hunter's socks +1"
+  },
+  "15363": {
+    "en": "Myn. Sune-Ate +1",
+    "enl": "myochin sune-ate +1"
+  },
   "15364": {
     "en": "Nin. Kyahan +1",
     "enl": "ninja kyahan +1"
+  },
+  "15365": {
+    "en": "Drn. Greaves +1",
+    "enl": "drachen greaves +1"
   },
   "15366": {
     "en": "Evk. Pigaches +1",
@@ -4403,9 +5439,25 @@
     "en": "Bst. Trousers +1",
     "enl": "beast trousers +1"
   },
+  "15570": {
+    "en": "Chl. Cannions +1",
+    "enl": "choral cannions +1"
+  },
+  "15571": {
+    "en": "Htr. Braccae +1",
+    "enl": "hunter's braccae +1"
+  },
+  "15572": {
+    "en": "Myn. Haidate +1",
+    "enl": "myochin haidate +1"
+  },
   "15573": {
     "en": "Nin. Hakama +1",
     "enl": "ninja hakama +1"
+  },
+  "15574": {
+    "en": "Drn. Brais +1",
+    "enl": "drachen brais +1"
   },
   "15575": {
     "en": "Evk. Spats +1",
@@ -4447,9 +5499,25 @@
     "en": "Mst. Trousers +1",
     "enl": "monster trousers +1"
   },
+  "15589": {
+    "en": "Brd. Cannions +1",
+    "enl": "bard's cannions +1"
+  },
+  "15590": {
+    "en": "Sct. Braccae +1",
+    "enl": "scout's braccae +1"
+  },
+  "15591": {
+    "en": "Sao. Haidate +1",
+    "enl": "saotome haidate +1"
+  },
   "15592": {
     "en": "Kog. Hakama +1",
     "enl": "koga hakama +1"
+  },
+  "15593": {
+    "en": "Wym. Brais +1",
+    "enl": "wyrm brais +1"
   },
   "15594": {
     "en": "Smn. Spats +1",
@@ -4499,9 +5567,25 @@
     "en": "Mst. Gaiters +1",
     "enl": "monster gaiters +1"
   },
+  "15674": {
+    "en": "Brd. Slippers +1",
+    "enl": "bard's slippers +1"
+  },
+  "15675": {
+    "en": "Sct. Socks +1",
+    "enl": "scout's socks +1"
+  },
+  "15676": {
+    "en": "Sao. Sune-Ate +1",
+    "enl": "saotome sune-ate +1"
+  },
   "15677": {
     "en": "Kog. Kyahan +1",
     "enl": "koga kyahan +1"
+  },
+  "15678": {
+    "en": "Wym. Greaves +1",
+    "enl": "wyrm greaves +1"
   },
   "15679": {
     "en": "Smn. Pigaches +1",
@@ -4518,6 +5602,10 @@
   "15748": {
     "en": "Scholar's Loafers",
     "enl": "scholar's loafers"
+  },
+  "15805": {
+    "en": "Star Ring",
+    "enl": "star ring"
   },
   "16140": {
     "en": "Scholar's M.board",
@@ -4623,9 +5711,25 @@
     "en": "Totemic Helm +2",
     "enl": "totemic helm +2"
   },
+  "23049": {
+    "en": "Brioso Roundlet +2",
+    "enl": "brioso roundlet +2"
+  },
+  "23050": {
+    "en": "Orion Beret +2",
+    "enl": "orion beret +2"
+  },
+  "23051": {
+    "en": "Wakido Kabuto +2",
+    "enl": "wakido kabuto +2"
+  },
   "23052": {
     "en": "Hachiya Hatsu. +2",
     "enl": "hachiya hatsuburi +2"
+  },
+  "23053": {
+    "en": "Vishap Armet +2",
+    "enl": "vishap armet +2"
   },
   "23054": {
     "en": "Convoker's Horn +2",
@@ -4683,9 +5787,25 @@
     "en": "Ankusa Helm +2",
     "enl": "ankusa helm +2"
   },
+  "23072": {
+    "en": "Bihu Roundlet +2",
+    "enl": "bihu roundlet +2"
+  },
+  "23073": {
+    "en": "Arcadian Beret +2",
+    "enl": "arcadian beret +2"
+  },
+  "23074": {
+    "en": "Sakonji Kabuto +2",
+    "enl": "sakonji kabuto +2"
+  },
   "23075": {
     "en": "Mochi. Hatsuburi +2",
     "enl": "mochizuki hatsuburi +2"
+  },
+  "23076": {
+    "en": "Ptero. Armet +2",
+    "enl": "pteroslaver armet +2"
   },
   "23077": {
     "en": "Glyphic Horn +2",
@@ -4743,9 +5863,25 @@
     "en": "Nuk. Cabasset +2",
     "enl": "nukumi cabasset +2"
   },
+  "23094": {
+    "en": "Fili Calot +2",
+    "enl": "fili calot +2"
+  },
+  "23095": {
+    "en": "Amini Gapette +2",
+    "enl": "amini gapette +2"
+  },
+  "23096": {
+    "en": "Kasuga Kabuto +2",
+    "enl": "kasuga kabuto +2"
+  },
   "23097": {
     "en": "Hattori Zukin +2",
     "enl": "hattori zukin +2"
+  },
+  "23098": {
+    "en": "Peltast's Mezail +2",
+    "enl": "peltast's mezail +2"
   },
   "23099": {
     "en": "Beckoner's Horn +2",
@@ -4803,9 +5939,25 @@
     "en": "Tot. Jackcoat +2",
     "enl": "totemic jackcoat +2"
   },
+  "23116": {
+    "en": "Brioso Justau. +2",
+    "enl": "brioso justaucorps +2"
+  },
+  "23117": {
+    "en": "Orion Jerkin +2",
+    "enl": "orion jerkin +2"
+  },
+  "23118": {
+    "en": "Wakido Domaru +2",
+    "enl": "wakido domaru +2"
+  },
   "23119": {
     "en": "Hachiya Chain. +2",
     "enl": "hachiya chainmail +2"
+  },
+  "23120": {
+    "en": "Vishap Mail +2",
+    "enl": "vishap mail +2"
   },
   "23121": {
     "en": "Con. Doublet +2",
@@ -4863,9 +6015,25 @@
     "en": "An. Jackcoat +2",
     "enl": "ankusa jackcoat +2"
   },
+  "23139": {
+    "en": "Bihu Jstcorps. +2",
+    "enl": "bihu justaucorps +2"
+  },
+  "23140": {
+    "en": "Arc. Jerkin +2",
+    "enl": "arcadian jerkin +2"
+  },
+  "23141": {
+    "en": "Sakonji Domaru +2",
+    "enl": "sakonji domaru +2"
+  },
   "23142": {
     "en": "Mochi. Chainmail +2",
     "enl": "mochizuki chainmail +2"
+  },
+  "23143": {
+    "en": "Ptero. Mail +2",
+    "enl": "pteroslaver mail +2"
   },
   "23144": {
     "en": "Glyphic Doublet +2",
@@ -4923,9 +6091,25 @@
     "en": "Nukumi Gausape +2",
     "enl": "nukumi gausape +2"
   },
+  "23161": {
+    "en": "Fili Hongreline +2",
+    "enl": "fili hongreline +2"
+  },
+  "23162": {
+    "en": "Amini Caban +2",
+    "enl": "amini caban +2"
+  },
+  "23163": {
+    "en": "Kasuga Domaru +2",
+    "enl": "kasuga domaru +2"
+  },
   "23164": {
     "en": "Hattori Ningi +2",
     "enl": "hattori ningi +2"
+  },
+  "23165": {
+    "en": "Pelt. Plackart +2",
+    "enl": "peltast's plackart +2"
   },
   "23166": {
     "en": "Beck. Doublet +2",
@@ -4983,9 +6167,25 @@
     "en": "Totemic Gloves +2",
     "enl": "totemic gloves +2"
   },
+  "23183": {
+    "en": "Brioso Cuffs +2",
+    "enl": "brioso cuffs +2"
+  },
+  "23184": {
+    "en": "Orion Bracers +2",
+    "enl": "orion bracers +2"
+  },
+  "23185": {
+    "en": "Wakido Kote +2",
+    "enl": "wakido kote +2"
+  },
   "23186": {
     "en": "Hachiya Tekko +2",
     "enl": "hachiya tekko +2"
+  },
+  "23187": {
+    "en": "Vis. Fng. Gaunt. +2",
+    "enl": "vishap finger gauntlets +2"
   },
   "23188": {
     "en": "Convo. Bracers +2",
@@ -5043,9 +6243,25 @@
     "en": "Ankusa Gloves +2",
     "enl": "ankusa gloves +2"
   },
+  "23206": {
+    "en": "Bihu Cuffs +2",
+    "enl": "bihu cuffs +2"
+  },
+  "23207": {
+    "en": "Arc. Bracers +2",
+    "enl": "arcadian bracers +2"
+  },
+  "23208": {
+    "en": "Sakonji Kote +2",
+    "enl": "sakonji kote +2"
+  },
   "23209": {
     "en": "Mochizuki Tekko +2",
     "enl": "mochizuki tekko +2"
+  },
+  "23210": {
+    "en": "Ptero. Fin. G. +2",
+    "enl": "pteroslaver finger gauntlets +2"
   },
   "23211": {
     "en": "Glyphic Bracers +2",
@@ -5103,9 +6319,25 @@
     "en": "Nukumi Manoplas +2",
     "enl": "nukumi manoplas +2"
   },
+  "23228": {
+    "en": "Fili Manchettes +2",
+    "enl": "fili manchettes +2"
+  },
+  "23229": {
+    "en": "Amini Glove. +2",
+    "enl": "amini glovelettes +2"
+  },
+  "23230": {
+    "en": "Kasuga Kote +2",
+    "enl": "kasuga kote +2"
+  },
   "23231": {
     "en": "Hattori Tekko +2",
     "enl": "hattori tekko +2"
+  },
+  "23232": {
+    "en": "Pel. Vambraces +2",
+    "enl": "peltast's vambraces +2"
   },
   "23233": {
     "en": "Beck. Bracers +2",
@@ -5163,9 +6395,25 @@
     "en": "Tot. Trousers +2",
     "enl": "totemic trousers +2"
   },
+  "23250": {
+    "en": "Brioso Cannions +2",
+    "enl": "brioso cannions +2"
+  },
+  "23251": {
+    "en": "Orion Braccae +2",
+    "enl": "orion braccae +2"
+  },
+  "23252": {
+    "en": "Wakido Haidate +2",
+    "enl": "wakido haidate +2"
+  },
   "23253": {
     "en": "Hachiya Hakama +2",
     "enl": "hachiya hakama +2"
+  },
+  "23254": {
+    "en": "Vishap Brais +2",
+    "enl": "vishap brais +2"
   },
   "23255": {
     "en": "Convo. Spats +2",
@@ -5223,9 +6471,25 @@
     "en": "Ankusa Trousers +2",
     "enl": "ankusa trousers +2"
   },
+  "23273": {
+    "en": "Bihu Cannions +2",
+    "enl": "bihu cannions +2"
+  },
+  "23274": {
+    "en": "Arc. Braccae +2",
+    "enl": "arcadian braccae +2"
+  },
+  "23275": {
+    "en": "Sakonji Haidate +2",
+    "enl": "sakonji haidate +2"
+  },
   "23276": {
     "en": "Mochi. Hakama +2",
     "enl": "mochizuki hakama +2"
+  },
+  "23277": {
+    "en": "Ptero. Brais +2",
+    "enl": "pteroslaver brais +2"
   },
   "23278": {
     "en": "Glyphic Spats +2",
@@ -5283,9 +6547,25 @@
     "en": "Nukumi Quijotes +2",
     "enl": "nukumi quijotes +2"
   },
+  "23295": {
+    "en": "Fili Rhingrave +2",
+    "enl": "fili rhingrave +2"
+  },
+  "23296": {
+    "en": "Amini Bragues +2",
+    "enl": "amini bragues +2"
+  },
+  "23297": {
+    "en": "Kasuga Haidate +2",
+    "enl": "kasuga haidate +2"
+  },
   "23298": {
     "en": "Hattori Hakama +2",
     "enl": "hattori hakama +2"
+  },
+  "23299": {
+    "en": "Pelt. Cuissots +2",
+    "enl": "peltast's cuissots +2"
   },
   "23300": {
     "en": "Beck. Spats +2",
@@ -5343,9 +6623,25 @@
     "en": "Tot. Gaiters +2",
     "enl": "totemic gaiters +2"
   },
+  "23317": {
+    "en": "Brioso Slippers +2",
+    "enl": "brioso slippers +2"
+  },
+  "23318": {
+    "en": "Orion Socks +2",
+    "enl": "orion socks +2"
+  },
+  "23319": {
+    "en": "Wakido Sune. +2",
+    "enl": "wakido sune-ate +2"
+  },
   "23320": {
     "en": "Hachiya Kyahan +2",
     "enl": "hachiya kyahan +2"
+  },
+  "23321": {
+    "en": "Vishap Greaves +2",
+    "enl": "vishap greaves +2"
   },
   "23322": {
     "en": "Convo. Pigaches +2",
@@ -5403,9 +6699,25 @@
     "en": "Ankusa Gaiters +2",
     "enl": "ankusa gaiters +2"
   },
+  "23340": {
+    "en": "Bihu Slippers +2",
+    "enl": "bihu slippers +2"
+  },
+  "23341": {
+    "en": "Arcadian Socks +2",
+    "enl": "arcadian socks +2"
+  },
+  "23342": {
+    "en": "Sak. Sune-Ate +2",
+    "enl": "sakonji sune-ate +2"
+  },
   "23343": {
     "en": "Mochi. Kyahan +2",
     "enl": "mochizuki kyahan +2"
+  },
+  "23344": {
+    "en": "Ptero. Greaves +2",
+    "enl": "pteroslaver greaves +2"
   },
   "23345": {
     "en": "Glyph. Pigaches +2",
@@ -5463,9 +6775,25 @@
     "en": "Nukumi Ocreae +2",
     "enl": "nukumi ocreae +2"
   },
+  "23362": {
+    "en": "Fili Cothurnes +2",
+    "enl": "fili cothurnes +2"
+  },
+  "23363": {
+    "en": "Amini Bottillons +2",
+    "enl": "amini bottillons +2"
+  },
+  "23364": {
+    "en": "Kas. Sune-Ate +2",
+    "enl": "kasuga sune-ate +2"
+  },
   "23365": {
     "en": "Hattori Kyahan +2",
     "enl": "hattori kyahan +2"
+  },
+  "23366": {
+    "en": "Pelt. Schyn. +2",
+    "enl": "peltast's schynbalds +2"
   },
   "23367": {
     "en": "Beck. Pigaches +2",
@@ -5523,9 +6851,25 @@
     "en": "Totemic Helm +3",
     "enl": "totemic helm +3"
   },
+  "23384": {
+    "en": "Brioso Roundlet +3",
+    "enl": "brioso roundlet +3"
+  },
+  "23385": {
+    "en": "Orion Beret +3",
+    "enl": "orion beret +3"
+  },
+  "23386": {
+    "en": "Wakido Kabuto +3",
+    "enl": "wakido kabuto +3"
+  },
   "23387": {
     "en": "Hachiya Hatsu. +3",
     "enl": "hachiya hatsuburi +3"
+  },
+  "23388": {
+    "en": "Vishap Armet +3",
+    "enl": "vishap armet +3"
   },
   "23389": {
     "en": "Convoker's Horn +3",
@@ -5583,9 +6927,25 @@
     "en": "Ankusa Helm +3",
     "enl": "ankusa helm +3"
   },
+  "23407": {
+    "en": "Bihu Roundlet +3",
+    "enl": "bihu roundlet +3"
+  },
+  "23408": {
+    "en": "Arcadian Beret +3",
+    "enl": "arcadian beret +3"
+  },
+  "23409": {
+    "en": "Sakonji Kabuto +3",
+    "enl": "sakonji kabuto +3"
+  },
   "23410": {
     "en": "Mochi. Hatsuburi +3",
     "enl": "mochizuki hatsuburi +3"
+  },
+  "23411": {
+    "en": "Ptero. Armet +3",
+    "enl": "pteroslaver armet +3"
   },
   "23412": {
     "en": "Glyphic Horn +3",
@@ -5643,9 +7003,25 @@
     "en": "Nuk. Cabasset +3",
     "enl": "nukumi cabasset +3"
   },
+  "23429": {
+    "en": "Fili Calot +3",
+    "enl": "fili calot +3"
+  },
+  "23430": {
+    "en": "Amini Gapette +3",
+    "enl": "amini gapette +3"
+  },
+  "23431": {
+    "en": "Kasuga Kabuto +3",
+    "enl": "kasuga kabuto +3"
+  },
   "23432": {
     "en": "Hattori Zukin +3",
     "enl": "hattori zukin +3"
+  },
+  "23433": {
+    "en": "Peltast's Mezail +3",
+    "enl": "peltast's mezail +3"
   },
   "23434": {
     "en": "Beckoner's Horn +3",
@@ -5703,9 +7079,25 @@
     "en": "Tot. Jackcoat +3",
     "enl": "totemic jackcoat +3"
   },
+  "23451": {
+    "en": "Brioso Justau. +3",
+    "enl": "brioso justaucorps +3"
+  },
+  "23452": {
+    "en": "Orion Jerkin +3",
+    "enl": "orion jerkin +3"
+  },
+  "23453": {
+    "en": "Wakido Domaru +3",
+    "enl": "wakido domaru +3"
+  },
   "23454": {
     "en": "Hachiya Chain. +3",
     "enl": "hachiya chainmail +3"
+  },
+  "23455": {
+    "en": "Vishap Mail +3",
+    "enl": "vishap mail +3"
   },
   "23456": {
     "en": "Con. Doublet +3",
@@ -5763,9 +7155,25 @@
     "en": "An. Jackcoat +3",
     "enl": "ankusa jackcoat +3"
   },
+  "23474": {
+    "en": "Bihu Jstcorps. +3",
+    "enl": "bihu justaucorps +3"
+  },
+  "23475": {
+    "en": "Arc. Jerkin +3",
+    "enl": "arcadian jerkin +3"
+  },
+  "23476": {
+    "en": "Sakonji Domaru +3",
+    "enl": "sakonji domaru +3"
+  },
   "23477": {
     "en": "Mochi. Chainmail +3",
     "enl": "mochizuki chainmail +3"
+  },
+  "23478": {
+    "en": "Ptero. Mail +3",
+    "enl": "pteroslaver mail +3"
   },
   "23479": {
     "en": "Glyphic Doublet +3",
@@ -5823,9 +7231,25 @@
     "en": "Nukumi Gausape +3",
     "enl": "nukumi gausape +3"
   },
+  "23496": {
+    "en": "Fili Hongreline +3",
+    "enl": "fili hongreline +3"
+  },
+  "23497": {
+    "en": "Amini Caban +3",
+    "enl": "amini caban +3"
+  },
+  "23498": {
+    "en": "Kasuga Domaru +3",
+    "enl": "kasuga domaru +3"
+  },
   "23499": {
     "en": "Hattori Ningi +3",
     "enl": "hattori ningi +3"
+  },
+  "23500": {
+    "en": "Pelt. Plackart +3",
+    "enl": "peltast's plackart +3"
   },
   "23501": {
     "en": "Beck. Doublet +3",
@@ -5883,9 +7307,25 @@
     "en": "Totemic Gloves +3",
     "enl": "totemic gloves +3"
   },
+  "23518": {
+    "en": "Brioso Cuffs +3",
+    "enl": "brioso cuffs +3"
+  },
+  "23519": {
+    "en": "Orion Bracers +3",
+    "enl": "orion bracers +3"
+  },
+  "23520": {
+    "en": "Wakido Kote +3",
+    "enl": "wakido kote +3"
+  },
   "23521": {
     "en": "Hachiya Tekko +3",
     "enl": "hachiya tekko +3"
+  },
+  "23522": {
+    "en": "Vis. Fng. Gaunt. +3",
+    "enl": "vishap finger gauntlets +3"
   },
   "23523": {
     "en": "Convo. Bracers +3",
@@ -5943,9 +7383,25 @@
     "en": "Ankusa Gloves +3",
     "enl": "ankusa gloves +3"
   },
+  "23541": {
+    "en": "Bihu Cuffs +3",
+    "enl": "bihu cuffs +3"
+  },
+  "23542": {
+    "en": "Arc. Bracers +3",
+    "enl": "arcadian bracers +3"
+  },
+  "23543": {
+    "en": "Sakonji Kote +3",
+    "enl": "sakonji kote +3"
+  },
   "23544": {
     "en": "Mochizuki Tekko +3",
     "enl": "mochizuki tekko +3"
+  },
+  "23545": {
+    "en": "Ptero. Fin. G. +3",
+    "enl": "pteroslaver finger gauntlets +3"
   },
   "23546": {
     "en": "Glyphic Bracers +3",
@@ -6003,9 +7459,25 @@
     "en": "Nukumi Manoplas +3",
     "enl": "nukumi manoplas +3"
   },
+  "23563": {
+    "en": "Fili Manchettes +3",
+    "enl": "fili manchettes +3"
+  },
+  "23564": {
+    "en": "Amini Glove. +3",
+    "enl": "amini glovelettes +3"
+  },
+  "23565": {
+    "en": "Kasuga Kote +3",
+    "enl": "kasuga kote +3"
+  },
   "23566": {
     "en": "Hattori Tekko +3",
     "enl": "hattori tekko +3"
+  },
+  "23567": {
+    "en": "Pel. Vambraces +3",
+    "enl": "peltast's vambraces +3"
   },
   "23568": {
     "en": "Beck. Bracers +3",
@@ -6063,9 +7535,25 @@
     "en": "Tot. Trousers +3",
     "enl": "totemic trousers +3"
   },
+  "23585": {
+    "en": "Brioso Cannions +3",
+    "enl": "brioso cannions +3"
+  },
+  "23586": {
+    "en": "Orion Braccae +3",
+    "enl": "orion braccae +3"
+  },
+  "23587": {
+    "en": "Wakido Haidate +3",
+    "enl": "wakido haidate +3"
+  },
   "23588": {
     "en": "Hachiya Hakama +3",
     "enl": "hachiya hakama +3"
+  },
+  "23589": {
+    "en": "Vishap Brais +3",
+    "enl": "vishap brais +3"
   },
   "23590": {
     "en": "Convo. Spats +3",
@@ -6123,9 +7611,25 @@
     "en": "Ankusa Trousers +3",
     "enl": "ankusa trousers +3"
   },
+  "23608": {
+    "en": "Bihu Cannions +3",
+    "enl": "bihu cannions +3"
+  },
+  "23609": {
+    "en": "Arc. Braccae +3",
+    "enl": "arcadian braccae +3"
+  },
+  "23610": {
+    "en": "Sakonji Haidate +3",
+    "enl": "sakonji haidate +3"
+  },
   "23611": {
     "en": "Mochi. Hakama +3",
     "enl": "mochizuki hakama +3"
+  },
+  "23612": {
+    "en": "Ptero. Brais +3",
+    "enl": "pteroslaver brais +3"
   },
   "23613": {
     "en": "Glyphic Spats +3",
@@ -6183,9 +7687,25 @@
     "en": "Nukumi Quijotes +3",
     "enl": "nukumi quijotes +3"
   },
+  "23630": {
+    "en": "Fili Rhingrave +3",
+    "enl": "fili rhingrave +3"
+  },
+  "23631": {
+    "en": "Amini Bragues +3",
+    "enl": "amini bragues +3"
+  },
+  "23632": {
+    "en": "Kasuga Haidate +3",
+    "enl": "kasuga haidate +3"
+  },
   "23633": {
     "en": "Hattori Hakama +3",
     "enl": "hattori hakama +3"
+  },
+  "23634": {
+    "en": "Pelt. Cuissots +3",
+    "enl": "peltast's cuissots +3"
   },
   "23635": {
     "en": "Beck. Spats +3",
@@ -6243,9 +7763,25 @@
     "en": "Tot. Gaiters +3",
     "enl": "totemic gaiters +3"
   },
+  "23652": {
+    "en": "Brioso Slippers +3",
+    "enl": "brioso slippers +3"
+  },
+  "23653": {
+    "en": "Orion Socks +3",
+    "enl": "orion socks +3"
+  },
+  "23654": {
+    "en": "Wakido Sune. +3",
+    "enl": "wakido sune-ate +3"
+  },
   "23655": {
     "en": "Hachiya Kyahan +3",
     "enl": "hachiya kyahan +3"
+  },
+  "23656": {
+    "en": "Vishap Greaves +3",
+    "enl": "vishap greaves +3"
   },
   "23657": {
     "en": "Convo. Pigaches +3",
@@ -6303,9 +7839,25 @@
     "en": "Ankusa Gaiters +3",
     "enl": "ankusa gaiters +3"
   },
+  "23675": {
+    "en": "Bihu Slippers +3",
+    "enl": "bihu slippers +3"
+  },
+  "23676": {
+    "en": "Arcadian Socks +3",
+    "enl": "arcadian socks +3"
+  },
+  "23677": {
+    "en": "Sak. Sune-Ate +3",
+    "enl": "sakonji sune-ate +3"
+  },
   "23678": {
     "en": "Mochi. Kyahan +3",
     "enl": "mochizuki kyahan +3"
+  },
+  "23679": {
+    "en": "Ptero. Greaves +3",
+    "enl": "pteroslaver greaves +3"
   },
   "23680": {
     "en": "Glyph. Pigaches +3",
@@ -6363,9 +7915,25 @@
     "en": "Nukumi Ocreae +3",
     "enl": "nukumi ocreae +3"
   },
+  "23697": {
+    "en": "Fili Cothurnes +3",
+    "enl": "fili cothurnes +3"
+  },
+  "23698": {
+    "en": "Amini Bottillons +3",
+    "enl": "amini bottillons +3"
+  },
+  "23699": {
+    "en": "Kas. Sune-Ate +3",
+    "enl": "kasuga sune-ate +3"
+  },
   "23700": {
     "en": "Hattori Kyahan +3",
     "enl": "hattori kyahan +3"
+  },
+  "23701": {
+    "en": "Pelt. Schyn. +3",
+    "enl": "peltast's schynbalds +3"
   },
   "23702": {
     "en": "Beck. Pigaches +3",
@@ -6423,9 +7991,25 @@
     "en": "Totemic Helm +4",
     "enl": "totemic helm +4"
   },
+  "23904": {
+    "en": "Brioso Roundlet +4",
+    "enl": "brioso roundlet +4"
+  },
+  "23905": {
+    "en": "Orion Beret +4",
+    "enl": "orion beret +4"
+  },
+  "23906": {
+    "en": "Wakido Kabuto +4",
+    "enl": "wakido kabuto +4"
+  },
   "23907": {
     "en": "Hachi. Hatsu. +4",
     "enl": "hachiya hatsuburi +4"
+  },
+  "23908": {
+    "en": "Vishap Armet +4",
+    "enl": "vishap armet +4"
   },
   "23909": {
     "en": "Con. Horn +4",
@@ -6483,9 +8067,25 @@
     "en": "Ankusa Helm +4",
     "enl": "ankusa helm +4"
   },
+  "23927": {
+    "en": "Bihu Roundlet +4",
+    "enl": "bihu roundlet +4"
+  },
+  "23928": {
+    "en": "Arcadian Beret +4",
+    "enl": "arcadian beret +4"
+  },
+  "23929": {
+    "en": "Sakonji Kabuto +4",
+    "enl": "sakonji kabuto +4"
+  },
   "23930": {
     "en": "Mochi. Hatsu. +4",
     "enl": "mochizuki hatsuburi +4"
+  },
+  "23931": {
+    "en": "Ptero. Armet +4",
+    "enl": "pteroslaver armet +4"
   },
   "23932": {
     "en": "Glyphic Horn +4",
@@ -6543,9 +8143,25 @@
     "en": "Tot. Jackcoat +4",
     "enl": "totemic jackcoat +4"
   },
+  "23949": {
+    "en": "Brioso Just. +4",
+    "enl": "brioso justaucorps +4"
+  },
+  "23950": {
+    "en": "Orion Jerkin +4",
+    "enl": "orion jerkin +4"
+  },
+  "23951": {
+    "en": "Wakido Domaru +4",
+    "enl": "wakido domaru +4"
+  },
   "23952": {
     "en": "Hachi. Chain. +4",
     "enl": "hachiya chainmail +4"
+  },
+  "23953": {
+    "en": "Vishap Mail +4",
+    "enl": "vishap mail +4"
   },
   "23954": {
     "en": "Con. Doublet +4",
@@ -6603,9 +8219,25 @@
     "en": "An. Jackcoat +4",
     "enl": "ankusa jackcoat +4"
   },
+  "23972": {
+    "en": "Bihu Just. +4",
+    "enl": "bihu justaucorps +4"
+  },
+  "23973": {
+    "en": "Arc. Jerkin +4",
+    "enl": "arcadian jerkin +4"
+  },
+  "23974": {
+    "en": "Sakonji Do. +4",
+    "enl": "sakonji domaru +4"
+  },
   "23975": {
     "en": "Mochi. Chainmail +4",
     "enl": "mochizuki chainmail +4"
+  },
+  "23976": {
+    "en": "Ptero. Mail +4",
+    "enl": "pteroslaver mail +4"
   },
   "23977": {
     "en": "Glyphic Doublet +4",
@@ -6663,9 +8295,25 @@
     "en": "Tot. Gloves +4",
     "enl": "totemic gloves +4"
   },
+  "23994": {
+    "en": "Brioso Cuffs +4",
+    "enl": "brioso cuffs +4"
+  },
+  "23995": {
+    "en": "Orion Bracers +4",
+    "enl": "orion bracers +4"
+  },
+  "23996": {
+    "en": "Wakido Kote +4",
+    "enl": "wakido kote +4"
+  },
   "23997": {
     "en": "Hachiya Tekko +4",
     "enl": "hachiya tekko +4"
+  },
+  "23998": {
+    "en": "Vish. Fin. +4",
+    "enl": "vishap finger gauntlets +4"
   },
   "23999": {
     "en": "Con. Bracers +4",
@@ -6723,9 +8371,25 @@
     "en": "Ankusa Gloves +4",
     "enl": "ankusa gloves +4"
   },
+  "24017": {
+    "en": "Bihu Cuffs +4",
+    "enl": "bihu cuffs +4"
+  },
+  "24018": {
+    "en": "Arc. Bracers +4",
+    "enl": "arcadian bracers +4"
+  },
+  "24019": {
+    "en": "Sakonji Kote +4",
+    "enl": "sakonji kote +4"
+  },
   "24020": {
     "en": "Mochi. Tekko +4",
     "enl": "mochizuki tekko +4"
+  },
+  "24021": {
+    "en": "Ptero. Fin. G. +4",
+    "enl": "pteroslaver finger gauntlets +4"
   },
   "24022": {
     "en": "Glyph. Bracers +4",
@@ -6783,9 +8447,25 @@
     "en": "Tot. Trousers +4",
     "enl": "totemic trousers +4"
   },
+  "24039": {
+    "en": "Brios. Cann. +4",
+    "enl": "brioso cannions +4"
+  },
+  "24040": {
+    "en": "Orion Braccae +4",
+    "enl": "orion braccae +4"
+  },
+  "24041": {
+    "en": "Wakido Haidate +4",
+    "enl": "wakido haidate +4"
+  },
   "24042": {
     "en": "Hachiya Hakama +4",
     "enl": "hachiya hakama +4"
+  },
+  "24043": {
+    "en": "Vishap Brais +4",
+    "enl": "vishap brais +4"
   },
   "24044": {
     "en": "Con. Spats +4",
@@ -6843,9 +8523,25 @@
     "en": "An. Trousers +4",
     "enl": "ankusa trousers +4"
   },
+  "24062": {
+    "en": "Bihu Cann. +4",
+    "enl": "bihu cannions +4"
+  },
+  "24063": {
+    "en": "Arc. Braccae +4",
+    "enl": "arcadian braccae +4"
+  },
+  "24064": {
+    "en": "Sakonji Haidate +4",
+    "enl": "sakonji haidate +4"
+  },
   "24065": {
     "en": "Mochi. Hakama +4",
     "enl": "mochizuki hakama +4"
+  },
+  "24066": {
+    "en": "Ptero. Brais +4",
+    "enl": "pteroslaver brais +4"
   },
   "24067": {
     "en": "Glyph. Spats +4",
@@ -6903,9 +8599,25 @@
     "en": "Tot. Gaiters +4",
     "enl": "totemic gaiters +4"
   },
+  "24084": {
+    "en": "Brioso Slippers +4",
+    "enl": "brioso slippers +4"
+  },
+  "24085": {
+    "en": "Orion Socks +4",
+    "enl": "orion socks +4"
+  },
+  "24086": {
+    "en": "Wakido Sune. +4",
+    "enl": "wakido sune-ate +4"
+  },
   "24087": {
     "en": "Hachiya Kyahan +4",
     "enl": "hachiya kyahan +4"
+  },
+  "24088": {
+    "en": "Vishap Greaves +4",
+    "enl": "vishap greaves +4"
   },
   "24089": {
     "en": "Con. Pigaches +4",
@@ -6963,9 +8675,25 @@
     "en": "Ankusa Gaiters +4",
     "enl": "ankusa gaiters +4"
   },
+  "24107": {
+    "en": "Bihu Slippers +4",
+    "enl": "bihu slippers +4"
+  },
+  "24108": {
+    "en": "Arc. Socks +4",
+    "enl": "arcadian socks +4"
+  },
+  "24109": {
+    "en": "Sakonji Sune. +4",
+    "enl": "sakonji sune-ate +4"
+  },
   "24110": {
     "en": "Mochi. Kyahan +4",
     "enl": "mochizuki kyahan +4"
+  },
+  "24111": {
+    "en": "Ptero. Greaves +4",
+    "enl": "pteroslaver greaves +4"
   },
   "24112": {
     "en": "Glyph. Pigaches +4",
@@ -7059,6 +8787,30 @@
     "en": "Ankusa Helm +1",
     "enl": "ankusa helm +1"
   },
+  "26642": {
+    "en": "Bihu Roundlet",
+    "enl": "bihu roundlet"
+  },
+  "26643": {
+    "en": "Bihu Roundlet +1",
+    "enl": "bihu roundlet +1"
+  },
+  "26644": {
+    "en": "Arcadian Beret",
+    "enl": "arcadian beret"
+  },
+  "26645": {
+    "en": "Arcadian Beret +1",
+    "enl": "arcadian beret +1"
+  },
+  "26646": {
+    "en": "Sakonji Kabuto",
+    "enl": "sakonji kabuto"
+  },
+  "26647": {
+    "en": "Sakonji Kabuto +1",
+    "enl": "sakonji kabuto +1"
+  },
   "26648": {
     "en": "Mochi. Hatsuburi",
     "enl": "mochizuki hatsuburi"
@@ -7066,6 +8818,14 @@
   "26649": {
     "en": "Mochi. Hatsuburi +1",
     "enl": "mochizuki hatsuburi +1"
+  },
+  "26650": {
+    "en": "Ptero. Armet",
+    "enl": "pteroslaver armet"
+  },
+  "26651": {
+    "en": "Ptero. Armet +1",
+    "enl": "pteroslaver armet +1"
   },
   "26652": {
     "en": "Glyphic Horn",
@@ -7179,6 +8939,30 @@
     "en": "Nuk. Cabasset +1",
     "enl": "nukumi cabasset +1"
   },
+  "26758": {
+    "en": "Fili Calot",
+    "enl": "fili calot"
+  },
+  "26759": {
+    "en": "Fili Calot +1",
+    "enl": "fili calot +1"
+  },
+  "26760": {
+    "en": "Amini Gapette",
+    "enl": "amini gapette"
+  },
+  "26761": {
+    "en": "Amini Gapette +1",
+    "enl": "amini gapette +1"
+  },
+  "26762": {
+    "en": "Kasuga Kabuto",
+    "enl": "kasuga kabuto"
+  },
+  "26763": {
+    "en": "Kasuga Kabuto +1",
+    "enl": "kasuga kabuto +1"
+  },
   "26764": {
     "en": "Hattori Zukin",
     "enl": "hattori zukin"
@@ -7186,6 +8970,14 @@
   "26765": {
     "en": "Hattori Zukin +1",
     "enl": "hattori zukin +1"
+  },
+  "26766": {
+    "en": "Peltast's Mezail",
+    "enl": "peltast's mezail"
+  },
+  "26767": {
+    "en": "Peltast's Mezail +1",
+    "enl": "peltast's mezail +1"
   },
   "26768": {
     "en": "Beckoner's Horn",
@@ -7299,6 +9091,30 @@
     "en": "An. Jackcoat +1",
     "enl": "ankusa jackcoat +1"
   },
+  "26818": {
+    "en": "Bihu Justaucorps",
+    "enl": "bihu justaucorps"
+  },
+  "26819": {
+    "en": "Bihu Jstcorps +1",
+    "enl": "bihu justaucorps +1"
+  },
+  "26820": {
+    "en": "Arcadian Jerkin",
+    "enl": "arcadian jerkin"
+  },
+  "26821": {
+    "en": "Arc. Jerkin +1",
+    "enl": "arcadian jerkin +1"
+  },
+  "26822": {
+    "en": "Sakonji Domaru",
+    "enl": "sakonji domaru"
+  },
+  "26823": {
+    "en": "Sakonji Domaru +1",
+    "enl": "sakonji domaru +1"
+  },
   "26824": {
     "en": "Mochi. Chainmail",
     "enl": "mochizuki chainmail"
@@ -7306,6 +9122,14 @@
   "26825": {
     "en": "Mochi. Chainmail +1",
     "enl": "mochizuki chainmail +1"
+  },
+  "26826": {
+    "en": "Pteroslaver Mail",
+    "enl": "pteroslaver mail"
+  },
+  "26827": {
+    "en": "Ptero. Mail +1",
+    "enl": "pteroslaver mail +1"
   },
   "26828": {
     "en": "Glyphic Doublet",
@@ -7419,6 +9243,30 @@
     "en": "Nukumi Gausape +1",
     "enl": "nukumi gausape +1"
   },
+  "26916": {
+    "en": "Fili Hongreline",
+    "enl": "fili hongreline"
+  },
+  "26917": {
+    "en": "Fili Hongreline +1",
+    "enl": "fili hongreline +1"
+  },
+  "26918": {
+    "en": "Amini Caban",
+    "enl": "amini caban"
+  },
+  "26919": {
+    "en": "Amini Caban +1",
+    "enl": "amini caban +1"
+  },
+  "26920": {
+    "en": "Kasuga Domaru",
+    "enl": "kasuga domaru"
+  },
+  "26921": {
+    "en": "Kasuga Domaru +1",
+    "enl": "kasuga domaru +1"
+  },
   "26922": {
     "en": "Hattori Ningi",
     "enl": "hattori ningi"
@@ -7426,6 +9274,14 @@
   "26923": {
     "en": "Hattori Ningi +1",
     "enl": "hattori ningi +1"
+  },
+  "26924": {
+    "en": "Peltast's Plackart",
+    "enl": "peltast's plackart"
+  },
+  "26925": {
+    "en": "Pelt. Plackart +1",
+    "enl": "peltast's plackart +1"
   },
   "26926": {
     "en": "Beckoner's Doublet",
@@ -7539,6 +9395,30 @@
     "en": "Ankusa Gloves +1",
     "enl": "ankusa gloves +1"
   },
+  "26994": {
+    "en": "Bihu Cuffs",
+    "enl": "bihu cuffs"
+  },
+  "26995": {
+    "en": "Bihu Cuffs +1",
+    "enl": "bihu cuffs +1"
+  },
+  "26996": {
+    "en": "Arcadian Bracers",
+    "enl": "arcadian bracers"
+  },
+  "26997": {
+    "en": "Arc. Bracers +1",
+    "enl": "arcadian bracers +1"
+  },
+  "26998": {
+    "en": "Sakonji Kote",
+    "enl": "sakonji kote"
+  },
+  "26999": {
+    "en": "Sakonji Kote +1",
+    "enl": "sakonji kote +1"
+  },
   "27000": {
     "en": "Mochizuki Tekko",
     "enl": "mochizuki tekko"
@@ -7546,6 +9426,14 @@
   "27001": {
     "en": "Mochizuki Tekko +1",
     "enl": "mochizuki tekko +1"
+  },
+  "27002": {
+    "en": "Ptero. Fin. Gaunt.",
+    "enl": "pteroslaver finger gauntlets"
+  },
+  "27003": {
+    "en": "Ptero. Fin. G. +1",
+    "enl": "pteroslaver finger gauntlets +1"
   },
   "27004": {
     "en": "Glyphic Bracers",
@@ -7659,6 +9547,30 @@
     "en": "Nukumi Manoplas +1",
     "enl": "nukumi manoplas +1"
   },
+  "27070": {
+    "en": "Fili Manchettes",
+    "enl": "fili manchettes"
+  },
+  "27071": {
+    "en": "Fili Manchettes +1",
+    "enl": "fili manchettes +1"
+  },
+  "27072": {
+    "en": "Amini Glovelettes",
+    "enl": "amini glovelettes"
+  },
+  "27073": {
+    "en": "Amini Glove. +1",
+    "enl": "amini glovelettes +1"
+  },
+  "27074": {
+    "en": "Kasuga Kote",
+    "enl": "kasuga kote"
+  },
+  "27075": {
+    "en": "Kasuga Kote +1",
+    "enl": "kasuga kote +1"
+  },
   "27076": {
     "en": "Hattori Tekko",
     "enl": "hattori tekko"
@@ -7666,6 +9578,14 @@
   "27077": {
     "en": "Hattori Tekko +1",
     "enl": "hattori tekko +1"
+  },
+  "27078": {
+    "en": "Pel. Vambraces",
+    "enl": "peltast's vambraces"
+  },
+  "27079": {
+    "en": "Pel. Vambraces +1",
+    "enl": "peltast's vambraces +1"
   },
   "27080": {
     "en": "Beckoner's Bracers",
@@ -7779,6 +9699,30 @@
     "en": "Ankusa Trousers +1",
     "enl": "ankusa trousers +1"
   },
+  "27170": {
+    "en": "Bihu Cannions",
+    "enl": "bihu cannions"
+  },
+  "27171": {
+    "en": "Bihu Cannions +1",
+    "enl": "bihu cannions +1"
+  },
+  "27172": {
+    "en": "Arcadian Braccae",
+    "enl": "arcadian braccae"
+  },
+  "27173": {
+    "en": "Arc. Braccae +1",
+    "enl": "arcadian braccae +1"
+  },
+  "27174": {
+    "en": "Sakonji Haidate",
+    "enl": "sakonji haidate"
+  },
+  "27175": {
+    "en": "Sakonji Haidate +1",
+    "enl": "sakonji haidate +1"
+  },
   "27176": {
     "en": "Mochizuki Hakama",
     "enl": "mochizuki hakama"
@@ -7786,6 +9730,14 @@
   "27177": {
     "en": "Mochi. Hakama +1",
     "enl": "mochizuki hakama +1"
+  },
+  "27178": {
+    "en": "Pteroslaver Brais",
+    "enl": "pteroslaver brais"
+  },
+  "27179": {
+    "en": "Ptero. Brais +1",
+    "enl": "pteroslaver brais +1"
   },
   "27180": {
     "en": "Glyphic Spats",
@@ -7899,6 +9851,30 @@
     "en": "Nukumi Quijotes +1",
     "enl": "nukumi quijotes +1"
   },
+  "27255": {
+    "en": "Fili Rhingrave",
+    "enl": "fili rhingrave"
+  },
+  "27256": {
+    "en": "Fili Rhingrave +1",
+    "enl": "fili rhingrave +1"
+  },
+  "27257": {
+    "en": "Amini Bragues",
+    "enl": "amini bragues"
+  },
+  "27258": {
+    "en": "Amini Bragues +1",
+    "enl": "amini bragues +1"
+  },
+  "27259": {
+    "en": "Kasuga Haidate",
+    "enl": "kasuga haidate"
+  },
+  "27260": {
+    "en": "Kasuga Haidate +1",
+    "enl": "kasuga haidate +1"
+  },
   "27261": {
     "en": "Hattori Hakama",
     "enl": "hattori hakama"
@@ -7906,6 +9882,14 @@
   "27262": {
     "en": "Hattori Hakama +1",
     "enl": "hattori hakama +1"
+  },
+  "27263": {
+    "en": "Peltast's Cuissots",
+    "enl": "peltast's cuissots"
+  },
+  "27264": {
+    "en": "Pelt. Cuissots +1",
+    "enl": "peltast's cuissots +1"
   },
   "27265": {
     "en": "Beckoner's Spats",
@@ -8019,6 +10003,30 @@
     "en": "Ankusa Gaiters +1",
     "enl": "ankusa gaiters +1"
   },
+  "27346": {
+    "en": "Bihu Slippers",
+    "enl": "bihu slippers"
+  },
+  "27347": {
+    "en": "Bihu Slippers +1",
+    "enl": "bihu slippers +1"
+  },
+  "27348": {
+    "en": "Arcadian Socks",
+    "enl": "arcadian socks"
+  },
+  "27349": {
+    "en": "Arcadian Socks +1",
+    "enl": "arcadian socks +1"
+  },
+  "27350": {
+    "en": "Sakonji Sune-Ate",
+    "enl": "sakonji sune-ate"
+  },
+  "27351": {
+    "en": "Sak. Sune-Ate +1",
+    "enl": "sakonji sune-ate +1"
+  },
   "27352": {
     "en": "Mochizuki Kyahan",
     "enl": "mochizuki kyahan"
@@ -8026,6 +10034,14 @@
   "27353": {
     "en": "Mochi. Kyahan +1",
     "enl": "mochizuki kyahan +1"
+  },
+  "27354": {
+    "en": "Ptero. Greaves",
+    "enl": "pteroslaver greaves"
+  },
+  "27355": {
+    "en": "Ptero. Greaves +1",
+    "enl": "pteroslaver greaves +1"
   },
   "27356": {
     "en": "Glyphic Pigaches",
@@ -8139,6 +10155,30 @@
     "en": "Nukumi Ocreae +1",
     "enl": "nukumi ocreae +1"
   },
+  "27429": {
+    "en": "Fili Cothurnes",
+    "enl": "fili cothurnes"
+  },
+  "27430": {
+    "en": "Fili Cothurnes +1",
+    "enl": "fili cothurnes +1"
+  },
+  "27431": {
+    "en": "Amini Bottillons",
+    "enl": "amini bottillons"
+  },
+  "27432": {
+    "en": "Amini Bottillons +1",
+    "enl": "amini bottillons +1"
+  },
+  "27433": {
+    "en": "Kasuga Sune-Ate",
+    "enl": "kasuga sune-ate"
+  },
+  "27434": {
+    "en": "Kas. Sune-Ate +1",
+    "enl": "kasuga sune-ate +1"
+  },
   "27435": {
     "en": "Hattori Kyahan",
     "enl": "hattori kyahan"
@@ -8146,6 +10186,14 @@
   "27436": {
     "en": "Hattori Kyahan +1",
     "enl": "hattori kyahan +1"
+  },
+  "27437": {
+    "en": "Pelt. Schynbalds",
+    "enl": "peltast's schynbalds"
+  },
+  "27438": {
+    "en": "Pelt. Schyn. +1",
+    "enl": "peltast's schynbalds +1"
   },
   "27439": {
     "en": "Beck. Pigaches",
@@ -8223,9 +10271,25 @@
     "en": "Totemic Helm",
     "enl": "totemic helm"
   },
+  "27672": {
+    "en": "Brioso Roundlet",
+    "enl": "brioso roundlet"
+  },
+  "27673": {
+    "en": "Orion Beret",
+    "enl": "orion beret"
+  },
+  "27674": {
+    "en": "Wakido Kabuto",
+    "enl": "wakido kabuto"
+  },
   "27675": {
     "en": "Hachiya Hatsuburi",
     "enl": "hachiya hatsuburi"
+  },
+  "27676": {
+    "en": "Vishap Armet",
+    "enl": "vishap armet"
   },
   "27677": {
     "en": "Convoker's Horn",
@@ -8279,9 +10343,25 @@
     "en": "Totemic Helm +1",
     "enl": "totemic helm +1"
   },
+  "27693": {
+    "en": "Brioso Roundlet +1",
+    "enl": "brioso roundlet +1"
+  },
+  "27694": {
+    "en": "Orion Beret +1",
+    "enl": "orion beret +1"
+  },
+  "27695": {
+    "en": "Wakido Kabuto +1",
+    "enl": "wakido kabuto +1"
+  },
   "27696": {
     "en": "Hachi. Hatsu. +1",
     "enl": "hachiya hatsuburi +1"
+  },
+  "27697": {
+    "en": "Vishap Armet +1",
+    "enl": "vishap armet +1"
   },
   "27698": {
     "en": "Con. Horn +1",
@@ -8343,9 +10423,25 @@
     "en": "Totemic Jackcoat",
     "enl": "totemic jackcoat"
   },
+  "27816": {
+    "en": "Brioso Just.",
+    "enl": "brioso justaucorps"
+  },
+  "27817": {
+    "en": "Orion Jerkin",
+    "enl": "orion jerkin"
+  },
+  "27818": {
+    "en": "Wakido Domaru",
+    "enl": "wakido domaru"
+  },
   "27819": {
     "en": "Hachi. Chainmail",
     "enl": "hachiya chainmail"
+  },
+  "27820": {
+    "en": "Vishap Mail",
+    "enl": "vishap mail"
   },
   "27821": {
     "en": "Convo. Doublet",
@@ -8399,9 +10495,25 @@
     "en": "Tot. Jackcoat +1",
     "enl": "totemic jackcoat +1"
   },
+  "27837": {
+    "en": "Brioso Just. +1",
+    "enl": "brioso justaucorps +1"
+  },
+  "27838": {
+    "en": "Orion Jerkin +1",
+    "enl": "orion jerkin +1"
+  },
+  "27839": {
+    "en": "Wakido Domaru +1",
+    "enl": "wakido domaru +1"
+  },
   "27840": {
     "en": "Hachi. Chain. +1",
     "enl": "hachiya chainmail +1"
+  },
+  "27841": {
+    "en": "Vishap Mail +1",
+    "enl": "vishap mail +1"
   },
   "27842": {
     "en": "Con. Doublet +1",
@@ -8463,9 +10575,25 @@
     "en": "Totemic Gloves",
     "enl": "totemic gloves"
   },
+  "27952": {
+    "en": "Brioso Cuffs",
+    "enl": "brioso cuffs"
+  },
+  "27953": {
+    "en": "Orion Bracers",
+    "enl": "orion bracers"
+  },
+  "27954": {
+    "en": "Wakido Kote",
+    "enl": "wakido kote"
+  },
   "27955": {
     "en": "Hachiya Tekko",
     "enl": "hachiya tekko"
+  },
+  "27956": {
+    "en": "Vish. Fin. Gaunt",
+    "enl": "vishap finger gauntlets"
   },
   "27957": {
     "en": "Con. Bracers",
@@ -8519,9 +10647,25 @@
     "en": "Tot. Gloves +1",
     "enl": "totemic gloves +1"
   },
+  "27973": {
+    "en": "Brioso Cuffs +1",
+    "enl": "brioso cuffs +1"
+  },
+  "27974": {
+    "en": "Orion Bracers +1",
+    "enl": "orion bracers +1"
+  },
+  "27975": {
+    "en": "Wakido Kote +1",
+    "enl": "wakido kote +1"
+  },
   "27976": {
     "en": "Hachiya Tekko +1",
     "enl": "hachiya tekko +1"
+  },
+  "27977": {
+    "en": "Vishap F. G. +1",
+    "enl": "vishap finger gauntlets +1"
   },
   "27978": {
     "en": "Con. Bracers +1",
@@ -8583,9 +10727,25 @@
     "en": "Totemic Trousers",
     "enl": "totemic trousers"
   },
+  "28099": {
+    "en": "Brioso Cannions",
+    "enl": "brioso cannions"
+  },
+  "28100": {
+    "en": "Orion Braccae",
+    "enl": "orion braccae"
+  },
+  "28101": {
+    "en": "Wakido Haidate",
+    "enl": "wakido haidate"
+  },
   "28102": {
     "en": "Hachiya Hakama",
     "enl": "hachiya hakama"
+  },
+  "28103": {
+    "en": "Vishap Brais",
+    "enl": "vishap brais"
   },
   "28104": {
     "en": "Convoker's Spats",
@@ -8639,9 +10799,25 @@
     "en": "Tot. Trousers +1",
     "enl": "totemic trousers +1"
   },
+  "28120": {
+    "en": "Brioso Cann. +1",
+    "enl": "brioso cannions +1"
+  },
+  "28121": {
+    "en": "Orion Braccae +1",
+    "enl": "orion braccae +1"
+  },
+  "28122": {
+    "en": "Wakido Haidate +1",
+    "enl": "wakido haidate +1"
+  },
   "28123": {
     "en": "Hachi. Hakama +1",
     "enl": "hachiya hakama +1"
+  },
+  "28124": {
+    "en": "Vishap Brais +1",
+    "enl": "vishap brais +1"
   },
   "28125": {
     "en": "Con. Spats +1",
@@ -8703,9 +10879,25 @@
     "en": "Totemic Gaiters",
     "enl": "totemic gaiters"
   },
+  "28232": {
+    "en": "Brioso Slippers",
+    "enl": "brioso slippers"
+  },
+  "28233": {
+    "en": "Orion Socks",
+    "enl": "orion socks"
+  },
+  "28234": {
+    "en": "Wakido Sune-Ate",
+    "enl": "wakido sune-ate"
+  },
   "28235": {
     "en": "Hachiya Kyahan",
     "enl": "hachiya kyahan"
+  },
+  "28236": {
+    "en": "Vishap Greaves",
+    "enl": "vishap greaves"
   },
   "28237": {
     "en": "Con. Pigaches",
@@ -8759,9 +10951,25 @@
     "en": "Tot. Gaiters +1",
     "enl": "totemic gaiters +1"
   },
+  "28253": {
+    "en": "Brioso Slippers +1",
+    "enl": "brioso slippers +1"
+  },
+  "28254": {
+    "en": "Orion Socks +1",
+    "enl": "orion socks +1"
+  },
+  "28255": {
+    "en": "Waki. Sune-Ate +1",
+    "enl": "wakido sune-ate +1"
+  },
   "28256": {
     "en": "Hachi. Kyahan +1",
     "enl": "hachiya kyahan +1"
+  },
+  "28257": {
+    "en": "Vishap Greaves +1",
+    "enl": "vishap greaves +1"
   },
   "28258": {
     "en": "Con. Pigaches +1",

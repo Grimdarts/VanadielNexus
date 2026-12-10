@@ -12,7 +12,7 @@ ITEMS = ROOT / 'docs' / 'jse-upgrades' / 'windower-items.json'
 WIKI = 'https://www.bg-wiki.com/ffxi/'
 
 # S14 PARTIAL: add each committed job here. Remove the skip once all 22 are built.
-BUILT_JOBS = {'BLM', 'BLU', 'BST', 'COR', 'DRK', 'MNK', 'NIN', 'PLD', 'RDM', 'RUN', 'SCH', 'SMN', 'THF', 'WAR', 'WHM'}
+BUILT_JOBS = {'BLM', 'BLU', 'BRD', 'BST', 'COR', 'DRG', 'DRK', 'MNK', 'NIN', 'PLD', 'RDM', 'RNG', 'RUN', 'SAM', 'SCH', 'SMN', 'THF', 'WAR', 'WHM'}
 
 
 @pytest.fixture(scope='module')
