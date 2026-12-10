@@ -439,18 +439,22 @@ Live-test fixes from the 2026-12-09 session. Data `schema` stays 1 and `response
 - **I16 — Item hotkeys check field bags:** `modules/controls.lua` `has_inventory_item` counts Mog Satchel, Mog Sack, and Mog Case alongside Inventory and Temporary so `/item` hotkeys (such as `Ctrl+E` for Echo Drops) reach the Nexus addon's field-items feature instead of stopping with an out-of-stock message.
 - **I17 — Empty sets count as missing:** `core/routing.lua` and `core/bootstrap.lua` treat a declared set with no non-omitted slots (`slots = {}`) as missing for `ps.toggle kiting`, `ps.toggle cp`, `TH` mode, `Defense` lock/mode, `crisis_defense`, `ctx.has_set`, and status-threshold checks; direct `gs c ps toggle kiting` now runs the same `supports_command` guard as `Win+K`. Passive movement Kiting and received-spell triggers skip undeclared/empty sets quietly instead of printing `utility.Kiting has no declared set.` in red at load.
 - **I19 — Status vs. problem chat colours:** `core/bootstrap.lua` passes `inform` (chat colour `207`) to `routing`, `controls`, `hotkeys`, and job modules (`jobs/RUN.lua`, `jobs/SCH.lua`, etc.) so ordinary status messages (`Controls on/off`, `Controls page`, `Addendum ... is already active`, inactive-hotkey notices, mode/weapon announcements) print in colour `207` while errors, refusals, and combat warnings stay in `123` (red).
-- **S15 — RUN rune selection lines and elemental chat colours:** `jobs/RUN.lua` (`ps rune select` and `ps rune cycle`) prints `Selected rune: <Rune> (resists <Element>: <Ailments>).` in each rune's elemental Windower `add_to_chat` colour:
+- **S15 — RUN rune selection lines:** `jobs/RUN.lua` (`ps rune select` and `ps rune cycle`) prints `Selected rune: <Rune> (resists <Element>: <Ailments>).` in the normal status colour (`207`, via `inform`), the same as every other status line:
 
-| Rune | Element | Resists | Ailments | Chat colour |
-|---|---|---|---|---|
-| `Ignis` | Fire | Ice | Paralyze, Bind, Frost | `167` |
-| `Gelus` | Ice | Wind | Silence, Gravity, Choke | `207` |
-| `Flabra` | Wind | Earth | Slow, Petrify, Rasp | `158` |
-| `Tellus` | Earth | Thunder | Stun, Shock | `204` |
-| `Sulpor` | Thunder | Water | Poison, Drown | `211` |
-| `Unda` | Water | Fire | Amnesia, Addle, Plague, Burn | `219` |
-| `Lux` | Light | Dark | Sleep, Blind, Curse, Doom, Bio | `1` |
-| `Tenebrae` | Dark | Light | Charm, Lullaby, Repose, Dia | `160` |
+| Rune | Element | Resists | Ailments |
+|---|---|---|---|
+| `Ignis` | Fire | Ice | Paralyze, Bind, Frost |
+| `Gelus` | Ice | Wind | Silence, Gravity, Choke |
+| `Flabra` | Wind | Earth | Slow, Petrify, Rasp |
+| `Tellus` | Earth | Thunder | Stun, Shock |
+| `Sulpor` | Thunder | Water | Poison, Drown |
+| `Unda` | Water | Fire | Amnesia, Addle, Plague, Burn |
+| `Lux` | Light | Dark | Sleep, Blind, Curse, Doom, Bio |
+| `Tenebrae` | Dark | Light | Charm, Lullaby, Repose, Dia |
+
+### Framework 1.2.29 additions (RUN rune chat colour)
+
+- `jobs/RUN.lua`: `ps rune select` and `ps rune cycle` now print in the normal status colour (`207`, via `inform`) instead of per-element chat colours; the rune text is unchanged. Data `schema` stays 1 and `response_version` stays 2.
 
 ## 5. Write access (app edits)
 

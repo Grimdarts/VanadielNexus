@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.28', reads_schema = {1},
+    framework_version = '1.2.29', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -106,7 +106,7 @@ return {
         ['jobs/PUP.lua'] = '76012d7ff7b4a645f746506094d0794c8bf02f28b147d2ce3a72344c4eeae08d',
         ['jobs/RDM.lua'] = 'efb4e5f8ab338d83da93145502c6a50a3d73373a9c9ea12adb51e32b229b177a',
         ['jobs/RNG.lua'] = '5befaa25c1a318b7a1be727714e899fd9fd40b05a7a00317f5abaeaa6513c4e9',
-        ['jobs/RUN.lua'] = 'cb6642ec6748645c6642ce00a1cc9f2e7cf6383d88896dce0c86ddd6a6fd14c0',
+        ['jobs/RUN.lua'] = '673108d7a9b5f5029cb46ea94160cac4e367e594db38b2886529db364e9492a9',
         ['jobs/SAM.lua'] = 'df638dc931ee155cd833fbdfc49640afd5509567ed867a4d06bfec5498fb7aa8',
         ['jobs/SCH.lua'] = 'af71bd7d37b87df13f88c968a18df5113bba6314a432d323232327c5d3b47b38',
         ['jobs/SMN.lua'] = '58d9eda35c714ae2800a00db1ba6fa9791bef671d3a1917c9ebca127418c9013',
