@@ -128,6 +128,9 @@ class SettingsPage(Page):
         g.addWidget(pack_label, 0, 0)
         g.addWidget(self.hd_map_packs, 0, 1)
         g.addWidget(widgets.button("Browse…", on_click=self._choose_hd_map_packs), 0, 2)
+        g.addWidget(widgets.label(
+            "Download both Remapster Wiki packs at remapster.com/downloads/ and use the ZIP files as they are.",
+            "Caption", wrap=True), 1, 0, 1, 3)
 
         data_frame, g = _section("Your data")
         g.addWidget(widgets.label("Data folder", "Caption"), 0, 0)
