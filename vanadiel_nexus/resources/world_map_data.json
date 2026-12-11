@@ -1517,11 +1517,6 @@
           "label": "NMs",
           "file": "Dynamis-Valkurm-NMs.gif",
           "source": "ffxiclopedia"
-        },
-        {
-          "label": "Map",
-          "file": "Dynamis_Valkurm.png",
-          "source": "ffxiclopedia"
         }
       ]
     },
@@ -1553,8 +1548,8 @@
           "source": "ffxiclopedia"
         },
         {
-          "label": "Map",
-          "file": "Dynamis_Buburimu.png",
+          "label": "Map (Enemy areas)",
+          "file": "Dynamis-Buburimu.jpg",
           "source": "ffxiclopedia"
         }
       ]
@@ -1582,7 +1577,7 @@
       "notes": "",
       "maps": [
         {
-          "label": "Map",
+          "label": "NMs",
           "file": "Dynamis-Qufim-Map.gif",
           "source": "ffxiclopedia"
         }
@@ -1609,13 +1604,7 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Dynamis_Tavnazia.png",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 45,
@@ -9744,11 +9733,6 @@
       "notes": "Entered from Kamihr Drifts (F-6); Home Point #1 at Sortie Transposer (G-8).",
       "maps": [
         {
-          "label": "Map",
-          "file": "Outer_Ra'Kaznar.png",
-          "source": "ffxiclopedia"
-        },
-        {
           "label": "Map 1",
           "file": "Outer_Ra'Kaznar_Map_1.jpg",
           "source": "ffxiclopedia"
@@ -9983,7 +9967,7 @@
       "maps": [
         {
           "label": "Map",
-          "file": "Reisenjima.png",
+          "file": "ReisenjimaMap.png",
           "source": "ffxiclopedia"
         }
       ]

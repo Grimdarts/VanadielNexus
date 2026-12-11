@@ -641,14 +641,14 @@
     "label": "NMs",
     "file": "Dynamis-Valkurm-NMs.gif",
     "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map",
-    "file": "Dynamis_Valkurm.png",
-    "source": "ffxiclopedia"
    }
   ],
-  "dropped": []
+  "dropped": [
+   {
+    "file": "Dynamis_Valkurm.png",
+    "why": "zone scene (checked by eye)"
+   }
+  ]
  },
  "40": {
   "name": "Dynamis - Buburimu",
@@ -660,15 +660,15 @@
     "source": "ffxiclopedia"
    },
    {
-    "label": "Map",
-    "file": "Dynamis_Buburimu.png",
+    "label": "Map (Enemy areas)",
+    "file": "Dynamis-Buburimu.jpg",
     "source": "ffxiclopedia"
    }
   ],
   "dropped": [
    {
-    "file": "Dynamis-Buburimu.jpg",
-    "why": "smaller copy of Dynamis_Buburimu.png"
+    "file": "Dynamis_Buburimu.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
@@ -677,7 +677,7 @@
   "page": "Dynamis - Qufim",
   "tabs": [
    {
-    "label": "Map",
+    "label": "NMs",
     "file": "Dynamis-Qufim-Map.gif",
     "source": "ffxiclopedia"
    }
@@ -692,14 +692,13 @@
  "42": {
   "name": "Dynamis - Tavnazia",
   "page": "Dynamis - Tavnazia",
-  "tabs": [
+  "tabs": [],
+  "dropped": [
    {
-    "label": "Map",
     "file": "Dynamis_Tavnazia.png",
-    "source": "ffxiclopedia"
+    "why": "zone scene (checked by eye)"
    }
-  ],
-  "dropped": []
+  ]
  },
  "45": {
   "name": "Abyssea - Tahrongi",
@@ -5544,11 +5543,6 @@
   "page": "Outer Ra'Kaznar",
   "tabs": [
    {
-    "label": "Map",
-    "file": "Outer_Ra'Kaznar.png",
-    "source": "ffxiclopedia"
-   },
-   {
     "label": "Map 1",
     "file": "Outer_Ra'Kaznar_Map_1.jpg",
     "source": "ffxiclopedia"
@@ -5567,6 +5561,10 @@
    {
     "file": "Outer_Ra'Kaznar_Map_Edit1.jpg",
     "why": "smaller copy of Outer_Ra'Kaznar_Map_1.jpg"
+   },
+   {
+    "file": "Outer_Ra'Kaznar.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
@@ -5662,14 +5660,14 @@
   "tabs": [
    {
     "label": "Map",
-    "file": "Reisenjima.png",
+    "file": "ReisenjimaMap.png",
     "source": "ffxiclopedia"
    }
   ],
   "dropped": [
    {
-    "file": "ReisenjimaMap.png",
-    "why": "smaller copy of Reisenjima.png"
+    "file": "Reisenjima.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
