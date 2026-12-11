@@ -370,6 +370,25 @@
       "Map": "zeruhn_mines.png"
     }
   },
+  "173": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "korroloka_tunnel_1.png",
+      "Map 2": "korroloka_tunnel_2.png",
+      "Map 3": "korroloka_tunnel_3.png",
+      "Map 4": "korroloka_tunnel_4.png",
+      "Map 5": "korroloka_tunnel_5.png"
+    }
+  },
+  "174": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "kuftal_tunnel_1.png",
+      "Map 2": "kuftal_tunnel_2.png",
+      "Map 3": "kuftal_tunnel_3.png",
+      "Map 4": "kuftal_tunnel_4.png"
+    }
+  },
   "184": {
     "default": "existing",
     "floors": {
@@ -457,6 +476,13 @@
       "Map 2": "garlaige_citadel_2.png",
       "Map 3": "garlaige_citadel_3.png",
       "Map 4": "garlaige_citadel_4.png"
+    }
+  },
+  "212": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "gustav_tunnel_1.png",
+      "Map 2": "gustav_tunnel_2.png"
     }
   },
   "215": {

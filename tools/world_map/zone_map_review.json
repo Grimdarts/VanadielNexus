@@ -3676,22 +3676,22 @@
   "tabs": [
    {
     "label": "NMs, map 1",
-    "file": "KorrolokaTunnelNMs1.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "NMs, map 2",
-    "file": "KorrolokaTunnelNMs2.png",
+    "file": "KorrolokaTunnelNMs4.png",
     "source": "ffxiclopedia"
    },
    {
     "label": "NMs, map 3",
-    "file": "KorrolokaTunnelNMs3.png",
+    "file": "KorrolokaTunnelNMs1.png",
     "source": "ffxiclopedia"
    },
    {
     "label": "NMs, map 4",
-    "file": "KorrolokaTunnelNMs4.png",
+    "file": "KorrolokaTunnelNMs2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "NMs, map 5",
+    "file": "KorrolokaTunnelNMs3.png",
     "source": "ffxiclopedia"
    },
    {
