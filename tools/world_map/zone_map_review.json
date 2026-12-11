@@ -4043,14 +4043,13 @@
  "182": {
   "name": "Walk of Echoes",
   "page": "Walk of Echoes",
-  "tabs": [
+  "tabs": [],
+  "dropped": [
    {
-    "label": "Map",
     "file": "Walk_of_Echoes.png",
-    "source": "ffxiclopedia"
+    "why": "zone scene (checked by eye)"
    }
-  ],
-  "dropped": []
+  ]
  },
  "184": {
   "name": "Lower Delkfutt's Tower",

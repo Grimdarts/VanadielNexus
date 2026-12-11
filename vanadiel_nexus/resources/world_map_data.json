@@ -6920,13 +6920,7 @@
       "has_survival_guide": false,
       "wiki_slug": "Walk_of_Echoes",
       "notes": "Enter via Veridical Conflux in Xarcabard [S] (H-9) or Pashhow [S] / Grauberg [S].",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Walk_of_Echoes.png",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 184,

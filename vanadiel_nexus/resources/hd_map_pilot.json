@@ -311,10 +311,28 @@
       "Map": "southern_san_doria_s.png"
     }
   },
+  "81": {
+    "default": "existing",
+    "floors": {
+      "Map": "east_ronfaure_s.png"
+    }
+  },
+  "84": {
+    "default": "existing",
+    "floors": {
+      "Map": "batallia_downs_s.png"
+    }
+  },
   "87": {
     "default": "hd",
     "floors": {
       "Map": "bastok_markets_s.png"
+    }
+  },
+  "91": {
+    "default": "existing",
+    "floors": {
+      "Map": "rolanberry_fields_s.png"
     }
   },
   "100": {
@@ -662,6 +680,14 @@
       "Map 4": "kuftal_tunnel_4.png"
     }
   },
+  "175": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "the_eldieme_necropolis_s_1.png",
+      "Map 2": "the_eldieme_necropolis_s_2.png",
+      "Map 3": "the_eldieme_necropolis_s_3.png"
+    }
+  },
   "176": {
     "default": "existing",
     "floors": {
@@ -670,6 +696,29 @@
       "Map 3": "sea_serpent_grotto_3.png",
       "Map 4": "sea_serpent_grotto_4.png",
       "Map 5": "sea_serpent_grotto_5.png"
+    }
+  },
+  "182": {
+    "default": "hd",
+    "floors": {
+      "Hub": "walk_of_echoes_1.png",
+      "Map 1": "walk_of_echoes_2.png",
+      "Map 2": "walk_of_echoes_3.png",
+      "Map 3": "walk_of_echoes_4.png",
+      "Map 4": "walk_of_echoes_5.png",
+      "Map 5": "walk_of_echoes_6.png",
+      "Map 6": "walk_of_echoes_7.png",
+      "Map 7": "walk_of_echoes_8.png",
+      "Map 8": "walk_of_echoes_9.png",
+      "Map 9": "walk_of_echoes_10.png",
+      "Map 10": "walk_of_echoes_11.png",
+      "Map 11": "walk_of_echoes_12.png",
+      "Map 12": "walk_of_echoes_13.png",
+      "Map 13": "walk_of_echoes_14.png",
+      "Map 14": "walk_of_echoes_15.png",
+      "Map 15": "walk_of_echoes_16.png",
+      "Small arena 1": "walk_of_echoes_17.png",
+      "Small arena 2": "walk_of_echoes_18.png"
     }
   },
   "184": {
