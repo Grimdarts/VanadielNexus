@@ -7382,13 +7382,13 @@
       "notes": "Ancient tomb entered from Batallia Downs.",
       "maps": [
         {
-          "label": "NMs, map 1",
-          "file": "Eldieme-necropolis_1_NM.png",
+          "label": "NMs, map 2",
+          "file": "Eldieme-necropolis_3_NM.png",
           "source": "ffxiclopedia"
         },
         {
           "label": "NMs, map 3",
-          "file": "Eldieme-necropolis_3_NM.png",
+          "file": "Eldieme-necropolis_1_NM.png",
           "source": "ffxiclopedia"
         },
         {

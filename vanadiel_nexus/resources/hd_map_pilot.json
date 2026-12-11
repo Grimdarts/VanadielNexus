@@ -83,6 +83,30 @@
       "Map": "east_ronfaure.png"
     }
   },
+  "102": {
+    "default": "existing",
+    "floors": {
+      "Map": "la_theine_plateau.png"
+    }
+  },
+  "103": {
+    "default": "hd",
+    "floors": {
+      "Map": "valkurm_dunes.png"
+    }
+  },
+  "104": {
+    "default": "existing",
+    "floors": {
+      "Map": "jugner_forest.png"
+    }
+  },
+  "105": {
+    "default": "existing",
+    "floors": {
+      "Map": "batallia_downs.png"
+    }
+  },
   "132": {
     "default": "existing",
     "floors": {
@@ -119,6 +143,18 @@
     "floors": {
       "Map 1": "yughott_grotto_1.png",
       "Map 2": "yughott_grotto_2.png"
+    }
+  },
+  "149": {
+    "default": "existing",
+    "floors": {
+      "Map": "davoi.png"
+    }
+  },
+  "150": {
+    "default": "existing",
+    "floors": {
+      "Map": "monastic_cavern.png"
     }
   },
   "167": {
@@ -160,6 +196,23 @@
       "Map 2": "inner_horutoto_ruins_2.png",
       "Map 3": "inner_horutoto_ruins_3.png",
       "Map 4": "inner_horutoto_ruins_4.png"
+    }
+  },
+  "195": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "the_eldieme_necropolis_1.png",
+      "Map 2": "the_eldieme_necropolis_2.png",
+      "Map 3": "the_eldieme_necropolis_3.png"
+    }
+  },
+  "196": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "gusgen_mines_1.png",
+      "Map 2": "gusgen_mines_2.png",
+      "Map 3": "gusgen_mines_3.png",
+      "Map 4": "gusgen_mines_4.png"
     }
   },
   "215": {
@@ -281,6 +334,12 @@
     "default": "hd",
     "floors": {
       "Map": "port_jeuno.png"
+    }
+  },
+  "248": {
+    "default": "hd",
+    "floors": {
+      "Map": "selbina.png"
     }
   },
   "256": {
