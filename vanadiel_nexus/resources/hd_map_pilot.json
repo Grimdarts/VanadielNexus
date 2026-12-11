@@ -205,10 +205,74 @@
       "Map": "aht_urhgan_whitegate.png"
     }
   },
+  "51": {
+    "default": "existing",
+    "floors": {
+      "Map": "wajaom_woodlands.png"
+    }
+  },
+  "52": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "bhaflau_thickets_1.png",
+      "Map 2": "bhaflau_thickets_2.png"
+    }
+  },
   "53": {
     "default": "hd",
     "floors": {
       "Map": "nashmau.png"
+    }
+  },
+  "54": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "arrapago_reef_1.png",
+      "Map 2": "arrapago_reef_2.png",
+      "Map 3": "arrapago_reef_3.png",
+      "Map 4": "arrapago_reef_4.png",
+      "Map (Reefcutter)": "arrapago_reef_5.png",
+      "Map 6": "arrapago_reef_6.png",
+      "Map 7": "arrapago_reef_7.png",
+      "Map 8": "arrapago_reef_8.png",
+      "Map 9": "arrapago_reef_9.png",
+      "Map 10": "arrapago_reef_10.png",
+      "Map 11": "arrapago_reef_11.png"
+    }
+  },
+  "61": {
+    "default": "existing",
+    "floors": {
+      "Map": "mount_zhayolm.png"
+    }
+  },
+  "65": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "mamook_1.png",
+      "Map 2": "mamook_2.png",
+      "Map 3": "mamook_3.png"
+    }
+  },
+  "68": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "aydeewa_subterrane_1.png",
+      "Map 2": "aydeewa_subterrane_2.png",
+      "Map 3": "aydeewa_subterrane_3.png",
+      "Map 4": "aydeewa_subterrane_4.png",
+      "Map 5": "aydeewa_subterrane_5.png",
+      "Map 6": "aydeewa_subterrane_6.png",
+      "Map 7": "aydeewa_subterrane_7.png"
+    }
+  },
+  "79": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "caedarva_mire_1.png",
+      "Map 2": "caedarva_mire_2.png",
+      "Map 3": "caedarva_mire_3.png",
+      "Map 4": "caedarva_mire_4.png"
     }
   },
   "80": {
