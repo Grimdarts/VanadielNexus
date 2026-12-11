@@ -71,6 +71,18 @@
       "Map": "bastok_markets_s.png"
     }
   },
+  "100": {
+    "default": "existing",
+    "floors": {
+      "Map": "west_ronfaure.png"
+    }
+  },
+  "101": {
+    "default": "existing",
+    "floors": {
+      "Map": "east_ronfaure.png"
+    }
+  },
   "132": {
     "default": "existing",
     "floors": {
@@ -87,6 +99,34 @@
     "default": "hd",
     "floors": {
       "Map": "dynamis_xarcabard.png"
+    }
+  },
+  "140": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "ghelsba_outpost_1.png",
+      "Map 2": "ghelsba_outpost_2.png"
+    }
+  },
+  "141": {
+    "default": "existing",
+    "floors": {
+      "Map": "fort_ghelsba.png"
+    }
+  },
+  "142": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "yughott_grotto_1.png",
+      "Map 2": "yughott_grotto_2.png"
+    }
+  },
+  "167": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "bostaunieux_oubliette_1.png",
+      "Map 2": "bostaunieux_oubliette_2.png",
+      "Map 3": "bostaunieux_oubliette_3.png"
     }
   },
   "185": {
