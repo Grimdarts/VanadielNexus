@@ -6,12 +6,14 @@
 
 - **Sharper maps from the Remapster packs.** If you have downloaded the Remapster wiki map packs
   ([remapster.com/downloads](https://remapster.com/downloads/)), point **Settings → World Map → HD map pack** at
-  the zip files. 31 zones then get HD map tabs, including Escha, Reisenjima, Omen, all 17 Odyssey Sheol floors,
-  Ra'Kaznar, Dynamis and Dynamis Divergence, most of Abyssea, the three Jeuno areas and Western Adoulin. Maps
-  that mark NMs or enemy areas still open first. The maps are read from your own files; Vana'diel Nexus doesn't
-  include them. More zones will follow.
-- **Wrong pictures removed.** Dynamis - Valkurm, Buburimu and Tavnazia, Outer Ra'Kaznar and Reisenjima had a
-  scenery picture filed as a map. Those are gone, and Reisenjima and Dynamis - Buburimu show a real map instead.
+  the zip files. 152 zones then get HD map tabs: every city, most outdoor zones and dungeons, Escha, Reisenjima,
+  Omen, all 17 Odyssey Sheol floors, Dynamis and Divergence, most of Abyssea, Limbus, Nyzul Isle, Pso'Xja and
+  Walk of Echoes. Maps that mark NMs or enemy areas still open first. The maps are read from your own files;
+  Vana'diel Nexus doesn't include them.
+- **Wrong pictures removed.** About 20 zones, among them the Adoulin areas, Pso'Xja, Temenos, Apollyon and
+  Reisenjima, had a scenery picture filed as a map. Those are gone; most of these zones now open on a real map.
+- **Floor numbers fixed.** In Pso'Xja, Tavnazian Safehold, Castle Oztroja and some other dungeons, the old map
+  tabs were numbered differently from the game. They now match, so `Map 2` and `HD Map 2` are the same floor.
 
 ## GearSwap framework 1.2.32
 

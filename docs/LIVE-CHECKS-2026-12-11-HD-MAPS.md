@@ -36,3 +36,18 @@ Run these with both zips set (do check 6 last). Pictures: `Games/Archive/Screens
 | 8 | Open **Omen**, then **Dynamis Divergence** | Omen: `HD Map 1`-`HD Map 6` and `HD Ou's Henge`. Divergence: one tab each for San d'Oria, Bastok, Windurst and Jeuno | |
 | 9 | Open **Outer Ra'Kaznar**, **Dynamis - Qufim** and **Abyssea - Vunkerl** | Each opens on its old marked-up wiki map, with the HD tab(s) at the end | |
 | 10 | After clearing the pack box in check 6, open **Reisenjima**, then select **Dynamis - Tavnazia** | Reisenjima shows a real map, not the bamboo photo. Tavnazia has no map, so its button is greyed out | |
+
+## Part 2 of the full pass: Cities and the rest (added 2026-12-11, merge `cb69837`)
+
+The whole catalog is done now: 152 zones with HD maps, 374 HD pictures. Run these with both zips set (checks 6
+and 16 clear the box, so do them last and set the zips again afterwards). Nova's write-up:
+`RETURN-TO-CLAUDE-2026-12-11-nova-hd-maps-full-pass-part-2.md`.
+
+| # | Do this | You should see | Result |
+|---|---|---|---|
+| 11 | Open **Windurst Waters**, switch between Map (North) and Map (South) in both the wiki and HD tabs, then open **Windurst Waters [S]** | North and South match in both sources. The [S] zone keeps its own wiki maps (no present-day HD map on it) | |
+| 12 | Open **Western Adoulin** and **Eastern Adoulin**; check **Foret de Hennetiel**'s Gathering tab, **Kamihr Drifts**' Mining tab and Fishing in **Aht Urhgan Whitegate** or **Nashmau** | Both cities open on an HD map, not a scenery picture. The Gathering, Mining and Fishing tabs are still there | |
+| 13 | Open **Woh Gates** and compare `Map 1` with `HD Map 1`, and `Map 2` with `HD Map 2` | Same floor each time | |
+| 14 | Open **Pso'Xja**, **Temenos** and **Walk of Echoes**; click the first and last tab, using the tab-bar arrows | Pso'Xja has HD Map 1-20, Temenos starts on Entrance, Walk of Echoes starts on Hub. Every tab is reachable | |
+| 15 | Open **Tavnazian Safehold**, then **Castle Oztroja** (compare `Map 2` with `HD Map 2`) | Safehold opens on the map with the Misareaux and Lufaise entrances. Oztroja's two Map 2 tabs show the same floor (Altar Room exit on the left) | |
+| 16 | Clear the pack box and open **Rala Waterways**, **Yorcia Weald** and **Woh Gates**; set the zips again afterwards | Each still opens on a wiki map, not a scenery picture | |
