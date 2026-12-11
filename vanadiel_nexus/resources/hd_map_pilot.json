@@ -41,6 +41,24 @@
       "Map": "abyssea_tahrongi.png"
     }
   },
+  "48": {
+    "default": "hd",
+    "floors": {
+      "Map": "al_zahbi.png"
+    }
+  },
+  "50": {
+    "default": "hd",
+    "floors": {
+      "Map": "aht_urhgan_whitegate.png"
+    }
+  },
+  "53": {
+    "default": "hd",
+    "floors": {
+      "Map": "nashmau.png"
+    }
+  },
   "80": {
     "default": "hd",
     "floors": {
