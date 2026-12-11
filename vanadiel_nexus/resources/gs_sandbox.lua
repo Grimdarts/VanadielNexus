@@ -126,6 +126,13 @@ setmetatable(player.job_points, {__index = function(t, key)
 end})
 setmetatable(player.merits, {__index = function(_, key) return type(key) == 'string' and 0 or nil end})
 if cfg.sub_job then player.jobs[cfg.sub_job] = 49 end
+-- GearSwap's player carries every bag by name; Selindrile's item_owned()/item_available() index them at load
+-- (Sel-GlobalItems, live 2026-12-11 with a friend's files). The sandbox has no inventory, so every bag is empty.
+for _, bag in ipairs({'inventory', 'safe', 'safe2', 'storage', 'temporary', 'locker', 'satchel', 'sack', 'case',
+                      'wardrobe', 'wardrobe2', 'wardrobe3', 'wardrobe4', 'wardrobe5', 'wardrobe6', 'wardrobe7',
+                      'wardrobe8'}) do
+    player[bag] = {}
+end
 
 local function safe_info()
     return {logged_in = true, moon_phase = 0, moon = 0, time = 0, day = 0, weather = 0, zone = 0,
@@ -394,6 +401,11 @@ for _, name in ipairs({'exit', 'execute', 'remove', 'rename', 'tmpname', 'setloc
 end
 
 string.dump = denied('string.dump')
+-- GearSwap loads Windower's pack lib, which adds string.pack/unpack. Newer Selindrile Sel-Utility.lua packs a
+-- position at load ('fff':pack(0,0,0), live 2026-12-11 with a friend's files); sets never depend on the bytes,
+-- so empty stand-ins are enough.
+if string.pack == nil then string.pack = function() return '' end end
+if string.unpack == nil then string.unpack = function() return nil end end
 
 for key in pairs(debug) do
     debug[key] = denied('debug.' .. key)

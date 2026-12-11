@@ -94,6 +94,28 @@ function get_sets() sets.A = {head = (spent == 0 and timer == 30 and n == 0) and
     assert sets_of(raw)['sets.A'].pieces['head'].name == 'ok'
 
 
+def test_string_pack_at_load_does_not_stop_the_read(tree):
+    # A friend's newer Sel-Utility.lua (2026-12-11) runs lastlocation = 'fff':pack(0,0,0) at load.
+    raw = run(tree, '''
+local last = ('fff'):pack(0, 0, 0)
+local x = ('fff'):unpack(last)
+function get_sets() sets.A = {head = type(last) == 'string' and "ok" or "x"} end''')
+    assert not raw.get('error'), raw.get('error_details')
+    assert sets_of(raw)['sets.A'].pieces['head'].name == 'ok'
+
+
+def test_player_bags_are_there_and_empty_at_load(tree):
+    # Sel-GlobalItems calls item_owned(), which indexes player.inventory, .wardrobe4, .safe2, .case ...
+    raw = run(tree, '''
+local owned = player.inventory["Warp Ring"] or player.wardrobe4["Warp Ring"] or player.safe2["Warp Ring"]
+    or player.satchel["Warp Ring"] or player.case["Warp Ring"] or player.wardrobe8["Warp Ring"]
+function get_sets()
+    if owned then sets.Reive = {neck="Adoulin's Refuge +1"} else sets.Reive = {neck="Arciela's Grace +1"} end
+end''')
+    assert not raw.get('error'), raw.get('error_details')
+    assert sets_of(raw)['sets.Reive'].pieces['neck'].name == "Arciela's Grace +1"
+
+
 def test_selindrile_style_job_reads_gear_from_the_character_gear_file(tree):
     """Shared job file -> library include -> per-character gear file in data/<name>/, like Selindrile's layout."""
     write(tree, 'addons/libs/queues.lua', NO_RETURN_LIB)
