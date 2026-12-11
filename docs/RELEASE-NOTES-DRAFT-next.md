@@ -1,6 +1,6 @@
 # Vana'diel Nexus (next update) — draft
 
-2.8.0 shipped 2026-12-11; its notes are in `docs/archive/RELEASE-NOTES-2.8.0.md`.
+2.8.1 shipped 2026-12-11 (Selindrile sets fix); notes for 2.8.0 and 2.8.1 are in `docs/archive/`.
 
 ## World Map: HD maps (trial)
 
@@ -9,11 +9,6 @@
   the zip files. Ten zones then get an HD map tab: Abyssea - Tahrongi, Dynamis - Tavnazia, Inner Horutoto
   Ruins, the three Jeuno areas, Western Adoulin, Escha - Zi'Tah, Escha - Ru'Aun and Reisenjima. The maps are
   read from your own files; Vana'diel Nexus doesn't include them. More zones will follow.
-
-## Sets page: newer Selindrile files
-
-- **All your Selindrile sets show.** Newer versions of Selindrile's library stopped the Sets page partway
-  through reading, so only the first few sets of each job appeared. Every set now shows.
 
 ## GearSwap framework 1.2.32
 
