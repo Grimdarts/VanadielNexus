@@ -1,3 +1,3 @@
 """Vana'diel Nexus: FFXI companion app."""
-__version__ = "2.8.0"
+__version__ = "2.8.1"
 
