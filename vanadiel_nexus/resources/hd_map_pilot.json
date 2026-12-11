@@ -575,12 +575,12 @@
     "default": "existing",
     "floors": {
       "Map 1": "castle_oztroja_1.png",
-      "Map 2": "castle_oztroja_2.png",
-      "Map 3": "castle_oztroja_3.png",
-      "Map 4": "castle_oztroja_4.png",
-      "Map 5": "castle_oztroja_5.png",
-      "Map 6": "castle_oztroja_6.png",
-      "Map 7": "castle_oztroja_7.png"
+      "Map 2": "castle_oztroja_7.png",
+      "Map 3": "castle_oztroja_2.png",
+      "Map 4": "castle_oztroja_3.png",
+      "Map 5": "castle_oztroja_4.png",
+      "Map 6": "castle_oztroja_5.png",
+      "Map 7": "castle_oztroja_6.png"
     }
   },
   "152": {
