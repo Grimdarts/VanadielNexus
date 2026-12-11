@@ -10,6 +10,11 @@
   Ruins, the three Jeuno areas, Western Adoulin, Escha - Zi'Tah, Escha - Ru'Aun and Reisenjima. The maps are
   read from your own files; Vana'diel Nexus doesn't include them. More zones will follow.
 
+## Sets page: newer Selindrile files
+
+- **All your Selindrile sets show.** Newer versions of Selindrile's library stopped the Sets page partway
+  through reading, so only the first few sets of each job appeared. Every set now shows.
+
 ## GearSwap framework 1.2.32
 
 - **Teleports on cooldown pick the next one.** If your Warp Ring is on cooldown, Ctrl+W tells you how long is
