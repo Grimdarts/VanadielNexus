@@ -161,6 +161,18 @@
       "Map": "east_sarutabaruta.png"
     }
   },
+  "117": {
+    "default": "existing",
+    "floors": {
+      "Map": "tahrongi_canyon.png"
+    }
+  },
+  "118": {
+    "default": "existing",
+    "floors": {
+      "Map": "buburimu_peninsula.png"
+    }
+  },
   "119": {
     "default": "existing",
     "floors": {
@@ -171,6 +183,12 @@
     "default": "existing",
     "floors": {
       "Map": "sauromugue_champaign.png"
+    }
+  },
+  "121": {
+    "default": "existing",
+    "floors": {
+      "Map": "the_sanctuary_of_zitah.png"
     }
   },
   "126": {
@@ -287,6 +305,15 @@
     "default": "existing",
     "floors": {
       "Map": "altar_room.png"
+    }
+  },
+  "153": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "the_boyahda_tree_1.png",
+      "Map 2": "the_boyahda_tree_2.png",
+      "Map 3": "the_boyahda_tree_3.png",
+      "Map 4": "the_boyahda_tree_4.png"
     }
   },
   "157": {
@@ -414,6 +441,13 @@
       "Map 1": "crawlers_nest_1.png",
       "Map 2": "crawlers_nest_2.png",
       "Map 3": "crawlers_nest_3.png"
+    }
+  },
+  "198": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "maze_of_shakhrami_1.png",
+      "Map 2": "maze_of_shakhrami_2.png"
     }
   },
   "200": {
@@ -550,6 +584,12 @@
     "default": "hd",
     "floors": {
       "Map": "selbina.png"
+    }
+  },
+  "249": {
+    "default": "hd",
+    "floors": {
+      "Map": "mhaura.png"
     }
   },
   "256": {
