@@ -119,6 +119,18 @@
       "Map": "xarcabard.png"
     }
   },
+  "126": {
+    "default": "existing",
+    "floors": {
+      "Map": "qufim_island.png"
+    }
+  },
+  "127": {
+    "default": "existing",
+    "floors": {
+      "Map": "behemoths_dominion.png"
+    }
+  },
   "132": {
     "default": "existing",
     "floors": {
@@ -169,6 +181,28 @@
       "Map": "monastic_cavern.png"
     }
   },
+  "157": {
+    "default": "hd",
+    "floors": {
+      "Floor 4": "middle_delkfutts_tower_1.png",
+      "Floor 5": "middle_delkfutts_tower_2.png",
+      "Floor 6": "middle_delkfutts_tower_3.png",
+      "Floor 7": "middle_delkfutts_tower_4.png",
+      "Floor 8": "middle_delkfutts_tower_5.png",
+      "Floor 9": "middle_delkfutts_tower_6.png"
+    }
+  },
+  "158": {
+    "default": "existing",
+    "floors": {
+      "Floor 10": "upper_delkfutts_tower_1.png",
+      "Floor 11": "upper_delkfutts_tower_2.png",
+      "Floor 12": "upper_delkfutts_tower_3.png",
+      "Stairs (Map 4)": "upper_delkfutts_tower_4.png",
+      "Stairs (Map 5)": "upper_delkfutts_tower_5.png",
+      "Stairs (Map 6)": "upper_delkfutts_tower_6.png"
+    }
+  },
   "161": {
     "default": "existing",
     "floors": {
@@ -193,6 +227,15 @@
       "Map 1": "bostaunieux_oubliette_1.png",
       "Map 2": "bostaunieux_oubliette_2.png",
       "Map 3": "bostaunieux_oubliette_3.png"
+    }
+  },
+  "184": {
+    "default": "existing",
+    "floors": {
+      "Floor 1": "lower_delkfutts_tower_1.png",
+      "Floor 2": "lower_delkfutts_tower_2.png",
+      "Floor 3": "lower_delkfutts_tower_3.png",
+      "Basement": "lower_delkfutts_tower_4.png"
     }
   },
   "185": {
