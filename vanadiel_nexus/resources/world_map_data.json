@@ -1444,13 +1444,7 @@
       "has_survival_guide": false,
       "wiki_slug": "Category:Limbus",
       "notes": "Enter via Dimensional Portal in Al'Taieu (H-4) with Cosmo-Cleanse.",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Temenos.jpg",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 38,
@@ -1473,13 +1467,7 @@
       "has_survival_guide": false,
       "wiki_slug": "Category:Limbus",
       "notes": "Enter via Swirling Vortex in Al'Taieu (E-6) or (K-6) with Cosmo-Cleanse.",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Apollyon.jpg",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 39,

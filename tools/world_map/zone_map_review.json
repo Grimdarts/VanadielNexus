@@ -612,26 +612,24 @@
  "37": {
   "name": "Temenos",
   "page": "Temenos",
-  "tabs": [
+  "tabs": [],
+  "dropped": [
    {
-    "label": "Map",
     "file": "Temenos.jpg",
-    "source": "ffxiclopedia"
+    "why": "zone scene (checked by eye)"
    }
-  ],
-  "dropped": []
+  ]
  },
  "38": {
   "name": "Apollyon",
   "page": "Apollyon",
-  "tabs": [
+  "tabs": [],
+  "dropped": [
    {
-    "label": "Map",
     "file": "Apollyon.jpg",
-    "source": "ffxiclopedia"
+    "why": "zone scene (checked by eye)"
    }
-  ],
-  "dropped": []
+  ]
  },
  "39": {
   "name": "Dynamis - Valkurm",

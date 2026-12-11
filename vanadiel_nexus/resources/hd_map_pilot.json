@@ -110,6 +110,57 @@
       "Map": "riverne_site_#a01.png"
     }
   },
+  "33": {
+    "default": "existing",
+    "floors": {
+      "Map": "altaieu.png"
+    }
+  },
+  "37": {
+    "default": "hd",
+    "floors": {
+      "Entrance": "temenos_27.png",
+      "North 1": "temenos_1.png",
+      "North 2": "temenos_2.png",
+      "North 3": "temenos_3.png",
+      "North 4": "temenos_4.png",
+      "North 5": "temenos_5.png",
+      "North 6": "temenos_6.png",
+      "North 7": "temenos_7.png",
+      "East 1": "temenos_8.png",
+      "East 2": "temenos_9.png",
+      "East 3": "temenos_10.png",
+      "East 4": "temenos_11.png",
+      "East 5": "temenos_12.png",
+      "East 6": "temenos_13.png",
+      "East 7": "temenos_14.png",
+      "West 1": "temenos_15.png",
+      "West 2": "temenos_16.png",
+      "West 3": "temenos_17.png",
+      "West 4": "temenos_18.png",
+      "West 5": "temenos_19.png",
+      "West 6": "temenos_20.png",
+      "West 7": "temenos_21.png",
+      "Center 1": "temenos_22.png",
+      "Center 2": "temenos_23.png",
+      "Center 3": "temenos_24.png",
+      "Center 4": "temenos_25.png",
+      "Center Basement": "temenos_26.png"
+    }
+  },
+  "38": {
+    "default": "hd",
+    "floors": {
+      "Entrance 1": "apollyon_1.png",
+      "Entrance 2": "apollyon_2.png",
+      "Northeast": "apollyon_3.png",
+      "Northwest": "apollyon_4.png",
+      "Southeast": "apollyon_5.png",
+      "Southwest": "apollyon_6.png",
+      "Central": "apollyon_7.png",
+      "CS": "apollyon_8.png"
+    }
+  },
   "39": {
     "default": "existing",
     "floors": {
