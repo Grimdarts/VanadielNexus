@@ -3,10 +3,111 @@
     "default": "existing",
     "floors": {}
   },
+  "4": {
+    "default": "existing",
+    "floors": {
+      "Map": "bibiki_bay_1.png",
+      "Purgonorgo Isle": "bibiki_bay_2.png"
+    }
+  },
+  "5": {
+    "default": "existing",
+    "floors": {
+      "Map": "uleguerand_range_1.png",
+      "Caves and tunnels": "uleguerand_range_2.png"
+    }
+  },
+  "7": {
+    "default": "existing",
+    "floors": {
+      "Map": "attohwa_chasm.png"
+    }
+  },
+  "9": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "psoxja_1.png",
+      "Map 2": "psoxja_2.png",
+      "Map 3": "psoxja_3.png",
+      "Map 4": "psoxja_4.png",
+      "Map 5": "psoxja_5.png",
+      "Map 6": "psoxja_6.png",
+      "Map 7": "psoxja_7.png",
+      "Map 8": "psoxja_8.png",
+      "Map 9": "psoxja_9.png",
+      "Map 10": "psoxja_10.png",
+      "Map 11": "psoxja_11.png",
+      "Map 12": "psoxja_12.png",
+      "Map 13": "psoxja_13.png",
+      "Map 14": "psoxja_14.png",
+      "Map 15": "psoxja_15.png",
+      "Map 16": "psoxja_16.png",
+      "Map 17": "psoxja_17.png",
+      "Map 18": "psoxja_18.png",
+      "Map 19": "psoxja_19.png",
+      "Map 20": "psoxja_20.png"
+    }
+  },
   "15": {
     "default": "existing",
     "floors": {
       "Map": "abyssea_konschtat.png"
+    }
+  },
+  "16": {
+    "default": "existing",
+    "floors": {
+      "Map": "promyvion_holla.png"
+    }
+  },
+  "18": {
+    "default": "existing",
+    "floors": {
+      "Map": "promyvion_dem.png"
+    }
+  },
+  "20": {
+    "default": "existing",
+    "floors": {
+      "Map": "promyvion_mea.png"
+    }
+  },
+  "22": {
+    "default": "existing",
+    "floors": {
+      "Map": "promyvion_vahzl.png"
+    }
+  },
+  "24": {
+    "default": "existing",
+    "floors": {
+      "Map": "lufaise_meadows.png"
+    }
+  },
+  "25": {
+    "default": "existing",
+    "floors": {
+      "Map": "misareaux_coast.png"
+    }
+  },
+  "26": {
+    "default": "hd",
+    "floors": {
+      "Map 2": "tavnazian_safehold_2.png",
+      "Map 1": "tavnazian_safehold_1.png",
+      "Map 3": "tavnazian_safehold_3.png"
+    }
+  },
+  "29": {
+    "default": "hd",
+    "floors": {
+      "Map": "riverne_site_#b01.png"
+    }
+  },
+  "30": {
+    "default": "hd",
+    "floors": {
+      "Map": "riverne_site_#a01.png"
     }
   },
   "39": {

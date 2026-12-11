@@ -9,11 +9,6 @@
     "source": "ffxiclopedia"
    },
    {
-    "label": "Map",
-    "file": "Carpenter's_Landing.png",
-    "source": "ffxiclopedia"
-   },
-   {
     "label": "Map 1",
     "file": "CarpentersLanding1.png",
     "source": "ffxiclopedia"
@@ -49,7 +44,12 @@
     "source": "ffxiclopedia"
    }
   ],
-  "dropped": []
+  "dropped": [
+   {
+    "file": "Carpenter's_Landing.png",
+    "why": "zone scene (checked by eye)"
+   }
+  ]
  },
  "4": {
   "name": "Bibiki Bay",
@@ -144,72 +144,72 @@
   "page": "Pso'Xja",
   "tabs": [
    {
-    "label": "Map",
-    "file": "Pso'Xja.png",
-    "source": "ffxiclopedia"
-   },
-   {
     "label": "Map 1",
-    "file": "PsoXja1.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 2",
-    "file": "PsoXja2.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 3",
-    "file": "PsoXja3.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 4",
-    "file": "PsoXja4.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 5",
-    "file": "PsoXja5.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 6",
-    "file": "PsoXja6.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 7",
-    "file": "PsoXja7.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 8",
-    "file": "PsoXja8.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 9",
-    "file": "PsoXja9.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 10",
-    "file": "PsoXja10.png",
-    "source": "ffxiclopedia"
-   },
-   {
-    "label": "Map 11",
     "file": "PsoXja11.png",
     "source": "ffxiclopedia"
    },
    {
-    "label": "Map 12",
+    "label": "Map 3",
     "file": "PsoXja12.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 5",
+    "file": "PsoXja9.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 6",
+    "file": "PsoXja10.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 8",
+    "file": "PsoXja5.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 9",
+    "file": "PsoXja6.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 10",
+    "file": "PsoXja7.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 12",
+    "file": "PsoXja1.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 13",
+    "file": "PsoXja2.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 14",
+    "file": "PsoXja3.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 15",
+    "file": "PsoXja4.png",
+    "source": "ffxiclopedia"
+   },
+   {
+    "label": "Map 16",
+    "file": "PsoXja8.png",
     "source": "ffxiclopedia"
    }
   ],
-  "dropped": []
+  "dropped": [
+   {
+    "file": "Pso'Xja.png",
+    "why": "zone scene (checked by eye)"
+   }
+  ]
  },
  "10": {
   "name": "The Shrouded Maw",
@@ -448,12 +448,12 @@
   "tabs": [
    {
     "label": "Map 1",
-    "file": "Tavnazian-Safehold-1.jpg",
+    "file": "Tavnazian-Safehold-2.jpg",
     "source": "ffxiclopedia"
    },
    {
     "label": "Map 2",
-    "file": "Tavnazian-Safehold-2.jpg",
+    "file": "Tavnazian-Safehold-1.jpg",
     "source": "ffxiclopedia"
    },
    {
