@@ -191,6 +191,18 @@
       "Map": "the_sanctuary_of_zitah.png"
     }
   },
+  "123": {
+    "default": "existing",
+    "floors": {
+      "Map": "yuhtunga_jungle.png"
+    }
+  },
+  "124": {
+    "default": "existing",
+    "floors": {
+      "Map": "yhoator_jungle.png"
+    }
+  },
   "126": {
     "default": "existing",
     "floors": {
@@ -338,6 +350,15 @@
       "Stairs (Map 6)": "upper_delkfutts_tower_6.png"
     }
   },
+  "159": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "temple_of_uggalepih_1.png",
+      "Map 2": "temple_of_uggalepih_2.png",
+      "Map 3": "temple_of_uggalepih_3.png",
+      "Map 4": "temple_of_uggalepih_4.png"
+    }
+  },
   "161": {
     "default": "existing",
     "floors": {
@@ -387,6 +408,16 @@
       "Map 2": "kuftal_tunnel_2.png",
       "Map 3": "kuftal_tunnel_3.png",
       "Map 4": "kuftal_tunnel_4.png"
+    }
+  },
+  "176": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "sea_serpent_grotto_1.png",
+      "Map 2": "sea_serpent_grotto_2.png",
+      "Map 3": "sea_serpent_grotto_3.png",
+      "Map 4": "sea_serpent_grotto_4.png",
+      "Map 5": "sea_serpent_grotto_5.png"
     }
   },
   "184": {
@@ -616,6 +647,12 @@
     "default": "hd",
     "floors": {
       "Map": "mhaura.png"
+    }
+  },
+  "252": {
+    "default": "hd",
+    "floors": {
+      "Map": "norg.png"
     }
   },
   "256": {
