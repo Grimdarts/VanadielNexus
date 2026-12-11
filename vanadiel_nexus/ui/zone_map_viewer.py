@@ -1,7 +1,7 @@
-"""Full-size zone map window for the World Map: one tab per floor, wheel to zoom, drag to pan.
+"""Full-size zone map window for the World Map: floor and source tabs, wheel to zoom, drag to pan.
 
-Pictures come from core.zone_maps (downloaded on first open, then read from the player's cache), so the
-first open of a map loads in the background and later opens are instant.
+Wiki maps load in the background on first open and are cached locally. Remapster maps are read from
+the player's ZIP files.
 """
 from __future__ import annotations
 
@@ -85,8 +85,9 @@ class _MapView(QGraphicsView):
 
 
 class ZoneMapDialog(QDialog):
-    def __init__(self, zone_name: str, refs: list[zone_maps.ZoneMapRef], cache: zone_maps.MapCache,
-                 open_url: Callable[[str], None], parent=None, pool: QThreadPool | None = None, settings=None):
+    def __init__(self, zone_name: str, refs: list[zone_maps.MapTab], cache: zone_maps.MapCache,
+                 open_url: Callable[[str], None], parent=None, pool: QThreadPool | None = None, settings=None,
+                 initial_index: int = 0):
         super().__init__(parent)
         self.refs = list(refs)
         self.cache = cache
@@ -108,7 +109,8 @@ class ZoneMapDialog(QDialog):
         self.tabs = QTabBar(self)
         for ref in self.refs:
             self.tabs.addTab(ref.label)
-        self.tabs.setVisible(len(self.refs) > 1)
+        self.tabs.setVisible(len(self.refs) > 1 or any(isinstance(ref, zone_maps.HDMap) for ref in self.refs))
+        self.tabs.setCurrentIndex(initial_index)
         self.tabs.currentChanged.connect(self.show_map)
         layout.addWidget(self.tabs)
 
@@ -133,22 +135,31 @@ class ZoneMapDialog(QDialog):
         layout.addLayout(bottom)
 
         if self.refs:
-            self.show_map(0)
+            self.show_map(initial_index)
 
     @property
-    def current_ref(self) -> zone_maps.ZoneMapRef | None:
+    def current_ref(self) -> zone_maps.MapTab | None:
         return self.refs[self.current_index] if 0 <= self.current_index < len(self.refs) else None
 
     def show_map(self, index: int) -> None:
         if not 0 <= index < len(self.refs):
             return
-        self.current_index = index
         if self.tabs.currentIndex() != index:
             self.tabs.setCurrentIndex(index)
+            return
+        self.current_index = index
         ref = self.refs[index]
         self.credit_label.setText(f"Map from {ref.source_name}")
         self.source_btn.setText(f"Open on {ref.source_name} ↗")
         self._set_pixmap(None)
+        if isinstance(ref, zone_maps.HDMap):
+            pix = QPixmap()
+            if pix.loadFromData(ref.png, "PNG"):
+                self._show_pixmap(pix)
+            else:
+                self.message_label.setText("Couldn't open this map.")
+                self.message_label.show()
+            return
         cached = self.cache.cached_path(ref)
         if cached:
             self._on_loaded(ref, cached, "")
@@ -165,6 +176,9 @@ class ZoneMapDialog(QDialog):
             self.message_label.setText(error or f"Couldn't open this map. Open it on {ref.source_name} instead.")
             self.message_label.show()
             return
+        self._show_pixmap(pix)
+
+    def _show_pixmap(self, pix: QPixmap) -> None:
         self.message_label.hide()
         self._set_pixmap(pix)
         self.view.fit()

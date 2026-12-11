@@ -1,0 +1,75 @@
+{
+  "2": {
+    "default": "existing",
+    "floors": {}
+  },
+  "42": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "dynamis_tavnazia_1.png",
+      "Map 2": "dynamis_tavnazia_2.png",
+      "Map 3": "dynamis_tavnazia_3.png"
+    }
+  },
+  "45": {
+    "default": "hd",
+    "floors": {
+      "Map": "abyssea_tahrongi.png"
+    }
+  },
+  "192": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "inner_horutoto_ruins_1.png",
+      "Map 2": "inner_horutoto_ruins_2.png",
+      "Map 3": "inner_horutoto_ruins_3.png",
+      "Map 4": "inner_horutoto_ruins_4.png"
+    }
+  },
+  "244": {
+    "default": "hd",
+    "floors": {
+      "Map": "upper_jeuno.png"
+    }
+  },
+  "245": {
+    "default": "hd",
+    "floors": {
+      "Map": "lower_jeuno.png"
+    }
+  },
+  "246": {
+    "default": "hd",
+    "floors": {
+      "Map": "port_jeuno.png"
+    }
+  },
+  "256": {
+    "default": "hd",
+    "floors": {
+      "Map": "western_adoulin.png"
+    }
+  },
+  "288": {
+    "default": "hd",
+    "floors": {
+      "Map": "escha_zitah.png"
+    }
+  },
+  "289": {
+    "default": "hd",
+    "floors": {
+      "Map": "escha_ruaun.png"
+    }
+  },
+  "291": {
+    "default": "hd",
+    "floors": {
+      "Main": "reisenjima_1.png",
+      "Quetzacoatl's Domain": "reisenjima_2.png",
+      "Goblin's Hideaway": "reisenjima_3.png",
+      "Reflecting Pool": "reisenjima_4.png",
+      "Ou's Approach": "reisenjima_5.png"
+    }
+  }
+}
