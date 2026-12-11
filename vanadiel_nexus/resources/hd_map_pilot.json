@@ -3,6 +3,30 @@
     "default": "existing",
     "floors": {}
   },
+  "15": {
+    "default": "existing",
+    "floors": {
+      "Map": "abyssea_konschtat.png"
+    }
+  },
+  "39": {
+    "default": "existing",
+    "floors": {
+      "Map": "dynamis_valkurm.png"
+    }
+  },
+  "40": {
+    "default": "existing",
+    "floors": {
+      "Map": "dynamis_buburimu.png"
+    }
+  },
+  "41": {
+    "default": "existing",
+    "floors": {
+      "Map": "dynamis_qufim.png"
+    }
+  },
   "42": {
     "default": "hd",
     "floors": {
@@ -17,6 +41,48 @@
       "Map": "abyssea_tahrongi.png"
     }
   },
+  "132": {
+    "default": "existing",
+    "floors": {
+      "Map": "abyssea_la_theine.png"
+    }
+  },
+  "134": {
+    "default": "hd",
+    "floors": {
+      "Map": "dynamis_beaucedine.png"
+    }
+  },
+  "135": {
+    "default": "hd",
+    "floors": {
+      "Map": "dynamis_xarcabard.png"
+    }
+  },
+  "185": {
+    "default": "existing",
+    "floors": {
+      "Map": "dynamis_san_doria.png"
+    }
+  },
+  "186": {
+    "default": "existing",
+    "floors": {
+      "Map": "dynamis_bastok.png"
+    }
+  },
+  "187": {
+    "default": "hd",
+    "floors": {
+      "Map": "dynamis_windurst.png"
+    }
+  },
+  "188": {
+    "default": "existing",
+    "floors": {
+      "Map": "dynamis_jeuno.png"
+    }
+  },
   "192": {
     "default": "existing",
     "floors": {
@@ -24,6 +90,30 @@
       "Map 2": "inner_horutoto_ruins_2.png",
       "Map 3": "inner_horutoto_ruins_3.png",
       "Map 4": "inner_horutoto_ruins_4.png"
+    }
+  },
+  "215": {
+    "default": "hd",
+    "floors": {
+      "Map": "abyssea_attohwa.png"
+    }
+  },
+  "216": {
+    "default": "existing",
+    "floors": {
+      "Map": "abyssea_misareaux.png"
+    }
+  },
+  "217": {
+    "default": "existing",
+    "floors": {
+      "Map": "abyssea_vunkerl.png"
+    }
+  },
+  "218": {
+    "default": "hd",
+    "floors": {
+      "Map": "abyssea_altepa.png"
     }
   },
   "244": {
@@ -50,6 +140,27 @@
       "Map": "western_adoulin.png"
     }
   },
+  "274": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "outer_rakaznar_1.png",
+      "Map 2": "outer_rakaznar_2.png"
+    }
+  },
+  "276": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "rakaznar_inner_court_1.png",
+      "Map 2": "rakaznar_inner_court_2.png"
+    }
+  },
+  "277": {
+    "default": "hd",
+    "floors": {
+      "Map": "rakaznar_turris_1.png",
+      "Audience Chamber": "rakaznar_turris_2.png"
+    }
+  },
   "288": {
     "default": "hd",
     "floors": {
@@ -70,6 +181,49 @@
       "Goblin's Hideaway": "reisenjima_3.png",
       "Reflecting Pool": "reisenjima_4.png",
       "Ou's Approach": "reisenjima_5.png"
+    }
+  },
+  "292": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "reisenjima_henge_1.png",
+      "Map 2": "reisenjima_henge_2.png",
+      "Map 3": "reisenjima_henge_3.png",
+      "Map 4": "reisenjima_henge_4.png",
+      "Map 5": "reisenjima_henge_5.png",
+      "Map 6": "reisenjima_henge_6.png",
+      "Ou's Henge": "reisenjima_henge_7.png"
+    }
+  },
+  "294": {
+    "default": "hd",
+    "floors": {
+      "San d'Oria": "dynamis_san_doria_d.png",
+      "Bastok": "dynamis_bastok_d.png",
+      "Windurst": "dynamis_windurst_d.png",
+      "Jeuno": "dynamis_jeuno_d.png"
+    }
+  },
+  "298": {
+    "default": "hd",
+    "floors": {
+      "Sheol A-1": "walk_of_echoes_p2_1.png",
+      "Sheol A-2": "walk_of_echoes_p2_2.png",
+      "Sheol A-3": "walk_of_echoes_p2_3.png",
+      "Sheol A-4": "walk_of_echoes_p2_4.png",
+      "Sheol A-5": "walk_of_echoes_p2_5.png",
+      "Sheol A-6": "walk_of_echoes_p2_6.png",
+      "Sheol A-7": "walk_of_echoes_p2_7.png",
+      "Sheol B-1": "walk_of_echoes_p2_8.png",
+      "Sheol B-2": "walk_of_echoes_p2_9.png",
+      "Sheol B-3": "walk_of_echoes_p2_10.png",
+      "Sheol B-4": "walk_of_echoes_p2_11.png",
+      "Sheol B-5": "walk_of_echoes_p2_12.png",
+      "Sheol B-6": "walk_of_echoes_p2_13.png",
+      "Sheol C-1": "walk_of_echoes_p2_14.png",
+      "Sheol C-2": "walk_of_echoes_p2_15.png",
+      "Sheol C-3": "walk_of_echoes_p2_16.png",
+      "Sheol C-4": "walk_of_echoes_p2_17.png"
     }
   }
 }

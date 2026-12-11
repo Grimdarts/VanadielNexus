@@ -55,13 +55,20 @@ TAB_ORDER = ["nm", "map", "elementals", "treasure", "logging", "mining", "harves
 FILLER = {"map", "maps", "base", "edited", "edit", "image", "points", "point", "png", "jpg", "gif", "a", "b"}
 # Pictures on zone pages that are not maps
 NOT_A_MAP = re.compile(r"(cover|front|gods|screenshot)", re.I)
-# Pictures whose file name says the wrong thing, checked by eye. file -> (kind, extra words), or None to drop.
-OVERRIDES: dict[str, tuple[str, str] | None] = {
+# Pictures checked by eye. Use (kind, extra words) to relabel or a reason to drop.
+OVERRIDES: dict[str, tuple[str, str] | str | None] = {
     # The post-revamp Dynamis maps are NM and time-extension maps; the older NM copy is out of date
     "New_dynamis_bastok.gif": ("nm", ""),
     "Dynamis-Bastok-NMs.gif": None,
     "New_dynamis_San_d'Oria.gif": ("nm", ""),
     "New_dynamis_jeuno.gif": ("nm", ""),
+    "Dynamis-Qufim-Map.gif": ("nm", ""),
+    "Dynamis-Buburimu.jpg": ("map", "Enemy areas"),
+    "Dynamis_Buburimu.png": "zone scene (checked by eye)",
+    "Dynamis_Tavnazia.png": "zone scene (checked by eye)",
+    "Dynamis_Valkurm.png": "zone scene (checked by eye)",
+    "Outer_Ra'Kaznar.png": "zone scene (checked by eye)",
+    "Reisenjima.png": "zone scene (checked by eye)",
 }
 KIND_LABELS = {"map": "Map", **{k: lbl for k, lbl, _p in KINDS}}
 MIN_SIDE = 200         # smaller pictures are icons or thumbnails
@@ -166,12 +173,13 @@ def sort_zone(zone_name: str, files: list[str], sizes: dict[str, tuple[int, int]
         plain = file.split(":", 1)[1] if file.lower().startswith("image:") else file
         if plain != file and plain in files:
             continue  # "Image:X.gif" duplicates X.gif
-        if plain in OVERRIDES and OVERRIDES[plain] is None:
-            dropped.append({"file": plain, "why": "out of date (checked by eye)"})
+        override = OVERRIDES.get(plain)
+        if isinstance(override, str) or (plain in OVERRIDES and override is None):
+            dropped.append({"file": plain, "why": override or "out of date (checked by eye)"})
             continue
         got = classify(zone_name, plain)
-        if got is not None and plain in OVERRIDES:
-            kind, extra = OVERRIDES[plain]
+        if got is not None and override is not None:
+            kind, extra = override
             got = (kind, KIND_LABELS[kind], got[2], extra)
         if got is None:
             dropped.append({"file": plain, "why": "not a map (cover or photo)"})

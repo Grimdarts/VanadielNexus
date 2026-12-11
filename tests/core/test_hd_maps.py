@@ -1,15 +1,18 @@
 from base64 import b64decode
+import json
+from pathlib import Path
 from zipfile import ZipFile
 
 import pytest
 
 from vanadiel_nexus.core import hd_maps, zone_maps
+from vanadiel_nexus.core.paths import resource_path
 
 
 PNG = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=")
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture
 def pilot(monkeypatch):
     monkeypatch.setattr(hd_maps, "_pilot", lambda: {
         "42": {"default": "hd", "floors": {"Map 1": "first.png", "Map 2": "second.png"}},
@@ -17,7 +20,7 @@ def pilot(monkeypatch):
     })
 
 
-def test_combines_packs_in_floor_order(tmp_path):
+def test_combines_packs_in_floor_order(tmp_path, pilot):
     pack_one = tmp_path / "pack 1.zip"
     pack_two = tmp_path / "pack 2.zip"
     with ZipFile(pack_one, "w") as pack:
@@ -39,7 +42,7 @@ def test_combines_packs_in_floor_order(tmp_path):
 
 
 @pytest.mark.parametrize("case", ["empty", "missing member", "moved", "unreadable"])
-def test_pack_unavailable_keeps_existing_tabs(tmp_path, case):
+def test_pack_unavailable_keeps_existing_tabs(tmp_path, case, pilot):
     path = tmp_path / "maps.zip"
     if case == "missing member":
         with ZipFile(path, "w") as pack:
@@ -51,3 +54,22 @@ def test_pack_unavailable_keeps_existing_tabs(tmp_path, case):
 
     assert zone_maps.viewer_tabs(42, existing, setting) == (existing, 0)
     assert zone_maps.viewer_tabs(42, [], setting) == ([], 0)
+
+
+def test_hd_catalog_zones_defaults_and_pack_members():
+    fixture = Path(__file__).resolve().parents[1] / "fixtures" / "remapster_members.txt"
+    members = set(fixture.read_text(encoding="utf-8").splitlines())
+    with open(resource_path("world_map_data.json"), encoding="utf-8") as source:
+        zones = {str(zone["id"]): zone for zone in json.load(source)["zones"]}
+
+    used = {}
+    for zone_id, entry in hd_maps._pilot().items():
+        assert zone_id in zones
+        default = entry["default"]
+        assert default in {"hd", "existing"}, zone_id
+        if default == "existing":
+            assert zones[zone_id]["maps"], zone_id
+        for filename in entry["floors"].values():
+            assert filename in members, (zone_id, filename)
+            assert filename not in used, (filename, used.get(filename), zone_id)
+            used[filename] = zone_id
