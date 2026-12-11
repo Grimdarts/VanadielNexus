@@ -5272,14 +5272,13 @@
  "256": {
   "name": "Western Adoulin",
   "page": "Western Adoulin",
-  "tabs": [
+  "tabs": [],
+  "dropped": [
    {
-    "label": "Map",
     "file": "Western_Adoulin.png",
-    "source": "ffxiclopedia"
+    "why": "zone scene (checked by eye)"
    }
-  ],
-  "dropped": []
+  ]
  },
  "257": {
   "name": "Eastern Adoulin",
@@ -5290,17 +5289,15 @@
  "258": {
   "name": "Rala Waterways",
   "page": "Rala Waterways",
-  "tabs": [
-   {
-    "label": "Map",
-    "file": "Rala_Waterways.png",
-    "source": "ffxiclopedia"
-   }
-  ],
+  "tabs": [],
   "dropped": [
    {
     "file": "Rala_Waterways_Map.png",
     "why": "smaller copy of Rala_Waterways.png"
+   },
+   {
+    "file": "Rala_Waterways.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
@@ -5358,11 +5355,6 @@
   "page": "Foret de Hennetiel",
   "tabs": [
    {
-    "label": "Map",
-    "file": "Foret_de_Hennetiel.jpg",
-    "source": "ffxiclopedia"
-   },
-   {
     "label": "Gathering",
     "file": "Foret_de_Hennetiel_Gathering_Points.png",
     "source": "ffxiclopedia"
@@ -5372,64 +5364,58 @@
    {
     "file": "Foret_de_Hennetiel_Map.png",
     "why": "smaller copy of Foret_de_Hennetiel.jpg"
+   },
+   {
+    "file": "Foret_de_Hennetiel.jpg",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
  "263": {
   "name": "Yorcia Weald",
   "page": "Yorcia Weald",
-  "tabs": [
-   {
-    "label": "Map",
-    "file": "Yorcia_Weald.png",
-    "source": "ffxiclopedia"
-   }
-  ],
+  "tabs": [],
   "dropped": [
    {
     "file": "Yorcia_Weald_Map.png",
     "why": "smaller copy of Yorcia_Weald.png"
+   },
+   {
+    "file": "Yorcia_Weald.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
  "265": {
   "name": "Morimar Basalt Fields",
   "page": "Morimar Basalt Fields",
-  "tabs": [
-   {
-    "label": "Map",
-    "file": "Morimar_Basalt_Fields.png",
-    "source": "ffxiclopedia"
-   }
-  ],
+  "tabs": [],
   "dropped": [
    {
     "file": "Morimar_Basalt_Fields_Map.png",
     "why": "smaller copy of Morimar_Basalt_Fields.png"
+   },
+   {
+    "file": "Morimar_Basalt_Fields.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
  "266": {
   "name": "Marjami Ravine",
   "page": "Marjami Ravine",
-  "tabs": [
+  "tabs": [],
+  "dropped": [
    {
-    "label": "Map",
     "file": "Marjami_Ravine.png",
-    "source": "ffxiclopedia"
+    "why": "zone scene (checked by eye)"
    }
-  ],
-  "dropped": []
+  ]
  },
  "267": {
   "name": "Kamihr Drifts",
   "page": "Kamihr Drifts",
   "tabs": [
-   {
-    "label": "Map",
-    "file": "Kamihr_Drifts.png",
-    "source": "ffxiclopedia"
-   },
    {
     "label": "Mining",
     "file": "Kamihr_Drifts_Mining.png",
@@ -5440,6 +5426,10 @@
    {
     "file": "Kamihr_Drifts_Map.png",
     "why": "smaller copy of Kamihr_Drifts.png"
+   },
+   {
+    "file": "Kamihr_Drifts.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
@@ -5448,7 +5438,7 @@
   "page": "Sih Gates",
   "tabs": [
    {
-    "label": "Map",
+    "label": "Map 1",
     "file": "SihGatesMap.png",
     "source": "ffxiclopedia"
    }
@@ -5465,7 +5455,7 @@
   "page": "Moh Gates",
   "tabs": [
    {
-    "label": "Map",
+    "label": "Map 1",
     "file": "MohGatesMap.png",
     "source": "ffxiclopedia"
    },
@@ -5504,7 +5494,7 @@
   "page": "Dho Gates",
   "tabs": [
    {
-    "label": "Map",
+    "label": "Map 1",
     "file": "Map_of_Dho_Gates.png",
     "source": "ffxiclopedia"
    }
@@ -5521,11 +5511,6 @@
   "page": "Woh Gates",
   "tabs": [
    {
-    "label": "Map",
-    "file": "Woh_Gates.png",
-    "source": "ffxiclopedia"
-   },
-   {
     "label": "Map 2",
     "file": "Woh_Gates_2.png",
     "source": "ffxiclopedia"
@@ -5535,6 +5520,10 @@
    {
     "file": "Woh_Gates_Map.jpg",
     "why": "smaller copy of Woh_Gates.png"
+   },
+   {
+    "file": "Woh_Gates.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },

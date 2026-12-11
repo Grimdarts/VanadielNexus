@@ -249,6 +249,95 @@
       "Map": "western_adoulin.png"
     }
   },
+  "257": {
+    "default": "hd",
+    "floors": {
+      "Map": "eastern_adoulin.png"
+    }
+  },
+  "258": {
+    "default": "hd",
+    "floors": {
+      "Map": "rala_waterways.png"
+    }
+  },
+  "260": {
+    "default": "existing",
+    "floors": {
+      "Map": "yahse_hunting_grounds.png"
+    }
+  },
+  "261": {
+    "default": "existing",
+    "floors": {
+      "Map": "ceizak_battlegrounds.png"
+    }
+  },
+  "262": {
+    "default": "existing",
+    "floors": {
+      "Map": "foret_de_hennetiel.png"
+    }
+  },
+  "263": {
+    "default": "hd",
+    "floors": {
+      "Map": "yorcia_weald.png"
+    }
+  },
+  "265": {
+    "default": "hd",
+    "floors": {
+      "Map": "morimar_basalt_fields.png"
+    }
+  },
+  "266": {
+    "default": "hd",
+    "floors": {
+      "Map": "marjami_ravine.png"
+    }
+  },
+  "267": {
+    "default": "existing",
+    "floors": {
+      "Map": "kamihr_drifts.png"
+    }
+  },
+  "268": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "sih_gates_1.png",
+      "Map 2": "sih_gates_2.png"
+    }
+  },
+  "269": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "moh_gates_1.png",
+      "Map 2": "moh_gates_2.png"
+    }
+  },
+  "270": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "cirdas_caverns_1.png",
+      "Map 2": "cirdas_caverns_2.png"
+    }
+  },
+  "272": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "dho_gates_1.png",
+      "Map 2": "dho_gates_2.png"
+    }
+  },
+  "273": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "woh_gates_1.png",
+      "Map 2": "woh_gates_2.png"
+    }
+  },
   "274": {
     "default": "existing",
     "floors": {

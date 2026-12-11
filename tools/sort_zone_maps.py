@@ -55,8 +55,8 @@ TAB_ORDER = ["nm", "map", "elementals", "treasure", "logging", "mining", "harves
 FILLER = {"map", "maps", "base", "edited", "edit", "image", "points", "point", "png", "jpg", "gif", "a", "b"}
 # Pictures on zone pages that are not maps
 NOT_A_MAP = re.compile(r"(cover|front|gods|screenshot)", re.I)
-# Pictures checked by eye. Use (kind, extra words) to relabel or a reason to drop.
-OVERRIDES: dict[str, tuple[str, str] | str | None] = {
+# Pictures checked by eye. Use (kind, extra words[, map number]) to relabel or a reason to drop.
+OVERRIDES: dict[str, tuple[str, str] | tuple[str, str, int] | str | None] = {
     # The post-revamp Dynamis maps are NM and time-extension maps; the older NM copy is out of date
     "New_dynamis_bastok.gif": ("nm", ""),
     "Dynamis-Bastok-NMs.gif": None,
@@ -69,6 +69,18 @@ OVERRIDES: dict[str, tuple[str, str] | str | None] = {
     "Dynamis_Valkurm.png": "zone scene (checked by eye)",
     "Outer_Ra'Kaznar.png": "zone scene (checked by eye)",
     "Reisenjima.png": "zone scene (checked by eye)",
+    "Western_Adoulin.png": "zone scene (checked by eye)",
+    "Rala_Waterways.png": "zone scene (checked by eye)",
+    "Foret_de_Hennetiel.jpg": "zone scene (checked by eye)",
+    "Yorcia_Weald.png": "zone scene (checked by eye)",
+    "Morimar_Basalt_Fields.png": "zone scene (checked by eye)",
+    "Marjami_Ravine.png": "zone scene (checked by eye)",
+    "Kamihr_Drifts.png": "zone scene (checked by eye)",
+    "Woh_Gates.png": "zone scene (checked by eye)",
+    "SihGatesMap.png": ("map", "", 1),
+    "MohGatesMap.png": ("map", "", 1),
+    "Map_of_Dho_Gates.png": ("map", "", 1),
+    "Woh_Gates_2.png": ("map", "", 2),
 }
 KIND_LABELS = {"map": "Map", **{k: lbl for k, lbl, _p in KINDS}}
 MIN_SIDE = 200         # smaller pictures are icons or thumbnails
@@ -168,6 +180,7 @@ def sort_zone(zone_name: str, files: list[str], sizes: dict[str, tuple[int, int]
     same name exists (Beadeaux [S] vs Beadeaux); past-only zones such as Vunkerl Inlet keep theirs.
     """
     dropped, kept = [], []
+    force_number: set[str] = set()
     past = is_past_zone(zone_name) and zone_name.replace("[S]", "").strip() in present_zones
     for file in dict.fromkeys(files):
         plain = file.split(":", 1)[1] if file.lower().startswith("image:") else file
@@ -179,8 +192,10 @@ def sort_zone(zone_name: str, files: list[str], sizes: dict[str, tuple[int, int]
             continue
         got = classify(zone_name, plain)
         if got is not None and override is not None:
-            kind, extra = override
-            got = (kind, KIND_LABELS[kind], got[2], extra)
+            kind, extra, *number = override
+            if number:
+                force_number.add(plain)
+            got = (kind, KIND_LABELS[kind], number[0] if number else got[2], extra)
         if got is None:
             dropped.append({"file": plain, "why": "not a map (cover or photo)"})
             continue
@@ -211,7 +226,7 @@ def sort_zone(zone_name: str, files: list[str], sizes: dict[str, tuple[int, int]
     rows = []
     for (kind, label, number, extra), plain, _area in best.values():
         rows.append((TAB_ORDER.index(kind), number or 0, extra.lower(),
-                     {"label": _number_label(label, number, extra, kind in many), "file": plain, "source": SOURCE}))
+                     {"label": _number_label(label, number, extra, kind in many or plain in force_number), "file": plain, "source": SOURCE}))
     rows.sort(key=lambda r: r[:3])
     return [r[3] for r in rows], dropped
 

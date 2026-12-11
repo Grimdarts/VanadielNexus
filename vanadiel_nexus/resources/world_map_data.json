@@ -9222,13 +9222,7 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "Adoulin port city; Pioneer's Coalition, Home Points #1-2, Waypoints.",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Western_Adoulin.png",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 257,
@@ -9278,13 +9272,7 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "Waterways beneath Western & Eastern Adoulin.",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Rala_Waterways.png",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 259,
@@ -9409,11 +9397,6 @@
       "notes": "Water forest via Sih Gates; Home Point #1 near Tchakka.",
       "maps": [
         {
-          "label": "Map",
-          "file": "Foret_de_Hennetiel.jpg",
-          "source": "ffxiclopedia"
-        },
-        {
           "label": "Gathering",
           "file": "Foret_de_Hennetiel_Gathering_Points.png",
           "source": "ffxiclopedia"
@@ -9443,13 +9426,7 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "Misty forest via Cirdas Caverns; Home Point #1 near Yumcax.",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Yorcia_Weald.png",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 265,
@@ -9474,13 +9451,7 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "Volcanic cliffs via Moh Gates; Home Point #1 near Achuka.",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Morimar_Basalt_Fields.png",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 266,
@@ -9505,13 +9476,7 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "Canyon via Dho Gates; Home Point #1 near Hurkan.",
-      "maps": [
-        {
-          "label": "Map",
-          "file": "Marjami_Ravine.png",
-          "source": "ffxiclopedia"
-        }
-      ]
+      "maps": []
     },
     {
       "id": 267,
@@ -9537,11 +9502,6 @@
       "wiki_slug": null,
       "notes": "Snowy peaks via Woh Gates; Home Point #1 near Kumhau & Outer Ra'Kaznar entrance.",
       "maps": [
-        {
-          "label": "Map",
-          "file": "Kamihr_Drifts.png",
-          "source": "ffxiclopedia"
-        },
         {
           "label": "Mining",
           "file": "Kamihr_Drifts_Mining.png",
@@ -9572,7 +9532,7 @@
       "notes": "Cavern linking Ceizak, Yahse, Foret de Hennetiel, and Moh Gates.",
       "maps": [
         {
-          "label": "Map",
+          "label": "Map 1",
           "file": "SihGatesMap.png",
           "source": "ffxiclopedia"
         }
@@ -9601,7 +9561,7 @@
       "notes": "Geothermal cavern linking Yahse, Ceizak, and Morimar Basalt Fields.",
       "maps": [
         {
-          "label": "Map",
+          "label": "Map 1",
           "file": "MohGatesMap.png",
           "source": "ffxiclopedia"
         },
@@ -9669,7 +9629,7 @@
       "notes": "Caverns linking Foret de Hennetiel, Yorcia, and Marjami Ravine.",
       "maps": [
         {
-          "label": "Map",
+          "label": "Map 1",
           "file": "Map_of_Dho_Gates.png",
           "source": "ffxiclopedia"
         }
@@ -9697,11 +9657,6 @@
       "wiki_slug": null,
       "notes": "Ice/rock caverns linking Morimar, Marjami, Cirdas, and Kamihr Drifts.",
       "maps": [
-        {
-          "label": "Map",
-          "file": "Woh_Gates.png",
-          "source": "ffxiclopedia"
-        },
         {
           "label": "Map 2",
           "file": "Woh_Gates_2.png",
