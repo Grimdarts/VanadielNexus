@@ -107,6 +107,18 @@
       "Map": "batallia_downs.png"
     }
   },
+  "111": {
+    "default": "existing",
+    "floors": {
+      "Map": "beaucedine_glacier.png"
+    }
+  },
+  "112": {
+    "default": "existing",
+    "floors": {
+      "Map": "xarcabard.png"
+    }
+  },
   "132": {
     "default": "existing",
     "floors": {
@@ -155,6 +167,24 @@
     "default": "existing",
     "floors": {
       "Map": "monastic_cavern.png"
+    }
+  },
+  "161": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "castle_zvahl_baileys_1.png",
+      "Map 2": "castle_zvahl_baileys_2.png",
+      "Map 3": "castle_zvahl_baileys_3.png",
+      "Map 4": "castle_zvahl_baileys_4.png"
+    }
+  },
+  "162": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "castle_zvahl_keep_1.png",
+      "Map 2": "castle_zvahl_keep_2.png",
+      "Map 3": "castle_zvahl_keep_3.png",
+      "Map 4": "castle_zvahl_keep_4.png"
     }
   },
   "167": {
