@@ -266,6 +266,36 @@
       "Map 7": "aydeewa_subterrane_7.png"
     }
   },
+  "72": {
+    "default": "existing",
+    "floors": {
+      "Map (Zhayolm)": "alzadaal_undersea_ruins_1.png",
+      "Map (Arrapago)": "alzadaal_undersea_ruins_2.png",
+      "Map (Bhaflau)": "alzadaal_undersea_ruins_3.png",
+      "Map (Silver Sea)": "alzadaal_undersea_ruins_4.png",
+      "Map (Nyzul)": "alzadaal_undersea_ruins_5.png",
+      "Map 5": "alzadaal_undersea_ruins_6.png",
+      "Map 4": "alzadaal_undersea_ruins_7.png",
+      "Map 7": "alzadaal_undersea_ruins_8.png",
+      "Map 6": "alzadaal_undersea_ruins_9.png",
+      "Map 3": "alzadaal_undersea_ruins_10.png",
+      "Map 2": "alzadaal_undersea_ruins_11.png",
+      "Map 1": "alzadaal_undersea_ruins_12.png"
+    }
+  },
+  "77": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "nyzul_isle_1.png",
+      "Map 2": "nyzul_isle_2.png",
+      "Map 3": "nyzul_isle_3.png",
+      "Map 4": "nyzul_isle_4.png",
+      "Map 5": "nyzul_isle_5.png",
+      "Map 6": "nyzul_isle_6.png",
+      "Map 7": "nyzul_isle_7.png",
+      "Map 8": "nyzul_isle_8.png"
+    }
+  },
   "79": {
     "default": "existing",
     "floors": {
