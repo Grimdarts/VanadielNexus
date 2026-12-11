@@ -41,6 +41,12 @@
       "Map": "abyssea_tahrongi.png"
     }
   },
+  "80": {
+    "default": "hd",
+    "floors": {
+      "Map": "southern_san_doria_s.png"
+    }
+  },
   "132": {
     "default": "existing",
     "floors": {
@@ -114,6 +120,30 @@
     "default": "hd",
     "floors": {
       "Map": "abyssea_altepa.png"
+    }
+  },
+  "230": {
+    "default": "hd",
+    "floors": {
+      "Map": "southern_san_doria.png"
+    }
+  },
+  "231": {
+    "default": "hd",
+    "floors": {
+      "Map": "northern_san_doria.png"
+    }
+  },
+  "232": {
+    "default": "hd",
+    "floors": {
+      "Map": "port_san_doria.png"
+    }
+  },
+  "233": {
+    "default": "hd",
+    "floors": {
+      "Map": "chateau_doraguille.png"
     }
   },
   "243": {
