@@ -4922,7 +4922,7 @@ def test_teleport_ring_overrides_soft_locks_and_falls_back_left(lua, create_host
 
 
 
-@pytest.mark.parametrize('ending', ['cancel', 'never_arrives', 'inventory_full'])
+@pytest.mark.parametrize('ending', ['cancel', 'warp', 'never_arrives', 'inventory_full'])
 def test_teleport_ring_in_satchel_is_fetched_equipped_and_put_back(lua, create_host, ending):
     # A Warp Ring kept in the Satchel comes into the inventory (windower.ffxi.get_item, no Itemizer),
     # is equipped once it lands, and goes back to the Satchel (put_item) when it is off the finger.
@@ -4982,8 +4982,16 @@ def test_teleport_ring_in_satchel_is_fetched_equipped_and_put_back(lua, create_h
     assert sent().count(equip) == 1, messages()
     gear[b'right_ring_bag'], gear[b'right_ring'] = 0, 7
     tick(2)
-    env[b'self_command'](b'ps ring Warp Ring')           # pressing again cancels
-    assert any(b'Warp Ring cancelled.' in m for m in messages())
+    if ending == 'warp':
+        # A real warp (live 2026-12-11): the ring is used, GearSwap's aftercast fires, then the zone.
+        get_items(0, 7)[b'extdata'] = bytes((0, 10, 0, 64)) + bytes(8)
+        tick(2.5)
+        assert sent().count(b'input /item "Warp Ring" <me>') == 1, messages()
+        env[b'aftercast'](_mk_spell(lua, 'Warp Ring', action_type='Item', type='Item', prefix='/item'))
+        fire(host, b'zone change')
+    else:
+        env[b'self_command'](b'ps ring Warp Ring')       # pressing again cancels
+        assert any(b'Warp Ring cancelled.' in m for m in messages())
     tick(3)
     assert list(moves.values()) == [b'get 5 4 1']        # still on the finger
     gear[b'right_ring_bag'], gear[b'right_ring'] = None, None

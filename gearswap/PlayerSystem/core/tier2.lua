@@ -720,6 +720,13 @@ function M.new(env,job,now,notify)
         return nil,'That action is unavailable in the current action menu.'
     end
 
+    -- The ring was used (aftercast) or cancelled by hand: end it the same way as every other ending,
+    -- so a ring fetched from Satchel, Sack or Case is still put back (live 2026-12-11: a real warp
+    -- cleared the ring in aftercast and it stayed in the inventory).
+    function state.finish_enchant()
+        if state.enchant then release_enchant() end
+    end
+
     function state.cancel_teleport()
         if not (state.enchant and state.enchant.teleport) then return false end
         release_enchant()

@@ -39,8 +39,8 @@ needs the Nexus framework, so nothing writes into Selindrile's files.
 
 | # | Result | Notes |
 |---|---|---|
-| 1 | | |
-| 2 | | |
-| 3 | | |
-| 4 | | |
+| 1 | Pass (2026-12-11) | Mytha RDM read, read-only caption, no error |
+| 2 | Pass (2026-12-11) | WAR, BST, BLU all read, no error; aliases (↪) show under their sets |
+| 3 | Pass (2026-12-11) | Back on real Windower4: Someonesmall RDM shows Nexus sets as before |
+| 4 | Skipped (2026-12-11) | Friend's files not available; he tests after release (check 5) |
 | 5 | | |

@@ -51,8 +51,8 @@ TRUSTED_MANIFESTS = {
     # 1.2.28 = 1.2.27 + I18 macro map edit targets (blu.spellset_macros and smn.avatar_macros) and macro_maps feature gate.
     # 1.2.29 = 1.2.28 + RUN rune select/cycle lines print in normal status colour (207, via inform) instead of element colours.
     # 1.2.30 = 1.2.29 + G13 overlay header reads NEXUS instead of NOVA.
-    # 1.2.31 = 1.2.30 + teleport rings (Ctrl+W Warp Ring) ignore the defense lock and no_swap gear, fall back to the left ring, equip with the game's /equip, and come out of Satchel/Sack/Case via windower.ffxi.move_item (get_item/put_item fallback; moved back afterwards; no Itemizer).
-    '1.2.31': '1fbd9429216fa952b4d08281b5334c0d4a27edfab934420f2a87301bb1dad60e',
+    # 1.2.31 = 1.2.30 + teleport rings (Ctrl+W Warp Ring) ignore the defense lock and no_swap gear, fall back to the left ring, equip with the game's /equip, and come out of Satchel/Sack/Case via windower.ffxi.move_item (get_item/put_item fallback; moved back afterwards, after a real warp too; no Itemizer).
+    '1.2.31': 'caa89d5f78bb5e35b3c1259e92105007d610ccc5b649fd85b2e497de7ebc2c05',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.

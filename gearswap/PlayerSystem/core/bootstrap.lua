@@ -659,7 +659,7 @@ function M.install(env,data_root,binding,services)
             end
             if tier2.enchant and spell and spell.english==tier2.enchant.name
                 and (spell.type=='Item' or spell.action_type=='Item' or spell.prefix=='/item') then
-                tier2.enchant=nil
+                tier2.finish_enchant()
             end
             if tier2.matches_roll(spell) then
                 if not spell.interrupted then return end
@@ -920,7 +920,7 @@ function M.install(env,data_root,binding,services)
                 end
             elseif verb=='enchant' then
                 if arguments:lower()=='cancel' then
-                    tier2.enchant=nil
+                    tier2.finish_enchant()
                     if not busy(session) then restore(candidate,identity) end
                 elseif busy(session) then
                     notify('Wait until the current action finishes before enchanting.')
