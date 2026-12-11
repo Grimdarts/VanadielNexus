@@ -2,6 +2,14 @@
 
 2.8.0 shipped 2026-12-11; its notes are in `docs/archive/RELEASE-NOTES-2.8.0.md`.
 
+## World Map: HD maps (trial)
+
+- **Sharper maps from the Remapster packs.** If you have downloaded the Remapster wiki map packs
+  ([remapster.com/downloads](https://remapster.com/downloads/)), point **Settings → World Map → HD map pack** at
+  the zip files. Ten zones then get an HD map tab: Abyssea - Tahrongi, Dynamis - Tavnazia, Inner Horutoto
+  Ruins, the three Jeuno areas, Western Adoulin, Escha - Zi'Tah, Escha - Ru'Aun and Reisenjima. The maps are
+  read from your own files; Vana'diel Nexus doesn't include them. More zones will follow.
+
 ## GearSwap framework 1.2.32
 
 - **Teleports on cooldown pick the next one.** If your Warp Ring is on cooldown, Ctrl+W tells you how long is
