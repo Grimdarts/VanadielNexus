@@ -17,6 +17,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Callable
 
+from .hd_maps import HDMap, maps_for_zone
+
 USER_AGENT = "VanadielNexus (github.com/Grimdarts/VanadielNexus)"
 
 # source key -> (name players see, wiki API, file-page base, hosts the picture itself may come from).
@@ -68,6 +70,15 @@ class ZoneMapRef:
     @property
     def page_url(self) -> str:
         return SOURCES[self.source][2] + self._quoted()
+
+
+MapTab = ZoneMapRef | HDMap
+
+
+def viewer_tabs(zone_id: int, existing: list[ZoneMapRef],
+                pack_setting: str | None) -> tuple[list[MapTab], int]:
+    hd, prefer_hd = maps_for_zone(zone_id, pack_setting)
+    return [*existing, *hd], len(existing) if hd and prefer_hd else 0
 
 
 def refs_from_raw(raw) -> list[ZoneMapRef]:
