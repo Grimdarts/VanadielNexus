@@ -116,6 +116,12 @@
       "Map": "abyssea_altepa.png"
     }
   },
+  "243": {
+    "default": "hd",
+    "floors": {
+      "Map": "rulude_gardens.png"
+    }
+  },
   "244": {
     "default": "hd",
     "floors": {
