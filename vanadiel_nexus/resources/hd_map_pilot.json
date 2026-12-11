@@ -107,6 +107,36 @@
       "Map": "batallia_downs.png"
     }
   },
+  "106": {
+    "default": "existing",
+    "floors": {
+      "Map": "north_gustaberg.png"
+    }
+  },
+  "107": {
+    "default": "existing",
+    "floors": {
+      "Map": "south_gustaberg.png"
+    }
+  },
+  "108": {
+    "default": "existing",
+    "floors": {
+      "Map": "konschtat_highlands.png"
+    }
+  },
+  "109": {
+    "default": "existing",
+    "floors": {
+      "Map": "pashhow_marshlands.png"
+    }
+  },
+  "110": {
+    "default": "existing",
+    "floors": {
+      "Map": "rolanberry_fields.png"
+    }
+  },
   "111": {
     "default": "existing",
     "floors": {
@@ -169,6 +199,35 @@
       "Map 2": "yughott_grotto_2.png"
     }
   },
+  "143": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "palborough_mines_1.png",
+      "Map 2": "palborough_mines_2.png",
+      "Map 3": "palborough_mines_3.png"
+    }
+  },
+  "144": {
+    "default": "hd",
+    "floors": {
+      "Map 1": "waughroon_shrine_1.png",
+      "Map 2": "waughroon_shrine_2.png",
+      "Map 3": "waughroon_shrine_3.png"
+    }
+  },
+  "147": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "beadeaux_1.png",
+      "Map 2": "beadeaux_2.png"
+    }
+  },
+  "148": {
+    "default": "existing",
+    "floors": {
+      "Map": "qulun_dome.png"
+    }
+  },
   "149": {
     "default": "existing",
     "floors": {
@@ -229,6 +288,12 @@
       "Map 3": "bostaunieux_oubliette_3.png"
     }
   },
+  "172": {
+    "default": "hd",
+    "floors": {
+      "Map": "zeruhn_mines.png"
+    }
+  },
   "184": {
     "default": "existing",
     "floors": {
@@ -262,6 +327,12 @@
       "Map": "dynamis_jeuno.png"
     }
   },
+  "191": {
+    "default": "existing",
+    "floors": {
+      "Map": "dangruf_wadi.png"
+    }
+  },
   "192": {
     "default": "existing",
     "floors": {
@@ -286,6 +357,14 @@
       "Map 2": "gusgen_mines_2.png",
       "Map 3": "gusgen_mines_3.png",
       "Map 4": "gusgen_mines_4.png"
+    }
+  },
+  "197": {
+    "default": "existing",
+    "floors": {
+      "Map 1": "crawlers_nest_1.png",
+      "Map 2": "crawlers_nest_2.png",
+      "Map 3": "crawlers_nest_3.png"
     }
   },
   "215": {

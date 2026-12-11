@@ -2888,12 +2888,12 @@
   "page": "Palborough Mines",
   "tabs": [
    {
-    "label": "NMs, map 1",
+    "label": "NMs, map 2",
     "file": "PalboroughMinesNMs1.png",
     "source": "ffxiclopedia"
    },
    {
-    "label": "NMs, map 2",
+    "label": "NMs, map 3",
     "file": "PalboroughMinesNMs2.png",
     "source": "ffxiclopedia"
    },
