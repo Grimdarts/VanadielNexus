@@ -13,14 +13,14 @@ PNG = b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8
 
 
 @pytest.fixture
-def pilot(monkeypatch):
-    monkeypatch.setattr(hd_maps, "_pilot", lambda: {
+def sample_catalog(monkeypatch):
+    monkeypatch.setattr(hd_maps, "_catalog", lambda: {
         "42": {"default": "hd", "floors": {"Map 1": "first.png", "Map 2": "second.png"}},
         "192": {"default": "existing", "floors": {"Map 1": "first.png"}},
     })
 
 
-def test_combines_packs_in_floor_order(tmp_path, pilot):
+def test_combines_packs_in_floor_order(tmp_path, sample_catalog):
     pack_one = tmp_path / "pack 1.zip"
     pack_two = tmp_path / "pack 2.zip"
     with ZipFile(pack_one, "w") as pack:
@@ -42,7 +42,7 @@ def test_combines_packs_in_floor_order(tmp_path, pilot):
 
 
 @pytest.mark.parametrize("case", ["empty", "missing member", "moved", "unreadable"])
-def test_pack_unavailable_keeps_existing_tabs(tmp_path, case, pilot):
+def test_pack_unavailable_keeps_existing_tabs(tmp_path, case, sample_catalog):
     path = tmp_path / "maps.zip"
     if case == "missing member":
         with ZipFile(path, "w") as pack:
@@ -63,7 +63,7 @@ def test_hd_catalog_zones_defaults_and_pack_members():
         zones = {str(zone["id"]): zone for zone in json.load(source)["zones"]}
 
     used = {}
-    for zone_id, entry in hd_maps._pilot().items():
+    for zone_id, entry in hd_maps._catalog().items():
         assert zone_id in zones
         default = entry["default"]
         assert default in {"hd", "existing"}, zone_id

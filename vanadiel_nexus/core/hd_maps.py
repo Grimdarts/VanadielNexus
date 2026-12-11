@@ -25,8 +25,8 @@ class HDMap:
 
 
 @lru_cache(maxsize=1)
-def _pilot() -> dict:
-    with open(resource_path("hd_map_pilot.json"), encoding="utf-8") as index:
+def _catalog() -> dict:
+    with open(resource_path("hd_maps.json"), encoding="utf-8") as index:
         return json.load(index)
 
 
@@ -34,16 +34,16 @@ def maps_for_zone(zone_id: int, pack_setting: str | None) -> tuple[list[HDMap], 
     """Return available HD tabs in floor order and whether HD should open first."""
     if not pack_setting:
         return [], False
-    pilot = _pilot().get(str(zone_id))
-    if pilot is None or not pilot["floors"]:
+    entry = _catalog().get(str(zone_id))
+    if entry is None or not entry["floors"]:
         return [], False
-    names = list(pilot["floors"].values())
+    names = list(entry["floors"].values())
     images = _read_pngs(names, pack_setting)
     return [
         HDMap(f"HD {label}", filename, images[filename])
-        for label, filename in pilot["floors"].items()
+        for label, filename in entry["floors"].items()
         if filename in images
-    ], pilot["default"] == "hd"
+    ], entry["default"] == "hd"
 
 
 def _read_pngs(names: list[str], pack_setting: str) -> dict[str, bytes]:
