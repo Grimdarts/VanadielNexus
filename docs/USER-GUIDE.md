@@ -339,7 +339,9 @@ Every zone in one picture, grouped by region and era, with the connections betwe
 - **Arrange Layout** lets you drag zone boxes around; **Open in Browser ↗** opens the map as a page in your web
   browser.
 
-Some zones, mostly battlefields and instanced areas, have no zone map yet.
+The optional Remapster packs add HD tabs to about 150 zones. Maps that mark NMs or enemy areas
+still open first. See [Settings](#settings) to add the packs. Some zones, including many battlefields
+and instanced areas, still have no zone map.
 
 ### Addons
 
@@ -566,6 +568,10 @@ Software was open, restart it from the system tray afterwards.
   [The GearSwap framework](#the-gearswap-framework).
 - **Appearance**: text size, the wiki site that double-click and the Open wiki buttons use, and whether item
   popups open on hover (**Show item popups on hover**).
+- **World Map**: download **Map Pack 1 (Wiki)** and **Map Pack 2 (Wiki)** from the
+  [Remapster downloads page](https://remapster.com/downloads/). In **Settings → World Map → HD map pack**,
+  click **Browse…** and select both ZIP files as downloaded. The app reads them where they are,
+  with no unzipping or copying. Clear the box to go back to the original maps.
 - **Your data**: where your data folder is, with an **Open** button. If the app ever had to load a backup
   at startup, a note here says so and where the unreadable file was kept.
 - **About**: your version and **Check for updates**.
