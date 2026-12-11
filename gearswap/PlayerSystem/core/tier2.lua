@@ -115,21 +115,6 @@ function M.new(env,job,now,notify)
         return (inventory_count(item) or 0)>0
     end
 
-    -- A teleport ring kept in Satchel, Sack or Case: the first enabled bag holding it, if any.
-    local function stashed_in(item_id)
-        if not ffxi.get_items then return end
-        for _,bag in ipairs(stash_bags) do
-            local items=ffxi.get_items(bag.id)
-            if type(items)=='table' and items.enabled~=false then
-                for index,entry in pairs(items) do
-                    if type(entry)=='table' and entry.id==item_id and (entry.count or 0)>0 then
-                        return bag,entry.slot or index
-                    end
-                end
-            end
-        end
-    end
-
     -- The main Inventory slot holding this item, if any: get_item moves into it, put_item moves out of it.
     local function in_inventory(item_id)
         local bag=ffxi.get_items and ffxi.get_items(0)
@@ -410,7 +395,7 @@ function M.new(env,job,now,notify)
     end
 
     local function worn(item_id)
-        for slot in pairs(ring_slots) do
+        for _,slot in ipairs({'ring1','ring2','main'}) do
             local item=equipped_item(slot)
             if item and item.id==item_id then return true end
         end
@@ -588,53 +573,155 @@ function M.new(env,job,now,notify)
         end
     end
 
-    function state.start_enchant(candidate,args,locked,teleport)
-        local policy=candidate.settings.features.enchantment
-        if not teleport and not policy.enabled then return nil,'Enchantment is off.' end
-        if state.enchant or state.roll then return nil,'Temporary equipment is already active.' end
-        local row,fetch
-        for id,item in pairs(resources.items) do
-            if available_rings[item.en] and (tonumber(args)==id or lower(args)==lower(item.en)) then
-                local allowed=teleport or #policy.allowed_items==0
-                for _,selected in ipairs(policy.allowed_items) do if id==selected then allowed=true; break end end
-                if allowed and state.owns(id) then row=item; break end
-                if teleport and not fetch then
-                    local bag,index=stashed_in(id)
-                    if bag then fetch={row=item,bag=bag,index=index} end
+    -- Seconds until an enchanted item can be used again, from its extdata (0 = ready now).
+    -- Instant Warp and other items without enchanted extdata are always ready.
+    local function wait_of(entry)
+        local bytes=entry and entry.extdata
+        if type(bytes)~='string' or #bytes<12 then return 0 end
+        if bytes:byte(2)==0 then return nil end      -- no charges left
+        local a,b,c,d=bytes:byte(5,8)
+        local ready=1009792800+a+b*256+c*65536+d*16777216
+        return math.max(0,ready-os.time())
+    end
+
+    local function wait_text(seconds)
+        seconds=math.floor(seconds)
+        local h,m=math.floor(seconds/3600),math.floor(seconds%3600/60)
+        if h>0 then return ('%dh %02dm'):format(h,m) end
+        if m>0 then return ('%dm'):format(m+(seconds%60>0 and 1 or 0)) end
+        return ('%ds'):format(math.max(1,seconds))
+    end
+
+    -- Where the best copy of a teleport item is: a ready copy you can equip from (Inventory or a
+    -- Wardrobe) first, then a ready copy in Satchel/Sack/Case. Without a ready copy: owned plus the
+    -- shortest wait (nil wait = no charges left on every copy).
+    local function locate_teleport(name,kind)
+        local ids={}
+        for id,item in pairs(resources.items) do if item.en==name then ids[id]=item end end
+        local near,far,owned,soonest
+        local function scan(bag_id,bag_name,stash)
+            local items=ffxi.get_items and ffxi.get_items(bag_id)
+            if type(items)~='table' or items.enabled==false then return end
+            for index,entry in pairs(items) do
+                local row=type(entry)=='table' and (entry.count or 0)>0 and ids[entry.id]
+                if row then
+                    owned=true
+                    local wait=wait_of(entry)
+                    if wait==0 then
+                        local found={row=row,id=entry.id,bag={id=bag_id,name=bag_name},index=entry.slot or index}
+                        if stash then far=far or found else near=near or found end
+                    elseif wait and (not soonest or wait<soonest) then soonest=wait end
                 end
             end
         end
-        if not row and fetch then
-            if inventory_full() then return nil,'Inventory is full, so '..fetch.row.en..' cannot come out of your '..fetch.bag.name..'.' end
-            if state.stash_return and state.stash_return.id==fetch.row.id then state.stash_return=nil end
-            row=fetch.row
+        if kind=='item' then scan(0,nil,false)
+        else
+            for id,bag in pairs(resources.bags or {}) do if bag.equippable then scan(id,nil,false) end end
         end
-        if not row then
-            if teleport then return nil,args..' is not in your inventory, wardrobes, Satchel, Sack or Case.' end
-            return nil,'Select an allowed, accessible enchanted ring.'
+        for _,bag in ipairs(stash_bags) do scan(bag.id,bag.name,true) end
+        if near then return near end
+        if far then far.fetch=true; return far end
+        return nil,owned,soonest
+    end
+
+    -- Ctrl+W order (Jason, 2026-12-11): Warp Ring, then Warp Cudgel, then an Instant Warp scroll.
+    -- A Dim. Ring on cooldown tries the other two, which all lead to Reisenjima.
+    local teleport_kinds={['Warp Ring']='ring',['Dim. Ring (Holla)']='ring',['Dim. Ring (Dem)']='ring',
+        ['Dim. Ring (Mea)']='ring',['Warp Cudgel']='main',['Instant Warp']='item'}
+    local teleport_groups={
+        {'Warp Ring','Warp Cudgel','Instant Warp'},
+        {'Dim. Ring (Holla)','Dim. Ring (Dem)','Dim. Ring (Mea)'},
+    }
+
+    local function teleport_order(args)
+        for _,group in ipairs(teleport_groups) do
+            for _,name in ipairs(group) do
+                if lower(name)==lower(args) then
+                    local order={name}
+                    for _,other in ipairs(group) do if other~=name then order[#order+1]=other end end
+                    return order
+                end
+            end
         end
+        return {args}
+    end
+
+    local function start_teleport(candidate,args,locked)
         local player=ffxi.get_player()
         if not player or not player.id then return nil,'Character identity is unavailable.' end
-        -- Teleports prefer the right ring and fall back to the left one.
-        for _,slot in ipairs(teleport and {'ring2','ring1'} or {'ring1','ring2'}) do
-            if not locked(slot) and candidate.validate_item(row.en,slot) then
-                state.enchant={id=row.id,name=row.en,slot=slot,actor=player.id,teleport=teleport,
-                    deadline=now()+(teleport and 30 or policy.timeout)}
-                if fetch and fetch.row==row then
-                    -- Moved into the inventory here; tick equips it once it lands there.
-                    state.enchant.fetch,state.enchant.fetch_bag=fetch.bag.name,fetch.bag.id
-                    state.enchant.fetch_deadline=now()+5
-                    state.enchant.fetch_slot=fetch.index
-                    local moved,err=move(fetch.bag.id,0,fetch.index)
-                    if not moved then
-                        state.enchant=nil
-                        return nil,row.en..' could not come out of your '..fetch.bag.name..': '..err
+        local skipped,any_owned={},false
+        for _,name in ipairs(teleport_order(args)) do
+            local kind=teleport_kinds[name]
+            local found,owned,wait=locate_teleport(name,kind)
+            if owned or found then any_owned=true end
+            if not found then
+                if owned then
+                    skipped[#skipped+1]=wait and ('%s is on cooldown (ready in %s)'):format(name,wait_text(wait))
+                        or name..' has no charges left'
+                end
+            elseif found.fetch and inventory_full() then
+                skipped[#skipped+1]=('Inventory is full, so %s cannot come out of your %s'):format(name,found.bag.name)
+            else
+                local slots=kind=='ring' and {'ring2','ring1'} or kind=='main' and {'main'} or {false}
+                local slot
+                for _,option in ipairs(slots) do
+                    if not option or not locked(option) and candidate.validate_item(name,option) then slot=option; break end
+                end
+                if slot==nil then
+                    skipped[#skipped+1]=kind=='main' and name..' cannot go in your main hand right now (check //gs enable)'
+                        or 'Neither ring slot can take '..name..' right now (check //gs enable)'
+                else
+                    if found.fetch and state.stash_return and state.stash_return.id==found.id then state.stash_return=nil end
+                    state.enchant={id=found.id,name=name,slot=slot or nil,actor=player.id,teleport=true,
+                        kind=kind,requested=args,deadline=now()+30}
+                    if found.fetch then
+                        state.enchant.fetch,state.enchant.fetch_bag=found.bag.name,found.bag.id
+                        state.enchant.fetch_deadline=now()+5
+                        state.enchant.fetch_slot=found.index
+                        local moved,err=move(found.bag.id,0,found.index)
+                        if not moved then
+                            state.enchant=nil
+                            skipped[#skipped+1]=name..' could not come out of your '..found.bag.name..': '..err
+                        end
+                    end
+                    if state.enchant then
+                        -- Normal colour: the teleport is still going ahead.
+                        if #skipped>0 then notify(table.concat(skipped,'; ')..', so using '..name..'.',207)
+                        elseif lower(name)~=lower(args) then notify('No '..args..', so using '..name..'.',207) end
+                        return state.enchant
                     end
                 end
+            end
+        end
+        if not any_owned then return nil,args..' is not in your inventory, wardrobes, Satchel, Sack or Case.' end
+        return nil,'No teleport ready: '..table.concat(skipped,'; ')..'.'
+    end
+
+    function state.start_enchant(candidate,args,locked,teleport)
+        local policy=candidate.settings.features.enchantment
+        if teleport then
+            if state.enchant or state.roll then return nil,'Temporary equipment is already active.' end
+            return start_teleport(candidate,args,locked)
+        end
+        if not policy.enabled then return nil,'Enchantment is off.' end
+        if state.enchant or state.roll then return nil,'Temporary equipment is already active.' end
+        local row
+        for id,item in pairs(resources.items) do
+            if available_rings[item.en] and (tonumber(args)==id or lower(args)==lower(item.en)) then
+                local allowed=#policy.allowed_items==0
+                for _,selected in ipairs(policy.allowed_items) do if id==selected then allowed=true; break end end
+                if allowed and state.owns(id) then row=item; break end
+            end
+        end
+        if not row then return nil,'Select an allowed, accessible enchanted ring.' end
+        local player=ffxi.get_player()
+        if not player or not player.id then return nil,'Character identity is unavailable.' end
+        for _,slot in ipairs({'ring1','ring2'}) do
+            if not locked(slot) and candidate.validate_item(row.en,slot) then
+                state.enchant={id=row.id,name=row.en,slot=slot,actor=player.id,deadline=now()+policy.timeout}
                 return state.enchant
             end
         end
-        if teleport then return nil,'Neither ring slot can take '..row.en..' right now (check //gs enable).' end
         return nil,'Neither ring slot can equip '..row.en..'.'
     end
 
@@ -747,9 +834,24 @@ function M.new(env,job,now,notify)
                     return 'enchant'
                 end
             end
-            if not ring.sent and not busy and now()>=(ring.next_check or 0) then
+            if ring.kind=='item' then
+                -- Instant Warp: nothing to equip, read once it is in the Inventory.
+                if not ring.sent and not busy and (not ring.fetch or ring.fetched) then
+                    ring.sent=true
+                    env.windower.send_command(('input /item "%s" <me>'):format(ring.name))
+                end
+            elseif not ring.sent and not busy and now()>=(ring.next_check or 0) then
                 ring.next_check=now()+0.25
                 local item=equipped_item(ring.slot)
+                local matched=item and item.id==ring.id
+                local wait=matched and wait_of(item)
+                if matched and (wait==nil or wait>60) then
+                    -- The copy that went on is not the ready one (two Warp Cudgels, say).
+                    release_enchant()
+                    notify(wait and ('%s is on cooldown (ready in %s).'):format(ring.name,wait_text(wait))
+                        or ring.name..' has no charges left.')
+                    return 'enchant'
+                end
                 local bytes=item and item.extdata
                 -- Use the readiness flags and server timestamps from Windower's enchanted extdata format.
                 if item and item.id==ring.id and type(bytes)=='string' and #bytes>=12

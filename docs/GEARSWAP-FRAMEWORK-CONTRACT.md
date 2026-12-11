@@ -458,6 +458,14 @@ Live-test fixes from the 2026-12-09 session. Data `schema` stays 1 and `response
 - A teleport ring is equipped with the game's own `/equip ring2|ring1 "<name>"`, not GearSwap's equip: live on 2026-12-10 the server ignored GearSwap's equip of Warp Ring and Dim. Ring (Holla) while `/equip` worked.
 - A teleport ring found only in Satchel, Sack or Case is moved into the Inventory with `windower.ffxi.move_item` (as the Nexus addon does; `get_item`/`put_item` when `move_item` is missing) (no Itemizer: it clashes with Nexus field items, Jason 2026-12-10), equipped when it lands, and moved back the same way once it is off the finger and in the Inventory again (within 180 s). A full Inventory refuses up front; if it has not arrived in 5 s the attempt ends with a plain message.
 
+### Framework 1.2.32 additions (teleport order and cooldowns)
+
+- Before equipping, `ps ring` reads each copy's enchanted extdata (charges at byte 2, next use time at bytes 5-8) wherever it is: Inventory, Wardrobes, Satchel, Sack or Case. A ready copy you can equip from is used first, then a ready copy from Satchel/Sack/Case.
+- If the asked item is on cooldown, has no charges or is not owned, the next one is tried (Jason, 2026-12-11). `Warp Ring` → `Warp Cudgel` → `Instant Warp`. A Dim. Ring tries the other two Dim. Rings in Holla, Dem, Mea order (they all reach Reisenjima). When a fallback is used, one line in the normal colour names the reason, e.g. `Warp Ring is on cooldown (ready in 2h 05m), so using Warp Cudgel.` When nothing is ready, one line names every wait: `No teleport ready: …`.
+- Warp Cudgel goes in the main hand with `/equip main "Warp Cudgel"`. Only a GearSwap `disable` on main blocks it; Weapon Lock and Weapon Sets yield, and the weapon it replaced comes back afterwards, even under Weapon Lock. Instant Warp has nothing to equip: it is used with `/item` once it is in the Inventory, fetched from Satchel/Sack/Case if needed.
+- If the copy the game equipped turns out to be on cooldown (two Warp Cudgels, say), the attempt ends at once with `<item> is on cooldown (ready in …).` instead of timing out after 30 s.
+- Pressing the same key again cancels the teleport, whichever item it fell back to. The accepted `ps.ring` arguments are unchanged: Warp Ring and the three Dim. Rings.
+
 ### Framework 1.2.30 additions (G13 overlay header)
 
 - The G13 overlay header reads `NEXUS` (brand gold) instead of `NOVA` (Jason, 2026-12-09). No other change.

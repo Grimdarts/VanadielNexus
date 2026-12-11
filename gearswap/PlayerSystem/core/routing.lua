@@ -205,8 +205,10 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
         end
         local ring,reason=tier2.start_enchant(candidate,args,locked,teleport)
         if not ring then return nil,reason end
+        -- An Instant Warp scroll has nothing to equip: tier2 reads it once it is in the Inventory.
+        if not ring.slot then return true end
         enchant_slot=ring.slot
-        local current=ctx.equipment[ring.slot=='ring1' and 'left_ring' or 'right_ring']
+        local current=ctx.equipment[ring.slot=='ring1' and 'left_ring' or ring.slot=='ring2' and 'right_ring' or ring.slot]
         temporary[ring.slot]=current and current~='empty' and current or env.empty
         state.restore_pending=true
         ring.equip=function()
@@ -452,7 +454,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
                 state.restore_pending=true
             end
             local ring=tier2.enchant
-            if ring then
+            if ring and ring.slot then
                 if ring.teleport then
                     gear[ring.slot]=nil
                 elseif held[ring.slot] or native_disabled(ring.slot) then tier2.enchant=nil
@@ -463,7 +465,9 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
                     for slot in pairs(temporary) do gear[slot]=nil end
                 else
                     for slot,item in pairs(temporary) do
-                        if not locked(slot) and (slot==enchant_slot or not protected(slot)) and gear[slot]==nil then gear[slot]=item end
+                        -- The weapon a Warp Cudgel replaced comes back even under Weapon Lock.
+                        local free=not locked(slot) or slot==enchant_slot and not native_disabled(slot)
+                        if free and (slot==enchant_slot or not protected(slot)) and gear[slot]==nil then gear[slot]=item end
                     end
                     state.clear_temporary()
                 end

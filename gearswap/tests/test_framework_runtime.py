@@ -5001,6 +5001,133 @@ def test_teleport_ring_in_satchel_is_fetched_equipped_and_put_back(lua, create_h
     assert list(moves.values()) == [b'get 5 4 1', b'put 5 7 1']
 
 
+def _enchant_ext(ready_in=0, charges=10, usable=0):
+    # Windower's enchanted extdata: charges at byte 2, usable flag in byte 4, next use time at 5-8.
+    import time
+    stamp = int(time.time()) + ready_in - 1009792800 if ready_in else 0
+    return bytes((0, charges, 0, usable)) + stamp.to_bytes(4, 'little') + bytes(4)
+
+
+def _teleport_host(lua, create_host, entries, names=(b'Warp Ring', b'Warp Cudgel', b'Instant Warp',
+                                                    b'Dim. Ring (Holla)', b'Dim. Ring (Dem)', b'Dim. Ring (Mea)')):
+    # entries: (bag, slot, name, extdata). Bag 1 is the harness's equippable Wardrobe 2, bag 5 the Satchel.
+    host = create_host()
+    for name in names:
+        add_resource(lua, host, name, 0 if name == b'Warp Cudgel' else 14, 5)
+    env = host[b'env']
+    env[b'get_sets']()
+    host[b'player'][b'id'] = 301
+    items = env[b'gearswap'][b'res'][b'items']
+    ids = {row[b'en']: key for key, row in items.items() if row[b'en'] in names}
+    ffxi = env[b'windower'][b'ffxi']
+    make = lua.eval(b"""
+        function(ffxi)
+            local bags={[0]={max=80,count=0}}
+            local gear,moves={},{}
+            ffxi.move_item=function(from,to,slot,count)
+                moves[#moves+1]=('move %d %d %d'):format(from,to,slot)
+                local entry=bags[from][slot]; bags[from][slot]=nil
+                entry.slot=30+#moves; bags[to]=bags[to] or {}; bags[to][entry.slot]=entry
+                return true
+            end
+            local function add(bag,slot,id,extdata)
+                bags[bag]=bags[bag] or {}
+                bags[bag][slot]={id=id,count=1,status=0,slot=slot,extdata=extdata}
+            end
+            return function(bag,index)
+                if bag=='equipment' then return gear end
+                local b=bags[bag] or {}
+                if index then return b[index] end
+                return b
+            end,gear,moves,add
+        end
+    """)
+    get_items, gear, moves, add = make(ffxi)
+    for bag, slot, name, extdata in entries:
+        add(bag, slot, ids[name], extdata)
+    ffxi[b'get_items'] = get_items
+    sent = lambda: list(host[b'sent'].values())
+    messages = lambda: list(host[b'messages'].values())
+    return host, env, get_items, gear, moves, sent, messages
+
+
+def test_warp_ring_on_cooldown_falls_back_to_warp_cudgel_and_restores_the_weapon(lua, create_host):
+    # Jason, 2026-12-11: Ctrl+W tries Warp Ring, then Warp Cudgel, then Instant Warp, and says why.
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (1, 1, b'Warp Ring', _enchant_ext(ready_in=7530)),
+        (1, 2, b'Warp Cudgel', _enchant_ext()),
+    ])
+    env[b'player'][b'equipment'][b'main'] = b'Crocea Mors'
+    env[b'self_command'](b'ps ring Warp Ring')
+    assert b'input /equip main "Warp Cudgel"' in sent(), messages()
+    assert any(b'Warp Ring is on cooldown (ready in 2h 05m), so using Warp Cudgel.' in m for m in messages())
+    assert b'input /equip ring2 "Warp Ring"' not in sent()
+    gear[b'main_bag'], gear[b'main'] = 1, 2
+    get_items(1, 2)[b'extdata'] = _enchant_ext(usable=64)
+    advance_overlay(host, 1)
+    assert sent().count(b'input /item "Warp Cudgel" <me>') == 1, messages()
+    env[b'aftercast'](_mk_spell(lua, 'Warp Cudgel', action_type='Item', type='Item', prefix='/item'))
+    assert host[b'swaps'][len(host[b'swaps'])][b'main'] == b'Crocea Mors'
+
+
+def test_no_teleport_ready_names_every_wait(lua, create_host):
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (1, 1, b'Warp Ring', _enchant_ext(ready_in=7530)),
+        (5, 2, b'Warp Cudgel', _enchant_ext(charges=0)),
+    ])
+    swaps = len(host[b'swaps'])
+    env[b'self_command'](b'ps ring Warp Ring')
+    assert any(b'No teleport ready: Warp Ring is on cooldown (ready in 2h 05m); Warp Cudgel has no charges left.'
+               in m for m in messages()), messages()
+    assert not any(s.startswith(b'input /equip') for s in sent())
+    assert list(moves.values()) == [] and len(host[b'swaps']) == swaps
+
+
+def test_instant_warp_comes_out_of_the_satchel_when_nothing_else_is_owned(lua, create_host):
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (5, 3, b'Instant Warp', b''),
+    ])
+    env[b'self_command'](b'ps ring Warp Ring')
+    assert any(b'No Warp Ring, so using Instant Warp.' in m for m in messages()), messages()
+    assert list(moves.values()) == [b'move 5 0 3']
+    advance_overlay(host, 1)
+    assert sent().count(b'input /item "Instant Warp" <me>') == 1, messages()
+    assert not any(s.startswith(b'input /equip') for s in sent())
+
+
+def test_dim_ring_on_cooldown_uses_another_dim_ring_and_the_same_key_cancels(lua, create_host):
+    # All three Dim. Rings lead to Reisenjima, so one on cooldown tries the others.
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (5, 4, b'Dim. Ring (Holla)', _enchant_ext(ready_in=7530)),
+        (5, 6, b'Dim. Ring (Dem)', _enchant_ext()),
+        (5, 8, b'Dim. Ring (Mea)', _enchant_ext()),
+    ])
+    env[b'self_command'](b'ps ring Dim. Ring (Holla)')
+    assert any(b'Dim. Ring (Holla) is on cooldown (ready in 2h 05m), so using Dim. Ring (Dem).' in m
+               for m in messages()), messages()
+    assert list(moves.values()) == [b'move 5 0 6']
+    advance_overlay(host, 1)
+    assert b'input /equip ring2 "Dim. Ring (Dem)"' in sent(), messages()
+    env[b'self_command'](b'ps ring Dim. Ring (Holla)')
+    assert any(b'Dim. Ring (Dem) cancelled.' in m for m in messages()), messages()
+
+
+def test_equipped_copy_on_cooldown_says_so_instead_of_timing_out(lua, create_host):
+    # Two Warp Cudgels: the game's /equip may put on the one that is not ready.
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (1, 2, b'Warp Cudgel', _enchant_ext()),
+        (1, 3, b'Warp Cudgel', _enchant_ext(ready_in=600)),
+    ])
+    env[b'self_command'](b'ps ring Warp Ring')
+    assert any(b'No Warp Ring, so using Warp Cudgel.' in m for m in messages()), messages()
+    assert b'input /equip main "Warp Cudgel"' in sent(), messages()
+    gear[b'main_bag'], gear[b'main'] = 1, 3
+    advance_overlay(host, 1)
+    assert any(b'Warp Cudgel is on cooldown (ready in 10m).' in m or b'(ready in 9m)' in m
+               for m in messages()), messages()
+    assert b'input /item "Warp Cudgel" <me>' not in sent()
+
+
 def test_overlay_alt_f12_has_one_owner(overlay_host, sources):
     sources[b'Hotkeys.lua'] = (
         b"return {schema=1,kind='hotkeys',shared={['!%f12']={command='ps.overlay'}},jobs={}}"

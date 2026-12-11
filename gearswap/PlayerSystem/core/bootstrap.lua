@@ -862,9 +862,9 @@ function M.install(env,data_root,binding,services)
             elseif verb=='ring' then
                 reactions.manual_command()
                 local ring=tier2.enchant
-                if ring and ring.teleport and ring.name==arguments then
+                if ring and ring.teleport and (ring.name==arguments or ring.requested==arguments) then
                     tier2.cancel_teleport()
-                    inform(arguments..' cancelled.')
+                    inform(ring.name..' cancelled.')
                     if not busy(session) then restore(candidate,identity) end
                 elseif not reader.teleport_ring(arguments) then
                     notify('Use gs c ps ring with Warp Ring or a Dim. Ring for Holla, Dem or Mea.')
