@@ -47,6 +47,12 @@
       "Map": "southern_san_doria_s.png"
     }
   },
+  "87": {
+    "default": "hd",
+    "floors": {
+      "Map": "bastok_markets_s.png"
+    }
+  },
   "132": {
     "default": "existing",
     "floors": {
@@ -144,6 +150,30 @@
     "default": "hd",
     "floors": {
       "Map": "chateau_doraguille.png"
+    }
+  },
+  "234": {
+    "default": "hd",
+    "floors": {
+      "Map": "bastok_mines.png"
+    }
+  },
+  "235": {
+    "default": "hd",
+    "floors": {
+      "Map": "bastok_markets.png"
+    }
+  },
+  "236": {
+    "default": "hd",
+    "floors": {
+      "Map": "port_bastok.png"
+    }
+  },
+  "237": {
+    "default": "hd",
+    "floors": {
+      "Map": "metalworks.png"
     }
   },
   "243": {
