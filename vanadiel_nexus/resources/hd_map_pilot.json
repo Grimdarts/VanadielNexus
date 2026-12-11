@@ -176,6 +176,31 @@
       "Map": "metalworks.png"
     }
   },
+  "238": {
+    "default": "hd",
+    "floors": {
+      "Map (North)": "windurst_waters_1.png",
+      "Map (South)": "windurst_waters_2.png"
+    }
+  },
+  "239": {
+    "default": "hd",
+    "floors": {
+      "Map": "windurst_walls.png"
+    }
+  },
+  "240": {
+    "default": "hd",
+    "floors": {
+      "Map": "port_windurst.png"
+    }
+  },
+  "241": {
+    "default": "hd",
+    "floors": {
+      "Map": "windurst_woods.png"
+    }
+  },
   "243": {
     "default": "hd",
     "floors": {
