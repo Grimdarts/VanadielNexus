@@ -215,6 +215,12 @@
       "Map": "behemoths_dominion.png"
     }
   },
+  "130": {
+    "default": "existing",
+    "floors": {
+      "Map": "ruaun_gardens.png"
+    }
+  },
   "132": {
     "default": "existing",
     "floors": {

@@ -2673,11 +2673,6 @@
     "source": "ffxiclopedia"
    },
    {
-    "label": "Map",
-    "file": "Ru'Aun_Gardens.png",
-    "source": "ffxiclopedia"
-   },
-   {
     "label": "Map (Main)",
     "file": "RuAunGardensMain.png",
     "source": "ffxiclopedia"
@@ -2692,6 +2687,10 @@
    {
     "file": "Ru'Aun_Gardens_Gods.jpg",
     "why": "not a map (cover or photo)"
+   },
+   {
+    "file": "Ru'Aun_Gardens.png",
+    "why": "zone scene (checked by eye)"
    }
   ]
  },

@@ -92,6 +92,7 @@ OVERRIDES: dict[str, tuple[str, str] | tuple[str, str, int] | str | None] = {
     "KorrolokaTunnelNMs2.png": ("nm", "", 4),
     "KorrolokaTunnelNMs3.png": ("nm", "", 5),
     "KorrolokaTunnelNMs4.png": ("nm", "", 1),
+    "Ru'Aun_Gardens.png": "zone scene (checked by eye)",
 }
 KIND_LABELS = {"map": "Map", **{k: lbl for k, lbl, _p in KINDS}}
 MIN_SIDE = 200         # smaller pictures are icons or thumbnails
