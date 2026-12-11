@@ -3,10 +3,11 @@ from xml.etree.ElementTree import ParseError
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFrame, QGridLayout, QMessageBox, QScrollArea, QSizePolicy, QSlider, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QLineEdit, QMessageBox, QScrollArea,
+    QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
-from ...core import framework_install, framework_setup, itemizer, paths
+from ...core import framework_install, framework_setup, hd_maps, itemizer, paths
 from ...core.wiki import SITES
 from .. import widgets
 from ..framework_setup import InstallDialog
@@ -115,6 +116,19 @@ class SettingsPage(Page):
             "When off, item details still open from the Item details button, right-click menu, or Alt+I.",
             "Caption", wrap=True), 3, 1, 1, 2)
 
+        map_frame, g = _section("World Map")
+        pack_label = widgets.label("HD map pack (optional)", "Caption")
+        self.hd_map_packs = QLineEdit(ctx.settings.get(hd_maps.PACK_SETTING) or "")
+        self.hd_map_packs.setPlaceholderText("Choose one or more Remapster ZIP files")
+        self.hd_map_packs.setToolTip("Use Browse to select ZIP files. Clear this field to turn off HD maps.")
+        self.hd_map_packs.setClearButtonEnabled(True)
+        self.hd_map_packs.editingFinished.connect(self._save_hd_map_packs)
+        pack_label.setBuddy(self.hd_map_packs)
+        self.hd_map_packs.setAccessibleName(pack_label.text())
+        g.addWidget(pack_label, 0, 0)
+        g.addWidget(self.hd_map_packs, 0, 1)
+        g.addWidget(widgets.button("Browse…", on_click=self._choose_hd_map_packs), 0, 2)
+
         data_frame, g = _section("Your data")
         g.addWidget(widgets.label("Data folder", "Caption"), 0, 0)
         g.addWidget(widgets.label(ctx.data_dir, wrap=True), 0, 1)
@@ -152,7 +166,7 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)
@@ -260,6 +274,15 @@ class SettingsPage(Page):
                                 "carried over:\n" + "\n".join(result.local_changes[:10]))
             QMessageBox.information(self, "Framework updated", message)
         self.refresh_framework()
+
+    def _save_hd_map_packs(self) -> None:
+        self.ctx.settings.set(hd_maps.PACK_SETTING, self.hd_map_packs.text().strip())
+
+    def _choose_hd_map_packs(self) -> None:
+        packs, _ = QFileDialog.getOpenFileNames(self, "Choose Remapster map packs", "", "ZIP files (*.zip)")
+        if packs:
+            self.hd_map_packs.setText(hd_maps.PACK_PATH_SEPARATOR.join(packs))
+            self._save_hd_map_packs()
 
     def _choose_windower(self) -> None:
         win = self.window()

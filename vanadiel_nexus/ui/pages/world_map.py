@@ -44,7 +44,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...core import world_map, zone_maps
+from ...core import hd_maps, world_map, zone_maps
 from ...core.world_map_objectives import ENDGAME_GUIDES, ENDGAME_MAP_TARGETS, FILTERS
 from .. import theme, widgets
 from ..zone_map_viewer import ZoneMapDialog, load_pixmap
@@ -468,7 +468,7 @@ class NodeItem(QGraphicsObject):
 
     def mouseDoubleClickEvent(self, event):
         if event.button() == Qt.LeftButton and not self.page.arrange_mode:
-            if self.zone.maps:
+            if self.page._has_zone_map(self.zone):
                 event.accept()
                 self.clicked.emit(self.zone.id)
                 self.page.open_zone_map(self.zone.id)
@@ -848,7 +848,10 @@ class WorldMapPage(QWidget):
             self.select_zone(self.selected_zone_id, center=True)
 
     def on_shown(self) -> None:
-        self.ensure_loaded()
+        if self._scene_built:
+            self._update_zone_map_button(self.graph.zones.get(self.selected_zone_id))
+        else:
+            self.ensure_loaded()
 
     def _populate_from_combo(self) -> None:
         if self.graph is None:
@@ -1121,9 +1124,7 @@ class WorldMapPage(QWidget):
         reg = self.graph.regions.get(z.region_id)
         reg_name = reg.name if reg else z.region_id
         self.endgame_guide_btn.setVisible(z.id in ENDGAME_GUIDES)
-        self.zone_map_btn.setEnabled(bool(z.maps))
-        self.zone_map_btn.setToolTip("Open this zone's map (double-click its box also works)" if z.maps
-                                     else "No map for this zone yet.")
+        self._update_zone_map_button(z)
         self.detail_title.setText(z.name)
         self.detail_meta.setText(f"{reg_name} · {world_map.ERA_LABELS.get(z.era, z.era)} · ID {z.id}")
         self.detail_notes.setText(z.notes or "Select any connected zone or route step below to pan the map.")
@@ -1223,16 +1224,36 @@ class WorldMapPage(QWidget):
         if rect.isValid():
             self.view.fit_rect(rect)
 
+    def _map_pack_setting(self) -> str | None:
+        settings = getattr(self.ctx, "settings", None)
+        return settings.get(hd_maps.PACK_SETTING) if settings is not None else None
+
+    def _has_zone_map(self, zone: world_map.ZoneNode) -> bool:
+        return bool(zone.maps or hd_maps.maps_for_zone(zone.id, self._map_pack_setting())[0])
+
+    def _update_zone_map_button(self, zone: world_map.ZoneNode | None) -> None:
+        has_map = zone is not None and self._has_zone_map(zone)
+        self.zone_map_btn.setEnabled(has_map)
+        self.zone_map_btn.setToolTip("Open this zone's map (double-click its box also works)" if has_map
+                                     else "No map for this zone yet.")
+
     def open_zone_map(self, zone_id: int | None) -> None:
         zone = self.graph.zones.get(zone_id) if (self.graph is not None and zone_id is not None) else None
-        if zone is None or not zone.maps:
+        if zone is None:
+            return
+        refs, initial_index = zone_maps.viewer_tabs(zone.id, zone.maps, self._map_pack_setting())
+        if not refs:
             return
         if self._zone_map_dialog is not None:
             self._zone_map_dialog.close()
-        dialog = ZoneMapDialog(zone.name, zone.maps, self.zone_map_cache, self.ctx.open_url, parent=self,
-                               settings=getattr(self.ctx, "settings", None))
+        dialog = ZoneMapDialog(zone.name, refs, self.zone_map_cache, self.ctx.open_url, parent=self,
+                               settings=getattr(self.ctx, "settings", None), initial_index=initial_index)
         dialog.setAttribute(Qt.WA_DeleteOnClose, True)
-        dialog.destroyed.connect(lambda *_: setattr(self, "_zone_map_dialog", None))
+        def clear_dialog(*_):
+            if self._zone_map_dialog is dialog:
+                self._zone_map_dialog = None
+
+        dialog.destroyed.connect(clear_dialog)
         self._zone_map_dialog = dialog
         dialog.show()
 
