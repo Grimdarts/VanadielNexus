@@ -9239,7 +9239,13 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "Waterways beneath Western & Eastern Adoulin.",
-      "maps": []
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Rala_Waterways_Map.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 259,
@@ -9364,6 +9370,11 @@
       "notes": "Water forest via Sih Gates; Home Point #1 near Tchakka.",
       "maps": [
         {
+          "label": "Map",
+          "file": "Foret_de_Hennetiel_Map.png",
+          "source": "ffxiclopedia"
+        },
+        {
           "label": "Gathering",
           "file": "Foret_de_Hennetiel_Gathering_Points.png",
           "source": "ffxiclopedia"
@@ -9393,7 +9404,13 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "Misty forest via Cirdas Caverns; Home Point #1 near Yumcax.",
-      "maps": []
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Yorcia_Weald_Map.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 265,
@@ -9418,7 +9435,13 @@
       "has_survival_guide": false,
       "wiki_slug": null,
       "notes": "Volcanic cliffs via Moh Gates; Home Point #1 near Achuka.",
-      "maps": []
+      "maps": [
+        {
+          "label": "Map",
+          "file": "Morimar_Basalt_Fields_Map.png",
+          "source": "ffxiclopedia"
+        }
+      ]
     },
     {
       "id": 266,
@@ -9469,6 +9492,11 @@
       "wiki_slug": null,
       "notes": "Snowy peaks via Woh Gates; Home Point #1 near Kumhau & Outer Ra'Kaznar entrance.",
       "maps": [
+        {
+          "label": "Map",
+          "file": "Kamihr_Drifts_Map.png",
+          "source": "ffxiclopedia"
+        },
         {
           "label": "Mining",
           "file": "Kamihr_Drifts_Mining.png",
@@ -9624,6 +9652,11 @@
       "wiki_slug": null,
       "notes": "Ice/rock caverns linking Morimar, Marjami, Cirdas, and Kamihr Drifts.",
       "maps": [
+        {
+          "label": "Map 1",
+          "file": "Woh_Gates_Map.jpg",
+          "source": "ffxiclopedia"
+        },
         {
           "label": "Map 2",
           "file": "Woh_Gates_2.png",

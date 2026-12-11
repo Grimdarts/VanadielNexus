@@ -5285,12 +5285,14 @@
  "258": {
   "name": "Rala Waterways",
   "page": "Rala Waterways",
-  "tabs": [],
-  "dropped": [
+  "tabs": [
    {
+    "label": "Map",
     "file": "Rala_Waterways_Map.png",
-    "why": "smaller copy of Rala_Waterways.png"
-   },
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
    {
     "file": "Rala_Waterways.png",
     "why": "zone scene (checked by eye)"
@@ -5351,16 +5353,17 @@
   "page": "Foret de Hennetiel",
   "tabs": [
    {
+    "label": "Map",
+    "file": "Foret_de_Hennetiel_Map.png",
+    "source": "ffxiclopedia"
+   },
+   {
     "label": "Gathering",
     "file": "Foret_de_Hennetiel_Gathering_Points.png",
     "source": "ffxiclopedia"
    }
   ],
   "dropped": [
-   {
-    "file": "Foret_de_Hennetiel_Map.png",
-    "why": "smaller copy of Foret_de_Hennetiel.jpg"
-   },
    {
     "file": "Foret_de_Hennetiel.jpg",
     "why": "zone scene (checked by eye)"
@@ -5370,12 +5373,14 @@
  "263": {
   "name": "Yorcia Weald",
   "page": "Yorcia Weald",
-  "tabs": [],
-  "dropped": [
+  "tabs": [
    {
+    "label": "Map",
     "file": "Yorcia_Weald_Map.png",
-    "why": "smaller copy of Yorcia_Weald.png"
-   },
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
    {
     "file": "Yorcia_Weald.png",
     "why": "zone scene (checked by eye)"
@@ -5385,12 +5390,14 @@
  "265": {
   "name": "Morimar Basalt Fields",
   "page": "Morimar Basalt Fields",
-  "tabs": [],
-  "dropped": [
+  "tabs": [
    {
+    "label": "Map",
     "file": "Morimar_Basalt_Fields_Map.png",
-    "why": "smaller copy of Morimar_Basalt_Fields.png"
-   },
+    "source": "ffxiclopedia"
+   }
+  ],
+  "dropped": [
    {
     "file": "Morimar_Basalt_Fields.png",
     "why": "zone scene (checked by eye)"
@@ -5413,16 +5420,17 @@
   "page": "Kamihr Drifts",
   "tabs": [
    {
+    "label": "Map",
+    "file": "Kamihr_Drifts_Map.png",
+    "source": "ffxiclopedia"
+   },
+   {
     "label": "Mining",
     "file": "Kamihr_Drifts_Mining.png",
     "source": "ffxiclopedia"
    }
   ],
   "dropped": [
-   {
-    "file": "Kamihr_Drifts_Map.png",
-    "why": "smaller copy of Kamihr_Drifts.png"
-   },
    {
     "file": "Kamihr_Drifts.png",
     "why": "zone scene (checked by eye)"
@@ -5442,7 +5450,7 @@
   "dropped": [
    {
     "file": "Sih_Gates.png",
-    "why": "smaller copy of SihGatesMap.png"
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
@@ -5464,7 +5472,7 @@
   "dropped": [
    {
     "file": "Moh_Gates.png",
-    "why": "smaller copy of MohGatesMap.png"
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
@@ -5498,7 +5506,7 @@
   "dropped": [
    {
     "file": "Dho_Gates.png",
-    "why": "smaller copy of Map_of_Dho_Gates.png"
+    "why": "zone scene (checked by eye)"
    }
   ]
  },
@@ -5507,16 +5515,17 @@
   "page": "Woh Gates",
   "tabs": [
    {
+    "label": "Map 1",
+    "file": "Woh_Gates_Map.jpg",
+    "source": "ffxiclopedia"
+   },
+   {
     "label": "Map 2",
     "file": "Woh_Gates_2.png",
     "source": "ffxiclopedia"
    }
   ],
   "dropped": [
-   {
-    "file": "Woh_Gates_Map.jpg",
-    "why": "smaller copy of Woh_Gates.png"
-   },
    {
     "file": "Woh_Gates.png",
     "why": "zone scene (checked by eye)"
