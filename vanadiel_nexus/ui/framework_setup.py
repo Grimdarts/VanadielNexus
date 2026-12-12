@@ -99,6 +99,7 @@ class InstallDialog(QDialog):
         self.install_btn = widgets.button('Install', 'primary', self._start)
         outer.addLayout(widgets.hbox(None, self.cancel_btn, self.install_btn))
 
+        self.character.currentIndexChanged.connect(self.error.hide)
         self.character.currentIndexChanged.connect(lambda _i: self._load_jobs())
         bridge_state = getattr(getattr(ctx, 'bridge', None), 'state', None) or {}
         current = bridge_state.get('player_name') or ''
@@ -182,9 +183,15 @@ class InstallDialog(QDialog):
                           profile_id=self.profile.profile_id, jobs=tuple(jobs),
                           journal_dir=framework_recovery.journal_dir(self.ctx.data_dir))
         else:
+            try:
+                profile_id = framework_setup.suggest_profile_id(self.ctx.windower_dir, chosen.name)
+            except framework_install.InstallError as error:
+                self.error.setText(str(error))
+                self.error.show()
+                self.resize(self.width(), max(self.height(), self.heightForWidth(self.width())))
+                return
             run = self.run_install
-            kwargs = dict(windower_dir=self.ctx.windower_dir, app_data_dir=self.ctx.data_dir,
-                          profile_id=framework_setup.suggest_profile_id(self.ctx.windower_dir, chosen.name),
+            kwargs = dict(windower_dir=self.ctx.windower_dir, app_data_dir=self.ctx.data_dir, profile_id=profile_id,
                           character=chosen.name, server=chosen.server, jobs=tuple(jobs))
         if self.appdata is not None:
             kwargs['appdata'] = self.appdata

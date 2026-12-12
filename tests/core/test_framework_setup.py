@@ -63,8 +63,8 @@ def test_profile_name_is_the_character_and_never_reuses_a_folder(windower):
     data = windower / 'addons' / 'GearSwap' / 'data'
     assert fs.suggest_profile_id(str(windower), 'Someonesmall') == 'someonesmall'
     (data / 'PlayerProfiles' / 'someonesmall').mkdir(parents=True)
-    (data / 'PlayerProfiles' / 'someonesmall_2').mkdir()
-    assert fs.suggest_profile_id(str(windower), 'Someonesmall') == 'someonesmall_3'
+    with pytest.raises(fi.InstallError, match=r'Someonesmall already has a GearSwap profile folder \(someonesmall\)'):
+        fs.suggest_profile_id(str(windower), 'Someonesmall')
 
 
 def test_installed_profiles_lists_only_this_windower(windower, tmp_path):

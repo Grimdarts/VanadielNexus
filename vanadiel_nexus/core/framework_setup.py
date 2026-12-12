@@ -88,11 +88,14 @@ def job_choices(windower_dir: str, character: str, appdata: str = None, payload:
 
 
 def suggest_profile_id(windower_dir: str, character: str) -> str:
-    base = ''.join(ch for ch in character.lower() if ch.isalnum()) or 'profile'
+    """Choose a profile ID for a character with no Nexus record."""
+    name = ''.join(ch for ch in character.lower() if ch.isalnum()) or 'profile'
     parent = os.path.join(framework_install.data_root(windower_dir), 'PlayerProfiles')
-    name, n = base, 2
-    while os.path.lexists(os.path.join(parent, name)):
-        name, n = f'{base}_{n}', n + 1
+    if os.path.lexists(os.path.join(parent, name)):
+        raise framework_install.InstallError(
+            f'{character} already has a GearSwap profile folder ({name}). '
+            'Nexus has no setup record for it. Move or rename that folder first, then try again.'
+        )
     return name
 
 
