@@ -173,23 +173,7 @@ function M.install(env,data_root,binding,services)
     routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job,wording,inform)
     routing.tier=tier
     local reactions=reaction_module.new(env,host.prepare_clock,notify)
-    local function on_addon(candidate,operation,value)
-        if operation=='azuresets.load' and binding.job=='BLU' and type(value)=='string' then
-            local macros=candidate and candidate.settings and candidate.settings.features
-                and candidate.settings.features.blu and candidate.settings.features.blu.spellset_macros
-            if type(macros)=='table' then
-                local entry=macros[value]
-                if not entry then
-                    local lower=value:lower()
-                    for k,v in pairs(macros) do
-                        if type(k)=='string' and k:lower()==lower then entry=v; break end
-                    end
-                end
-                if entry then tier.request_macro(entry) end
-            end
-        end
-    end
-    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,on_addon,inform)
+    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,inform)
     local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job,inform)
     local socket=env.gearswap.socket
     local overlay=overlay_module.new(env,binding,controls,routing,host.observe,
@@ -494,6 +478,23 @@ function M.install(env,data_root,binding,services)
             local _,_,ctx=action_context(candidate,identity)
             if callback(ctx,...) and (identity.status==1 or identity.status=='Engaged') then
                 request_status_restore(session)
+            end
+        end
+    end
+
+    if binding.job=='BLU' then
+        host.owned_events['incoming text']=function(candidate,_,original)
+            -- Windower's addon logger adds two-byte color codes around its caption and text.
+            local line=original:gsub('[\30\31\127].',''):lower()
+            local name=line:match('^azuresets: (.+) has been equipped%.$')
+                or line:match('^azuresets: (.+) was already equipped%.$')
+            if not name then return end
+            local macros=candidate.settings.features.blu.spellset_macros
+            for key,entry in pairs(macros or {}) do
+                if key:lower()==name then
+                    tier.request_macro(entry)
+                    return
+                end
             end
         end
     end
