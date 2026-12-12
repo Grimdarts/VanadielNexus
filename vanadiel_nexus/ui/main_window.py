@@ -16,8 +16,9 @@ from PySide6.QtWidgets import (
     QStackedWidget, QVBoxLayout, QWidget,
 )
 
-from ..core import paths, setup_check, updater, windower
+from ..core import addon_panels, paths, setup_check, updater, windower
 from . import framework_recovery, nav_icons, theme, update_dialog, widgets
+from .pages.addon_panel import AddonPanelPage
 from .pages.addons import AddonsPage
 from .pages.gear import GearPage
 from .pages.hotkeys import HotkeysPage
@@ -40,6 +41,7 @@ NAV = [("swords", GearPage), ("chest", InventoryPage), ("scroll", WishlistPage),
        ("bookup", GuidesPage), ("chain", SkillchainsPage), ("map", WorldMapPage), ("plug", AddonsPage),
        ("layout", LayoutPage), ("keyh", HotkeysPage), ("g13", G13Page)]
 SETTINGS_ICON = "gear"
+PANEL_ICON = "panel"
 COLLAPSE_BELOW = 1100
 NAV_ICON_PX = 20
 
@@ -147,6 +149,8 @@ class MainWindow(QMainWindow):
             self.nav_buttons.append(btn)
             sb.addWidget(btn)
         sb.addStretch(1)
+        self._panel_catalog = addon_panels.PanelCatalog()
+        self._addon_pages = {}
         h.addWidget(self.sidebar)
 
         # Right side: top bar + page + status line
@@ -162,6 +166,7 @@ class MainWindow(QMainWindow):
         t.setContentsMargins(24, 0, 20, 0)
         t.setSpacing(10)
         self.page_title = widgets.label("", "PageTitle")
+        self.page_title.setTextFormat(Qt.PlainText)
         self.game_pill = widgets.pill("Game not connected")
         self.setup_pill = widgets.pill("", "warning", clickable=True)
         self.setup_pill.clicked.connect(self.open_setup)
@@ -195,6 +200,10 @@ class MainWindow(QMainWindow):
             self.restoreGeometry(QByteArray.fromHex(geometry.encode()))
         else:
             self.resize(1180, 760)
+        self._refresh_addon_panels()
+        self._panel_timer = QTimer(self, interval=500)
+        self._panel_timer.timeout.connect(self._refresh_addon_panels)
+        self._panel_timer.start()
         self.show_page(ctx.settings.get("last_page") or "gear")
         self.refresh_setup_pill()
         QTimer.singleShot(300, ctx.bridge.request_scan)
@@ -229,6 +238,49 @@ class MainWindow(QMainWindow):
         widest = max([self.brand.sizeHint().width()] + [b.sizeHint().width() for b in self.nav_buttons])
         self.sidebar.setFixedWidth(max(220, widest + margins.left() + margins.right()))
 
+    def _refresh_addon_panels(self) -> None:
+        groups = self._panel_catalog.scan(self.ctx.windower_dir)
+        changed = False
+        for addon_key in self._addon_pages.keys() - groups.keys():
+            page, button = self._addon_pages.pop(addon_key)
+            if self.stack.currentWidget() is page:
+                self.show_page("gear")
+            self.pages.remove(page)
+            self.nav_buttons.remove(button)
+            self.nav_group.removeButton(button)
+            self.sidebar.layout().removeWidget(button)
+            self.stack.removeWidget(page)
+            button.hide()
+            button.deleteLater()
+            page.deleteLater()
+            changed = True
+        for addon_key, panels in groups.items():
+            if addon_key in self._addon_pages:
+                page, button = self._addon_pages[addon_key]
+                page.set_panels(panels)
+                if button.title != page.title:
+                    button.title = page.title
+                    button.setToolTip(page.title)
+                    if self.stack.currentWidget() is page:
+                        self.page_title.setText(page.title)
+                    changed = True
+            else:
+                page = AddonPanelPage(self.ctx, addon_key)
+                page.set_panels(panels)
+                button = NavButton(PANEL_ICON, page.title)
+                button.clicked.connect(lambda _checked=False, p=page: self.show_page(p.key))
+                self.nav_group.addButton(button)
+                self.pages.append(page)
+                self.nav_buttons.append(button)
+                self.stack.addWidget(page)
+                # Addon panels sit before the separator above Settings.
+                sidebar = self.sidebar.layout()
+                sidebar.insertWidget(sidebar.count() - 3, button)
+                self._addon_pages[addon_key] = (page, button)
+                changed = True
+        if changed:
+            self._fit_sidebar()
+
     def _sets_page(self):
         return next((page for page in self.pages if page.key == 'sets'), None)
 
@@ -250,6 +302,7 @@ class MainWindow(QMainWindow):
         service = getattr(self.ctx, '_equipment_service', None)
         if service is not None:
             service.close()
+        self._panel_timer.stop()
         self.ctx.settings.set("window_geometry", bytes(self.saveGeometry().toHex()).decode())
         super().closeEvent(event)
 
