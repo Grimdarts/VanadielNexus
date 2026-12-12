@@ -1241,13 +1241,16 @@ class WorldMapPage(QWidget):
         zone = self.graph.zones.get(zone_id) if (self.graph is not None and zone_id is not None) else None
         if zone is None:
             return
-        refs, initial_index = zone_maps.viewer_tabs(zone.id, zone.maps, self._map_pack_setting())
+        settings = getattr(self.ctx, "settings", None)
+        refs, initial_index = zone_maps.viewer_tabs(zone.id, zone.maps, self._map_pack_setting(),
+                                                    zone_maps.default_map_key(settings, zone.id))
         if not refs:
             return
         if self._zone_map_dialog is not None:
             self._zone_map_dialog.close()
         dialog = ZoneMapDialog(zone.name, refs, self.zone_map_cache, self.ctx.open_url, parent=self,
-                               settings=getattr(self.ctx, "settings", None), initial_index=initial_index)
+                               settings=settings, initial_index=initial_index, zone_id=zone.id,
+                               on_default_changed=self._default_map_changed)
         dialog.setAttribute(Qt.WA_DeleteOnClose, True)
         def clear_dialog(*_):
             if self._zone_map_dialog is dialog:
@@ -1263,12 +1266,42 @@ class WorldMapPage(QWidget):
             return
         zone = self.graph.zones.get(self.selected_zone_id)
         node = self.node_items.get(self.selected_zone_id)
-        path = self.zone_map_cache.cached_path(zone.maps[0]) if (zone is not None and zone.maps) else None
-        pix = load_pixmap(path) if path else None
-        if pix is None or node is None or self.arrange_mode or self.view._zoom < PREVIEW_ZOOM:
+        if zone is None or node is None or self.arrange_mode or self.view._zoom < PREVIEW_ZOOM:
+            preview.hide()
+            return
+        pix = self._preview_pixmap(zone)
+        if pix is None:
             preview.hide()
             return
         preview.show_for(node, pix)
+
+    def _preview_pixmap(self, zone) -> QPixmap | None:
+        """S20: the zone's Default map tab (or its first tab, so HD-only zones get a preview too).
+        A wiki map shows only once it has been downloaded; HD maps come from the player's own packs."""
+        settings = getattr(self.ctx, "settings", None)
+        pack = self._map_pack_setting()
+        chosen = zone_maps.default_map_key(settings, zone.id)
+        cache_key = (zone.id, pack, chosen)
+        cached = getattr(self, "_preview_cache", None)
+        if cached is not None and cached[0] == cache_key:
+            tab = cached[1]
+        else:
+            tabs, index = zone_maps.viewer_tabs(zone.id, zone.maps, pack, chosen)
+            tab = tabs[index] if tabs else None
+            self._preview_cache = (cache_key, tab)
+        if tab is None:
+            return None
+        if isinstance(tab, hd_maps.HDMap):
+            if len(self._preview_cache) < 3:   # decode the HD picture once per zone pick
+                pix = QPixmap()
+                self._preview_cache = (*self._preview_cache, pix if pix.loadFromData(tab.png, "PNG") else None)
+            return self._preview_cache[2]
+        path = self.zone_map_cache.cached_path(tab)
+        return load_pixmap(path) if path else None
+
+    def _default_map_changed(self) -> None:
+        self._preview_cache = None
+        self._update_map_preview()
 
     def _open_endgame_guide(self) -> None:
         zone_id = self.selected_zone_id

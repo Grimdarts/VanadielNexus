@@ -75,10 +75,43 @@ class ZoneMapRef:
 MapTab = ZoneMapRef | HDMap
 
 
+DEFAULT_MAPS_SETTING = "zone_default_maps"   # {zone id: tab_key} picked with the map window's Default map box
+
+
+def tab_key(tab: MapTab) -> str:
+    """A tab's lasting name for the Default map choice: the HD file, or the wiki source and file."""
+    if isinstance(tab, HDMap):
+        return f"hd:{tab.file}"
+    return f"{tab.source}:{tab.file}"
+
+
+def default_map_key(settings, zone_id: int) -> str | None:
+    saved = settings.get(DEFAULT_MAPS_SETTING) if settings is not None else None
+    key = saved.get(str(zone_id)) if isinstance(saved, dict) else None
+    return key if isinstance(key, str) else None
+
+
+def set_default_map(settings, zone_id: int, key: str | None) -> None:
+    saved = settings.get(DEFAULT_MAPS_SETTING) if settings is not None else None
+    saved = dict(saved) if isinstance(saved, dict) else {}
+    if key:
+        saved[str(zone_id)] = key
+    else:
+        saved.pop(str(zone_id), None)
+    settings.set(DEFAULT_MAPS_SETTING, saved)
+
+
 def viewer_tabs(zone_id: int, existing: list[ZoneMapRef],
-                pack_setting: str | None) -> tuple[list[MapTab], int]:
-    hd, prefer_hd = maps_for_zone(zone_id, pack_setting)
-    return [*existing, *hd], len(existing) if hd and prefer_hd else 0
+                pack_setting: str | None, default_key: str | None = None) -> tuple[list[MapTab], int]:
+    """The map window's tabs and the one it opens on.
+
+    S22 (Jason, 2026-12-12): HD tabs first, then NMs, Gathering, Mining, Fishing and the old wiki maps.
+    S20: the zone's Default map tab opens first when it is still there; otherwise the first tab.
+    """
+    hd, _prefer_hd = maps_for_zone(zone_id, pack_setting)
+    tabs = [*hd, *existing]
+    keys = [tab_key(tab) for tab in tabs]
+    return tabs, keys.index(default_key) if default_key in keys else 0
 
 
 def refs_from_raw(raw) -> list[ZoneMapRef]:

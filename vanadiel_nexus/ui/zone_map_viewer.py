@@ -10,6 +10,7 @@ from typing import Callable
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtWidgets import (
+    QCheckBox,
     QDialog,
     QGraphicsPixmapItem,
     QGraphicsScene,
@@ -87,8 +88,11 @@ class _MapView(QGraphicsView):
 class ZoneMapDialog(QDialog):
     def __init__(self, zone_name: str, refs: list[zone_maps.MapTab], cache: zone_maps.MapCache,
                  open_url: Callable[[str], None], parent=None, pool: QThreadPool | None = None, settings=None,
-                 initial_index: int = 0):
+                 initial_index: int = 0, zone_id: int | None = None,
+                 on_default_changed: Callable[[], None] | None = None):
         super().__init__(parent)
+        self.zone_id = zone_id
+        self._on_default_changed = on_default_changed
         self.refs = list(refs)
         self.cache = cache
         self.open_url = open_url
@@ -127,6 +131,12 @@ class ZoneMapDialog(QDialog):
         self.credit_label = widgets.label("", "Caption")
         bottom.addWidget(self.credit_label)
         bottom.addStretch(1)
+        # S20 (Jason, 2026-12-12): this tab is the zone's World Map preview and opens first next time.
+        self.default_box = QCheckBox("Default map", self)
+        self.default_box.setToolTip("Show this map in the World Map preview and open the map window on it")
+        self.default_box.setVisible(settings is not None and zone_id is not None)
+        self.default_box.toggled.connect(self._default_toggled)
+        bottom.addWidget(self.default_box)
         bottom.addWidget(QLabel("Scroll to zoom · drag to move"))
         self.fit_btn = widgets.button("Fit", kind="ghost", on_click=self.view.fit, tooltip="Show the whole map")
         bottom.addWidget(self.fit_btn)
@@ -149,6 +159,7 @@ class ZoneMapDialog(QDialog):
             return
         self.current_index = index
         ref = self.refs[index]
+        self._sync_default_box()
         self.credit_label.setText(f"Map from {ref.source_name}")
         self.source_btn.setText(f"Open on {ref.source_name} ↗")
         self._set_pixmap(None)
@@ -189,6 +200,21 @@ class ZoneMapDialog(QDialog):
         if pix is not None:
             self.pixmap_item = self.scene.addPixmap(pix)
             self.scene.setSceneRect(self.pixmap_item.boundingRect())
+
+    def _sync_default_box(self) -> None:
+        ref = self.current_ref
+        chosen = zone_maps.default_map_key(self._settings, self.zone_id) if self.zone_id is not None else None
+        self.default_box.blockSignals(True)
+        self.default_box.setChecked(ref is not None and chosen == zone_maps.tab_key(ref))
+        self.default_box.blockSignals(False)
+
+    def _default_toggled(self, checked: bool) -> None:
+        ref = self.current_ref
+        if ref is None or self._settings is None or self.zone_id is None:
+            return
+        zone_maps.set_default_map(self._settings, self.zone_id, zone_maps.tab_key(ref) if checked else None)
+        if self._on_default_changed is not None:
+            self._on_default_changed()
 
     def _open_source(self) -> None:
         ref = self.current_ref

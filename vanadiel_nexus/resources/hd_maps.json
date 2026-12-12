@@ -96,6 +96,11 @@
       "Map 2": "tavnazian_safehold_2.png",
       "Map 1": "tavnazian_safehold_1.png",
       "Map 3": "tavnazian_safehold_3.png"
+    },
+    "floor_names": {
+      "Map 1": "top floor",
+      "Map 2": "middle floor",
+      "Map 3": "bottom floor"
     }
   },
   "29": {
@@ -185,6 +190,11 @@
       "Map 1": "dynamis_tavnazia_1.png",
       "Map 2": "dynamis_tavnazia_2.png",
       "Map 3": "dynamis_tavnazia_3.png"
+    },
+    "floor_names": {
+      "Map 1": "upper floor",
+      "Map 2": "main floor",
+      "Map 3": "basement"
     }
   },
   "45": {
@@ -529,6 +539,11 @@
       "Map 1": "palborough_mines_1.png",
       "Map 2": "palborough_mines_2.png",
       "Map 3": "palborough_mines_3.png"
+    },
+    "floor_names": {
+      "Map 1": "bottom floor",
+      "Map 2": "middle floor",
+      "Map 3": "top floor"
     }
   },
   "144": {

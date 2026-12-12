@@ -30,15 +30,54 @@ def test_combines_packs_in_floor_order(tmp_path, sample_catalog):
     existing = [zone_maps.ZoneMapRef("Map", "wiki.png", "bgwiki")]
     setting = f"{pack_one} | {pack_two}"
 
+    # S22 (Jason, 2026-12-12): HD tabs first, whatever the zone's old default was.
     tabs, initial = zone_maps.viewer_tabs(42, existing, setting)
-    assert tabs[0] == existing[0]
-    assert [tab.label for tab in tabs[1:]] == ["HD Map 1", "HD Map 2"]
-    assert [tab.png for tab in tabs[1:]] == [PNG, PNG]
-    assert initial == 1
+    assert tabs[-1] == existing[0]
+    assert [tab.label for tab in tabs[:-1]] == ["HD Map 1", "HD Map 2"]
+    assert [tab.png for tab in tabs[:-1]] == [PNG, PNG]
+    assert initial == 0
 
     tabs, initial = zone_maps.viewer_tabs(192, existing, setting)
-    assert len(tabs) == 2
+    assert [tab.label for tab in tabs] == ["HD Map 1", "Map"]
     assert initial == 0
+
+
+def test_default_map_key_opens_that_tab_and_a_gone_tab_falls_back(tmp_path, sample_catalog):
+    # S20: the Default map box saves a lasting key per zone; the window opens on it.
+    pack = tmp_path / "pack.zip"
+    with ZipFile(pack, "w") as zf:
+        zf.writestr("first.png", PNG)
+        zf.writestr("second.png", PNG)
+    existing = [zone_maps.ZoneMapRef("Map", "wiki.png", "bgwiki")]
+    tabs, _ = zone_maps.viewer_tabs(42, existing, str(pack))
+    assert [zone_maps.tab_key(t) for t in tabs] == ["hd:first.png", "hd:second.png", "bgwiki:wiki.png"]
+    assert zone_maps.viewer_tabs(42, existing, str(pack), "bgwiki:wiki.png")[1] == 2
+    assert zone_maps.viewer_tabs(42, existing, str(pack), "hd:second.png")[1] == 1
+    assert zone_maps.viewer_tabs(42, existing, "", "hd:second.png") == (existing, 0)   # pack gone
+
+    class Settings(dict):
+        def set(self, key, value):
+            self[key] = value
+    settings = Settings()
+    zone_maps.set_default_map(settings, 42, "hd:second.png")
+    assert zone_maps.default_map_key(settings, 42) == "hd:second.png"
+    assert zone_maps.default_map_key(settings, 7) is None
+    zone_maps.set_default_map(settings, 42, None)
+    assert zone_maps.default_map_key(settings, 42) is None
+
+
+def test_floor_names_only_where_the_pictures_show_the_floor(tmp_path):
+    # S21: floor words from each picture's stacked-layer mark (checked by eye 2026-12-12).
+    catalog = hd_maps._catalog()
+    assert catalog["42"]["floor_names"] == {"Map 1": "upper floor", "Map 2": "main floor", "Map 3": "basement"}
+    for zone_id, entry in catalog.items():
+        assert set(entry.get("floor_names", {})) <= set(entry["floors"]), zone_id
+    pack = tmp_path / "pack.zip"
+    with ZipFile(pack, "w") as zf:
+        for i in (1, 2, 3):
+            zf.writestr(f"dynamis_tavnazia_{i}.png", PNG)
+    labels = [tab.label for tab in hd_maps.maps_for_zone(42, str(pack))[0]]
+    assert labels == ["HD Map 1 · upper floor", "HD Map 2 · main floor", "HD Map 3 · basement"]
 
 
 @pytest.mark.parametrize("case", ["empty", "missing member", "moved", "unreadable"])
