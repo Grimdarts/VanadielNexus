@@ -23,6 +23,15 @@
   you see what changes first (including sets that build on this one), a backup is kept, and `//gs reload` in
   game puts it to use.
 
+## GearSwap framework 1.2.33
+
+- **Typed AzureSets loads switch your macros (BLU).** Typing `//aset set <name>` now changes the macro page to
+  that set's page, just like the G13 keys and hotkeys do. It switches once AzureSets says the set is on.
+- **Runes on /RUN.** With RUN as your subjob, Next rune and Apply rune work like they do on RUN, and Next rune
+  is offered in **Hotkeys → Add action…** and **G13 → GearSwap Controls**.
+- **No duplicate profiles.** If a character already has a GearSwap profile folder that Nexus didn't set up,
+  setup now stops and tells you, instead of making a second profile beside it.
+
 ## GearSwap framework 1.2.32
 
 - **Teleports on cooldown pick the next one.** If your Warp Ring is on cooldown, Ctrl+W tells you how long is
