@@ -12,7 +12,8 @@ from vanadiel_nexus.core.item_res import SLOT_BITS, Item  # noqa: E402
 FIXTURE = Path(__file__).resolve().parents[2] / 'gearswap' / 'tests' / 'fixtures' / 'rdm_slice1'
 RDM = 5
 NAMES = {1: ('Fableweave Coat', 'body'), 2: ('Quietglass Ring', 'ring1'), 3: ('Swiftspell Hood', 'head'),
-         4: ('Mendercloth Hood', 'head'), 5: ('Plainweave Coat', 'body'), 6: ('Menderglass Ring', 'ring1')}
+         4: ('Mendercloth Hood', 'head'), 5: ('Plainweave Coat', 'body'), 6: ('Menderglass Ring', 'ring1'),
+         7: ('Dayglass Sash', 'waist')}
 COAT_AUGS = 'Cure potency +7%, Healing magic skill +3'
 
 
@@ -113,6 +114,16 @@ def test_record_gets_a_per_use_bag_only_when_that_singles_out_the_copy(setup, ga
     result = plan(setup, game, 'sets.engaged', 'body', coat, [coat, other])
     assert isinstance(result, fe.EditPlan), result
     assert b"body = {ref = 'cureCoat', bag = 'Wardrobe 2'}" in result.candidate and result.names_bag
+
+
+def test_a_record_that_names_its_bag_reports_the_bag_so_the_applied_swap_clears(setup, game):
+    # I30 (live test 2026-12-12): Apply wrote {ref = 'defendingRing'} (record bag Wardrobe 6), the read-back
+    # bound the slot to that bag, and the staged swap (remembered as "no bag") stayed staged.
+    sash = row(7, bag='Wardrobe 2', bag_id=10)
+    result = plan(setup, game, 'sets.engaged', 'waist', sash, [sash])
+    assert isinstance(result, fe.EditPlan), result
+    assert b"waist = {ref = 'lightSash'}" in result.candidate
+    assert result.names_bag
 
 
 REASONS = {'server_unknown': 'Server unknown', 'not_owned': 'not an owned copy', 'wrong_slot': "can't be worn",

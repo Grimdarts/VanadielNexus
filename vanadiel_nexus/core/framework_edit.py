@@ -141,7 +141,9 @@ def _value_text(new_row: dict, owned: list, game, catalog: dict):
             continue   # the record pins another bag than the staged copy's
         goal = dict(new_row, augments=item.get('augments') or [])
         if len(_copy_matches(goal, owned, game, record_bag)) == 1:
-            return f'{{ref = {_lua_string(record_id)}}}', False, tuple(item.get('augments') or [])
+            # I30: a record that names a bag binds the slot to it, so the read-back has that bag; report it
+            # (it's the staged copy's own bag, checked above) or the applied swap never clears.
+            return f'{{ref = {_lua_string(record_id)}}}', bool(record_bag), tuple(item.get('augments') or [])
         if not record_bag and len(_copy_matches(goal, owned, game, new_row.get('bag', ''))) == 1:
             bag_name = game.bag_names.get(bag_key(new_row.get('bag', '')), '')
             if bag_name:
