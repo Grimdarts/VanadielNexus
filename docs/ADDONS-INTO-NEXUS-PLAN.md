@@ -1,0 +1,107 @@
+# Plan: bringing running addons into Vana'diel Nexus (after the current update)
+
+Written 2026-12-11 by Claude at Jason's request. **Starts after the current update ships**, so the live test
+doesn't grow. Nothing here is built yet.
+
+## Goal
+
+Jason is making Vana'diel Nexus the one place for his FFXI tools and turns addons off as Nexus takes them over.
+Players should get the same thing: fewer addons to find, install and configure, and one Settings page with plain
+on/off switches. Next up is Skillchains: a better calculator in the app and a better overlay in game.
+
+## The approach: one Nexus overlay, many switches
+
+Don't write one new addon per feature. Everything that shows in game lives in **one Nexus addon**
+(`VanadielNexus.lua`, or a companion overlay module it loads), and each feature is:
+
+- a switch on the app's **Settings** page (plain name, one-line hint, off by default unless the player turned
+  the old addon off for it),
+- a box the player can drag on the **Layout** page (it already positions overlays per job),
+- its own small piece of addon code that does nothing while it's switched off.
+
+When a Nexus feature replaces an addon, the **Addons** page says so on that addon's row ("Nexus does this now:
+Skillchains overlay") and offers to stop starting it with the game. It never removes the addon's files.
+
+Ground rules:
+
+- The repo is public: we write our own code and art. No copied addon code, icons or text. Ideas and game
+  facts (skillchain tables, element lists) are fine.
+- Each slice is small, player-visible and tested in game before the next, with a release at most every day or two.
+- Before editing anything in the Windower folder: back up to `FFXI-Backups` (CLAUDE.md).
+
+## What runs today (2026-12-11)
+
+Startup comes from the global `<autoload>` in `Windower4/settings.xml` plus the `lua load` lines in
+`scripts/init.txt`. (`scripts/autoload/autoload.txt` is a 2024 leftover that Windower no longer uses.)
+
+| Addon | What it does | Plan |
+|---|---|---|
+| **Skillchains** | Skillchain windows and resonance in game | **Phase 1** |
+| AzureAuto (Claude for Jason) | Loads AzureSets only on BLU, or RUN/BLU | Phase 2: the framework does it |
+| autojoin | Accepts party invites | Phase 2: Settings list of names |
+| findAll | Typed item search across characters | Phase 2: `//vn find <item>` from the app's scans |
+| zonetimer, SpeedChecker, DistancePlus | Time in zone, movement speed, distance to target | Phase 2: one Nexus info line with checkboxes |
+| Treasury | Auto pass, lot and drop | Phase 3: Settings editor for its lists (keep the addon) |
+| XIVPetBar (Jason's), TParty | Pet bar; party TP and target HP | Phase 4 |
+| equipviewer | Equipped gear grid | Phase 4 |
+| GearInfo (patched third-party) | Haste, dual wield and gear totals | Phase 4 |
+| EnemyHUD + Timers plugin | Enemy HUD and debuff timers (S17) | Phase 5 |
+| HUDToggle (Jason's) | Hides and shows HUD addons | Fold into Layout's per-job "shown" switches when Phases 2-4 land |
+| xivbar | Action bars | Keep; maybe sync bars from the Hotkeys page later |
+| TargetLines, anchor | Target lines; movement anchor | Keep (not sized yet) |
+| GearSwap, XIPivot, battlemod, shortcuts, cancel, DressUp, ConsoleBG | Core, textures, chat, typing helpers | Keep |
+| send, SendTarget, FastFollow, superwarp | Dual box | Keep (must stay low-level) |
+| Plugins: Timers, DelayMeNot, Binder, Config, FFXIDB | Compiled plugins | Keep |
+
+## Phase 1: the overlay foundation and the Skillchains overlay
+
+The app already has `core/skillchains.py`, `skillchain_party.py`, `skillchain_actions.py` and the Skillchains
+page. The overlay and live tracking were on hold for a design talk with Jason (LC-33, 2026-11-29). That talk
+comes first.
+
+1. **Design talk (Jason + Claude):** what the overlay shows (open window, element, what closes it, timer bar,
+   party WS ready), how big, where, which jobs. Mock-ups as pictures, not code. Decide whether it reads only
+   your own weapon skills or the party's. Decision file in the Hub's `03 Decisions/Open/`.
+2. **Foundation slice:** the feature-switch pattern (Settings switch → addon setting → overlay shows or not), a
+   Layout box for it, and the Addons-page "Nexus does this now" line. Test with a trivial overlay.
+3. **Live tracking slice:** the addon watches weapon skill and magic burst action packets, keeps the open
+   window (element, level, time left) and draws it. Lua tests from recorded packets.
+4. **Polish slice:** party WS readiness from the app's party data, sounds or colours from the design talk,
+   130% text check.
+5. **Swap:** Jason turns the Skillchains addon off from the Addons page, plays a few sessions, then release.
+
+Testing: town for the switch and Layout, then field sessions with a party or trusts for live skillchains.
+
+## Phase 2: quick-win batch (one release)
+
+Small pieces that need little field testing:
+
+- **AzureSets on and off by job:** the framework loads AzureSets on BLU main or /BLU and unloads it otherwise.
+  Then AzureAuto comes out of `init.txt` (Jason's OK first).
+- **Accept invites from:** Settings list of names; the addon accepts their invites.
+- **`//vn find <item>`:** answers in chat from the app's last scans of every character (which bag, how many,
+  and how old the scan is).
+- **Info line:** one small overlay with checkboxes for time in zone, movement speed and distance to target.
+
+## Phase 3: Treasury rules editor
+
+Keep Treasury doing the looting; give its pass, lot and drop lists a plain editor in Settings with a warning
+when a drop rule matches anything the player owns or has on a Wishlist. This also clears the known risk: its
+AutoDrop is on and the 2019 drop list includes storage-slip pieces (proposed fix:
+`Wardrobe-Plan/Treasury-settings.proposed.xml`, not applied).
+
+## Phase 4: bars and gear readouts
+
+Party TP and target HP, pet HP/TP, an equipped-gear grid, and haste and dual wield totals, each its own switch
+and Layout box. Ordered after Jason uses Phases 1-2 for a while and says which matter most.
+
+## Phase 5: debuff timers (S17)
+
+Nexus can beat EnemyHUD here, because the framework knows your duration gear, Saboteur, Composure and merits.
+Needs the most field testing; plan it separately when we get there.
+
+## Open questions for Jason
+
+1. Phase 1 overlay: only your own weapon skills, or the whole party's?
+2. Should a Nexus feature that replaces an addon be **on** for new players by default, or off until they pick it?
+3. Phase 2: anything else small that bugs you in game that could join that batch?
