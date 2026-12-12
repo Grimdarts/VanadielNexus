@@ -522,7 +522,7 @@ def test_add_action_maneuver_is_argument_free_and_only_offered_for_supported_pup
     assert all(action.command != 'ps.maneuver' for action in page._my_actions())
 
 
-def test_add_action_next_rune_is_run_main_only(game, qtbot, monkeypatch):
+def test_add_action_next_rune_gates_run_main_and_subjob(game, qtbot, monkeypatch):
     page, _ctx, _pd = game
     command = 'run.rune.cycle'
     actions = page_mod.g13_actions
@@ -549,7 +549,6 @@ def test_add_action_next_rune_is_run_main_only(game, qtbot, monkeypatch):
     page.job_combo.setCurrentIndex(page.job_combo.findData('RUN'))
     assert picker().kind.findData(command) == -1
     installed_version = (1, 2, 25)
-    # RDM/RUN, even live: the framework can't dispatch rune commands on /RUN yet.
     page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
     assert picker().kind.findData(command) == -1
     page.job_combo.setCurrentIndex(page.job_combo.findData('RUN'))
@@ -567,6 +566,15 @@ def test_add_action_next_rune_is_run_main_only(game, qtbot, monkeypatch):
 
     page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
     assert all(action.command != command for action in page._my_actions())
+    installed_version = (1, 2, 32)
+    assert picker().kind.findData(command) == -1
+    installed_version = (1, 2, 33)
+    assert picker().kind.findData(command) >= 0
+    assert any(action.command == command for action in page._my_actions())
+    live.sub = 'NIN'
+    assert picker().kind.findData(command) == -1
+    live.sub, live.fresh = 'RUN', False
+    assert picker().kind.findData(command) == -1
     page.job_combo.setCurrentIndex(page.job_combo.findData(''))
     assert picker().kind.findData(command) == -1
 

@@ -585,10 +585,15 @@ RUNE_CYCLE_TITLE ="Next rune (select, don't cast)"
 RUNE_CYCLE_TIP = 'Steps to the next rune element. Press your Apply rune key to use it.'
 
 
-def rune_cycle_available(windower_dir: str, main_job: str | None) -> bool:
-    # RUN main only: through 1.2.26 the framework loads only the main job's command handler, so /RUN can't run it.
-    return (main_job or '').strip().upper() == 'RUN' and 'run' in framework_read.installed_features(
-        windower_dir, min_version=(1, 2, 25))
+def rune_cycle_available(windower_dir: str, main_job: str | None, sub_job: str = '') -> bool:
+    main = (main_job or '').strip().upper()
+    if main == 'RUN':
+        min_version = (1, 2, 25)
+    elif main and sub_job.strip().upper() == 'RUN':
+        min_version = (1, 2, 33)
+    else:
+        return False
+    return 'run' in framework_read.installed_features(windower_dir, min_version=min_version)
 
 
 def _mode_words(mode: str) -> str:
@@ -879,7 +884,8 @@ def build_action_tree(
     pacts = _blood_pacts(windower_dir, active, rules) if one_shot_available('ps.pact', active, features) else ()
     unpack_items = unpack_item_names(windower_dir, inventory) if 'unpack' in features else ()
     siphon = scope != 'shared' and siphon_available(windower_dir, main_job)
-    rune_cycle = scope != 'shared' and rune_cycle_available(windower_dir, main_job)
+    rune_cycle = scope != 'shared' and rune_cycle_available(
+        windower_dir, main_job, sub_job if scope == 'sub' else '')
     maneuver = scope != 'shared' and maneuver_available(windower_dir, main_job)
     categories: list[ActionCategory] = [_build_gearswap_controls(active, features, mode_order, enchant_items,
                                                                  pacts, unpack_items, siphon=siphon,

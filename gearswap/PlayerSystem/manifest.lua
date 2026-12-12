@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.32', reads_schema = {1},
+    framework_version = '1.2.33', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -80,7 +80,7 @@ return {
     },
     files = {
         ['core/apply_now.lua'] = '638e089bd2c3c51fc5247558fe9c9275084ccc1d9bf56f46e6d2aafbf807bcad',
-        ['core/bootstrap.lua'] = '9720d719d673582561b308cac0eea930c7ddef61443a559522d375a2d8964d48',
+        ['core/bootstrap.lua'] = 'f1ce253bda857cc38d7401cf07c195470aaa235533a36aaddcd67acaafe1e8fd',
         ['core/eligibility.lua'] = 'abd8a6b498dd908655a8fa28638bbfa731b466967c64e7a2b1c8422958b7a042',
         ['core/lifecycle.lua'] = '6b34fffe022cc4f9526e3a4c0217429964127b4af9704e3cb3dcac2da4ba530a',
         ['core/live_state.lua'] = '181cba391a7fd785057d32b6bb614bbf1b82c4ab525a6ea835cada593eb119b6',
@@ -113,7 +113,7 @@ return {
         ['jobs/THF.lua'] = 'af0720159377724f783be6e483d5f522e19c0997c76c8584cc26ae7968f53627',
         ['jobs/WAR.lua'] = 'e0e9777e964f9e675deb036a8d54776dc040cb4e44959ac1bdf61593560b6c00',
         ['jobs/WHM.lua'] = '190db7571b967aa84380f9aa6da8df169d07ae34d6592020adcb8c8bfca47dc3',
-        ['modules/controls.lua'] = '577581280a704b0b77c5bf0c968661b659eb63eaebdbf05aaabf41ebbf65de96',
+        ['modules/controls.lua'] = '377061b25d1054f11cd8b808ed4b63ba4f934c959553c3a4afd54577602b5afe',
         ['modules/g13_overlay.lua'] = 'c61f01856de1d126a5b0cc061a8b663f9af97cdc13fb5e5f323ec1946c5d5f98',
         ['modules/hotkeys.lua'] = 'd5176378f2cebb8cea5ffd3fb8b032c19506423ab031014884f861d9f094a58e',
     },

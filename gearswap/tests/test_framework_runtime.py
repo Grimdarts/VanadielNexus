@@ -7568,6 +7568,38 @@ def test_run_vivacious_pulse_status_and_rune_cycle(lua):
     assert host[b'sent'][len(host[b'sent'])] == b'input /ja "Ignis" <me>'
 
 
+@pytest.mark.parametrize(('sub', 'sub_id'), [('RUN', 22), ('NIN', 13)])
+def test_rune_commands_on_run_subjob(lua, sub, sub_id):
+    controls = """
+        return {schema=1, kind='controls', shared={
+            M1={
+                [1]={command='run.rune.cycle', label='Next rune'},
+                [2]={command='run.rune.apply', label='Apply rune'},
+            },
+        }}
+    """
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'IdleHead'}}, sub, sub_id,
+                       controls_lua=controls)
+    command = host[b'env'][b'self_command']
+    command(b'ps controls on')
+    sent, messages = host[b'sent'], host[b'messages']
+    before = len(sent)
+    command(b'ps rune select gelus')
+    if sub == 'RUN':
+        assert messages[len(messages)].endswith(b'Selected rune: Gelus (resists Wind: Silence, Gravity, Choke).')
+        command(b'ps key M1 1')
+        assert messages[len(messages)].endswith(b'Selected rune: Flabra (resists Earth: Slow, Petrify, Rasp).')
+        assert len(sent) == before
+        command(b'ps key M1 2')
+        assert list(sent.values())[before:] == [b'input /ja "Flabra" <me>']
+    else:
+        assert b'Selected rune:' not in messages[len(messages)]
+        command(b'ps rune cycle')
+        command(b'ps rune apply')
+        assert not any(b'Selected rune:' in msg for msg in messages.values())
+        assert len(sent) == before
+
+
 def test_run_rayke_and_gambit_timers_and_defeat_clear(lua):
     sets = {
         ('idle',): {'head': 'RunIdleHead'},

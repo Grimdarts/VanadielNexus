@@ -20,6 +20,7 @@ function M.install(env,data_root,binding,services)
     assert(supported_jobs[binding.job],'unsupported PlayerSystem job')
     binding=reader.copy(binding)
     local job=maintained('jobs/'..binding.job..'.lua')
+    local subjob_rune_command
     local lifecycle=maintained('core/lifecycle.lua')
     local windows=maintained('core/windows_profile_files.lua')
     local eligibility=maintained('core/eligibility.lua')
@@ -987,6 +988,11 @@ function M.install(env,data_root,binding,services)
                     arguments,identity.status,session.in_action or session.in_pet_action,session.action_spell,ctx)
                 pet_hold(session)
                 if not ok then notify(reason) else announce_modes(before,candidate) end
+            elseif verb=='rune' and identity.sub=='RUN' and binding.job~='RUN' then
+                reactions.manual_command()
+                -- Reuse only the rune handler. The main job still owns all gear routes and observers.
+                if not subjob_rune_command then subjob_rune_command=maintained('jobs/RUN.lua').command end
+                subjob_rune_command(verb,arguments,env,notify,identity,inform)
             elseif job.command and job.command(verb,arguments,env,notify,identity,inform) then
                 reactions.manual_command()
             else

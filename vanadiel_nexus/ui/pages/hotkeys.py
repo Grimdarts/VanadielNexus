@@ -298,10 +298,12 @@ class GameRow(QFrame):
         row.addWidget(self.add_btn)
 
 
-# Zero-argument framework shortcuts the Add action picker offers: command -> (title, tip, available(windower, job)).
+# Zero-argument Add action shortcuts: command -> (title, tip, available(windower, job, sub_job)).
 NO_ARG_SHORTCUTS = {
-    'ps.siphon': (g13_actions.SIPHON_TITLE, g13_actions.SIPHON_TIP, g13_actions.siphon_available),
-    'ps.maneuver': (g13_actions.MANEUVER_TITLE, g13_actions.MANEUVER_TIP, g13_actions.maneuver_available),
+    'ps.siphon': (g13_actions.SIPHON_TITLE, g13_actions.SIPHON_TIP,
+                  lambda windower, job, _sub: g13_actions.siphon_available(windower, job)),
+    'ps.maneuver': (g13_actions.MANEUVER_TITLE, g13_actions.MANEUVER_TIP,
+                    lambda windower, job, _sub: g13_actions.maneuver_available(windower, job)),
     'run.rune.cycle': (g13_actions.RUNE_CYCLE_TITLE, g13_actions.RUNE_CYCLE_TIP, g13_actions.rune_cycle_available),
 }
 
@@ -309,7 +311,7 @@ NO_ARG_SHORTCUTS = {
 class AddActionDialog(QDialog):
     """Add action…: pick what kind of action, its name from the game's list, and who it's used on."""
 
-    def __init__(self, parent, catalog, job: str = '', *, unpack_items=None, windower_dir: str = ''):
+    def __init__(self, parent, catalog, job: str = '', *, sub_job: str = '', unpack_items=None, windower_dir: str = ''):
         super().__init__(parent)
         self.setWindowTitle("Add action")
         self.catalog = catalog
@@ -321,7 +323,7 @@ class AddActionDialog(QDialog):
         if unpack_items is not None:
             self.kind.addItem("Unpack", "ps.unpack")
         for command, (title, _tip, available) in NO_ARG_SHORTCUTS.items():
-            if available(windower_dir, job):
+            if available(windower_dir, job, sub_job):
                 self.kind.addItem(title, command)
         self.name = QLineEdit()
         self.name.setPlaceholderText("Start typing a name…")
@@ -737,6 +739,15 @@ class HotkeysPage(Page):
     def job(self) -> str:
         return self.job_combo.currentData() or ''
 
+    def _live_sub_job(self, job: str) -> str:
+        profile = self._profile
+        if not job or profile is None:
+            return ''
+        live = controls_edit.read_live_state(profile.profile_dir)
+        if live and live.fresh and live.profile_id == profile.profile_id and live.main == job:
+            return live.sub
+        return ''
+
     def editable(self) -> bool:
         return self._profile is not None and not self._file_problem
 
@@ -787,9 +798,11 @@ class HotkeysPage(Page):
             if info.id not in seen and info.id != 'remove':
                 out.append(info)
                 seen.add(info.id)
+        job = self.job()
+        sub_job = self._live_sub_job(job) if any(info.command == 'run.rune.cycle' for info in self._added) else ''
         for info in self._added:
             shortcut = NO_ARG_SHORTCUTS.get(info.command)
-            if shortcut and not shortcut[2](self.ctx.windower_dir, self.job()):
+            if shortcut and not shortcut[2](self.ctx.windower_dir, job, sub_job):
                 continue
             if info.id not in seen:
                 out.append(info)
@@ -1009,8 +1022,9 @@ class HotkeysPage(Page):
         char = self._profile.character if self._profile else ''
         unpack_items = (g13_actions.unpack_item_names(windower, self.ctx.character_inventory(char))
                         if 'unpack' in framework_read.installed_features(windower) else None)
-        dialog = AddActionDialog(self, self.catalog(), self.job(), unpack_items=unpack_items,
-                                 windower_dir=windower)
+        job = self.job()
+        dialog = AddActionDialog(self, self.catalog(), job, sub_job=self._live_sub_job(job),
+                                 unpack_items=unpack_items, windower_dir=windower)
         theme.dark_title_bar(dialog)
         if dialog.exec() == QDialog.Accepted and dialog.result_action:
             found, target = dialog.result_action
