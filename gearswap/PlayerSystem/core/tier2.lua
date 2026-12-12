@@ -646,10 +646,81 @@ function M.new(env,job,now,notify)
         return {args}
     end
 
-    local function start_teleport(candidate,args,locked)
+    -- I33 (Jason, 2026-12-12): Ctrl+W casts the Warp spell first on BLM main or sub, and Warp II on a
+    -- targeted party member. Facts from the game's own spell table (Windower res/spells.lua, matches
+    -- BG-Wiki): Warp id 261, BLM 17, 100 MP, self only; Warp II id 262, BLM 40, 150 MP, self or party.
+    -- Both have recast id = spell id. Silence, Mute and Omerta stop all casting.
+    local warp_spells={Warp={id=261,level=17,mp=100},['Warp II']={id=262,level=40,mp=150}}
+    local no_cast={{6,'silence','Silenced'},{29,'mute','Muted'},{262,'omerta','under Omerta'}}
+
+    local function blm_level(player)
+        if player.main_job_id==4 or player.main_job=='BLM' then return player.main_job_level,'BLM' end
+        if player.sub_job_id==4 or player.sub_job=='BLM' then return player.sub_job_level,'/BLM' end
+    end
+
+    -- nil when the spell can be cast now, else the reason it can't (player words).
+    local function warp_blocked(player,name,job_level)
+        local facts=warp_spells[name]
+        local row=resources.spells and resources.spells[facts.id]
+        local level=row and row.levels and row.levels[4] or facts.level
+        local mp=row and row.mp_cost or facts.mp
+        if type(job_level)=='number' and job_level<level then
+            return ('%s needs BLM level %d'):format(name,level)
+        end
+        local known=ffxi.get_spells and ffxi.get_spells()
+        if type(known)=='table' and not known[facts.id] then return "you haven't learned "..name end
+        local vitals=player.vitals or {}
+        if type(vitals.mp)=='number' and vitals.mp<mp then
+            return ('%s needs %d MP (you have %d)'):format(name,mp,vitals.mp)
+        end
+        local recasts=ffxi.get_spell_recasts and ffxi.get_spell_recasts()
+        local wait=type(recasts)=='table' and tonumber(recasts[row and row.recast_id or facts.id]) or 0
+        -- Windower's spell recasts count 1/60 s.
+        if wait>0 then return ('%s is on recast (ready in %s)'):format(name,wait_text(wait/60)) end
+        local buffs=env.buffactive or {}
+        for _,entry in ipairs(no_cast) do
+            if buff_active(buffs,entry[1],entry[2]) then return ("you can't cast %s while %s"):format(name,entry[3]) end
+        end
+    end
+
+    local function party_member(player,target)
+        if type(target)~='table' or not target.id or target.id==player.id then return nil end
+        local party=ffxi.get_party and ffxi.get_party()
+        if type(party)~='table' then return nil end
+        for i=1,5 do
+            local member=party['p'..i]
+            if type(member)=='table' and type(member.mob)=='table' and member.mob.id==target.id then
+                return member.name or target.name or 'your party member'
+            end
+        end
+    end
+
+    -- What Ctrl+W should do with the spells before any ring or item:
+    -- 'cast', command; 'stop', reason (Warp II target, never fall back); or 'items', note or nil.
+    function state.warp_spell(requested)
+        local in_group=false
+        for _,name in ipairs(teleport_groups[1]) do if lower(name)==lower(requested) then in_group=true end end
+        if not in_group then return 'items' end
+        local player=ffxi.get_player()
+        if type(player)~='table' then return 'items' end
+        local job_level,job=blm_level(player)
+        if not job then return 'items' end
+        local target=ffxi.get_mob_by_target and ffxi.get_mob_by_target('t')
+        local member=party_member(player,target)
+        if member then
+            local why=warp_blocked(player,'Warp II',job_level)
+            if why then return 'stop',('Warp II not cast on %s: %s. Nothing else used, so you stay put.'):format(member,why) end
+            return 'cast',('input /ma "Warp II" <t>'),('Casting Warp II on %s.'):format(member)
+        end
+        local why=warp_blocked(player,'Warp',job_level)
+        if why then return 'items',(why:gsub('^%l',string.upper)) end
+        return 'cast','input /ma "Warp" <me>','Casting Warp ('..job..').'
+    end
+
+    local function start_teleport(candidate,args,locked,note)
         local player=ffxi.get_player()
         if not player or not player.id then return nil,'Character identity is unavailable.' end
-        local skipped,any_owned={},false
+        local skipped,any_owned={note},false
         for _,name in ipairs(teleport_order(args)) do
             local kind=teleport_kinds[name]
             local found,owned,wait=locate_teleport(name,kind)
@@ -693,15 +764,17 @@ function M.new(env,job,now,notify)
                 end
             end
         end
-        if not any_owned then return nil,args..' is not in your inventory, wardrobes, Satchel, Sack or Case.' end
+        if not any_owned then
+            return nil,(note and note..', and ' or '')..args..' is not in your inventory, wardrobes, Satchel, Sack or Case.'
+        end
         return nil,'No teleport ready: '..table.concat(skipped,'; ')..'.'
     end
 
-    function state.start_enchant(candidate,args,locked,teleport)
+    function state.start_enchant(candidate,args,locked,teleport,note)
         local policy=candidate.settings.features.enchantment
         if teleport then
             if state.enchant or state.roll then return nil,'Temporary equipment is already active.' end
-            return start_teleport(candidate,args,locked)
+            return start_teleport(candidate,args,locked,note)
         end
         if not policy.enabled then return nil,'Enchantment is off.' end
         if state.enchant or state.roll then return nil,'Temporary equipment is already active.' end

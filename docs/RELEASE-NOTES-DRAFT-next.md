@@ -23,6 +23,15 @@
   you see what changes first (including sets that build on this one), a backup is kept, and `//gs reload` in
   game puts it to use.
 
+## GearSwap framework 1.2.34
+
+- **Ctrl+W casts Warp first on BLM.** On Black Mage, or with BLM as your subjob, Ctrl+W casts Warp on you when
+  you can (you know the spell, your level is high enough, you have the MP, it's off recast and you aren't
+  silenced). If you can't, one line says why, for example `Warp is on recast (ready in 45s), so using Warp Ring.`,
+  and Ctrl+W goes on to your Warp Ring, Warp Cudgel or Instant Warp as before.
+- **Warp II on a party member.** With a party member targeted, Ctrl+W casts Warp II on them. If it can't be cast,
+  it tells you why and does nothing else, so it never warps you by mistake.
+
 ## GearSwap framework 1.2.33
 
 - **Typed AzureSets loads switch your macros (BLU).** Typing `//aset set <name>` now changes the macro page to

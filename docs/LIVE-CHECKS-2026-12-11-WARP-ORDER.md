@@ -1,4 +1,4 @@
-# Live checks: framework 1.2.32 teleport order and cooldowns (2026-12-11)
+# Live checks: framework 1.2.32 teleport order and cooldowns (2026-12-11), 1.2.34 Warp spells (2026-12-12)
 
 What changed: when a teleport is on cooldown, Ctrl+W (and the Dim. Ring keys) now say how long is left and
 try the next one instead of timing out after 30 seconds.
@@ -11,7 +11,7 @@ try the next one instead of timing out after 30 seconds.
   `Warp Ring is on cooldown (ready in 2h 05m), so using Warp Cudgel.`
 - When nothing is ready, one line names every wait: `No teleport ready: ...`.
 
-**Setup:** test build with framework 1.2.32 (update it from the app), `//gs reload`. If you have no key for a
+**Setup:** test build with framework 1.2.34 (rows 5-9 are new in 1.2.34; Warp and Warp II only on BLM main or /BLM, so on other jobs a targeted party member changes nothing) (update it from the app), `//gs reload`. If you have no key for a
 Dim. Ring, type `//gs c ps ring Dim. Ring (Holla)` instead.
 
 What Smalls has (scan of 2026-12-11): Warp Ring and all three Dim. Rings in the Satchel. No Warp Cudgel
@@ -23,3 +23,8 @@ and no Instant Warp, so check 2 needs one Instant Warp scroll (any vendor, or th
 | 2 | After a Warp Ring warp (ring now on cooldown), press Ctrl+W in town. First with no Instant Warp anywhere, then with one in the Satchel | Without the scroll: one line, `No teleport ready: Warp Ring is on cooldown (ready in …).`, and nothing is equipped. With the scroll: `Warp Ring is on cooldown (ready in …), so using Instant Warp.` The scroll comes out of the Satchel and is read | |
 | 3 | With a fallback on its way (check 1 or 2), press the same key again before it fires | `<item that was chosen> cancelled.` Your normal ring comes back | |
 | 4 | *(If Tiny runs the Nexus framework)* Ctrl+W on Tiny, who has two Warp Cudgels and no Warp Ring | `No Warp Ring, so using Warp Cudgel.` The Cudgel goes in the main hand and you warp; your weapon comes back afterwards, even with Weapon Lock (Win+W) on. If the game equips the copy that isn't ready, you get `Warp Cudgel is on cooldown (ready in …).` at once, not a 30-second wait | |
+| 5 | *(1.2.34)* On **BLM** (main job), in town, enough MP, Warp off recast: press Ctrl+W | `Casting Warp (BLM).` You cast Warp on yourself; no ring or item comes out | |
+| 6 | *(1.2.34)* On a job with **/BLM** (subjob level 17 or more): press Ctrl+W | `Casting Warp (/BLM).` and you cast Warp | |
+| 7 | *(1.2.34)* As BLM or /BLM with **under 100 MP** (spend it, or take off MP gear), press Ctrl+W. Then press Ctrl+W again before the ring fires, to cancel | `Warp needs 100 MP (you have …), so using Warp Ring.` and the Warp Ring path starts as in checks 1-2 (or the next ready item); the second press cancels it. (Warp's recast is short, so being on recast is hard to catch; Silence gives its own reason the same way) | |
+| 8 | *(1.2.34, needs Tiny in your party)* As BLM (level 40+) or /BLM (sub 40+), target **Tiny** and press Ctrl+W | `Casting Warp II on Someonetiny.` You cast Warp II on Tiny and he warps; you stay where you are | |
+| 9 | *(1.2.34)* Target Tiny with **under 150 MP** (or right after check 8 while Warp II is still on recast) and press Ctrl+W. Then target nobody (Esc) and press Ctrl+W | First: `Warp II not cast on Someonetiny: Warp II needs 150 MP (you have …). Nothing else used, so you stay put.` Nothing is equipped or used. Second: the normal order (Warp on you, or your ring) | |

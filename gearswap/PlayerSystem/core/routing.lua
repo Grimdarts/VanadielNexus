@@ -194,7 +194,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
         return type(name)=='string' and name:lower() or nil
     end
 
-    function state.enchant(candidate,args,ctx,teleport)
+    function state.enchant(candidate,args,ctx,teleport,note)
         local function locked(slot)
             -- A teleport ring is a deliberate exit: only a GearSwap disable holds its slot. The
             -- defense lock and no_swap gear yield, and restore puts the worn ring back afterwards.
@@ -203,7 +203,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
             return native_disabled(slot) or no_swap(candidate,slot)
                 or defense and defense.provenance[slot] and not defense.provenance[slot].omitted
         end
-        local ring,reason=tier2.start_enchant(candidate,args,locked,teleport)
+        local ring,reason=tier2.start_enchant(candidate,args,locked,teleport,note)
         if not ring then return nil,reason end
         -- An Instant Warp scroll has nothing to equip: tier2 reads it once it is in the Inventory.
         if not ring.slot then return true end

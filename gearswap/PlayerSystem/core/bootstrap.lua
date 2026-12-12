@@ -873,9 +873,18 @@ function M.install(env,data_root,binding,services)
                 elseif dead(identity.status) or busy(session) then
                     notify('Cannot use '..arguments..' right now.')
                 else
-                    local _,_,ctx=action_context(candidate,identity)
-                    local ok,reason=routing.enchant(candidate,arguments,ctx,true)
-                    if not ok then notify(reason) end
+                    -- I33: the Warp spell first on BLM main or sub; Warp II on a targeted party member.
+                    local plan,detail,message=tier2.warp_spell(arguments)
+                    if plan=='cast' then
+                        inform(message)
+                        windower.send_command(detail)
+                    elseif plan=='stop' then
+                        notify(detail)
+                    else
+                        local _,_,ctx=action_context(candidate,identity)
+                        local ok,reason=routing.enchant(candidate,arguments,ctx,true,detail)
+                        if not ok then notify(reason) end
+                    end
                 end
             elseif verb=='unpack' then
                 reactions.manual_command()

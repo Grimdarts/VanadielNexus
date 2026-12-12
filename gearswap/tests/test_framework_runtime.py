@@ -5128,6 +5128,107 @@ def test_equipped_copy_on_cooldown_says_so_instead_of_timing_out(lua, create_hos
     assert b'input /item "Warp Cudgel" <me>' not in sent()
 
 
+def _warp_caster(lua, host, env, *, main=5, main_level=99, sub=4, sub_level=49, mp=500, known=(261, 262),
+                 recast=0, buffs=(), target=None, party=()):
+    # I33: Ctrl+W tries the Warp spell first on BLM main or sub; Warp II on a targeted party member.
+    player = host[b'player']
+    player[b'main_job_id'], player[b'main_job_level'] = main, main_level
+    player[b'sub_job_id'], player[b'sub_job_level'] = sub, sub_level
+    player[b'vitals'] = lua.table_from({b'mp': mp})
+    ffxi = env[b'windower'][b'ffxi']
+    table = lambda d: lua.table_from(d)
+    ffxi[b'get_spells'] = lua.eval(b'function(t) return function() return t end end')(table({k: True for k in known}))
+    ffxi[b'get_spell_recasts'] = lua.eval(b'function(t) return function() return t end end')(
+        table({261: recast, 262: recast}))
+    members = {}
+    for i, (mob_id, name) in enumerate(party, start=1):
+        members[b'p%d' % i] = table({b'name': name, b'mob': table({b'id': mob_id})})
+    ffxi[b'get_party'] = lua.eval(b'function(t) return function() return t end end')(table(members))
+    tgt = table({b'id': target}) if target else None
+    ffxi[b'get_mob_by_target'] = lua.eval(b'function(t) return function(k) if k=="t" then return t end end end')(tgt)
+    for buff in buffs:
+        env[b'buffactive'][buff] = True
+
+
+def _warp_host(lua, create_host, **caster):
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (1, 1, b'Warp Ring', _enchant_ext()),
+    ])
+    _warp_caster(lua, host, env, **caster)
+    env[b'self_command'](b'ps ring Warp Ring')
+    return sent(), messages(), host
+
+
+def test_ctrl_w_casts_warp_on_blm_main(lua, create_host):
+    # The harness profile is RDM, so BLM main is read straight from tier2's job check.
+    host, env, *_ = _teleport_host(lua, create_host, [])
+    _warp_caster(lua, host, env, main=4, sub=13)
+    tier2 = lua.execute((PAYLOAD / 'core' / 'tier2.lua').read_bytes())[b'new'](env, b'BLM', lambda: 0, lambda *a: None)
+    plan, command, message = tier2[b'warp_spell'](b'Warp Ring')
+    assert (plan, command, message) == (b'cast', b'input /ma "Warp" <me>', b'Casting Warp (BLM).')
+
+
+def test_ctrl_w_casts_warp_on_blm_sub(lua, create_host):
+    sent, messages, _ = _warp_host(lua, create_host)
+    assert b'input /ma "Warp" <me>' in sent, messages
+    assert not any(s.startswith(b'input /equip') for s in sent)
+    assert any(b'Casting Warp (/BLM).' in m for m in messages)
+
+
+def test_ctrl_w_without_blm_goes_straight_to_the_ring_without_a_spell_line(lua, create_host):
+    sent, messages, _ = _warp_host(lua, create_host, sub=13)
+    assert b'input /equip ring2 "Warp Ring"' in sent, messages
+    assert not any(b'Warp ' in m and b'recast' in m for m in messages)
+    assert not any(b'/ma' in s for s in sent)
+
+
+@pytest.mark.parametrize('caster, why', [
+    ({'recast': 45 * 60}, b'Warp is on recast (ready in 45s), so using Warp Ring.'),
+    ({'mp': 60}, b'Warp needs 100 MP (you have 60), so using Warp Ring.'),
+    ({'known': (262,)}, b"You haven't learned Warp, so using Warp Ring."),
+    ({'sub_level': 10}, b'Warp needs BLM level 17, so using Warp Ring.'),
+    ({'buffs': (b'silence',)}, b"You can't cast Warp while Silenced, so using Warp Ring."),
+])
+def test_ctrl_w_says_why_warp_was_not_cast_and_uses_the_ring(lua, create_host, caster, why):
+    sent, messages, host = _warp_host(lua, create_host, **caster)
+    assert not any(b'/ma' in s for s in sent)
+    assert b'input /equip ring2 "Warp Ring"' in sent, messages
+    i = next(i for i, m in enumerate(messages) if why in m)
+    assert host[b'colours'][i + 1] == 207
+
+
+def test_ctrl_w_casts_warp_ii_on_a_targeted_party_member(lua, create_host):
+    sent, messages, _ = _warp_host(lua, create_host, target=777, party=((777, b'Someonetiny'),))
+    assert b'input /ma "Warp II" <t>' in sent, messages
+    assert any(b'Casting Warp II on Someonetiny.' in m for m in messages)
+    assert not any(s.startswith(b'input /equip') for s in sent)
+
+
+@pytest.mark.parametrize('caster, why', [
+    ({'recast': 600}, b'Warp II is on recast (ready in 10s)'),
+    ({'sub_level': 30}, b'Warp II needs BLM level 40'),
+    ({'mp': 120}, b'Warp II needs 150 MP (you have 120)'),
+])
+def test_warp_ii_that_cannot_be_cast_never_falls_back_to_the_ring(lua, create_host, caster, why):
+    sent, messages, _ = _warp_host(lua, create_host, target=777, party=((777, b'Someonetiny'),), **caster)
+    assert any(b'Warp II not cast on Someonetiny: ' + why in m and b'you stay put' in m for m in messages), messages
+    assert not any(s.startswith(b'input /equip') or b'/ma' in s or b'/item' in s for s in sent)
+
+
+def test_target_outside_the_party_casts_warp_on_yourself(lua, create_host):
+    sent, messages, _ = _warp_host(lua, create_host, target=888, party=((777, b'Someonetiny'),))
+    assert b'input /ma "Warp" <me>' in sent, messages
+
+
+def test_dim_ring_press_on_blm_does_not_cast_warp(lua, create_host):
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (1, 4, b'Dim. Ring (Dem)', _enchant_ext()),
+    ])
+    _warp_caster(lua, host, env)
+    env[b'self_command'](b'ps ring Dim. Ring (Dem)')
+    assert not any(b'/ma' in s for s in sent()), messages()
+
+
 def test_overlay_alt_f12_has_one_owner(overlay_host, sources):
     sources[b'Hotkeys.lua'] = (
         b"return {schema=1,kind='hotkeys',shared={['!%f12']={command='ps.overlay'}},jobs={}}"

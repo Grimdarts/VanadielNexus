@@ -54,11 +54,13 @@ TRUSTED_MANIFESTS = {
     # 1.2.31 = 1.2.30 + teleport rings (Ctrl+W Warp Ring) ignore the defense lock and no_swap gear, fall back to the left ring, equip with the game's /equip, and come out of Satchel/Sack/Case via windower.ffxi.move_item (get_item/put_item fallback; moved back afterwards, after a real warp too; no Itemizer).
     # 1.2.32 = 1.2.31 + Ctrl+W order: a teleport on cooldown (or without charges) says how long is left and tries the next: Warp Ring, Warp Cudgel, Instant Warp; a Dim. Ring tries the other two Dim. Rings.
     # 1.2.33 = 1.2.32 + BLU macro page follows AzureSets' own "equipped" line (typed //aset loads too); rune commands work on /RUN.
-    '1.2.33': '83fd53413830f36242acf238d1ee20fddae304b50c1343db3422774e291fed2f',
+    # 1.2.34 = 1.2.33 + Ctrl+W casts Warp first on BLM main or sub (says why when it can't), and Warp II on a targeted party member (never a ring fallback then).
+    '1.2.34': '5d72ad5b1ffe34a72f91b39baf8e3ae0ba9d140cdc620ad30fc7c301419028ea',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '83fd53413830f36242acf238d1ee20fddae304b50c1343db3422774e291fed2f': '1.2.33',
     '38447edcb0143fd0100ed350b9f5cbeaeda253cea4bb34a205a24a57f58d9c58': '1.2.32',
     'caa89d5f78bb5e35b3c1259e92105007d610ccc5b649fd85b2e497de7ebc2c05': '1.2.31',
     '0ae6c6bddc5c289306e1e942378001b2ec076aa1df991e03ab2a2f50e813a58d': '1.2.30',
