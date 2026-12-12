@@ -97,6 +97,26 @@ def short_path(path: str) -> str:
     return path[5:] if path.startswith('sets.') else path[4:] if path.startswith('sets[') else path
 
 
+def framework_location(read, path: str, slot: str):
+    """I29: where a Nexus set's slot lives: (Sets/<JOB>.lua path, line or None, Ctrl+F text or None).
+    The 5-line <Character>_<JOB>.lua only loads the framework; the sets are in the profile's Sets file, as
+    `cure = { path = {'midcast', 'Cure'}, slots = {...} }`, so `sets.midcast.Cure` finds nothing there."""
+    info = read.framework
+    profile_dir = getattr(info, 'profile_dir', None)
+    if not profile_dir:
+        return read.path, None, None
+    sets_file = os.path.join(profile_dir, 'Sets', f'{read.job}.lua')
+    def_id = (getattr(info, 'definition_by_path', None) or {}).get(path)
+    if def_id is None:
+        return sets_file, None, None
+    targets = (getattr(info, 'edit_targets', None) or {}).get(def_id) or {}
+    span = (((targets.get('slots') or {}).get(slot) or {}).get('value_span')
+            or (targets.get('slots_table') or {}).get('table_span') or {})
+    if span.get('file'):
+        sets_file = os.path.join(profile_dir, *span['file'].split('/'))
+    return sets_file, span.get('line'), f'{def_id} = {{'
+
+
 def relative_time(then: float, now: float = None) -> str:
     seconds = max(0, (now or time.time()) - then)
     if seconds < 60:
@@ -2486,6 +2506,7 @@ class SetsPage(Page):
         box.setInformativeText('\n\n'.join(f'{REMOVE_CHOICES[k][0]}: {REMOVE_CHOICES[k][1]}' for k in choices))
         buttons = {box.addButton(REMOVE_CHOICES[k][0], QMessageBox.AcceptRole): k for k in choices}
         box.addButton(QMessageBox.Cancel)
+        theme.fit_buttons(box)
         box.exec()
         kind = buttons.get(box.clickedButton())
         if kind is None or not self._settle_journal():
@@ -3095,8 +3116,12 @@ class SetsPage(Page):
     def _open_file_path(self):
         if self.read is None or (self._windower(), *self._context()) != self._read_key:
             return ''
-        path = (self._copy_target.location.file if self._copy_target and self._copy_target.location.verified else
-                self.read.path)
+        if self._copy_target and self._copy_target.location.verified:
+            path = self._copy_target.location.file
+        elif self.read.framework is not None:
+            path = framework_location(self.read, self.current_path, self.current_slot)[0]
+        else:
+            path = self.read.path
         return path if path and os.path.isfile(path) else ''
 
     def _update_open_file(self):
@@ -3110,7 +3135,18 @@ class SetsPage(Page):
         view = self.view_by_path.get(self.current_path)
         piece = view.set_read.pieces.get(self.current_slot) if view else None
         help_text = ''
-        if piece is not None:
+        if piece is not None and self.read.framework is not None and not (
+                self._copy_target and self._copy_target.location.verified):
+            owner = piece.origin_path or piece.inherited_from or self.current_path
+            sets_file, line, search = framework_location(self.read, owner, self.current_slot)
+            name = os.path.basename(sets_file)
+            if search:
+                help_text = f'In {name}, press Ctrl+F and search for:\n{search}'
+                help_text += f'\nThat is {short_path(owner)}; its {SLOT_LABELS.get(self.current_slot, self.current_slot)}'
+                help_text += f' is on line {line}.' if line else ' is in its slots list.'
+            else:
+                help_text = f'{short_path(owner)} is not written in {name}.'
+        elif piece is not None:
             target = self._copy_target
             shared = target and target.key[0] == 'table'
             search_path = ((target.path or piece.name) if target else

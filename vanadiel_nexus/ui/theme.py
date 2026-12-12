@@ -192,6 +192,14 @@ def apply(app, scale: float = 1.0) -> None:
     keys.install(app)   # Enter and the number-pad Enter press the focused button (I-36)
 
 
+def fit_buttons(box) -> None:
+    """I28: a QMessageBox squeezes long custom button labels to an equal width ("e the slot a");
+    a minimum of each button's own size keeps every word showing and widens the box instead."""
+    for button in box.buttons():
+        button.ensurePolished()
+        button.setMinimumWidth(button.sizeHint().width())
+
+
 def dark_title_bar(widget) -> None:
     """Windows 10/11: ask DWM for a dark title bar, and on Windows 11 tint it to the app background."""
     if sys.platform != "win32":

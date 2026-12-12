@@ -337,3 +337,18 @@ def test_auto_build_preview_identifies_an_empty_set(page):
     fill = DestinationFill(('utility', 'Weakness'), empty=True)
     _, _, preview = page.fill_preview([fill], [], None, skip_ambiguous=True)
     assert preview[1] == [('New empty set utility.Weakness', ['Add gear to this empty set on the Sets page.'])]
+
+
+def test_open_job_file_and_search_hint_point_at_the_sets_file(page):
+    # I29 (live test 2026-12-12): a Nexus set opened the 5-line starter and the hint searched for sets.<path>.
+    from vanadiel_nexus.ui.pages.sets import framework_location
+    info = page.read.framework
+    path = info.path_by_definition['maxTP']
+    sets_file, line, search = framework_location(page.read, path, 'ear2')
+    assert Path(sets_file) == page.profile / 'Sets' / 'THF.lua' and Path(sets_file).is_file()
+    assert line == 18 and search == 'maxTP = {'
+    assert search in Path(sets_file).read_text(encoding='utf-8').splitlines()[line - 1]
+    # A slot the set doesn't name points at the set's own line; an unknown set still opens the Sets file.
+    assert framework_location(page.read, path, 'feet')[1] == 18
+    assert framework_location(page.read, 'sets.nothing.Here', 'head') == (str(page.profile / 'Sets' / 'THF.lua'),
+                                                                          None, None)

@@ -8,6 +8,7 @@ import os
 from PySide6.QtWidgets import QMessageBox
 
 from ..core import framework_writer
+from . import theme
 
 
 def journal_dir(data_dir: str) -> str:
@@ -29,6 +30,7 @@ def settle(parent, data_dir: str) -> bool:
                                       'old nor the new version.')
         box.setInformativeText(f'Backup: {choice.backup}' if choice.backup else '')
         buttons = {box.addButton(option, QMessageBox.AcceptRole): option for option in choice.options}
+        theme.fit_buttons(box)
         box.exec()
         option = buttons.get(box.clickedButton())
         if option is None:
