@@ -673,6 +673,8 @@ def test_copy_summary_pauses_auto_follow_and_windower_change_clears_it(qtbot, se
     ctx.bridge.state = {'player_name': 'Alice', 'main_job': 'RUN'}
     page._game_state(ctx.bridge.state)
     assert page.job_combo.currentData() == 'BLU' and page.copy_btn.isEnabled()
+    # I31: the paused page still offers the way back to the game's job.
+    assert page.follow_label.text() == 'Game is on RUN ·' and not page.follow_btn.isHidden()
     ctx.windower_dir = ''
     page._windower_changed('')
     assert page._copy_target is None and not page.copy_btn.isEnabled()

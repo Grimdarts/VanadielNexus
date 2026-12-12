@@ -1868,7 +1868,11 @@ class SetsPage(Page):
     def _update_follow(self) -> None:
         name, job, sub = self._live()
         differs = bool(name and job) and (name, job, sub) != self._context()
-        show = self.pinned and differs
+        # I31 (live test 2026-12-12): an open replacement pick, or staged swaps for another character, pause
+        # following too; without the button the page then sat on the old job with no way back but a hand pick.
+        paused = self._copy_target is not None or bool(
+            self.staged_summary()[0] and name != self.character_combo.currentText())
+        show = differs and (self.pinned or paused)
         self.follow_label.setText(f'Game is on {job}/{sub} ·' if sub else f'Game is on {job} ·')
         self.follow_label.setVisible(show)
         self.follow_btn.setVisible(show)
