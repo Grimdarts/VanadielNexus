@@ -12,6 +12,15 @@
   Vana'diel Nexus doesn't include them.
 - **Wrong pictures removed.** About 20 zones, among them the Adoulin areas, Pso'Xja, Temenos, Apollyon and
   Reisenjima, had a scenery picture filed as a map. Those are gone; most of these zones now open on a real map.
+- **HD maps open first.** In zones with HD maps, the HD tabs now come first, with the marked-up NM, gathering and
+  old wiki maps after them.
+- **Default map.** Tick **Default map** on any tab of a zone's map window: the window opens on that tab next
+  time, and it's the picture shown beside the zone when you zoom in on the World Map. Zones with only HD maps,
+  like Abyssea - Tahrongi, now get that picture too.
+- **Floor names** on Dynamis - Tavnazia, Tavnazian Safehold and Palborough Mines, for example
+  `HD Map 2 · main floor`.
+- **Abyssea and Dynamis apart.** The World Map shows Abyssea and Dynamis in two boxes, each in order: Abyssea by
+  expansion, Dynamis with Divergence, then the cities, then the Dreamlands.
 - **Floor numbers fixed.** In Pso'Xja, Tavnazian Safehold, Castle Oztroja and some other dungeons, the old map
   tabs were numbered differently from the game. They now match, so `Map 2` and `HD Map 2` are the same floor.
 
@@ -22,6 +31,13 @@
   wearing there stays on. **Take the piece off** makes the set unequip that slot. Like every change from the app,
   you see what changes first (including sets that build on this one), a backup is kept, and `//gs reload` in
   game puts it to use.
+
+- **Apply all.** With several changes staged, **Review changes** has an **Apply all** button: one preview of every
+  change, one backup, then `//gs reload`.
+- **Fixes:** the Remove from set buttons show their whole text; **Open job file** on a Nexus set opens
+  `Sets/<JOB>.lua` (where your sets are) and the hint beside it says what to search for and which line; a change
+  applied with one of your Equipment.lua records no longer stays listed in Review; the Sets page offers
+  **Follow game** after you change job in game while a replacement is picked.
 
 ## GearSwap framework 1.2.34
 
