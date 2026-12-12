@@ -80,7 +80,7 @@ def test_maneuver_catalog_requires_trusted_126_and_pup_main(tmp_path, monkeypatc
     assert (action.args, action.title, action.description) == ((), ga.MANEUVER_TITLE, ga.MANEUVER_TIP)
 
 
-def test_next_rune_catalog_requires_trusted_125_and_run(tmp_path, monkeypatch):
+def test_next_rune_catalog_gates_run_main_and_subjob(tmp_path, monkeypatch):
     path = Path(framework_install.data_root(str(tmp_path))) / 'PlayerSystem' / 'manifest.lua'
     path.parent.mkdir(parents=True)
     bundled = (Path(framework_read.payload_dir()) / 'manifest.lua').read_bytes()
@@ -99,14 +99,19 @@ def test_next_rune_catalog_requires_trusted_125_and_run(tmp_path, monkeypatch):
     path.write_bytes(bundled + b'\n-- untrusted\n')
     assert actions() == []
 
+    prior = bundled + b'\n-- trusted 1.2.32 fixture\n'
+    monkeypatch.setitem(framework_install.PRIOR_MANIFESTS, hashlib.sha256(prior).hexdigest(), '1.2.32')
+    path.write_bytes(prior)
+    assert actions()
+    assert actions('RDM', 'RUN', 'sub') == []
+
     path.write_bytes(bundled)
     assert actions('RDM', 'WAR', 'sub') == []
     assert actions('RDM', 'RUN', 'all') == []
     assert actions('RUN', scope='shared') == []
-    # The framework can't dispatch rune commands on /RUN yet, so the pairing gets no Next rune key.
-    assert actions('RDM', 'RUN', 'sub') == []
-    action, = actions()
-    assert (action.args, action.title, action.description) == ((), ga.RUNE_CYCLE_TITLE, ga.RUNE_CYCLE_TIP)
+    for choices in (actions(), actions('RDM', 'RUN', 'sub')):
+        action, = choices
+        assert (action.args, action.title, action.description) == ((), ga.RUNE_CYCLE_TITLE, ga.RUNE_CYCLE_TIP)
 
 
 EXPECTED_1_0_11_OPS = {

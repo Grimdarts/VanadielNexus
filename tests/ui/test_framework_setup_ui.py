@@ -91,7 +91,6 @@ def test_dialog_with_no_scanned_character_says_how_to_get_one(qtbot, ctx, tmp_pa
 
 
 def test_dialog_install_passes_character_server_jobs_and_a_free_profile_name(qtbot, ctx, windower, appdata):
-    (windower / 'addons' / 'GearSwap' / 'data' / 'PlayerProfiles' / 'testchar').mkdir(parents=True)
     calls = []
 
     def fake(windower_dir, app_data_dir, **kwargs):
@@ -105,8 +104,33 @@ def test_dialog_install_passes_character_server_jobs_and_a_free_profile_name(qtb
     assert dialog.result is not None and dialog.result.record['jobs'] == ['BLU', 'RDM']
     windower_dir, app_data_dir, kwargs = calls[0]
     assert (windower_dir, app_data_dir) == (str(windower), ctx.data_dir)
-    assert kwargs == dict(profile_id='testchar_2', character='Testchar', server=28, jobs=('BLU', 'RDM'),
+    assert kwargs == dict(profile_id='testchar', character='Testchar', server=28, jobs=('BLU', 'RDM'),
                           appdata=appdata)
+
+
+def test_dialog_refuses_an_unrecorded_profile_without_writing(qtbot, ctx, windower, appdata):
+    data = windower / 'addons' / 'GearSwap' / 'data'
+    manual = data / 'PlayerProfiles' / 'testchar'
+    manual.mkdir(parents=True)
+    (manual / 'Profile.lua').write_bytes(b'-- set up by hand')
+    before = sorted(windower.rglob('*'))
+
+    dialog = ui_setup.InstallDialog(ctx, run_install=_real_install(appdata), pool=None, appdata=appdata)
+    qtbot.addWidget(dialog)
+    dialog.show()
+    dialog.install_btn.click()
+
+    assert dialog.result is None
+    assert not dialog.error.isHidden()
+    assert dialog.error.text() == (
+        'Testchar already has a GearSwap profile folder (testchar). '
+        'Nexus has no setup record for it. Move or rename that folder first, then try again.'
+    )
+    assert dialog.install_btn.isEnabled() and dialog.cancel_btn.isEnabled()
+    assert dialog.height() >= dialog.heightForWidth(dialog.width())
+    assert sorted(windower.rglob('*')) == before
+    assert (manual / 'Profile.lua').read_bytes() == b'-- set up by hand'
+    assert fi.load_records(ctx.data_dir) == []
 
 
 def test_dialog_shows_a_refusal_and_stays_open(qtbot, ctx, appdata):
@@ -149,18 +173,18 @@ def test_install_then_settings_lists_the_character_and_update_replaces_an_older_
     assert 'BLU' not in again.boxes and 'BLU is already set up by Nexus.' in again.blocked.text()
 
     manifest = data / 'PlayerSystem' / 'manifest.lua'
-    raw = manifest.read_bytes().replace(b"framework_version = '1.2.32'", b"framework_version = '1.0.11'")
+    raw = manifest.read_bytes().replace(b"framework_version = '1.2.33'", b"framework_version = '1.0.11'")
     manifest.write_bytes(raw)
     monkeypatch.setitem(fi.PRIOR_MANIFESTS, hashlib.sha256(raw).hexdigest(), '1.0.11')
     page.refresh_framework()
-    assert page.framework_label.text() == 'Update available: 1.0.11 to 1.2.32'
+    assert page.framework_label.text() == 'Update available: 1.0.11 to 1.2.33'
     assert not page.framework_update_btn.isHidden() and not page.framework_install_btn.isEnabled()
 
     shown = []
     monkeypatch.setattr(QMessageBox, 'question', lambda *a, **k: QMessageBox.Yes)
     monkeypatch.setattr(QMessageBox, 'information', lambda _p, title, text: shown.append((title, text)))
     page.framework_update_btn.click()
-    assert shown and shown[0][0] == 'Framework updated' and 'Updated to 1.2.32' in shown[0][1]
+    assert shown and shown[0][0] == 'Framework updated' and 'Updated to 1.2.33' in shown[0][1]
     assert 'PlayerSystem.backups' in shown[0][1]
     assert page.framework_label.text().startswith('Installed, up to date')
     assert any((data / 'PlayerSystem.backups').iterdir())

@@ -6868,42 +6868,67 @@ def test_blu_replace_stoneskin_and_crowd_control_timers(lua):
     assert len([cmd for cmd in host[b'sent'].values() if b'timers c' in cmd]) == 5
 
 
-def test_blu_spellset_macros_switches_macro_page_on_g13_load(lua):
+BLU_SPELLSET_MACROS = (
+    "return {schema=1, kind='settings', shared={controls=true, features={macros={enabled=false}}}, "
+    "jobs={BLU={features={blu={spellset_macros={aoe={book=5, set=3}}}}}}}"
+)
+
+
+@pytest.mark.parametrize(('message', 'mapped'), [
+    (b'AzureSets: aoe has been equipped.', True),
+    (b'\x1e\xcfAzureSets:\x1e\x01 AOE was already equipped.\x1e\x01', True),
+    (b'AzureSets: unmapped has been equipped.', False),
+    (b'AzureSets: Starting to set aoe.', False),
+])
+def test_blu_spellset_macros_on_azuresets_confirmation(lua, message, mapped):
+    host = _wave1_host(lua, 'BLU', {('idle',): {'head': 'BluIdleHead'}},
+                       settings_lua=BLU_SPELLSET_MACROS)
+    sent = host[b'sent']
+    before = len(sent)
+    host[b'events'][b'incoming text'](message)
+    host[b'events'][b'prerender']()
+    host[b'set_time'](4)
+    host[b'events'][b'prerender']()
+    expected = [b'input /macro book 5', b'input /macro set 3'] if mapped else []
+    assert list(sent.values())[before:] == expected
+
+
+def test_spellset_macro_observer_is_blu_only(lua):
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'IdleHead'}},
+                       settings_lua=BLU_SPELLSET_MACROS)
+    assert host[b'events'][b'incoming text'] is None
+
+
+def test_blu_spellset_macros_switch_once_on_g13_load(lua):
     controls_lua = """
         return {
             schema = 1, kind = 'controls',
             shared = {
                 M1 = {
                     [1] = {command = 'addon', args = {'azuresets.load', 'aoe'}, label = 'AoE Set'},
-                    [2] = {command = 'addon', args = {'azuresets.load', 'unmapped'}, label = 'Other Set'},
                 },
             },
         }
     """
-    settings_lua = (
-        "return {schema=1, kind='settings', shared={controls=true, features={macros={enabled=false}}}, "
-        "jobs={BLU={features={blu={spellset_macros={aoe={book=5, set=3}}}}}}}"
-    )
     host = _wave1_host(lua, 'BLU', {('idle',): {'head': 'BluIdleHead'}},
-                       settings_lua=settings_lua, controls_lua=controls_lua)
-    env = host[b'env']
+                       settings_lua=BLU_SPELLSET_MACROS, controls_lua=controls_lua)
+    sent = host[b'sent']
+    before = len(sent)
     tick = host[b'events'][b'prerender']
 
-    env[b'self_command'](b'ps key M1 1')
-    assert b'lua c azuresets set aoe' in list(host[b'sent'].values())
+    host[b'env'][b'self_command'](b'ps key M1 1')
     tick()
-    assert b'input /macro book 5' in list(host[b'sent'].values())
-    host[b'set_time'](1)
+    host[b'set_time'](3)
     tick()
-    assert b'input /macro set 3' in list(host[b'sent'].values())
+    assert list(sent.values())[before:] == [b'lua c azuresets set aoe']
 
-    # Unmapped spellset sends only azuresets load, no macro book switch.
-    before = len(list(host[b'sent'].values()))
-    env[b'self_command'](b'ps key M1 2')
-    host[b'set_time'](4)
+    host[b'events'][b'incoming text'](b'AzureSets: aoe has been equipped.')
     tick()
-    new_cmds = list(host[b'sent'].values())[before:]
-    assert new_cmds == [b'lua c azuresets set unmapped']
+    host[b'set_time'](6)
+    tick()
+    assert list(sent.values())[before:] == [
+        b'lua c azuresets set aoe', b'input /macro book 5', b'input /macro set 3',
+    ]
 
 
 def test_brd_sird_mode_and_battle_mode_engaged_weapons(lua):
@@ -7541,6 +7566,38 @@ def test_run_vivacious_pulse_status_and_rune_cycle(lua):
     # Applying after cycling casts the selected rune (Ignis).
     env[b'self_command'](b'ps rune apply')
     assert host[b'sent'][len(host[b'sent'])] == b'input /ja "Ignis" <me>'
+
+
+@pytest.mark.parametrize(('sub', 'sub_id'), [('RUN', 22), ('NIN', 13)])
+def test_rune_commands_on_run_subjob(lua, sub, sub_id):
+    controls = """
+        return {schema=1, kind='controls', shared={
+            M1={
+                [1]={command='run.rune.cycle', label='Next rune'},
+                [2]={command='run.rune.apply', label='Apply rune'},
+            },
+        }}
+    """
+    host = _wave1_host(lua, 'RDM', {('idle',): {'head': 'IdleHead'}}, sub, sub_id,
+                       controls_lua=controls)
+    command = host[b'env'][b'self_command']
+    command(b'ps controls on')
+    sent, messages = host[b'sent'], host[b'messages']
+    before = len(sent)
+    command(b'ps rune select gelus')
+    if sub == 'RUN':
+        assert messages[len(messages)].endswith(b'Selected rune: Gelus (resists Wind: Silence, Gravity, Choke).')
+        command(b'ps key M1 1')
+        assert messages[len(messages)].endswith(b'Selected rune: Flabra (resists Earth: Slow, Petrify, Rasp).')
+        assert len(sent) == before
+        command(b'ps key M1 2')
+        assert list(sent.values())[before:] == [b'input /ja "Flabra" <me>']
+    else:
+        assert b'Selected rune:' not in messages[len(messages)]
+        command(b'ps rune cycle')
+        command(b'ps rune apply')
+        assert not any(b'Selected rune:' in msg for msg in messages.values())
+        assert len(sent) == before
 
 
 def test_run_rayke_and_gambit_timers_and_defeat_clear(lua):
