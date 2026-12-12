@@ -280,6 +280,103 @@ def plan_slot_edit(job_read, set_path: str, slot: str, new_row: dict, *, target:
                  install_dir=install_dir, windower_dir=windower_dir, server=server, reader=reader)
 
 
+@dataclass(frozen=True)
+class SlotClear:
+    """A pick that takes a piece out of a set instead of putting one in (I27).
+
+    `kind='leave'`: the set stops naming a piece, so the slot keeps whatever is worn. Written by deleting the
+    slot's line, or as `{omit = true}` when a base set would otherwise fill the slot through inheritance.
+    `kind='unequip'`: the set takes the piece off, written as `{empty = true}`."""
+    kind: str
+    omit: bool = False   # 'leave' only: write `{omit = true}` instead of deleting the line
+
+    @property
+    def value_text(self):
+        if self.kind == 'unequip':
+            return '{empty = true}'
+        return '{omit = true}' if self.omit else None   # None = delete the slot's entry
+
+    @property
+    def landed_state(self):
+        if self.kind == 'unequip':
+            return 'unequip'
+        return 'omitted' if self.omit else None
+
+
+_KEY_BEFORE_VALUE_RE = re.compile(rb'(?:[A-Za-z_][A-Za-z0-9_]*|\[[ \t]*(?:\'[^\'\r\n]*\'|"[^"\r\n]*")[ \t]*\])'
+                                  rb'[ \t]*=[ \t]*$')
+
+
+def _slot_entry_span(raw: bytes, value_span: dict):
+    """The 1-based span of `key = value` for a slot whose value is at `value_span`, or None when the key isn't
+    on the same line as the value (the app then refuses rather than guess)."""
+    start0 = value_span['start'] - 1
+    line_start = raw.rfind(b'\n', 0, start0) + 1
+    match = _KEY_BEFORE_VALUE_RE.search(raw[line_start:start0])
+    if match is None:
+        return None
+    return {'start': line_start + match.start() + 1, 'finish': value_span['finish']}
+
+
+def clear_choices(job_read, set_path: str, slot: str) -> list:
+    """The SlotClear kinds that would change this slot of a Nexus set, in the order the player sees them."""
+    info = getattr(job_read, 'framework', None)
+    def_id = info.definition_by_path.get(set_path) if info is not None else None
+    if def_id is None:
+        return []
+    try:
+        slot = canonical_slot(slot)
+    except ValueError:
+        return []
+    state = (info.provenance.get((def_id, slot)) or {}).get('state', 'not_specified')
+    if state == 'not_specified':
+        return []
+    choices = []
+    if state != 'omitted':
+        choices.append('leave')
+    if state != 'unequip':
+        choices.append('unequip')
+    return choices
+
+
+def plan_slot_clear(job_read, set_path: str, slot: str, kind: str, *, install_dir: str, windower_dir: str,
+                    server, game, reader=None):
+    """EditPlan taking the piece in `slot` out of the set at `set_path` (kind 'leave' or 'unequip'), or Refusal.
+
+    'leave' deletes the slot's own line when nothing would be inherited in its place; when a base set fills the
+    slot (or the piece itself comes from a base), it writes `{omit = true}` in this set instead."""
+    if kind not in ('leave', 'unequip'):
+        return Refusal(f'Unknown way to remove a piece: {kind}.')
+    info = getattr(job_read, 'framework', None)
+    if info is None:
+        return Refusal('This set is in your own Lua, so the app won\'t change it.')
+    def_id = info.definition_by_path.get(set_path)
+    if def_id is None:
+        return Refusal(f'{set_path} is not a set in this profile.')
+    try:
+        slot = canonical_slot(slot)
+    except ValueError:
+        return Refusal(f'Unknown slot {slot}.')
+    if kind not in clear_choices(job_read, set_path, slot):
+        return Refusal('This slot is already that way, so there is nothing to apply.')
+    def plan(pick):
+        return _plan(job_read, set_path, [(slot, pick)], target='override', owned=[], game=game,
+                     install_dir=install_dir, windower_dir=windower_dir, server=server, reader=reader)
+
+    if kind == 'unequip':
+        return plan(SlotClear('unequip'))
+    if (info.provenance.get((def_id, slot)) or {}).get('origin') != 'local':
+        return plan(SlotClear('leave', omit=True))   # the piece comes from a base: only an omit stops it
+    result = plan(SlotClear('leave'))
+    if isinstance(result, _StillInherited):
+        return plan(SlotClear('leave', omit=True))   # a base set would fill the slot once the line is gone
+    return result
+
+
+class _StillInherited(Refusal):
+    """Deleting the slot's line would let a base set fill it, so plan_slot_clear writes an omit instead."""
+
+
 def plan_set_fill(job_read, set_path: str, picks, *, owned, game, install_dir: str, windower_dir: str, server,
                   reader=None):
     """One EditPlan writing every (slot, owned row) in `picks` into the set at `set_path` (Guide seeding,
@@ -316,6 +413,16 @@ def _plan(job_read, set_path, picks, *, target, owned, game, install_dir, window
     normalized, seen = [], set()
     for slot, new_row in picks:
         prefix = f'{slot}: ' if many else ''
+        if isinstance(new_row, SlotClear):
+            try:
+                slot = canonical_slot(slot)
+            except ValueError:
+                return Refusal(f'Unknown slot {slot}.')
+            if slot in seen:
+                return Refusal(f'{slot} is chosen twice.')
+            seen.add(slot)
+            normalized.append((slot, new_row))
+            continue
         if not any(row is new_row or row == new_row for row in owned):
             return Refusal(f'{prefix}{new_row.get("name", "This piece")} is not an owned copy in the current '
                            'inventory scan.')
@@ -347,6 +454,9 @@ def _plan(job_read, set_path, picks, *, target, owned, game, install_dir, window
     record_ids = set((info.catalog.get('records') or {}).keys())
     values, new_records = {}, []
     for slot, new_row in normalized:
+        if isinstance(new_row, SlotClear):
+            values[slot] = (new_row.value_text, False, (), None)
+            continue
         value = _value_text(new_row, owned, game, info.catalog)
         if isinstance(value, Refusal):
             if eq_allowed is None:
@@ -391,6 +501,20 @@ def _plan(job_read, set_path, picks, *, target, owned, game, install_dir, window
         value_text = values[slot][0]
         current = info.provenance.get((def_id, slot)) or {'state': 'not_specified'}
         span = ((targets.get('slots') or {}).get(slot) or {}).get('value_span')
+        if value_text is None:   # SlotClear 'leave' on a local slot: delete its `key = value` entry
+            if span is None or current.get('origin') != 'local':
+                return Refusal('That slot is not written in this set, so there is no line to remove.')
+            if span.get('file') != file:
+                return Refusal('That slot is defined in another file.')
+            entry = _slot_entry_span(preimage, span)
+            if entry is None:
+                return Refusal('The slot\'s line has a layout the app can\'t remove safely.')
+            start0, end0 = _remove_entry(preimage, entry)
+            if preimage[end0 - 1:end0] != b'\n':   # mid-line: `{a = 1, b = 2}` loses `a = 1, ` not just `a = 1,`
+                end0 += len(re.match(rb'[ \t]*', preimage[end0:]).group(0))
+            old_texts[slot] = preimage[span['start'] - 1:span['finish'] - 1].decode('utf-8', errors='replace')
+            edits.append(('delete', start0 + 1, end0 + 1, ''))
+            continue
         if span is not None and (current.get('origin') == 'local' or write_def != def_id):
             if span.get('file') != file:
                 return Refusal(f'{slot}: that slot is defined in another file.' if many
@@ -460,6 +584,13 @@ def _plan(job_read, set_path, picks, *, target, owned, game, install_dir, window
                        'apply it.')
     for slot, new_row in normalized:
         landed = new.get((job, write_def, slot))
+        if isinstance(new_row, SlotClear):
+            want = new_row.landed_state
+            if want is None and landed is not None:
+                return _StillInherited('A base set would fill this slot once the line is gone.')
+            if want is not None and (landed is None or landed[0] != want):
+                return Refusal('The edited file did not resolve to the slot being removed.')
+            continue
         if landed is None or landed[0] != 'set_here' or landed[1] != identity(new_row.get('name')):
             return Refusal('The edited file did not resolve to the new piece.' if not many
                            else f'{slot}: the edited file did not resolve to {new_row.get("name")}.')
@@ -478,10 +609,11 @@ def _plan(job_read, set_path, picks, *, target, owned, game, install_dir, window
     first_slot = normalized[0][0]
     value_text, names_bag, augments_written, _made = values[first_slot]
     plan = EditPlan(info.profile_dir, record['data_root'], file, destination, preimage, candidate,
-                    old_texts[first_slot], value_text, 'replace' if old_texts[first_slot] else 'add',
+                    old_texts[first_slot], value_text or '',
+                    'remove' if value_text is None else 'replace' if old_texts[first_slot] else 'add',
                     paths.get(write_def, write_def), first_slot, changes, dependencies, expected, new,
                     names_bag, tuple(augments_written))
-    plan.slots = [(slot, old_texts[slot], values[slot][0]) for slot, _row in normalized]
+    plan.slots = [(slot, old_texts[slot], values[slot][0] or '') for slot, _row in normalized]
     if eq_candidate is not None:
         plan.equipment_destination, plan.equipment_preimage = eq_destination, eq_preimage
         plan.equipment_candidate = eq_candidate

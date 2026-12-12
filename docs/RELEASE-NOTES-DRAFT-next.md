@@ -15,6 +15,14 @@
 - **Floor numbers fixed.** In Pso'Xja, Tavnazian Safehold, Castle Oztroja and some other dungeons, the old map
   tabs were numbered differently from the game. They now match, so `Map 2` and `HD Map 2` are the same floor.
 
+## Sets: remove a piece from a set
+
+- **Remove from set…** If you use the Nexus GearSwap framework, click a slot on the Sets page and choose
+  **Remove from set…**. **Leave the slot alone** makes the set stop changing that slot, so whatever you're
+  wearing there stays on. **Take the piece off** makes the set unequip that slot. Like every change from the app,
+  you see what changes first (including sets that build on this one), a backup is kept, and `//gs reload` in
+  game puts it to use.
+
 ## GearSwap framework 1.2.32
 
 - **Teleports on cooldown pick the next one.** If your Warp Ring is on cooldown, Ctrl+W tells you how long is

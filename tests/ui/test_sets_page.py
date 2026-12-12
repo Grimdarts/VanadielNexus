@@ -1853,3 +1853,87 @@ def test_settings_while_reading_says_still_reading_not_no_profile(qtbot, setup, 
     shown.clear()
     assert page.open_framework_settings() is False
     assert shown == [('GearSwap settings', 'Open a job that uses a Nexus GearSwap profile first.')]
+
+
+def test_remove_from_set_shows_only_for_nexus_sets_and_applies_the_chosen_way(qtbot, setup, monkeypatch):
+    """I27: "Remove from set…" offers the ways that change the slot, previews, then commits one edit."""
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QMessageBox
+    from vanadiel_nexus.core import framework_edit
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    assert not page.remove_piece_btn.isVisibleTo(page)             # the player's own Lua: copy and paste only
+
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()                                           # a staged swap is dropped by the removal
+    monkeypatch.setattr(page.read, 'framework', SimpleNamespace(definition_by_path={IDLE: 'idle'}))
+    monkeypatch.setattr(page, '_settle_journal', lambda: True)
+    monkeypatch.setattr(framework_edit, 'clear_choices', lambda read, path, slot: ['leave', 'unequip'])
+    page._cell_clicked('body')
+    page._cell_clicked('head')
+    assert page.remove_piece_btn.isVisibleTo(page) and page.remove_piece_btn.isEnabled()
+
+    offered, planned, committed, requests, questions = [], [], [], [], []
+
+    def pick(text):
+        def clicked(box):
+            offered.append([b.text() for b in box.buttons()])
+            return next((b for b in box.buttons() if b.text() == text), None)
+        monkeypatch.setattr(QMessageBox, 'exec', lambda box: 0)
+        monkeypatch.setattr(QMessageBox, 'clickedButton', clicked)
+
+    plan = framework_edit.EditPlan('p', 'r', 'Sets/BLU.lua', 'd', b'', b'', "'Hashishin Kavuk +2'", '{empty = true}',
+                                   'replace', IDLE, 'head',
+                                   [framework_edit.Change(IDLE, 'head', 'Hashishin Kavuk +2', 'Unequip')], [], {},
+                                   {('BLU', 'idle', 'head'): ('unequip', '', (), '')})
+    monkeypatch.setattr(framework_edit, 'plan_slot_clear',
+                        lambda read, path, slot, kind, **k: planned.append((path, slot, kind)) or plan)
+    monkeypatch.setattr(framework_edit, 'commit', lambda p, journal, recheck=None: committed.append(p))
+    monkeypatch.setattr(page, 'request', lambda force=False: requests.append(force))
+    monkeypatch.setattr(QMessageBox, 'question', lambda parent, title, text: questions.append((title, text))
+                        or QMessageBox.Yes)
+
+    pick('Cancel')
+    page.remove_piece_btn.click()
+    assert planned == [] and committed == []
+    assert 'Leave the slot alone' in offered[-1] and 'Take the piece off' in offered[-1]
+
+    pick('Take the piece off')
+    page.remove_piece_btn.click()
+    assert planned == [(IDLE, 'head', 'unequip')]
+    assert questions[-1][0] == 'Apply to Sets/BLU.lua?'
+    assert 'Head: Hashishin Kavuk +2 → Unequip' in questions[-1][1]
+    assert 'no gear left' not in questions[-1][1]                   # an unequip still counts as a slot (I17)
+    assert committed == [plan] and requests == [True]
+    assert 'head' not in page.sessions[page._session_key(IDLE)].swaps
+    assert page._action_notice.text().startswith('Took off: Head in ')
+    assert 'staged swap was dropped' in page._action_notice.text()
+
+    plan.resolved_after = {('BLU', 'idle', 'head'): ('omitted', '', (), '')}
+    pick('Leave the slot alone')
+    page.remove_piece_btn.click()
+    assert planned[-1] == (IDLE, 'head', 'leave')
+    assert 'no gear left' in questions[-1][1]                       # only omits left: Nexus reads it as no set
+    assert page._action_notice.text().startswith('Left alone: Head in ')
+
+
+def test_remove_from_set_refusal_is_explained(qtbot, setup, monkeypatch):
+    from types import SimpleNamespace
+    from PySide6.QtWidgets import QMessageBox
+    from vanadiel_nexus.core import framework_edit
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    monkeypatch.setattr(page.read, 'framework', SimpleNamespace(definition_by_path={IDLE: 'idle'}))
+    monkeypatch.setattr(page, '_settle_journal', lambda: True)
+    monkeypatch.setattr(framework_edit, 'clear_choices', lambda read, path, slot: ['unequip'])
+    page._cell_clicked('head')
+    monkeypatch.setattr(QMessageBox, 'exec', lambda box: 0)
+    monkeypatch.setattr(QMessageBox, 'clickedButton',
+                        lambda box: next(b for b in box.buttons() if b.text() == 'Take the piece off'))
+    monkeypatch.setattr(framework_edit, 'plan_slot_clear',
+                        lambda *a, **k: framework_edit.Refusal('Server unknown: scan your inventory in game first.'))
+    infos = []
+    monkeypatch.setattr(page, 'info', lambda title, text: infos.append((title, text)))
+    page.remove_piece_btn.click()
+    assert infos == [("Can't remove this piece", 'Server unknown: scan your inventory in game first.')]

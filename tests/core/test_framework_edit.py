@@ -259,3 +259,81 @@ def test_apply_into_the_starter_profiles_empty_cure_set(tmp_path, game):
     assert sets['sets.midcast.Cure'].pieces['head'].name == 'Swiftspell Hood'
     assert sets['sets.precast.FC'].pieces['head'].name == 'Swiftspell Hood'
     assert len(list((profile / '.backups').iterdir())) == 2
+
+
+# --- I27: Remove from set (take a piece out of a Nexus set) -------------------------------------------------
+def clear(setup, game, set_path, slot, kind, **kwargs):
+    windower, app, profile = setup
+    args = dict(game=game, install_dir=str(app), windower_dir=str(windower), server=28, reader=reader)
+    args.update(kwargs)
+    return fe.plan_slot_clear(job_read(profile), set_path, slot, kind, **args)
+
+
+def test_leave_alone_deletes_a_local_line_and_commits(setup, game, tmp_path):
+    _, _, profile = setup
+    result = clear(setup, game, 'sets.midcast.Cure', 'ring1', 'leave')
+    assert isinstance(result, fe.EditPlan), result
+    assert result.mode == 'remove' and result.old_text == "'Menderglass Ring'" and result.new_text == ''
+    assert result.candidate == result.preimage.replace(b"                left_ring = 'Menderglass Ring',\r\n", b'')
+    assert [(c.path, c.slot, c.before, c.after) for c in result.changes] == [
+        ('sets.midcast.Cure', 'ring1', 'Menderglass Ring', 'Not set')]
+    fe.commit(result, str(tmp_path / 'journal'), reader=reader)
+    cure = next(s for s in job_read(profile).sets if s.path == 'sets.midcast.Cure')
+    assert 'ring1' not in cure.pieces
+
+
+def test_leave_alone_on_an_inherited_slot_writes_an_omit(setup, game):
+    result = clear(setup, game, 'sets.midcast.Cure', 'head', 'leave')
+    assert isinstance(result, fe.EditPlan), result
+    assert result.mode == 'add' and result.new_text == '{omit = true}'
+    assert b"                head = {omit = true},\r\n            }," in result.candidate
+    assert [(c.path, c.slot, c.before, c.after) for c in result.changes] == [
+        ('sets.midcast.Cure', 'head', 'Mendercloth Hood', 'Left empty')]
+
+
+def test_leave_alone_falls_back_to_omit_when_a_base_would_fill_the_slot(setup, game):
+    _, _, profile = setup
+    sets = profile / 'Sets' / 'RDM.lua'
+    sets.write_bytes(sets.read_bytes().replace(b"neck = {omit = true},", b"neck = 'Quietglass Chain',"))
+    result = clear(setup, game, 'sets.midcast.Cure', 'neck', 'leave')
+    assert isinstance(result, fe.EditPlan), result
+    assert result.mode == 'replace' and result.new_text == '{omit = true}'
+    assert b"neck = {omit = true}," in result.candidate
+
+
+def test_take_off_writes_an_empty_in_place(setup, game):
+    result = clear(setup, game, 'sets.midcast.Cure', 'ring2', 'unequip')
+    assert isinstance(result, fe.EditPlan), result
+    assert result.candidate == result.preimage.replace(b"ring2 = 'Stillwind Ring',", b"ring2 = {empty = true},")
+    assert [(c.slot, c.before, c.after) for c in result.changes] == [('ring2', 'Stillwind Ring', 'Unequip')]
+
+
+def test_leave_alone_mid_line_in_a_one_line_table(setup, game):
+    result = clear(setup, game, 'sets.idle', 'head', 'leave')
+    assert isinstance(result, fe.EditPlan), result
+    assert b"slots = {body = {ref = 'cureCoat'}}," in result.candidate
+
+
+def test_removing_from_a_base_lists_the_sets_that_inherit_it(setup, game):
+    result = clear(setup, game, 'sets.midcast.HealingMagic', 'head', 'leave')
+    assert isinstance(result, fe.EditPlan), result
+    assert {(c.path, c.slot, c.after) for c in result.changes} == {
+        ('sets.midcast.HealingMagic', 'head', 'Not set'), ('sets.midcast.Cure', 'head', 'Not set')}
+
+
+def test_clear_choices_follow_the_slot_state(setup):
+    _, _, profile = setup
+    read = job_read(profile)
+    assert fe.clear_choices(read, 'sets.midcast.Cure', 'ring1') == ['leave', 'unequip']
+    assert fe.clear_choices(read, 'sets.midcast.Cure', 'neck') == ['unequip']           # already left empty
+    assert fe.clear_choices(read, 'sets.midcast.HealingMagic', 'sub') == ['leave']      # already unequips
+    assert fe.clear_choices(read, 'sets.midcast.Cure', 'feet') == []                    # nothing there
+
+
+def test_clear_refusals(setup, game, tmp_path):
+    _, _, profile = setup
+    assert 'already' in clear(setup, game, 'sets.midcast.Cure', 'neck', 'leave').reason
+    assert 'Server unknown' in clear(setup, game, 'sets.midcast.Cure', 'ring1', 'leave', server=None).reason
+    other = tmp_path / 'other'
+    assert isinstance(clear(setup, game, 'sets.midcast.Cure', 'ring1', 'leave', install_dir=str(other)), fe.Refusal)
+    assert (profile / 'Sets' / 'RDM.lua').read_bytes() == (FIXTURE / 'Sets' / 'RDM.lua').read_bytes()

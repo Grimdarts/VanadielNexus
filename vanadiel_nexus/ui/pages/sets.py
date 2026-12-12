@@ -152,6 +152,12 @@ def cell_for(slot: str, status) -> CellData:
     return cell
 
 
+# I27: the two ways "Remove from set…" can take a piece out of a Nexus set, in player words.
+REMOVE_CHOICES = {
+    'leave': ('Leave the slot alone', "this set stops changing the slot, so whatever you're wearing there stays on."),
+    'unequip': ('Take the piece off', 'this set unequips the slot, so it is empty while the set is worn.'),
+}
+
 # D13 origin line in player words (sandbox reads: R18's four labels; "Left empty" is framework-only).
 ORIGIN_HELP = {
     'Set': 'Set here: this set names the piece itself.',
@@ -569,6 +575,11 @@ class SetsPage(Page):
         self.open_file_btn = widgets.button('Open job file', on_click=self._open_file)
         content_layout.addWidget(self.item_links_btn, 0, Qt.AlignLeft)
         content_layout.addWidget(self.open_file_btn, 0, Qt.AlignLeft)
+        # I27: take the piece out of a Nexus set (leave the slot alone, or take it off).
+        self.remove_piece_btn = widgets.button('Remove from set…', on_click=self._remove_from_set)
+        self.remove_piece_btn.setAccessibleName('Remove the piece in this slot from the set')
+        self.remove_piece_btn.hide()
+        content_layout.addWidget(self.remove_piece_btn, 0, Qt.AlignLeft)
         self.source_help = widgets.label('', wrap=True)
         self.source_help.setTextFormat(Qt.PlainText)
         self.source_help.setTextInteractionFlags(Qt.TextSelectableByMouse)
@@ -1879,6 +1890,7 @@ class SetsPage(Page):
         self._reset_copy()
         self.replacements.setEnabled(False)
         self.open_file_btn.setEnabled(False)
+        self.remove_piece_btn.setEnabled(False)
         self._generation += 1
         self._latest = self._generation
         args = {'windower_dir': self._windower(), 'character': character, 'job': job, 'sub_job': sub,
@@ -2379,6 +2391,7 @@ class SetsPage(Page):
         self.item_links_btn.menu().clear()
         self.replacements.hide()
         self.guide_back_btn.hide()
+        self.remove_piece_btn.hide()
         self.current_slot = ''
         for widget in (self.panel_slot, self.panel_name, self.panel_info, self.panel_note):
             widget.clear()
@@ -2444,8 +2457,71 @@ class SetsPage(Page):
         self.panel_note.setText(f'Requirements unverified: {status.note}' if status.note else '')
         self.panel_note.setVisible(bool(status.note))
         self._set_item_links(self.item_links_btn, self._item_for_slot(slot))
+        self._update_remove_piece(slot)
         self._fill_replacements(view, slot)
         self._select_staged(slot)
+
+    # --- I27: Remove from set ------------------------------------------------------
+    def _remove_choices(self, slot: str) -> list:
+        if not slot or self.read is None or self.read.framework is None or self.is_missing(self.current_path):
+            return []
+        return framework_edit.clear_choices(self.read, self.current_path, slot)
+
+    def _update_remove_piece(self, slot: str) -> None:
+        choices = self._remove_choices(slot)
+        self.remove_piece_btn.setVisible(bool(choices))
+        self.remove_piece_btn.setEnabled(bool(choices) and not self._busy)
+
+    def _remove_from_set(self) -> None:
+        slot, path = self.current_slot, self.current_path
+        if self.read is None or self._busy or (self._windower(), *self._context()) != self._read_key:
+            return
+        choices = self._remove_choices(slot)
+        if not choices:
+            return
+        label = SLOT_LABELS.get(slot, slot)
+        box = QMessageBox(self)
+        box.setWindowTitle('Remove from set')
+        box.setText(f'{short_path(path)} · {label}\n\nWhat should this set do with this slot?')
+        box.setInformativeText('\n\n'.join(f'{REMOVE_CHOICES[k][0]}: {REMOVE_CHOICES[k][1]}' for k in choices))
+        buttons = {box.addButton(REMOVE_CHOICES[k][0], QMessageBox.AcceptRole): k for k in choices}
+        box.addButton(QMessageBox.Cancel)
+        box.exec()
+        kind = buttons.get(box.clickedButton())
+        if kind is None or not self._settle_journal():
+            return
+        server, _updated, _rows = self._inventory_now()
+        game = set_manager.GameData.load(self._windower())
+        plan = framework_edit.plan_slot_clear(self.read, path, slot, kind, install_dir=self.ctx.data_dir,
+                                              windower_dir=self._windower(), server=server, game=game)
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't remove this piece", plan.reason)
+            return
+        lines = [f'{short_path(plan.target_path)} · {label}', '', 'What changes:']
+        lines += [f'• {short_path(c.path)}{" (also " + ", ".join(short_path(a) for a in c.aliases) + ")" if c.aliases else ""}'
+                  f' · {SLOT_LABELS.get(c.slot, c.slot)}: {c.before} → {c.after}' for c in plan.changes]
+        def_id = self.read.framework.definition_by_path.get(path)
+        left = [k for k, v in (plan.resolved_after or {}).items()
+                if k[0] == self.read.job and k[1] == def_id and v[0] != 'omitted']
+        if not left:
+            lines += ['', f'{short_path(path)} has no gear left after this. Nexus treats an empty set as no set.']
+        lines += ['', f'A backup of {plan.file} is kept in the profile\'s .backups folder. Then //gs reload in game.']
+        if QMessageBox.question(self, f'Apply to {plan.file}?', '\n'.join(lines)) != QMessageBox.Yes:
+            return
+        try:
+            framework_edit.commit(plan, self._journal_dir())
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't remove this piece", str(error))
+            return
+        session = self.sessions.get(self._session_key(path))
+        dropped = session is not None and slot in session.swaps
+        if dropped:
+            session.unstage(slot)
+            self.sessions_changed()
+        done = 'Left alone' if kind == 'leave' else 'Took off'
+        self.action_status(f'{done}: {label} in {short_path(path)} ({plan.file}).'
+                           + (' Its staged swap was dropped.' if dropped else '') + ' //gs reload in game to use it.')
+        self.request(force=True)
 
     def _select_staged(self, slot: str) -> None:
         """I-28: opening a staged slot selects the staged copy, so its side-by-side and copy area show at once."""
