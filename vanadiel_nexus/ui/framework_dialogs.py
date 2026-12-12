@@ -91,6 +91,8 @@ LABELS.update({
     ('ammo', 'melee_ws_id'): ('Ammo for melee weapon skills (item ID, 0: none)', ''),
     ('ammo', 'reserve'): ('Stop choosing ranged ammo at this many left', 'At or below this count the ranged '
                           'ammo above is no longer picked for you.'),
+    ('warp_spells', 'delay'): ('Wait before casting Warp or Warp II with Ctrl+W (seconds)', 'Press Ctrl+W again '
+                               'within this time to cancel. Warp II also tells your party. 0 casts at once.'),
     ('unpack', 'enabled'): ('Enable Unpack hotkeys', 'Open one ammo pouch, quiver, or toolbag with a hotkey or G13 key.'),
     ('dnc', 'closed_position'): ('Use Closed Position gear', 'Uses your Closed Position set while engaged.'),
     ('run', 'ignore_sird'): ('Spells that skip spell interruption gear', ''),

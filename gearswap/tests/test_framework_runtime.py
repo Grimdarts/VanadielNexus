@@ -5004,7 +5004,7 @@ def test_teleport_ring_in_satchel_is_fetched_equipped_and_put_back(lua, create_h
 def _enchant_ext(ready_in=0, charges=10, usable=0):
     # Windower's enchanted extdata: charges at byte 2, usable flag in byte 4, next use time at 5-8.
     import time
-    stamp = int(time.time()) + ready_in - 1009792800 if ready_in else 0
+    stamp = int(time.time()) + ready_in - 1009810800 if ready_in else 0
     return bytes((0, charges, 0, usable)) + stamp.to_bytes(4, 'little') + bytes(4)
 
 
@@ -5156,6 +5156,7 @@ def _warp_host(lua, create_host, **caster):
     ])
     _warp_caster(lua, host, env, **caster)
     env[b'self_command'](b'ps ring Warp Ring')
+    advance_overlay(host, 3.1)
     return sent(), messages(), host
 
 
@@ -5164,15 +5165,16 @@ def test_ctrl_w_casts_warp_on_blm_main(lua, create_host):
     host, env, *_ = _teleport_host(lua, create_host, [])
     _warp_caster(lua, host, env, main=4, sub=13)
     tier2 = lua.execute((PAYLOAD / 'core' / 'tier2.lua').read_bytes())[b'new'](env, b'BLM', lambda: 0, lambda *a: None)
-    plan, command, message = tier2[b'warp_spell'](b'Warp Ring')
+    plan, command, message, *member = tier2[b'warp_spell'](b'Warp Ring')
     assert (plan, command, message) == (b'cast', b'input /ma "Warp" <me>', b'Casting Warp (BLM).')
+    assert not any(member)
 
 
 def test_ctrl_w_casts_warp_on_blm_sub(lua, create_host):
     sent, messages, _ = _warp_host(lua, create_host)
     assert b'input /ma "Warp" <me>' in sent, messages
     assert not any(s.startswith(b'input /equip') for s in sent)
-    assert any(b'Casting Warp (/BLM).' in m for m in messages)
+    assert any(b'Casting Warp (/BLM) in 3 seconds (press Ctrl+W again to cancel).' in m for m in messages)
 
 
 def test_ctrl_w_without_blm_goes_straight_to_the_ring_without_a_spell_line(lua, create_host):
@@ -5199,8 +5201,9 @@ def test_ctrl_w_says_why_warp_was_not_cast_and_uses_the_ring(lua, create_host, c
 
 def test_ctrl_w_casts_warp_ii_on_a_targeted_party_member(lua, create_host):
     sent, messages, _ = _warp_host(lua, create_host, target=777, party=((777, b'Someonetiny'),))
-    assert b'input /ma "Warp II" <t>' in sent, messages
-    assert any(b'Casting Warp II on Someonetiny.' in m for m in messages)
+    assert b'input /ma "Warp II" Someonetiny' in sent, messages
+    assert b'input /p Warping Someonetiny in 3 seconds!' in sent
+    assert any(b'Casting Warp II on Someonetiny in 3 seconds' in m for m in messages)
     assert not any(s.startswith(b'input /equip') for s in sent)
 
 
@@ -5218,6 +5221,81 @@ def test_warp_ii_that_cannot_be_cast_never_falls_back_to_the_ring(lua, create_ho
 def test_target_outside_the_party_casts_warp_on_yourself(lua, create_host):
     sent, messages, _ = _warp_host(lua, create_host, target=888, party=((777, b'Someonetiny'),))
     assert b'input /ma "Warp" <me>' in sent, messages
+
+
+def _warp_pending(lua, create_host, **caster):
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (1, 1, b'Warp Ring', _enchant_ext()),
+    ])
+    _warp_caster(lua, host, env, **caster)
+    env[b'self_command'](b'ps ring Warp Ring')
+    return host, env, sent, messages
+
+
+def test_warp_spell_waits_three_seconds_before_casting(lua, create_host):
+    # Jason, 2026-12-12: the cast went off before he could move, so every Warp spell waits 3 s.
+    host, env, sent, messages = _warp_pending(lua, create_host)
+    assert not any(b'/ma' in s for s in sent()), messages()
+    advance_overlay(host, 2)       # the harness clock is absolute seconds
+    assert not any(b'/ma' in s for s in sent())
+    advance_overlay(host, 3.1)
+    assert sent().count(b'input /ma "Warp" <me>') == 1
+
+
+def test_second_ctrl_w_cancels_warp_on_yourself_without_party_chat(lua, create_host):
+    host, env, sent, messages = _warp_pending(lua, create_host)
+    advance_overlay(host, 1)
+    env[b'self_command'](b'ps ring Warp Ring')
+    advance_overlay(host, 5)
+    assert any(b'Warp cancelled.' in m for m in messages()), messages()
+    assert not any(b'/ma' in s or b'/p ' in s or s.startswith(b'input /equip') for s in sent()), sent()
+
+
+def test_second_ctrl_w_cancels_warp_ii_and_tells_the_party(lua, create_host):
+    host, env, sent, messages = _warp_pending(lua, create_host, target=777, party=((777, b'Someonetiny'),))
+    assert b'input /p Warping Someonetiny in 3 seconds!' in sent()
+    env[b'self_command'](b'ps ring Warp Ring')
+    advance_overlay(host, 5)
+    assert b'input /p Warp cancelled.' in sent()
+    assert not any(b'/ma' in s or s.startswith(b'input /equip') for s in sent()), sent()
+
+
+def test_third_ctrl_w_after_a_cancel_starts_a_new_warp(lua, create_host):
+    host, env, sent, messages = _warp_pending(lua, create_host)
+    env[b'self_command'](b'ps ring Warp Ring')
+    env[b'self_command'](b'ps ring Warp Ring')
+    advance_overlay(host, 3.1)
+    assert sent().count(b'input /ma "Warp" <me>') == 1
+
+
+def test_warp_wait_is_a_shared_setting(lua, sources, create_host):
+    # Jason, 2026-12-12: the wait belongs in the shared GearSwap settings (any job can be /BLM).
+    sources[b'Settings.lua'] = _tier_settings('warp_spells={delay=5}').encode()
+    host, env, sent, messages = _warp_pending(lua, create_host, target=777, party=((777, b'Someonetiny'),))
+    assert b'input /p Warping Someonetiny in 5 seconds!' in sent(), messages()
+    advance_overlay(host, 4)
+    assert not any(b'/ma' in s for s in sent())
+    advance_overlay(host, 5.1)
+    assert b'input /ma "Warp II" Someonetiny' in sent()
+
+
+def test_warp_wait_zero_casts_at_once_without_party_chat(lua, sources, create_host):
+    sources[b'Settings.lua'] = _tier_settings('warp_spells={delay=0}').encode()
+    host, env, sent, messages = _warp_pending(lua, create_host, target=777, party=((777, b'Someonetiny'),))
+    assert b'input /ma "Warp II" Someonetiny' in sent(), messages()
+    assert not any(b'/p ' in s for s in sent())
+    assert any(b'Casting Warp II on Someonetiny.' in m for m in messages())
+
+
+def test_ring_cooldown_uses_the_game_epoch_not_windowers(lua, create_host):
+    # I34 (live 2026-12-12): a Warp Ring with 5 minutes left read as ready, because Windower's
+    # extdata offset is 5 hours early. With the game's epoch it is on cooldown and Ctrl+W moves on.
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (5, 4, b'Warp Ring', _enchant_ext(ready_in=300)),
+    ])
+    env[b'self_command'](b'ps ring Warp Ring')
+    assert any(b'Warp Ring is on cooldown (ready in 5m)' in m for m in messages()), messages()
+    assert list(moves.values()) == []
 
 
 def test_dim_ring_press_on_blm_does_not_cast_warp(lua, create_host):

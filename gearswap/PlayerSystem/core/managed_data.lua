@@ -577,6 +577,7 @@ local feature_defaults={
     lockstyle={enabled=false,delay=4},
     macros={enabled=false},
     unpack={enabled=false},
+    warp_spells={delay=3},
 }
 
 local boolean={type='boolean'}
@@ -615,6 +616,7 @@ local feature_schema=record({
     lockstyle=record({enabled=boolean,delay=number(0)}),
     macros=record({enabled=boolean}),
     unpack=record({enabled=boolean}),
+    warp_spells=record({delay=int(0,10)}),
 })
 local book_set=record({book=int(1,40,true),set=int(1,10,true)})
 local subjob_options={}

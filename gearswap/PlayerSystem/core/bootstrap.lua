@@ -864,7 +864,9 @@ function M.install(env,data_root,binding,services)
             elseif verb=='ring' then
                 reactions.manual_command()
                 local ring=tier2.enchant
-                if ring and ring.teleport and (ring.name==arguments or ring.requested==arguments) then
+                if tier2.cancel_warp(arguments) then
+                    -- A second Ctrl+W inside the Warp spell's wait: cancelled (said in tier2).
+                elseif ring and ring.teleport and (ring.name==arguments or ring.requested==arguments) then
                     tier2.cancel_teleport()
                     inform(ring.name..' cancelled.')
                     if not busy(session) then restore(candidate,identity) end
@@ -874,10 +876,10 @@ function M.install(env,data_root,binding,services)
                     notify('Cannot use '..arguments..' right now.')
                 else
                     -- I33: the Warp spell first on BLM main or sub; Warp II on a targeted party member.
-                    local plan,detail,message=tier2.warp_spell(arguments)
+                    local plan,detail,message,member=tier2.warp_spell(arguments)
                     if plan=='cast' then
-                        inform(message)
-                        windower.send_command(detail)
+                        local warp=candidate.settings.features.warp_spells
+                        tier2.start_warp(arguments,detail,message,member,warp and warp.delay)
                     elseif plan=='stop' then
                         notify(detail)
                     else

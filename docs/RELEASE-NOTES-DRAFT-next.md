@@ -39,6 +39,19 @@
   applied with one of your Equipment.lua records no longer stays listed in Review; the Sets page offers
   **Follow game** after you change job in game while a replacement is picked.
 
+## GearSwap framework 1.2.35
+
+- **Warp spells wait 3 seconds, and a second Ctrl+W cancels.** Ctrl+W now says `Casting Warp (BLM) in 3 seconds
+  (press Ctrl+W again to cancel).` and casts after 3 seconds; press Ctrl+W again before then and you get
+  `Warp cancelled.` For Warp II on the party member you have targeted it also tells your party `Warping <their name> in 3 seconds!`, and
+  `Warp cancelled.` if you stop it. Warp II goes to that member by name, so changing your target meanwhile is safe.
+  The wait is a setting: Settings → GearSwap settings → Shared, **Wait before casting Warp or Warp II with Ctrl+W
+  (seconds)**, 0 to 10 (0 casts at once, with no cancel and no party message). It covers every job, since any job
+  can be /BLM.
+- **Ring and Cudgel cooldowns are read correctly.** The framework read the game's item timers five hours early,
+  so a Warp Ring that had just been used looked ready: it went on, waited, and gave up with `Enchantment timed
+  out.` Now a ring on cooldown says how long is left and Ctrl+W moves on to the next teleport.
+
 ## GearSwap framework 1.2.34
 
 - **Ctrl+W casts Warp first on BLM.** On Black Mage, or with BLM as your subjob, Ctrl+W casts Warp on you when

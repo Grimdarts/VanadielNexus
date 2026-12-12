@@ -57,6 +57,10 @@ local ready_families={physical='Physical',multihit='MultiHit',magic='Magic',magi
 local shot_names={Fire=true,Ice=true,Wind=true,Earth=true,Thunder=true,Water=true,Light=true,Dark=true}
 local ring_slots={ring1='left_ring',ring2='right_ring'}
 -- Bags a teleport ring may be fetched from (windower.ffxi.get_item) and put back into afterwards.
+-- I34 (live 2026-12-12): the game's item timestamps count seconds from 2002-01-01 00:00 Japan time
+-- (= 1009810800 Unix). Windower's extdata.lua uses 1009792800, five hours early, which read every
+-- teleport cooldown as ready. Checked in game: a Warp Ring used ~12:40 read as ready 18159 s early.
+local SERVER_EPOCH=1009810800
 local stash_bags={{id=5,name='satchel'},{id=6,name='sack'},{id=7,name='case'}}
 local phase_roots={precast='precast',midcast='midcast'}
 
@@ -78,6 +82,7 @@ function M.new(env,job,now,notify)
         state.roll,state.finished_roll,dw,aftermath_key=nil,nil,nil,nil
         chains={}
         state.enchant,state.ammo_notice,state.tool_notice=nil,nil,nil
+        state.warp_pending=nil
     end
 
     local function inventory_count(item,inventory_only)
@@ -580,7 +585,7 @@ function M.new(env,job,now,notify)
         if type(bytes)~='string' or #bytes<12 then return 0 end
         if bytes:byte(2)==0 then return nil end      -- no charges left
         local a,b,c,d=bytes:byte(5,8)
-        local ready=1009792800+a+b*256+c*65536+d*16777216
+        local ready=SERVER_EPOCH+a+b*256+c*65536+d*16777216
         return math.max(0,ready-os.time())
     end
 
@@ -696,7 +701,8 @@ function M.new(env,job,now,notify)
     end
 
     -- What Ctrl+W should do with the spells before any ring or item:
-    -- 'cast', command; 'stop', reason (Warp II target, never fall back); or 'items', note or nil.
+    -- 'cast', command, message, party member's name (Warp II); 'stop', reason (Warp II target, never fall
+    -- back); or 'items', note or nil. Warp II is cast by name, so a target change in the wait can't move it.
     function state.warp_spell(requested)
         local in_group=false
         for _,name in ipairs(teleport_groups[1]) do if lower(name)==lower(requested) then in_group=true end end
@@ -710,11 +716,36 @@ function M.new(env,job,now,notify)
         if member then
             local why=warp_blocked(player,'Warp II',job_level)
             if why then return 'stop',('Warp II not cast on %s: %s. Nothing else used, so you stay put.'):format(member,why) end
-            return 'cast',('input /ma "Warp II" <t>'),('Casting Warp II on %s.'):format(member)
+            return 'cast',('input /ma "Warp II" %s'):format(member),('Casting Warp II on %s.'):format(member),member
         end
         local why=warp_blocked(player,'Warp',job_level)
         if why then return 'items',(why:gsub('^%l',string.upper)) end
         return 'cast','input /ma "Warp" <me>','Casting Warp ('..job..').'
+    end
+
+    -- Ctrl+W with a Warp spell: say so (party chat for Warp II), cast after WARP_DELAY; the same key
+    -- again before then cancels. Returns true when this press cancelled a pending cast.
+    -- delay: features.warp_spells.delay (Jason, 2026-12-12: shared setting, default 3; 0 casts at once).
+    function state.start_warp(requested,command,message,member,delay)
+        delay=math.floor(tonumber(delay) or 3)
+        if delay<=0 then
+            notify(message,207)
+            env.windower.send_command(command)
+            return
+        end
+        state.warp_pending={requested=requested,command=command,member=member,deadline=now()+delay}
+        local unit=delay==1 and 'second' or 'seconds'
+        if member then env.windower.send_command(('input /p Warping %s in %d %s!'):format(member,delay,unit)) end
+        notify(('%s in %d %s (press Ctrl+W again to cancel).'):format(message:gsub('%.$',''),delay,unit),207)
+    end
+
+    function state.cancel_warp(requested)
+        local warp=state.warp_pending
+        if not warp or (requested and lower(warp.requested)~=lower(requested)) then return false end
+        state.warp_pending=nil
+        notify('Warp cancelled.',207)
+        if warp.member then env.windower.send_command('input /p Warp cancelled.') end
+        return true
     end
 
     local function start_teleport(candidate,args,locked,note)
@@ -888,12 +919,18 @@ function M.new(env,job,now,notify)
     end
 
     function state.cancel_teleport()
+        state.warp_pending=nil
         if not (state.enchant and state.enchant.teleport) then return false end
         release_enchant()
         return true
     end
 
     function state.tick(busy)
+        local warp=state.warp_pending
+        if warp and not busy and now()>=warp.deadline then
+            state.warp_pending=nil
+            env.windower.send_command(warp.command)
+        end
         local ring=state.enchant
         if ring then
             if now()>=ring.deadline then release_enchant(); notify('Enchantment timed out.'); return 'enchant' end
@@ -931,7 +968,7 @@ function M.new(env,job,now,notify)
                     and bytes:byte(2)>0 and bytes:byte(4)%128>=64 then
                     local function timestamp(offset)
                         local a,b,c,d=bytes:byte(offset,offset+3)
-                        return 1009792800+a+b*256+c*65536+d*16777216
+                        return SERVER_EPOCH+a+b*256+c*65536+d*16777216
                     end
                     local wall=os.time()
                     if wall>=timestamp(5) and wall>=timestamp(9) then
