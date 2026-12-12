@@ -85,7 +85,7 @@ def test_page_lazy_load_on_shown(page):
     assert page.graph is not None
     assert len(page.node_items) >= 220
     assert len(page.edge_items) >= 280
-    assert len(page.halo_items) == 18
+    assert len(page.halo_items) == 19  # S23: Abyssea and Dynamis are two boxes
 
 
 def test_node_selection_details(page, stub_ctx):
