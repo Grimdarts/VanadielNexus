@@ -51,3 +51,4 @@ and 16 clear the box, so do them last and set the zips again afterwards). Nova's
 | 14 | Open **Pso'Xja**, **Temenos** and **Walk of Echoes**; click the first and last tab, using the tab-bar arrows | Pso'Xja has HD Map 1-20, Temenos starts on Entrance, Walk of Echoes starts on Hub. Every tab is reachable | |
 | 15 | Open **Tavnazian Safehold**, then **Castle Oztroja** (compare `Map 2` with `HD Map 2`) | Safehold opens on the map with the Misareaux and Lufaise entrances. Oztroja's two Map 2 tabs show the same floor (Altar Room exit on the left) | |
 | 16 | Clear the pack box and open **Rala Waterways**, **Yorcia Weald** and **Woh Gates**; set the zips again afterwards | Each still opens on a wiki map, not a scenery picture | |
+| 17 | *(Wrap-up)* At 130% text, look under **Settings → World Map → HD map pack** | One line under the box says where to download both Remapster Wiki packs and to use the ZIP files as they are | |
