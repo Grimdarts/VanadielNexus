@@ -45,10 +45,11 @@ class SwapReview(QDialog):
     """The review for one set's staged swaps. `copied(text)` reports the finish line for the page's status bar."""
     copied = Signal(str)
 
-    def __init__(self, plan, excluded=(), parent=None, apply_file: str = '', apply_change=None):
+    def __init__(self, plan, excluded=(), parent=None, apply_file: str = '', apply_change=None, apply_all=None):
         super().__init__(parent)
         self.plan = plan
         self.apply_change = apply_change   # Nexus framework profile (B8): callable(target) writes one change
+        self.apply_all = apply_all         # S26: callable(targets) writes every change in one preview
         self.setWindowTitle(f'Review changes · {_short(plan.set_path)}')
         self.setMinimumWidth(560)
         clashing = plan.conflicts
@@ -157,16 +158,25 @@ class SwapReview(QDialog):
             self.full_btn.setVisible(False)
             self.full_reason.setVisible(False)
         outer.addWidget(self.full_reason)
+        # S26 (Jason, 2026-12-12): one preview, one backup for every staged change.
+        self.apply_all_btn = None
+        appliable = [t for t, _b in self.apply_buttons]
+        if apply_all is not None and len(appliable) > 1:
+            self.apply_all_btn = widgets.button(f'Apply all ({len(appliable)})…', 'primary',
+                                                lambda _=False: self.apply_all(appliable))
+            self.apply_all_btn.setToolTip('Preview every change together, then write them all at once '
+                                          '(one backup)')
         close = widgets.button('Close', 'ghost', self.reject)
-        for button in (self.changes_btn, self.full_btn, self.apply_btn, close):
+        for button in (self.changes_btn, self.full_btn, self.apply_btn, self.apply_all_btn, close):
             if button is not None:
                 buttons.addWidget(button)
         outer.addLayout(buttons)
 
     def _guide(self) -> str:
         if self.apply_change is not None:
-            return ('Apply writes one change at a time to your Nexus profile, after a preview, and keeps a backup. '
-                    'Then //gs reload in game. Applied swaps clear once the app reads them back.')
+            return ('Apply writes one change, Apply all writes every change, to your Nexus profile after a '
+                    'preview, and keeps a backup. Then //gs reload in game. Applied swaps clear once the app reads '
+                    'them back.')
         full = self.plan.full_set
         if full.available:
             return (f'How to paste: "Copy full set" copies the whole set with your changes. Open '

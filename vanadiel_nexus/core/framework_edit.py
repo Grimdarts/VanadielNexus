@@ -76,6 +76,7 @@ class EditPlan:
     fills: list = field(default_factory=list)          # FillResult per destination (plan_destination_fills)
     skipped_slots: list = field(default_factory=list)  # [(set_label, slot, item_name, reason)] skipped in Auto-Build
     destinations_after: dict = None   # {path tuple: definition ID} the readback must show (destination fills)
+    slot_writes: dict = field(default_factory=dict)   # {slot: (names a bag, augments written)} per slot
 
     @property
     def two_file(self) -> bool:
@@ -616,6 +617,8 @@ def _plan(job_read, set_path, picks, *, target, owned, game, install_dir, window
                     paths.get(write_def, write_def), first_slot, changes, dependencies, expected, new,
                     names_bag, tuple(augments_written))
     plan.slots = [(slot, old_texts[slot], values[slot][0] or '') for slot, _row in normalized]
+    # S26 (Apply all): what each slot's text says, so every staged swap it writes can clear on read-back.
+    plan.slot_writes = {slot: (values[slot][1], tuple(values[slot][2])) for slot, _row in normalized}
     if eq_candidate is not None:
         plan.equipment_destination, plan.equipment_preimage = eq_destination, eq_preimage
         plan.equipment_candidate = eq_candidate

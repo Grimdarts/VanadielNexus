@@ -985,7 +985,8 @@ class SetsPage(Page):
         if plan is None:
             return
         framework = self.read.framework is not None
-        self.review = SwapReview(plan, excluded, self, apply_change=self._apply_change if framework else None)
+        self.review = SwapReview(plan, excluded, self, apply_change=self._apply_change if framework else None,
+                                 apply_all=self._apply_all if framework else None)
         self.review.copied.connect(self.action_status)
         self.review.open()
 
@@ -1067,6 +1068,84 @@ class SetsPage(Page):
         if getattr(self, 'review', None) is not None:
             self.review.accept()
         self.action_status(f'Applied {label} to {plan.file}. //gs reload in game to use it.')
+        self.request(force=True)
+
+    def _apply_all(self, targets) -> None:
+        """S26: every staged change of this set in one preview, one write and one backup (all or nothing)."""
+        rows = getattr(self, '_review_rows', {})
+        session = self._current_session()
+        if session is None or self.read is None or self.read.framework is None or self._busy:
+            return
+        picks, own = [], []
+        for target in targets:
+            row = rows.get(target.slot)
+            if row is None:
+                continue
+            swap, new_row, choice = row
+            label = SLOT_LABELS.get(target.slot, target.slot)
+            if choice == 'base':
+                self.info("Can't apply these together",
+                          f'{label} is set to change the base set, not only this one. Apply it on its own first.')
+                return
+            if swap.pin is None:
+                self.info("Can't apply these together",
+                          f'{label}: {swap.name} is a planned piece you don\'t own yet, so it can\'t be written.')
+                return
+            picks.append((target.slot, new_row))
+            own.append((swap, new_row))
+        if not picks or not self._settle_journal():
+            return
+        server, _updated, _rows = self._inventory_now()
+        raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+        game = set_manager.GameData.load(self._windower())
+        plan = framework_edit.plan_set_fill(
+            self.read, self.current_path, picks, owned=raw if server is not None else None, game=game,
+            install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't apply these changes", plan.reason)
+            return
+        lines = [f"{short_path(plan.target_path)} · {len(picks)} change{'' if len(picks) == 1 else 's'}", '', 'What changes:']
+        lines += [f'• {short_path(c.path)}{" (also " + ", ".join(short_path(a) for a in c.aliases) + ")" if c.aliases else ""}'
+                  f' · {SLOT_LABELS.get(c.slot, c.slot)}: {c.before} → {c.after}' for c in plan.changes]
+        where = 'Sets › ' + short_path(plan.target_path).replace('.', ' › ')
+        for slot, new_row in picks:
+            _reason, warning = framework_read.check_item_eligibility(
+                new_row.get('name', ''), slot, self.read.job, game.items, game.by_name,
+                game.job_ids.get(self.read.job), where)
+            if warning:
+                lines += ['', f'⚠ Warning: {warning} GearSwap in game will refuse it, but you can still save.']
+        if plan.two_file:
+            lines += ['', 'Equipment.lua gets new records for these exact copies, so GearSwap equips them and not '
+                          'others:', *(f'• Saved as "{record_id}"' for record_id, _text in plan.new_records)]
+            files = f'Equipment.lua and {plan.file}'
+            lines += ['', f'Backups of {files} are kept in the profile\'s .backups folder. Then //gs reload in game.']
+        else:
+            files = plan.file
+            lines += ['', f'A backup of {plan.file} is kept in the profile\'s .backups folder. Then //gs reload in game.']
+        if QMessageBox.question(self, f'Apply all to {files}?', '\n'.join(lines)) != QMessageBox.Yes:
+            return
+
+        def recheck():
+            current = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
+            if self.ctx.snapshot_server(self.read.character) != server:
+                raise framework_writer.WriterRefused('The server changed since the preview.')
+            for _swap, new_row in own:
+                if not any(r == new_row for r in current):
+                    raise framework_writer.WriterRefused(f'{new_row.get("name")} is no longer in the inventory scan.')
+
+        try:
+            framework_edit.commit(plan, self._journal_dir(), recheck=recheck)
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't apply these changes", str(error))
+            return
+        for swap, _new_row in own:
+            names_bag, augments = plan.slot_writes.get(swap.slot, (False, ()))
+            session.record_copy(swap.slot, augments, swap.pin.bag_id if names_bag else None)
+        if getattr(self, 'review', None) is not None:
+            self.review.accept()
+        count = f"{len(own)} change{'' if len(own) == 1 else 's'}"
+        self.action_status(f'Applied {count} to {short_path(plan.target_path)} ({files}). '
+                           f"//gs reload in game to use {'it' if len(own) == 1 else 'them'}.")
         self.request(force=True)
 
     # --- Fill from Guides (contract v1.2 section 5) ---------------------------

@@ -1455,7 +1455,8 @@ def test_framework_review_applies_one_change_after_the_preview(qtbot, setup, mon
     assert target.slot == 'head'
     assert [copy for _t, _title, copy in review.rows] == [None]          # copy text doesn't fit a Nexus profile
     assert not review.changes_btn.isVisibleTo(review) and not review.full_btn.isVisibleTo(review)
-    assert review.guide.text().startswith('Apply writes one change at a time')
+    assert review.guide.text().startswith('Apply writes one change, Apply all writes every change')
+    assert review.apply_all_btn is None                                  # one change: Apply is enough
     button.click()
     assert infos[-1][0] == "Can't apply this change" and 'Not eligible.' in infos[-1][1]
     assert committed == [] and page.staged_in(IDLE) == 1
@@ -1477,6 +1478,59 @@ def test_framework_review_applies_one_change_after_the_preview(qtbot, setup, mon
     assert page._action_notice.text() == 'Applied Head to Sets/BLU.lua. //gs reload in game to use it.'
     assert requests == [True]
     assert page.sessions[page._session_key(IDLE)].swaps['head'].written is not None   # re-read clears it (D38)
+
+
+def test_review_offers_apply_all_for_two_or_more_changes(qtbot):
+    # S26 (Jason, 2026-12-12): one button, one preview for every staged change.
+    from types import SimpleNamespace
+    from vanadiel_nexus.ui.swap_review import SwapReview
+
+    def target(slot, old, new):
+        return SimpleNamespace(slot=slot, old_name=old, new_name=new, blocked_reason='', snippet='x', mode='replace',
+                               affected_sets=[IDLE], path=IDLE, key=('slot', slot), warning='',
+                               location=SimpleNamespace(verified=False))
+    targets = [target('head', 'A Hood', 'B Hood'), target('ring1', 'A Ring', 'B Ring')]
+    plan = SimpleNamespace(set_path=IDLE, targets=targets, conflicts={}, copyable_targets=targets, notes=[],
+                           full_set=SimpleNamespace(separate=[], available=False, reason=''))
+    applied = []
+    review = SwapReview(plan, (), None, apply_change=lambda t: None, apply_all=applied.append)
+    qtbot.addWidget(review)
+    assert review.apply_all_btn is not None and review.apply_all_btn.text() == 'Apply all (2)…'
+    review.apply_all_btn.click()
+    assert applied == [targets]
+
+
+def test_apply_all_writes_every_staged_change_in_one_preview(qtbot, setup, monkeypatch):
+    from PySide6.QtWidgets import QMessageBox
+    from vanadiel_nexus.core import framework_edit
+    ctx, page = swap_page(qtbot, setup)
+    page._select_path(IDLE)
+    page._cell_clicked('head')
+    select_replacement(page, 'Hashishin Kavuk +3')
+    page.swap_btn.click()
+    monkeypatch.setattr(page.read, 'framework', object())
+    monkeypatch.setattr(page, '_settle_journal', lambda: True)
+    requests, committed, questions, picked = [], [], [], []
+    monkeypatch.setattr(page, 'request', lambda force=False: requests.append(force))
+    plan = framework_edit.EditPlan('p', 'r', 'Sets/BLU.lua', 'd', b'', b'', "'Hashishin Kavuk +2'",
+                                   "'Hashishin Kavuk +3'", 'replace', IDLE, 'head',
+                                   [framework_edit.Change(IDLE, 'head', 'Hashishin Kavuk +2', 'Hashishin Kavuk +3')],
+                                   [], {}, {})
+    plan.slot_writes = {'head': (True, ())}
+    monkeypatch.setattr(framework_edit, 'plan_set_fill', lambda read, path, picks, **k: picked.append(picks) or plan)
+    monkeypatch.setattr(framework_edit, 'commit', lambda p, journal, recheck=None: committed.append(p))
+    monkeypatch.setattr(QMessageBox, 'question', lambda parent, title, text: questions.append((title, text))
+                        or QMessageBox.Yes)
+    review, _statuses = open_review(page, monkeypatch)
+    page._apply_all([t for t, _b in review.apply_buttons])
+    assert [slot for slot, _row in picked[0]] == ['head']
+    assert questions[-1][0] == 'Apply all to Sets/BLU.lua?'
+    assert 'Head: Hashishin Kavuk +2 → Hashishin Kavuk +3' in questions[-1][1] and 'A backup' in questions[-1][1]
+    assert committed == [plan] and requests == [True]
+    swap = page.sessions[page._session_key(IDLE)].swaps['head']
+    assert swap.written == ((), swap.pin.bag_id)                         # the bag the text names (I30)
+    assert page._action_notice.text() == ('Applied 1 change to Idle.Standard (Sets/BLU.lua). '
+                                           '//gs reload in game to use it.')
 
 
 def test_a_swap_can_be_staged_undone_and_kept_from_the_keyboard(qtbot, setup):
