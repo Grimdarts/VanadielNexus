@@ -52,6 +52,16 @@ def test_discovery_liveness_and_replacement(tmp_path):
     assert not stopped.is_live(now)
 
 
+def test_brief_missing_file_keeps_last_snapshot(tmp_path):
+    # Some writers park the old file and rename the new one in, so it is absent for an instant.
+    catalog = addon_panels.PanelCatalog()
+    path = write_panel(tmp_path, sample())
+    assert [p.character for p in catalog.scan(str(tmp_path), now=100.0)["samplepanel"]] == ["Luma"]
+    path.unlink()
+    assert [p.character for p in catalog.scan(str(tmp_path), now=101.0)["samplepanel"]] == ["Luma"]
+    assert catalog.scan(str(tmp_path), now=102.5) == {}
+
+
 @pytest.mark.parametrize("damage", ["json", "size", "format", "kind", "identity", "sections", "tone"])
 def test_discovery_ignores_malformed_files(tmp_path, damage, caplog):
     payload = sample()

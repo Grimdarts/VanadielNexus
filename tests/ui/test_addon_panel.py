@@ -50,5 +50,5 @@ def test_panel_appears_refreshes_and_sends_to_its_card(window, qtbot, monkeypatc
 
     luma.rename(luma.with_suffix(".old"))
     pippin.rename(pippin.with_suffix(".old"))
-    qtbot.waitUntil(lambda: key not in window._addon_pages, timeout=1100)
+    qtbot.waitUntil(lambda: key not in window._addon_pages, timeout=3500)  # missing files get a short grace first
     assert window.stack.currentWidget().key == "gear"

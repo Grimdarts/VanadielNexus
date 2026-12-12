@@ -8,6 +8,7 @@ from pathlib import Path
 
 MAX_BYTES = 256 * 1024
 LIVE_SECONDS = 15
+MISSING_GRACE_SECONDS = 2
 KINDS = {"title", "section", "line", "switch", "number", "button"}
 TONES = {"on", "off", "warn", "alert", "dim", "normal"}
 ACTIONS = {"click", "minus", "plus"}
@@ -124,7 +125,8 @@ class PanelCatalog:
     def __init__(self):
         self._cache = {}
 
-    def scan(self, windower_dir: str) -> dict[str, list[AddonPanel]]:
+    def scan(self, windower_dir: str, now: float | None = None) -> dict[str, list[AddonPanel]]:
+        now = time.monotonic() if now is None else now
         cache = {}
         groups = {}
         if windower_dir:
@@ -138,8 +140,15 @@ class PanelCatalog:
                 cached = self._cache.get(path)
                 panel = cached[1] if cached and cached[0] == stamp else read_panel(path)
                 if panel is not None:
-                    cache[path] = (stamp, panel)
-                    groups.setdefault(path.parent.parent.name.casefold(), []).append(panel)
+                    cache[path] = (stamp, panel, now)
+            # Addons that can't replace a file atomically leave it missing for an
+            # instant between two renames. Keep the last snapshot through that gap
+            # so the card and the page don't flicker away.
+            for path, entry in self._cache.items():
+                if path not in cache and now - entry[2] < MISSING_GRACE_SECONDS:
+                    cache[path] = entry
+            for path in sorted(cache):
+                groups.setdefault(path.parent.parent.name.casefold(), []).append(cache[path][1])
         self._cache = cache
         return groups
 
