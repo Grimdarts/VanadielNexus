@@ -68,6 +68,7 @@ class _Session:
         self.move_revisions = {}
         self.field_items_sent = None
         self.overlay_look_sent = None
+        self.small_addons_sent = None
         self.port = port
         self.last_seen = now
         self.key = None
@@ -89,6 +90,8 @@ class GameBridge(QObject):
     notice = Signal(str)                # one-line player-facing message
     _field_items_settings = None
     _overlay_look = None
+    _small_addons = None
+    inventory_find_requested = Signal(object, int, str)
     _active_id = None                   # class default keeps legacy-only test doubles working
 
     def __init__(self, parent=None, *, listen_port=LISTEN_PORT):
@@ -319,6 +322,14 @@ class GameBridge(QObject):
     def _handle_multi(self, payload: dict, port: int, kind) -> None:
         if kind in PRESENCE_MESSAGES:
             self._presence(payload, port)
+        elif kind == "INVENTORY_FIND":
+            session = self._sessions.get(payload.get("session_id")) if _valid_order(payload) else None
+            request_id, query = payload.get("request_id"), payload.get("query")
+            if (session is not None and session.state.get("small_addons_protocol") == 1
+                    and type(request_id) is int and 0 < request_id <= 2**31
+                    and isinstance(query, str) and 0 < len(query.strip()) <= 100
+                    and self._accept_multi(payload, port) is session):
+                self.inventory_find_requested.emit(session, request_id, query.strip())
         elif kind in MOVE_MESSAGES:
             self._handle_move_update(payload, port)
         elif kind == "SNAPSHOT_CHUNK":
@@ -489,6 +500,7 @@ class GameBridge(QObject):
         session.key = key
         self._send_field_items_settings(session)
         self._send_overlay_look(session)
+        self._send_small_addons(session)
         if self._active_id is None or self._active_id not in self._sessions:
             self._active_id = session.session_id
             roster_changed = True
@@ -615,6 +627,24 @@ class GameBridge(QObject):
             return
         self._send_port(f"OVERLAY_LOOK|{session.session_id}|{session._session_challenge}|{values}", session.port)
         session.overlay_look_sent = values
+
+    def configure_small_addons(self, values: str) -> None:
+        self._small_addons = values
+        for session in self._sessions.values():
+            self._send_small_addons(session)
+
+    def _send_small_addons(self, session) -> None:
+        values = self._small_addons
+        if (values is None or session.state.get("small_addons_protocol") != 1
+                or getattr(session, "small_addons_sent", None) == values):
+            return
+        self._send_port(f"SMALL_ADDONS|{session.session_id}|{session._session_challenge}|{values}", session.port)
+        session.small_addons_sent = values
+
+    def inventory_find_reply(self, session, request_id, lines) -> None:
+        parts = [line[:180].encode("utf-8", "replace").hex() for line in lines[:9]]
+        header = f"INVENTORY_FIND_RESULT|{session.session_id}|{session._session_challenge}|{request_id}|"
+        self._send_port(header + "|".join(parts), session.port)
 
     def addon(self, action: str, name: str) -> None:
         """action: load | unload | reload"""

@@ -55,6 +55,38 @@ class SettingsPage(Page):
         self.overlay_controls = OverlayControls(ctx)
         g.addWidget(self.overlay_controls, 0, 0, 1, 3)
 
+        self.game_tools_frame, g = _section("In-game tools")
+        self._small_switch(g, 0, "azure_by_job", "AzureSets only when needed",
+                           "Loads AzureSets when Blue Mage is your main job or subjob.")
+        self.azure_previous = QLineEdit(ctx.settings.get("azure_previous_addon") or "")
+        self.azure_previous.setAccessibleName("Addon that used to start AzureSets")
+        self.azure_previous.setPlaceholderText("Old AzureSets starter's addon name (optional)")
+        self.azure_previous.setMaxLength(60)
+        self.azure_previous.editingFinished.connect(
+            lambda: self._save_small_tool("azure_previous_addon", self.azure_previous.text().strip()))
+        g.addWidget(self.azure_previous, 2, 0, 1, 3)
+        self._small_switch(g, 3, "accept_invites", "Accept invites from",
+                           "Only these names can invite you while you play solo. Separate names with commas.")
+        self.invite_names = QLineEdit(ctx.settings.get("invite_names") or "")
+        self.invite_names.setAccessibleName("Names allowed to invite you")
+        self.invite_names.setPlaceholderText("Character names")
+        self.invite_names.setMaxLength(680)
+        self.invite_names.editingFinished.connect(
+            lambda: self._save_small_tool("invite_names", self.invite_names.text()))
+        g.addWidget(self.invite_names, 5, 0, 1, 3)
+        self._small_switch(g, 6, "find_in_chat", "Find items in chat",
+                           "Type //vn find and part of an item name. Nexus must be open.")
+        self.info_line_frame, g = _section("Info line")
+        self._small_switch(g, 0, "info_line", "Show the info line",
+                           "Pick what to show and drag the Info line box in Layout.")
+        for row, key, label in ((2, "info_zone_time", "Time in zone"),
+                                (3, "info_speed", "Movement speed"),
+                                (4, "info_distance", "Distance to target")):
+            self._small_switch(g, row, key, label)
+        self.info_theme = self.overlay_controls.theme_override(
+            g, 5, "Info line theme", "info_theme", {"info_theme": ctx.settings.get("info_theme") or "global"},
+            save=self._save_small_tool)
+
         field_frame, g = _section("Field items")
         self.field_items = QCheckBox("Use items from Satchel, Sack and Case")
         self.field_items.setChecked(ctx.settings.get("field_items_enabled") is not False)
@@ -174,13 +206,27 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, map_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)
         self.layout_.addWidget(scroll)
         ctx.windower_changed.connect(self._field_items_folder_changed)
         self.on_shown()
+
+    def _save_small_tool(self, key, value):
+        self.ctx.settings.set(key, value)
+        sync = getattr(self.ctx, "sync_small_addons", None)
+        if sync is not None:
+            sync()
+
+    def _small_switch(self, grid, row, key, title, hint=None):
+        switch = QCheckBox(title)
+        switch.setChecked(self.ctx.settings.get(key) is True)
+        switch.toggled.connect(lambda value: self._save_small_tool(key, value))
+        grid.addWidget(switch, row, 0, 1, 3)
+        if hint:
+            grid.addWidget(widgets.label(hint, "Caption", wrap=True), row + 1, 0, 1, 3)
 
     def _field_items_folder_changed(self, *_args) -> None:
         self.itemizer_next_step.hide()

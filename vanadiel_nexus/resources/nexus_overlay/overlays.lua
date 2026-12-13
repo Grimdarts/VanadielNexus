@@ -111,7 +111,8 @@ function Overlay:reset()
     self:reset_target()
     if self.chain_state then self.chain_state:reset() end
     if self.chain_screen then self.chain_screen:hide() end
-    self.next_frame, self.positions = 0, {}
+    self.next_frame, self.positions, self.zone_started = 0, {}, nil
+    if self.info_screen then self.info_screen:hide() end
 end
 
 function Overlay:job_change()
@@ -122,6 +123,7 @@ function Overlay:unload()
     if self.settings.enabled then self:announce('enemy_target_bar', false) end
     if self.settings.skillchain then self:announce('skillchain', false) end
     if self.chain_screen then self.chain_screen:destroy() end
+    if self.info_screen then self.info_screen:destroy() end
     if self.hidden then self:announce('clean_screen', false) end
     if self.screen then self.screen:destroy() end
 end
@@ -236,10 +238,18 @@ end
 function Overlay:hide()
     if self.screen and self.screen.count > 0 then self.screen:hide() end
     if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
+    if self.info_screen and self.info_screen.count > 0 then self.info_screen:hide() end
 end
 
 function Overlay:frame(layout_active)
-    if not self.settings.enabled and not self.settings.skillchain then return end
+    local info_settings = self.small_addons and self.small_addons.settings
+    local show_info = info_settings and info_settings.info
+        and (info_settings.zone or info_settings.speed or info_settings.distance)
+    if not show_info and self.info_screen then
+        self.info_screen:destroy()
+        self.info_screen, self.zone_started = nil, nil
+    end
+    if not self.settings.enabled and not self.settings.skillchain and not show_info then return end
     if self.hidden or layout_active then self:hide() end
     local now = self.clock()
     if now < self.next_frame then return end
@@ -254,6 +264,21 @@ function Overlay:frame(layout_active)
     if self.settings.enabled and not self.hidden and not layout_active then
         self:frame_target(player, info, now)
     end
+    if show_info then
+        self.zone_started = self.zone_started or now
+        if not self.hidden and not layout_active then self:frame_info(player, now, info_settings) end
+    end
+end
+
+function Overlay:frame_info(player, now, settings)
+    self.info_view = self.info_view or assert(loadfile(self.root .. 'info_view.lua'))()
+    self.info_screen = self.info_screen or self.pieces.new(self.root, require('images'), require('texts'))
+    local size = math.max(1, self.settings.scale)
+    local x, y = self:position('info', player, now, self.info_view.width * size,
+        self.info_view.height * size, 510)
+    local cells = self.info_view.read(self.ffxi, settings, now - self.zone_started)
+    local theme = self.themes[settings.theme] or self.themes[self.settings.theme]
+    self.info_view.draw(self.info_screen, cells, x, y, theme, self.settings.scale, self.settings.see_through)
 end
 
 function Overlay:frame_skillchain(player, now, menu_open)

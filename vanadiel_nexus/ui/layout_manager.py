@@ -70,6 +70,8 @@ class LayoutManager(QObject):
             screen.sizes["nexus.target"] = (int(390 * scale), 85 + 3 * int(22 * scale))
         if "nexus.skillchain" in screen.sizes:
             screen.sizes["nexus.skillchain"] = (int(460 * scale), int(219 * scale))
+        if "nexus.info" in screen.sizes:
+            screen.sizes["nexus.info"] = (int(416 * scale), int(38 * scale))
         return screen
 
     def toggleable(self, addon: str) -> bool:

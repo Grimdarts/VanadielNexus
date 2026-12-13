@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 
 from ..bridge.udp import GameBridge
-from ..core import overlay_look, paths, windower
+from ..core import overlay_look, paths, small_addons, windower
 from ..core.inventory_servers import ServerSnapshots, server_id
 from ..core.database import Database
 from ..core.jsonfile import read_json, write_json
@@ -34,6 +34,8 @@ class AppContext(QObject):
         self.bridge = GameBridge(self)
         self.sync_field_items_settings()
         self.sync_overlay_look()
+        self.sync_small_addons()
+        self.bridge.inventory_find_requested.connect(self._inventory_find)
         self.windower_dir = windower.find_windower_dir(self.settings.get("windower_dir"), paths.app_dir())
         self.job = self.settings.get("job_filter") or ""
         self.zone_name = ""
@@ -78,6 +80,15 @@ class AppContext(QObject):
 
     def sync_overlay_look(self) -> None:
         self.bridge.configure_overlay_look(overlay_look.wire_values(self.settings))
+
+    def sync_small_addons(self) -> None:
+        self.bridge.configure_small_addons(small_addons.wire_values(self.settings, overlay_look.themes()))
+
+    def _inventory_find(self, session, request_id, query) -> None:
+        if self.settings.get("find_in_chat") is True:
+            lines = small_addons.search(self.inventory_snapshot, self.settings.get("inventory_updated") or {},
+                                        query, time.time())
+            self.bridge.inventory_find_reply(session, request_id, lines)
 
     def set_job(self, job: str) -> None:
         if job != self.job:

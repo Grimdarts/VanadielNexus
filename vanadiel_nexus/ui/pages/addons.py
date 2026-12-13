@@ -222,9 +222,25 @@ class AddonsPage(Page):
     def _overlay_replacement(self, row) -> str | None:
         if not row or row["kind"] != "addons":
             return None
+        name = row["name"].lower()
+        previous = str(self.ctx.settings.get("azure_previous_addon") or "").strip().lower()
+        if (name == previous and name not in {"azuresets", "gearswap", "vanadielnexus"}
+                and self.ctx.settings.get("azure_by_job") is True):
+            return "AzureSets only when needed"
+        if name in ("zonetimer", "speedchecker", "distanceplus"):
+            setting, label = {
+                "zonetimer": ("info_zone_time", "Time in zone"),
+                "speedchecker": ("info_speed", "Movement speed"),
+                "distanceplus": ("info_distance", "Distance to target"),
+            }[name]
+            if self.ctx.settings.get("info_line") is True and self.ctx.settings.get(setting) is True:
+                return label
+            return None
         setting, label = {
             "enemyhud": ("enemy_target_bar", "Enemy target bar"),
             "skillchains": ("skillchain_box", "Skillchain box"),
+            "autojoin": ("accept_invites", "Accept invites from"),
+            "findall": ("find_in_chat", "Find items in chat"),
         }.get(row["name"].lower(), (None, None))
         return label if setting and self.ctx.settings.get(setting) is True else None
 
@@ -238,12 +254,22 @@ class AddonsPage(Page):
         is_addon = bool(row) and row["kind"] == "addons"
         managed = [s for s in row.get("autoload_sources", []) if s != "scripts/init.txt"] if row else []
         replacement = self._overlay_replacement(row) and row["autoload"]
+        partial = replacement and row["name"].lower() in {"findall", "distanceplus"}
+        if partial:
+            self.autoload_btn.setEnabled(False)
+            self.autoload_btn.setText("Keep addon for its other features")
+            self.autoload_btn.setToolTip("The Nexus tool covers part of what this addon does.")
+            return self._update_details(row)
+
         self.autoload_btn.setEnabled(is_addon and (replacement or not managed))
         self.autoload_btn.setText("Don't start with game" if is_addon and row["autoload"] else "Start with game")
         self.autoload_btn.setToolTip(f"Stops {row['name']} from starting with the game. Keeps its files."
                                      if replacement else "Managed by " + ", ".join(managed) + "; edit that source instead."
                                      if managed else "Edits scripts/init.txt (a backup is kept)" if is_addon
                                      else "Plugins are set in the Windower launcher profile")
+        self._update_details(row)
+
+    def _update_details(self, row) -> None:
         self.settings_btn.setEnabled(bool(row) and bool(row["settings_file"]))
         result = self.updates.get(row["name"]) if row else None
         self.update_btn.setVisible(bool(result) and result["status"] == "update_available")
@@ -254,6 +280,8 @@ class AddonsPage(Page):
             return
         try:
             if self._overlay_replacement(row) and row["autoload"]:
+                if row["name"].lower() in {"findall", "distanceplus"}:
+                    return
                 windower.stop_addon_startup(self.ctx.windower_dir, row["name"])
             else:
                 windower.set_autoload(self.ctx.windower_dir, row["name"], "addons", not row["autoload"])

@@ -138,13 +138,13 @@ class OverlayControls(QWidget):
         grid.addWidget(self.preview, 13, 0, 1, 3)
         self.refresh_preview()
 
-    def theme_override(self, grid, row, label, setting, values):
+    def theme_override(self, grid, row, label, setting, values, *, save=None):
         combo = QComboBox()
         combo.addItem("Use the main theme", "global")
         for key, look in overlay_look.themes().items():
             combo.addItem(look["name"], key)
         combo.setCurrentIndex(combo.findData(values[setting]))
-        combo.currentIndexChanged.connect(lambda _index: self.save(setting, combo.currentData()))
+        combo.currentIndexChanged.connect(lambda _index: (save or self.save)(setting, combo.currentData()))
         grid.addWidget(widgets.label(label), row, 0)
         grid.addWidget(combo, row, 1, 1, 2)
         return combo
