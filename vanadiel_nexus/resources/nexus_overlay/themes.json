@@ -1,5 +1,5 @@
-[
-  {
+{
+  "nexus": {
     "id": "nexus",
     "name": "Nexus",
     "panel": "111929",
@@ -12,7 +12,7 @@
     "alpha": 238,
     "light": false
   },
-  {
+  "vanadiel": {
     "id": "vanadiel",
     "name": "Vana'diel",
     "panel": "172137",
@@ -25,7 +25,7 @@
     "alpha": 243,
     "light": false
   },
-  {
+  "gunmetal": {
     "id": "gunmetal",
     "name": "Gunmetal",
     "panel": "22272C",
@@ -38,7 +38,7 @@
     "alpha": 242,
     "light": false
   },
-  {
+  "crimson": {
     "id": "crimson",
     "name": "Crimson",
     "panel": "2B171A",
@@ -51,7 +51,7 @@
     "alpha": 241,
     "light": false
   },
-  {
+  "emerald": {
     "id": "emerald",
     "name": "Emerald",
     "panel": "12271F",
@@ -64,7 +64,7 @@
     "alpha": 240,
     "light": false
   },
-  {
+  "amethyst": {
     "id": "amethyst",
     "name": "Amethyst",
     "panel": "231A31",
@@ -77,7 +77,7 @@
     "alpha": 242,
     "light": false
   },
-  {
+  "midnight": {
     "id": "midnight",
     "name": "Midnight",
     "panel": "101522",
@@ -90,7 +90,7 @@
     "alpha": 244,
     "light": false
   },
-  {
+  "parchment": {
     "id": "parchment",
     "name": "Parchment",
     "panel": "EEE1C1",
@@ -103,7 +103,7 @@
     "alpha": 248,
     "light": true
   },
-  {
+  "frost": {
     "id": "frost",
     "name": "Frost",
     "panel": "D8E9F3",
@@ -116,4 +116,4 @@
     "alpha": 248,
     "light": true
   }
-]
+}

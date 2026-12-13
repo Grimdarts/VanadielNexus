@@ -40,11 +40,12 @@ function Overlay.new(path, resources, clock)
     local file = assert(io.open(self.root .. 'themes.json', 'r'))
     local palette = file:read('*a')
     file:close()
-    for _, theme in ipairs(assert(require('json').parse(palette))) do
+    -- Windower's JSON reader handles objects here, but can drop items from arrays of objects.
+    for key, theme in pairs(assert(require('json').parse(palette))) do
         for _, name in ipairs{'panel', 'header', 'edge', 'text', 'muted', 'outline', 'track'} do
             theme[name] = self.pieces.color(theme[name])
         end
-        self.themes[theme.id] = theme
+        self.themes[key] = theme
     end
     for _, code in ipairs{0x57, 0x58, 0xC5, 0x46, 0xD2, 0xC7, 0xCF} do self.keys[code] = true end
     for code = 0x3B, 0x44 do self.keys[code] = true end

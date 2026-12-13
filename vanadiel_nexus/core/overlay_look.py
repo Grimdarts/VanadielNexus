@@ -23,7 +23,7 @@ KEYS = {"None": 0, **{f"F{i}": 0x3A + i for i in range(1, 11)},
 @lru_cache(maxsize=1)
 def themes() -> dict:
     with open(resource_path("nexus_overlay", "themes.json"), encoding="utf-8") as file:
-        return {theme["id"]: theme for theme in json.load(file)}
+        return json.load(file)
 
 
 def read(settings) -> dict:
