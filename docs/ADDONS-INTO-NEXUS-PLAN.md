@@ -43,7 +43,7 @@ Startup comes from the global `<autoload>` in `Windower4/settings.xml` plus the 
 | zonetimer, SpeedChecker, DistancePlus | Time in zone, movement speed, distance to target | Phase 2: one Nexus info line with checkboxes |
 | Treasury | Auto pass, lot and drop | Phase 3: Settings editor for its lists (keep the addon) |
 | XIVPetBar (Jason's), TParty | Pet bar; party TP and target HP | Phase 4 |
-| equipviewer | Equipped gear grid | Phase 4 |
+| equipviewer | Equipped gear grid | **Keep, stays out of Nexus** (Jason, 2026-12-13: he doesn't want to maintain its icons) |
 | GearInfo (patched third-party) | Haste, dual wield and gear totals | Phase 4 |
 | EnemyHUD + Timers plugin | Enemy HUD and debuff timers (S17) | Phase 5 |
 | HUDToggle (Jason's) | Hides and shows HUD addons | Fold into Layout's per-job "shown" switches when Phases 2-4 land |
@@ -93,8 +93,8 @@ AutoDrop is on and the 2019 drop list includes storage-slip pieces (proposed fix
 
 ## Phase 4: bars and gear readouts
 
-Party TP and target HP, pet HP/TP, an equipped-gear grid, and haste and dual wield totals, each its own switch
-and Layout box. Ordered after Jason uses Phases 1-2 for a while and says which matter most.
+Party TP and target HP, pet HP/TP, and haste and dual wield totals, each its own switch
+and Layout box. **No equipped-gear grid.** Nothing here is built until Jason answers CLAUDE-20261213-01. Ordered after Jason uses Phases 1-2 for a while and says which matter most.
 
 ## Phase 5: debuff timers (S17)
 
