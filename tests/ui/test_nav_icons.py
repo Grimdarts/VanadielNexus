@@ -18,7 +18,8 @@ def test_every_nav_page_has_an_icon():
     keys = [k for k, _cls in main_window.NAV] + [main_window.SETTINGS_ICON]
     assert len(keys) == 12
     assert len(set(keys)) == len(keys)
-    assert set(keys) == set(nav_icons.ICONS)
+    assert main_window.PANEL_ICON not in keys
+    assert set(keys) | {main_window.PANEL_ICON} == set(nav_icons.ICONS)
 
 
 @pytest.mark.parametrize("ratio", [1.0, 1.5])

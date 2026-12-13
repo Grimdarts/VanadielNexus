@@ -1,0 +1,54 @@
+import time
+
+from PySide6.QtCore import Qt
+
+from tests.test_addon_panels import sample, write_panel
+from tests.ui.test_smoke import window  # noqa: F401
+from vanadiel_nexus.bridge.udp import _Session
+
+
+def add_session(bridge, name, port, active=False):
+    session = _Session(name, "sample-challenge", port, time.monotonic())
+    session.key = (name.casefold(), 1)
+    session.state = {"player_name": name, "main_job": "RDM", "sub_job": "NIN"}
+    bridge._sessions[name] = session
+    if active:
+        bridge._active_id = name
+
+
+def test_panel_appears_refreshes_and_sends_to_its_card(window, qtbot, monkeypatch):
+    key = "samplepanel"
+    assert all(not page.key.startswith("addon-panel:") for page in window.pages)
+    from pathlib import Path
+    root = Path(window.ctx.windower_dir)
+    bridge = window.ctx.bridge
+    sent = []
+    monkeypatch.setattr(bridge, "_send_port", lambda message, port: sent.append((message, port)))
+    add_session(bridge, "Luma", 5111)
+    add_session(bridge, "Pippin", 5112, active=True)
+    example = sample()
+    luma = write_panel(root, example)
+    pippin = write_panel(root, sample("Pippin", updated=int(time.time()) - 20))
+    qtbot.waitUntil(lambda: key in window._addon_pages, timeout=1100)
+    page, button = window._addon_pages[key]
+    assert button.isVisible() and button.text() == "Sample Panel"
+    qtbot.mouseClick(button, Qt.LeftButton)
+    assert window.stack.currentWidget() is page
+    live, offline = page.cards[luma], page.cards[pippin]
+    assert live.status.text() == "Live"
+    assert "Addon is offline" in offline.detail.text()
+    live_switch = live.sections[0][1][0].switch
+    offline_switch = offline.sections[0][1][0].switch
+    assert not offline_switch.isEnabled()
+    qtbot.mouseClick(live_switch, Qt.LeftButton)
+    assert [item for item in sent if item[0].startswith("CMD|")] == [("CMD|sample toggle", 5111)]
+    assert bridge._active_id == "Pippin"
+
+    example["sections"][0]["rows"][0]["on"] = False
+    write_panel(root, example)
+    qtbot.waitUntil(lambda: not live_switch.isChecked(), timeout=1100)
+
+    luma.rename(luma.with_suffix(".old"))
+    pippin.rename(pippin.with_suffix(".old"))
+    qtbot.waitUntil(lambda: key not in window._addon_pages, timeout=3500)  # missing files get a short grace first
+    assert window.stack.currentWidget().key == "gear"

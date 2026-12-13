@@ -49,6 +49,9 @@ ICONS = {
             '<path d="M6 17c1-3 3-4 5-3s3 0 4-3" stroke-dasharray="1.6 1.8"/><path d="M15.5 6.5l3 3M18.5 6.5l-3 3"/>'),
     # Addons: plug
     "plug": '<path d="M9 3v4M15 3v4"/><path d="M6 7h12v3a6 6 0 0 1-12 0z"/><path d="M12 16v5"/>',
+    # Addon panel: two controls inside a card
+    "panel": ('<rect x="3" y="4" width="18" height="16" rx="2"/>'
+              '<path d="M7 9h3m4 0h3M7 15h5m4 0h1"/><circle cx="12" cy="9" r="2"/><circle cx="14" cy="15" r="2"/>'),
     # Layout: two overlapping windows
     "layout": ('<rect x="3" y="8" width="12" height="12" rx="1.5"/>'
                '<path d="M9 8V4.5A1.5 1.5 0 0 1 10.5 3h9A1.5 1.5 0 0 1 21 4.5v9a1.5 1.5 0 0 1-1.5 1.5H15"/>'),
