@@ -13,6 +13,7 @@ from .. import widgets
 from ..framework_setup import InstallDialog
 from ..item_links import default_site
 from ..overlay_look import OverlayControls
+from ..treasury_editor import open_treasury_editor
 from .base import Page
 
 SUCCESS = "#34D399"
@@ -86,6 +87,11 @@ class SettingsPage(Page):
         self.info_theme = self.overlay_controls.theme_override(
             g, 5, "Info line theme", "info_theme", {"info_theme": ctx.settings.get("info_theme") or "global"},
             save=self._save_small_tool)
+
+        self.treasury_frame, g = _section("Treasury")
+        g.addWidget(widgets.label("Edit the lists Treasury uses to pass, lot and drop items.",
+                                  "Caption", wrap=True), 0, 0, 1, 3)
+        g.addWidget(widgets.button("Edit Treasury lists…", on_click=self._edit_treasury), 1, 0, 1, 3, Qt.AlignLeft)
 
         field_frame, g = _section("Field items")
         self.field_items = QCheckBox("Use items from Satchel, Sack and Case")
@@ -206,13 +212,16 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, map_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, self.treasury_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)
         self.layout_.addWidget(scroll)
         ctx.windower_changed.connect(self._field_items_folder_changed)
         self.on_shown()
+
+    def _edit_treasury(self) -> None:
+        open_treasury_editor(self, self.ctx)
 
     def _save_small_tool(self, key, value):
         self.ctx.settings.set(key, value)

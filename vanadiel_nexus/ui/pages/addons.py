@@ -201,7 +201,7 @@ class AddonsPage(Page):
 
     def edit_settings_for(self, row: dict) -> None:
         if row.get("settings_file") and AddonSettingsDialog(self, self.ctx, row).exec():
-            if self.ctx.bridge.connected:
+            if self.ctx.bridge.connected and row["name"].lower() != "treasury":
                 self.status(f"Saved {row['name']} settings and reloaded it in game.")
             else:
                 self.action_status(f"Saved {row['name']} settings. Reload it in game to apply.")

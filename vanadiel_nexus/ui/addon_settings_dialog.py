@@ -10,7 +10,9 @@ from PySide6.QtWidgets import (
 )
 
 from ..core import addon_settings as xs
+from ..core.treasury_rules import LISTS
 from . import theme, widgets
+from .treasury_editor import open_treasury_editor
 
 
 def pretty(tag: str) -> str:
@@ -23,6 +25,7 @@ class AddonSettingsDialog(QDialog):
         super().__init__(parent)
         self.ctx = ctx
         self.addon = addon
+        self.treasury = addon["name"].lower() == "treasury"
         self.file = None
         self.editors = []  # (element, read_fn)
         self.setWindowTitle(f"{addon['name']} settings")
@@ -56,7 +59,11 @@ class AddonSettingsDialog(QDialog):
         lay.addWidget(self.tree, 1)
 
         live = ctx.bridge.connected
-        self.save_btn = widgets.button("Save and reload in game" if live else "Save", "primary", self._save)
+        self.save_btn = widgets.button("Save and reload in game" if live and not self.treasury else "Save",
+                                       "primary", self._save)
+        if self.treasury:
+            lay.addWidget(widgets.button("Edit Treasury lists…", "ghost", self._treasury_lists),
+                          alignment=Qt.AlignLeft)
         lay.addLayout(widgets.hbox(
             widgets.button("Open file", "ghost", lambda: self.file and ctx.open_path(self.file.path)),
             None, widgets.button("Cancel", on_click=self.reject), self.save_btn))
@@ -104,12 +111,14 @@ class AddonSettingsDialog(QDialog):
             font.setBold(True)
             item.setFont(0, font)
             self.tree.addTopLevelItem(item)
-            self._add_children(item, el)
+            self._add_children(item, el, treasury_scope=self.treasury)
             item.setExpanded(section.lower() == "global")
 
-    def _add_children(self, parent_item, el) -> None:
+    def _add_children(self, parent_item, el, *, treasury_scope=False) -> None:
         for child in el:
             if not isinstance(child.tag, str):
+                continue
+            if treasury_scope and child.tag.lower().capitalize() in LISTS:
                 continue
             item = QTreeWidgetItem([pretty(child.tag), ""])
             item.setToolTip(0, xs.display_tag(child.tag))
@@ -197,6 +206,10 @@ class AddonSettingsDialog(QDialog):
         for i in range(self.tree.topLevelItemCount()):
             visit(self.tree.topLevelItem(i))
 
+    def _treasury_lists(self) -> None:
+        self.reject()
+        open_treasury_editor(self.parentWidget(), self.ctx)
+
     # --- saving -----------------------------------------------------------
     def _write(self) -> None:
         for el, read in self.editors:
@@ -207,7 +220,7 @@ class AddonSettingsDialog(QDialog):
         if not self.file:
             return
         name = self.addon["name"]
-        if self.ctx.bridge.connected:
+        if self.ctx.bridge.connected and not self.treasury:
             # Unload first so the addon can't save its old values over ours, then load the new file
             self.ctx.bridge.addon("unload", name)
             self.save_btn.setEnabled(False)
