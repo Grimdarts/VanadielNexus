@@ -338,3 +338,36 @@ def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
     bridge.configure_overlay_look(overlay_look.wire_values(settings))
     bridge.configure_burst_look("veil|1|0")
     assert [message.split("|")[0] for message, _ in messages] == ["OVERLAY_LOOK"]
+
+
+def test_burst_text_ignores_a_size_from_the_previous_draw():
+    """The game can report the last drawn size right after a text change."""
+    lupa = pytest.importorskip("lupa.lua51")
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True)
+    lua.execute("""
+        texts = {new=function()
+            local t = {drawn=0, value=''}
+            return setmetatable(t, {__index=function(_, key)
+                if key == 'extents' then return function(s) return s.drawn, 12 end end
+                if key == 'text' then return function(s, v) s.value = v end end
+                if key == 'pos' then return function(s, x) s.x = x end end
+                return function() end
+            end})
+        end}
+        function frame(view, value)
+            view:begin({alpha=255, outline={0,0,0}}, 1, 0, 1)
+            view.cache_text = true
+            view:text(100, 0, value, 11, {1,1,1}, true, nil, true)
+            local t = view.nodes[1].object
+            t.drawn = #t.value * 10
+            return t.x
+        end
+    """)
+    pieces = lua.execute((ROOT / "pieces.lua").read_text(encoding="utf-8"))
+    view = pieces.new("", None, lua.globals().texts)
+    frame = lua.globals().frame
+    for _ in range(4):
+        frame(view, "BURST 10")
+    for _ in range(4):
+        x = frame(view, "BURST 9")
+    assert x == 30

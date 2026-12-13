@@ -108,7 +108,7 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     local node = self:node('text')
     local object = node.object
     local measure, width, height = node.measure
-    local unchanged = self.cache_text and measure and measure.value == value and measure.size == size
+    local unchanged = self.cache_text and measure and measure.settled and measure.value == value and measure.size == size
         and measure.scale == self.scale and measure.bold == bold and measure.max_width == max_width
     if not unchanged then
         object:size(math.floor(size * self.scale + 0.5))
@@ -138,7 +138,11 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
             until width <= max_width or value == ''
         end
         if self.cache_text and width > 0 and height and height > 0 then
-            node.measure = {value=original, size=size, scale=self.scale, bold=bold, max_width=max_width,
+            -- The game may report the last drawn size, so trust a size only once two draws agree.
+            local settled = measure and measure.value == original and measure.size == size
+                and measure.scale == self.scale and measure.bold == bold and measure.max_width == max_width
+                and measure.width == width and measure.height == height
+            node.measure = {settled=settled, value=original, size=size, scale=self.scale, bold=bold, max_width=max_width,
                 width=width, height=height}
         else
             node.measure = nil
