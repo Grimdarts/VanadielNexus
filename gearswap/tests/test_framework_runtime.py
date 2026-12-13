@@ -24,7 +24,7 @@ package.preload.ffi=nil
 assert(not pcall(require,'ffi'),'harness must run without ffi, like Windower 4')
 local root, sources, use_windows, overlay_folder, job, job_id = ...
 local host={
-    time=0, swaps={}, messages={}, colours={}, events={}, event_id=0, sent={}, injected={}, live={}, cancels=0,
+    time=0, swaps={}, messages={}, chat_rows={}, colours={}, events={}, event_id=0, sent={}, injected={}, live={}, cancels=0,
     sources=sources,
     player={name='Fictionalred',main_job_id=job_id,main_job_level=99,status=0,sub_job='NIN',sub_job_id=13},
     info={server=123,day=0,weather=0},
@@ -59,6 +59,12 @@ env.windower={
         get_items=function() return host.inventory end,
     },
     add_to_chat=function(colour,text)
+        -- What the game gets, row by row; messages joins a split line's later rows ("  ...") back on.
+        host.chat_rows[#host.chat_rows+1]={text=text,colour=colour}
+        if text:sub(1,2)=='  ' and #host.messages>0 then
+            host.messages[#host.messages]=host.messages[#host.messages]..text:sub(2)
+            return
+        end
         host.messages[#host.messages+1]=text
         host.colours[#host.messages]=colour
     end,
@@ -1023,6 +1029,10 @@ env.gearswap = {
 }
 env.windower = {
     add_to_chat = function(colour, message)
+        if message:sub(1,2)=='  ' and #messages>0 then   -- a split line's later row: join it back on
+            messages[#messages]=messages[#messages]..message:sub(2)
+            return
+        end
         messages[#messages + 1] = message
         colours[#messages] = colour
     end,
@@ -5081,6 +5091,33 @@ def test_no_teleport_ready_names_every_wait(lua, create_host):
                in m for m in messages()), messages()
     assert not any(s.startswith(b'input /equip') for s in sent())
     assert list(moves.values()) == [] and len(host[b'swaps']) == swaps
+
+
+def test_no_teleport_ready_is_split_into_rows_of_one_normal_colour(lua, create_host):
+    # I38 (live 2026-12-13): the game wrapped this line and drew the second row white instead of red.
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (1, 1, b'Warp Ring', _enchant_ext(ready_in=7530)),
+        (5, 2, b'Warp Cudgel', _enchant_ext(charges=0)),
+    ])
+    before = len(host[b'chat_rows'])
+    env[b'self_command'](b'ps ring Warp Ring')
+    rows = [row for key, row in host[b'chat_rows'].items() if key > before]
+    assert len(rows) == 2 and all(len(row[b'text']) <= 96 for row in rows)
+    assert {row[b'colour'] for row in rows} == {207}
+
+
+def test_instant_warp_scroll_is_ready_though_its_item_data_is_all_zeros(lua, create_host):
+    # I37 (live 2026-12-13): a scroll's 24 zero bytes read as "has no charges left", so it was never used.
+    host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
+        (5, 1, b'Warp Ring', _enchant_ext(ready_in=53)),
+        (5, 2, b'Warp Cudgel', _enchant_ext(ready_in=49)),
+        (5, 3, b'Instant Warp', bytes(24)),
+    ])
+    env[b'self_command'](b'ps ring Warp Ring')
+    assert any(b', so using Instant Warp.' in m for m in messages()), messages()
+    assert list(moves.values()) == [b'move 5 0 3']
+    advance_overlay(host, 1)
+    assert sent().count(b'input /item "Instant Warp" <me>') == 1, messages()
 
 
 def test_instant_warp_comes_out_of_the_satchel_when_nothing_else_is_owned(lua, create_host):

@@ -117,6 +117,13 @@ def framework_location(read, path: str, slot: str):
     return sets_file, span.get('line'), f'{def_id} = {{'
 
 
+def framework_location_text(read, path: str, slot: str) -> str:
+    """I36: `BLU.lua, line 43 · search for idleRefresh = {`; searching for sets.idle.Refresh finds nothing."""
+    sets_file, line, search = framework_location(read, path, slot)
+    text = os.path.basename(sets_file) + (f', line {line}' if line else '')
+    return f'{text} · search for {search}' if search else text
+
+
 def relative_time(then: float, now: float = None) -> str:
     seconds = max(0, (now or time.time()) - then)
     if seconds < 60:
@@ -2946,6 +2953,8 @@ class SetsPage(Page):
         self.affected_sets.hide()
         if target.location.verified:
             location = f'{file}, line {target.location.line}'
+        elif self.read.framework is not None:
+            location = framework_location_text(self.read, target.path or self.current_path, self.current_slot)
         else:
             location = f'Location ambiguous · search for {target.path or piece.name}'
             for filename, line in target.location.candidates[:5]:

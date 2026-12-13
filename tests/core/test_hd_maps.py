@@ -69,7 +69,7 @@ def test_default_map_key_opens_that_tab_and_a_gone_tab_falls_back(tmp_path, samp
 def test_floor_names_only_where_the_pictures_show_the_floor(tmp_path):
     # S21: floor words from each picture's stacked-layer mark (checked by eye 2026-12-12).
     catalog = hd_maps._catalog()
-    assert catalog["42"]["floor_names"] == {"Map 1": "upper floor", "Map 2": "main floor", "Map 3": "basement"}
+    assert catalog["42"]["floor_names"] == {"Map 1": "Upper Floor", "Map 2": "Main Floor", "Map 3": "Basement"}
     for zone_id, entry in catalog.items():
         assert set(entry.get("floor_names", {})) <= set(entry["floors"]), zone_id
     pack = tmp_path / "pack.zip"
@@ -77,7 +77,7 @@ def test_floor_names_only_where_the_pictures_show_the_floor(tmp_path):
         for i in (1, 2, 3):
             zf.writestr(f"dynamis_tavnazia_{i}.png", PNG)
     labels = [tab.label for tab in hd_maps.maps_for_zone(42, str(pack))[0]]
-    assert labels == ["HD Map 1 · upper floor", "HD Map 2 · main floor", "HD Map 3 · basement"]
+    assert labels == ["HD Map 1 - Upper Floor", "HD Map 2 - Main Floor", "HD Map 3 - Basement"]
 
 
 @pytest.mark.parametrize("case", ["empty", "missing member", "moved", "unreadable"])

@@ -35,8 +35,19 @@ function M.install(env,data_root,binding,services)
     local windower=env.windower
     local res=env.gearswap.res
     -- Chat colours: 123 (red) for problems; 207, the colour Windower addons use for ordinary lines, for status.
+    -- A line the game has to wrap loses its colour on the second row (live 2026-12-13), so a long message
+    -- goes out as several short lines, each with its own colour.
+    local CHAT_WIDTH=96
     local function notify(message,colour)
-        windower.add_to_chat(colour or 123,'[PlayerSystem '..binding.profile_id..'/'..binding.job..'] '..message)
+        local line='[PlayerSystem '..binding.profile_id..'/'..binding.job..'] '..message
+        while #line>CHAT_WIDTH do
+            local cut
+            for at=CHAT_WIDTH,40,-1 do if line:byte(at)==32 then cut=at; break end end
+            if not cut then break end
+            windower.add_to_chat(colour or 123,line:sub(1,cut-1))
+            line='  '..line:sub(cut+1)
+        end
+        windower.add_to_chat(colour or 123,line)
     end
     local function inform(message) notify(message,207) end
     local routing
@@ -873,7 +884,7 @@ function M.install(env,data_root,binding,services)
                 elseif not reader.teleport_ring(arguments) then
                     notify('Use gs c ps ring with Warp Ring or a Dim. Ring for Holla, Dem or Mea.')
                 elseif dead(identity.status) or busy(session) then
-                    notify('Cannot use '..arguments..' right now.')
+                    inform('Cannot use '..arguments..' right now.')
                 else
                     -- I33: the Warp spell first on BLM main or sub; Warp II on a targeted party member.
                     local plan,detail,message,member=tier2.warp_spell(arguments)
@@ -881,11 +892,11 @@ function M.install(env,data_root,binding,services)
                         local warp=candidate.settings.features.warp_spells
                         tier2.start_warp(arguments,detail,message,member,warp and warp.delay)
                     elseif plan=='stop' then
-                        notify(detail)
+                        inform(detail)
                     else
                         local _,_,ctx=action_context(candidate,identity)
                         local ok,reason=routing.enchant(candidate,arguments,ctx,true,detail)
-                        if not ok then notify(reason) end
+                        if not ok then inform(reason) end
                     end
                 end
             elseif verb=='unpack' then

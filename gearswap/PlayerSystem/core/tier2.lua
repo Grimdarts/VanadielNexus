@@ -579,7 +579,7 @@ function M.new(env,job,now,notify)
     end
 
     -- Seconds until an enchanted item can be used again, from its extdata (0 = ready now).
-    -- Instant Warp and other items without enchanted extdata are always ready.
+    -- Only for enchanted gear: a scroll has no charges or timers (its extdata is all zeros).
     local function wait_of(entry)
         local bytes=entry and entry.extdata
         if type(bytes)~='string' or #bytes<12 then return 0 end
@@ -611,7 +611,7 @@ function M.new(env,job,now,notify)
                 local row=type(entry)=='table' and (entry.count or 0)>0 and ids[entry.id]
                 if row then
                     owned=true
-                    local wait=wait_of(entry)
+                    local wait=kind=='item' and 0 or wait_of(entry)
                     if wait==0 then
                         local found={row=row,id=entry.id,bag={id=bag_id,name=bag_name},index=entry.slot or index}
                         if stash then far=far or found else near=near or found end
@@ -933,14 +933,14 @@ function M.new(env,job,now,notify)
         end
         local ring=state.enchant
         if ring then
-            if now()>=ring.deadline then release_enchant(); notify('Enchantment timed out.'); return 'enchant' end
+            if now()>=ring.deadline then release_enchant(); notify('Enchantment timed out.',ring.teleport and 207 or nil); return 'enchant' end
             if ring.fetch and not ring.fetched then
                 if in_inventory(ring.id) then
                     ring.fetched=true
                     if ring.equip then ring.equip() end
                 elseif now()>=ring.fetch_deadline then
                     release_enchant()
-                    notify(('%s did not come out of your %s (slot %s).'):format(ring.name,ring.fetch,tostring(ring.fetch_slot)))
+                    notify(('%s did not come out of your %s (slot %s).'):format(ring.name,ring.fetch,tostring(ring.fetch_slot)),207)
                     return 'enchant'
                 end
             end
@@ -959,7 +959,7 @@ function M.new(env,job,now,notify)
                     -- The copy that went on is not the ready one (two Warp Cudgels, say).
                     release_enchant()
                     notify(wait and ('%s is on cooldown (ready in %s).'):format(ring.name,wait_text(wait))
-                        or ring.name..' has no charges left.')
+                        or ring.name..' has no charges left.',ring.teleport and 207 or nil)
                     return 'enchant'
                 end
                 local bytes=item and item.extdata

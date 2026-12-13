@@ -98,9 +98,9 @@
       "Map 3": "tavnazian_safehold_3.png"
     },
     "floor_names": {
-      "Map 1": "top floor",
-      "Map 2": "middle floor",
-      "Map 3": "bottom floor"
+      "Map 1": "Top Floor",
+      "Map 2": "Middle Floor",
+      "Map 3": "Bottom Floor"
     }
   },
   "29": {
@@ -192,9 +192,9 @@
       "Map 3": "dynamis_tavnazia_3.png"
     },
     "floor_names": {
-      "Map 1": "upper floor",
-      "Map 2": "main floor",
-      "Map 3": "basement"
+      "Map 1": "Upper Floor",
+      "Map 2": "Main Floor",
+      "Map 3": "Basement"
     }
   },
   "45": {
@@ -541,9 +541,9 @@
       "Map 3": "palborough_mines_3.png"
     },
     "floor_names": {
-      "Map 1": "bottom floor",
-      "Map 2": "middle floor",
-      "Map 3": "top floor"
+      "Map 1": "First Floor",
+      "Map 2": "Second Floor",
+      "Map 3": "Third Floor"
     }
   },
   "144": {

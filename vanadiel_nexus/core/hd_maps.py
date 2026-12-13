@@ -42,7 +42,7 @@ def maps_for_zone(zone_id: int, pack_setting: str | None) -> tuple[list[HDMap], 
     # S21: floor words where the picture's stacked-layer mark shows the floor (checked by eye, 2026-12-12).
     floor_names = entry.get("floor_names") or {}
     return [
-        HDMap(f"HD {label} · {floor_names[label]}" if label in floor_names else f"HD {label}", filename,
+        HDMap(f"HD {label} - {floor_names[label]}" if label in floor_names else f"HD {label}", filename,
               images[filename])
         for label, filename in entry["floors"].items()
         if filename in images

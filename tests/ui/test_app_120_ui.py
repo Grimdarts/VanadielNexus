@@ -348,6 +348,10 @@ def test_open_job_file_and_search_hint_point_at_the_sets_file(page):
     assert Path(sets_file) == page.profile / 'Sets' / 'THF.lua' and Path(sets_file).is_file()
     assert line == 18 and search == 'maxTP = {'
     assert search in Path(sets_file).read_text(encoding='utf-8').splitlines()[line - 1]
+    # I36: the staged swap's line under Owned replacements names the same place.
+    from vanadiel_nexus.ui.pages.sets import framework_location_text
+    assert framework_location_text(page.read, path, 'ear2') == 'THF.lua, line 18 · search for maxTP = {'
+    assert framework_location_text(page.read, 'sets.nothing.Here', 'head') == 'THF.lua'
     # A slot the set doesn't name points at the set's own line; an unknown set still opens the Sets file.
     assert framework_location(page.read, path, 'feet')[1] == 18
     assert framework_location(page.read, 'sets.nothing.Here', 'head') == (str(page.profile / 'Sets' / 'THF.lua'),

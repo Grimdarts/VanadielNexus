@@ -18,9 +18,9 @@
   time, and it's the picture shown beside the zone when you zoom in on the World Map. Zones with only HD maps,
   like Abyssea - Tahrongi, now get that picture too.
 - **Floor names** on Dynamis - Tavnazia, Tavnazian Safehold and Palborough Mines, for example
-  `HD Map 2 · main floor`.
+  `HD Map 2 - Main Floor`.
 - **Abyssea and Dynamis apart.** The World Map shows Abyssea and Dynamis in two boxes, each in order: Abyssea by
-  expansion, Dynamis with Divergence, then the cities, then the Dreamlands.
+  expansion, Dynamis with the cities, then the Dreamlands, then Divergence.
 - **Floor numbers fixed.** In Pso'Xja, Tavnazian Safehold, Castle Oztroja and some other dungeons, the old map
   tabs were numbered differently from the game. They now match, so `Map 2` and `HD Map 2` are the same floor.
 
@@ -38,6 +38,13 @@
   `Sets/<JOB>.lua` (where your sets are) and the hint beside it says what to search for and which line; a change
   applied with one of your Equipment.lua records no longer stays listed in Review; the Sets page offers
   **Follow game** after you change job in game while a replacement is picked.
+
+## GearSwap framework 1.2.36
+
+- **Instant Warp works as the last backup.** With the Warp Ring and Warp Cudgel on cooldown, Ctrl+W now uses your
+  Instant Warp scroll. Before, it said the scroll had no charges left.
+- **One color per message.** Long chat lines no longer change color partway through, and teleport messages print
+  in the normal color instead of red.
 
 ## GearSwap framework 1.2.35
 
