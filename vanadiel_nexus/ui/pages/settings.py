@@ -106,6 +106,16 @@ class SettingsPage(Page):
         self._small_switch(g, 7, "pet_bars_down", "Open the pet bar below",
                            "Classic pet bars always open below.")
 
+        self.party_bars_frame, g = _section("Party Bars")
+        self._small_switch(g, 0, "party_bars", "Show Party Bars",
+                           "See party TP and target health on the game list or in a separate panel.")
+        self._look_choice(g, 1, "Party Bars look", "party_bars_look", small_addons.PARTY_LOOKS,
+                          small_addons.choice(ctx.settings, "party_bars_look", small_addons.PARTY_LOOKS, "game"),
+                          self._save_small_tool)
+        self.overlay_controls.theme_override(
+            g, 2, "Party panel theme", "party_bars_theme",
+            {"party_bars_theme": ctx.settings.get("party_bars_theme") or "global"}, save=self._save_small_tool)
+
         self.treasury_frame, g = _section("Treasury")
         g.addWidget(widgets.label("Edit the lists Treasury uses to pass, lot and drop items.",
                                   "Caption", wrap=True), 0, 0, 1, 3)
@@ -230,7 +240,7 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, self.player_bars_frame, self.treasury_frame, map_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, self.player_bars_frame, self.party_bars_frame, self.treasury_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)

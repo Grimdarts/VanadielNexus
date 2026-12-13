@@ -21,6 +21,7 @@ PLAYER_LOOKS = {"saved": "Use previous look", "framed": "Framed strip",
 PET_LOOKS = {"saved": "Use previous look", "same": "Same as player", **CLASSIC_LOOKS}
 BAR_SIZES = {"saved": "Use previous size", "full": "Full", "compact": "Compact"}
 PET_SIZES = {"same": "Same as player", **BAR_SIZES}
+PARTY_LOOKS = {"game": "On the game party list", "deck": "Compact panel", "stacked": "Wide panel"}
 BAR_MATERIALS = {"crystal": "Aether Crystal", "brass": "Forged Brass", "runestone": "Carved Runestone"}
 
 
@@ -56,7 +57,11 @@ def wire_values(settings, themes):
     theme = selected if isinstance(selected, str) and selected in themes else "global"
     names = ",".join(invite_names(settings.get("invite_names"))) or "-"
     flags = [str(int(settings.get(key) is True)) for key in FLAGS]
-    return "|".join((*flags, theme, names, info_look(settings.get("info_look")), player_values(settings, themes)))
+    party = ",".join(("party", str(int(settings.get("party_bars") is True)),
+                      choice(settings, "party_bars_look", PARTY_LOOKS, "game"),
+                      choice(settings, "party_bars_theme", themes, "global")))
+    return "|".join((*flags, theme, names, info_look(settings.get("info_look")),
+                     player_values(settings, themes), party))
 
 
 def search(snapshot, updated, query, now, *, limit=8):

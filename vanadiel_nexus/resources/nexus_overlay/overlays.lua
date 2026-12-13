@@ -115,6 +115,7 @@ function Overlay:reset()
     if self.info_screen then self.info_screen:hide() end
     if self.player_state then self.player_state:reset() end
     if self.player_screen then self.player_screen:hide() end
+    if self.party_screen then self.party_screen:hide() end
 end
 
 function Overlay:job_change()
@@ -128,6 +129,7 @@ function Overlay:unload()
     if self.chain_screen then self.chain_screen:destroy() end
     if self.info_screen then self.info_screen:destroy() end
     if self.player_screen then self.player_screen:destroy() end
+    if self.party_screen then self.party_screen:destroy() end
     if self.hidden then self:announce('clean_screen', false) end
     if self.screen then self.screen:destroy() end
 end
@@ -249,6 +251,7 @@ function Overlay:hide()
     if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
     if self.info_screen and self.info_screen.count > 0 then self.info_screen:hide() end
     if self.player_screen and self.player_screen.count > 0 then self.player_screen:hide() end
+    if self.party_screen and self.party_screen.count > 0 then self.party_screen:hide() end
 end
 
 function Overlay:frame(layout_active)
@@ -261,11 +264,17 @@ function Overlay:frame(layout_active)
     end
     local bars = info_settings and info_settings.player
     local show_player = bars and bars.enabled
+    local party = info_settings and info_settings.party
+    local show_party = party and party.enabled
+    if not show_party and self.party_screen then
+        self.party_screen:destroy()
+        self.party_screen = nil
+    end
     if not show_player and self.player_screen then
         self.player_screen:destroy()
         self.player_screen, self.player_state, self.player_profile = nil, nil, nil
     end
-    if not self.settings.enabled and not self.settings.skillchain and not show_info and not show_player then return end
+    if not self.settings.enabled and not self.settings.skillchain and not show_info and not show_player and not show_party then return end
     if self.hidden or layout_active then self:hide() end
     local now = self.clock()
     if now < self.next_frame then return end
@@ -284,6 +293,11 @@ function Overlay:frame(layout_active)
         self:frame_player(player, now, bars)
     elseif self.player_screen and self.player_screen.count > 0 then
         self.player_screen:hide()
+    end
+    if show_party and not self.hidden and not layout_active and not info.menu_open and player.status ~= 4 then
+        self:frame_party(player,info,now,party)
+    elseif self.party_screen and self.party_screen.count > 0 then
+        self.party_screen:hide()
     end
     if show_info then
         self.zone_started = self.zone_started or now
@@ -370,6 +384,30 @@ function Overlay:frame_player(player, now, settings)
         view.draw(layer,pet,px,py,theme,pet_scale,self.settings.see_through,
             design.pet_look,design.pet_compact,legacy,self.player_import.geometry,true,
             design.pet_look == 'framed' and material)
+    end
+    layer:finish()
+end
+
+function Overlay:frame_party(player, info, now, settings)
+    local view = self.party_view or assert(loadfile(self.root .. 'party_view.lua'))()
+    self.party_view = view
+    self.party_screen = self.party_screen or self.pieces.new(self.root,require('images'),require('texts'))
+    local layer, scale = self.party_screen, self.settings.scale
+    local game_list = settings.look == 'game'
+    local data = view.read(self.ffxi,info.zone,game_list,game_list or not self.settings.enabled,
+        self.res and self.res.jobs)
+    local theme = self.themes[settings.theme] or self.themes[self.settings.theme]
+    layer:begin(theme,scale,self.settings.see_through)
+    if game_list then
+        local screen = windower.get_windower_settings()
+        local w,h = screen.ui_x_res or 1920,screen.ui_y_res or 1080
+        local left,top = math.max(0,w-136),math.max(0,h-390)
+        local x,y = self:position('party',player,now,136,390,top,left)
+        view.game_draw(layer,data,w+x-left,h+y-top,theme,scale)
+    else
+        local w,h = view.size(data,settings.look,scale)
+        local x,y = self:position('party',player,now,w,h,115,24)
+        view.panel_draw(layer,data,x,y,theme,scale,settings.look)
     end
     layer:finish()
 end

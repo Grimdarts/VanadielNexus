@@ -107,9 +107,11 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     local object = self:node('text').object
     object:size(math.floor(size * self.scale + 0.5))
     object:color(unpack(rgb))
-    if style or self.nodes[self.count].custom_font then
+    local node = self.nodes[self.count]
+    if style or node.custom_font then
         object:font(style and style.font or 'Segoe UI')
-        self.nodes[self.count].custom_font = style ~= nil
+        if object.italic then object:italic(style and style.italic == true or false) end
+        node.custom_font = style ~= nil
     end
     object:stroke_width(style and style.width or 1)
     object:stroke_color(unpack(style and style.stroke or stroke or self.theme.outline))

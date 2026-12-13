@@ -24,6 +24,8 @@
      "position": [24, 510], "store": {"kind": "lua_xy", "file": "data/info-position-{char}.lua"}},
     {"id": "nexus.player", "addon": "VanadielNexus", "label": "Player Bars", "size": [472, 50],
      "position": [24, 565], "store": {"kind": "lua_xy", "file": "data/player-position-{char}.lua"}},
+    {"id": "nexus.party", "addon": "VanadielNexus", "label": "Party Bars", "size": [136, 390],
+     "store": {"kind": "lua_xy", "file": "data/party-position-{char}.lua"}},
     {"id": "enemybar", "addon": "enemybar", "label": "enemybar", "size": [500, 60],
      "store": {"kind": "xml", "path": "pos"}},
     {"id": "EnemyHUD", "addon": "EnemyHUD", "label": "EnemyHUD", "size": [400, 90], "width_from": "width",

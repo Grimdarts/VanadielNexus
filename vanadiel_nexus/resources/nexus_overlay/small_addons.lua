@@ -18,6 +18,14 @@ local function decode_player(line)
 end
 
 local function decode(line)
+    local party_base, party_line = line:match('^(.*)|(party,[^|]+)$')
+    local party = {enabled=false, look='game', theme='global'}
+    if party_base then
+        local on, look, theme = party_line:match('^party,([01]),(%a+),([%w_]+)$')
+        if not on or (look ~= 'game' and look ~= 'deck' and look ~= 'stacked') then return end
+        party = {enabled=on=='1',look=look,theme=theme}
+        line = party_base
+    end
     local base, player_line = line:match('^(.*)|(player,[^|]+)$')
     local player = player_line and decode_player(player_line)
     if base then
@@ -34,7 +42,7 @@ local function decode(line)
         if selected == 'strip' then look = selected end
     end
     if not switches or #names > 680 then return end
-    local settings = {names = {}, theme = theme, look = look, player = player or {enabled=false}}
+    local settings = {names = {}, theme = theme, look = look, player = player or {enabled=false}, party = party}
     for _, key in ipairs{'azure', 'invite', 'find', 'info', 'zone', 'speed', 'distance'} do
         settings[key] = switches:sub(1, 1) == '1'
         switches = switches:sub(3)
@@ -54,9 +62,13 @@ end
 function Tools:configure(line)
     local settings, has_look = decode(line)
     if not settings then return end
-    local previous_player = self.saved and self.saved:match('(|player,[^|]+)$')
+    local previous_player = self.saved and self.saved:match('(|player,[^|]+)')
+    local previous_party = self.saved and self.saved:match('(|party,[^|]+)$')
     if not has_look then line = line .. '|' .. self.settings.look end
-    if previous_player and not line:find('|player,', 1, true) then line = line .. previous_player end
+    if previous_player and not line:find('|player,', 1, true) and not line:find('|party,', 1, true) then
+        line = line .. previous_player
+    end
+    if previous_party and not line:find('|party,', 1, true) then line = line .. previous_party end
     settings = decode(line) or settings
     if not settings.invite then self.invite = nil end
     if not settings.find then self.find_request = nil end

@@ -75,13 +75,29 @@ class LayoutManager(QObject):
             readings = [settings.get(key) is True for key in small_addons.INFO_READINGS]
             width, height = small_addons.info_size(settings.get("info_look"), readings if any(readings) else (True,) * 3)
             screen.sizes["nexus.info"] = (int(width * scale), int(height * scale))
+        if "nexus.party" in screen.sizes:
+            look = self.ctx.settings.get("party_bars_look")
+            if look in ("deck", "stacked"):
+                wide = look == "stacked"
+                target = self.ctx.settings.get("enemy_target_bar") is not True
+                screen.sizes["nexus.party"] = (
+                    int((376 if wide else 338) * scale),
+                    int(((48 if target else 8) + 6 * (42 if wide else 34)) * scale),
+                )
         return screen
 
     def toggleable(self, addon: str) -> bool:
         return addon.lower() not in NEVER_TOGGLED
 
     def current_positions(self) -> dict:
-        return overlays.read_all(self.overlays(), self.character())
+        boxes = self.overlays()
+        positions = overlays.read_all(boxes, self.character())
+        if "nexus.party" not in positions and any(box.id == "nexus.party" for box in boxes):
+            width, height = self.screen_size()
+            party_look = self.ctx.settings.get("party_bars_look")
+            positions["nexus.party"] = ([24, 115] if party_look in ("deck", "stacked")
+                                        else [max(0, width - 136), max(0, height - 390)])
+        return positions
 
     # --- layouts ----------------------------------------------------------------------------
     def ensure_default(self, char: str) -> None:
