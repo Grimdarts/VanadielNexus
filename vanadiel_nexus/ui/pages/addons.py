@@ -237,6 +237,8 @@ class AddonsPage(Page):
             "skillchains": ("skillchain_box", "Skillchain box"),
             "autojoin": ("accept_invites", "Accept invites from"),
             "findall": ("find_in_chat", "Find items in chat"),
+            "xivbar": ("player_bars", "Player Bars"),
+            "xivpetbar": ("player_bars", "Player Bars"),
         }.get(row["name"].lower(), (None, None))
         return label if setting and self.ctx.settings.get(setting) is True else None
 

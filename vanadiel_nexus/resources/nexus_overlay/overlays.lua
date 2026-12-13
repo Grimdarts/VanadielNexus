@@ -113,10 +113,13 @@ function Overlay:reset()
     if self.chain_screen then self.chain_screen:hide() end
     self.next_frame, self.positions, self.zone_started = 0, {}, nil
     if self.info_screen then self.info_screen:hide() end
+    if self.player_state then self.player_state:reset() end
+    if self.player_screen then self.player_screen:hide() end
 end
 
 function Overlay:job_change()
     if self.chain_state then self.chain_state:invalidate_skills() end
+    if self.player_state then self.player_state:reset() end
 end
 
 function Overlay:unload()
@@ -124,6 +127,7 @@ function Overlay:unload()
     if self.settings.skillchain then self:announce('skillchain', false) end
     if self.chain_screen then self.chain_screen:destroy() end
     if self.info_screen then self.info_screen:destroy() end
+    if self.player_screen then self.player_screen:destroy() end
     if self.hidden then self:announce('clean_screen', false) end
     if self.screen then self.screen:destroy() end
 end
@@ -169,6 +173,11 @@ function Overlay:ipc(message)
 end
 
 function Overlay:incoming(id, data)
+    local bars = self.small_addons and self.small_addons.settings.player
+    if bars and bars.enabled and self.player_state and (id == 0x067 or id == 0x068 or id == 0x044) then
+        local player = self.ffxi.get_player()
+        if player then self.player_state:incoming(id, data, player, require('packets')) end
+    end
     if id == 0x028 and (self.settings.enabled or self.settings.skillchain) then
         local act = windower.packets.parse_action(data)
         if not act then return end
@@ -221,24 +230,25 @@ function Overlay:icon(id)
     return self.icon_paths[id]
 end
 
-function Overlay:position(box, player, now, width, height, default_y)
+function Overlay:position(box, player, now, width, height, default_y, default_x, above, below)
     local cached = self.positions[box]
     if not cached or now >= cached.next_read or cached.player ~= player.name then
         local line = read_line(self.data .. box .. '-position-' .. player.name .. '.lua')
         local x, y
         if line then x, y = line:match('x%s*=%s*(-?[%d.]+)%s*,%s*y%s*=%s*(-?[%d.]+)') end
-        cached = {x=tonumber(x) or 24, y=tonumber(y) or default_y, next_read=now + 0.5, player=player.name}
+        cached = {x=tonumber(x), y=tonumber(y), next_read=now + 0.5, player=player.name}
         self.positions[box] = cached
     end
     local info = windower.get_windower_settings()
-    return math.max(0, math.min(cached.x, (info.ui_x_res or 1920) - width)),
-        math.max(0, math.min(cached.y, (info.ui_y_res or 1080) - height))
+    return math.max(0, math.min(cached.x or default_x or 24, (info.ui_x_res or 1920) - width)),
+        math.max(above or 0, math.min(cached.y or default_y, (info.ui_y_res or 1080) - height - (below or 0)))
 end
 
 function Overlay:hide()
     if self.screen and self.screen.count > 0 then self.screen:hide() end
     if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
     if self.info_screen and self.info_screen.count > 0 then self.info_screen:hide() end
+    if self.player_screen and self.player_screen.count > 0 then self.player_screen:hide() end
 end
 
 function Overlay:frame(layout_active)
@@ -249,7 +259,13 @@ function Overlay:frame(layout_active)
         self.info_screen:destroy()
         self.info_screen, self.zone_started = nil, nil
     end
-    if not self.settings.enabled and not self.settings.skillchain and not show_info then return end
+    local bars = info_settings and info_settings.player
+    local show_player = bars and bars.enabled
+    if not show_player and self.player_screen then
+        self.player_screen:destroy()
+        self.player_screen, self.player_state, self.player_profile = nil, nil, nil
+    end
+    if not self.settings.enabled and not self.settings.skillchain and not show_info and not show_player then return end
     if self.hidden or layout_active then self:hide() end
     local now = self.clock()
     if now < self.next_frame then return end
@@ -263,6 +279,11 @@ function Overlay:frame(layout_active)
     end
     if self.settings.enabled and not self.hidden and not layout_active then
         self:frame_target(player, info, now)
+    end
+    if show_player and not self.hidden and not layout_active and not info.menu_open and player.status ~= 4 then
+        self:frame_player(player, now, bars)
+    elseif self.player_screen and self.player_screen.count > 0 then
+        self.player_screen:hide()
     end
     if show_info then
         self.zone_started = self.zone_started or now
@@ -278,6 +299,79 @@ function Overlay:frame_info(player, now, settings)
     local x, y = self:position('info', player, now, width, height, 510)
     local theme = self.themes[settings.theme] or self.themes[self.settings.theme]
     self.info_view.draw(self.info_screen, cells, x, y, theme, self.settings.scale, self.settings.see_through, settings.look)
+end
+
+local bar_materials = {
+    crystal={name='Aether Crystal', mark=1, panel='172436', header='243D57', edge='88E9FF', text='EFFAFF',
+        muted='B5E1ED', outline='09101C', track='354867', alpha=241},
+    brass={name='Forged Brass', mark=2, panel='292420', header='40362B', edge='D1A765', text='FFF1D7',
+        muted='E2C393', outline='15100B', track='514235', alpha=247},
+    runestone={name='Carved Runestone', mark=3, panel='14302D', header='29433F', edge='86C6A8', text='E8FFF2',
+        muted='B8D9C9', outline='081B17', track='365751', alpha=247},
+}
+
+function Overlay:frame_player(player, now, settings)
+    if not self.player_view then
+        self.player_view = assert(loadfile(self.root .. 'player_view.lua'))()
+        self.player_import = assert(loadfile(self.root .. 'player_settings.lua'))()
+        self.player_state_type = assert(loadfile(self.root .. 'player_state.lua'))()
+        self.bar_materials = {}
+        for key, material in pairs(bar_materials) do
+            local tokens = {}
+            for field, value in pairs(material) do
+                tokens[field] = field == 'name' and value
+                    or (type(value) == 'string' and self.pieces.color(value) or value)
+            end
+            self.bar_materials[key] = tokens
+        end
+    end
+    if not self.player_profile or self.player_profile.name ~= player.name then
+        local addons = self.root .. '../../'
+        self.player_profile = self.player_import.load(self.data, addons, player.name,
+            require('xml'), windower.dir_exists, function(path)
+                if not windower.dir_exists(path) then windower.create_dir(path) end
+            end)
+        self.player_profile.name = player.name
+        self.player_state = self.player_state_type.new(self.ffxi)
+    end
+    local legacy, view = self.player_profile, self.player_view
+    local design = view.resolve(settings, legacy)
+    local pet = self.player_state:read_pet(player)
+    if pet then
+        local details = design.details == 'show' or (design.details == 'saved' and legacy.extras)
+        pet.line = details and self.player_state:job_line(pet, player, legacy.charge) or nil
+    end
+    local material = self.bar_materials[design.theme]
+    local theme = material or self.themes[design.theme] or self.themes[self.settings.theme]
+    local scale = self.settings.scale
+    local s = math.max(1, scale)
+    local screen = windower.get_windower_settings()
+    local width, height = view.size(design.look, design.compact)
+    local down = design.down or self.player_import.classic[design.look] or self.player_import.classic[design.pet_look]
+    local is_classic = self.player_import.classic[design.look]
+    local pet_scale = math.max(1, scale * legacy.pet_size)
+    local pet_width, pet_h = view.size(design.pet_look, design.pet_compact, true)
+    pet_width, pet_h = pet_width * pet_scale, pet_h * pet_scale
+    local default_x = is_classic and ((screen.ui_x_res or 1920) - width*s)/2 + legacy.x or 24
+    local offset = pet and (pet_h + 3*s) or 0
+    local default_y = is_classic and ((screen.ui_y_res or 1080) - 60 + legacy.y) or 565
+    local x,y = self:position('player',player,now,width*s,height*s,default_y,default_x,
+        down and 0 or offset,down and not is_classic and offset or 0)
+    self.player_screen = self.player_screen or self.pieces.new(self.root,require('images'),require('texts'))
+    local layer = self.player_screen
+    layer:begin(theme,scale,self.settings.see_through)
+    view.draw(layer,player.vitals or player,x,y,theme,scale,self.settings.see_through,
+        design.look,design.compact,legacy,self.player_import.geometry,false,material)
+    if pet then
+        local px = math.max(0, math.min(x+(width*s-pet_width)/2+legacy.pet_x,(screen.ui_x_res or 1920)-pet_width))
+        local py = down and y+(height+3)*s or y-offset
+        py = math.max(0, math.min(py+legacy.pet_y, (screen.ui_y_res or 1080)-pet_h))
+        layer.scale = pet_scale
+        view.draw(layer,pet,px,py,theme,pet_scale,self.settings.see_through,
+            design.pet_look,design.pet_compact,legacy,self.player_import.geometry,true,
+            design.pet_look == 'framed' and material)
+    end
+    layer:finish()
 end
 
 function Overlay:frame_skillchain(player, now, menu_open)

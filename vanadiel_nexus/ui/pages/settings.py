@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
-from ...core import framework_install, framework_setup, hd_maps, itemizer, paths, small_addons
+from ...core import framework_install, framework_setup, hd_maps, itemizer, overlay_look, paths, small_addons
 from ...core.wiki import SITES
 from .. import widgets
 from ..framework_setup import InstallDialog
@@ -83,6 +83,28 @@ class SettingsPage(Page):
         self.info_look = self._look_choice(
             g, 6, "Info line look", "info_look", small_addons.INFO_LOOKS,
             small_addons.info_look(ctx.settings.get("info_look")), self._save_small_tool)
+
+        self.player_bars_frame, g = _section("Player Bars")
+        self._small_switch(g, 0, "player_bars", "Show Player Bars",
+                           "See your HP, MP and TP, plus your pet when it is out.")
+        for row, label, key, options in (
+            (1, "Player Bars look", "player_bars_look", small_addons.PLAYER_LOOKS),
+            (3, "Player Bars size", "player_bars_size", small_addons.BAR_SIZES),
+            (4, "Pet look", "pet_bars_look", small_addons.PET_LOOKS),
+            (5, "Pet size", "pet_bars_size", small_addons.PET_SIZES),
+            (6, "Pet job line", "pet_bars_details", {"saved": "Use previous setting", "show": "Show", "hide": "Hide"}),
+        ):
+            self._look_choice(g, row, label, key, options, small_addons.choice(ctx.settings, key, options),
+                              self._save_small_tool)
+        self.player_theme = QComboBox()
+        self.player_theme.setAccessibleName("Player Bars theme")
+        g.addWidget(widgets.label("Player Bars theme"), 2, 0)
+        g.addWidget(self.player_theme, 2, 1, 1, 2)
+        self.set_player_themes()
+        self.player_theme.currentIndexChanged.connect(
+            lambda _index: self._save_small_tool("player_bars_theme", self.player_theme.currentData()))
+        self._small_switch(g, 7, "pet_bars_down", "Open the pet bar below",
+                           "Classic pet bars always open below.")
 
         self.treasury_frame, g = _section("Treasury")
         g.addWidget(widgets.label("Edit the lists Treasury uses to pass, lot and drop items.",
@@ -208,7 +230,7 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, self.treasury_frame, map_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, self.player_bars_frame, self.treasury_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)
@@ -218,6 +240,24 @@ class SettingsPage(Page):
 
     def _edit_treasury(self) -> None:
         open_treasury_editor(self, self.ctx)
+
+    def set_player_themes(self):
+        settings = self.ctx.settings
+        look = settings.get("player_bars_look")
+        combo = self.player_theme
+        blocked = combo.blockSignals(True)
+        combo.clear()
+        combo.addItem("Classic looks keep their own colors" if look in small_addons.CLASSIC_LOOKS
+                      else "Use the main theme", "global")
+        if look not in small_addons.CLASSIC_LOOKS:
+            for key, theme in overlay_look.themes().items():
+                combo.addItem(theme["name"], key)
+            if look == "framed":
+                for key, label in small_addons.BAR_MATERIALS.items():
+                    combo.addItem(label, key)
+        combo.setCurrentIndex(max(0, combo.findData(settings.get("player_bars_theme") or "global")))
+        combo.setEnabled(look not in small_addons.CLASSIC_LOOKS)
+        combo.blockSignals(blocked)
 
     def _look_choice(self, grid, row, label, key, choices, current, save):
         combo = QComboBox()
@@ -232,6 +272,8 @@ class SettingsPage(Page):
 
     def _save_small_tool(self, key, value):
         self.ctx.settings.set(key, value)
+        if key == "player_bars_look":
+            self.set_player_themes()
         sync = getattr(self.ctx, "sync_small_addons", None)
         if sync is not None:
             sync()

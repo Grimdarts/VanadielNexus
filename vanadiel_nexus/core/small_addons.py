@@ -15,6 +15,29 @@ def invite_names(value):
 
 INFO_LOOKS = {"boxes": "Boxes with icons", "strip": "Thin strip"}
 INFO_READINGS = ("info_zone_time", "info_speed", "info_distance")
+CLASSIC_LOOKS = {"ffxiv": "Classic FFXIV", "ffxi": "Classic FFXI", "ffxiv-legacy": "Classic Legacy"}
+PLAYER_LOOKS = {"saved": "Use previous look", "framed": "Framed strip",
+                "open": "Open bars", "wide": "Wide HP bar", **CLASSIC_LOOKS}
+PET_LOOKS = {"saved": "Use previous look", "same": "Same as player", **CLASSIC_LOOKS}
+BAR_SIZES = {"saved": "Use previous size", "full": "Full", "compact": "Compact"}
+PET_SIZES = {"same": "Same as player", **BAR_SIZES}
+BAR_MATERIALS = {"crystal": "Aether Crystal", "brass": "Forged Brass", "runestone": "Carved Runestone"}
+
+
+def choice(settings, key, choices, default="saved"):
+    value = settings.get(key)
+    return value if isinstance(value, str) and value in choices else default
+
+
+def player_values(settings, themes):
+    look = choice(settings, "player_bars_look", PLAYER_LOOKS)
+    return ",".join(("player", str(int(settings.get("player_bars") is True)), look,
+                     choice(settings, "player_bars_size", BAR_SIZES),
+                     choice(settings, "pet_bars_look", PET_LOOKS),
+                     choice(settings, "pet_bars_size", PET_SIZES),
+                     choice(settings, "player_bars_theme", themes.keys() | BAR_MATERIALS.keys(), "global"),
+                     str(int(settings.get("pet_bars_down") is True)),
+                     choice(settings, "pet_bars_details", {"saved", "show", "hide"})))
 
 
 def info_look(value):
@@ -33,7 +56,7 @@ def wire_values(settings, themes):
     theme = selected if isinstance(selected, str) and selected in themes else "global"
     names = ",".join(invite_names(settings.get("invite_names"))) or "-"
     flags = [str(int(settings.get(key) is True)) for key in FLAGS]
-    return "|".join((*flags, theme, names, info_look(settings.get("info_look"))))
+    return "|".join((*flags, theme, names, info_look(settings.get("info_look")), player_values(settings, themes)))
 
 
 def search(snapshot, updated, query, now, *, limit=8):

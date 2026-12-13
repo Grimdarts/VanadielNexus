@@ -2,23 +2,45 @@
 local Tools = {}
 Tools.__index = Tools
 
+local player_looks = {saved=true, framed=true, open=true, wide=true,
+    ffxiv=true, ffxi=true, ['ffxiv-legacy']=true}
+local pet_looks = {saved=true, same=true, ffxiv=true, ffxi=true, ['ffxiv-legacy']=true}
+local sizes = {saved=true, full=true, compact=true}
+local details = {saved=true, show=true, hide=true}
+
+local function decode_player(line)
+    local on, look, size, pet_look, pet_size, theme, down, extra =
+        line:match('^player,([01]),([%w-]+),(%a+),([%w-]+),(%a+),([%w_]+),([01]),(%a+)$')
+    if not on or not player_looks[look] or not sizes[size] or not pet_looks[pet_look]
+        or not (sizes[pet_size] or pet_size == 'same') or not details[extra] then return end
+    return {enabled=on=='1', look=look, size=size, pet_look=pet_look, pet_size=pet_size,
+        theme=theme, down=down=='1', details=extra}
+end
+
 local function decode(line)
+    local base, player_line = line:match('^(.*)|(player,[^|]+)$')
+    local player = player_line and decode_player(player_line)
+    if base then
+        if not player then return end
+        line = base
+    end
     local pattern = '([01]|[01]|[01]|[01]|[01]|[01]|[01])|([%w_]+)|([a-z,-]+)'
     local switches, theme, names = line:match('^' .. pattern .. '$')
     local look = 'boxes'
+    local has_look = not switches
     if not switches then
         local selected
         switches, theme, names, selected = line:match('^' .. pattern .. '|(%a+)$')
         if selected == 'strip' then look = selected end
     end
     if not switches or #names > 680 then return end
-    local settings = {names = {}, theme = theme, look = look}
+    local settings = {names = {}, theme = theme, look = look, player = player or {enabled=false}}
     for _, key in ipairs{'azure', 'invite', 'find', 'info', 'zone', 'speed', 'distance'} do
         settings[key] = switches:sub(1, 1) == '1'
         switches = switches:sub(3)
     end
     for name in names:gmatch('[a-z]+') do settings.names[name] = true end
-    return settings
+    return settings, has_look
 end
 
 function Tools.new(path, clock)
@@ -30,8 +52,12 @@ function Tools.new(path, clock)
 end
 
 function Tools:configure(line)
-    local settings = decode(line)
+    local settings, has_look = decode(line)
     if not settings then return end
+    local previous_player = self.saved and self.saved:match('(|player,[^|]+)$')
+    if not has_look then line = line .. '|' .. self.settings.look end
+    if previous_player and not line:find('|player,', 1, true) then line = line .. previous_player end
+    settings = decode(line) or settings
     if not settings.invite then self.invite = nil end
     if not settings.find then self.find_request = nil end
     if not settings.azure then self.job_due = nil end
