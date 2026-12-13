@@ -126,6 +126,11 @@ Needs the most field testing; plan it separately when we get there.
 Look B (time beside the icon, 4 per row) from Vesper's 2026-12-13 pictures, both with the 15 s and 5 s warnings; plus
 EnemyHUD's style (small icons, time underneath, up to 10 in a row, no warnings).
 
+## G13 overlay looks
+
+**Jason, 2026-12-13: Look A (keycaps, the default) and Look B (flatter, smaller), picked in Settings.** Both from
+Vesper's 2026-12-13 pictures. They replace today's text grid, which goes away when they ship.
+
 ## Jason's answers (2026-12-12)
 
 1. **Skillchain overlay: the whole party's** weapon skills. The skillchain window and overlay get their own
