@@ -182,6 +182,10 @@ class AddonsPage(Page):
         rows = (windower.list_addons(wd) + windower.list_plugins(wd)) if found else []
         for r in rows:
             r["description"] = addon_info.describe(r["name"], r["kind"], r["folder"] if r["kind"] == "addons" else "")
+        for r in rows:
+            replacement = self._overlay_replacement(r)
+            if replacement:
+                r["description"] = f"Nexus does this now: {replacement}"
         self.table.set_rows(rows)
         self._apply_filters()
         self._refresh_gearinfo()
@@ -215,6 +219,15 @@ class AddonsPage(Page):
                            f"{sum(1 for r in rows if r['autoload'])} start with the game")
         self._update_buttons()
 
+    def _overlay_replacement(self, row) -> str | None:
+        if not row or row["kind"] != "addons":
+            return None
+        setting, label = {
+            "enemyhud": ("enemy_target_bar", "Enemy target bar"),
+            "skillchains": ("skillchain_box", "Skillchain box"),
+        }.get(row["name"].lower(), (None, None))
+        return label if setting and self.ctx.settings.get(setting) is True else None
+
     def _update_buttons(self, *_args) -> None:
         row = self.table.selected_row()
         live = self.ctx.bridge.connected
@@ -224,9 +237,11 @@ class AddonsPage(Page):
         self.reload_btn.setEnabled(bool(row) and live and row["kind"] == "addons")
         is_addon = bool(row) and row["kind"] == "addons"
         managed = [s for s in row.get("autoload_sources", []) if s != "scripts/init.txt"] if row else []
-        self.autoload_btn.setEnabled(is_addon and not managed)
+        replacement = self._overlay_replacement(row) and row["autoload"]
+        self.autoload_btn.setEnabled(is_addon and (replacement or not managed))
         self.autoload_btn.setText("Don't start with game" if is_addon and row["autoload"] else "Start with game")
-        self.autoload_btn.setToolTip("Managed by " + ", ".join(managed) + "; edit that source instead."
+        self.autoload_btn.setToolTip(f"Stops {row['name']} from starting with the game. Keeps its files."
+                                     if replacement else "Managed by " + ", ".join(managed) + "; edit that source instead."
                                      if managed else "Edits scripts/init.txt (a backup is kept)" if is_addon
                                      else "Plugins are set in the Windower launcher profile")
         self.settings_btn.setEnabled(bool(row) and bool(row["settings_file"]))
@@ -238,7 +253,10 @@ class AddonsPage(Page):
         if not row or row["kind"] != "addons":
             return
         try:
-            windower.set_autoload(self.ctx.windower_dir, row["name"], "addons", not row["autoload"])
+            if self._overlay_replacement(row) and row["autoload"]:
+                windower.stop_addon_startup(self.ctx.windower_dir, row["name"])
+            else:
+                windower.set_autoload(self.ctx.windower_dir, row["name"], "addons", not row["autoload"])
         except (ValueError, OSError) as exc:
             self.status(f"Startup unchanged: {exc}")
             self.refresh()

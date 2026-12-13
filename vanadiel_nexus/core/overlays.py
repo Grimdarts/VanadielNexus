@@ -30,6 +30,7 @@ class Overlay:
         self.addon = spec["addon"]
         self.label = spec.get("label", self.id)
         self.size = tuple(spec.get("size", DEFAULT_SIZE))
+        self.position = spec.get("position")
         self.anchor = spec.get("anchor", "auto")
         self.base_y = spec.get("base_y", 0)
         self.follows = spec.get("follows", "")
@@ -190,7 +191,7 @@ def read_position(ov: Overlay, char: str):
     pos = _read_store(ov, ov.store, char)
     if pos is None and ov.store.get("fallback"):
         pos = _read_store(ov, ov.store["fallback"], char)
-    return pos
+    return list(ov.position) if pos is None and ov.position is not None else pos
 
 
 def read_all(overlays: list, char: str) -> dict:

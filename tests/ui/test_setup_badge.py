@@ -38,7 +38,7 @@ def window(qtbot, tmp_path, monkeypatch):
 
 def update_addon(addon):
     from vanadiel_nexus.core import setup_check
-    addon.write_text(setup_check.bundled_addon_lua(), encoding='utf-8')
+    setup_check.install_addon(str(addon.parents[2]))
 
 
 def test_badge_refreshes_when_the_updated_addon_reports_in(window):

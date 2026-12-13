@@ -67,6 +67,7 @@ class _Session:
         self._session_challenge = challenge
         self.move_revisions = {}
         self.field_items_sent = None
+        self.overlay_look_sent = None
         self.port = port
         self.last_seen = now
         self.key = None
@@ -87,6 +88,7 @@ class GameBridge(QObject):
     sessions_changed = Signal()         # roster changed: a box joined/left, the selection or a job changed
     notice = Signal(str)                # one-line player-facing message
     _field_items_settings = None
+    _overlay_look = None
     _active_id = None                   # class default keeps legacy-only test doubles working
 
     def __init__(self, parent=None, *, listen_port=LISTEN_PORT):
@@ -486,6 +488,7 @@ class GameBridge(QObject):
                           != (state.get("main_job"), state.get("sub_job")))
         session.key = key
         self._send_field_items_settings(session)
+        self._send_overlay_look(session)
         if self._active_id is None or self._active_id not in self._sessions:
             self._active_id = session.session_id
             roster_changed = True
@@ -595,6 +598,23 @@ class GameBridge(QObject):
         self._send_port(f"FIELD_ITEMS|{session.session_id}|{session._session_challenge}|{enabled}|{put_back}",
                         session.port)
         session.field_items_sent = values
+
+    def configure_overlay_look(self, values: str) -> None:
+        self._overlay_look = values
+        for session in self._sessions.values():
+            self._send_overlay_look(session)
+
+    def _send_overlay_look(self, session) -> None:
+        values = self._overlay_look
+        version = session.state.get("overlay_protocol")
+        if values is None or version not in (1, 2):
+            return
+        if version == 1:
+            values = values.rsplit("|", 2)[0]
+        if session.overlay_look_sent == values:
+            return
+        self._send_port(f"OVERLAY_LOOK|{session.session_id}|{session._session_challenge}|{values}", session.port)
+        session.overlay_look_sent = values
 
     def addon(self, action: str, name: str) -> None:
         """action: load | unload | reload"""
