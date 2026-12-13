@@ -238,12 +238,13 @@ function Overlay:position(box, player, now, width, height, default_y, default_x,
         local line = read_line(self.data .. box .. '-position-' .. player.name .. '.lua')
         local x, y
         if line then x, y = line:match('x%s*=%s*(-?[%d.]+)%s*,%s*y%s*=%s*(-?[%d.]+)') end
-        cached = {x=tonumber(x), y=tonumber(y), next_read=now + 0.5, player=player.name}
+        cached = {x=tonumber(x) or default_x or 24, y=tonumber(y) or default_y,
+            saved=x ~= nil and y ~= nil, next_read=now + 0.5, player=player.name}
         self.positions[box] = cached
     end
     local info = windower.get_windower_settings()
-    return math.max(0, math.min(cached.x or default_x or 24, (info.ui_x_res or 1920) - width)),
-        math.max(above or 0, math.min(cached.y or default_y, (info.ui_y_res or 1080) - height - (below or 0)))
+    return math.max(0, math.min(cached.saved and cached.x or default_x or cached.x, (info.ui_x_res or 1920) - width)),
+        math.max(above or 0, math.min(cached.saved and cached.y or default_y, (info.ui_y_res or 1080) - height - (below or 0)))
 end
 
 function Overlay:hide()

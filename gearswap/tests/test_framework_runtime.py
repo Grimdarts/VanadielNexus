@@ -94,6 +94,7 @@ if not use_windows then
     env.services={
         now=function() return host.time end,
         overlay_folder=overlay_folder,
+        overlay_root=overlay_folder and (overlay_folder.."/nexus_overlay/"),
         publish_live=function(state) host.live[#host.live+1]=state end,
         read_profile=function(profile_id,name,limit)
             assert(profile_id=='rdm_slice1' and limit==2097152)
@@ -3456,24 +3457,56 @@ def overlay_host(lua, sources, tmp_path, create_host):
             M2 = {[8] = {command = "ps.help"}},
         }, jobs = {},
     }'''
+    root = tmp_path / 'nexus_overlay'
+    root.mkdir()
+    (tmp_path / 'data' / 'small-addons.txt').write_text(
+        '0|0|0|0|0|0|0|global|-|boxes|g13,1,keycaps,nexus,1,100,0\n', encoding='ascii')
+    (root / 'themes.json').write_text('{}', encoding='ascii')
     setup = lua.eval(b'''function(host)
-        host.env.texts={new=function(settings)
-            local t={x=settings.pos.x,y=settings.pos.y,font_size=settings.text.size}
-            function t:text(value) self.body=value end
-            function t:alpha(value) self.opacity=value end
-            function t:bg_alpha(value) self.background_alpha=value end
-            function t:visible(value) self.shown=value end
-            function t:size(value) self.font_size=value end
-            function t:pos(x,y)
-                if not x then return self.x,self.y end
-                self.x,self.y=x,y
-            end
-            function t:hover(x,y)
-                return self.shown and x>=self.x and x<=self.x+200 and y>=self.y and y<=self.y+100
-            end
-            function t:destroy() self.destroyed=true end
-            host.overlay=t
-            return t
+        local live={shown=false}
+        host.overlay=live
+        host.env.dofile=function(path)
+            if not path:match('pieces%.lua$') then return dofile(path) end
+            return {color=function() return {0,0,0} end,new=function()
+                local layer={draws={},alpha=255,main=false}
+                function layer:begin(_,_,_,opacity)
+                    self.draws={}
+                    self.opacity=math.floor(255*opacity+0.5)
+                end
+                function layer:panel(x,y,w,h)
+                    self.main=true
+                    live.x,live.y,live.w,live.h=x,y,w,h
+                end
+                function layer:text(x,y,text)
+                    self.draws[#self.draws+1]={x=x,y=y,value=text}
+                end
+                function layer:finish()
+                    if self.main then
+                        live.static=self.draws
+                        live.shown=true
+                        live.opacity=self.opacity
+                    else live.activity=self.draws end
+                end
+                function layer:hide() if self.main then live.shown=false end end
+                function layer:destroy() if self.main then live.destroyed=true end end
+                return setmetatable(layer,{__index=function() return function() end end})
+            end}
+        end
+        host.env.gearswap.require=function(name)
+            if name=='json' then
+                return {parse=function() return {nexus={panel='111929',header='20304A',edge='27CCE2',
+                    text='F4F7FF',muted='B8C7DD',outline='070B15',track='35445C',alpha=238}} end}
+            elseif name=='images' then return {} end
+            return require(name)
+        end
+        host.env.texts={new=function()
+            local probe={}
+            function probe:text(value) self.value=value end
+            function probe:extents() return #self.value*5 end
+            function probe:size() end
+            function probe:bold() end
+            function probe:destroy() end
+            return probe
         end}
         host.env.get_sets()
         host.env.self_command("ps controls on")
@@ -3492,7 +3525,8 @@ def overlay_host(lua, sources, tmp_path, create_host):
 
 
 def overlay_body(text):
-    return re.sub(rb'\\cs\([0-9,]+\)|\\cr', b'', text[b'body'])
+    return b' '.join(entry[b'value'] for kind in (b'static', b'activity')
+                     for entry in (text[kind] or {}).values())
 
 
 def advance_overlay(host, time):
@@ -3511,20 +3545,17 @@ def alt_f12(host, alt=56):
 def test_overlay_shows_compact_keypad_modes_and_last_dispatch(overlay_host):
     host, text = overlay_host()
     body = overlay_body(text)
-    rows = [line for line in body.splitlines() if re.search(rb'\bG\d+\b', line)]
-    assert [len(re.findall(rb'\bG\d+\b', row)) for row in rows] == [7, 7, 5, 3]
-    assert re.findall(rb'\bG(\d+)\b', body) == [str(n).encode() for n in range(1, 23)]
-    assert body.splitlines()[0].split() == [b'NEXUS', b'RDM/NIN', b'M1', b'Idle:Normal', b'Engaged:Normal']
-    assert len(body.splitlines()) == 6
-    assert [len(row) - len(row.lstrip()) for row in rows] == [0, 0, 11, 22]
-    assert max(map(len, body.splitlines())) == 76
-    assert rows[0][:55] == b'G1 Cure IV G2 Siphon  G3 Distin. G4 Elemen. G5         '
-    assert rb'\cs(104,117,135)G5' in text[b'body']
-    assert rb'\cs(208,180,119)NEXUS' in text[b'body']
-    assert rb'\cs(106,180,191)M1' in text[b'body']
-    assert b'READY' not in body and b'~' not in body
-    assert not re.search(rb'\b(?:\d+:\d\d|\d+s)\b', body)
-    assert text[b'shown'] and text[b'font_size'] == 7
+    keys = {}
+    for entry in text[b'static'].values():
+        value = entry[b'value']
+        if re.fullmatch(rb'G[0-9]+', value):
+            keys.setdefault(entry[b'y'], []).append(value)
+    assert [len(keys[y]) for y in sorted(keys)] == [7, 7, 5, 3]
+    assert [key for y in sorted(keys) for key in keys[y]] == [f'G{n}'.encode() for n in range(1, 23)]
+    assert b'Nexus RDM/NIN M1 M2 M3 Idle Normal   TP Normal' in body
+    assert b'Elemental Siphon' in body and b'Distinctive Spectacular' in body
+    assert b'READY' not in body and not re.search(rb'\b(?:\d+:\d\d|\d+s)\b', body)
+    assert text[b'shown'] and text[b'w'] == 568
     assert len(host[b'sent']) == 0
 
     command = host[b'env'][b'self_command']
@@ -3535,7 +3566,7 @@ def test_overlay_shows_compact_keypad_modes_and_last_dispatch(overlay_host):
     host[b'env'][b'sub_job_change']()
     advance_overlay(host, 0.1)
     assert b'RDM/WHM' in overlay_body(text)
-    assert b'Idle:Defensive' in overlay_body(text)
+    assert b'Idle Defensive' in overlay_body(text)
     assert b'Last: G1 Cure IV' in overlay_body(text)
     assert host[b'sent'][1] == b'input /ma "Cure IV" <t>'
     command(b'ps key M1 5')
@@ -3571,12 +3602,12 @@ def test_named_pages_use_the_same_title_in_overlay_chat_and_live_state(lua, over
     )
     request_apply(host, 1, runtime_revision(lua, host))
     advance_overlay(host, 0.2)
-    assert b'M2 Travel  Idle:' in overlay_body(text).splitlines()[0]
+    assert b'M2 Travel M3 Idle' in overlay_body(text).splitlines()[0]
     assert latest_live(host)[b'controls'][b'page_name'] == b'Travel'
 
     command(b'ps page M3')
     advance_overlay(host, 0.3)
-    assert b'M3  Idle:' in overlay_body(text).splitlines()[0]
+    assert b'M3 Idle' in overlay_body(text).splitlines()[0]
     assert latest_live(host)[b'controls'][b'page_name'] is None
     assert messages[len(messages)].endswith(b'Controls page M3.')
 
@@ -3632,7 +3663,7 @@ def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, 
     assert not cfg.exists() and not layout.exists()
     assert (text[b'x'], text[b'y']) == (20, 220)
     command(b'nova size 7')
-    assert text[b'font_size'] == 7 and layout.read_bytes() == b'20 220 7\n'
+    assert text[b'w'] == 568 and layout.read_bytes() == b'20 220 7\n'
     command(b'nova size 14')
     mouse = host[b'events'][b'mouse'][b'fn']
     fire(host, b'prerender')
@@ -3653,7 +3684,6 @@ def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, 
     host[b'env'][b'file_unload']()
     assert text[b'destroyed'] and not list(host[b'events'])
     host, text = overlay_host()
-    assert (text[b'x'], text[b'y'], text[b'font_size']) == (85, 280, 14)
     assert not text[b'shown']
     cfg.write_bytes(b'overlay=')
     advance_overlay(host, 1)
@@ -3661,6 +3691,7 @@ def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, 
     cfg.write_bytes(b'overlay=always\n')
     advance_overlay(host, 2)
     assert text[b'shown']
+    assert (text[b'x'], text[b'y'], text[b'w']) == (85, 280, 1136)
 
 
 def _tier_settings(features='', jobs=''):

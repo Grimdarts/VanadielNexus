@@ -191,7 +191,7 @@ function M.install(env,data_root,binding,services)
     local overlay=overlay_module.new(env,binding,controls,routing,host.observe,
         services and services.now or (socket and socket.gettime) or now,notify,
         services and services.overlay_folder or (data_root..'/PlayerProfiles/'..binding.profile_id..'/.live'),
-        hotkeys.owns_overlay_chord, data_root..'/../../VanadielNexus/nexus_overlay/',
+        hotkeys.owns_overlay_chord, services and services.overlay_root or data_root..'/../../VanadielNexus/nexus_overlay/',
         maintained('modules/g13_view.lua'))
     local publish=services and services.publish_live
         or state_module.new(data_root..'/PlayerProfiles/'..binding.profile_id,windower,notify)
