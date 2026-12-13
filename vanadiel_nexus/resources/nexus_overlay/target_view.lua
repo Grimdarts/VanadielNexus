@@ -54,7 +54,7 @@ function View.draw(view, data)
     view:header(x + 3, y + 3, width - 6, line + 5)
     view:text(left, y + 5, t.name, 14, name_color, true, width * 0.53)
     view:text(left + width * 0.55, y + 7,
-        string.format('%s   %03X', data.level and ('Lv.' .. data.level) or 'Lv. ?', t.index),
+        data.enemy and string.format('%s   %03X', data.level and ('Lv.' .. data.level) or 'Lv. ?', t.index) or '',
         11, theme.muted, false, width * 0.28)
     view:text(right, y + 5, hp .. '%', 13, theme.text, true, nil, true)
     local health = hp <= 25 and red or hp <= 50 and yellow or green
@@ -88,6 +88,7 @@ function View.draw(view, data)
     status_row('Buffs', buffs, shade(theme, green))
     status_row('Debuffs', debuffs, shade(theme, red))
     view:finish()
+    return width, height
 end
 
 return View

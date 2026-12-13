@@ -176,6 +176,26 @@ class LayoutManager(QObject):
             self.send_frames()
         elif payload.get("type") == "LAYOUT_RESULT" and isinstance(payload.get("positions"), dict):
             self.take_screen_positions(payload["positions"])
+        elif payload.get("type") == "LAYOUT_DRAGGED" and isinstance(payload.get("positions"), dict):
+            self.remember_drag(payload["positions"])
+
+    def remember_drag(self, screen_positions: dict) -> None:
+        """A Nexus box was dragged in game. The addon already moved it, so only the saved layout changes:
+        this job's own layout if it has one, otherwise Default. No other window moves."""
+        char = self.character()
+        if not char:
+            return
+        self.ensure_default(char)
+        job = self.game_job()
+        name = job if job and self.store.has(char, job) else overlays.DEFAULT
+        layout = self.store.get(char, name)
+        scr = self.screen()
+        for oid, xy in screen_positions.items():
+            if oid in scr.by_id and oid.startswith("nexus.") and isinstance(xy, list) and len(xy) == 2 \
+                    and all(type(v) in (int, float) for v in xy):
+                layout["positions"][oid] = scr.from_screen(oid, xy, layout["positions"])
+        self.store.put(char, name, layout)
+        self.changed.emit()
 
     def send_frames(self) -> None:
         job = self.game_job()

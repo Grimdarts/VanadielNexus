@@ -38,7 +38,7 @@ end
 function Overlay.new(path, resources, clock)
     local self = setmetatable({root = path .. 'nexus_overlay/', data = path .. 'data/',
         ffxi = windower.ffxi, clock = clock, res = resources, themes = {}, keys = {}, next_frame = 0,
-        positions = {}}, Overlay)
+        positions = {}, boxes = {}}, Overlay)
     self.pieces = assert(loadfile(self.root .. 'pieces.lua'))()
     local file = assert(io.open(self.root .. 'themes.json', 'r'))
     local palette = file:read('*a')
@@ -112,6 +112,7 @@ function Overlay:reset()
     if self.chain_state then self.chain_state:reset() end
     if self.chain_screen then self.chain_screen:hide() end
     self.next_frame, self.positions, self.zone_started = 0, {}, nil
+    self.drag = nil
     if self.info_screen then self.info_screen:hide() end
 end
 
@@ -223,16 +224,66 @@ end
 
 function Overlay:position(box, player, now, width, height, default_y)
     local cached = self.positions[box]
-    if not cached or now >= cached.next_read or cached.player ~= player.name then
+    local dragging = self.drag and self.drag.box == box and cached and cached.player == player.name
+    if not dragging and (not cached or now >= cached.next_read or cached.player ~= player.name) then
         local line = read_line(self.data .. box .. '-position-' .. player.name .. '.lua')
         local x, y
         if line then x, y = line:match('x%s*=%s*(-?[%d.]+)%s*,%s*y%s*=%s*(-?[%d.]+)') end
         cached = {x=tonumber(x) or 24, y=tonumber(y) or default_y, next_read=now + 0.5, player=player.name}
         self.positions[box] = cached
     end
+    cached.width, cached.height = width, height
     local info = windower.get_windower_settings()
     return math.max(0, math.min(cached.x, (info.ui_x_res or 1920) - width)),
         math.max(0, math.min(cached.y, (info.ui_y_res or 1080) - height))
+end
+
+-- Remember where a box was drawn, so the mouse can find it.
+function Overlay:track(box, screen, x, y, width, height)
+    self.boxes[box] = {screen = screen, x = x, y = y, width = width, height = height}
+    screen:catch_clicks(x, y, width, height)
+end
+
+function Overlay:save_position(box)
+    local spot = self.positions[box]
+    if not spot or not spot.x then return end
+    local x, y = math.floor(spot.x + 0.5), math.floor(spot.y + 0.5)
+    if not windower.dir_exists(self.data) then windower.create_dir(self.data) end
+    local file = io.open(self.data .. box .. '-position-' .. spot.player .. '.lua', 'w')
+    if file then
+        file:write(string.format('return {x=%d, y=%d}\n', x, y))
+        file:close()
+    end
+    if self.moved then self.moved('nexus.' .. box, x, y) end
+end
+
+-- Mouse kinds: 0 move, 1 left down, 2 left up. True keeps the event from the game. A release is only
+-- kept when the press was ours, or a camera drag ending over a box would never end.
+function Overlay:mouse(kind, x, y, blocked)
+    local drag = self.drag
+    if drag and kind == 1 then self.drag, drag = nil, nil end   -- the last release never arrived
+    if drag then
+        local spot = self.positions[drag.box]
+        if not spot or spot.player ~= drag.player then self.drag = nil; return kind == 2 end
+        if kind == 0 then
+            local info = windower.get_windower_settings()
+            spot.x = math.max(0, math.min(x - drag.dx, (info.ui_x_res or 1920) - spot.width))
+            spot.y = math.max(0, math.min(y - drag.dy, (info.ui_y_res or 1080) - spot.height))
+            drag.moved, self.next_frame = true, 0
+        elseif kind == 2 then
+            self.drag = nil
+            if drag.moved then self:save_position(drag.box) end
+        end
+        return kind == 0 or kind == 2
+    end
+    if blocked or kind ~= 1 then return end
+    for box, area in pairs(self.boxes) do
+        if area.screen.count > 0 and x >= area.x and x < area.x + area.width
+            and y >= area.y and y < area.y + area.height then
+            self.drag = {box = box, dx = x - area.x, dy = y - area.y, player = self.positions[box].player}
+            return true
+        end
+    end
 end
 
 function Overlay:hide()
@@ -279,6 +330,8 @@ function Overlay:frame_info(player, now, settings)
     local cells = self.info_view.read(self.ffxi, settings, now - self.zone_started)
     local theme = self.themes[settings.theme] or self.themes[self.settings.theme]
     self.info_view.draw(self.info_screen, cells, x, y, theme, self.settings.scale, self.settings.see_through)
+    self:track('info', self.info_screen, x, y, math.floor(self.info_view.width * size),
+        math.floor(self.info_view.height * size))
 end
 
 function Overlay:frame_skillchain(player, now, menu_open)
@@ -294,24 +347,28 @@ function Overlay:frame_skillchain(player, now, menu_open)
         self.chain_view.height(#data.rows) * size, 280)
     data.theme = self.themes[self.settings.skillchain_theme] or self.themes[self.settings.theme]
     self.chain_view.draw(self.chain_screen, data)
+    self:track('skillchain', self.chain_screen, data.x, data.y, math.floor(self.chain_view.width * size),
+        math.floor(self.chain_view.height(#data.rows) * size))
 end
 
 function Overlay:frame_target(player, info, now)
-    local members, pets
-    if not info.menu_open then
-        self:start_target()
-        members, pets = self.state:party()
+    -- Anyone you target or sub-target gets a bar, with menus open too. With no target, the battle target does.
+    self:start_target()
+    local members, pets = self.state:party()
+    local target = self.ffxi.get_mob_by_target('st') or self.ffxi.get_mob_by_target('t')
+    if not target then
+        target = self.ffxi.get_mob_by_target('bt')
+        if not self.State.is_enemy(target, pets) or (target.hpp or 0) == 0 then target = nil end
     end
-    local target = pets and self.ffxi.get_mob_by_target('t')
-    if pets and not self.State.is_enemy(target, pets) then target = self.ffxi.get_mob_by_target('bt') end
-    if not pets or not self.State.is_enemy(target, pets) or not target.hpp then
+    local enemy = self.State.is_enemy(target, pets)
+    if not target or not target.hpp then
         if self.screen and self.screen.count > 0 then self.screen:hide() end
         self.target_id = nil
         return
     end
     if not self.screen then self.screen = self.pieces.new(self.root, require('images'), require('texts')) end
     self:load_icons()
-    if self.settings.check and target.hpp > 0 and not info.chat_open then
+    if enemy and self.settings.check and target.hpp > 0 and not info.chat_open then
         self.state:check(target, function(mob)
             local packets = require('packets')
             packets.inject(packets.new('outgoing', 0x0DD, {
@@ -329,15 +386,17 @@ function Overlay:frame_target(player, info, now)
     end
     self.last_hp = hp
     local fade = self.drop_at and math.max(0, 1 - (now - self.drop_at) / 0.85) or 0
-    local level, victim, cast, buffs, debuffs = self.state:read(target, pets)
+    local level, victim, cast, buffs, debuffs = nil, nil, nil, {}, {}
+    if enemy then level, victim, cast, buffs, debuffs = self.state:read(target, pets) end
     local size = math.max(1, self.settings.scale)
     local x, y = self:position('target', player, now, self.view.width * size, 85 + 3 * math.floor(22 * size), 110)
     local theme = self.themes[self.settings.override] or self.themes[self.settings.theme]
-    self.view.draw(self.screen, {x = x, y = y, theme = theme, scale = self.settings.scale,
-        see_through = self.settings.see_through, target = target, claim = self.State.claim(target, members),
+    local width, height = self.view.draw(self.screen, {x = x, y = y, theme = theme, scale = self.settings.scale,
+        see_through = self.settings.see_through, target = target, claim = self.State.claim(target, members), enemy = enemy,
         level = level, victim = victim, player_id = player.id, cast = cast, now = now,
         trail = self.drop_from and hp + (self.drop_from - hp) * fade or hp, fade = math.floor(fade * 165),
         buffs = buffs, debuffs = debuffs, icon = function(id) return self:icon(id) end})
+    self:track('target', self.screen, x, y, width, height)
 end
 
 return Overlay

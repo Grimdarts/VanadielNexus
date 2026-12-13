@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.12.0'
+_addon.version = '1.12.1'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -624,7 +624,7 @@ end
 
 -- Mouse kinds: 1 left down, 2 left up. The buttons act on release; a click on a frame selects it.
 windower.register_event('mouse', function(kind, x, y, delta, blocked)
-    if not layout.active then return end
+    if not layout.active then return overlay and overlay:mouse(kind, x, y, blocked) or nil end
     for name, b in pairs(layout.buttons) do
         if b:hover(x, y) then
             if kind == 2 then layout_finish(name == 'save') end
@@ -1224,8 +1224,10 @@ local function chat_move(args)
 end
 
 windower.register_event('incoming chunk', function(id, original, modified, injected, blocked)
-    if injected or blocked then return end
+    if injected then return end
+    -- Battlemod and others hide a message once they've shown their own version. The target bar still reads it.
     if overlay and overlay:incoming(id, original) then return true end
+    if blocked then return end
     local lo, hi
     if type(original) == 'string' then lo, hi = original:byte(3, 4) end
     local sequence = lo and hi and (lo + 256 * hi) or nil
@@ -1262,7 +1264,12 @@ end
 
 -- F10 hotkey is intentionally NOT bound so F8-F12 and modifiers stay free for GearSwap.
 windower.register_event('load', function()
-    if overlay then overlay:load() end
+    if overlay then
+        overlay.moved = function(id, x, y)
+            send_message('LAYOUT_DRAGGED', string.format(',"positions":{"%s":[%d,%d]}', id, x, y))
+        end
+        overlay:load()
+    end
     if small_addons then small_addons:job_event(2) end
     build_and_send_state(true)
 end)

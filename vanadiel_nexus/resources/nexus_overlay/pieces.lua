@@ -31,6 +31,7 @@ function Pieces:node(kind)
         object = self.images.new(settings)
     else
         settings.bg = {visible = false}
+        settings.flags = {draggable = false}   -- the texts library reads it from here
         settings.text = {font = 'Segoe UI'}
         object = self.texts.new('', settings)
     end
@@ -126,6 +127,37 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     return width
 end
 
+-- The game sees clicks through pictures, but not through a text box with a background. This one is
+-- almost invisible and fills the overlay, so a click on it stays out of the game world.
+function Pieces:catch_clicks(x, y, w, h)
+    if not self.catcher then
+        self.catcher = {object = self.texts.new('', {
+            pos = {x = 0, y = 0}, padding = 0, flags = {draggable = false},
+            text = {font = 'Consolas', size = 11, alpha = 1},
+            bg = {alpha = 1, red = 0, green = 0, blue = 0, visible = true}})}
+        self.catcher.object:text((' '):rep(20) .. '\n' .. (' '):rep(20))
+    end
+    local catcher = self.catcher
+    local object = catcher.object
+    if not catcher.cell_w then   -- measured once the sample has been drawn
+        local sample_w, sample_h = object:extents()
+        if sample_w and sample_h and sample_w > 0 and sample_h > 0 then
+            catcher.cell_w, catcher.cell_h = sample_w / 20, sample_h / 2
+        end
+    end
+    if catcher.cell_w then
+        local cols = math.max(1, math.floor(w / catcher.cell_w))
+        local rows = math.max(1, math.floor(h / catcher.cell_h))
+        if cols ~= catcher.cols or rows ~= catcher.rows then
+            catcher.cols, catcher.rows = cols, rows
+            local line = (' '):rep(cols)
+            object:text(line .. ('\n' .. line):rep(rows - 1))
+        end
+    end
+    object:pos(math.floor(x), math.floor(y))
+    object:show()
+end
+
 function Pieces:finish()
     for i = self.count + 1, #self.nodes do self.nodes[i].object:hide() end
 end
@@ -133,11 +165,13 @@ end
 function Pieces:hide()
     self.count = 0
     self:finish()
+    if self.catcher then self.catcher.object:hide() end
 end
 
 function Pieces:destroy()
     for _, node in ipairs(self.nodes) do node.object:destroy() end
-    self.nodes = {}
+    if self.catcher then self.catcher.object:destroy() end
+    self.nodes, self.catcher, self.count = {}, nil, 0
 end
 
 return Pieces

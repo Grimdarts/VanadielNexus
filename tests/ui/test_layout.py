@@ -107,6 +107,25 @@ def test_in_game_layout_round_trip(ctx, win, qtbot):
     assert overlays.read_all(overlays.find_overlays(win, "Alice"), "Alice")["distance"] == [-150, 30]
 
 
+def test_dragged_nexus_box_updates_only_the_saved_layout(ctx, win):
+    os.makedirs(os.path.join(win, "addons", "VanadielNexus"))
+    game(ctx, "SMN")
+    before = pettp(win)
+    ctx.layouts.ensure_default("Alice")
+    ctx.layouts.store.put("Alice", "BLU", {"positions": {"PetTP": [1, 2]}, "shown": {}})
+    ctx.bridge.sent.clear()
+    drag = {"type": "LAYOUT_DRAGGED", "positions": {"nexus.target": [324, 150], "PetTP": [5, 5], "nexus.info": "x"}}
+    ctx.layouts._on_layout_message(drag)
+    assert ctx.layouts.store.get("Alice", "Default")["positions"]["nexus.target"] == [324, 150]
+    assert not ctx.layouts.store.has("Alice", "SMN")   # no job layout is made behind the player's back
+    game(ctx, "BLU")
+    ctx.bridge.sent.clear()
+    ctx.layouts._on_layout_message({"type": "LAYOUT_DRAGGED", "positions": {"nexus.target": [7, 8]}})
+    assert ctx.layouts.store.get("Alice", "BLU")["positions"]["nexus.target"] == [7, 8]
+    assert ctx.layouts.store.get("Alice", "Default")["positions"]["nexus.target"] == [324, 150]
+    assert ctx.bridge.sent == [] and before == [1596, 1009.5]
+
+
 def test_bridge_only_passes_layout_messages_from_the_verified_session(ctx):
     seen = []
     bridge = ctx.bridge
