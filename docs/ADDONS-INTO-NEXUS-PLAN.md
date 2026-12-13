@@ -122,6 +122,10 @@ Jason picks the looks from Vesper's pictures before Nova builds either one.
 Nexus can beat EnemyHUD here, because the framework knows your duration gear, Saboteur, Composure and merits.
 Needs the most field testing; plan it separately when we get there.
 
+**Looks (Jason, 2026-12-13): all three, picked in Settings.** Look A (icon over time, 7 per row, the default) and
+Look B (time beside the icon, 4 per row) from Vesper's 2026-12-13 pictures, both with the 15 s and 5 s warnings; plus
+EnemyHUD's style (small icons, time underneath, up to 10 in a row, no warnings).
+
 ## Jason's answers (2026-12-12)
 
 1. **Skillchain overlay: the whole party's** weapon skills. The skillchain window and overlay get their own
