@@ -100,6 +100,14 @@ Decided by Jason, 2026-12-13 (CLAUDE-20261213-01). No equipped-gear grid and no 
    compact, position per job on Layout, text, TP colors, job line on or off. Uses the Nexus overlay themes plus new
    ones made for the bars. Keep both BSD notices in `NOTICES.md`, and don't use "xivbar" as the feature's name.
    Carry over a player's current xivbar and XIVPetBar settings when they switch it on.
+   **Looks (Jason, 2026-12-13): all of them, picked in Settings.** None of the looks players use today is lost.
+   - New: Look 1 (one framed strip), Look 2 (open bars, no box), Look 3 (wide HP, pet drawer), from Vesper's
+     2026-12-13 Player Bars pictures. They use the nine Nexus overlay color themes.
+   - Classic: xivbar's three looks (`ffxiv`, `ffxi`, `ffxiv-legacy`), full and compact, player and pet, drawn from
+     the original images so they match what players see today. They keep their own colors.
+   - Aether Crystal, Forged Brass and Carved Runestone were only drawn for Look 1. Start them there; extending them
+     to Looks 2 and 3 needs more art (not decided).
+   - Switching on Player Bars starts on the player's current xivbar look, size and position, not a new look.
 2. **Party bars:** party TP and the target's HP (replaces TParty).
 
 Jason picks the looks from Vesper's pictures before Nova builds either one.
