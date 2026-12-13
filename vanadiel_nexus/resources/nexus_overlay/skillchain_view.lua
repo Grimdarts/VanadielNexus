@@ -10,6 +10,18 @@ local colors = {
     Radiance={'FFD75C','795309'}, Umbra={'BD9CED','53377B'},
 }
 local chain_light = {'FFD75C','795309'}
+local violet = {206,178,255}
+local purple = {Darkness=true, ['Double Darkness']=true, Gravitation=true, Compression=true}
+local amber = {245,158,11}
+local ink = {20,19,28}
+local centered = {center=true}
+local light_pills = {
+    Fire={'FCD4CE','84161A','D6847C'}, Ice={'D0F2FF','0E4060','70B2D2'},
+    Wind={'CCF2D6','104C26','70B284'}, Earth={'F4D694','4C2E08','B88E4A'},
+    Lightning={'E8D6FC','481E76','A480CE'}, Water={'BADAFC','0E3268','6292CE'},
+    Light={'FFFDF6','362E20','BAAC90'}, Dark={'E0CCF4','341458','9A7ABE'},
+}
+local pill_widths = {Fire=92, Ice=92, Wind=96, Earth=98, Lightning=126, Water=100, Light=94, Dark=96}
 local equivalent = {
     Liquefaction='Fire', Induration='Ice', Detonation='Wind', Scission='Earth',
     Impaction='Lightning', Reverberation='Water', Transfixion='Light', Compression='Dark',
@@ -20,11 +32,52 @@ function View.height(rows)
     return 171 + math.max(1, rows) * 24
 end
 
+local function burst_row(view, data, x, y, scale)
+    local elements = data.elements
+    local count, total = #elements, 0
+    for _, element in ipairs(elements) do total = total + pill_widths[element] end
+    local left = 14
+    for _, element in ipairs(elements) do
+        local w
+        if count == 4 then w = 408 * pill_widths[element] / total
+        elseif count == 2 then w = element == 'Lightning' and 124 or 108
+        else w = element == 'Lightning' and 136 or 120 end
+        local fill, fg = view.color(colors[element][1]), ink
+        local border
+        if data.theme.light then
+            local shades = light_pills[element]
+            fill, fg, border = view.color(shades[1]), view.color(shades[2]), view.color(shades[3])
+        elseif element == 'Dark' then
+            fill, fg = {72,39,115}, {255,255,255}
+        end
+        local px, py = x + left * scale, y + 51 * scale
+        local radius = math.floor(7 * scale + .5)
+        if border then
+            view:rounded(px, py, w * scale, 30 * scale, border, 255, 'cap', radius)
+        end
+        local inset = border and 1 or 0
+        view:rounded(px + inset, py + inset, w * scale - 2 * inset, 30 * scale - 2 * inset,
+            fill, 255, 'cap', radius - inset)
+        local glyph = data.glyphs[element]
+        local cx = px + w / 2 * scale
+        local label_width = view:text(cx + (glyph and 9 * scale or 0), y + 66 * scale, element, 13,
+            fg, true, (w - (glyph and 24 or 8)) * scale, false, fill, centered)
+        if glyph then
+            view:image(cx - label_width / 2 - 9 * scale, y + 59.5 * scale, 13 * scale, 13 * scale, fg, 255, glyph)
+        end
+        left = left + w + (count == 4 and 8 or 10)
+    end
+    if count < 4 then
+        view:text(x + 446 * scale, y + 59 * scale, 'MAGIC BURST', 11, data.theme.muted, true, nil, true)
+    end
+end
+
 function View.draw(view, data)
     local x, y, theme = data.x, data.y, data.theme
     local scale = math.max(1, data.scale)
     local chain = data.chain
     local function color(name, light, result)
+        if data.hero and not light and result and purple[name] then return violet end
         local shades = result and (name == 'Light' or name == 'Double Light') and chain_light
             or colors[equivalent[name] or name]
         return shades and view.color(shades[light and 2 or 1]) or theme.text
@@ -40,23 +93,34 @@ function View.draw(view, data)
         local used = text(px + 7, py + 2, label, 11, ink, true, w - 13, false, rgb)
         return used / scale
     end
-    local ink = {20, 19, 28}
-    local phase = phases[data.phase]
+    local hero = data.hero
+    local warning = hero and data.remaining <= 2
+    local phase = warning and amber or phases[data.phase]
     local chain_color = chain.result and color(chain.result, theme.light, true) or theme.text
     local height = View.height(#data.rows)
-    view:begin(theme, data.scale, data.see_through, data.opacity)
-    view:panel(x, y, width * scale, height * scale, chain.result and chain_color)
+    view:begin(theme, hero and scale or data.scale, data.see_through, data.opacity)
+    view.cache_text = hero
+    view:panel(x, y, width * scale, height * scale, warning and amber or chain.result and chain_color)
     view:header(x + 3 * scale, y + 3 * scale, (width - 6) * scale, 32 * scale)
     text(14, 9, 'SKILLCHAIN', 13, chain_color, true)
-    pill(width - 91, 8, 77, 22, data.phase .. ' ' .. data.seconds, phase, ink)
-    view:bar(x + 14 * scale, y + 40 * scale, (width - 28) * scale, 4 * scale, data.fill, phase)
+    local timer = data.phase .. ' ' .. data.seconds
+    if hero then
+        view:rounded(x + 362 * scale, y + 8 * scale, 84 * scale, 22 * scale,
+            phase, 255, 'cap', math.floor(6 * scale + .5))
+        view:text(x + 404 * scale, y + 19 * scale, timer, 11, ink, true, 76 * scale, false, phase, centered)
+        burst_row(view, data, x, y, scale)
+    else
+        pill(width - 91, 8, 77, 22, timer, phase, ink)
+    end
+    view:bar(x + 14 * scale, y + (hero and 39 or 40) * scale,
+        (width - 28) * scale, (hero and 5 or 4) * scale, data.fill, phase)
 
     if chain.result then
-        local used = text(14, 53, chain.result, 20, chain_color, true)
+        local used = text(14, hero and 90 or 53, chain.result, hero and 18 or 20, chain_color, true)
         local label = 'Lv.' .. data.level
         local badge = color(chain.result, false, true)
-        pill(22 + used / scale, 57, 47, 22, label, badge, ink)
-        text(width - 14, 61, 'Step ' .. chain.step, 11, theme.muted, false, nil, true)
+        pill(22 + used / scale, hero and 93 or 57, hero and 44 or 47, hero and 20 or 22, label, badge, ink)
+        text(width - 14, hero and 96 or 61, 'Step ' .. chain.step, 11, theme.muted, false, nil, true)
     else
         local left = 14
         for i, name in ipairs(chain.properties) do
@@ -67,32 +131,34 @@ function View.draw(view, data)
     end
     local attribution = chain.name .. ' · ' .. chain.move
     if chain.after then attribution = attribution .. ' (after ' .. chain.after .. ')' end
-    text(14, 88, attribution, 12, theme.muted, false, width - 28)
-    text(14, 117, 'Burst', 12, theme.text, true)
-    if #data.elements == 0 then
-        text(65, 117, 'Nothing to burst on an opener', 11, theme.muted)
-    end
-    local left = 65
-    for _, element in ipairs(data.elements) do
-        local w = element == 'Lightning' and 80 or 51
-        local badge = color(element)
-        local text_color = element == 'Dark' and {255,255,255} or ink
-        if theme.light then
-            text_color = color(element, true)
-            badge = element == 'Dark' and {223,204,243} or badge
+    text(14, hero and 118 or 88, attribution, 12, theme.muted, false, width - 28)
+    if not hero then
+        text(14, 117, 'Burst', 12, theme.text, true)
+        if #data.elements == 0 then text(65, 117, 'Nothing to burst on an opener', 11, theme.muted) end
+        local left = 65
+        for _, element in ipairs(data.elements) do
+            local w = element == 'Lightning' and 80 or 51
+            local badge = color(element)
+            local text_color = element == 'Dark' and {255,255,255} or ink
+            if theme.light then
+                text_color = color(element, true)
+                badge = element == 'Dark' and {223,204,243} or badge
+            end
+            if element == 'Dark' and not theme.light then badge = {72,39,115} end
+            pill(left, 114, w, 22, element, badge, text_color)
+            left = left + w + 6
         end
-        if element == 'Dark' and not theme.light then badge = {72,39,115} end
-        pill(left, 114, w, 22, element, badge, text_color)
-        left = left + w + 6
     end
 
-    view:header(x + 8 * scale, y + 145 * scale, (width - 16) * scale, (height - 153) * scale)
+    local footer_alpha = hero and not theme.light and math.floor(236 * (1 - data.see_through / 100)) or nil
+    view:header(x + 8 * scale, y + (hero and 144 or 145) * scale,
+        (width - 16) * scale, (height - (hero and 152 or 153)) * scale, footer_alpha)
     text(16, 150, chain.result and 'KEEP GOING' or 'CLOSE WITH', 11, chain_color, true)
     if #data.rows == 0 then
         text(16, 174, data.phase == 'BURST' and 'Burst now' or 'No matching weapon skill from your characters', 11, theme.muted)
     end
     for i, row in ipairs(data.rows) do
-        local top = 171 + (i - 1) * 24
+        local top = (hero and 169 or 171) + (i - 1) * 24
         local fg = row.ready and theme.text or theme.muted
         text(16, top, row.name, 11, fg, true, 86)
         text(106, top, row.move, 11, fg, false, 125)

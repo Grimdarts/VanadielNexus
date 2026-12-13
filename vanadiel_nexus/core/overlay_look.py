@@ -18,6 +18,10 @@ DEFAULTS = {
     "target_bar_hide_in_menus": False,
 }
 
+BURST_LOOKS = {"veil": "Ember Veil (lightest)", "lattice": "Crystal Lattice",
+               "astral": "Astral Halo (most detail)", "off": "Off"}
+BURST_DEFAULTS = {"burst_glow": "veil", "burst_motion": True, "burst_sounds": False}
+
 # DirectInput codes used by Windower's keyboard event. Leave the key unset until picked.
 KEYS = {"None": 0, **{f"F{i}": 0x3A + i for i in range(1, 11)},
         "F11": 0x57, "F12": 0x58, "Pause": 0xC5, "Scroll Lock": 0x46,
@@ -51,3 +55,18 @@ def wire_values(settings) -> str:
     values = read(settings)
     return "|".join(str(int(value)) if isinstance(value, bool) else str(value)
                     for value in values.values())
+
+
+def burst_options(settings) -> dict:
+    values = {key: settings.get(key) for key in BURST_DEFAULTS}
+    for key, default in BURST_DEFAULTS.items():
+        if type(values[key]) is not type(default):
+            values[key] = default
+    if values["burst_glow"] not in BURST_LOOKS:
+        values["burst_glow"] = BURST_DEFAULTS["burst_glow"]
+    return values
+
+
+def burst_wire_values(settings) -> str:
+    values = burst_options(settings)
+    return f'{values["burst_glow"]}|{int(values["burst_motion"])}|{int(values["burst_sounds"])}'

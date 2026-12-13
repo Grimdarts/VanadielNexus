@@ -130,21 +130,40 @@ class OverlayControls(QWidget):
         self.skillchain_override = self.theme_override(
             grid, 9, "Skillchain box theme", "skillchain_overlay_theme", values,
         )
+        burst = overlay_look.burst_options(ctx.settings)
+        self.burst_glow = QComboBox()
+        self.burst_glow.setAccessibleName("Burst glow")
+        for key, label in overlay_look.BURST_LOOKS.items():
+            self.burst_glow.addItem(label, key)
+        self.burst_glow.setCurrentIndex(self.burst_glow.findData(burst["burst_glow"]))
+        self.burst_glow.currentIndexChanged.connect(
+            lambda _index: self.save("burst_glow", self.burst_glow.currentData()))
+        grid.addWidget(widgets.label("Burst glow"), 10, 0)
+        grid.addWidget(self.burst_glow, 10, 1, 1, 2)
+        self.burst_motion = QCheckBox("Moving glow")
+        self.burst_motion.setChecked(burst["burst_motion"])
+        self.burst_motion.toggled.connect(lambda value: self.save("burst_motion", value))
+        grid.addWidget(self.burst_motion, 11, 1, 1, 2)
+        self.burst_sounds = QCheckBox("Burst sounds")
+        self.burst_sounds.setToolTip("Play a short sound when GO! or BURST opens.")
+        self.burst_sounds.setChecked(burst["burst_sounds"])
+        self.burst_sounds.toggled.connect(lambda value: self.save("burst_sounds", value))
+        grid.addWidget(self.burst_sounds, 12, 1, 1, 2)
 
-        self.text_size = self.slider(grid, 10, "Overlay text size", "overlay_text_size", 80, 150, values)
-        self.see_through = self.slider(grid, 11, "See-through", "overlay_see_through", 0, 60, values)
+        self.text_size = self.slider(grid, 13, "Overlay text size", "overlay_text_size", 80, 150, values)
+        self.see_through = self.slider(grid, 14, "See-through", "overlay_see_through", 0, 60, values)
         self.key = QComboBox()
         for label, code in overlay_look.KEYS.items():
             self.key.addItem(label, code)
         self.key.setCurrentIndex(self.key.findData(values["overlay_clean_key"]))
         self.key.currentIndexChanged.connect(lambda _index: self.save("overlay_clean_key", self.key.currentData()))
-        grid.addWidget(widgets.label("Clean screen key"), 12, 0)
-        grid.addWidget(self.key, 12, 1, 1, 2)
+        grid.addWidget(widgets.label("Clean screen key"), 15, 0)
+        grid.addWidget(self.key, 15, 1, 1, 2)
         grid.addWidget(widgets.label("Press once to hide Nexus overlays and again to bring them back.",
-                                     "Caption", wrap=True), 13, 0, 1, 3)
+                                     "Caption", wrap=True), 16, 0, 1, 3)
         self.preview = TargetSample(theme_data["nexus"])
-        grid.addWidget(widgets.label("Target bar preview", "Caption"), 14, 0, 1, 3)
-        grid.addWidget(self.preview, 15, 0, 1, 3)
+        grid.addWidget(widgets.label("Target bar preview", "Caption"), 17, 0, 1, 3)
+        grid.addWidget(self.preview, 18, 0, 1, 3)
         self.refresh_preview()
 
     def theme_override(self, grid, row, label, setting, values, *, save=None):

@@ -195,7 +195,7 @@ Open items carried over from 2.5.0, plus new ones.
 
 ## Overlays and small addons (after 2.9.0, started 2026-12-13)
 
-Addon 1.17.0, GearSwap framework 1.2.37. Not released. Every switch is off until the player turns it on.
+Addon 1.18.0, GearSwap framework 1.2.37. Not released. Turn on the overlays you want to try.
 
 | # | What | State |
 |---|---|---|
@@ -207,3 +207,6 @@ Addon 1.17.0, GearSwap framework 1.2.37. Not released. Every switch is off until
 | O6 | G13 overlay: Keycaps, Flat and compact (framework 1.2.37) | Not tested |
 | O7 | AzureSets by job, accept invites, `//vn find` | Not tested |
 | O8 | Treasury lists, FFXI keys on Hotkeys | Not tested |
+| O9 | Turn on the skillchain box on a mage. See one element glow all around, two split top and bottom, and four fill the corners. Try all three glows and Off. Check that only the timer, time bar and border turn orange at two seconds. Switch to a melee job and check the regular box. | Not tested |
+| O10 | Try Parchment in a bright zone. Read the element buttons, drag the box to a screen edge and try the clean screen key, a menu and Layout. Turn Moving glow off. Turn Burst sounds on, listen for GO! and BURST, then close Nexus and try another chain. | Not tested |
+| O11 | With several characters running on one PC, open burst windows together with Ember Veil. Repeat with Astral Halo. Check for stutter and whether memory settles after repeated bursts. Zone with a glow showing and check that it goes away. | Not tested |
