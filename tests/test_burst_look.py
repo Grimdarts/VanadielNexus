@@ -164,9 +164,7 @@ def test_visibility_switches_drag_and_replacement(game, tmp_path):
     game.execute(START + "; player.main_job='RDM'; player.sub_job='WAR'")
     tick = game.globals().tick
     tick(104.1)
-    assert game.eval("overlay.glow") is None
-    tick(107.1)
-    assert game.eval("overlay.glow") is None
+    assert game.eval("#overlay.glow.sprites") == 12
     game.execute("now=108; finish(3,8,185,288,ally,mob)")
     tick(108.4)
     assert game.eval("#overlay.glow.sprites") == 12
@@ -206,6 +204,29 @@ def test_main_job_controls_hero(game, job, expected):
     assert (game.eval("overlay.glow") is not None) == expected
     game.execute("overlay:configure_burst('off','1','0')")
     game.globals().tick(108.7)
+    assert game.eval("overlay.glow") is None
+
+
+def test_burst_shows_while_the_chain_can_still_go_on(game):
+    """A normal chain can be carried on for longer than it can be burst, so the two share the box."""
+    prepare(game)
+    game.execute("enable(); player.main_job='RDM'; finish(3,221,185,0,ally,mob)")
+    tick = game.globals().tick
+    tick(101)
+    assert game.eval("overlay.glow") is None   # nothing to burst on an opener
+    game.execute("now=104; finish(3,42,185,288,player,mob)")
+    tick(104.5)
+    assert game.eval("#overlay.glow.sprites") == 12
+    for text in ("BURST 8", "WAIT 3"):
+        assert game.eval(f"visible_text('{text}')") is not None
+    tick(108)
+    assert game.eval("visible_text('BURST 4')") is not None and game.eval("visible_text('GO! 5')") is not None
+    tick(112.5)   # the burst is over, the chain has half a second left: same layout, no glow
+    assert game.eval("#overlay.glow.sprites") == 0
+    assert game.eval("visible_text('GO! 1')") is not None
+    assert game.eval("visible_text('BURST 0')") is None
+    game.execute("player.main_job='WAR'")
+    tick(112.6)
     assert game.eval("overlay.glow") is None
 
 
@@ -324,7 +345,7 @@ def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
         now=208; action(8,288); events.prerender()
         now=208.1; events.prerender()
     """)
-    assert list(lua.globals().cues.values()) == ["go", "go", "burst"]
+    assert list(lua.globals().cues.values()) == ["go", "burst", "go", "burst"]
     assert lua.eval("visible_text('Light')") is not None
     astral = [p for p in lua.globals().live.values() if p.file and "/astral/" in p.file]
     assert len(astral) == 4

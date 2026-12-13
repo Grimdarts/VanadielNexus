@@ -520,15 +520,28 @@ function Overlay:frame_skillchain(player, now, menu_open)
         return
     end
     local chain, phase = data.chain, data.phase
-    if phase ~= chain.seen_phase then
-        chain.seen_phase = phase
-        local cue = phase == 'GO!' and 'go' or phase == 'BURST' and 'burst'
-        if cue and self.burst.sounds and windower.play_sound and data.remaining > 0
-            and now - data.started <= .30 then
+    local burst, mage = data.burst, mages[player.main_job]
+    local function play(cue, started)
+        if self.burst.sounds and windower.play_sound and now - started <= .30 then
             pcall(windower.play_sound, self.root .. 'burst/' .. cue .. '.wav')
         end
     end
-    local hero = phase == 'BURST' and mages[player.main_job] and self.burst.look ~= 'off' and #data.elements > 0
+    if burst and not chain.burst_seen and burst.remaining > 0 and (mage or phase == 'BURST') then
+        chain.burst_seen = true
+        play('burst', burst.started)
+    end
+    if phase ~= chain.seen_phase then
+        chain.seen_phase = phase
+        if phase == 'GO!' and data.remaining > 0 then play('go', data.started) end
+    end
+    -- On a mage job the burst takes over the box from the moment the skillchain lands. Whether the chain
+    -- can go on (WAIT or GO!) moves down beside the weapon skills.
+    local hero = burst and mage and self.burst.look ~= 'off' and #data.elements > 0
+    if hero and (phase == 'BURST' or burst.remaining > 0) then
+        if phase ~= 'BURST' then data.next = {phase=phase, seconds=data.seconds} end
+        data.phase, data.seconds, data.fill = 'BURST', math.ceil(burst.remaining), burst.fill
+        data.remaining = burst.remaining
+    end
     if self.glow and (not hero or self.glow_chain ~= chain) then self:clear_glow() end
     -- The box has its own size on top of the size for every overlay.
     local size = self.settings.scale * self.settings.skillchain_size
@@ -536,15 +549,15 @@ function Overlay:frame_skillchain(player, now, menu_open)
     local height = self.chain_view.height(#data.rows)
     data.x, data.y = self:position('skillchain', player, now, self.chain_view.width * size,
         height * size, 280)
-    if hero and not self.glow and data.remaining > 0 then
+    if hero and not self.glow and burst.remaining > 0 then
         self.BurstGlow = self.BurstGlow or assert(loadfile(self.root .. 'burst_glow.lua'))()
         self.glow = self.BurstGlow.new(self.root .. 'burst/', require('images'), self.burst.look,
-            self.burst.motion, data.elements, data.started, data.ends)
+            self.burst.motion, data.elements, burst.started, burst.ends)
         self.glow_chain = chain
         if self.chain_screen then self.chain_screen:destroy(); self.chain_screen = nil end
     end
     if self.glow then
-        if data.remaining > 0 or self.burst.motion and now < data.ends + .30 then
+        if burst.remaining > 0 or self.burst.motion and now < burst.ends + .30 then
             self.glow:update(now, data.x, data.y, self.chain_view.width, height, size)
         elseif #self.glow.sprites > 0 then
             self.glow:destroy()

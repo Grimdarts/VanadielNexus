@@ -347,7 +347,11 @@ function State:read(player, now, menu_open)
     end
     local seconds = math.max(0, finish - now)
     local elements = chain.result and self.rules.bursts[self.rules.terminal[chain.result] or chain.result]
-    return {chain=chain, phase=phase, seconds=math.ceil(seconds), remaining=seconds,
+    -- The burst window opens as soon as the skillchain lands, while the chain can still be carried on.
+    local burst_ends = chain.time + self.timing.burst_window
+    local burst = chain.result and {started=chain.time, ends=burst_ends, remaining=math.max(0, burst_ends - now),
+        fill=math.max(0, burst_ends - now) / self.timing.burst_window}
+    return {chain=chain, phase=phase, burst=burst, seconds=math.ceil(seconds), remaining=seconds,
         started=start, ends=finish, fill=seconds / math.max(finish - start, 0.01),
         opacity=math.min(1, 1 - (now - chain.expires) / self.timing.fade),
         level=chain.result and self:level(chain.result), elements=elements or {},

@@ -88,7 +88,7 @@ function View.draw(view, data)
     end
     local width = View.width
     local hero = data.hero
-    local warning = hero and data.remaining <= 2
+    local warning = hero and data.phase == 'BURST' and data.remaining <= 2
     local phase = warning and amber or phases[data.phase]
     local chain_color = chain.result and color(chain.result, theme.light, true) or theme.text
     local height = View.height(#data.rows)
@@ -147,6 +147,12 @@ function View.draw(view, data)
     view:header(x + 8 * scale, y + (hero and 144 or 145) * scale,
         (width - 16) * scale, (height - (hero and 152 or 153)) * scale, footer_alpha)
     text(16, 150, chain.result and 'KEEP GOING' or 'CLOSE WITH', 11, chain_color, true)
+    if data.next then
+        view:rounded(x + 376 * scale, y + 148 * scale, 70 * scale, 19 * scale,
+            phases[data.next.phase], 255, 'cap', math.floor(5 * scale + .5))
+        view:text(x + 411 * scale, y + 157.5 * scale, data.next.phase .. ' ' .. data.next.seconds, 10, ink, true,
+            nil, false, phases[data.next.phase], centered)
+    end
     if #data.rows == 0 then
         text(16, 174, data.phase == 'BURST' and 'Burst now' or 'No matching weapon skill from your characters', 11, theme.muted)
     end
