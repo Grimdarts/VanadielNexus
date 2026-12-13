@@ -122,3 +122,16 @@ Each slice is tested in game before the next; releases at most every day or two.
 | 8 | **Swap:** turn Skillchains and EnemyHUD off from the Addons page, play a few sessions, release | Normal play |
 
 Later, not Phase 1: chain log on the page; handing an agreed plan to an automation addon (outside this repo).
+
+## 7. Later choices, answered (Jason, 2026-12-12)
+
+From decision CLAUDE-20261212-02 (now resolved):
+
+1. **Element aura art (slice 5):** yes. Pictures go to Jason for approval before anything goes in game.
+2. **Target bar extras:** none for now. Ideas (the party's target when you have none, a second character's
+   target, a thicker HP bar) come back after the in-game test of slice 1.
+3. **Friends without Nexus (slice 6):** yes, keep the typed `ok` / `no` vote in party chat. Some friends may
+   never install Nexus, so that path has to stay first-class, not a stopgap.
+4. **Handing an agreed plan to an automation addon:** yes, that's the goal (outside this repo, later).
+5. **Chain log (S37):** yes, and widen it: a tracker of what each player used and the damage dealt, not only
+   which chains were made.
