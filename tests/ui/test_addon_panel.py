@@ -79,3 +79,24 @@ def test_page_goes_after_every_character_unloads_the_addon(window, qtbot):
     write_panel(root, sample(updated=now - 3600))                         # old file from a crashed game
     window._refresh_addon_panels()
     assert key not in window._addon_pages
+
+
+def test_an_addon_can_draw_its_own_sidebar_icon(window):
+    from pathlib import Path
+    root, key = Path(window.ctx.windower_dir), "samplepanel"
+    look = lambda: button.icon().pixmap(20).toImage()  # noqa: E731
+
+    write_panel(root, sample())
+    window._refresh_addon_panels()
+    _page, button = window._addon_pages[key]
+    standard = look()
+
+    write_panel(root, {**sample(), "icon": "M4 4L20 20M20 4L4 20"})
+    window._refresh_addon_panels()
+    assert button.icon_path and look() != standard
+
+    # Anything but plain path data falls back to the standard icon; the page itself still works.
+    for bad in ('M0 0"/><image href="x', "", "picture.png", 7, None, "M" + "1 " * 2000):
+        write_panel(root, {**sample(), "icon": bad})
+        window._refresh_addon_panels()
+        assert key in window._addon_pages and button.icon_path == "" and look() == standard

@@ -49,16 +49,22 @@ NAV_ICON_PX = 20
 class NavButton(QPushButton):
     """Sidebar entry: the icon is drawn at a fixed size, so every label starts at the same x (LC-9)."""
 
-    def __init__(self, glyph: str, title: str):
+    def __init__(self, glyph: str, title: str, icon_path: str = ""):
         super().__init__(title.replace("&", "&&"))   # a lone & would be a shortcut marker on a button
         self.setObjectName("NavButton")
         self.setCheckable(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setToolTip(title)
         self.glyph, self.title, self._hover = glyph, title, False
+        self.icon_path = icon_path
         self.setIconSize(QSize(NAV_ICON_PX, NAV_ICON_PX))
         self.toggled.connect(lambda _on: self._refresh_icon())
         self._refresh_icon()
+
+    def set_icon_path(self, icon_path: str) -> None:
+        if icon_path != self.icon_path:
+            self.icon_path = icon_path
+            self._refresh_icon()
 
     def set_compact(self, compact: bool) -> None:
         self.setText("" if compact else self.title.replace("&", "&&"))
@@ -72,7 +78,7 @@ class NavButton(QPushButton):
         else:
             color, halo = theme.MUTED, theme.SURFACE
         ratio = self.devicePixelRatioF() or 1.0
-        self.setIcon(QIcon(nav_icons.pixmap(self.glyph, color, NAV_ICON_PX, ratio, halo)))
+        self.setIcon(QIcon(nav_icons.pixmap(self.glyph, color, NAV_ICON_PX, ratio, halo, self.icon_path)))
 
     def enterEvent(self, event):
         self._hover = True
@@ -258,6 +264,7 @@ class MainWindow(QMainWindow):
             if addon_key in self._addon_pages:
                 page, button = self._addon_pages[addon_key]
                 page.set_panels(panels)
+                button.set_icon_path(page.icon)
                 if button.title != page.title:
                     button.title = page.title
                     button.setToolTip(page.title)
@@ -267,7 +274,7 @@ class MainWindow(QMainWindow):
             else:
                 page = AddonPanelPage(self.ctx, addon_key)
                 page.set_panels(panels)
-                button = NavButton(PANEL_ICON, page.title)
+                button = NavButton(PANEL_ICON, page.title, page.icon)
                 button.clicked.connect(lambda _checked=False, p=page: self.show_page(p.key))
                 self.nav_group.addButton(button)
                 self.pages.append(page)

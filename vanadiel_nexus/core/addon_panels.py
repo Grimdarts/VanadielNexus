@@ -17,6 +17,8 @@ ACTIONS = {"click", "minus", "plus"}
 WORD = re.compile(r"[A-Za-z][A-Za-z0-9_-]{0,31}")
 CLICK = re.compile(r"[A-Za-z0-9 _.\-+':]{1,120}")
 CHARACTER = re.compile(r"[A-Za-z]{1,32}")
+# An addon may draw its own sidebar icon: SVG path data in a 24x24 box, nothing else.
+ICON_PATH = re.compile(r"[Mm][MmLlHhVvCcSsQqTtAaZz0-9 ,.\-]{1,2000}")
 log = logging.getLogger(__name__)
 
 
@@ -51,6 +53,7 @@ class AddonPanel:
     updated: int
     running: bool
     sections: tuple[PanelSection, ...]
+    icon: str = ""          # SVG path data, or '' for the standard panel icon
 
     def is_live(self, now: float | None = None) -> bool:
         age = (time.time() if now is None else now) - self.updated
@@ -115,8 +118,11 @@ def read_panel(path: Path) -> AddonPanel | None:
         addon, title = _text(data, "addon", limit=80), _text(data, "title", limit=80)
         if not addon.strip() or not title.strip():
             return None
+        icon = data.get("icon")
+        if not isinstance(icon, str) or not ICON_PATH.fullmatch(icon):
+            icon = ""
         return AddonPanel(path, addon, title, _text(data, "command"), character, _text(data, "job"),
-                          updated, running, sections)
+                          updated, running, sections, icon)
     except (OSError, ValueError, KeyError, TypeError, RecursionError):
         return None
 

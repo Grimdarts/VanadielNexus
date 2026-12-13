@@ -235,6 +235,7 @@ class AddonPanelPage(Page):
 
     def set_panels(self, panels):
         self.title = panels[0].title
+        self.icon = next((panel.icon for panel in panels if panel.icon), "")
         order = tuple(panel.path for panel in panels)
         for path in self.cards.keys() - set(order):
             card = self.cards.pop(path)

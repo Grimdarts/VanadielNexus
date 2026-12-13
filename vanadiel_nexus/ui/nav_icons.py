@@ -67,18 +67,20 @@ ICONS = {
 }
 
 
-def svg(name: str, color: str, halo: str) -> str:
-    """The full SVG document for one icon in one colour; halo is the colour behind it (used by the chain)."""
-    body = ICONS[name].replace("{halo}", halo)
-    defs = f"<defs>{_CHAIN_DEFS}</defs>" if name == "chain" else ""
+def svg(name: str, color: str, halo: str, path: str = "") -> str:
+    """The full SVG document for one icon in one colour; halo is the colour behind it (used by the chain).
+    `path` draws this checked path data instead of a named icon (addon pages bring their own)."""
+    body = (f'<path d="{path}"/>' if path else ICONS[name]).replace("{halo}", halo)
+    defs = f"<defs>{_CHAIN_DEFS}</defs>" if name == "chain" and not path else ""
     return (f'<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">{defs}'
             f'<g fill="none" stroke="{color}" color="{color}" stroke-width="1.7" stroke-linecap="round" '
             f'stroke-linejoin="round">{body}</g></svg>')
 
 
-def pixmap(name: str, color: str, size: int, ratio: float = 1.0, halo: str = "#000000") -> QPixmap:
+def pixmap(name: str, color: str, size: int, ratio: float = 1.0, halo: str = "#000000",
+           path: str = "") -> QPixmap:
     """Render one icon to a transparent size x size pixmap, sharp at the given device pixel ratio."""
-    renderer = QSvgRenderer(QByteArray(svg(name, color, halo).encode()))
+    renderer = QSvgRenderer(QByteArray(svg(name, color, halo, path).encode()))
     pm = QPixmap(round(size * ratio), round(size * ratio))
     pm.fill(Qt.transparent)
     painter = QPainter(pm)
