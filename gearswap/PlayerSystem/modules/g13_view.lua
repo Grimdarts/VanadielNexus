@@ -62,7 +62,8 @@ function View.draw(layer, config, size, x, y, theme, opacity, job, sub, modes, s
         local label=active and state.page_name and state.page_name~='' and bank..' '..clean(state.page_name) or bank
         local bank_w=active and 109 or 26
         layer:pill(bank_x,y+7*s,bank_w*s,18*s,active and theme.edge or theme.panel)
-        layer:text(bank_x+4*s,y+8*s,label,10,active and theme.panel or theme.muted,true,(bank_w-8)*s)
+        layer:text(bank_x+4*s,y+8*s,label,10,active and theme.panel or theme.muted,true,(bank_w-8)*s,
+            false,active and theme.edge or nil)
         bank_x=bank_x+(bank_w+4)*s
     end
     local modes_label='Idle '..modes.Idle..'   TP '..modes.Engaged

@@ -58,7 +58,7 @@ TRUSTED_MANIFESTS = {
     # 1.2.35 = 1.2.34 + I34 teleport cooldowns read with the game's own clock start (were 5 hours early, so every ring looked ready); Warp and Warp II wait 3 seconds (Warp II says so in party chat) and a second Ctrl+W cancels; the wait is the shared setting features.warp_spells.delay (0-10, default 3).
     # 1.2.36 = 1.2.35 + I37 an Instant Warp scroll is used as the last Ctrl+W fallback (its all-zero item data read as no charges); I38 long chat lines are split so every row keeps its colour, and teleport lines print in the normal colour.
     # 1.2.37 adds the two themed G13 overlay looks.
-    '1.2.37': 'd8c723ab9997cdf7332796c0d4fea1943d31e19deac5d62cff8d8ef651a73166',
+    '1.2.37': '1ae8cfddf9eb3280a09f150719af2c2ec1f1369f3b7a7728b4b40e2ab568537f',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
