@@ -1,6 +1,8 @@
 -- Nexus overlay settings, visibility, and window lifecycle.
 local Overlay = {}
 Overlay.__index = Overlay
+local burst_looks = {veil=true, lattice=true, astral=true, off=true}
+local mages = {BLM=true, SCH=true, GEO=true, RDM=true, SMN=true, BLU=true, WHM=true}
 
 local function read_line(path)
     local file = io.open(path, 'r')
@@ -56,6 +58,12 @@ function Overlay.new(path, resources, clock)
     self.settings = assert(self:decode(split('0|1|nexus|global|100|0|0')))
     self.saved = read_line(self.data .. 'overlay-look.txt')
     if self.saved then self.settings = self:decode(split(self.saved)) or self.settings end
+    self.burst = {look='veil', motion=true, sounds=false}
+    self.burst_saved = read_line(self.data .. 'burst-look.txt')
+    if self.burst_saved then
+        local parts = split(self.burst_saved)
+        if #parts == 3 then self:configure_burst(unpack(parts)) end
+    end
     return self
 end
 
@@ -87,6 +95,7 @@ function Overlay:configure(parts)
     if settings.skillchain ~= before.skillchain then
         self:announce('skillchain', settings.skillchain)
         if not settings.skillchain then
+            self:clear_glow()
             if self.chain_screen then self.chain_screen:destroy() end
             self.chain_state, self.chain_screen = nil, nil
         end
@@ -102,6 +111,32 @@ function Overlay:configure(parts)
     end
 end
 
+function Overlay:clear_glow()
+    if not self.glow then return end
+    self.glow:destroy()
+    self.glow, self.glow_chain = nil, nil
+    -- The hero view also owns the element glyphs.
+    self.chain_screen:destroy()
+    self.chain_screen = nil
+    self.boxes.skillchain = nil
+end
+
+function Overlay:configure_burst(look, motion, sounds)
+    if not burst_looks[look] or not integer(motion, 0, 1) or not integer(sounds, 0, 1) then return end
+    motion, sounds = motion == '1', sounds == '1'
+    if look ~= self.burst.look or motion ~= self.burst.motion then self:clear_glow() end
+    self.burst = {look=look, motion=motion, sounds=sounds}
+    local value = look .. '|' .. (motion and '1' or '0') .. '|' .. (sounds and '1' or '0')
+    if value ~= self.burst_saved then
+        if not windower.dir_exists(self.data) then windower.create_dir(self.data) end
+        local file = io.open(self.data .. 'burst-look.txt', 'w')
+        if file then
+            local written = file:write(value .. '\n')
+            if file:close() and written then self.burst_saved = value end
+        end
+    end
+end
+
 function Overlay:reset_target()
     if self.state then self.state:reset() end
     if self.screen then self.screen:hide() end
@@ -110,6 +145,7 @@ end
 
 function Overlay:reset()
     self:reset_target()
+    self:clear_glow()
     if self.chain_state then self.chain_state:reset() end
     if self.chain_screen then self.chain_screen:hide() end
     self.next_frame, self.positions, self.zone_started = 0, {}, nil
@@ -128,6 +164,7 @@ end
 function Overlay:unload()
     if self.settings.enabled then self:announce('enemy_target_bar', false) end
     if self.settings.skillchain then self:announce('skillchain', false) end
+    self:clear_glow()
     if self.chain_screen then self.chain_screen:destroy() end
     if self.info_screen then self.info_screen:destroy() end
     if self.player_screen then self.player_screen:destroy() end
@@ -300,6 +337,7 @@ function Overlay:mouse(kind, x, y, blocked)
 end
 
 function Overlay:hide()
+    self:clear_glow()
     if self.screen and self.screen.count > 0 then self.screen:hide() end
     if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
     if self.info_screen and self.info_screen.count > 0 then self.info_screen:hide() end
@@ -476,18 +514,46 @@ end
 function Overlay:frame_skillchain(player, now, menu_open)
     local data = self.chain_state:read(player, now, menu_open)
     if not data then
+        self:clear_glow()
         if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
         return
     end
-    if not self.chain_screen then self.chain_screen = self.pieces.new(self.root, require('images'), require('texts')) end
+    local chain, phase = data.chain, data.phase
+    if phase ~= chain.seen_phase then
+        chain.seen_phase = phase
+        local cue = phase == 'GO!' and 'go' or phase == 'BURST' and 'burst'
+        if cue and self.burst.sounds and windower.play_sound and data.remaining > 0
+            and now - data.started <= .30 then
+            pcall(windower.play_sound, self.root .. 'burst/' .. cue .. '.wav')
+        end
+    end
+    local hero = phase == 'BURST' and mages[player.main_job] and self.burst.look ~= 'off' and #data.elements > 0
+    if self.glow and (not hero or self.glow_chain ~= chain) then self:clear_glow() end
     data.scale, data.see_through = self.settings.scale, self.settings.see_through
     local size = math.max(1, data.scale)
+    local height = self.chain_view.height(#data.rows)
     data.x, data.y = self:position('skillchain', player, now, self.chain_view.width * size,
-        self.chain_view.height(#data.rows) * size, 280)
+        height * size, 280)
+    if hero and not self.glow and data.remaining > 0 then
+        self.BurstGlow = self.BurstGlow or assert(loadfile(self.root .. 'burst_glow.lua'))()
+        self.glow = self.BurstGlow.new(self.root .. 'burst/', require('images'), self.burst.look,
+            self.burst.motion, data.elements, data.started, data.ends)
+        self.glow_chain = chain
+        if self.chain_screen then self.chain_screen:destroy(); self.chain_screen = nil end
+    end
+    if self.glow then
+        if data.remaining > 0 or self.burst.motion and now < data.ends + .30 then
+            self.glow:update(now, data.x, data.y, self.chain_view.width, height, size)
+        elseif #self.glow.sprites > 0 then
+            self.glow:destroy()
+        end
+        data.hero, data.glyphs = true, self.glow.glyphs
+    end
+    if not self.chain_screen then self.chain_screen = self.pieces.new(self.root, require('images'), require('texts')) end
     data.theme = self.themes[self.settings.skillchain_theme] or self.themes[self.settings.theme]
     self.chain_view.draw(self.chain_screen, data)
     self:track('skillchain', self.chain_screen, data.x, data.y, math.floor(self.chain_view.width * size),
-        math.floor(self.chain_view.height(#data.rows) * size))
+        math.floor(height * size))
 end
 
 function Overlay:frame_target(player, info, now)

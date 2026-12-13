@@ -57,6 +57,30 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     assert ui.preview.look["id"] == "parchment"
 
 
+def test_burst_controls_save_and_send_only_to_supported_sessions(ctx, qtbot):
+    page = SettingsPage(ctx)
+    qtbot.addWidget(page)
+    ui = page.overlay_controls
+    assert ui.burst_glow.currentData() == "veil"
+    assert ui.burst_motion.isChecked() and not ui.burst_sounds.isChecked()
+    seen = ctx.bridge.out = []
+    ctx.bridge._send_port = lambda msg, port: seen.append((msg, port))
+    for session, name, port, protocols in (
+        ("older", "Sample One", 50001, {"overlay_protocol": 3}),
+        ("current", "Sample Two", 50002, {"overlay_protocol": 3, "burst_look_protocol": 1}),
+    ):
+        nonce = join(ctx.bridge, session, name, port)
+        ctx.bridge._handle_payload(update(session, 3, name, port, nonce, **protocols))
+    prefix = f"BURST_LOOK|current|{nonce}|"
+    assert seen[-1] == (prefix + "veil|1|0", 50002)
+    seen.clear()
+    ui.burst_glow.setCurrentIndex(ui.burst_glow.findData("lattice"))
+    ui.burst_motion.click()
+    ui.burst_sounds.click()
+    assert seen == [(prefix + payload, 50002) for payload in ("lattice|1|0", "lattice|0|0", "lattice|0|1")]
+    assert overlay_look.burst_wire_values(Settings(ctx.data_dir)) == "lattice|0|1"
+
+
 def test_layout_target_box_per_job_through_existing_drag_path(ctx, qtbot):
     setup_check.install_addon(ctx.windower_dir)
     ctx.layouts.refresh()

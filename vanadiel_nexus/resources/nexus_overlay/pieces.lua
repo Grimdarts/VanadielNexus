@@ -85,8 +85,8 @@ function Pieces:panel(x, y, w, h, edge)
     self:rounded(x, y, w, h, edge or self.theme.edge, math.min(255, self.alpha + 38), 'edge', 8, true)
 end
 
-function Pieces:header(x, y, w, h)
-    self:rounded(x, y, w, h, self.theme.header, self.alpha, 'panel', 8)
+function Pieces:header(x, y, w, h, alpha)
+    self:rounded(x, y, w, h, self.theme.header, alpha or self.alpha, 'panel', 8)
 end
 
 function Pieces:pill(x, y, w, h, rgb, alpha)
@@ -105,30 +105,57 @@ function Pieces:icon_tile(x, y, size, tint, path)
 end
 
 function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, stroke, style)
-    local object = self:node('text').object
-    object:size(math.floor(size * self.scale + 0.5))
+    local node = self:node('text')
+    local object = node.object
+    local measure, width, height = node.measure
+    local unchanged = self.cache_text and measure and measure.settled and measure.value == value and measure.size == size
+        and measure.scale == self.scale and measure.bold == bold and measure.max_width == max_width
+    if not unchanged then
+        object:size(math.floor(size * self.scale + 0.5))
+        object:bold(bold == true)
+    end
     object:color(unpack(rgb))
-    local node = self.nodes[self.count]
-    if style or node.custom_font then
+    if style and (style.font or style.italic) or node.custom_font then
         object:font(style and style.font or 'Segoe UI')
         if object.italic then object:italic(style and style.italic == true or false) end
-        node.custom_font = style ~= nil
+        node.custom_font = style and (style.font or style.italic)
     end
     object:stroke_width(style and style.width or 1)
     object:stroke_color(unpack(style and style.stroke or stroke or self.theme.outline))
     object:stroke_alpha(math.floor((style and style.stroke_alpha or 220) * self.opacity))
     object:alpha(math.floor((style and style.alpha or 255) * self.opacity))
-    object:bold(bold == true)
-    object:text(value)
-    local width = object:extents() or 0
-    if max_width and width > max_width then
-        repeat
-            value = value:gsub('[\128-\191]*$', ''):sub(1, -2)
-            object:text(value .. '…')
-            width = object:extents() or 0
-        until width <= max_width or value == ''
+    if not unchanged then
+        local original = value
+        object:text(value)
+        width, height = object:extents()
+        width = width or 0
+        if max_width and width > max_width then
+            repeat
+                value = value:gsub('[\128-\191]*$', ''):sub(1, -2)
+                object:text(value .. '…')
+                width, height = object:extents()
+                width = width or 0
+            until width <= max_width or value == ''
+        end
+        if self.cache_text and width > 0 and height and height > 0 then
+            -- The game may report the last drawn size, so trust a size only once two draws agree.
+            local settled = measure and measure.value == original and measure.size == size
+                and measure.scale == self.scale and measure.bold == bold and measure.max_width == max_width
+                and measure.width == width and measure.height == height
+            node.measure = {settled=settled, value=original, size=size, scale=self.scale, bold=bold, max_width=max_width,
+                width=width, height=height}
+        else
+            node.measure = nil
+        end
+    else
+        width, height = measure.width, measure.height
     end
-    object:pos(math.floor(align_right and x - width or x), math.floor(y))
+    if style and style.center then
+        x, y = x - width / 2, y - (height or size * self.scale) / 2
+    elseif align_right then
+        x = x - width
+    end
+    object:pos(math.floor(x), math.floor(y))
     object:show()
     return width
 end

@@ -336,7 +336,8 @@ function State:read(player, now, menu_open)
     end
     local seconds = math.max(0, finish - now)
     local elements = chain.result and self.rules.bursts[self.rules.terminal[chain.result] or chain.result]
-    return {chain=chain, phase=phase, seconds=math.ceil(seconds), fill=seconds / math.max(finish - start, 0.01),
+    return {chain=chain, phase=phase, seconds=math.ceil(seconds), remaining=seconds,
+        started=start, ends=finish, fill=seconds / math.max(finish - start, 0.01),
         opacity=math.min(1, 1 - (now - chain.expires) / self.timing.fade),
         level=chain.result and self:level(chain.result), elements=elements or {},
         rows=phase ~= 'BURST' and self:suggestions(chain, members, player, now) or {}}

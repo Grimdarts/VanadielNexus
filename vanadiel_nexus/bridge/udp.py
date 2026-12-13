@@ -68,6 +68,7 @@ class _Session:
         self.move_revisions = {}
         self.field_items_sent = None
         self.overlay_look_sent = None
+        self.burst_look_sent = None
         self.small_addons_sent = None
         self.port = port
         self.last_seen = now
@@ -90,6 +91,7 @@ class GameBridge(QObject):
     notice = Signal(str)                # one-line player-facing message
     _field_items_settings = None
     _overlay_look = None
+    _burst_look = None
     _small_addons = None
     inventory_find_requested = Signal(object, int, str)
     _active_id = None                   # class default keeps legacy-only test doubles working
@@ -500,6 +502,7 @@ class GameBridge(QObject):
         session.key = key
         self._send_field_items_settings(session)
         self._send_overlay_look(session)
+        self._send_burst_look(session)
         self._send_small_addons(session)
         if self._active_id is None or self._active_id not in self._sessions:
             self._active_id = session.session_id
@@ -626,6 +629,18 @@ class GameBridge(QObject):
             return
         self._send_port(f"OVERLAY_LOOK|{session.session_id}|{session._session_challenge}|{values}", session.port)
         session.overlay_look_sent = values
+
+    def configure_burst_look(self, values: str) -> None:
+        self._burst_look = values
+        for session in self._sessions.values():
+            self._send_burst_look(session)
+
+    def _send_burst_look(self, session) -> None:
+        values = self._burst_look
+        if values is None or session.state.get("burst_look_protocol") != 1 or session.burst_look_sent == values:
+            return
+        self._send_port(f"BURST_LOOK|{session.session_id}|{session._session_challenge}|{values}", session.port)
+        session.burst_look_sent = values
 
     def configure_small_addons(self, values: str) -> None:
         self._small_addons = values
