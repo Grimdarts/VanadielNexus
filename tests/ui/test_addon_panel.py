@@ -52,3 +52,30 @@ def test_panel_appears_refreshes_and_sends_to_its_card(window, qtbot, monkeypatc
     pippin.rename(pippin.with_suffix(".old"))
     qtbot.waitUntil(lambda: key not in window._addon_pages, timeout=3500)  # missing files get a short grace first
     assert window.stack.currentWidget().key == "gear"
+
+
+def test_page_goes_after_every_character_unloads_the_addon(window, qtbot):
+    from pathlib import Path
+    root, key = Path(window.ctx.windower_dir), "samplepanel"
+    now = int(time.time())
+    write_panel(root, sample())
+    write_panel(root, sample("Pippin", updated=now - 60, running=False))
+    qtbot.waitUntil(lambda: key in window._addon_pages, timeout=1100)     # one character still runs it
+    page, button = window._addon_pages[key]
+    qtbot.mouseClick(button, Qt.LeftButton)
+
+    write_panel(root, sample(updated=now, running=False))                 # just unloaded: a reload keeps the page
+    window._refresh_addon_panels()
+    assert window.stack.currentWidget() is page
+
+    write_panel(root, sample(updated=now - 60, running=False))
+    window._refresh_addon_panels()
+    assert key not in window._addon_pages and window.stack.currentWidget().key == "gear"
+
+    write_panel(root, sample(updated=int(time.time())))                   # loaded again
+    window._refresh_addon_panels()
+    assert key in window._addon_pages
+
+    write_panel(root, sample(updated=now - 3600))                         # old file from a crashed game
+    window._refresh_addon_panels()
+    assert key not in window._addon_pages

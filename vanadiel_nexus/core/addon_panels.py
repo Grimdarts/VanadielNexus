@@ -9,6 +9,8 @@ from pathlib import Path
 MAX_BYTES = 256 * 1024
 LIVE_SECONDS = 15
 MISSING_GRACE_SECONDS = 2
+STOPPED_PAGE_SECONDS = 10     # an unloaded addon keeps its page this long, so a reload doesn't drop it
+STALE_PAGE_SECONDS = 600      # no word at all (crash, long load): Offline first, then the page goes
 KINDS = {"title", "section", "line", "switch", "number", "button"}
 TONES = {"on", "off", "warn", "alert", "dim", "normal"}
 ACTIONS = {"click", "minus", "plus"}
@@ -119,6 +121,11 @@ def read_panel(path: Path) -> AddonPanel | None:
         return None
 
 
+def _keeps_page(panel: AddonPanel, now: float | None = None) -> bool:
+    age = (time.time() if now is None else now) - panel.updated
+    return age < (STALE_PAGE_SECONDS if panel.running else STOPPED_PAGE_SECONDS)
+
+
 class PanelCatalog:
     """Poll the configured installation. Read only new or changed snapshots."""
 
@@ -150,7 +157,7 @@ class PanelCatalog:
             for path in sorted(cache):
                 groups.setdefault(path.parent.parent.name.casefold(), []).append(cache[path][1])
         self._cache = cache
-        return groups
+        return {key: panels for key, panels in groups.items() if any(_keeps_page(p) for p in panels)}
 
 
 def character_session(bridge, character: str) -> dict | None:
