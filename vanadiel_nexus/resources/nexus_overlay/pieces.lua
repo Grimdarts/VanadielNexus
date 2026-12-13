@@ -9,7 +9,8 @@ function Pieces.color(hex)
 end
 
 function Pieces.new(root, images, texts)
-    return setmetatable({art = root .. 'art/', images = images, texts = texts, nodes = {}, count = 0}, Pieces)
+    return setmetatable({art = root .. 'art/', images = images, texts = texts, nodes = {}, count = 0,
+        fits = {}, fit_count = 0}, Pieces)
 end
 
 function Pieces:begin(theme, scale, see_through, opacity)
@@ -22,7 +23,11 @@ function Pieces:node(kind)
     self.count = self.count + 1
     local node = self.nodes[self.count]
     if node and node.kind == kind then return node end
-    if node then node.object:destroy() end
+    -- Windower draws in the order things were made, so a new piece in the middle means remaking the rest.
+    for i = #self.nodes, self.count, -1 do
+        self.nodes[i].object:destroy()
+        self.nodes[i] = nil
+    end
     local settings = {pos = {x = 0, y = 0}, draggable = false}
     local object
     if kind == 'image' then
@@ -60,7 +65,12 @@ function Pieces:rounded(x, y, w, h, rgb, alpha, mask, radius, edge)
     w, h = math.floor(w), math.floor(h)
     local r = math.min(radius, math.floor(w / 2), math.floor(h / 2))
     if r < 1 then
-        if not edge then self:image(x, y, w, h, rgb, alpha) end
+        -- Too thin for corners, as when a timer bar runs out. Use as many pieces as the full shape does,
+        -- or everything drawn after it would be remade and blink.
+        if not edge then
+            self:image(x, y, w, h, rgb, alpha)
+            for _ = 1, 6 do self:image(0, 0, 0, 0, rgb, 0) end
+        end
         return
     end
     for i, side in ipairs(slices) do
@@ -104,54 +114,58 @@ function Pieces:icon_tile(x, y, size, tint, path)
     self:image(x + 2, y + 2, size - 4, size - 4, {255, 255, 255}, 255, path)
 end
 
+local function shorten(value, length)
+    while #value > length do value = value:gsub('[\128-\191]*$', ''):sub(1, -2) end
+    return value
+end
+
+-- Windower reports the size a text had when it was last drawn, not the size of what was just set. So a
+-- new text is measured on the next draw, shortened there if it's too long, and the answer is remembered.
 function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, stroke, style)
     local node = self:node('text')
     local object = node.object
-    local measure, width, height = node.measure
-    local unchanged = self.cache_text and measure and measure.settled and measure.value == value and measure.size == size
-        and measure.scale == self.scale and measure.bold == bold and measure.max_width == max_width
-    if not unchanged then
-        object:size(math.floor(size * self.scale + 0.5))
-        object:bold(bold == true)
+    local pixels = math.floor(size * self.scale + 0.5)
+    local font, italic = style and style.font or 'Segoe UI', style and style.italic == true or false
+    bold = bold == true
+    if node.value ~= value or node.pixels ~= pixels or node.bold ~= bold or node.font ~= font
+        or node.italic ~= italic or node.max_width ~= max_width then
+        if (node.font or 'Segoe UI') ~= font then object:font(font) end
+        if (node.italic or false) ~= italic and object.italic then object:italic(italic) end
+        object:size(pixels)
+        object:bold(bold)
+        node.value, node.pixels, node.bold, node.font = value, pixels, bold, font
+        node.italic, node.max_width = italic, max_width
+        node.key = table.concat({value, pixels, font, tostring(italic), tostring(bold), max_width or 0}, '\1')
+        local fit = self.fits[node.key]
+        node.base, node.settled = value, fit ~= nil
+        object:text(fit and fit.text or value)
+        if fit then
+            node.width, node.height = fit.width, fit.height
+        else
+            node.width, node.height = object:extents()
+        end
+    elseif not node.settled then
+        local width, height = object:extents()
+        width = width or 0
+        if max_width and width > max_width and node.base ~= '' then
+            node.base = shorten(node.base, math.min(#node.base - 1, math.floor(#node.base * max_width / width)))
+            object:text(node.base .. '…')
+        elseif width > 0 then
+            node.settled = true
+            if self.fit_count >= 400 then self.fits, self.fit_count = {}, 0 end
+            self.fit_count = self.fit_count + 1
+            self.fits[node.key] = {text = node.base == value and value or node.base .. '…', width = width, height = height}
+        end
+        node.width, node.height = width, height
     end
+    local width = node.width or 0
     object:color(unpack(rgb))
-    if style and (style.font or style.italic) or node.custom_font then
-        object:font(style and style.font or 'Segoe UI')
-        if object.italic then object:italic(style and style.italic == true or false) end
-        node.custom_font = style and (style.font or style.italic)
-    end
     object:stroke_width(style and style.width or 1)
     object:stroke_color(unpack(style and style.stroke or stroke or self.theme.outline))
     object:stroke_alpha(math.floor((style and style.stroke_alpha or 220) * self.opacity))
     object:alpha(math.floor((style and style.alpha or 255) * self.opacity))
-    if not unchanged then
-        local original = value
-        object:text(value)
-        width, height = object:extents()
-        width = width or 0
-        if max_width and width > max_width then
-            repeat
-                value = value:gsub('[\128-\191]*$', ''):sub(1, -2)
-                object:text(value .. '…')
-                width, height = object:extents()
-                width = width or 0
-            until width <= max_width or value == ''
-        end
-        if self.cache_text and width > 0 and height and height > 0 then
-            -- The game may report the last drawn size, so trust a size only once two draws agree.
-            local settled = measure and measure.value == original and measure.size == size
-                and measure.scale == self.scale and measure.bold == bold and measure.max_width == max_width
-                and measure.width == width and measure.height == height
-            node.measure = {settled=settled, value=original, size=size, scale=self.scale, bold=bold, max_width=max_width,
-                width=width, height=height}
-        else
-            node.measure = nil
-        end
-    else
-        width, height = measure.width, measure.height
-    end
     if style and style.center then
-        x, y = x - width / 2, y - (height or size * self.scale) / 2
+        x, y = x - width / 2, y - (node.height or size * self.scale) / 2
     elseif align_right then
         x = x - width
     end
@@ -192,7 +206,11 @@ function Pieces:catch_clicks(x, y, w, h)
 end
 
 function Pieces:finish()
-    for i = self.count + 1, #self.nodes do self.nodes[i].object:hide() end
+    for i = self.count + 1, #self.nodes do
+        local node = self.nodes[i]
+        node.object:hide()
+        if not node.settled then node.value = nil end   -- measure it again once it's back on screen
+    end
 end
 
 function Pieces:hide()

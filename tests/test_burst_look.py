@@ -171,7 +171,7 @@ def test_visibility_switches_drag_and_replacement(game, tmp_path):
     tick(108.4)
     assert game.eval("#overlay.glow.sprites") == 12
     assert game.eval("overlay.boxes.skillchain.width") == 460
-    assert game.eval("overlay.boxes.skillchain.height") == 195
+    assert game.eval("overlay.boxes.skillchain.height") == 203
     assert game.eval("overlay:mouse(1, 8, 276, false)") is None
     game.execute("assert(overlay:mouse(1, 32, 285, false)); overlay:mouse(0, 8, 285, false); overlay:mouse(2, 8, 285, false)")
     tick(108.6)
@@ -357,7 +357,6 @@ def test_burst_text_ignores_a_size_from_the_previous_draw():
         end}
         function frame(view, value)
             view:begin({alpha=255, outline={0,0,0}}, 1, 0, 1)
-            view.cache_text = true
             view:text(100, 0, value, 11, {1,1,1}, true, nil, true)
             local t = view.nodes[1].object
             t.drawn = #t.value * 10
@@ -372,3 +371,75 @@ def test_burst_text_ignores_a_size_from_the_previous_draw():
     for _ in range(4):
         x = frame(view, "BURST 9")
     assert x == 30
+
+
+def _late_sizes():
+    """Pieces in a world where a text's size is only known after it has been drawn."""
+    lupa = pytest.importorskip("lupa.lua51")
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True)
+    lua.execute("""
+        made, drawn = 0, {}
+        local function new()
+            made = made + 1
+            local t = {drawn=0, value=''}
+            function t:extents() return self.drawn, 12 end
+            function t:text(v) self.value = v end
+            function t:hide() self.shown = false end
+            function t:show() self.shown = true end
+            drawn[#drawn + 1] = t
+            return setmetatable(t, {__index=function() return function() end end})
+        end
+        library = {new=new}
+        function render() for _, t in ipairs(drawn) do if t.shown then t.drawn = #t.value * 10 end end end
+        theme = {alpha=255, outline={0,0,0}, muted={1,1,1}, track={2,2,2}}
+    """)
+    pieces = lua.execute((ROOT / "pieces.lua").read_text(encoding="utf-8"))
+    lua.globals().view = pieces.new("", lua.globals().library, lua.globals().library)
+    return lua
+
+
+def test_long_text_is_shortened_once_and_never_blinks():
+    lua = _late_sizes()
+    lua.execute("""
+        function show(value)
+            view:begin(theme, 1, 0, 1)
+            view:text(0, 0, value, 11, {1,1,1}, true, 100)
+            view:finish()
+            render()
+            return view.nodes[1].object.value
+        end
+    """)
+    seen = [lua.globals().show("A very long weapon skill") for _ in range(30)]
+    assert len(set(seen[6:])) == 1 and seen[-1].endswith("…") and len(seen[-1]) > 4
+    assert "…" not in seen[:1] and all(len(value) > 4 for value in seen)
+    assert lua.globals().show("Short") == "Short"
+    assert lua.globals().show("A very long weapon skill") == seen[-1]   # remembered, right on the first draw
+
+
+def test_timer_bar_running_out_does_not_remake_the_box():
+    lua = _late_sizes()
+    lua.execute("""
+        function draw(fill)
+            view:begin(theme, 1, 0, 1)
+            view:bar(0, 0, 400, 4, fill, {1,1,1})
+            view:text(0, 10, 'Name', 11, {1,1,1})
+            view:pill(0, 30, 50, 20, {1,1,1})
+            view:finish()
+        end
+        draw(1)
+        before = made
+        for _, fill in ipairs{.5, .004, .001, 0, 1} do draw(fill) end
+    """)
+    assert lua.eval("made") == lua.eval("before")
+
+
+def test_a_new_piece_in_the_middle_keeps_text_on_top():
+    lua = _late_sizes()
+    lua.execute("""
+        view:begin(theme, 1, 0, 1)
+        view:text(0, 0, 'a', 11, {1,1,1}); view:text(0, 0, 'b', 11, {1,1,1}); view:finish()
+        old = view.nodes[2].object
+        view:begin(theme, 1, 0, 1)
+        view:image(0, 0, 5, 5, {1,1,1}, 255); view:text(0, 0, 'b', 11, {1,1,1}); view:finish()
+    """)
+    assert not lua.eval("view.nodes[2].object == old")

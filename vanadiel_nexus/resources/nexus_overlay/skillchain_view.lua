@@ -29,7 +29,7 @@ local equivalent = {
 }
 
 function View.height(rows)
-    return 171 + math.max(1, rows) * 24
+    return 179 + math.max(1, rows) * 24
 end
 
 local function burst_row(view, data, x, y, scale)
@@ -99,19 +99,14 @@ function View.draw(view, data)
     local chain_color = chain.result and color(chain.result, theme.light, true) or theme.text
     local height = View.height(#data.rows)
     view:begin(theme, hero and scale or data.scale, data.see_through, data.opacity)
-    view.cache_text = hero
     view:panel(x, y, width * scale, height * scale, warning and amber or chain.result and chain_color)
     view:header(x + 3 * scale, y + 3 * scale, (width - 6) * scale, 32 * scale)
     text(14, 9, 'SKILLCHAIN', 13, chain_color, true)
     local timer = data.phase .. ' ' .. data.seconds
-    if hero then
-        view:rounded(x + 362 * scale, y + 8 * scale, 84 * scale, 22 * scale,
-            phase, 255, 'cap', math.floor(6 * scale + .5))
-        view:text(x + 404 * scale, y + 19 * scale, timer, 11, ink, true, 76 * scale, false, phase, centered)
-        burst_row(view, data, x, y, scale)
-    else
-        pill(width - 91, 8, 77, 22, timer, phase, ink)
-    end
+    view:rounded(x + 362 * scale, y + 8 * scale, 84 * scale, 22 * scale,
+        phase, 255, 'cap', math.floor(6 * scale + .5))
+    view:text(x + 404 * scale, y + 19 * scale, timer, 11, ink, true, 76 * scale, false, phase, centered)
+    if hero then burst_row(view, data, x, y, scale) end
     view:bar(x + 14 * scale, y + (hero and 39 or 40) * scale,
         (width - 28) * scale, (hero and 5 or 4) * scale, data.fill, phase)
 
@@ -165,10 +160,10 @@ function View.draw(view, data)
     for i, row in ipairs(data.rows) do
         local top = (hero and 169 or 171) + (i - 1) * 24
         local fg = row.ready and theme.text or theme.muted
-        text(16, top, row.name, 11, fg, true, 86)
-        text(106, top, row.move, 11, fg, false, 125)
-        text(235, top, '→ ' .. row.result .. ' Lv.' .. row.level, 11,
-            row.ready and color(row.result, theme.light, true) or theme.muted, true, 137)
+        text(16, top, row.name, 11, fg, true, 108)
+        text(127, top, row.move, 11, fg, false, 101)
+        text(231, top, '→ ' .. row.result .. ' Lv.' .. row.level, 11,
+            row.ready and color(row.result, theme.light, true) or theme.muted, true, 148)
         text(width - 28, top, 'TP ' .. (row.tp or '—'), 11, fg, false, nil, true)
         view:pill(x + (width - 23) * scale, y + (top + 5) * scale, 8 * scale, 8 * scale,
             row.ready and phases['GO!'] or theme.muted, row.ready and 255 or 110)
