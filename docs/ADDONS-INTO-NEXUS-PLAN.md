@@ -145,6 +145,19 @@ something on and changing it happen in the same place. Settings then keeps only 
 
 Until then, new options go on the Settings page with the others.
 
+## Font choices (Jason, 2026-12-13; not built)
+
+Jason wants a small set of fonts to pick from for the Nexus overlays and the app: one font everywhere, or a different
+one per addon. Today the overlays use Segoe UI, the app uses Segoe UI Variable with Cinzel titles, and the classic
+Player Bars keep the font from the player's old xivbar settings.
+
+Claude's suggestion: work like the color themes do. One main font, and each overlay either follows it or has its own.
+The app gets its own pick. Offer only fonts that come with Windows, so the overlays can use them without an install.
+
+**Jason, 2026-12-13: all eight fonts, with room to add more later. Build it later, not in the current update.**
+Segoe UI (today's font), Georgia, Cambria, Palatino Linotype, Trebuchet MS, Verdana, Bahnschrift, Consolas. Keep the
+list in one place so adding a font is a one-line change. Font width changes text width, so recheck every box.
+
 ## Jason's answers (2026-12-12)
 
 1. **Skillchain overlay: the whole party's** weapon skills. The skillchain window and overlay get their own
