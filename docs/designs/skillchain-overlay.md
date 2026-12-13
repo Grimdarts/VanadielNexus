@@ -131,7 +131,8 @@ From decision CLAUDE-20261212-02 (now resolved):
    **2026-12-13, first pictures:** the player chooses between all three looks: **Astral Halo** (element shapes),
    **Crystal Lattice** (crystal frame) and **Ember Veil** (soft glow, the light one). Jason
    approved the round 2 art with four fixes (Water, Fire's cut-off tips, Light on snow, Parchment button text).
-   The fixed set gets a last look from him, then it can be built. Overlays must stay as light as possible so they
+   He approved
+   the fixed set (round 3) as final the same day. Nova builds it on `nova/burst-look`. Overlays must stay as light as possible so they
    don't slow down people running several characters on one PC.
 2. **Target bar extras:** none for now. Ideas (the party's target when you have none, a second character's
    target, a thicker HP bar) come back after the in-game test of slice 1.

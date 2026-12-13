@@ -199,7 +199,7 @@ Addon 1.18.0, GearSwap framework 1.2.37. Not released. Turn on the overlays you 
 
 | # | What | State |
 |---|---|---|
-| O1 | Enemy target bar | Round 1 (2026-12-13, addon 1.12.0) found six problems: no whole-box drag, clicks reached the game, enemies only, hidden in menus, no level when Battlemod is loaded, stayed up for a dead battle target. All fixed, plus two new options (players and NPCs; hide in menus). **Re-check needed** |
+| O1 | Enemy target bar | Round 1 (2026-12-13, addon 1.12.0) found six problems: no whole-box drag, clicks reached the game, enemies only, hidden in menus, no level when Battlemod is loaded, stayed up for a dead battle target. All fixed, plus two new options (players and NPCs; hide in menus). Round 2 (2026-12-13, addon 1.17.0): dragging the whole box passes and it stays where it is dropped; the camera still turns while the box is held. **Parked by Jason (minor, fix later).** It is not only Nexus: another addon's text box does the same on his PC, so the hidden text box in `pieces.lua` can't stop it. `mouse_blockinput 1` is no use: it keeps the mouse from overlays, not from the game. Untested idea: Windower's Hardware Mouse option off (less likely, a friend has it on and his camera stays still). Clicks reaching an NPC behind the box probably share the cause. Rest of the re-check still to do |
 | O2 | Clean screen key, skillchain box | Not tested |
 | O3 | Info line: Boxes with icons, Thin strip | Not tested |
 | O4 | Player Bars and pet bar | Not tested |
