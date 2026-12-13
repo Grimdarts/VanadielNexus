@@ -111,6 +111,9 @@ Decided by Jason, 2026-12-13 (CLAUDE-20261213-01). No equipped-gear grid and no 
      to Looks 2 and 3 needs more art (not decided).
    - Switching on Player Bars starts on the player's current xivbar look, size and position, not a new look.
 2. **Party bars:** party TP and the target's HP (replaces TParty).
+   **Looks (Jason, 2026-12-13): all three, picked in Settings.** TParty's style is the default: TP numbers and target
+   HP % drawn on the game's own party list, alliance included (TParty is BSD, Windower; keep its notice). Look A and
+   Look B from Vesper's 2026-12-13 pictures are separate panels for your own party of six.
 
 Jason picks the looks from Vesper's pictures before Nova builds either one.
 
