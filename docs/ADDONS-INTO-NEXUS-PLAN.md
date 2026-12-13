@@ -42,12 +42,12 @@ Startup comes from the global `<autoload>` in `Windower4/settings.xml` plus the 
 | findAll | Typed item search across characters | Phase 2: `//vn find <item>` from the app's scans |
 | zonetimer, SpeedChecker, DistancePlus | Time in zone, movement speed, distance to target | Phase 2: one Nexus info line with checkboxes |
 | Treasury | Auto pass, lot and drop | Phase 3: Settings editor for its lists (keep the addon) |
-| XIVPetBar (Jason's), TParty | Pet bar; party TP and target HP | Phase 4 |
+| TParty | Party TP and target HP | Phase 4 |
 | equipviewer | Equipped gear grid | **Keep, stays out of Nexus** (Jason, 2026-12-13: he doesn't want to maintain its icons) |
-| GearInfo (patched third-party) | Haste, dual wield and gear totals | Phase 4 |
+| GearInfo (patched third-party) | Haste, dual wield and gear totals | **Keep, stays out of Nexus** (too much upkeep) |
 | EnemyHUD + Timers plugin | Enemy HUD and debuff timers (S17) | Phase 5 |
 | HUDToggle (Jason's) | Hides and shows HUD addons | Fold into Layout's per-job "shown" switches when Phases 2-4 land |
-| xivbar | Action bars | Keep; maybe sync bars from the Hotkeys page later |
+| xivbar, XIVPetBar (Jason's) | Player HP/MP/TP bars; pet bar in the same style | **Phase 4, as one feature** (Jason, 2026-12-13) |
 | TargetLines, anchor | Target lines; movement anchor | Keep (not sized yet) |
 | GearSwap, XIPivot, battlemod, shortcuts, cancel, DressUp, ConsoleBG | Core, textures, chat, typing helpers | Keep |
 | send, SendTarget, FastFollow, superwarp | Dual box | Keep (must stay low-level) |
@@ -91,10 +91,18 @@ when a drop rule matches anything the player owns or has on a Wishlist. This als
 AutoDrop is on and the 2019 drop list includes storage-slip pieces (proposed fix:
 `Wardrobe-Plan/Treasury-settings.proposed.xml`, not applied).
 
-## Phase 4: bars and gear readouts
+## Phase 4: player, pet and party bars
 
-Party TP and target HP, pet HP/TP, and haste and dual wield totals, each its own switch
-and Layout box. **No equipped-gear grid.** Nothing here is built until Jason answers CLAUDE-20261213-01. Ordered after Jason uses Phases 1-2 for a while and says which matter most.
+Decided by Jason, 2026-12-13 (CLAUDE-20261213-01). No equipped-gear grid and no gear totals.
+
+1. **Player and pet bars, one feature.** Build on xivbar (SirEdeonX, BSD) and XIVPetBar (Jason's, BSD): HP, MP and TP,
+   with the pet's bar and job line under it when a pet is out. Every setting is in the app: theme, size, full or
+   compact, position per job on Layout, text, TP colors, job line on or off. Uses the Nexus overlay themes plus new
+   ones made for the bars. Keep both BSD notices in `NOTICES.md`, and don't use "xivbar" as the feature's name.
+   Carry over a player's current xivbar and XIVPetBar settings when they switch it on.
+2. **Party bars:** party TP and the target's HP (replaces TParty).
+
+Jason picks the looks from Vesper's pictures before Nova builds either one.
 
 ## Phase 5: debuff timers (S17)
 
