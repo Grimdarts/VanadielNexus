@@ -116,6 +116,20 @@ class SettingsPage(Page):
             g, 2, "Party panel theme", "party_bars_theme",
             {"party_bars_theme": ctx.settings.get("party_bars_theme") or "global"}, save=self._save_small_tool)
 
+        self.g13_overlay_frame, g = _section("G13 overlay")
+        self._small_switch(g, 0, "g13_overlay", "Show the G13 overlay",
+                           "Use Alt+F12 in game. Your saved always-on or pop-up choice still applies.")
+        self._look_choice(g, 1, "G13 overlay look", "g13_overlay_look", small_addons.G13_LOOKS,
+                          small_addons.choice(ctx.settings, "g13_overlay_look", small_addons.G13_LOOKS, "keycaps"),
+                          self._save_small_tool)
+        self.overlay_controls.theme_override(
+            g, 2, "G13 overlay theme", "g13_overlay_theme",
+            {"g13_overlay_theme": ctx.settings.get("g13_overlay_theme") or "global"}, save=self._save_small_tool)
+        stripes = QCheckBox("Show colors by action type")
+        stripes.setChecked(ctx.settings.get("g13_overlay_stripes") is not False)
+        stripes.toggled.connect(lambda on: self._save_small_tool("g13_overlay_stripes", on))
+        g.addWidget(stripes, 3, 0, 1, 3)
+
         self.treasury_frame, g = _section("Treasury")
         g.addWidget(widgets.label("Edit the lists Treasury uses to pass, lot and drop items.",
                                   "Caption", wrap=True), 0, 0, 1, 3)
@@ -240,7 +254,7 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, self.player_bars_frame, self.party_bars_frame, self.treasury_frame, map_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, self.player_bars_frame, self.party_bars_frame, self.g13_overlay_frame, self.treasury_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)

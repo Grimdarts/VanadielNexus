@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.15.0'
+_addon.version = '1.16.0'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -495,7 +495,7 @@ local function build_and_send_state(include_bags, scan_token)
         end
     end
     if listen_port and bridge_challenge ~= '' then
-        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"small_addons_protocol":%d,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 2 or 0, small_addons and 4 or 0, last_move_id)
+        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"small_addons_protocol":%d,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -540,6 +540,7 @@ local function layout_clear()
     end
     for _, b in pairs(layout.buttons) do b:destroy() end
     if layout.hint then layout.hint:destroy() end
+    if layout.active and overlay then overlay:announce('layout', false) end
     layout.frames, layout.buttons, layout.hint, layout.active, layout.selected = {}, {}, nil, false, 0
 end
 
@@ -601,6 +602,7 @@ local function layout_show()
     })
     layout.hint:show()
     layout.active = true
+    if overlay then overlay:announce('layout', true) end
     if #layout.frames > 0 then layout_select(1) end
     windower.add_to_chat(207, '[VanadielNexus] Layout mode: Tab picks a frame, arrows move it (Shift = 10 px), Enter saves, Esc cancels. '
         .. 'To drag with the mouse, hold the right button first. (//vn layout save | //vn layout cancel)')

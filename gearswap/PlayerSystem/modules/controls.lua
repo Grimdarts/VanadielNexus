@@ -571,6 +571,21 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         return {page=state.page,page_name=active_page_name(),labels=labels}
     end
 
+    local function overlay_category(slot)
+        local command=slot.action.command
+        if command=='ws' then return 'ws' end
+        local row=slot.row
+        if command=='ma' and row then
+            local res=env.gearswap and env.gearswap.res
+            local skill=res and res.skills and res.skills[row.skill]
+            local name=skill and (skill.en or skill.english) or row.skill
+            if name=='Healing Magic' then return 'heal' end
+            if name=='Enhancing Magic' then return 'buff' end
+            if name=='Enfeebling Magic' then return 'enfeeble' end
+        end
+        return 'utility'
+    end
+
     function controller.overlay_state(poll)
         if overlay_snapshot and not poll then return overlay_snapshot end
         local entries=state.table_data and state.table_data[state.page] or {}
@@ -585,11 +600,12 @@ function M.new(env,routing,services,notify,addon_operation,inform)
             if overlay_snapshot then return overlay_snapshot end
         end
         local snapshot={enabled=state.active,page=state.page,page_name=active_page_name(),
-            activity=state.activity,last=state.last,labels={}}
+            activity=state.activity,last=state.last,labels={},
+            key=state.last and tonumber(state.last:match('^G(%d+)'))}
         for key,slot in pairs(entries) do
             local available=slot.available
             if slot.action.command=='addon' then available=resolve_addon(slot.action)~=nil end
-            snapshot.labels[key]={label=overlay_label(slot.action),available=available}
+            snapshot.labels[key]={label=overlay_label(slot.action),available=available,category=overlay_category(slot)}
         end
         overlay_snapshot=snapshot
         return snapshot

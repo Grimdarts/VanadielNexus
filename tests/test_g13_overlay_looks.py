@@ -1,0 +1,106 @@
+import json
+from pathlib import Path
+import shutil
+
+import pytest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MODULES = ROOT / "gearswap/PlayerSystem/modules"
+OVERLAY = ROOT / "vanadiel_nexus/resources/nexus_overlay"
+
+
+@pytest.fixture
+def offline(tmp_path):
+    lua = pytest.importorskip("lupa.lua51").LuaRuntime()
+    shared = tmp_path / "nexus_overlay"
+    data = tmp_path / "data"
+    data.mkdir()
+    shared.mkdir()
+    shutil.copyfile(OVERLAY / "pieces.lua", shared / "pieces.lua")
+    shutil.copyfile(OVERLAY / "themes.json", shared / "themes.json")
+    prefs = data / "small-addons.txt"
+    lua.globals().root = shared.as_posix() + "/"
+    lua.globals().profile = tmp_path.as_posix()
+    lua.globals().modules = MODULES.as_posix() + "/"
+    lua.globals().parse_json = lambda raw: lua.table_from(json.loads(raw), recursive=True)
+    lua.execute("""
+        now, reads, made, destroyed, events, panel_x, panel_y=0,0,0,0,{}
+        state={enabled=true,page='M1',activity=0,labels={
+            [1]={label='Elemental Siphon',category='utility',available=true}}}
+        local nodes={}
+        local function node()
+            made=made+1
+            local self={value=''}
+            function self:text(value) self.value=value end
+            function self:extents() return #self.value*5,11 end
+            function self:show()
+                if self.value=='Nexus' then panel_x,panel_y=self.x,self.y end
+            end
+            function self:pos(x,y) self.x,self.y=x,y end
+            function self:destroy() destroyed=destroyed+1 end
+            return setmetatable(self,{__index=function() return function() end end})
+        end
+        local function require_stub(name)
+            if name=='json' then return {parse=parse_json} end
+            if name=='images' then return {new=node} end
+            error(name)
+        end
+        local env={dofile=dofile,gearswap={require=require_stub},texts={new=node},
+            windower={ffxi={get_info=function() return {} end}}}
+        local controls={overlay_state=function() reads=reads+1;return state end}
+        local routing={tier={},modes={Idle='Refresh',Engaged='Normal'}}
+        local function observe(event,cb)
+            events[event]=cb
+            return function() events[event]=nil end
+        end
+        local overlay_type=assert(loadfile(modules..'g13_overlay.lua'))()
+        View=assert(loadfile(modules..'g13_view.lua'))()
+        overlay=overlay_type.new(env,{server=1,character='Dawn',job='SMN'},controls,routing,observe,
+            function() return now end,function(message) error(message) end,profile,function() return false end,
+            root,View)
+        identity={sub='WHM'}
+    """)
+    return lua, prefs
+
+
+def config(look="keycaps", enabled=True, stripes=True):
+    return f"0|0|0|0|0|0|0|global|-|boxes|g13,{int(enabled)},{look},nexus,{int(stripes)},130,0\n"
+
+
+def test_live_looks_keep_position_and_avoid_render_work_off(offline, tmp_path):
+    lua, prefs = offline
+    (tmp_path / "g13-overlay-1-dawn.layout").write_text("200 325 7\n")
+    lua.execute("overlay.start(identity); assert(reads==0 and made==0)")
+    prefs.write_text(config())
+    lua.execute("now=1; overlay.tick(identity); assert(panel_x==213 and panel_y==335)")
+    prefs.write_text(config("flat", stripes=False))
+    lua.execute("now=2; overlay.tick(identity); assert(panel_x==213 and panel_y==335)")
+    lua.execute("events['unhandled command']('nexus_overlay','layout','on'); now=2.1; overlay.tick(identity)")
+    lua.execute("assert(events.mouse(1,220,337,0,false)==nil)")
+    prefs.write_text(config(enabled=False))
+    lua.execute("now=3; overlay.tick(identity); assert(destroyed>0); saved_reads=reads")
+    lua.execute("now=3.1; overlay.tick(identity); assert(reads==saved_reads); overlay.stop()")
+    assert (tmp_path / "g13-overlay-1-dawn.layout").read_text() == "200 325 7\n"
+
+
+def test_popup_commands_key_and_long_action_name(offline, tmp_path):
+    lua, prefs = offline
+    prefs.write_text(config())
+    (tmp_path / "g13-overlay-1-dawn.cfg").write_text("overlay=popup\n")
+    lua.execute("""
+        overlay.start(identity)
+        assert(panel_x==nil)
+        events.keyboard(56,true,0,false)
+        events.keyboard(88,true,0,false)
+        events.keyboard(88,false,0,false)
+        overlay.tick(identity)
+        assert(panel_x~=nil)
+        overlay.command('size','9',identity)
+        overlay.command('overlay','always',identity)
+        local a,b=View.wrap('Elemental Siphon',55,function(value) return #value*5 end)
+        assert(a=='Elemental' and b=='Siphon')
+        overlay.stop()
+    """)
+    assert (tmp_path / "g13-overlay-1-dawn.cfg").read_text() == "overlay=always\n"
+    assert (tmp_path / "g13-overlay-1-dawn.layout").read_text() == "20 220 9\n"

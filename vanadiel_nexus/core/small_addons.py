@@ -2,6 +2,8 @@
 import re
 from collections import Counter
 
+from . import overlay_look
+
 FLAGS = ("azure_by_job", "accept_invites", "find_in_chat", "info_line",
          "info_zone_time", "info_speed", "info_distance")
 
@@ -21,6 +23,7 @@ PLAYER_LOOKS = {"saved": "Use previous look", "framed": "Framed strip",
 PET_LOOKS = {"saved": "Use previous look", "same": "Same as player", **CLASSIC_LOOKS}
 BAR_SIZES = {"saved": "Use previous size", "full": "Full", "compact": "Compact"}
 PET_SIZES = {"same": "Same as player", **BAR_SIZES}
+G13_LOOKS = {"keycaps": "Keycaps", "flat": "Flat and compact"}
 PARTY_LOOKS = {"game": "On the game party list", "deck": "Compact panel", "stacked": "Wide panel"}
 BAR_MATERIALS = {"crystal": "Aether Crystal", "brass": "Forged Brass", "runestone": "Carved Runestone"}
 
@@ -60,8 +63,14 @@ def wire_values(settings, themes):
     party = ",".join(("party", str(int(settings.get("party_bars") is True)),
                       choice(settings, "party_bars_look", PARTY_LOOKS, "game"),
                       choice(settings, "party_bars_theme", themes, "global")))
+    values = overlay_look.read(settings)
+    g13 = ",".join(("g13", str(int(settings.get("g13_overlay") is True)),
+                    choice(settings, "g13_overlay_look", G13_LOOKS, "keycaps"),
+                    choice(settings, "g13_overlay_theme", themes, values["overlay_theme"]),
+                    str(int(settings.get("g13_overlay_stripes") is not False)),
+                    str(values["overlay_text_size"]), str(values["overlay_see_through"])))
     return "|".join((*flags, theme, names, info_look(settings.get("info_look")),
-                     player_values(settings, themes), party))
+                     player_values(settings, themes), party, g13))
 
 
 def search(snapshot, updated, query, now, *, limit=8):

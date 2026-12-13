@@ -4,6 +4,8 @@ Moving an addon's window means: unload it, write its settings, load it again. A 
 enough because some addons save their old position while unloading. Without the game connected the
 files are just written, and the addons pick them up the next time they load.
 """
+from pathlib import Path
+
 from PySide6.QtCore import QObject, QTimer, Signal
 
 from ..core import overlay_look, overlays, small_addons, windower
@@ -84,7 +86,28 @@ class LayoutManager(QObject):
                     int((376 if wide else 338) * scale),
                     int(((48 if target else 8) + 6 * (42 if wide else 34)) * scale),
                 )
+        if "nexus.g13" in screen.sizes:
+            _, size = self._g13_layout(self.character())
+            flat = self.ctx.settings.get("g13_overlay_look") == "flat"
+            g13_scale = overlay_look.read(self.ctx.settings)["overlay_text_size"] / 100 * size / 7
+            screen.sizes["nexus.g13"] = (
+                int((526 if flat else 568) * g13_scale),
+                int((208 if flat else 240) * g13_scale),
+            )
         return screen
+
+    def _g13_layout(self, char):
+        if self.ctx.windower_dir and char.isascii() and char.isalpha():
+            profiles = Path(self.ctx.windower_dir) / "addons/GearSwap/data/PlayerProfiles"
+            try:
+                matches = list(profiles.glob(f"*/.live/g13-overlay-*-{char.lower()}.layout"))
+                if len(matches) == 1:
+                    x, y, size = map(int, matches[0].read_text(encoding="ascii").split())
+                    if abs(x) <= 32767 and abs(y) <= 32767 and 7 <= size <= 14:
+                        return [x, y], size
+            except (OSError, ValueError):
+                pass
+        return [20, 220], 7
 
     def toggleable(self, addon: str) -> bool:
         return addon.lower() not in NEVER_TOGGLED
@@ -97,6 +120,8 @@ class LayoutManager(QObject):
             party_look = self.ctx.settings.get("party_bars_look")
             positions["nexus.party"] = ([24, 115] if party_look in ("deck", "stacked")
                                         else [max(0, width - 136), max(0, height - 390)])
+        if "nexus.g13" not in positions and any(box.id == "nexus.g13" for box in boxes):
+            positions["nexus.g13"], _ = self._g13_layout(self.character())
         return positions
 
     # --- layouts ----------------------------------------------------------------------------

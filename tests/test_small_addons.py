@@ -7,9 +7,9 @@ from vanadiel_nexus.core.setup_check import install_addon
 
 
 def test_off_defaults_and_exact_name_wire():
-    assert wire_values({}, {}) == "0|0|0|0|0|0|0|global|-|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global"
+    assert wire_values({}, {}) == "0|0|0|0|0|0|0|global|-|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global|g13,0,keycaps,nexus,1,100,0"
     assert wire_values({"accept_invites": True, "invite_names": "Dawn, DAWN Night bad|name"}, {}) == (
-        "0|1|0|0|0|0|0|global|dawn,night|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global")
+        "0|1|0|0|0|0|0|global|dawn,night|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global|g13,0,keycaps,nexus,1,100,0")
 
 
 def test_saved_search_rolls_up_each_bag_and_caps_chat():

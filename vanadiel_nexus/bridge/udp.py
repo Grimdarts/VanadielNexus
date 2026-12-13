@@ -325,7 +325,7 @@ class GameBridge(QObject):
         elif kind == "INVENTORY_FIND":
             session = self._sessions.get(payload.get("session_id")) if _valid_order(payload) else None
             request_id, query = payload.get("request_id"), payload.get("query")
-            if (session is not None and session.state.get("small_addons_protocol") in (1, 2, 3, 4)
+            if (session is not None and session.state.get("small_addons_protocol") in (1, 2, 3, 4, 5)
                     and type(request_id) is int and 0 < request_id <= 2**31
                     and isinstance(query, str) and 0 < len(query.strip()) <= 100
                     and self._accept_multi(payload, port) is session):
@@ -636,7 +636,7 @@ class GameBridge(QObject):
     def _send_small_addons(self, session) -> None:
         values = self._small_addons
         protocol = session.state.get("small_addons_protocol")
-        if values is None or protocol not in (1, 2, 3, 4):
+        if values is None or protocol not in (1, 2, 3, 4, 5):
             return
         values = "|".join(values.split("|")[:protocol + 8])
         if getattr(session, "small_addons_sent", None) == values:

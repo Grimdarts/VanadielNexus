@@ -18,6 +18,11 @@ local function decode_player(line)
 end
 
 local function decode(line)
+    local g13_base, g13 = line:match('^(.*)|(g13,[^|]+)$')
+    if g13_base then
+        if not g13:match('^g13,[01],%a+,[%w_]+,[01],%d+,%d+$') then return end
+        line = g13_base
+    end
     local party_base, party_line = line:match('^(.*)|(party,[^|]+)$')
     local party = {enabled=false, look='game', theme='global'}
     if party_base then
@@ -63,12 +68,14 @@ function Tools:configure(line)
     local settings, has_look = decode(line)
     if not settings then return end
     local previous_player = self.saved and self.saved:match('(|player,[^|]+)')
-    local previous_party = self.saved and self.saved:match('(|party,[^|]+)$')
+    local previous_party = self.saved and self.saved:match('(|party,[^|]+)')
+    local previous_g13 = self.saved and self.saved:match('(|g13,[^|]+)$')
     if not has_look then line = line .. '|' .. self.settings.look end
     if previous_player and not line:find('|player,', 1, true) and not line:find('|party,', 1, true) then
         line = line .. previous_player
     end
     if previous_party and not line:find('|party,', 1, true) then line = line .. previous_party end
+    if previous_g13 and not line:find('|g13,', 1, true) then line = line .. previous_g13 end
     settings = decode(line) or settings
     if not settings.invite then self.invite = nil end
     if not settings.find then self.find_request = nil end
