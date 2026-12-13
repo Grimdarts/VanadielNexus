@@ -582,7 +582,9 @@ def maneuver_available(windower_dir: str, main_job: str | None) -> bool:
 
 
 RUNE_CYCLE_TITLE ="Next rune (select, don't cast)"
-RUNE_CYCLE_TIP = 'Steps to the next rune element. Press your Apply rune key to use it.'
+RUNE_CYCLE_TIP = 'Steps to the next rune element. Press your Use selected rune key to use it.'
+RUNE_APPLY_TITLE = 'Use selected rune'
+RUNE_APPLY_TIP = 'Uses the rune you picked with Next rune.'
 
 
 def rune_cycle_available(windower_dir: str, main_job: str | None, sub_job: str = '') -> bool:

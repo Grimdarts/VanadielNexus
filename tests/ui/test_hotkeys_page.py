@@ -522,10 +522,12 @@ def test_add_action_maneuver_is_argument_free_and_only_offered_for_supported_pup
     assert all(action.command != 'ps.maneuver' for action in page._my_actions())
 
 
-def test_add_action_next_rune_gates_run_main_and_subjob(game, qtbot, monkeypatch):
+@pytest.mark.parametrize('command, title, tip', [
+    ('run.rune.cycle', page_mod.g13_actions.RUNE_CYCLE_TITLE, page_mod.g13_actions.RUNE_CYCLE_TIP),
+    ('run.rune.apply', page_mod.g13_actions.RUNE_APPLY_TITLE, page_mod.g13_actions.RUNE_APPLY_TIP),
+])
+def test_add_action_rune_shortcuts_gate_run_main_and_subjob(game, qtbot, monkeypatch, command, title, tip):
     page, _ctx, _pd = game
-    command = 'run.rune.cycle'
-    actions = page_mod.g13_actions
     installed_version = (1, 2, 24)
     live = SimpleNamespace(fresh=True, profile_id='hk_test', character='Testchar', server=28,
                            main='RDM', sub='RUN')
@@ -555,13 +557,13 @@ def test_add_action_next_rune_gates_run_main_and_subjob(game, qtbot, monkeypatch
 
     dialog = picker()
     dialog.kind.setCurrentIndex(dialog.kind.findData(command))
-    assert dialog.kind.currentText() == actions.RUNE_CYCLE_TITLE
+    assert dialog.kind.currentText() == title
     assert not dialog.form.isRowVisible(dialog.name)
     assert not dialog.form.isRowVisible(dialog.target)
-    assert dialog.rune_cycle_tip.text() == actions.RUNE_CYCLE_TIP
+    assert dialog.tips[command].text() == tip
     dialog._accept()
     page.add_game_action(*dialog.result_action)
-    assert page._capturing is _row(page, actions.RUNE_CYCLE_TITLE)
+    assert page._capturing is _row(page, title)
     assert page._capturing.action.args == ()
 
     page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))

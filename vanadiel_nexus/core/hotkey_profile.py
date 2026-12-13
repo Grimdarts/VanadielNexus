@@ -25,7 +25,8 @@ import shutil
 
 from . import controls_edit, framework_install, framework_read, framework_writer
 from .framework_edit import Refusal, _profile_copy
-from .g13_actions import (MANEUVER_TIP, MANEUVER_TITLE, RUNE_CYCLE_TIP, RUNE_CYCLE_TITLE, SIPHON_TIP, SIPHON_TITLE,
+from .g13_actions import (MANEUVER_TIP, MANEUVER_TITLE, RUNE_APPLY_TIP, RUNE_APPLY_TITLE, RUNE_CYCLE_TIP,
+                          RUNE_CYCLE_TITLE, SIPHON_TIP, SIPHON_TITLE,
                           unpack_description, unpack_item_valid)
 
 HOTKEYS_FILE = 'Hotkeys.lua'
@@ -559,6 +560,8 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
         return HotkeyAction(ident, 'Spells & abilities', command, args, MANEUVER_TITLE, MANEUVER_TIP, order=40)
     if command == 'run.rune.cycle':
         return HotkeyAction(ident, 'Spells & abilities', command, args, RUNE_CYCLE_TITLE, RUNE_CYCLE_TIP, order=40)
+    if command == 'run.rune.apply':
+        return HotkeyAction(ident, 'Spells & abilities', command, args, RUNE_APPLY_TITLE, RUNE_APPLY_TIP, order=41)
     text = ' '.join((command, *args)).strip()
     return HotkeyAction(ident, 'Spells & abilities', command, args, text, 'A gear framework command.', order=90)
 

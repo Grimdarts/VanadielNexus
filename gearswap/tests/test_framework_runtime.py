@@ -1082,7 +1082,7 @@ def _lua_quote(value):
 
 def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
                 character='Fictional', settings_lua=None, controls_lua=None,
-                extra_res=None, extra_items=None, disk_root=None, profile_jobs=None):
+                extra_res=None, extra_items=None, disk_root=None, profile_jobs=None, hotkeys_lua=None):
     from pathlib import Path
     gearswap_root = Path(__file__).resolve().parents[1]
     examples_dir = gearswap_root / 'examples'
@@ -1127,7 +1127,7 @@ def _wave1_host(lua, job, path_slots, sub_job='WHM', sub_job_id=3, *,
         b'Profile.lua': profile_lua.encode(),
         b'Equipment.lua': equipment_lua.encode(),
         b'Settings.lua': settings_lua.encode() if settings_lua is not None else (examples_dir / 'Settings.lua').read_bytes(),
-        b'Hotkeys.lua': (examples_dir / 'Hotkeys.lua').read_bytes(),
+        b'Hotkeys.lua': hotkeys_lua.encode() if hotkeys_lua is not None else (examples_dir / 'Hotkeys.lua').read_bytes(),
         f'Sets/{job}.lua'.encode(): sets_lua.encode(),
     }
     if controls_lua is not None:
@@ -7814,6 +7814,26 @@ def test_rune_commands_on_run_subjob(lua, sub, sub_id):
         command(b'ps rune apply')
         assert not any(b'Selected rune:' in msg for msg in messages.values())
         assert len(sent) == before
+
+
+@pytest.mark.parametrize(('job', 'sub', 'sub_id', 'works'), [
+    ('RUN', 'NIN', 13, True), ('RDM', 'RUN', 22, True), ('RDM', 'NIN', 13, False)])
+def test_rune_hotkeys_select_then_use(lua, job, sub, sub_id, works):
+    hotkeys = """
+        return {schema=1, kind='hotkeys', shared={}, jobs={%s={
+            ['^~%%r']={command='run.rune.cycle'},
+            ['^~%%t']={command='run.rune.apply'},
+        }}}
+    """ % job
+    host = _wave1_host(lua, job, {('idle',): {'head': 'IdleHead'}}, sub, sub_id, hotkeys_lua=hotkeys)
+    command, sent = host[b'env'][b'self_command'], host[b'sent']
+    binds = [line for line in sent.values() if line.startswith(b'bind ')]
+    assert len(binds) == (2 if works else 0)
+    before = len(sent)
+    command(b'ps hotkey ^~%r')
+    assert len(sent) == before                       # selecting never uses a rune
+    command(b'ps hotkey ^~%t')
+    assert list(sent.values())[before:] == ([b'input /ja "Ignis" <me>'] if works else [])
 
 
 def test_run_rayke_and_gambit_timers_and_defeat_clear(lua):

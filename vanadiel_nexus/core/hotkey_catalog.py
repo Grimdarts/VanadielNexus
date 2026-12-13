@@ -34,7 +34,7 @@ class GameAction:
         return KIND_WORDS[self.command]
 
     def entry(self, target: str = '') -> hp.HotkeyEntry:
-        if self.command in ('ps.siphon', 'ps.maneuver', 'run.rune.cycle'):
+        if self.command in ('ps.siphon', 'ps.maneuver', 'run.rune.cycle', 'run.rune.apply'):
             return hp.HotkeyEntry(self.command)
         if self.command == 'ps.unpack':
             return hp.HotkeyEntry(self.command, (self.name,))

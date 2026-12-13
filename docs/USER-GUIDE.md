@@ -471,7 +471,7 @@ wait while it is open.
 - **Refresh Maneuver (shortest one left)** uses again the active Maneuver with the least time left. It does
   nothing when no Maneuver is up or three are already active. It needs PUP as your main job, framework 1.2.26
   or later and **Enable the Maneuver refresh shortcut** turned on in GearSwap settings.
-- **Next rune (select, don't cast)** steps to the next rune element. Press your Apply rune key to use it.
+- **Next rune (select, don't cast)** steps to the next rune element. Press your Use selected rune key to use it.
   It works on RUN main with GearSwap framework 1.2.25 or later. On framework 1.2.33 or later, it also appears
   while you are logged in on the selected job with RUN as your subjob.
 
@@ -543,7 +543,7 @@ You can also assign these shortcuts under **GearSwap Controls**.
 - **Refresh Maneuver (shortest one left)** uses again the active Maneuver with the least time left. It needs PUP
   as your main job, framework 1.2.26 or later and **Enable the Maneuver refresh shortcut** turned on in
   GearSwap settings.
-- **Next rune (select, don't cast)** steps to the next rune element. Press your Apply rune key to use it.
+- **Next rune (select, don't cast)** steps to the next rune element. Press your Use selected rune key to use it.
   It works on RUN main with GearSwap framework 1.2.25 or later. To set it up for /RUN on framework 1.2.33
   or later, pick RUN as **Sub**, then choose the scope for this job and subjob.
 

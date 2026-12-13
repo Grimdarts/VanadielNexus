@@ -305,6 +305,7 @@ NO_ARG_SHORTCUTS = {
     'ps.maneuver': (g13_actions.MANEUVER_TITLE, g13_actions.MANEUVER_TIP,
                     lambda windower, job, _sub: g13_actions.maneuver_available(windower, job)),
     'run.rune.cycle': (g13_actions.RUNE_CYCLE_TITLE, g13_actions.RUNE_CYCLE_TIP, g13_actions.rune_cycle_available),
+    'run.rune.apply': (g13_actions.RUNE_APPLY_TITLE, g13_actions.RUNE_APPLY_TIP, g13_actions.rune_cycle_available),
 }
 
 
@@ -799,7 +800,7 @@ class HotkeysPage(Page):
                 out.append(info)
                 seen.add(info.id)
         job = self.job()
-        sub_job = self._live_sub_job(job) if any(info.command == 'run.rune.cycle' for info in self._added) else ''
+        sub_job = self._live_sub_job(job) if any(info.command.startswith('run.rune.') for info in self._added) else ''
         for info in self._added:
             shortcut = NO_ARG_SHORTCUTS.get(info.command)
             if shortcut and not shortcut[2](self.ctx.windower_dir, job, sub_job):
