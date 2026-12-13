@@ -129,6 +129,7 @@ def test_view_matrix(theme, scale):
             assert(math.abs(timer.y + timer.w * 1.25 / 2 - (20+19*scale)) < 1)
             assert(visible_text(elements[1]).y < visible_text('Darkness').y)
             if not theme.light then assert(visible_text('Darkness').rgb[1] == 206) end
+            View.draw(box,data)  -- a second draw confirms the text sizes
             local before = counts.text
             data.remaining, data.fill = 2.05, .49
             assert(glow:update(2.3, 10, 20, 460, h, scale))
