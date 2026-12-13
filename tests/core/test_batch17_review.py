@@ -222,7 +222,9 @@ def test_init_rows_keep_distinct_ids_and_pending_conflicts(job, tmp_path):
     assert hs.entry_id(second) in {hs.entry_id(row) for row in page.active_entries()}
     assert page._bind_notes(first, {})[0][0].startswith('Moves to Nexus hotkeys')
     notes, conflict = page._bind_notes(job_row, {})
-    assert conflict and len(notes) == 1 and 'Dia' in notes[0]
+    assert conflict and len(notes) == 2
+    assert any('Dia' in note for note in notes)
+    assert any('open equipment' in note for note in notes)
     page.keep_here(first)
     assert page._doc.same_bindings(page._saved)
 

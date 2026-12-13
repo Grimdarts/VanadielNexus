@@ -97,3 +97,24 @@ Source: Jason's six screenshots of the two in-game **Key Assignment** menus on 2
 - Verify when the client saves and reloads the settings, whether they are per installation, account, character, or keyboard layout, and whether remapped and blank assignments can be read reliably. Verify Ctrl and Alt behavior by layout and with active Windower/GearSwap binds accounted for. Trace Ctrl+E before attributing its behavior to an override.
 - Determine separately whether a supported external editor or a reliable offline write is possible. Verify a backed-up test-profile round trip, including restore and whether the client replaces external edits on exit, before proposing write support. The Hotkeys display and override warnings can ship with read-only data or a labeled reference.
 - Accept the display fix when plain J, Ctrl+J, and Alt+J appear as distinct inputs with the observed actions; Alt+E shows Equipment; any identified Ctrl+E Echo Drops bind is shown on its own chord, with the underlying game action shown only at the confidence supported by the source. Test a punctuation key and verify blank slots never warn. Confirm the picker exposes a known FFXI override before saving it.
+
+
+## Slice C implementation
+
+The **Game** tab now shows a read-only reference. It uses the recorded Compact movement and Shortcut Commands,
+the documented arrow, confirm, cancel and targeting keys, and each Ctrl and Alt macro slot. Blank slots do
+not reserve a key. The game's own Key Assignment menu is the place to check a different layout or custom key.
+
+Square Enix documents that both Ctrl and Alt can activate a shortcut, including Equipment. The list uses that
+reference for both combinations. A detected Windower, GearSwap or Nexus key is shown alongside the game
+assignment on the same combination. The local file scan found inactive Ctrl+E Echo Drops bindings, so the
+scan alone cannot establish which live binding produced the observed Echo Drops use. Check the active
+profile in the game before attributing that result to a specific file. A separate read of installed managed
+Hotkeys.lua files found Ctrl+E configured for Echo Drops. The Game row shows that action alongside the Equipment
+reference when the selected Nexus profile uses it.
+[Square Enix keyboard controls and shortcuts](https://forum.square-enix.com/ffxi/archive/index.php/t-22099.html#post298313)
+
+The picker asks before staging a game overlap, including from the on-screen keyboard or when changing a
+file's key. For example, plain J and Ctrl+J are compared separately, and Ctrl+- includes its minus sign.
+The picker still follows the GearSwap framework's supported keys. The reference also shows game keys such
+as brackets that this Nexus hotkey format cannot assign.

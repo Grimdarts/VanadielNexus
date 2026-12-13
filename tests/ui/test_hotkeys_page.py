@@ -122,7 +122,9 @@ def test_conflict_asks_first_and_pick_another_changes_nothing(env, monkeypatch):
     asked = []
     monkeypatch.setattr(page, '_confirm_clash', lambda key, clashes: asked.append((key, clashes)) or False)
     assert not page.assign(_row(page, 'Use Panacea').action, '^%p')
-    assert asked == [('Ctrl+P', ['Windower init.txt: input /party'])]
+    assert asked[0][0] == 'Ctrl+P'
+    assert 'Windower init.txt: input /party' in asked[0][1]
+    assert any('open party chat' in warning for warning in asked[0][1])
     assert not page.changes()
     monkeypatch.setattr(page, '_confirm_clash', lambda key, clashes: True)
     assert page.assign(_row(page, 'Use Panacea').action, '^%p')
@@ -138,13 +140,14 @@ def test_taking_another_actions_key_moves_it(env, monkeypatch):
     assert _row(page, 'Use Echo Drops').chords == [] and _row(page, 'Use Remedy').chords == ['^%e']
 
 
-def test_job_pick_edits_that_job_only(env):
+def test_job_pick_edits_that_job_only(env, monkeypatch):
     page, _ctx, _pd = env
     page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
     assert 'apply to RDM only' in page.banner.text()
     assert _row(page, 'Cast Dia').chords == ['^%`']
     page.remove_key(_row(page, 'Switch idle gear').action, '%f12')
     assert page._doc.jobs['RDM']['%f12'].remove and '%f12' in page._doc.shared
+    monkeypatch.setattr(page, '_confirm_clash', lambda *_: True)
     page.assign(_row(page, 'Switch casting gear').action, '%f11')
     assert '%f11' in page._doc.jobs['RDM'] and '%f11' not in page._doc.shared
 
@@ -260,7 +263,7 @@ def moving(qtbot, tmp_path, monkeypatch):
 
 def test_key_text_is_readable():
     assert page_mod._key_text({'norm_key': 'CTRL+F12'}) == 'Ctrl+F12'
-    assert page_mod._key_text({'norm_key': 'CTRL+'}) == 'Ctrl+-'          # the scanner's form of '^-'
+    assert page_mod._key_text({'norm_key': 'CTRL+-'}) == 'Ctrl+-'
     assert page_mod._key_text({'norm_key': 'PRINTSCREEN'}) == 'Print Screen'
 
 
@@ -366,7 +369,7 @@ def test_my_actions_holds_file_keys_that_are_not_built_in(env):
     assert page.my_hint.isVisibleTo(page) and page.add_action_btn.isEnabled()
 
 
-def test_search_offers_game_actions_and_add_as_hotkey_asks_for_a_key(game, qtbot):
+def test_search_offers_game_actions_and_add_as_hotkey_asks_for_a_key(game, qtbot, monkeypatch):
     page, _ctx, profile_dir = game
     page.job_combo.setCurrentIndex(page.job_combo.findData('RDM'))
     assert _search(page, qtbot, 'cure') == ['Cure IV', 'Cure V']
@@ -376,7 +379,10 @@ def test_search_offers_game_actions_and_add_as_hotkey_asks_for_a_key(game, qtbot
     row = _row(page, 'Cast Cure IV')
     assert row.section_title.text() == 'My actions' and page._capturing is row
     assert 'Press a key' in row.set_btn.text()
+    prompts = []
+    monkeypatch.setattr(page, '_confirm_clash', lambda *args: prompts.append(args) or True)
     _press(row.set_btn, Qt.Key_C, Qt.ControlModifier, 0x43)
+    assert any('check target' in warning for warning in prompts[0][1])
     assert page._doc.jobs['RDM']['^%c'] == hp.HotkeyEntry('ma', ('Cure IV', '<stpc>'))
     page.apply()
     saved = hp.parse_hotkeys((profile_dir / 'Hotkeys.lua').read_bytes())
@@ -856,3 +862,34 @@ def test_add_action_sits_beside_job_above_search(env):
     assert page.add_action_btn.mapTo(page, QPoint(0, page.add_action_btn.height())).y() < page.search.y()
     page.search.setText("nothing matches this")
     assert page.add_action_btn.isVisibleTo(page)
+
+def test_game_picker_compares_all_modifiers_before_staging(env, monkeypatch):
+    page, _ctx, _pd = env
+    page.entries = []  # A player can start picking a key before Windower's scan finishes.
+    action = _row(page, 'Lock your weapons').action
+    warnings = []
+    monkeypatch.setattr(page, '_confirm_clash', lambda *args: warnings.append(args) or False)
+    for chord in ('%j', '^%j', '!%j', '^%-'):
+        assert not page.assign(action, chord)
+    assert [key for key, _ in warnings] == ['J', 'Ctrl+J', 'Alt+J', 'Ctrl+-']
+    assert 'camera left' in warnings[0][1][0]
+    assert all('job abilities' in warnings[i][1][0] for i in (1, 2))
+    assert 'main menu' in warnings[3][1][0]
+    assert not page.changes()
+    assert page.assign(action, '~%j')  # Shift+J is distinct from the reference keys.
+    assert page.assign(action, '%e')
+    assert len(warnings) == 4
+
+
+def test_source_key_change_can_cancel_an_ffxi_override(env, monkeypatch):
+    from vanadiel_nexus.ui.pages import hotkeys as ui_hotkeys
+
+    page, _ctx, _pd = env
+    wrote = []
+    monkeypatch.setattr(ui_hotkeys.QInputDialog, 'getText', lambda *_: ('Alt+E', True))
+    monkeypatch.setattr(ui_hotkeys.hotkeys, 'rebind', lambda *args: wrote.append(args) or True)
+    seen = []
+    monkeypatch.setattr(page, '_confirm_clash', lambda *args: seen.append(args) or False)
+    page._rebind({'norm_key': 'F12', 'action': 'showfps'})
+    assert seen[0][0] == 'Alt+E' and any('equipment' in line for line in seen[0][1])
+    assert not wrote

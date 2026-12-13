@@ -243,3 +243,22 @@ def test_two_binds_in_one_string_are_left_alone(tmp_path):
     entry = {"raw_key": "f10", "source_file": str(path), "line_num": 1, "editable_file": True}
     assert hotkeys.disable_bind(entry) is False
     assert path.read_bytes() == original
+
+def test_base_game_shows_full_chords_with_punctuation_and_blank_slots_omitted(tmp_path):
+    root = str(tmp_path)
+    write(os.path.join(root, "scripts", "init.txt"), "bind ^%e input /item 'Echo Drops' <me>\nbind ^- echo menu\n")
+    entries = hotkeys.scan_all_hotkeys_and_conflicts(root)
+    game = {e["norm_key"]: e["action"] for e in entries if e.get("base_game")}
+    assert game["J"] == "Menu cursor or camera left"
+    assert game["CTRL+J"] == game["ALT+J"] == "Open job abilities"
+    assert game["ALT+E"] == game["CTRL+E"] == "Open equipment"
+    assert "E" not in game and "" not in game
+    assert game["-"] == game["CTRL+-"] == "Open main menu"
+    assert game["CTRL+1"] == "Ctrl macro slot 1"
+    assert game["ALT+0"] == "Alt macro slot 0"
+    assert all("Ranged attack" not in action and "Call for help" not in action for action in game.values())
+    assert by(entries, "init.txt", "^%e")[0]["status_label"] == "Overrides FFXI"
+    assert by(entries, "init.txt", "^-")[0]["status_label"] == "Overrides FFXI"
+    assert hotkeys.to_windower_bind_key("CTRL+-") == "^-"
+    assert hotkeys.normalize_hotkey_string("Alt+Numpad+") == "ALT+NUMPAD+"
+    assert hotkeys.to_windower_bind_key("ALT+NUMPAD+") == "!numpad+"

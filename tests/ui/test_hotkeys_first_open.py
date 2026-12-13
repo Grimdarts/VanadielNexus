@@ -106,7 +106,7 @@ def first_open_page(qapp, tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(('tab', 'expected_rows'), [
-    ('Game', 12),
+    ('Game', 112),
     ('Windower & addons', 101),
     ('Job files', 256),
 ])

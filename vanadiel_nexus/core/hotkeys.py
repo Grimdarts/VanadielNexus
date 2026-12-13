@@ -4,78 +4,100 @@ import os
 import re
 
 
+_MARKERS = {"^": "CTRL", "!": "ALT", "~": "SHIFT", "@": "WIN", "#": "APPS"}
+_MODIFIER_ORDER = tuple(_MARKERS.values())
+_MODIFIER_WORD = re.compile(r"^(CTRL|CONTROL|ALT|SHIFT|SHFT|WIN|WINDOWS|SUPER|APPS)\s*[-+]\s*", re.I)
+_MODIFIER_ALIASES = {"CONTROL": "CTRL", "SHFT": "SHIFT", "WINDOWS": "WIN", "SUPER": "WIN"}
+_KEY_ALIASES = {"SYSRQ": "PRINTSCREEN", "PRINT": "PRINTSCREEN", "PRTSC": "PRINTSCREEN",
+                "INS": "INSERT", "DEL": "DELETE", "ESC": "ESCAPE", "MINUS": "-", "EQUALS": "=",
+                "COMMA": ",", "PERIOD": ".", "LBRACKET": "[", "RBRACKET": "]"}
+
+
+def split_hotkey(raw_key: str) -> tuple[tuple[str, ...], str]:
+    """Physical modifiers and key, preserving punctuation such as the minus in Ctrl+-."""
+    key = (raw_key or "").strip()
+    modifiers = set()
+    while key and key[0] in "^!@~#%$":
+        if key[0] in _MARKERS:
+            modifiers.add(_MARKERS[key[0]])
+        key = key[1:]
+    while match := _MODIFIER_WORD.match(key):
+        word = match[1].upper()
+        modifiers.add(_MODIFIER_ALIASES.get(word, word))
+        key = key[match.end():]
+    key = key.strip().upper()
+    return tuple(mod for mod in _MODIFIER_ORDER if mod in modifiers), _KEY_ALIASES.get(key, key)
+
+
 def normalize_hotkey_string(raw_key: str) -> str:
-    """
-    Converts Windower keybind strings (e.g. '^f10', '!f10', '@f9', '~f11',
-    '%f8', 'Ctrl-F10', 'Alt+F1') into a canonical uppercase format such as:
-    'CTRL+F10', 'ALT+F10', 'WIN+F9', 'SHIFT+F11', 'F8', 'F11', 'F12'.
-    """
-    k = (raw_key or "").strip()
-    if not k:
-        return ""
-    # Strip Windower game-only / chat prefixes (% or $) for conflict comparison
-    k_clean = k.lstrip("%$")
-
-    mods = []
-    # Check symbolic prefixes (^ = Ctrl, ! = Alt, @ = Win, ~ = Shift)
-    while k_clean and k_clean[0] in "^!@~":
-        ch = k_clean[0]
-        if ch == "^" and "CTRL" not in mods:
-            mods.append("CTRL")
-        elif ch == "!" and "ALT" not in mods:
-            mods.append("ALT")
-        elif ch == "@" and "WIN" not in mods:
-            mods.append("WIN")
-        elif ch == "~" and "SHIFT" not in mods:
-            mods.append("SHIFT")
-        k_clean = k_clean[1:]
-
-    # Also handle explicit word prefixes like Ctrl-F10 or Alt+F10
-    parts = re.split(r"[-+]", k_clean)
-    base_key = parts[-1].upper() if parts else k_clean.upper()
-    for p in parts[:-1]:
-        pu = p.strip().upper()
-        if pu in ("CTRL", "CONTROL") and "CTRL" not in mods:
-            mods.append("CTRL")
-        elif pu == "ALT" and "ALT" not in mods:
-            mods.append("ALT")
-        elif pu in ("SHIFT", "SHFT") and "SHIFT" not in mods:
-            mods.append("SHIFT")
-        elif pu in ("WIN", "WINDOWS", "SUPER") and "WIN" not in mods:
-            mods.append("WIN")
-
-    alias_map = {
-        "SYSRQ": "PRINTSCREEN",
-        "PRINT": "PRINTSCREEN",
-        "PRTSC": "PRINTSCREEN",
-        "INS": "INSERT",
-        "DEL": "DELETE",
-        "ESC": "ESCAPE",
-    }
-    base_key = alias_map.get(base_key, base_key)
-
-    ordered_mods = [m for m in ("CTRL", "ALT", "SHIFT", "WIN") if m in mods]
-    if ordered_mods:
-        return "+".join(ordered_mods + [base_key])
-    return base_key
+    """Convert a Windower bind or displayed key into a canonical full key combination."""
+    mods, key = split_hotkey(raw_key)
+    return "+".join((*mods, key)) if key else ""
 
 
 def to_windower_bind_key(norm_key: str) -> str:
-    """Converts canonical 'CTRL+F10' back to Windower bind syntax '^f10'."""
-    parts = [p.strip().upper() for p in norm_key.split("+") if p.strip()]
-    if not parts:
-        return ""
-    base = parts[-1].lower()
-    prefix = ""
-    if "CTRL" in parts[:-1]:
-        prefix += "^"
-    if "ALT" in parts[:-1]:
-        prefix += "!"
-    if "WIN" in parts[:-1]:
-        prefix += "@"
-    if "SHIFT" in parts[:-1]:
-        prefix += "~"
-    return prefix + base
+    """Convert a canonical combination such as CTRL+F10 back to Windower syntax."""
+    mods, key = split_hotkey(norm_key)
+    return "".join(marker for marker in "^!@#~" if _MARKERS[marker] in mods) + key.lower() if key else ""
+
+
+# Assignments shown in the captured compact keyboard menus. Blank slots have no entry.
+_COMPACT_MOVEMENT = {
+    "W": "Move forward", "S": "Move back", "A": "Move left", "D": "Move right",
+    "I": "Menu cursor or camera up", "K": "Menu cursor or camera down",
+    "J": "Menu cursor or camera left", "L": "Menu cursor or camera right",
+    ".": "Zoom in", ",": "Zoom out", "Y": "Confirm", "N": "Cancel",
+    "V": "Change view", "R": "Autorun", "H": "Heal", "F": "Select window",
+    "-": "Open main menu", "Z": "Toggle walk or run", "]": "Show or hide windows", "[": "Take screenshot",
+}
+_SHORTCUT_COMMANDS = {
+    "A": "Attack", "I": "Open items", "M": "Open magic", "J": "Open job abilities",
+    "W": "Open weapon skills", "B": "Open pet commands", "Y": "Confirm", "N": "Cancel",
+    "-": "Open main menu", "F": "Select window", "]": "Show or hide windows", "[": "Take screenshot",
+    "Z": "Toggle walk or run", ".": "Zoom in", ",": "Zoom out", "E": "Open equipment",
+    "V": "Change view", "H": "Heal", "C": "Check target", "S": "Open Say chat", "P": "Open Party chat",
+    "T": "Start a tell", "L": "Open Linkshell chat", "R": "Reply to a tell", "U": "Open Unity chat",
+    "X": "Open Linkshell 2 chat", "Q": "Assist",
+}
+_COMMON_GAME_KEYS = {"UP": "Menu cursor or camera up", "DOWN": "Menu cursor or camera down",
+                     "LEFT": "Menu cursor or camera left", "RIGHT": "Menu cursor or camera right",
+                     "ENTER": "Confirm", "ESCAPE": "Cancel or close window"}
+
+
+def base_game_entries() -> list:
+    """Read-only reference rows independent of a Windower scan or installed profile."""
+    base_game_binds = [
+        ("F1", "Target Party Member 1 (Self)", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client key (hardcoded in FFXI). Intentionally overridden when bound in Windower or GearSwap."),
+        ("F2", "Target Party Member 2", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F3", "Target Party Member 3", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F4", "Target Party Member 4", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F5", "Target Party Member 5", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F6", "Target Party Member 6", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
+        ("F7", "Target Self", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client self-target key (hardcoded in FFXI)."),
+        ("F8", "Target Nearest NPC / Monster", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client NPC target key. If bound in Windower or GearSwap, that bind overrides FFXI's default."),
+        ("F9", "Target Nearest PC (Player)", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client PC target key. Standard Mote GearSwap intentionally binds F9 to cycle OffenseMode."),
+        ("F10", "Target Alliance / Window Shortcut", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client key. Standard GearSwap intentionally binds F10 for defense mode or custom job toggles."),
+        ("F11", "Target first member of the first allied party", "FFXI Base Game",
+         "FFXI Client (built-in default)", "Used when you are in an alliance."),
+        ("F12", "Target first member of the second allied party", "FFXI Base Game",
+         "FFXI Client (built-in default)", "Used when you are in an alliance."),
+    ]
+    game_system = "FFXI Base Game"
+    help_text = "Check Key Assignment in the game to see your own keys."
+    base_game_binds.extend((key, action, game_system, "FFXI Client (common default)", help_text)
+                           for key, action in _COMMON_GAME_KEYS.items())
+    base_game_binds.extend((key, action, game_system, "FFXI Client (Compact movement reference)", help_text)
+                           for key, action in _COMPACT_MOVEMENT.items())
+    for modifier in ("CTRL", "ALT"):
+        base_game_binds.extend((f"{modifier}+{key}", action, game_system,
+                                "FFXI Client (Shortcut Commands reference)", help_text)
+                               for key, action in _SHORTCUT_COMMANDS.items())
+        base_game_binds.extend((f"{modifier}+{key}", f"{modifier.title()} macro slot {key}", game_system,
+                                "FFXI Client (macro palette)", help_text) for key in "1234567890")
+    return [{"raw_key": key, "norm_key": normalize_hotkey_string(key), "system": system,
+             "source_file": source, "line_num": 0, "action": action, "how_to_fix": help_text,
+             "editable_file": False, "base_game": True}
+            for key, action, system, source, help_text in base_game_binds]
 
 
 def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
@@ -93,33 +115,7 @@ def scan_all_hotkeys_and_conflicts(windower_dir: str) -> list:
     gs_data_dir = os.path.join(windower_dir, "addons", "GearSwap", "data")
     gs_libs_dir = os.path.join(windower_dir, "addons", "GearSwap", "libs")
 
-    # 1. FFXI Base Game Hotkeys (focusing on F1-F12 & common Ctrl/Alt binds)
-    base_game_binds = [
-        ("F1", "Target Party Member 1 (Self)", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client key (hardcoded in FFXI). Intentionally overridden when bound in Windower or GearSwap."),
-        ("F2", "Target Party Member 2", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
-        ("F3", "Target Party Member 3", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
-        ("F4", "Target Party Member 4", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
-        ("F5", "Target Party Member 5", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
-        ("F6", "Target Party Member 6", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client party target key (hardcoded in FFXI)."),
-        ("F7", "Target Self", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client self-target key (hardcoded in FFXI)."),
-        ("F8", "Target Nearest NPC / Monster", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client NPC target key. If bound in Windower or GearSwap, that bind overrides FFXI's default."),
-        ("F9", "Target Nearest PC (Player)", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client PC target key. Standard Mote GearSwap intentionally binds F9 to cycle OffenseMode."),
-        ("F10", "Target Alliance / Window Shortcut", "FFXI Base Game", "FFXI Client (built-in default)", "Built-in client key. Standard GearSwap intentionally binds F10 for defense mode or custom job toggles."),
-        ("CTRL+1..0", "Macro Palette Bar (Ctrl Row)", "FFXI Base Game", "In-Game Macro Bar (DelayMeNot plugin active)", "Opens & triggers Ctrl Macro slots 1 through 0."),
-        ("ALT+1..0", "Macro Palette Bar (Alt Row)", "FFXI Base Game", "In-Game Macro Bar (DelayMeNot plugin active)", "Opens & triggers Alt Macro slots 1 through 0."),
-    ]
-    for k, act, sys_type, cfg_loc, fix_guide in base_game_binds:
-        entries.append({
-            "raw_key": k,
-            "norm_key": normalize_hotkey_string(k),
-            "system": sys_type,
-            "source_file": cfg_loc,
-            "line_num": 0,
-            "action": act,
-            "how_to_fix": fix_guide,
-            "editable_file": False,
-            "base_game": True,
-        })
+    entries.extend(base_game_entries())
 
     # 2. Windower scripts/init.txt (only what the player's file actually binds)
     if os.path.isfile(init_path):

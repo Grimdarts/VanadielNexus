@@ -62,8 +62,8 @@ def source_info(entry: dict) -> SourceInfo:
     system = entry.get('system') or ''
     low = system.lower()
     if 'ffxi base game' in low:
-        return SourceInfo('The game', 'Keys built into FFXI. A Nexus hotkey on one of these takes it over while the '
-                          'chat box is closed.', 0)
+        return SourceInfo('The game', 'FFXI keyboard reference, including Compact movement and Shortcut Commands. '
+                          'Check Key Assignment in the game for your own keys.', 0)
     if 'init.txt' in low:
         return SourceInfo("Windower's start-up file (init.txt)", 'Windower sets these keys every time the game '
                           'starts.', 1)
