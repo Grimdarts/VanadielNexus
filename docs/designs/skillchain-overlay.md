@@ -128,6 +128,10 @@ Later, not Phase 1: chain log on the page; handing an agreed plan to an automati
 From decision CLAUDE-20261212-02 (now resolved):
 
 1. **Element aura art (slice 5):** yes. Pictures go to Jason for approval before anything goes in game.
+   **2026-12-13, first pictures:** the player chooses between all three looks: **Astral Halo** (element shapes),
+   **Crystal Lattice** (crystal frame) and **Ember Veil** (soft glow, the light one). Astral Halo's elements need
+   another round; Jason called the set a good start, not final. Overlays must stay as light as possible so they
+   don't slow down people running several characters on one PC.
 2. **Target bar extras:** none for now. Ideas (the party's target when you have none, a second character's
    target, a thicker HP bar) come back after the in-game test of slice 1.
 3. **Friends without Nexus (slice 6):** yes, keep the typed `ok` / `no` vote in party chat. Some friends may
