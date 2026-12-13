@@ -59,7 +59,8 @@ The app already has `core/skillchains.py`, `skillchain_party.py`, `skillchain_ac
 page. The overlay and live tracking were on hold for a design talk with Jason (LC-33, 2026-11-29). That talk
 comes first.
 
-1. **Design talk (Jason + Claude):** what the overlay shows (open window, element, what closes it, timer bar,
+1. **Design talk (Jason + Claude): done 2026-12-12**, see `docs/designs/skillchain-overlay.md` (decisions and
+   the slice order replace steps 2-5 below). what the overlay shows (open window, element, what closes it, timer bar,
    party WS ready), how big, where, which jobs. Mock-ups as pictures, not code. Decide whether it reads only
    your own weapon skills or the party's. Decision file in the Hub's `03 Decisions/Open/`.
 2. **Foundation slice:** the feature-switch pattern (Settings switch → addon setting → overlay shows or not), a
@@ -100,8 +101,16 @@ and Layout box. Ordered after Jason uses Phases 1-2 for a while and says which m
 Nexus can beat EnemyHUD here, because the framework knows your duration gear, Saboteur, Composure and merits.
 Needs the most field testing; plan it separately when we get there.
 
-## Open questions for Jason
+## Jason's answers (2026-12-12)
 
-1. Phase 1 overlay: only your own weapon skills, or the whole party's?
-2. Should a Nexus feature that replaces an addon be **on** for new players by default, or off until they pick it?
-3. Phase 2: anything else small that bugs you in game that could join that batch?
+1. **Skillchain overlay: the whole party's** weapon skills. The skillchain window and overlay get their own
+   full design talk before any build, so they're designed right from the start with no gaps.
+2. **Every addon replacement has an on/off setting and is off by default.** This replaces "off by default unless
+   the player turned the old addon off for it" above: it's off for everyone until they switch it on.
+3. **Nothing new for Phase 2 yet.** But every overlay Nexus adds must be **polished, clean and themeable** (pick
+   a theme). The G13 overlay is only "okay" and can be much better. So a **theme system for Nexus overlays**
+   comes with the foundation slice in Phase 1, and every later overlay uses it.
+
+Also decided 2026-12-12: the **enemy target bar moves up from Phase 5 into Phase 1**, built alongside the
+skillchain overlay. It covers the target bar part of EnemyHUD (HP bar, name, status icons); debuff timers stay
+in Phase 5. **HUDToggle** becomes a Nexus "clean screen" key that hides every Nexus overlay at once.
