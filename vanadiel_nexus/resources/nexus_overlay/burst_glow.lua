@@ -2,7 +2,8 @@
 local Glow = {}
 Glow.__index = Glow
 
-local quadrants = {'tl', 'tr', 'br', 'bl'}
+local quadrants = {'tl', 'tr', 'bl', 'br'}
+local clockwise = {1, 2, 4, 3}
 local white = {255, 255, 255}
 local tints = {
     Fire={{255,136,62},{255,224,152},{78,18,12},.41},
@@ -27,32 +28,36 @@ function Glow.new(root, images, look, motion, elements, started, ends)
         sprites={}, glyphs={}, next_tick=0}, Glow)
     local total = #elements
     local function add(path, quadrant, layer, rgb, alpha)
-        if not Glow.exists(path) then return end
         local image = images.new{visible=false, draggable=false, texture={fit=false},
             size={width=1,height=1}}
-        image:path(path)  -- Windower forwards every path change to prim.set_texture.
         image:color(unpack(rgb))
-        self.sprites[#self.sprites + 1] = {image=image, quadrant=quadrant, layer=layer, alpha=alpha}
+        self.sprites[#self.sprites + 1] = {image=image, quadrant=quadrant, layer=layer, alpha=alpha, path=path}
     end
     for _, element in ipairs(elements) do
         local path = root .. 'shared/glyph_' .. element:lower() .. '.png'
         if Glow.exists(path) then self.glyphs[element] = path end
     end
-    -- Create each backing before the colored layers. The caller creates the box after this layer.
-    for i, quadrant in ipairs(quadrants) do
-        local element = elements[total == 4 and i or total == 2 and math.ceil(i / 2) or 1]
-        if look == 'astral' then
-            local path = root .. 'astral/aura_' .. element:lower() .. '_' .. quadrant .. '_f'
-            for frame = 0, motion and 5 or 0 do
+    local function element_for_quadrant(i)
+        return elements[total == 4 and clockwise[i] or total == 2 and math.ceil(i / 2) or 1]
+    end
+    -- Reserve the drawing order before creating the box. Set each texture only when
+    -- its frame or layer first has visible alpha.
+    if look == 'astral' then
+        for frame = 0, motion and 5 or 0 do
+            for i, quadrant in ipairs(quadrants) do
+                local path = root .. 'astral/aura_' .. element_for_quadrant(i):lower() .. '_' .. quadrant .. '_f'
                 add(path .. frame .. '.png', i, frame, white, 1)
             end
-        else
-            local tint = tints[element]
-            local primary, bright = 'veil_glow_', 'veil_mist_'
-            if look == 'lattice' then primary, bright = 'lattice_base_', 'lattice_glint_' end
-            add(root .. 'shared/backing_' .. quadrant .. '.png', i, 1, tint[3], tint[4])
-            add(root .. look .. '/' .. primary .. quadrant .. '.png', i, 2, tint[1], .96)
-            add(root .. look .. '/' .. bright .. quadrant .. '.png', i, 3, tint[2], .78)
+        end
+    else
+        local primary, bright = 'veil_glow_', 'veil_mist_'
+        if look == 'lattice' then primary, bright = 'lattice_base_', 'lattice_glint_' end
+        local paths = {root .. 'shared/backing_', root .. look .. '/' .. primary, root .. look .. '/' .. bright}
+        for layer, path in ipairs(paths) do
+            for i, quadrant in ipairs(quadrants) do
+                local tint = tints[element_for_quadrant(i)]
+                add(path .. quadrant .. '.png', i, layer, tint[layer == 1 and 3 or layer - 1], tint[4])
+            end
         end
     end
     return self
@@ -68,7 +73,7 @@ function Glow:update(now, x, y, width, height, scale)
         local right, bottom = x + width * scale + margin - w, y + height * scale + margin - h
         for _, sprite in ipairs(self.sprites) do
             local side = sprite.quadrant
-            sprite.image:pos(math.floor((side == 1 or side == 4) and left or right),
+            sprite.image:pos(math.floor(side % 2 == 1 and left or right),
                 math.floor(side <= 2 and top or bottom))
             sprite.image:size(math.floor(w), math.floor(h))
         end
@@ -101,6 +106,13 @@ function Glow:update(now, x, y, width, height, scale)
             alpha = layer == 1 and sprite.alpha or layer == 2 and primary or bright
         end
         alpha = math.floor(alpha * fade * 255 + .5)
+        if alpha > 0 and not sprite.checked then
+            sprite.checked = true
+            sprite.missing = not Glow.exists(sprite.path)
+            -- Windower forwards each path change to prim.set_texture.
+            if not sprite.missing then sprite.image:path(sprite.path) end
+        end
+        if sprite.missing then alpha = 0 end
         if alpha ~= sprite.shown then
             if alpha > 0 then
                 sprite.image:alpha(alpha)

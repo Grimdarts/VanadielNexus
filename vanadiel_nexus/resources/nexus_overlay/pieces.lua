@@ -105,10 +105,16 @@ function Pieces:icon_tile(x, y, size, tint, path)
 end
 
 function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, stroke, style)
-    local object = self:node('text').object
-    object:size(math.floor(size * self.scale + 0.5))
+    local node = self:node('text')
+    local object = node.object
+    local measure, width, height = node.measure
+    local unchanged = self.cache_text and measure and measure.value == value and measure.size == size
+        and measure.scale == self.scale and measure.bold == bold and measure.max_width == max_width
+    if not unchanged then
+        object:size(math.floor(size * self.scale + 0.5))
+        object:bold(bold == true)
+    end
     object:color(unpack(rgb))
-    local node = self.nodes[self.count]
     if style and (style.font or style.italic) or node.custom_font then
         object:font(style and style.font or 'Segoe UI')
         if object.italic then object:italic(style and style.italic == true or false) end
@@ -118,10 +124,7 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     object:stroke_color(unpack(style and style.stroke or stroke or self.theme.outline))
     object:stroke_alpha(math.floor((style and style.stroke_alpha or 220) * self.opacity))
     object:alpha(math.floor((style and style.alpha or 255) * self.opacity))
-    object:bold(bold == true)
-    local measure, width, height = node.measure
-    if not self.cache_text or not measure or measure.value ~= value or measure.size ~= size
-        or measure.scale ~= self.scale or measure.bold ~= bold or measure.max_width ~= max_width then
+    if not unchanged then
         local original = value
         object:text(value)
         width, height = object:extents()

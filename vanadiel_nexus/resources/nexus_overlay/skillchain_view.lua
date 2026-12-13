@@ -119,7 +119,12 @@ function View.draw(view, data)
         local used = text(14, hero and 90 or 53, chain.result, hero and 18 or 20, chain_color, true)
         local label = 'Lv.' .. data.level
         local badge = color(chain.result, false, true)
-        pill(22 + used / scale, hero and 93 or 57, hero and 44 or 47, hero and 20 or 22, label, badge, ink)
+        if hero then
+            view:pill(x + 22 * scale + used, y + 93 * scale, 44 * scale, 20 * scale, badge)
+            view:text(x + 44 * scale + used, y + 103 * scale, label, 11, ink, true, 40 * scale, false, badge, centered)
+        else
+            pill(22 + used / scale, 57, 47, 22, label, badge, ink)
+        end
         text(width - 14, hero and 96 or 61, 'Step ' .. chain.step, 11, theme.muted, false, nil, true)
     else
         local left = 14
