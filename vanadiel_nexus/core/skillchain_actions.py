@@ -154,6 +154,11 @@ def _rows(path: str | None) -> dict[int, dict]:
     return {row['id']: row for row in item_res.parse_rows(path) if 'id' in row} if path else {}
 
 
+def immanence_spell(spell_id: int) -> bool:
+    return (144 <= spell_id <= 173 or 278 <= spell_id <= 285
+            or spell_id == 503 or 885 <= spell_id <= 892)
+
+
 def _spells(path: str | None) -> dict[int, list[ExtraAction]]:
     actions = {SCH: [], BLU: []}
     if not path:
@@ -175,8 +180,7 @@ def _spells(path: str | None) -> dict[int, list[ExtraAction]]:
             actions[BLU].append(ExtraAction(
                 spell_id, row['en'], _ACTION_KIND[BLU], _BLUE_PROPERTIES[spell_id], job_levels[BLU],
             ))
-        elif SCH in job_levels and (144 <= spell_id <= 173 or 278 <= spell_id <= 285
-                                    or spell_id == 503 or 885 <= spell_id <= 892):
+        elif SCH in job_levels and immanence_spell(spell_id):
             # Windower encodes JP-gated spells as values such as 1200. The player confirms the unlock.
             element = row.get('element')
             if row.get('type') == 'BlackMagic' and isinstance(element, int) and 0 <= element < len(_IMMANENCE):

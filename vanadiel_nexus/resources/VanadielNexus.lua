@@ -1,11 +1,26 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.9.4'
+_addon.version = '1.12.0'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
 local res = require('resources')
 local ok_ext, extdata = pcall(require, 'extdata')
+local overlay, small_addons
+if windower.addon_path then
+    local tools_loader = loadfile(windower.addon_path .. 'nexus_overlay/small_addons.lua')
+    if tools_loader then small_addons = tools_loader().new(windower.addon_path, socket.gettime) end
+    local loader = loadfile(windower.addon_path .. 'nexus_overlay/overlays.lua')
+    if loader then
+        local ok, result = pcall(function() return loader().new(windower.addon_path, res, socket.gettime) end)
+        if ok then
+            overlay = result
+            overlay.small_addons = small_addons
+        else
+            windower.add_to_chat(167, '[Nexus] Overlay files could not load. Check Setup in the app.')
+        end
+    end
+end
 
 local UDP_HOST = '127.0.0.1'
 local UDP_SEND_PORT = 5017   -- Python overlay listener
@@ -480,7 +495,7 @@ local function build_and_send_state(include_bags, scan_token)
         end
     end
     if listen_port and bridge_challenge ~= '' then
-        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', last_move_id)
+        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"small_addons_protocol":%d,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 2 or 0, small_addons and 1 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -628,6 +643,7 @@ end)
 
 -- Layout keys are kept from the game, press and release, while layout mode is open
 windower.register_event('keyboard', function(dik, pressed, flags, blocked)
+    if overlay and (not layout.active or not pressed) and overlay:key(dik, pressed, blocked) then return true end
     if dik == DIK.lshift or dik == DIK.rshift then
         layout.shift = pressed
         return
@@ -1209,6 +1225,7 @@ end
 
 windower.register_event('incoming chunk', function(id, original, modified, injected, blocked)
     if injected or blocked then return end
+    if overlay and overlay:incoming(id, original) then return true end
     local lo, hi
     if type(original) == 'string' then lo, hi = original:byte(3, 4) end
     local sequence = lo and hi and (lo + 256 * hi) or nil
@@ -1236,25 +1253,41 @@ windower.register_event('incoming chunk', function(id, original, modified, injec
     end
 end)
 
+if overlay then
+    windower.register_event('ipc message', function(message) overlay:ipc(message) end)
+    windower.register_event('outgoing chunk', function(id, original, modified, injected, blocked)
+        overlay:outgoing(id, original, injected, blocked)
+    end)
+end
+
 -- F10 hotkey is intentionally NOT bound so F8-F12 and modifiers stay free for GearSwap.
 windower.register_event('load', function()
+    if overlay then overlay:load() end
+    if small_addons then small_addons:job_event(2) end
     build_and_send_state(true)
 end)
 
 windower.register_event('job change', function()
+    if overlay then overlay:job_change() end
+    if small_addons then small_addons:job_event(2) end
     build_and_send_state(true)
 end)
 
 windower.register_event('zone change', function()
+    if small_addons then small_addons.invite = nil end
+    if overlay then overlay:reset() end
     stop_inventory_move('Zone changed. The move stopped.')
     build_and_send_state(false)
 end)
 
 windower.register_event('unload', function()
+    if overlay then overlay:unload() end
     send_presence('GOODBYE')
 end)
 
 windower.register_event('logout', function()
+    if small_addons then small_addons:reset() end
+    if overlay then overlay:reset() end
     inventory_ready = false
     inventory_commit_pending = false
     if move_job and move_job.field then
@@ -1268,8 +1301,13 @@ windower.register_event('logout', function()
 end)
 
 windower.register_event('login', function()
+    if small_addons then small_addons:job_event(5) end
     build_and_send_state(false)
 end)
+
+if small_addons then
+    windower.register_event('party invite', function(sender) small_addons:party_invite(sender) end)
+end
 
 windower.register_event('addon command', function(cmd, ...)
     cmd = cmd and cmd:lower() or 'help'
@@ -1277,6 +1315,10 @@ windower.register_event('addon command', function(cmd, ...)
     if cmd == 'scan' then
         if build_and_send_state(true) then move_needs_scan = false end
         windower.add_to_chat(207, '[VanadielNexus] Scanned all 17 bags and your storage slips and sent update to overlay.')
+    elseif cmd == 'find' and small_addons then
+        small_addons:find(table.concat(args, ' '):match('^%s*(.-)%s*$'), bridge_challenge, function(query, id)
+            send_message('INVENTORY_FIND', string.format(',"query":"%s","request_id":%d', json_escape(query), id))
+        end)
     elseif cmd == 'move' then
         chat_move(args)
     elseif cmd == 'layout' then
@@ -1303,6 +1345,8 @@ windower.register_event('remove item', wake_inventory_move)
 local last_poll = 0
 local last_heartbeat = 0
 windower.register_event('prerender', function()
+    if small_addons then small_addons:tick() end
+    if overlay then overlay:frame(layout.active) end
     if layout.active then
         for _, f in ipairs(layout.frames) do
             local x, y = f.box:pos()
@@ -1345,6 +1389,26 @@ windower.register_event('prerender', function()
                 -- A bridge still targeting the prior load needs discovery,
                 -- never adoption of a nonce meant for another Lua instance.
                 build_and_send_state(false)
+            end
+        elseif action == 'OVERLAY_LOOK' and overlay then
+            if #parts == 12 and parts[2] == session_id and bridge_challenge ~= ''
+                and parts[3] == bridge_challenge and #msg <= 256
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                overlay:configure({unpack(parts, 4)})
+            end
+        elseif (action == 'SMALL_ADDONS' or action == 'INVENTORY_FIND_RESULT') and small_addons then
+            if parts[2] == session_id and bridge_challenge ~= '' and parts[3] == bridge_challenge
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                if action == 'SMALL_ADDONS' and #msg <= 820 and #parts == 12 then
+                    local was_enabled = small_addons.settings.azure
+                    small_addons:configure(table.concat(parts, '|', 4))
+                    if not was_enabled and small_addons.settings.azure then
+                        small_addons.last_job = nil
+                        small_addons:job_event(2)
+                    end
+                elseif action == 'INVENTORY_FIND_RESULT' and #msg <= 8192 and #parts <= 13 then
+                    small_addons:find_result(tonumber(parts[4]), table.concat(parts, '|', 5))
+                end
             end
         elseif action == 'FIELD_ITEMS' then
             if msg:match('^FIELD_ITEMS|[^|]+|[^|]+|[01]|[01]$') then field_settings(parts) end

@@ -1,0 +1,145 @@
+from pathlib import Path
+
+import pytest
+
+from vanadiel_nexus.core.small_addons import search, wire_values
+from vanadiel_nexus.core.setup_check import install_addon
+
+
+def test_off_defaults_and_exact_name_wire():
+    assert wire_values({}, {}) == "0|0|0|0|0|0|0|global|-"
+    assert wire_values({"accept_invites": True, "invite_names": "Dawn, DAWN Night bad|name"}, {}) == (
+        "0|1|0|0|0|0|0|global|dawn,night")
+
+
+def test_saved_search_rolls_up_each_bag_and_caps_chat():
+    item = {"name": "Iron Ore", "bag": "Case", "count": 2}
+    scans = {"Dawn": [item, item], "Night": [{**item, "bag": "Sack"}], "Imported: Demo": [item]}
+    assert search(scans, {"Dawn": 60}, "on o", 180, limit=1) == [
+        "Iron Ore ×4 · Dawn, Case · 2m ago", "1 more. Try a more specific name."]
+    assert "scan age unknown" in search(scans, {}, "ore", 180)[-1]
+    assert search({}, {}, "ore", 180)[0].startswith("No inventory scans")
+    assert search(scans, {}, "dirt", 180)[0].startswith("No matches")
+
+
+@pytest.fixture
+def lua(tmp_path):
+    runtime = pytest.importorskip("lupa.lua51").LuaRuntime()
+    assert install_addon(str(tmp_path))
+    root = tmp_path / "addons/VanadielNexus"
+    (root / "data").mkdir()
+    runtime.globals().root = root.as_posix() + "/"
+    runtime.execute("""
+        now, commands, messages = 0, {}, {}
+        party, treasure = {party1_count=1}, {}
+        player = {main_job='WAR', sub_job='NIN'}
+        windower = {
+            dir_exists=function() return true end,
+            send_command=function(command) commands[#commands+1]=command end,
+            add_to_chat=function(_, text) messages[#messages+1]=text end,
+            ffxi={
+                get_player=function() return player end,
+                get_party=function() return party end,
+                get_items=function() return treasure end,
+            },
+        }
+        Tools = assert(loadfile(root .. 'nexus_overlay/small_addons.lua'))()
+        clock = function() return now end
+        tool = Tools.new(root, clock)
+    """)
+    return runtime
+
+
+def test_azure_events_and_saved_switch(lua):
+    lua.execute("tool:job_event(0); tool:tick()")
+    assert lua.eval("#commands") == 0
+    lua.execute("""
+        tool:configure('1|0|0|0|0|0|0|global|-')
+        tool = Tools.new(root, clock)
+        tool:job_event(0); tool:tick()
+        player = {main_job='RUN', sub_job='BLU'}
+        tool:job_event(2); tool:tick()
+    """)
+    assert lua.eval("#commands") == 0
+    lua.execute("""
+        now=2; tool:tick()
+        tool:job_event(0); tool:tick()
+        player.main_job='WAR'; tool:job_event(0); tool:tick()
+        player.sub_job='NIN'; tool:job_event(0); tool:tick()
+        player.main_job='BLU'; tool:job_event(0); tool:tick()
+    """)
+    assert list(lua.globals().commands.values()) == [
+        "lua load azuresets", "lua unload azuresets", "lua load azuresets"]
+
+
+def test_invite_refusals_pool_and_case(lua):
+    lua.execute("""
+        tool:party_invite('Dawn')
+        tool:configure('0|1|0|0|0|0|0|global|-'); tool:party_invite('Dawn')
+        tool:configure('0|1|0|0|0|0|0|global|dawn')
+        tool:party_invite('Dawner')
+        party.party1_count=2; tool:party_invite('Dawn')
+        party.party1_count=1; party.a10={}; tool:party_invite('Dawn')
+        party.a10=nil; treasure[0]={}; tool:party_invite('DAWN')
+    """)
+    assert lua.eval("#commands") == 0
+    lua.execute("""
+        now=1; tool:tick()
+        assert(#commands == 0)
+        treasure={}; now=2; tool:tick()
+        treasure[0]={}; tool:party_invite('DAWN'); tool:party_invite('Other')
+        treasure={}; now=3; tool:tick()
+        treasure[0]={}; tool:party_invite('DAWN')
+        treasure={}; now=94; tool:tick()
+    """)
+    assert list(lua.globals().commands.values()) == ["input /join"]
+
+
+def test_find_reply_and_closed_app(lua):
+    lua.execute("""
+        sent = function(query, id) assert(query == 'ore'); last_id=id end
+        tool:find('ore', '', sent)
+        assert(#messages == 0)
+        tool:configure('0|0|1|0|0|0|0|global|-')
+        tool:find('ore', '', sent)
+        tool:find('ore', 'challenge', sent)
+        tool:find_result(last_id+1, '6f7265')
+        tool:find_result(last_id, '6f7265')
+        tool:find('ore', 'challenge', sent)
+        now=4; tool:tick()
+    """)
+    assert len(lua.globals().messages) == 3
+    assert lua.eval("messages[2]") == "[Nexus] ore"
+    assert "Open Vana'diel Nexus" in lua.eval("messages[3]")
+
+
+def test_info_readouts_only_read_selected_data(lua):
+    lua.execute("""
+        View = assert(loadfile(root .. 'nexus_overlay/info_view.lua'))()
+        game = {get_mob_by_target=function(key)
+            if key=='t' then return {distance=169} end
+            if key=='me' then return {movement_speed=6} end
+        end}
+        cells = View.read(game, {zone=true, speed=true, distance=true}, 3725)
+        timer = View.read({}, {zone=true}, 0)
+    """)
+    assert [lua.eval(f"cells[{i}][2]") for i in range(1, 4)] == ["1:02:05", "+20%", "13.00 yalms"]
+    assert lua.eval("timer[1][2]") == "0:00:00"
+    assert lua.eval("#timer") == 1
+
+
+def test_app_only_sends_settings_to_supported_addons():
+    from types import SimpleNamespace
+    from vanadiel_nexus.bridge.udp import GameBridge
+
+    sent = []
+    bridge = SimpleNamespace(_small_addons="0|1|0|0|0|0|0|global|dawn",
+                             _send_port=lambda value, port: sent.append((value, port)))
+    older = SimpleNamespace(state={"overlay_protocol": 2}, port=5051)
+    GameBridge._send_small_addons(bridge, older)
+    assert sent == []
+    current = SimpleNamespace(state={"small_addons_protocol": 1}, port=5052,
+                              session_id="game", _session_challenge="test")
+    GameBridge._send_small_addons(bridge, current)
+    GameBridge._send_small_addons(bridge, current)
+    assert sent == [("SMALL_ADDONS|game|test|0|1|0|0|0|0|0|global|dawn", 5052)]

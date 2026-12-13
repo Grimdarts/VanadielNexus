@@ -80,14 +80,15 @@ def _drop(widget) -> None:
 
 
 def _key_text(entry: dict) -> str:
-    """'CTRL+F12' -> 'Ctrl+F12' (base-game ranges like 'CTRL+1..0' stay readable)."""
-    norm = entry.get('norm_key') or entry.get('raw_key') or ''
-    if norm.endswith('+'):          # the scanner splits '^-' on its own minus sign: 'CTRL+'
-        norm += '-'
-    words = {'CTRL': 'Ctrl', 'ALT': 'Alt', 'SHIFT': 'Shift', 'WIN': 'Win', 'INSERT': 'Insert', 'DELETE': 'Delete',
-             'ESCAPE': 'Esc', 'PRINTSCREEN': 'Print Screen', 'SYSRQ': 'Print Screen'}
-    return '+'.join(words.get(p, p) for p in norm.split('+'))
+    """Display a complete combination and preserve punctuation."""
+    mods, key = hotkeys.split_hotkey(entry.get('norm_key') or entry.get('raw_key') or '')
+    words = {'INSERT': 'Insert', 'DELETE': 'Delete', 'ESCAPE': 'Esc', 'PRINTSCREEN': 'Print Screen'}
+    return '+'.join([*(mod.title() for mod in mods), words.get(key, key)])
 
+
+
+def _game_warning(entry: dict) -> str:
+    return f"Your new key can take over this FFXI shortcut ({entry['action'].lower()})."
 
 class BindRow(QFrame):
     """One key set outside Nexus: the key, what it does in plain words, and what can be done with it."""
@@ -762,7 +763,14 @@ class HotkeysPage(Page):
     def nexus_rivals(self) -> list:
         """Scanned binds that can be in force alongside Nexus keys. GearSwap libraries (Mote-Globals.lua) are left
         out: Nexus job files never load them, so their F9-F12 binds can't clash with a Nexus hotkey."""
-        return [e for e in self.active_entries() if not hs.is_library(e)]
+        rows = [e for e in self.active_entries() if not hs.is_library(e)]
+        if not any(e.get('base_game') for e in rows):
+            rows.extend(hotkeys.base_game_entries())
+        return rows
+
+    def _game_keys(self, norm: str) -> list:
+        return [e for e in self.nexus_rivals() if e.get('base_game') and e.get('norm_key') == norm
+                and not e.get('inactive')]
 
     def conflicts(self) -> dict:
         return hp.find_conflicts(self.resolved(), self.nexus_rivals())
@@ -1065,15 +1073,15 @@ class HotkeysPage(Page):
             if chord in game:
                 tips[parts.key] += "\nOverrides FFXI's built-in key: " + '; '.join(game[chord])
         for norm, rows in scanned.items():
-            parts = norm.split('+')
-            mods = {p.lower() for p in parts[:-1]}
+            markers, base = hotkeys.split_hotkey(norm)
+            mods = {part.lower() for part in markers}
             if mods != set(layer):
                 continue
-            name = self._scan_key_name(parts[-1])
+            name = self._scan_key_name(base)
             if not name or name in states:
                 continue
             states[name] = 'game'
-            tips[name] = f'{prefix}{parts[-1].title()}: ' + '; '.join(
+            tips[name] = f'{prefix}{base.title()}: ' + '; '.join(
                 f"{e.get('system', '')}: {e.get('action', '')}" for e in rows[:3])
         self.keyboard.set_states(states)
         self.keyboard.set_tooltips(tips)
@@ -1096,7 +1104,12 @@ class HotkeysPage(Page):
             self.list_scroll.ensureWidgetVisible(row)
             self.status(f"{hp.chord_display(chord)}: {row.action.name}")
         elif chord:
-            self.action_status(f"{hp.chord_display(chord)} is free. Click \"Set a key\" on an action to use it.")
+            found = self._game_keys(hp.chord_norm_key(chord))
+            if found:
+                self.action_status(f"{hp.chord_display(chord)} is a game key in the reference layout "
+                                   f"({found[0]['action'].lower()}). Check your Key Assignment menu.")
+            else:
+                self.action_status(f'{hp.chord_display(chord)} is free. Click "Set a key" on an action to use it.')
 
     # ---- capture -------------------------------------------------------------------------------------------------
     def start_capture(self, row: ActionRow) -> None:
@@ -1156,7 +1169,7 @@ class HotkeysPage(Page):
         for e in self.nexus_rivals():
             if not e.get('inactive') and (e.get('norm_key') or '').upper() == norm:
                 if e.get('base_game'):
-                    clashes.append(f"FFXI built-in key: {e.get('action', '')} (your key overrides it)")
+                    clashes.append(_game_warning(e))
                 else:
                     clashes.append(f"{e.get('system', '')}: {e.get('action', '')}")
         if clashes and not self._confirm_clash(hp.chord_display(chord), clashes):
@@ -1198,7 +1211,8 @@ class HotkeysPage(Page):
         box.setIcon(QMessageBox.NoIcon)
         box.setText(f"{key} is already used by:\n\n" + "\n".join(f"• {c}" for c in clashes))
         use = box.addButton("Use it anyway", QMessageBox.AcceptRole)
-        box.addButton("Pick another", QMessageBox.RejectRole)
+        cancel = box.addButton("Pick another", QMessageBox.RejectRole)
+        box.setDefaultButton(cancel)
         box.show()
         theme.dark_title_bar(box)
         box.exec()
@@ -1406,7 +1420,7 @@ class HotkeysPage(Page):
             out.setdefault(hp.chord_norm_key(chord), []).append(hp.describe(r.entry).name)
         return out
 
-    def _bind_notes(self, entry: dict, nexus: dict) -> tuple:
+    def _bind_notes(self, entry: dict, nexus: dict, scanned=None) -> tuple:
         """(plain notes, is a conflict) for one scanned bind."""
         if entry.get('inactive'):
             return [], False
@@ -1418,7 +1432,13 @@ class HotkeysPage(Page):
                          "is turned off then, and a backup copy is kept.")
             return notes, False
         library = hs.is_library(entry)
+        if scanned is None:
+            scanned = hp.scanned_by_key(self.active_entries())
+        peers = scanned.get(norm, ())
         for name in nexus.get(norm, ()):
+            if entry.get('base_game'):
+                notes.append(f'Your Nexus hotkey "{name}" can take over this game key while chat is closed.')
+                continue
             if library:
                 notes.append(f"Your Nexus hotkey \"{name}\" uses this key too. That's fine on Nexus jobs: they "
                              "don't load this library.")
@@ -1426,8 +1446,13 @@ class HotkeysPage(Page):
             notes.append(f"Your Nexus hotkey \"{name}\" uses this key too. While the chat box is closed, the one "
                          "set last wins.")
             conflict = True
-        rivals = [g for g in self.active_entries() if g is not entry and (g.get('norm_key') or '').upper() == norm
-                  and g.get('system') != entry.get('system') and hotkeys._can_load_together(entry, g)]
+        for other in peers:
+            if hotkeys._is_base_game_override(other, entry):
+                notes.append(f"{hs.source_info(other).group} can take over this game key. {hs.plain_action(other)}")
+            elif hotkeys._is_base_game_override(entry, other):
+                notes.append(f"This key can take over the FFXI shortcut ({other['action'].lower()}).")
+        rivals = [g for g in peers if g is not entry and g.get('system') != entry.get('system')
+                  and hotkeys._can_load_together(entry, g)]
         for g in rivals:
             notes.append(f"Also set by {hs.source_info(g).group}: {hs.plain_action(g)}")
             conflict = True
@@ -1450,6 +1475,7 @@ class HotkeysPage(Page):
         if not self.show_unloaded.isChecked():
             entries = [e for e in entries if not e.get('inactive')]
         nexus = self._nexus_on_key()
+        scanned = hp.scanned_by_key(self.active_entries())
         jobs = self._profile.jobs if self._profile else ()
         groups = {}
         for e in entries:
@@ -1462,7 +1488,7 @@ class HotkeysPage(Page):
             self.binds_layout.addWidget(explain)
             section = (title, explain)
             for e in sorted(groups[info], key=lambda e: (_key_text(e), e.get('line_num') or 0)):
-                notes, conflict = self._bind_notes(e, nexus)
+                notes, conflict = self._bind_notes(e, nexus, scanned)
                 if conflict:
                     conflict_keys.add((e.get('norm_key') or '').upper())
                 pending = hs.entry_id(e) in self._pending
@@ -1680,6 +1706,10 @@ class HotkeysPage(Page):
         new_key, ok = QInputDialog.getText(self, "Change key", f"New key for \"{hs.plain_action(e)}\"\n"
                                            "(for example Ctrl+F7 or Alt+7):")
         if ok and new_key.strip():
+            norm = hotkeys.normalize_hotkey_string(new_key)
+            game = self._game_keys(norm) if norm != e.get('norm_key') else []
+            if game and not self._confirm_clash(_key_text(game[0]), [_game_warning(entry) for entry in game]):
+                return
             if hotkeys.rebind(e, new_key.strip()):
                 self.ctx.bridge.send(f"CMD|unbind {hotkeys.to_windower_bind_key(e['norm_key'])}")
                 self.action_status(f"Moved to {new_key.strip()}. It works in game after the file reloads (//gs r for job "
