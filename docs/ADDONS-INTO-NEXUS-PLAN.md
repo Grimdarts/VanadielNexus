@@ -153,7 +153,10 @@ Player Bars keep the font from the player's old xivbar settings.
 
 Claude's suggestion: work like the color themes do. One main font, and each overlay either follows it or has its own.
 The app gets its own pick. Offer only fonts that come with Windows, so the overlays can use them without an install.
-Which fonts, and whether this joins the Addons page redesign or comes sooner, is not decided.
+
+**Jason, 2026-12-13: all eight fonts, with room to add more later. Build it later, not in the current update.**
+Segoe UI (today's font), Georgia, Cambria, Palatino Linotype, Trebuchet MS, Verdana, Bahnschrift, Consolas. Keep the
+list in one place so adding a font is a one-line change. Font width changes text width, so recheck every box.
 
 ## Jason's answers (2026-12-12)
 
