@@ -96,9 +96,8 @@ function Overlay:configure(parts)
     if settings.skillchain ~= before.skillchain then
         self:announce('skillchain', settings.skillchain)
         if not settings.skillchain then
-            self:clear_glow()
-            if self.chain_screen then self.chain_screen:destroy() end
-            self.chain_state, self.chain_screen = nil, nil
+            self:clear_chain_box()
+            self.chain_state = nil
         end
     end
     local value = table.concat(parts, '|')
@@ -112,20 +111,38 @@ function Overlay:configure(parts)
     end
 end
 
-function Overlay:clear_glow()
+-- Stop showing the glow, but keep its pieces for the next burst.
+function Overlay:stop_glow()
     if not self.glow then return end
-    self.glow:destroy()
+    self.glow:hide()
     self.glow, self.glow_chain = nil, nil
-    -- The hero view also owns the element glyphs.
-    self.chain_screen:destroy()
-    self.chain_screen = nil
+end
+
+-- The glow and the box go together: Windower draws in the order things are made, and the glow is behind.
+function Overlay:clear_chain_box()
+    if self.glow_pool then self.glow_pool:destroy() end
+    if self.chain_screen then self.chain_screen:destroy() end
+    self.glow_pool, self.glow, self.glow_chain, self.chain_screen = nil, nil, nil, nil
     self.boxes.skillchain = nil
+end
+
+-- Made when a chain opens, so nothing has to be made when it lands.
+function Overlay:make_chain_box(mage)
+    if mage and self.burst.look ~= 'off' and not self.glow_pool then
+        self:clear_chain_box()
+        self.BurstGlow = self.BurstGlow or assert(loadfile(self.root .. 'burst_glow.lua'))()
+        self.glow_pool = self.BurstGlow.new(self.root .. 'burst/', require('images'), self.burst.look, self.burst.motion)
+    end
+    if not self.chain_screen then
+        self.chain_screen = self.pieces.new(self.root, require('images'), require('texts'))
+        self.chain_screen:reserve(176, 56)   -- enough for a burst with ten weapon skills
+    end
 end
 
 function Overlay:configure_burst(look, motion, sounds)
     if not burst_looks[look] or not integer(motion, 0, 1) or not integer(sounds, 0, 1) then return end
     motion, sounds = motion == '1', sounds == '1'
-    if look ~= self.burst.look or motion ~= self.burst.motion then self:clear_glow() end
+    if look ~= self.burst.look or motion ~= self.burst.motion then self:clear_chain_box() end
     self.burst = {look=look, motion=motion, sounds=sounds}
     local value = look .. '|' .. (motion and '1' or '0') .. '|' .. (sounds and '1' or '0')
     if value ~= self.burst_saved then
@@ -146,9 +163,8 @@ end
 
 function Overlay:reset()
     self:reset_target()
-    self:clear_glow()
+    self:clear_chain_box()
     if self.chain_state then self.chain_state:reset() end
-    if self.chain_screen then self.chain_screen:hide() end
     self.next_frame, self.positions, self.zone_started = 0, {}, nil
     self.drag = nil
     if self.info_screen then self.info_screen:hide() end
@@ -165,8 +181,7 @@ end
 function Overlay:unload()
     if self.settings.enabled then self:announce('enemy_target_bar', false) end
     if self.settings.skillchain then self:announce('skillchain', false) end
-    self:clear_glow()
-    if self.chain_screen then self.chain_screen:destroy() end
+    self:clear_chain_box()
     if self.info_screen then self.info_screen:destroy() end
     if self.player_screen then self.player_screen:destroy() end
     if self.party_screen then self.party_screen:destroy() end
@@ -338,7 +353,7 @@ function Overlay:mouse(kind, x, y, blocked)
 end
 
 function Overlay:hide()
-    self:clear_glow()
+    self:stop_glow()
     if self.screen and self.screen.count > 0 then self.screen:hide() end
     if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
     if self.info_screen and self.info_screen.count > 0 then self.info_screen:hide() end
@@ -394,6 +409,11 @@ function Overlay:frame(layout_active)
     if show_info then
         self.zone_started = self.zone_started or now
         if not self.hidden and not layout_active then self:frame_info(player, now, info_settings) end
+    end
+    -- A new text can only be measured once it has been drawn. Finish placing it on the very next draw.
+    for _, screen in pairs{self.screen or false, self.chain_screen or false, self.info_screen or false,
+            self.player_screen or false, self.party_screen or false} do
+        if screen and screen.count > 0 and screen.restless then self.next_frame = 0 end
     end
 end
 
@@ -515,7 +535,7 @@ end
 function Overlay:frame_skillchain(player, now, menu_open)
     local data = self.chain_state:read(player, now, menu_open)
     if not data then
-        self:clear_glow()
+        self:stop_glow()
         if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
         return
     end
@@ -542,7 +562,8 @@ function Overlay:frame_skillchain(player, now, menu_open)
         data.phase, data.seconds, data.fill = 'BURST', math.ceil(burst.remaining), burst.fill
         data.remaining = burst.remaining
     end
-    if self.glow and (not hero or self.glow_chain ~= chain) then self:clear_glow() end
+    self:make_chain_box(mage)
+    if self.glow and (not hero or self.glow_chain ~= chain) then self:stop_glow() end
     -- The box has its own size on top of the size for every overlay.
     local size = self.settings.scale * self.settings.skillchain_size
     data.scale, data.see_through = size, self.settings.see_through
@@ -550,21 +571,17 @@ function Overlay:frame_skillchain(player, now, menu_open)
     data.x, data.y = self:position('skillchain', player, now, self.chain_view.width * size,
         height * size, 280)
     if hero and not self.glow and burst.remaining > 0 then
-        self.BurstGlow = self.BurstGlow or assert(loadfile(self.root .. 'burst_glow.lua'))()
-        self.glow = self.BurstGlow.new(self.root .. 'burst/', require('images'), self.burst.look,
-            self.burst.motion, data.elements, burst.started, burst.ends)
-        self.glow_chain = chain
-        if self.chain_screen then self.chain_screen:destroy(); self.chain_screen = nil end
+        self.glow, self.glow_chain = self.glow_pool, chain
+        self.glow:start(data.elements, burst.started, burst.ends)
     end
     if self.glow then
         if burst.remaining > 0 or self.burst.motion and now < burst.ends + .30 then
             self.glow:update(now, data.x, data.y, self.chain_view.width, height, size)
-        elseif #self.glow.sprites > 0 then
-            self.glow:destroy()
+        else
+            self.glow:hide()
         end
         data.hero, data.glyphs = true, self.glow.glyphs
     end
-    if not self.chain_screen then self.chain_screen = self.pieces.new(self.root, require('images'), require('texts')) end
     data.theme = self.themes[self.settings.skillchain_theme] or self.themes[self.settings.theme]
     self.chain_view.draw(self.chain_screen, data)
     self:track('skillchain', self.chain_screen, data.x, data.y, math.floor(self.chain_view.width * size),

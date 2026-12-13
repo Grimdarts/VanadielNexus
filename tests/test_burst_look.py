@@ -63,6 +63,11 @@ function count_live()
     for _ in pairs(live) do n = n + 1 end
     return n
 end
+function count_visible()
+    local n = 0
+    for _, p in pairs(live) do if p.visible == true then n = n + 1 end end
+    return n
+end
 function visible_text(value)
     for _, p in pairs(live) do
         if p.kind == 'text' and p.visible == true and p.value == value then return p end
@@ -123,7 +128,10 @@ def test_view_matrix(theme, scale):
             end
             local box = Pieces.new(root, images, texts)
             View.draw(box,data)
-            assert(sprite.serial < box.nodes[1].object.serial)
+            assert(box.restless)
+            View.draw(box,data)  -- placed by its real size from the next draw
+            assert(sprite.serial < box.pools.image[1].object.serial)
+            assert(box.pools.image[#box.pools.image].object.serial < box.pools.text[1].object.serial)
             local timer = assert(visible_text('BURST 3'))
             assert(math.abs(timer.x + timer.w * .61 * #timer.value / 2 - (10+404*scale)) < 1)
             assert(math.abs(timer.y + timer.w * 1.25 / 2 - (20+19*scale)) < 1)
@@ -181,10 +189,11 @@ def test_visibility_switches_drag_and_replacement(game, tmp_path):
     assert game.eval("#overlay.glow.sprites") == 4
     assert game.eval("overlay.glow:update(109, 0, 280, 460, 195, 1)") is None
     tick(109.1, True)
-    assert game.eval("count_live()") == 0
+    assert game.eval("count_visible()") == 0
     tick(109.2)
+    assert game.eval("count_visible()") > 0
     game.execute("overlay:key(88,true,false); overlay:key(88,false,false)")
-    assert game.eval("count_live()") == 0
+    assert game.eval("count_visible()") == 0
     game.execute("overlay:key(88,true,false); overlay:key(88,false,false); menu=true; selected=nil; battle=nil")
     tick(109.4)
     assert game.eval("overlay.glow") is not None  # skillchain box keeps its target in a menu
@@ -222,7 +231,7 @@ def test_burst_shows_while_the_chain_can_still_go_on(game):
     tick(108)
     assert game.eval("visible_text('BURST 4')") is not None and game.eval("visible_text('GO! 5')") is not None
     tick(112.5)   # the burst is over, the chain has half a second left: same layout, no glow
-    assert game.eval("#overlay.glow.sprites") == 0
+    assert game.eval("overlay.glow.sprites[5].shown") == 0
     assert game.eval("visible_text('GO! 1')") is not None
     assert game.eval("visible_text('BURST 0')") is None
     game.execute("player.main_job='WAR'")
@@ -237,13 +246,14 @@ def test_missing_pictures_keep_burst_text(game, tmp_path):
     (assets / "veil/veil_glow_tl.png").rename(assets / "veil/veil_glow_tl.test-missing")
     game.execute(TERMINAL + "; player.main_job='BLM'")
     game.globals().tick(108.5)
+    game.globals().tick(108.6)
     assert game.eval("overlay.glow.sprites[5].missing") is True
     assert game.eval("overlay.glow.glyphs.Fire") is None
     assert game.eval("visible_text('Fire')") is not None
 
 
 @pytest.mark.parametrize("look", LOOKS)
-def test_no_retained_images_or_lua_growth_over_200_chains(game, look, record_property):
+def test_no_retained_images_or_lua_growth_over_800_chains(game, look, record_property):
     prepare(game)
     game.globals().look = look
     game.execute("""
@@ -258,18 +268,20 @@ def test_no_retained_images_or_lua_growth_over_200_chains(game, look, record_pro
                 assert(overlay.glow)
                 tick(now+1)
                 tick(now+9)
-                assert(not overlay.glow and count_live()==0)
+                assert(not overlay.glow and count_visible()==0)
+                made = made or count_live()
+                assert(count_live() == made)   -- the same pieces every time
             end
             collectgarbage('collect')
             return collectgarbage('count')
         end
     """)
     replay = game.globals().replay
-    warm = replay(1, 10)
-    after = replay(11, 210)
-    record_property("lua_kib_after_10_chains", warm)
-    record_property("lua_kib_after_210_chains", after)
-    assert after - warm < 4, (look, warm, after)
+    warm = replay(1, 100)   # the remembered text sizes have settled by now
+    after = replay(101, 900)
+    record_property("lua_kib_after_100_chains", warm)
+    record_property("lua_kib_after_900_chains", after)
+    assert after - warm < 12, (look, warm, after)
 
 
 def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
@@ -379,7 +391,7 @@ def test_burst_text_ignores_a_size_from_the_previous_draw():
         function frame(view, value)
             view:begin({alpha=255, outline={0,0,0}}, 1, 0, 1)
             view:text(100, 0, value, 11, {1,1,1}, true, nil, true)
-            local t = view.nodes[1].object
+            local t = view.pools.text[1].object
             t.drawn = #t.value * 10
             return t.x
         end
@@ -427,7 +439,7 @@ def test_long_text_is_shortened_once_and_never_blinks():
             view:text(0, 0, value, 11, {1,1,1}, true, 100)
             view:finish()
             render()
-            return view.nodes[1].object.value
+            return view.pools.text[1].object.value
         end
     """)
     seen = [lua.globals().show("A very long weapon skill") for _ in range(30)]
@@ -454,13 +466,82 @@ def test_timer_bar_running_out_does_not_remake_the_box():
     assert lua.eval("made") == lua.eval("before")
 
 
-def test_a_new_piece_in_the_middle_keeps_text_on_top():
+def test_extra_pictures_go_behind_the_text():
     lua = _late_sizes()
     lua.execute("""
         view:begin(theme, 1, 0, 1)
         view:text(0, 0, 'a', 11, {1,1,1}); view:text(0, 0, 'b', 11, {1,1,1}); view:finish()
-        old = view.nodes[2].object
+        old = view.pools.text[2].object
         view:begin(theme, 1, 0, 1)
         view:image(0, 0, 5, 5, {1,1,1}, 255); view:text(0, 0, 'b', 11, {1,1,1}); view:finish()
+        picture = view.pools.image[1].object
+        for i, t in ipairs(drawn) do
+            if t == picture then at = i elseif t == view.pools.text[1].object then text_at = i end
+        end
     """)
-    assert not lua.eval("view.nodes[2].object == old")
+    assert not lua.eval("view.pools.text[2].object == old")
+    assert lua.eval("at < text_at") and lua.eval("view.pools.text[1].object.value") == "b"
+
+
+def test_countdown_is_only_measured_once():
+    lua = _late_sizes()
+    lua.execute("""
+        function show(value)
+            view:begin(theme, 1, 0, 1)
+            view:text(100, 0, value, 11, {1,1,1}, true, nil, false, nil, {center=true})
+            view:finish(); render()
+            return view.restless
+        end
+    """)
+    show = lua.globals().show
+    assert show("BURST 8") is True    # never seen before: measured on the next draw
+    assert show("BURST 8") is False
+    for second in range(7, -1, -1):
+        assert show(f"BURST {second}") is False
+        assert lua.eval("view.pools.text[1].object.value") == f"BURST {second}"
+
+
+@pytest.mark.parametrize("look", LOOKS)
+def test_nothing_is_made_or_remade_when_the_chain_lands(game, look):
+    prepare(game)
+    game.globals().look = look
+    game.execute("""
+        enable(); player.main_job='RDM'; overlay:configure_burst(look,'1','0')
+        finish(3,221,185,0,ally,mob); tick(101); tick(103)
+        reset_counts()
+        now=104; finish(3,42,185,288,player,mob)
+    """)
+    game.globals().tick(104.05)
+    assert game.eval("counts.new") == 0
+    assert game.eval("visible_text('BURST 8')") is not None
+    loaded = "(function() local n=0; for _,s in ipairs(overlay.glow.sprites) do if s.checked then n=n+1 end end; return n end)()"
+    before = game.eval(loaded)
+    assert before == 4                      # one layer, not every glow picture at once
+    for step in range(2, 30):
+        game.globals().tick(104 + step * .05)
+        now = game.eval(loaded)
+        assert now - before <= 4
+        before = now
+    assert before == LOOKS[look] and game.eval("counts.new") == 0
+
+
+def test_astral_glow_fades_between_pictures_without_dipping():
+    lupa = pytest.importorskip("lupa.lua51")
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True)
+    prepare(lua)
+    lua.globals().root = ROOT.as_posix() + "/"
+    lua.execute("""
+        Glow=assert(loadfile(root .. 'burst_glow.lua'))()
+        glow=Glow.new(root .. 'burst/', require('images'), 'astral', true, {'Fire'}, 0, 8)
+        function strength(now, art)
+            glow.next_tick = 0
+            glow:update(now, 0, 0, 460, 200, 1)
+            local left = 1
+            for _, s in ipairs(glow.sprites) do if s.quadrant == 1 then left = left * (1 - art * s.shown / 255) end end
+            return 1 - left
+        end
+    """)
+    for step in range(10):
+        lua.globals().strength(.05 * step, .5)   # load every picture
+    seen = [lua.globals().strength(.6 + i * .013, .5) for i in range(200)]
+    assert max(seen) - min(seen) < .03

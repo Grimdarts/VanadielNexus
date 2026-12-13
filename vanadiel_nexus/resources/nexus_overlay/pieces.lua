@@ -9,64 +9,96 @@ function Pieces.color(hex)
 end
 
 function Pieces.new(root, images, texts)
-    return setmetatable({art = root .. 'art/', images = images, texts = texts, nodes = {}, count = 0,
+    return setmetatable({art = root .. 'art/', libraries = {image = images, text = texts},
+        pools = {image = {}, text = {}}, used = {image = 0, text = 0}, count = 0, texts = texts,
         fits = {}, fit_count = 0}, Pieces)
 end
 
 function Pieces:begin(theme, scale, see_through, opacity)
-    self.count, self.theme, self.scale = 0, theme, scale
+    self.used.image, self.used.text = 0, 0
+    self.count, self.theme, self.scale, self.restless = 0, theme, scale, false
     self.opacity = opacity or 1
     self.alpha = math.floor(theme.alpha * (1 - see_through / 100))
 end
 
-function Pieces:node(kind)
-    self.count = self.count + 1
-    local node = self.nodes[self.count]
-    if node and node.kind == kind then return node end
-    -- Windower draws in the order things were made, so a new piece in the middle means remaking the rest.
-    for i = #self.nodes, self.count, -1 do
-        self.nodes[i].object:destroy()
-        self.nodes[i] = nil
-    end
+function Pieces:make(kind)
     local settings = {pos = {x = 0, y = 0}, draggable = false}
-    local object
     if kind == 'image' then
         settings.texture = {fit = false}
         settings.size = {width = 1, height = 1}
-        object = self.images.new(settings)
-    else
-        settings.bg = {visible = false}
-        settings.flags = {draggable = false}   -- the texts library reads it from here
-        settings.text = {font = 'Segoe UI'}
-        object = self.texts.new('', settings)
+        return self.libraries.image.new(settings)
     end
-    node = {kind = kind, object = object}
-    self.nodes[self.count] = node
-    return node
+    settings.bg = {visible = false}
+    settings.flags = {draggable = false}   -- the texts library reads it from here
+    settings.text = {font = 'Segoe UI'}
+    return self.libraries.text.new('', settings)
+end
+
+-- Pictures and texts are pooled apart, so a box that changes shape reuses what is already on screen
+-- instead of throwing pieces away and making them again, which shows as a blink.
+function Pieces:node(kind)
+    local pool, index = self.pools[kind], self.used[kind] + 1
+    self.used[kind], self.count = index, self.count + 1
+    if not pool[index] then
+        pool[index] = {kind = kind, object = self:make(kind), set = {}}
+        if kind == 'image' and #self.pools.text > 0 then self.grew = true end
+    end
+    return pool[index]
+end
+
+-- Make pieces ahead of time, out of sight, so none have to be made at a busy moment.
+function Pieces:reserve(images, texts)
+    for kind, amount in pairs{image = images, text = texts} do
+        local pool = self.pools[kind]
+        for i = #pool + 1, amount do
+            if kind == 'image' and #self.pools.text > 0 then self.grew = true end
+            pool[i] = {kind = kind, object = self:make(kind), set = {}}
+        end
+    end
+end
+
+-- Only tell Windower about what changed.
+local function put(node, what, a, b, c)
+    local old = node.set[what]
+    if not old then
+        old = {}
+        node.set[what] = old
+    elseif old[1] == a and old[2] == b and old[3] == c then
+        return
+    end
+    old[1], old[2], old[3] = a, b, c
+    node.object[what](node.object, a, b, c)
+end
+
+local function show(node)
+    if not node.shown then node.shown = true; node.object:show() end
+end
+
+local function hide(node)
+    if node.shown ~= false then node.shown = false; node.object:hide() end
 end
 
 function Pieces:image(x, y, w, h, rgb, alpha, path)
     local node = self:node('image')
-    local object = node.object
-    if w < 1 or h < 1 then object:hide(); return end
+    if w < 1 or h < 1 then hide(node); return end
     path = path or self.art .. 'fill.png'
     if node.path ~= path then
-        object:path(path)
+        node.object:path(path)
         node.path = path
     end
-    object:pos(math.floor(x), math.floor(y))
-    object:size(math.floor(w), math.floor(h))
-    object:color(unpack(rgb))
-    object:alpha(math.floor(alpha * self.opacity))
-    object:show()
+    put(node, 'pos', math.floor(x), math.floor(y))
+    put(node, 'size', math.floor(w), math.floor(h))
+    put(node, 'color', rgb[1], rgb[2], rgb[3])
+    put(node, 'alpha', math.floor(alpha * self.opacity))
+    show(node)
 end
 
 function Pieces:rounded(x, y, w, h, rgb, alpha, mask, radius, edge)
     w, h = math.floor(w), math.floor(h)
     local r = math.min(radius, math.floor(w / 2), math.floor(h / 2))
     if r < 1 then
-        -- Too thin for corners, as when a timer bar runs out. Use as many pieces as the full shape does,
-        -- or everything drawn after it would be remade and blink.
+        -- Too thin for corners, as when a timer bar runs out. Use as many pieces as the full shape does, so
+        -- the ones after it keep their pictures.
         if not edge then
             self:image(x, y, w, h, rgb, alpha)
             for _ = 1, 6 do self:image(0, 0, 0, 0, rgb, 0) end
@@ -131,46 +163,54 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
         or node.italic ~= italic or node.max_width ~= max_width then
         if (node.font or 'Segoe UI') ~= font then object:font(font) end
         if (node.italic or false) ~= italic and object.italic then object:italic(italic) end
-        object:size(pixels)
-        object:bold(bold)
+        put(node, 'size', pixels)
+        put(node, 'bold', bold)
         node.value, node.pixels, node.bold, node.font = value, pixels, bold, font
         node.italic, node.max_width = italic, max_width
-        node.key = table.concat({value, pixels, font, tostring(italic), tostring(bold), max_width or 0}, '\1')
+        -- Digits are all equally wide, so a countdown only has to be measured once.
+        node.key = table.concat({(value:gsub('%d', '0')), pixels, font, tostring(italic), tostring(bold), max_width or 0}, '\1')
         local fit = self.fits[node.key]
-        node.base, node.settled = value, fit ~= nil
-        object:text(fit and fit.text or value)
+        node.base, node.settled, node.tries = value, fit ~= nil, 0
+        put(node, 'text', fit and fit.cut and value:sub(1, fit.cut) .. '…' or value)
         if fit then
             node.width, node.height = fit.width, fit.height
         else
-            node.width, node.height = object:extents()
+            -- Close enough to place it until the real size is known on the next draw.
+            node.width, node.height = #value * pixels * .74, pixels * 1.8
+            if max_width then node.width = math.min(node.width, max_width) end
         end
     elseif not node.settled then
         local width, height = object:extents()
-        width = width or 0
+        width, node.tries = width or 0, node.tries + 1
         if max_width and width > max_width and node.base ~= '' then
             node.base = shorten(node.base, math.min(#node.base - 1, math.floor(#node.base * max_width / width)))
-            object:text(node.base .. '…')
+            put(node, 'text', node.base .. '…')
         elseif width > 0 then
             node.settled = true
             if self.fit_count >= 400 then self.fits, self.fit_count = {}, 0 end
             self.fit_count = self.fit_count + 1
-            self.fits[node.key] = {text = node.base == value and value or node.base .. '…', width = width, height = height}
+            self.fits[node.key] = {cut = node.base ~= value and #node.base or nil, width = width, height = height}
         end
-        node.width, node.height = width, height
+        if width > 0 then node.width, node.height = width, height end
     end
-    local width = node.width or 0
-    object:color(unpack(rgb))
-    object:stroke_width(style and style.width or 1)
-    object:stroke_color(unpack(style and style.stroke or stroke or self.theme.outline))
-    object:stroke_alpha(math.floor((style and style.stroke_alpha or 220) * self.opacity))
-    object:alpha(math.floor((style and style.alpha or 255) * self.opacity))
+    local waiting = not node.settled and value ~= '' and node.tries < 8
+    if waiting then self.restless = true end   -- worth another draw right away
+    -- A text placed by its width stays out of sight until that is known, so it doesn't jump into place.
+    local unseen = waiting and (align_right or style and style.center)
+    local width = value == '' and 0 or node.width or 0
+    local line = style and style.stroke or stroke or self.theme.outline
+    put(node, 'color', rgb[1], rgb[2], rgb[3])
+    put(node, 'stroke_width', style and style.width or 1)
+    put(node, 'stroke_color', line[1], line[2], line[3])
+    put(node, 'stroke_alpha', unseen and 0 or math.floor((style and style.stroke_alpha or 220) * self.opacity))
+    put(node, 'alpha', unseen and 1 or math.floor((style and style.alpha or 255) * self.opacity))
     if style and style.center then
         x, y = x - width / 2, y - (node.height or size * self.scale) / 2
     elseif align_right then
         x = x - width
     end
-    object:pos(math.floor(x), math.floor(y))
-    object:show()
+    put(node, 'pos', math.floor(x), math.floor(y))
+    show(node)
     return width
 end
 
@@ -205,24 +245,44 @@ function Pieces:catch_clicks(x, y, w, h)
     object:show()
 end
 
-function Pieces:finish()
-    for i = self.count + 1, #self.nodes do
-        local node = self.nodes[i]
-        node.object:hide()
-        if not node.settled then node.value = nil end   -- measure it again once it's back on screen
+-- Windower draws in the order things were made. When a box needed more pictures than before, they came out
+-- above its text, so the texts are made again on top, looking just as they did.
+function Pieces:raise_texts()
+    self.grew = nil
+    for _, node in ipairs(self.pools.text) do
+        node.object:destroy()
+        local object = self:make('text')
+        node.object = object
+        if node.font and node.font ~= 'Segoe UI' then object:font(node.font) end
+        if node.italic and object.italic then object:italic(true) end
+        for what, value in pairs(node.set) do object[what](object, value[1], value[2], value[3]) end
+        if node.shown then object:show() end
     end
 end
 
+function Pieces:finish()
+    for kind, pool in pairs(self.pools) do
+        for i = self.used[kind] + 1, #pool do
+            local node = pool[i]
+            hide(node)
+            if not node.settled then node.value = nil end   -- measure it again once it's back on screen
+        end
+    end
+    if self.grew then self:raise_texts() end
+end
+
 function Pieces:hide()
-    self.count = 0
+    self.count, self.used.image, self.used.text = 0, 0, 0
     self:finish()
     if self.catcher then self.catcher.object:hide() end
 end
 
 function Pieces:destroy()
-    for _, node in ipairs(self.nodes) do node.object:destroy() end
+    for _, pool in pairs(self.pools) do
+        for _, node in ipairs(pool) do node.object:destroy() end
+    end
     if self.catcher then self.catcher.object:destroy() end
-    self.nodes, self.catcher, self.count = {}, nil, 0
+    self.pools, self.count, self.catcher = {image = {}, text = {}}, 0, nil
 end
 
 return Pieces
