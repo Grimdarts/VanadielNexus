@@ -129,7 +129,8 @@ def test_view_matrix(theme, scale):
             local box = Pieces.new(root, images, texts)
             View.draw(box,data)
             assert(box.restless)
-            View.draw(box,data)  -- placed by its real size from the next draw
+            for _=1,6 do View.draw(box,data) end
+            assert(not box.restless)
             assert(sprite.serial < box.pools.image[1].object.serial)
             assert(box.pools.image[#box.pools.image].object.serial < box.pools.text[1].object.serial)
             local timer = assert(visible_text('BURST 3'))
@@ -399,9 +400,9 @@ def test_burst_text_ignores_a_size_from_the_previous_draw():
     pieces = lua.execute((ROOT / "pieces.lua").read_text(encoding="utf-8"))
     view = pieces.new("", None, lua.globals().texts)
     frame = lua.globals().frame
-    for _ in range(4):
+    for _ in range(8):
         frame(view, "BURST 10")
-    for _ in range(4):
+    for _ in range(8):
         x = frame(view, "BURST 9")
     assert x == 30
 
@@ -423,7 +424,9 @@ def _late_sizes():
             return setmetatable(t, {__index=function() return function() end end})
         end
         library = {new=new}
-        function render() for _, t in ipairs(drawn) do if t.shown then t.drawn = #t.value * 10 end end end
+        function render() for _, t in ipairs(drawn) do if t.shown then
+            t.drawn, t.next = t.next or 0, #t.value * 10   -- the size arrives two draws late
+        end end end
         theme = {alpha=255, outline={0,0,0}, muted={1,1,1}, track={2,2,2}}
     """)
     pieces = lua.execute((ROOT / "pieces.lua").read_text(encoding="utf-8"))
@@ -443,7 +446,7 @@ def test_long_text_is_shortened_once_and_never_blinks():
         end
     """)
     seen = [lua.globals().show("A very long weapon skill") for _ in range(30)]
-    assert len(set(seen[6:])) == 1 and seen[-1].endswith("…") and len(seen[-1]) > 4
+    assert len(set(seen[15:])) == 1 and seen[-1].endswith("…") and len(seen[-1]) > 4
     assert "…" not in seen[:1] and all(len(value) > 4 for value in seen)
     assert lua.globals().show("Short") == "Short"
     assert lua.globals().show("A very long weapon skill") == seen[-1]   # remembered, right on the first draw
@@ -483,6 +486,30 @@ def test_extra_pictures_go_behind_the_text():
     assert lua.eval("at < text_at") and lua.eval("view.pools.text[1].object.value") == "b"
 
 
+def test_a_reused_text_never_takes_the_size_of_the_one_before():
+    """Jason's 1.18.4 screenshot: "Ice" was cut to "I..." and labels sat beside their badges."""
+    lua = _late_sizes()
+    lua.execute("""
+        function show(value, max_width)
+            view:begin(theme, 1, 0, 1)
+            local width = view:text(0, 0, value, 11, {1,1,1}, true, max_width)
+            view:finish(); render()
+            return view.pools.text[1].object.value, width
+        end
+    """)
+    show = lua.globals().show
+    for _ in range(20):
+        show("Someone · A very long weapon skill", 400)
+    for _ in range(20):
+        text, width = show("Ice", 60)
+        assert text == "Ice"
+    assert width == 30
+    for _ in range(20):
+        text, width = show("MAGIC BURST", None)
+    assert (text, width) == ("MAGIC BURST", 110)
+    assert show("Ice", 60) == ("Ice", 30)
+
+
 def test_countdown_is_only_measured_once():
     lua = _late_sizes()
     lua.execute("""
@@ -494,7 +521,8 @@ def test_countdown_is_only_measured_once():
         end
     """)
     show = lua.globals().show
-    assert show("BURST 8") is True    # never seen before: measured on the next draw
+    for _ in range(6):
+        assert show("BURST 8") is True    # never seen before: measured over the next draws
     assert show("BURST 8") is False
     for second in range(7, -1, -1):
         assert show(f"BURST {second}") is False

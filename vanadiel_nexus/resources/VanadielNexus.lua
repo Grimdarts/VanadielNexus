@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.4'
+_addon.version = '1.18.5'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')

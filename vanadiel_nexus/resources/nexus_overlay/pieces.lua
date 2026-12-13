@@ -151,8 +151,9 @@ local function shorten(value, length)
     return value
 end
 
--- Windower reports the size a text had when it was last drawn, not the size of what was just set. So a
--- new text is measured on the next draw, shortened there if it's too long, and the answer is remembered.
+-- Windower reports the size a text had a draw or two ago, not the size of what was just set. Believing it too
+-- soon gives a text the size of the one before it. So skip the first draws, place or shorten the text once the
+-- size repeats, and only remember it after it has held still for longer.
 function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, stroke, style)
     local node = self:node('text')
     local object = node.object
@@ -170,7 +171,7 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
         -- Digits are all equally wide, so a countdown only has to be measured once.
         node.key = table.concat({(value:gsub('%d', '0')), pixels, font, tostring(italic), tostring(bold), max_width or 0}, '\1')
         local fit = self.fits[node.key]
-        node.base, node.settled, node.tries = value, fit ~= nil, 0
+        node.base, node.settled, node.tries, node.same = value, fit ~= nil, 0, 0
         put(node, 'text', fit and fit.cut and value:sub(1, fit.cut) .. '…' or value)
         if fit then
             node.width, node.height = fit.width, fit.height
@@ -182,21 +183,31 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     elseif not node.settled then
         local width, height = object:extents()
         width, node.tries = width or 0, node.tries + 1
-        if max_width and width > max_width and node.base ~= '' then
-            node.base = shorten(node.base, math.min(#node.base - 1, math.floor(#node.base * max_width / width)))
-            put(node, 'text', node.base .. '…')
-        elseif width > 0 then
-            node.settled = true
-            if self.fit_count >= 400 then self.fits, self.fit_count = {}, 0 end
-            self.fit_count = self.fit_count + 1
-            self.fits[node.key] = {cut = node.base ~= value and #node.base or nil, width = width, height = height}
+        if node.tries > 2 and width > 0 then
+            node.same = width == node.read and node.same + 1 or 1
+            node.read = width
         end
-        if width > 0 then node.width, node.height = width, height end
+        if node.same >= 2 then
+            if max_width and width > max_width and #node.base > 1 then
+                node.base = shorten(node.base, math.min(#node.base - 1, math.floor(#node.base * max_width / width)))
+                put(node, 'text', node.base .. '…')
+                node.width, node.height = math.min(width, max_width), height
+                node.tries, node.same = 0, 0
+            else
+                node.width, node.height = width, height
+                if node.same >= 4 then
+                    node.settled = true
+                    if self.fit_count >= 400 then self.fits, self.fit_count = {}, 0 end
+                    self.fit_count = self.fit_count + 1
+                    self.fits[node.key] = {cut = node.base ~= value and #node.base or nil, width = width, height = height}
+                end
+            end
+        end
     end
-    local waiting = not node.settled and value ~= '' and node.tries < 8
+    local waiting = not node.settled and value ~= '' and node.tries < 12
     if waiting then self.restless = true end   -- worth another draw right away
     -- A text placed by its width stays out of sight until that is known, so it doesn't jump into place.
-    local unseen = waiting and (align_right or style and style.center)
+    local unseen = waiting and node.same < 2 and (align_right or style and style.center)
     local width = value == '' and 0 or node.width or 0
     local line = style and style.stroke or stroke or self.theme.outline
     put(node, 'color', rgb[1], rgb[2], rgb[3])
