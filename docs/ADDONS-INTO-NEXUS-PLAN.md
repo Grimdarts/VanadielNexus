@@ -83,6 +83,8 @@ Small pieces that need little field testing:
 - **`//vn find <item>`:** answers in chat from the app's last scans of every character (which bag, how many,
   and how old the scan is).
 - **Info line:** one small overlay with checkboxes for time in zone, movement speed and distance to target.
+  Two looks, picked in Settings (Jason, 2026-12-13): Look A (a box and icon per reading, the default) and Look B
+  (one thin strip), both from Vesper's 2026-12-13 pictures.
 
 ## Phase 3: Treasury rules editor
 
