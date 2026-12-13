@@ -63,7 +63,7 @@ def test_burst_controls_save_and_send_only_to_supported_sessions(ctx, qtbot):
     ui = page.overlay_controls
     assert ui.burst_glow.currentData() == "veil"
     assert ui.burst_motion.isChecked() and not ui.burst_sounds.isChecked()
-    seen = []
+    seen = ctx.bridge.out = []
     ctx.bridge._send_port = lambda msg, port: seen.append((msg, port))
     for session, name, port, protocols in (
         ("older", "Sample One", 50001, {"overlay_protocol": 3}),
