@@ -17,7 +17,7 @@ Phase 5); everything lives in the one Nexus overlay addon with a Settings switch
   can land), **GO!** (green, window open), **BURST** (blue, chain can't go further or burst-only time).
 - **Time left:** the pill's number **and** a thin bar under the title that drains in the phase colour.
 - **The chain:** name in its colour, level pill (Lv.1-4), step, and who made it with what
-  ("Smalls · Savage Blade (after Tiny · Last Stand)"). An opener shows its properties instead.
+  ("Dawn · Savage Blade (after Night · Last Stand)"). An opener shows its properties instead.
 - **Burst row:** the burst elements as coloured pills in game colours. **Light is white**, Lightning purple,
   Dark deep violet.
 - **Close with / Keep going:** every party member who can carry the chain on: name, weapon skill, what it

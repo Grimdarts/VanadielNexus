@@ -107,7 +107,7 @@ def test_opener_wait_go_chain_levels_and_fade(game, links, outcomes, elements):
     game.execute("enable()")
     game.execute(f"finish(3, {links[0]}, 185, 0, ally, mob)")
     first = tick(100)
-    assert first.phase == "WAIT" and first.seconds == 3 and first.chain.name == "Tiny"
+    assert first.phase == "WAIT" and first.seconds == 3 and first.chain.name == "Someonetiny"
     assert tick(103.01).phase == "GO!"
     assert tick(104).fill < 1
     for step, (ws, message, outcome) in enumerate(zip(links[1:], results, outcomes), 1):
@@ -180,7 +180,7 @@ def test_close_with_live_tp_ipc_and_visibility(game):
     tick = game.globals().tick
     row = tick(103.5).rows[1]
     assert (row.name, row.move, row.result, row.level, row.tp, row.ready) == (
-        "Tiny", "Last Stand", "Light", 3, 800, False,
+        "Someonetiny", "Last Stand", "Light", 3, 800, False,
     )
     assert game.eval("overlay.chain_screen.count") > 0
     game.execute("ally_tp=1000; selected=nil; battle=nil")
@@ -232,8 +232,8 @@ def test_predictions_match_planner_for_ordered_properties_and_aftermath(game):
     for left in props:
         for right in props:
             for aftermath in (0, 3):
-                available = (PartyAction("Tiny", "Opener", left),
-                             PartyAction("Smalls", "Closer", right, aeonic_aftermath=aftermath))
+                available = (PartyAction("Someonetiny", "Opener", left),
+                             PartyAction("Someonesmall", "Closer", right, aeonic_aftermath=aftermath))
                 expected = next((route[-1].result for route in skillchain_routes(available, max_steps=2)
                                  if route[0].action == available[0] and route[-1].action == available[1]), None)
                 assert predict(game.table_from(left), game.table_from(right), 2, aftermath) == expected

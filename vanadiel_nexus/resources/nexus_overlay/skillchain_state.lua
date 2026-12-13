@@ -14,7 +14,6 @@ results[767], results[768], results[769], results[770] = 'Radiance', 'Umbra', 'R
 local hit = {[110]=true, [161]=true, [162]=true, [185]=true, [187]=true, [317]=true}
 local modes = {[93]='azure', [94]='affinity', [317]='immanence'}
 local buff_ids = {azure=163, affinity=164, immanence=470}
-local aliases = {Someonesmall='Smalls', Someonetiny='Tiny'}
 local prefix = 'VN_SKILLCHAIN_1'
 
 local function properties(row, extra)
@@ -29,7 +28,7 @@ local function properties(row, extra)
 end
 
 local function display(name)
-    return aliases[name] or name or 'Party member'
+    return name or 'Party member'
 end
 
 function State.new(ffxi, resources, clock, rules, timing)

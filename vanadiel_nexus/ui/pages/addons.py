@@ -223,10 +223,6 @@ class AddonsPage(Page):
         if not row or row["kind"] != "addons":
             return None
         name = row["name"].lower()
-        previous = str(self.ctx.settings.get("azure_previous_addon") or "").strip().lower()
-        if (name == previous and name not in {"azuresets", "gearswap", "vanadielnexus"}
-                and self.ctx.settings.get("azure_by_job") is True):
-            return "AzureSets only when needed"
         if name in ("zonetimer", "speedchecker", "distanceplus"):
             setting, label = {
                 "zonetimer": ("info_zone_time", "Time in zone"),

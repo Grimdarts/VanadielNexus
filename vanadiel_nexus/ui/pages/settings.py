@@ -59,13 +59,6 @@ class SettingsPage(Page):
         self.game_tools_frame, g = _section("In-game tools")
         self._small_switch(g, 0, "azure_by_job", "AzureSets only when needed",
                            "Loads AzureSets when Blue Mage is your main job or subjob.")
-        self.azure_previous = QLineEdit(ctx.settings.get("azure_previous_addon") or "")
-        self.azure_previous.setAccessibleName("Addon that used to start AzureSets")
-        self.azure_previous.setPlaceholderText("Old AzureSets starter's addon name (optional)")
-        self.azure_previous.setMaxLength(60)
-        self.azure_previous.editingFinished.connect(
-            lambda: self._save_small_tool("azure_previous_addon", self.azure_previous.text().strip()))
-        g.addWidget(self.azure_previous, 2, 0, 1, 3)
         self._small_switch(g, 3, "accept_invites", "Accept invites from",
                            "Only these names can invite you while you play solo. Separate names with commas.")
         self.invite_names = QLineEdit(ctx.settings.get("invite_names") or "")
