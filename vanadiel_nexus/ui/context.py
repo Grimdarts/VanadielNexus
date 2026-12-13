@@ -80,6 +80,7 @@ class AppContext(QObject):
 
     def sync_overlay_look(self) -> None:
         self.bridge.configure_overlay_look(overlay_look.wire_values(self.settings))
+        self.sync_small_addons()
 
     def sync_small_addons(self) -> None:
         self.bridge.configure_small_addons(small_addons.wire_values(self.settings, overlay_look.themes()))

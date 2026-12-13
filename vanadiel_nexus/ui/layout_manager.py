@@ -4,9 +4,11 @@ Moving an addon's window means: unload it, write its settings, load it again. A 
 enough because some addons save their old position while unloading. Without the game connected the
 files are just written, and the addons pick them up the next time they load.
 """
+from pathlib import Path
+
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from ..core import overlay_look, overlays, windower
+from ..core import overlay_look, overlays, small_addons, windower
 
 UNLOAD_SETTLE_MS = 1200
 DEFAULT_UI = (1920, 1080)
@@ -71,14 +73,56 @@ class LayoutManager(QObject):
         if "nexus.skillchain" in screen.sizes:
             screen.sizes["nexus.skillchain"] = (int(460 * scale), int(219 * scale))
         if "nexus.info" in screen.sizes:
-            screen.sizes["nexus.info"] = (int(416 * scale), int(38 * scale))
+            settings = self.ctx.settings
+            readings = [settings.get(key) is True for key in small_addons.INFO_READINGS]
+            width, height = small_addons.info_size(settings.get("info_look"), readings if any(readings) else (True,) * 3)
+            screen.sizes["nexus.info"] = (int(width * scale), int(height * scale))
+        if "nexus.party" in screen.sizes:
+            look = self.ctx.settings.get("party_bars_look")
+            if look in ("deck", "stacked"):
+                wide = look == "stacked"
+                target = self.ctx.settings.get("enemy_target_bar") is not True
+                screen.sizes["nexus.party"] = (
+                    int((376 if wide else 338) * scale),
+                    int(((48 if target else 8) + 6 * (42 if wide else 34)) * scale),
+                )
+        if "nexus.g13" in screen.sizes:
+            _, size = self._g13_layout(self.character())
+            flat = self.ctx.settings.get("g13_overlay_look") == "flat"
+            g13_scale = overlay_look.read(self.ctx.settings)["overlay_text_size"] / 100 * size / 7
+            screen.sizes["nexus.g13"] = (
+                int((526 if flat else 568) * g13_scale),
+                int((208 if flat else 240) * g13_scale),
+            )
         return screen
+
+    def _g13_layout(self, char):
+        if self.ctx.windower_dir and char.isascii() and char.isalpha():
+            profiles = Path(self.ctx.windower_dir) / "addons/GearSwap/data/PlayerProfiles"
+            try:
+                matches = list(profiles.glob(f"*/.live/g13-overlay-*-{char.lower()}.layout"))
+                if len(matches) == 1:
+                    x, y, size = map(int, matches[0].read_text(encoding="ascii").split())
+                    if abs(x) <= 32767 and abs(y) <= 32767 and 7 <= size <= 14:
+                        return [x, y], size
+            except (OSError, ValueError):
+                pass
+        return [20, 220], 7
 
     def toggleable(self, addon: str) -> bool:
         return addon.lower() not in NEVER_TOGGLED
 
     def current_positions(self) -> dict:
-        return overlays.read_all(self.overlays(), self.character())
+        boxes = self.overlays()
+        positions = overlays.read_all(boxes, self.character())
+        if "nexus.party" not in positions and any(box.id == "nexus.party" for box in boxes):
+            width, height = self.screen_size()
+            party_look = self.ctx.settings.get("party_bars_look")
+            positions["nexus.party"] = ([24, 115] if party_look in ("deck", "stacked")
+                                        else [max(0, width - 136), max(0, height - 390)])
+        if "nexus.g13" not in positions and any(box.id == "nexus.g13" for box in boxes):
+            positions["nexus.g13"], _ = self._g13_layout(self.character())
+        return positions
 
     # --- layouts ----------------------------------------------------------------------------
     def ensure_default(self, char: str) -> None:

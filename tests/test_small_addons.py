@@ -7,9 +7,9 @@ from vanadiel_nexus.core.setup_check import install_addon
 
 
 def test_off_defaults_and_exact_name_wire():
-    assert wire_values({}, {}) == "0|0|0|0|0|0|0|global|-"
+    assert wire_values({}, {}) == "0|0|0|0|0|0|0|global|-|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global|g13,0,keycaps,nexus,1,100,0"
     assert wire_values({"accept_invites": True, "invite_names": "Dawn, DAWN Night bad|name"}, {}) == (
-        "0|1|0|0|0|0|0|global|dawn,night")
+        "0|1|0|0|0|0|0|global|dawn,night|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global|g13,0,keycaps,nexus,1,100,0")
 
 
 def test_saved_search_rolls_up_each_bag_and_caps_chat():
@@ -133,7 +133,7 @@ def test_app_only_sends_settings_to_supported_addons():
     from vanadiel_nexus.bridge.udp import GameBridge
 
     sent = []
-    bridge = SimpleNamespace(_small_addons="0|1|0|0|0|0|0|global|dawn",
+    bridge = SimpleNamespace(_small_addons="0|1|0|0|0|0|0|global|dawn|strip",
                              _send_port=lambda value, port: sent.append((value, port)))
     older = SimpleNamespace(state={"overlay_protocol": 2}, port=5051)
     GameBridge._send_small_addons(bridge, older)
@@ -143,3 +143,41 @@ def test_app_only_sends_settings_to_supported_addons():
     GameBridge._send_small_addons(bridge, current)
     GameBridge._send_small_addons(bridge, current)
     assert sent == [("SMALL_ADDONS|game|test|0|1|0|0|0|0|0|global|dawn", 5052)]
+
+    newer = SimpleNamespace(state={"small_addons_protocol": 2}, port=5053,
+                            session_id="new", _session_challenge="test")
+    GameBridge._send_small_addons(bridge, newer)
+    assert sent[-1] == ("SMALL_ADDONS|new|test|0|1|0|0|0|0|0|global|dawn|strip", 5053)
+
+
+def test_info_look_switches_live_and_survives_restart(lua):
+    lua.execute("""
+        assert(tool.settings.look == 'boxes')
+        tool:configure('0|1|0|1|1|1|1|global|strip')
+        assert(tool.settings.look == 'boxes' and tool.settings.names.strip)
+        tool:configure('0|1|0|1|1|1|1|global|strip|strip')
+        assert(tool.settings.look == 'strip' and tool.settings.names.strip)
+        assert(Tools.new(root, clock).settings.look == 'strip')
+
+        local View = assert(loadfile(root .. 'nexus_overlay/info_view.lua'))()
+        local calls = {}
+        local theme = {text={}, muted={}, edge={}, header={}}
+        local view = setmetatable({art='art/', alpha=230}, {__index=function(_, key)
+            return function(_, ...) calls[#calls+1] = {key, ...} end
+        end})
+        local cells = {{'In zone','1:23:45'}, {'Speed','-25%',3.75}, {'Target','14.82 yalms'}}
+        for _, look in ipairs{'boxes','strip'} do
+            calls = {}
+            local width, height = View.size(cells, look, 1.3)
+            assert(width == (look == 'boxes' and 491 or 436))
+            assert(height == (look == 'boxes' and 44 or 36))
+            View.draw(view, cells, 0, 0, theme, 1.3, 0, look)
+            local icons, neutral = 0, false
+            for _, call in ipairs(calls) do
+                if call[1] == 'image' and call[8] then icons = icons + 1 end
+                if call[1] == 'text' and call[4] == '14.82y' then neutral = call[6] == theme.text end
+            end
+            assert(icons == (look == 'boxes' and 3 or 0) and neutral)
+            assert(View.size({cells[1]}, look, 1) < width)
+        end
+    """)

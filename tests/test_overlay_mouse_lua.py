@@ -11,7 +11,7 @@ def bar(game):  # noqa: F811
         objects = {}
         local function object(text)
             local o = {value=text, x=0, y=0}
-            for _, key in ipairs{'size','color','alpha','stroke_width','stroke_color','stroke_alpha','bold','path'} do
+            for _, key in ipairs{'size','color','alpha','stroke_width','stroke_color','stroke_alpha','bold','path','font','italic'} do
                 o[key] = function() end
             end
             function o:text(value) self.value = value end
@@ -158,3 +158,49 @@ def test_level_is_read_when_another_addon_hides_the_reply():
     assert list(lua.globals().seen.values()) == ["shown", "ours"]
     lua.execute("chunk(0x01E, 'item', nil, false, true)")
     assert lua.globals().recorded == 0
+
+
+BARS = """
+    player.vitals = {hp=1800, hpp=90, mp=500, mpp=50, tp=1200}
+    package.preload.xml = function() return {parse=function() return nil end} end
+    windower.file_exists = function() return true end
+    game.get_ability_recasts = function() return {} end
+    overlay:configure({'0','0','nexus','global','100','0','0','0','global'})
+    looks = {player={enabled=true, look='framed', size='full', pet_look='same', pet_size='same',
+        theme='global', down=false, details='hide'}, party={enabled=false, look='deck', theme='global'}}
+    overlay.small_addons = {settings=looks}
+"""
+
+
+def test_player_bars_stay_up_in_menus_and_drag_with_the_pet(bar):
+    bar.execute(BARS + """
+        pet.hpp = 80
+        local before = game.get_mob_by_target
+        game.get_mob_by_target = function(which) if which == 'pet' then return pet end return before(which) end
+        menu = true
+        frame(101); area = overlay.boxes.player
+    """)
+    assert bar.eval("overlay.player_screen.count") > 0
+    assert bar.eval("area.y < area.spot_y")   # the pet bar is above, and can be grabbed too
+    bar.execute("spot_x, spot_y, x, y = area.spot_x, area.spot_y, area.x + 5, area.y + 5")
+    assert bar.eval("overlay:mouse(1, x, y, false)") is True
+    bar.execute("overlay:mouse(0, x + 50, y - 20, false); frame(101.01)")
+    assert bar.eval("overlay.boxes.player.spot_x - spot_x") == 50
+    assert bar.eval("overlay.boxes.player.spot_y - spot_y") == -20
+    assert bar.eval("overlay:mouse(2, x + 50, y - 20, false)") is True
+    assert bar.eval("moves[1][1]") == "nexus.player"
+    assert bar.eval("moves[1][3]") == bar.eval("overlay.boxes.player.spot_y")
+
+
+def test_party_panel_takes_clicks_but_the_game_party_list_stays_clickable(bar):
+    bar.execute(BARS + """
+        looks.player.enabled, looks.party.enabled, menu = false, true, true
+        game.get_party = function() return {party1_count=1, p0={name='Dawn', zone=180, tp=1100, hpp=90, mpp=50}} end
+        frame(101); area = overlay.boxes.party; x, y = area.x + 5, area.y + 5
+    """)
+    assert bar.eval("overlay:mouse(1, x, y, false)") is True
+    assert bar.eval("overlay:mouse(2, x, y, false)") is True
+    bar.execute("looks.party.look = 'game'; frame(102)")
+    assert bar.eval("overlay.party_screen.count") > 0
+    assert bar.eval("overlay.boxes.party") is None and not bar.eval("overlay.party_screen.catcher.object.shown")
+    assert bar.eval("overlay:mouse(1, x, y, false)") is None

@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from tests.test_inventory_lua import _load_addon, decode_sent
+from vanadiel_nexus.core import overlay_look, small_addons
 from vanadiel_nexus.core.setup_check import install_addon
 
 ROOT = Path(__file__).parents[1] / "vanadiel_nexus/resources/nexus_overlay"
@@ -176,6 +177,17 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
     assert (data / "overlay-look.txt").read_text().strip() == config
     assert g.announced[2] == "nexus_overlay skillchain on"
     assert g.announced[1] == "nexus_overlay enemy_target_bar on"
+    # Every small addon and bar switched on, with the longest name list, exactly as the app sends it.
+    settings = {key: True for key in (*small_addons.FLAGS, "player_bars", "party_bars", "g13_overlay")}
+    settings["invite_names"] = ",".join(a + b + "x" * 14 for a in "abcde" for b in "abcdefgh")
+    tools = small_addons.wire_values(settings, overlay_look.themes())
+    assert len(small_addons.invite_names(settings["invite_names"])) == 40
+    g.queued = f"SMALL_ADDONS|{session}|{nonce}|{tools}"
+    lua.execute("t=t+1; events['prerender']()")
+    assert (data / "small-addons.txt").read_text().strip() == tools
+    lua.execute("sent={}; events['addon command']('moved', 'g13', '40', '60')")
+    assert (data / "g13-position-Smalls.lua").read_text() == "return {x=40, y=60}\n"
+    assert any('"LAYOUT_DRAGGED"' in m and '"nexus.g13":[40,60]' in m for m in lua.globals().sent.values())
     assert lua.eval("events['keyboard'](88, true, 0, false)") is True
     assert lua.eval("events['keyboard'](88, true, 0, false)") is True
     assert lua.eval("events['keyboard'](88, false, 0, false)") is True

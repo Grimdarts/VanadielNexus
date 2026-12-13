@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.12.2'
+_addon.version = '1.17.0'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -495,7 +495,7 @@ local function build_and_send_state(include_bags, scan_token)
         end
     end
     if listen_port and bridge_challenge ~= '' then
-        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"small_addons_protocol":%d,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 3 or 0, small_addons and 1 or 0, last_move_id)
+        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"small_addons_protocol":%d,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 3 or 0, small_addons and 5 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -540,6 +540,7 @@ local function layout_clear()
     end
     for _, b in pairs(layout.buttons) do b:destroy() end
     if layout.hint then layout.hint:destroy() end
+    if layout.active and overlay then overlay:announce('layout', false) end
     layout.frames, layout.buttons, layout.hint, layout.active, layout.selected = {}, {}, nil, false, 0
 end
 
@@ -601,6 +602,7 @@ local function layout_show()
     })
     layout.hint:show()
     layout.active = true
+    if overlay then overlay:announce('layout', true) end
     if #layout.frames > 0 then layout_select(1) end
     windower.add_to_chat(207, '[VanadielNexus] Layout mode: Tab picks a frame, arrows move it (Shift = 10 px), Enter saves, Esc cancels. '
         .. 'To drag with the mouse, hold the right button first. (//vn layout save | //vn layout cancel)')
@@ -1328,6 +1330,10 @@ windower.register_event('addon command', function(cmd, ...)
         end)
     elseif cmd == 'move' then
         chat_move(args)
+    elseif cmd == 'moved' and args[1] == 'g13' and overlay then   -- sent by the G13 overlay after a drag
+        local x, y = tonumber(args[2]), tonumber(args[3])
+        local player = windower.ffxi.get_player()
+        if x and y and player then overlay:save_spot('g13', player.name, x, y) end
     elseif cmd == 'layout' then
         local sub = args[1] and args[1]:lower()
         if sub == 'save' or sub == 'cancel' then
@@ -1406,7 +1412,7 @@ windower.register_event('prerender', function()
         elseif (action == 'SMALL_ADDONS' or action == 'INVENTORY_FIND_RESULT') and small_addons then
             if parts[2] == session_id and bridge_challenge ~= '' and parts[3] == bridge_challenge
                 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
-                if action == 'SMALL_ADDONS' and #msg <= 820 and #parts == 12 then
+                if action == 'SMALL_ADDONS' and #msg <= 1200 and #parts >= 12 and #parts <= 16 then
                     local was_enabled = small_addons.settings.azure
                     small_addons:configure(table.concat(parts, '|', 4))
                     if not was_enabled and small_addons.settings.azure then

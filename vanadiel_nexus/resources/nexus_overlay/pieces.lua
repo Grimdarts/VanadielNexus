@@ -104,14 +104,20 @@ function Pieces:icon_tile(x, y, size, tint, path)
     self:image(x + 2, y + 2, size - 4, size - 4, {255, 255, 255}, 255, path)
 end
 
-function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, stroke)
+function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, stroke, style)
     local object = self:node('text').object
     object:size(math.floor(size * self.scale + 0.5))
     object:color(unpack(rgb))
-    object:stroke_width(1)
-    object:stroke_color(unpack(stroke or self.theme.outline))
-    object:stroke_alpha(math.floor(220 * self.opacity))
-    object:alpha(math.floor(255 * self.opacity))
+    local node = self.nodes[self.count]
+    if style or node.custom_font then
+        object:font(style and style.font or 'Segoe UI')
+        if object.italic then object:italic(style and style.italic == true or false) end
+        node.custom_font = style ~= nil
+    end
+    object:stroke_width(style and style.width or 1)
+    object:stroke_color(unpack(style and style.stroke or stroke or self.theme.outline))
+    object:stroke_alpha(math.floor((style and style.stroke_alpha or 220) * self.opacity))
+    object:alpha(math.floor((style and style.alpha or 255) * self.opacity))
     object:bold(bold == true)
     object:text(value)
     local width = object:extents() or 0

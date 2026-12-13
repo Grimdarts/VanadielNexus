@@ -192,3 +192,18 @@ Open items carried over from 2.5.0, plus new ones.
 | I38 | Jason, warp check 2 (2026-12-13, screenshots) | **Teleport messages in one color.** The long `No teleport ready` line was red on its first row and white on the second, where the game wrapped it | **Built in framework 1.2.36** (2026-12-13): long chat lines go out as short rows that each keep their color, and teleport messages print in the normal color, not red |
 | I39 | Jason, /RUN rune check (2026-12-13 part 5) | **Hotkeys has no Use selected rune.** Add action… offers Next rune (select, don't cast), and its tip says to press your Apply rune key, but Hotkeys has no such action on RUN or /RUN. Only the G13 list has it (Use Selected Rune). The framework already accepts it as a key (`run.rune.apply`) | Small, app only (Hotkeys picker, its wording and tests). Jason: before 2.9.0. **Built 2026-12-13** (suite 3677 passed, 1 skipped); **live check on RDM/RUN passed** (Jason) |
 | I36 | Jason, Hotkeys report (2026-12-12, six in-game screenshots) | **Show missing FFXI key assignments in Hotkeys.** List movement/camera/cursor keys and Shortcut Commands, and show when a new bind would override a game action. Jason confirmed plain J moves the camera, Ctrl+J and Alt+J open Abilities, Ctrl+E uses Echo Drops, and Alt+E opens Equipment. | Next update. Display and override warnings first. Investigate where FFXI stores these settings and whether Nexus can read or safely edit them. [Screenshot transcription, test results and acceptance checks](HOTKEYS-FFXI-KEY-ASSIGNMENTS.md). |
+
+## Overlays and small addons (after 2.9.0, started 2026-12-13)
+
+Addon 1.17.0, GearSwap framework 1.2.37. Not released. Every switch is off until the player turns it on.
+
+| # | What | State |
+|---|---|---|
+| O1 | Enemy target bar | Round 1 (2026-12-13, addon 1.12.0) found six problems: no whole-box drag, clicks reached the game, enemies only, hidden in menus, no level when Battlemod is loaded, stayed up for a dead battle target. All fixed, plus two new options (players and NPCs; hide in menus). **Re-check needed** |
+| O2 | Clean screen key, skillchain box | Not tested |
+| O3 | Info line: Boxes with icons, Thin strip | Not tested |
+| O4 | Player Bars and pet bar | Not tested |
+| O5 | Party Bars: game list, Compact panel, Wide panel | Not tested |
+| O6 | G13 overlay: Keycaps, Flat and compact (framework 1.2.37) | Not tested |
+| O7 | AzureSets by job, accept invites, `//vn find` | Not tested |
+| O8 | Treasury lists, FFXI keys on Hotkeys | Not tested |
