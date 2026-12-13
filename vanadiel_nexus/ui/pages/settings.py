@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
-from ...core import framework_install, framework_setup, hd_maps, itemizer, paths
+from ...core import framework_install, framework_setup, hd_maps, itemizer, paths, small_addons
 from ...core.wiki import SITES
 from .. import widgets
 from ..framework_setup import InstallDialog
@@ -80,6 +80,9 @@ class SettingsPage(Page):
         self.info_theme = self.overlay_controls.theme_override(
             g, 5, "Info line theme", "info_theme", {"info_theme": ctx.settings.get("info_theme") or "global"},
             save=self._save_small_tool)
+        self.info_look = self._look_choice(
+            g, 6, "Info line look", "info_look", small_addons.INFO_LOOKS,
+            small_addons.info_look(ctx.settings.get("info_look")), self._save_small_tool)
 
         self.treasury_frame, g = _section("Treasury")
         g.addWidget(widgets.label("Edit the lists Treasury uses to pass, lot and drop items.",
@@ -215,6 +218,17 @@ class SettingsPage(Page):
 
     def _edit_treasury(self) -> None:
         open_treasury_editor(self, self.ctx)
+
+    def _look_choice(self, grid, row, label, key, choices, current, save):
+        combo = QComboBox()
+        combo.setAccessibleName(label)
+        for value, name in choices.items():
+            combo.addItem(name, value)
+        combo.setCurrentIndex(combo.findData(current))
+        combo.currentIndexChanged.connect(lambda _index: save(key, combo.currentData()))
+        grid.addWidget(widgets.label(label), row, 0)
+        grid.addWidget(combo, row, 1, 1, 2)
+        return combo
 
     def _save_small_tool(self, key, value):
         self.ctx.settings.set(key, value)

@@ -13,12 +13,27 @@ def invite_names(value):
                               if re.fullmatch(r"[A-Za-z]{1,16}", word)))[:40]
 
 
+INFO_LOOKS = {"boxes": "Boxes with icons", "strip": "Thin strip"}
+INFO_READINGS = ("info_zone_time", "info_speed", "info_distance")
+
+
+def info_look(value):
+    return value if isinstance(value, str) and value in INFO_LOOKS else "boxes"
+
+
+def info_size(look, enabled):
+    strip = look == "strip"
+    widths = (102, 88, 98) if strip else (126, 110, 126)
+    visible = [width for width, shown in zip(widths, enabled) if shown]
+    return (20 if strip else 8) + sum(visible) + (14 if strip else 4) * max(0, len(visible) - 1), 28 if strip else 34
+
+
 def wire_values(settings, themes):
     selected = settings.get("info_theme")
     theme = selected if isinstance(selected, str) and selected in themes else "global"
     names = ",".join(invite_names(settings.get("invite_names"))) or "-"
     flags = [str(int(settings.get(key) is True)) for key in FLAGS]
-    return "|".join((*flags, theme, names))
+    return "|".join((*flags, theme, names, info_look(settings.get("info_look"))))
 
 
 def search(snapshot, updated, query, now, *, limit=8):

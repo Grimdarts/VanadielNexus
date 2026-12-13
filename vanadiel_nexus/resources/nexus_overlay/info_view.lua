@@ -1,5 +1,21 @@
--- Each checked readout occupies one cell in the shared themed panel.
-local View = {width = 416, height = 38}
+local View = {}
+
+local widths = {
+    boxes = {['In zone'] = 126, Speed = 110, Target = 126},
+    strip = {['In zone'] = 102, Speed = 88, Target = 98},
+}
+local labels = {['In zone'] = 'Zone', Speed = 'Spd', Target = 'Dist'}
+local icons = {['In zone'] = 'clock', Speed = 'speed', Target = 'dist'}
+
+function View.size(cells, look, scale)
+    local strip = look == 'strip'
+    local width = (strip and 20 or 8) + math.max(0, #cells - 1) * (strip and 14 or 4)
+    for _, entry in ipairs(cells) do
+        width = width + widths[strip and 'strip' or 'boxes'][entry[1]]
+    end
+    local s = math.max(1, scale)
+    return math.floor(width * s), math.floor((strip and 28 or 34) * s)
+end
 
 function View.read(ffxi, settings, elapsed)
     local cells = {}
@@ -11,7 +27,7 @@ function View.read(ffxi, settings, elapsed)
     if settings.speed then
         local me = ffxi.get_mob_by_target('me')
         cells[#cells + 1] = {'Speed', me and me.movement_speed
-            and string.format('%+.0f%%', (me.movement_speed / 5 - 1) * 100) or '--'}
+            and string.format('%+.0f%%', (me.movement_speed / 5 - 1) * 100) or '--', me and me.movement_speed}
     end
     if settings.distance then
         local target = ffxi.get_mob_by_target('t') or ffxi.get_mob_by_target('st')
@@ -21,18 +37,42 @@ function View.read(ffxi, settings, elapsed)
     return cells
 end
 
-function View.draw(view, cells, x, y, theme, scale, see_through)
-    local size = math.max(1, scale)
-    local width, height = math.floor(View.width * size), math.floor(View.height * size)
-    local cell = (width - 18) / #cells
+function View.draw(view, cells, x, y, theme, scale, see_through, look)
+    local strip = look == 'strip'
+    local s = math.max(1, scale)
+    local width, height = View.size(cells, look, scale)
     view:begin(theme, scale, see_through)
     view:panel(x, y, width, height)
-    view:header(x + 3, y + 3, width - 6, height - 6)
+    local left = x + (strip and 12 or 4) * s
+    if strip then
+        view:header(x + 3 * s, y + 3 * s, width - 6 * s, height - 6 * s)
+        view:image(x + 6 * s, y + 8 * s, 2 * s, 12 * s, theme.edge, 255)
+    end
     for index, entry in ipairs(cells) do
-        local left = x + 12 + (index - 1) * cell
-        view:text(left, y + (height - 15 * scale) / 2, entry[1], 12, theme.muted, false, cell * 0.43)
-        view:text(left + cell - 8, y + (height - 16 * scale) / 2, entry[2], 13, theme.text, true,
-            cell * 0.57, true)
+        local name, value, speed = entry[1], entry[2], entry[3]
+        local cell = widths[strip and 'strip' or 'boxes'][name] * s
+        local color = theme.text
+        if speed and speed ~= 5 then
+            local slow = speed < 5
+            color = slow and (theme.light and {164, 44, 48} or {248, 113, 113})
+                or (theme.light and {31, 118, 58} or {74, 222, 128})
+            value = (slow and '?' or '?') .. value
+        elseif name == 'Target' then
+            value = value:gsub(' yalms$', 'y')
+        end
+        if not strip then
+            view:pill(left, y + 4 * s, cell, height - 8 * s, theme.header, view.alpha)
+            view:image(left + 7 * s, y + 11 * s, 11 * s, 11 * s,
+                speed and color or theme.edge, 255, view.art .. 'glyph_' .. icons[name] .. '.png')
+        elseif index > 1 then
+            view:image(left - 7 * s, y + 8 * s, s, 12 * s, theme.muted, 75)
+        end
+        local label_width = 27 * s
+        view:text(left + (strip and 0 or 22) * s, y + (strip and 7 or 10) * s,
+            strip and labels[name]:upper() or labels[name], strip and 10 or 11, theme.muted, strip or theme.light)
+        view:text(left + cell - (strip and 5 or 8) * s, y + (strip and 5 or 8) * s,
+            value, 13, color, true, cell - label_width - (strip and 7 or 32) * s, true)
+        left = left + cell + (strip and 14 or 4) * s
     end
     view:finish()
 end

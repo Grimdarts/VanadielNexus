@@ -20,7 +20,7 @@
      "position": [24, 110], "store": {"kind": "lua_xy", "file": "data/target-position-{char}.lua"}},
     {"id": "nexus.skillchain", "addon": "VanadielNexus", "label": "Skillchain box", "size": [460, 219],
      "position": [24, 280], "store": {"kind": "lua_xy", "file": "data/skillchain-position-{char}.lua"}},
-    {"id": "nexus.info", "addon": "VanadielNexus", "label": "Info line", "size": [416, 38],
+    {"id": "nexus.info", "addon": "VanadielNexus", "label": "Info line", "size": [378, 34],
      "position": [24, 510], "store": {"kind": "lua_xy", "file": "data/info-position-{char}.lua"}},
     {"id": "enemybar", "addon": "enemybar", "label": "enemybar", "size": [500, 60],
      "store": {"kind": "xml", "path": "pos"}},

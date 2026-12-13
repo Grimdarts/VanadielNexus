@@ -3,9 +3,16 @@ local Tools = {}
 Tools.__index = Tools
 
 local function decode(line)
-    local switches, theme, names = line:match('^([01]|[01]|[01]|[01]|[01]|[01]|[01])|([%w_]+)|([a-z,-]+)$')
+    local pattern = '([01]|[01]|[01]|[01]|[01]|[01]|[01])|([%w_]+)|([a-z,-]+)'
+    local switches, theme, names = line:match('^' .. pattern .. '$')
+    local look = 'boxes'
+    if not switches then
+        local selected
+        switches, theme, names, selected = line:match('^' .. pattern .. '|(%a+)$')
+        if selected == 'strip' then look = selected end
+    end
     if not switches or #names > 680 then return end
-    local settings = {names = {}, theme = theme}
+    local settings = {names = {}, theme = theme, look = look}
     for _, key in ipairs{'azure', 'invite', 'find', 'info', 'zone', 'speed', 'distance'} do
         settings[key] = switches:sub(1, 1) == '1'
         switches = switches:sub(3)

@@ -6,7 +6,7 @@ files are just written, and the addons pick them up the next time they load.
 """
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from ..core import overlay_look, overlays, windower
+from ..core import overlay_look, overlays, small_addons, windower
 
 UNLOAD_SETTLE_MS = 1200
 DEFAULT_UI = (1920, 1080)
@@ -71,7 +71,10 @@ class LayoutManager(QObject):
         if "nexus.skillchain" in screen.sizes:
             screen.sizes["nexus.skillchain"] = (int(460 * scale), int(219 * scale))
         if "nexus.info" in screen.sizes:
-            screen.sizes["nexus.info"] = (int(416 * scale), int(38 * scale))
+            settings = self.ctx.settings
+            readings = [settings.get(key) is True for key in small_addons.INFO_READINGS]
+            width, height = small_addons.info_size(settings.get("info_look"), readings if any(readings) else (True,) * 3)
+            screen.sizes["nexus.info"] = (int(width * scale), int(height * scale))
         return screen
 
     def toggleable(self, addon: str) -> bool:

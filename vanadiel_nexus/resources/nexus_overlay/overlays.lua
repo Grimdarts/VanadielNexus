@@ -273,12 +273,11 @@ end
 function Overlay:frame_info(player, now, settings)
     self.info_view = self.info_view or assert(loadfile(self.root .. 'info_view.lua'))()
     self.info_screen = self.info_screen or self.pieces.new(self.root, require('images'), require('texts'))
-    local size = math.max(1, self.settings.scale)
-    local x, y = self:position('info', player, now, self.info_view.width * size,
-        self.info_view.height * size, 510)
     local cells = self.info_view.read(self.ffxi, settings, now - self.zone_started)
+    local width, height = self.info_view.size(cells, settings.look, self.settings.scale)
+    local x, y = self:position('info', player, now, width, height, 510)
     local theme = self.themes[settings.theme] or self.themes[self.settings.theme]
-    self.info_view.draw(self.info_screen, cells, x, y, theme, self.settings.scale, self.settings.see_through)
+    self.info_view.draw(self.info_screen, cells, x, y, theme, self.settings.scale, self.settings.see_through, settings.look)
 end
 
 function Overlay:frame_skillchain(player, now, menu_open)
