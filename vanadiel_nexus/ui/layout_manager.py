@@ -6,11 +6,11 @@ files are just written, and the addons pick them up the next time they load.
 """
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from ..core import overlays, windower
+from ..core import overlay_look, overlays, windower
 
 UNLOAD_SETTLE_MS = 1200
 DEFAULT_UI = (1920, 1080)
-NEVER_TOGGLED = {"gearswap"}  # hiding GearSwap would stop gear swaps, not just a window
+NEVER_TOGGLED = {"gearswap", "vanadielnexus"}  # Hiding a window must not stop gear swaps or the bridge.
 
 
 class LayoutManager(QObject):
@@ -64,7 +64,11 @@ class LayoutManager(QObject):
 
     def screen(self) -> overlays.Screen:
         w, h = self.screen_size()
-        return overlays.Screen(self.overlays(), self.character(), w, h)
+        screen = overlays.Screen(self.overlays(), self.character(), w, h)
+        if "nexus.target" in screen.sizes:
+            scale = max(1, overlay_look.read(self.ctx.settings)["overlay_text_size"] / 100)
+            screen.sizes["nexus.target"] = (int(390 * scale), 85 + 3 * int(22 * scale))
+        return screen
 
     def toggleable(self, addon: str) -> bool:
         return addon.lower() not in NEVER_TOGGLED
@@ -105,6 +109,9 @@ class LayoutManager(QObject):
         char = self.character()
         plan = overlays.plan_switch(self.current_positions(), layout["positions"],
                                     before_shown, layout["shown"], self.overlays())
+        # Older or hand-edited layouts must never cycle the bridge or GearSwap.
+        for action in ("load", "unload", "reload"):
+            plan[action] = [addon for addon in plan[action] if self.toggleable(addon)]
         self._applied_shown[char] = dict(layout["shown"])
         if not (plan["write"] or plan["load"] or plan["unload"]):
             return plan

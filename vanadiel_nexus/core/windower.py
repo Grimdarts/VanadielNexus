@@ -1,9 +1,11 @@
-"""Windower 4 folder, configured startup sources, and init.txt-only startup editing."""
+"""Windower 4 folder, configured startup sources, and explicit startup editing."""
 import os
 import re
 import shutil
+import tempfile
 import time
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 ADDON_NAME = "VanadielNexus"
 
@@ -91,7 +93,7 @@ def autoloads(windower_dir: str) -> dict:
         visited.add(key)
         source = "scripts/" + os.path.relpath(path, scripts_root).replace(os.sep, "/")
         for line in _read_lines(path):
-            for _start, _end, tokens in _script_commands(line):
+            for _start, _end, tokens in _script_commands(line.removeprefix("\ufeff")):
                 load = _startup_load(tokens)
                 if load:
                     record(*load, source)
@@ -183,6 +185,78 @@ def set_autoload(windower_dir: str, name: str, kind: str, enabled: bool) -> None
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
+
+
+_AUTOLOAD_SECTION = re.compile(rb"<autoload(?:\s[^>]*)?>.*?</autoload\s*>", re.S)
+_ENEMYHUD_ENTRY = re.compile(rb"<addon(?:\s[^>]*)?>\s*EnemyHUD\s*</addon\s*>", re.I)
+
+
+def _without_enemyhud_xml(raw: bytes) -> bytes:
+    def parse(data):
+        return ET.fromstring(data, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True,
+                                                                               insert_pis=True)))
+
+    wanted = parse(raw)
+    for parent in wanted.findall("autoload"):
+        for entry in parent.findall("addon"):
+            if (entry.text or "").strip().casefold() == "enemyhud":
+                # Removing tags in place preserves the whitespace between them.
+                children = list(parent)
+                i = children.index(entry)
+                if i:
+                    sibling = children[i - 1]
+                    sibling.tail = (sibling.tail or "") + (entry.tail or "")
+                else:
+                    parent.text = (parent.text or "") + (entry.tail or "")
+                parent.remove(entry)
+    updated = _AUTOLOAD_SECTION.sub(lambda section: _ENEMYHUD_ENTRY.sub(b"", section[0]), raw)
+    if updated == raw or ET.tostring(parse(updated)) != ET.tostring(wanted):
+        raise ValueError("Could not safely change the EnemyHUD entry in settings.xml.")
+    return updated
+
+
+def stop_enemyhud_startup(windower_dir: str) -> None:
+    """The explicit EnemyHUD replacement action removes only its startup entries."""
+    sources = autoloads(windower_dir)["sources"]["addons"].get("enemyhud", [])
+    changes = []
+    for source in sources:
+        path = Path(windower_dir, source)
+        raw = path.read_bytes()
+        if source == "settings.xml":
+            try:
+                updated = _without_enemyhud_xml(raw)
+            except ET.ParseError as exc:
+                raise ValueError("Could not read Windower startup settings.") from exc
+        else:
+            # latin-1 maps bytes one-to-one, preserving the script's original text and line endings.
+            bom = b"\xef\xbb\xbf" if raw.startswith(b"\xef\xbb\xbf") else b""
+            lines = []
+            for encoded in raw[len(bom):].splitlines(keepends=True):
+                line = encoded.decode("latin-1")
+                body = line.rstrip("\r\n")
+                for start, end, tokens in reversed(_script_commands(body)):
+                    if _startup_load(tokens) == ("addons", "enemyhud"):
+                        end += int(body[end:end + 1] == ";")
+                        # A trailing load leaves a harmless command separator.
+                        body = body[:start] + body[end:]
+                lines.append(body + line[len(line.rstrip("\r\n")):])
+            updated = bom + "".join(lines).encode("latin-1")
+            if updated == raw:
+                raise ValueError(f"Could not find the EnemyHUD startup command in {source}.")
+        changes.append((path, raw, updated))
+    for path, raw, updated in changes:
+        with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as staged:
+            staged_path = Path(staged.name)
+            try:
+                staged.write(updated)
+                staged.close()
+                if path.read_bytes() != raw:
+                    raise ValueError(f"{path.name} changed while it was open. Try again.")
+                backup_file(str(path))
+                os.replace(staged_path, path)
+            finally:
+                staged.close()
+                staged_path.unlink(missing_ok=True)
 
 
 def list_addons(windower_dir: str) -> list:

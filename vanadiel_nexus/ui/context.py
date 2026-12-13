@@ -8,7 +8,7 @@ from PySide6.QtCore import QObject, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 
 from ..bridge.udp import GameBridge
-from ..core import paths, windower
+from ..core import overlay_look, paths, windower
 from ..core.inventory_servers import ServerSnapshots, server_id
 from ..core.database import Database
 from ..core.jsonfile import read_json, write_json
@@ -33,6 +33,7 @@ class AppContext(QObject):
         self.db = Database(self.data_dir)
         self.bridge = GameBridge(self)
         self.sync_field_items_settings()
+        self.sync_overlay_look()
         self.windower_dir = windower.find_windower_dir(self.settings.get("windower_dir"), paths.app_dir())
         self.job = self.settings.get("job_filter") or ""
         self.zone_name = ""
@@ -74,6 +75,9 @@ class AppContext(QObject):
     def sync_field_items_settings(self) -> None:
         self.bridge.configure_field_items(self.settings.get("field_items_enabled") is not False,
                                           self.settings.get("field_items_put_back") is not False)
+
+    def sync_overlay_look(self) -> None:
+        self.bridge.configure_overlay_look(overlay_look.wire_values(self.settings))
 
     def set_job(self, job: str) -> None:
         if job != self.job:

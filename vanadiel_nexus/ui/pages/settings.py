@@ -12,6 +12,7 @@ from ...core.wiki import SITES
 from .. import widgets
 from ..framework_setup import InstallDialog
 from ..item_links import default_site
+from ..overlay_look import OverlayControls
 from .base import Page
 
 SUCCESS = "#34D399"
@@ -49,6 +50,10 @@ class SettingsPage(Page):
         self.setup_label = widgets.label("")
         g.addWidget(self.setup_label, 1, 1)
         g.addWidget(widgets.button("Open checklist", on_click=self._open_setup), 1, 2)
+
+        self.overlay_frame, g = _section("Overlay look")
+        self.overlay_controls = OverlayControls(ctx)
+        g.addWidget(self.overlay_controls, 0, 0, 1, 3)
 
         field_frame, g = _section("Field items")
         self.field_items = QCheckBox("Use items from Satchel, Sack and Case")
@@ -169,7 +174,7 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, map_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)
