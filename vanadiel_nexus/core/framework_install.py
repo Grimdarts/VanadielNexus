@@ -56,11 +56,12 @@ TRUSTED_MANIFESTS = {
     # 1.2.33 = 1.2.32 + BLU macro page follows AzureSets' own "equipped" line (typed //aset loads too); rune commands work on /RUN.
     # 1.2.34 = 1.2.33 + Ctrl+W casts Warp first on BLM main or sub (says why when it can't), and Warp II on a targeted party member (never a ring fallback then).
     # 1.2.35 = 1.2.34 + I34 teleport cooldowns read with the game's own clock start (were 5 hours early, so every ring looked ready); Warp and Warp II wait 3 seconds (Warp II says so in party chat) and a second Ctrl+W cancels; the wait is the shared setting features.warp_spells.delay (0-10, default 3).
-    '1.2.35': 'b1c9875890603eb196f77703c127a4d0144ace98f1c4c3efa2bc4c1fd7944309',
+    '1.2.35': 'f0b0c674630c037e92b7160e372b9ed25d26de57c95ba49e9c53f467048dba0a',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    'b1c9875890603eb196f77703c127a4d0144ace98f1c4c3efa2bc4c1fd7944309': '1.2.35',  # 1.2.35 test builds before the line-ending fix (same code, Windows line endings)
     '5d72ad5b1ffe34a72f91b39baf8e3ae0ba9d140cdc620ad30fc7c301419028ea': '1.2.34',
     '83fd53413830f36242acf238d1ee20fddae304b50c1343db3422774e291fed2f': '1.2.33',
     '38447edcb0143fd0100ed350b9f5cbeaeda253cea4bb34a205a24a57f58d9c58': '1.2.32',
