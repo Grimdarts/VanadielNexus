@@ -16,6 +16,7 @@ DEFAULTS = {
     "skillchain_overlay_theme": "global",
     "target_bar_everyone": True,
     "target_bar_hide_in_menus": False,
+    "skillchain_box_size": 100,
 }
 
 BURST_LOOKS = {"veil": "Ember Veil (lightest)", "lattice": "Crystal Lattice",
@@ -47,6 +48,7 @@ def read(settings) -> dict:
     if values["overlay_clean_key"] not in KEYS.values():
         values["overlay_clean_key"] = 0
     values["overlay_text_size"] = max(80, min(150, values["overlay_text_size"]))
+    values["skillchain_box_size"] = max(50, min(150, values["skillchain_box_size"]))
     values["overlay_see_through"] = max(0, min(60, values["overlay_see_through"]))
     return values
 

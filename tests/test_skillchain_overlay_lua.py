@@ -208,6 +208,32 @@ def test_close_with_live_tp_ipc_and_visibility(game):
     ]
 
 
+def test_lists_every_weapon_skill_of_yours_that_fits(game):
+    game.execute("""
+        ws = {2, 3, 7, 8, 42}
+        enable()
+        tick(99)
+        overlay:ipc('VN_SKILLCHAIN_1|180|4099|0||221,42')
+        finish(3,221,185,0,ally,mob)
+    """)
+    rows = [(row.name, row.move, row.result, row.level, bool(row.again)) for row in game.globals().tick(103.5).rows.values()]
+    own = [row for row in rows if row[0] == "Someonesmall"]
+    assert rows[:len(own)] == own and len(own) > 1
+    assert [row[3] for row in own] == sorted((row[3] for row in own), reverse=True)
+    assert [row[4] for row in own] == [False] + [True] * (len(own) - 1)
+    assert len([row for row in rows if row[0] == "Someonetiny"]) <= 1
+
+
+def test_box_has_its_own_size(game):
+    game.execute("finish(3,221,185,0,ally,mob); enable(); finish(3,221,185,0,ally,mob); tick(100)")
+    full = game.eval("overlay.boxes.skillchain.width"), game.eval("overlay.boxes.skillchain.height")
+    game.execute("overlay:configure({'0','1','nexus','global','100','0','88','1','global','1','0','60'}); tick(100.2)")
+    small = game.eval("overlay.boxes.skillchain.width"), game.eval("overlay.boxes.skillchain.height")
+    assert full[0] == 460 and small == (276, int(full[1] * .6))
+    game.execute("overlay:configure({'0','1','nexus','global','100','0','88','1','global','1','0','20'})")
+    assert game.eval("overlay.settings.skillchain_size") == 0.6   # out of range, so nothing changes
+
+
 def test_layout_position_changes_while_loaded(game, tmp_path):
     game.execute("enable(); finish(3,221,185,0,ally,mob); tick(100)")
     assert game.eval("overlay.positions.skillchain.y") == 280

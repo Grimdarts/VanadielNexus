@@ -11,4 +11,5 @@ return {
     azure = 40,
     publish = 2,           -- Refresh local weapon skills and aftermath across Windower clients.
     peer_lifetime = 5,
+    own_rows = 10,         -- The most of your own weapon skills to list at once.
 }

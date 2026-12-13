@@ -150,20 +150,21 @@ class OverlayControls(QWidget):
         self.burst_sounds.toggled.connect(lambda value: self.save("burst_sounds", value))
         grid.addWidget(self.burst_sounds, 12, 1, 1, 2)
 
-        self.text_size = self.slider(grid, 13, "Overlay text size", "overlay_text_size", 80, 150, values)
-        self.see_through = self.slider(grid, 14, "See-through", "overlay_see_through", 0, 60, values)
+        self.skillchain_size = self.slider(grid, 13, "Skillchain box size", "skillchain_box_size", 50, 150, values)
+        self.text_size = self.slider(grid, 14, "Overlay text size", "overlay_text_size", 80, 150, values)
+        self.see_through = self.slider(grid, 15, "See-through", "overlay_see_through", 0, 60, values)
         self.key = QComboBox()
         for label, code in overlay_look.KEYS.items():
             self.key.addItem(label, code)
         self.key.setCurrentIndex(self.key.findData(values["overlay_clean_key"]))
         self.key.currentIndexChanged.connect(lambda _index: self.save("overlay_clean_key", self.key.currentData()))
-        grid.addWidget(widgets.label("Clean screen key"), 15, 0)
-        grid.addWidget(self.key, 15, 1, 1, 2)
+        grid.addWidget(widgets.label("Clean screen key"), 16, 0)
+        grid.addWidget(self.key, 16, 1, 1, 2)
         grid.addWidget(widgets.label("Press once to hide Nexus overlays and again to bring them back.",
-                                     "Caption", wrap=True), 16, 0, 1, 3)
+                                     "Caption", wrap=True), 17, 0, 1, 3)
         self.preview = TargetSample(theme_data["nexus"])
-        grid.addWidget(widgets.label("Target bar preview", "Caption"), 17, 0, 1, 3)
-        grid.addWidget(self.preview, 18, 0, 1, 3)
+        grid.addWidget(widgets.label("Target bar preview", "Caption"), 18, 0, 1, 3)
+        grid.addWidget(self.preview, 19, 0, 1, 3)
         self.refresh_preview()
 
     def theme_override(self, grid, row, label, setting, values, *, save=None):

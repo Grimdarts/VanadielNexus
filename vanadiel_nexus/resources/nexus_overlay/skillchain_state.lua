@@ -277,22 +277,25 @@ function State:level(result)
     return 4
 end
 
+-- You come first, with every weapon skill that fits, strongest chain on top.
+-- Everyone else gets one line, their strongest.
 function State:suggestions(chain, members, player, now)
-    local rows = {}
+    local own, rows = {}, {}
     for _, member in ipairs(members) do
         local list = member.id == player.id and self.local_list or self.peers[member.id]
         if list and (not list.expires or list.expires > now) then
-            local best
+            local mine, best = member.id == player.id, nil
             for _, id in ipairs(list.skills) do
                 local row, props, aftermath = self:weapon(id, list)
                 local result = row and self:predict(chain.properties, props, chain.step + 1, aftermath)
                 local level = result and self:level(result)
-                if level and (not best or level > best.level) then
+                if level and (mine or not best or level > best.level) then
                     best = {name=member.name, move=row.en, result=result, level=level,
                         tp=member.tp, ready=(member.tp or 0) >= 1000}
+                    if mine then own[#own + 1] = best end
                 end
             end
-            if best then rows[#rows + 1] = best end
+            if best and not mine then rows[#rows + 1] = best end
         end
     end
     table.sort(rows, function(a, b)
@@ -300,6 +303,14 @@ function State:suggestions(chain, members, player, now)
         if a.level ~= b.level then return a.level > b.level end
         return a.name < b.name
     end)
+    table.sort(own, function(a, b)
+        if a.level ~= b.level then return a.level > b.level end
+        return a.move < b.move
+    end)
+    for i = math.min(#own, self.timing.own_rows), 1, -1 do
+        own[i].again = i > 1   -- the name and TP are on the line above
+        table.insert(rows, 1, own[i])
+    end
     return rows
 end
 

@@ -164,7 +164,7 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
         if sent[1]:find('HEARTBEAT', 1, true) then table.remove(sent, 1) end
     """)
     _, state = decode_sent(lua)
-    assert state["overlay_protocol"] == 3
+    assert state["overlay_protocol"] == 4
 
     def configure(challenge, value):
         g.queued = f"OVERLAY_LOOK|{session}|{challenge}|{value}"

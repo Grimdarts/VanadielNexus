@@ -74,10 +74,10 @@ end
 
 function View.draw(view, data)
     local x, y, theme = data.x, data.y, data.theme
-    local scale = math.max(1, data.scale)
+    local scale = data.scale
     local chain = data.chain
     local function color(name, light, result)
-        if data.hero and not light and result and purple[name] then return violet end
+        if not light and not theme.light and result and purple[name] then return violet end
         local shades = result and (name == 'Light' or name == 'Double Light') and chain_light
             or colors[equivalent[name] or name]
         return shades and view.color(shades[light and 2 or 1]) or theme.text
@@ -87,18 +87,12 @@ function View.draw(view, data)
             bold, width and width * scale, right, stroke)
     end
     local width = View.width
-    local function pill(px, py, w, h, label, rgb, ink)
-        local left = x + px * scale
-        view:pill(left, y + py * scale, w * scale, h * scale, rgb)
-        local used = text(px + 7, py + 2, label, 11, ink, true, w - 13, false, rgb)
-        return used / scale
-    end
     local hero = data.hero
     local warning = hero and data.remaining <= 2
     local phase = warning and amber or phases[data.phase]
     local chain_color = chain.result and color(chain.result, theme.light, true) or theme.text
     local height = View.height(#data.rows)
-    view:begin(theme, hero and scale or data.scale, data.see_through, data.opacity)
+    view:begin(theme, scale, data.see_through, data.opacity)
     view:panel(x, y, width * scale, height * scale, warning and amber or chain.result and chain_color)
     view:header(x + 3 * scale, y + 3 * scale, (width - 6) * scale, 32 * scale)
     text(14, 9, 'SKILLCHAIN', 13, chain_color, true)
@@ -114,12 +108,9 @@ function View.draw(view, data)
         local used = text(14, hero and 90 or 53, chain.result, hero and 18 or 20, chain_color, true)
         local label = 'Lv.' .. data.level
         local badge = color(chain.result, false, true)
-        if hero then
-            view:pill(x + 22 * scale + used, y + 93 * scale, 44 * scale, 20 * scale, badge)
-            view:text(x + 44 * scale + used, y + 103 * scale, label, 11, ink, true, 40 * scale, false, badge, centered)
-        else
-            pill(22 + used / scale, 57, 47, 22, label, badge, ink)
-        end
+        local left, middle = x + 22 * scale + used, y + (hero and 103 or 68) * scale
+        view:pill(left, middle - 10 * scale, 44 * scale, 20 * scale, badge)
+        view:text(left + 22 * scale, middle, label, 11, ink, true, nil, false, badge, centered)
         text(width - 14, hero and 96 or 61, 'Step ' .. chain.step, 11, theme.muted, false, nil, true)
     else
         local left = 14
@@ -137,7 +128,7 @@ function View.draw(view, data)
         if #data.elements == 0 then text(65, 117, 'Nothing to burst on an opener', 11, theme.muted) end
         local left = 65
         for _, element in ipairs(data.elements) do
-            local w = element == 'Lightning' and 80 or 51
+            local w = element == 'Lightning' and 90 or 62
             local badge = color(element)
             local text_color = element == 'Dark' and {255,255,255} or ink
             if theme.light then
@@ -145,7 +136,9 @@ function View.draw(view, data)
                 badge = element == 'Dark' and {223,204,243} or badge
             end
             if element == 'Dark' and not theme.light then badge = {72,39,115} end
-            pill(left, 114, w, 22, element, badge, text_color)
+            view:pill(x + left * scale, y + 114 * scale, w * scale, 22 * scale, badge)
+            view:text(x + (left + w / 2) * scale, y + 125 * scale, element, 11, text_color, true, nil,
+                false, badge, centered)
             left = left + w + 6
         end
     end
@@ -160,13 +153,13 @@ function View.draw(view, data)
     for i, row in ipairs(data.rows) do
         local top = (hero and 169 or 171) + (i - 1) * 24
         local fg = row.ready and theme.text or theme.muted
-        text(16, top, row.name, 11, fg, true, 108)
-        text(127, top, row.move, 11, fg, false, 101)
-        text(231, top, '→ ' .. row.result .. ' Lv.' .. row.level, 11,
-            row.ready and color(row.result, theme.light, true) or theme.muted, true, 148)
-        text(width - 28, top, 'TP ' .. (row.tp or '—'), 11, fg, false, nil, true)
+        text(16, top, row.again and '' or row.name, 11, fg, true, 108)
+        text(127, top, row.move, 11, fg, false, 115)
+        text(244, top, (row.result:gsub('^Double ', 'Dbl. ')) .. ' Lv.' .. row.level, 11,
+            color(row.result, theme.light, true), true, 146)
+        text(width - 28, top, row.again and '' or 'TP ' .. (row.tp or '—'), 11, fg, false, nil, true)
         view:pill(x + (width - 23) * scale, y + (top + 5) * scale, 8 * scale, 8 * scale,
-            row.ready and phases['GO!'] or theme.muted, row.ready and 255 or 110)
+            row.ready and phases['GO!'] or theme.muted, row.again and 0 or row.ready and 255 or 110)
     end
     view:finish()
 end

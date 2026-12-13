@@ -25,7 +25,7 @@ local function integer(value, low, high)
 end
 
 function Overlay:decode(parts)
-    if (#parts ~= 7 and #parts ~= 9 and #parts ~= 11) or not integer(parts[1], 0, 1) or not integer(parts[2], 0, 1)
+    if (#parts ~= 7 and #parts ~= 9 and #parts ~= 11 and #parts ~= 12) or not integer(parts[1], 0, 1) or not integer(parts[2], 0, 1)
         or not self.themes[parts[3]] or (parts[4] ~= 'global' and not self.themes[parts[4]])
         or not integer(parts[5], 80, 150) or not integer(parts[6], 0, 60) then return end
     local key = integer(parts[7], 0, 255)
@@ -33,8 +33,9 @@ function Overlay:decode(parts)
     local skillchain_theme = parts[9] or 'global'
     if #parts >= 9 and (not integer(parts[8], 0, 1)
         or (skillchain_theme ~= 'global' and not self.themes[skillchain_theme])) then return end
-    if #parts == 11 and (not integer(parts[10], 0, 1) or not integer(parts[11], 0, 1)) then return end
-    return {everyone = parts[10] ~= '0', hide_in_menus = parts[11] == '1', skillchain = parts[8] == '1', skillchain_theme = skillchain_theme, enabled = parts[1] == '1', check = parts[2] == '1', theme = parts[3], override = parts[4],
+    if #parts >= 11 and (not integer(parts[10], 0, 1) or not integer(parts[11], 0, 1)) then return end
+    if #parts == 12 and not integer(parts[12], 50, 150) then return end
+    return {skillchain_size = (tonumber(parts[12]) or 100) / 100, everyone = parts[10] ~= '0', hide_in_menus = parts[11] == '1', skillchain = parts[8] == '1', skillchain_theme = skillchain_theme, enabled = parts[1] == '1', check = parts[2] == '1', theme = parts[3], override = parts[4],
         scale = tonumber(parts[5]) / 100, see_through = tonumber(parts[6]), key = key}
 end
 
@@ -529,8 +530,9 @@ function Overlay:frame_skillchain(player, now, menu_open)
     end
     local hero = phase == 'BURST' and mages[player.main_job] and self.burst.look ~= 'off' and #data.elements > 0
     if self.glow and (not hero or self.glow_chain ~= chain) then self:clear_glow() end
-    data.scale, data.see_through = self.settings.scale, self.settings.see_through
-    local size = math.max(1, data.scale)
+    -- The box has its own size on top of the size for every overlay.
+    local size = self.settings.scale * self.settings.skillchain_size
+    data.scale, data.see_through = size, self.settings.see_through
     local height = self.chain_view.height(#data.rows)
     data.x, data.y = self:position('skillchain', player, now, self.chain_view.width * size,
         height * size, 280)

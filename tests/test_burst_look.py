@@ -291,7 +291,7 @@ def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
         bridge._handle_datagram(packet.encode())
     wire = {message.split("|")[0]: message for message, port in messages if port == 5555}
     assert bridge.state["burst_look_protocol"] == 1
-    assert len(wire["OVERLAY_LOOK"].split("|")) == 14
+    assert len(wire["OVERLAY_LOOK"].split("|")) == 15
     assert wire["BURST_LOOK"].endswith("|astral|0|1")
     assert len(wire["BURST_LOOK"].encode()) <= 256
     fields = wire["BURST_LOOK"].split("|")

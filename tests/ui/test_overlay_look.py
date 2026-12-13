@@ -37,7 +37,7 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     ui.key.setCurrentIndex(ui.key.findText("F12"))
     assert seen[-1] == (prefix + "1|1|crimson|parchment|125|30|88", port)
     saved = Settings(ctx.data_dir)
-    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88|0|global|1|0"
+    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88|0|global|1|0|100"
     seen.clear()
     ui.skillchain.click()
     ui.skillchain_override.setCurrentIndex(ui.skillchain_override.findData("frost"))

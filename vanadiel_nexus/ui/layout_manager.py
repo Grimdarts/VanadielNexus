@@ -67,11 +67,13 @@ class LayoutManager(QObject):
     def screen(self) -> overlays.Screen:
         w, h = self.screen_size()
         screen = overlays.Screen(self.overlays(), self.character(), w, h)
-        scale = max(1, overlay_look.read(self.ctx.settings)["overlay_text_size"] / 100)
+        look = overlay_look.read(self.ctx.settings)
+        scale = max(1, look["overlay_text_size"] / 100)
         if "nexus.target" in screen.sizes:
             screen.sizes["nexus.target"] = (int(390 * scale), 85 + 3 * int(22 * scale))
         if "nexus.skillchain" in screen.sizes:
-            screen.sizes["nexus.skillchain"] = (int(460 * scale), int(219 * scale))
+            size = look["overlay_text_size"] * look["skillchain_box_size"] / 10000
+            screen.sizes["nexus.skillchain"] = (int(460 * size), int(227 * size))
         if "nexus.info" in screen.sizes:
             settings = self.ctx.settings
             readings = [settings.get(key) is True for key in small_addons.INFO_READINGS]

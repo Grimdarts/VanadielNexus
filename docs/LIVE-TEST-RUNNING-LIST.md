@@ -195,12 +195,12 @@ Open items carried over from 2.5.0, plus new ones.
 
 ## Overlays and small addons (after 2.9.0, started 2026-12-13)
 
-Addon 1.18.1, GearSwap framework 1.2.37. Not released. Turn on the overlays you want to try.
+Addon 1.18.2, GearSwap framework 1.2.37. Not released. Turn on the overlays you want to try.
 
 | # | What | State |
 |---|---|---|
 | O1 | Enemy target bar | Round 1 (2026-12-13, addon 1.12.0) found six problems: no whole-box drag, clicks reached the game, enemies only, hidden in menus, no level when Battlemod is loaded, stayed up for a dead battle target. All fixed, plus two new options (players and NPCs; hide in menus). Round 2 (2026-12-13, addon 1.17.0): dragging the whole box passes and it stays where it is dropped; the camera still turns while the box is held. **Parked by Jason (minor, fix later).** It is not only Nexus: another addon's text box does the same on his PC, so the hidden text box in `pieces.lua` can't stop it. `mouse_blockinput 1` is no use: it keeps the mouse from overlays, not from the game. Untested idea: Windower's Hardware Mouse option off (less likely, a friend has it on and his camera stays still). Clicks reaching an NPC behind the box probably share the cause. Keeps its spot after a reload: passed. Stays up with menus, Alt and Ctrl: passed. Level number, going away after a kill, and both options: passed. **Done 2026-12-13 except the parked camera turn** |
-| O2 | Clean screen key, skillchain box | Clean screen key: passed 2026-12-13. Skillchain box round 1 (addon 1.17.0): it opens on a weapon skill and lists what closes the chain, but it blinks, a long name runs into the weapon skill, and the last row touches the edge. Fixed in 1.18.1. **Re-check needed** |
+| O2 | Clean screen key, skillchain box | Clean screen key: passed 2026-12-13. Skillchain box round 1 (addon 1.17.0): it opens on a weapon skill and lists what closes the chain, but it blinks, a long name runs into the weapon skill, and the last row touches the edge. Burst elements showed as "…" (same cause as the blink). Fixed in 1.18.2, plus two requests from Jason: every weapon skill of yours that fits, colored by the skillchain it makes (like the old addon), and a **Skillchain box size** slider (50 to 150%). Pet moves and spells from the old list are not in yet. **Re-check needed** |
 | O3 | Info line: Boxes with icons, Thin strip | Not tested |
 | O4 | Player Bars and pet bar | Not tested |
 | O5 | Party Bars: game list, Compact panel, Wide panel | Not tested |
