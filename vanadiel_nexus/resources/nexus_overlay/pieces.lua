@@ -12,8 +12,9 @@ function Pieces.new(root, images, texts)
     return setmetatable({art = root .. 'art/', images = images, texts = texts, nodes = {}, count = 0}, Pieces)
 end
 
-function Pieces:begin(theme, scale, see_through)
+function Pieces:begin(theme, scale, see_through, opacity)
     self.count, self.theme, self.scale = 0, theme, scale
+    self.opacity = opacity or 1
     self.alpha = math.floor(theme.alpha * (1 - see_through / 100))
 end
 
@@ -50,7 +51,7 @@ function Pieces:image(x, y, w, h, rgb, alpha, path)
     object:pos(math.floor(x), math.floor(y))
     object:size(math.floor(w), math.floor(h))
     object:color(unpack(rgb))
-    object:alpha(alpha)
+    object:alpha(math.floor(alpha * self.opacity))
     object:show()
 end
 
@@ -78,9 +79,9 @@ function Pieces:rounded(x, y, w, h, rgb, alpha, mask, radius, edge)
     end
 end
 
-function Pieces:panel(x, y, w, h)
+function Pieces:panel(x, y, w, h, edge)
     self:rounded(x, y, w, h, self.theme.panel, self.alpha, 'panel', 8)
-    self:rounded(x, y, w, h, self.theme.edge, math.min(255, self.alpha + 38), 'edge', 8, true)
+    self:rounded(x, y, w, h, edge or self.theme.edge, math.min(255, self.alpha + 38), 'edge', 8, true)
 end
 
 function Pieces:header(x, y, w, h)
@@ -102,13 +103,14 @@ function Pieces:icon_tile(x, y, size, tint, path)
     self:image(x + 2, y + 2, size - 4, size - 4, {255, 255, 255}, 255, path)
 end
 
-function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right)
+function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, stroke)
     local object = self:node('text').object
     object:size(math.floor(size * self.scale + 0.5))
     object:color(unpack(rgb))
     object:stroke_width(1)
-    object:stroke_color(unpack(self.theme.outline))
-    object:stroke_alpha(220)
+    object:stroke_color(unpack(stroke or self.theme.outline))
+    object:stroke_alpha(math.floor(220 * self.opacity))
+    object:alpha(math.floor(255 * self.opacity))
     object:bold(bold == true)
     object:text(value)
     local width = object:extents() or 0
@@ -121,6 +123,7 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right)
     end
     object:pos(math.floor(align_right and x - width or x), math.floor(y))
     object:show()
+    return width
 end
 
 function Pieces:finish()

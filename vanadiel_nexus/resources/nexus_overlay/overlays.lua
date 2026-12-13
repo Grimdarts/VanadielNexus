@@ -1,4 +1,4 @@
--- Nexus overlay settings, visibility, and target bar lifecycle.
+-- Nexus overlay settings, visibility, and window lifecycle.
 local Overlay = {}
 Overlay.__index = Overlay
 
@@ -23,19 +23,22 @@ local function integer(value, low, high)
 end
 
 function Overlay:decode(parts)
-    if #parts ~= 7 or not integer(parts[1], 0, 1) or not integer(parts[2], 0, 1)
+    if (#parts ~= 7 and #parts ~= 9) or not integer(parts[1], 0, 1) or not integer(parts[2], 0, 1)
         or not self.themes[parts[3]] or (parts[4] ~= 'global' and not self.themes[parts[4]])
         or not integer(parts[5], 80, 150) or not integer(parts[6], 0, 60) then return end
     local key = integer(parts[7], 0, 255)
     if not key or (key ~= 0 and not self.keys[key]) then return end
-    return {enabled = parts[1] == '1', check = parts[2] == '1', theme = parts[3], override = parts[4],
+    local skillchain_theme = parts[9] or 'global'
+    if #parts == 9 and (not integer(parts[8], 0, 1)
+        or (skillchain_theme ~= 'global' and not self.themes[skillchain_theme])) then return end
+    return {skillchain = parts[8] == '1', skillchain_theme = skillchain_theme, enabled = parts[1] == '1', check = parts[2] == '1', theme = parts[3], override = parts[4],
         scale = tonumber(parts[5]) / 100, see_through = tonumber(parts[6]), key = key}
 end
 
 function Overlay.new(path, resources, clock)
     local self = setmetatable({root = path .. 'nexus_overlay/', data = path .. 'data/',
         ffxi = windower.ffxi, clock = clock, res = resources, themes = {}, keys = {}, next_frame = 0,
-        next_position = 0, x = 24, y = 110}, Overlay)
+        positions = {}}, Overlay)
     self.pieces = assert(loadfile(self.root .. 'pieces.lua'))()
     local file = assert(io.open(self.root .. 'themes.json', 'r'))
     local palette = file:read('*a')
@@ -62,21 +65,29 @@ end
 
 function Overlay:load()
     if self.settings.enabled then self:announce('enemy_target_bar', true) end
+    if self.settings.skillchain then self:announce('skillchain', true) end
 end
 
 function Overlay:configure(parts)
     local settings = self:decode(parts)
     if not settings then return end
-    local enabled_before = self.settings.enabled
+    local before = self.settings
     self.settings = settings
     self.next_frame = 0
     if not settings.check and self.state then self.state.pending = {} end
-    if settings.enabled ~= enabled_before then
+    if settings.enabled ~= before.enabled then
         self:announce('enemy_target_bar', settings.enabled)
         if not settings.enabled then
-            self:reset()
+            self:reset_target()
             if self.screen then self.screen:destroy(); self.screen = nil end
             self.state = nil
+        end
+    end
+    if settings.skillchain ~= before.skillchain then
+        self:announce('skillchain', settings.skillchain)
+        if not settings.skillchain then
+            if self.chain_screen then self.chain_screen:destroy() end
+            self.chain_state, self.chain_screen = nil, nil
         end
     end
     local value = table.concat(parts, '|')
@@ -90,15 +101,27 @@ function Overlay:configure(parts)
     end
 end
 
-function Overlay:reset()
+function Overlay:reset_target()
     if self.state then self.state:reset() end
     if self.screen then self.screen:hide() end
     self.target_id, self.last_hp, self.drop_at = nil, nil, nil
-    self.next_frame, self.next_position = 0, 0
+end
+
+function Overlay:reset()
+    self:reset_target()
+    if self.chain_state then self.chain_state:reset() end
+    if self.chain_screen then self.chain_screen:hide() end
+    self.next_frame, self.positions = 0, {}
+end
+
+function Overlay:job_change()
+    if self.chain_state then self.chain_state:invalidate_skills() end
 end
 
 function Overlay:unload()
     if self.settings.enabled then self:announce('enemy_target_bar', false) end
+    if self.settings.skillchain then self:announce('skillchain', false) end
+    if self.chain_screen then self.chain_screen:destroy() end
     if self.hidden then self:announce('clean_screen', false) end
     if self.screen then self.screen:destroy() end
 end
@@ -112,10 +135,10 @@ function Overlay:key(dik, pressed, blocked)
     if self.key_down == dik then return true end
     if windower.has_focus and not windower.has_focus() then return end
     local info = self.ffxi.get_info()
-    if not info or not info.logged_in or info.chat_open or info.menu_open then return end
+    if not info or not info.logged_in or info.chat_open then return end
     self.key_down = dik
     self.hidden = not self.hidden
-    if self.hidden and self.screen then self.screen:hide() end
+    if self.hidden then self:hide() end
     self:announce('clean_screen', self.hidden)
     self.next_frame = 0
     return true
@@ -128,13 +151,35 @@ function Overlay:start_target()
     self.state = self.State.new(self.ffxi, self.res, self.clock)
 end
 
+function Overlay:start_skillchain()
+    if self.chain_state then return end
+    local State = assert(loadfile(self.root .. 'skillchain_state.lua'))()
+    local rules = assert(loadfile(self.root .. 'skillchain_rules.lua'))()
+    local timing = assert(loadfile(self.root .. 'skillchain_timing.lua'))()
+    self.chain_view = self.chain_view or assert(loadfile(self.root .. 'skillchain_view.lua'))()
+    self.chain_state = State.new(self.ffxi, self.res, self.clock, rules, timing)
+end
+
+function Overlay:ipc(message)
+    if not self.settings.skillchain or not self.chain_state then return end
+    local info = self.ffxi.get_info()
+    if info and info.logged_in then self.chain_state:ipc(message, info.zone) end
+end
+
 function Overlay:incoming(id, data)
-    if not self.settings.enabled or (id ~= 0x028 and id ~= 0x029 and id ~= 0x0F4 and id ~= 0x0F5) then return end
-    self:start_target()
-    if id == 0x028 then
+    if id == 0x028 and (self.settings.enabled or self.settings.skillchain) then
         local act = windower.packets.parse_action(data)
-        if act then self.state:action(act) end
-    else
+        if not act then return end
+        if self.settings.enabled then
+            self:start_target()
+            self.state:action(act)
+        end
+        if self.settings.skillchain then
+            self:start_skillchain()
+            self.chain_state:action(act)
+        end
+    elseif self.settings.enabled and (id == 0x029 or id == 0x0F4 or id == 0x0F5) then
+        self:start_target()
         return self.state:chunk(id, data)
     end
 end
@@ -174,33 +219,61 @@ function Overlay:icon(id)
     return self.icon_paths[id]
 end
 
-function Overlay:position(player, now)
-    if now >= self.next_position then
-        self.next_position = now + 0.5
-        local line = read_line(self.data .. 'target-position-' .. player.name .. '.lua')
+function Overlay:position(box, player, now, width, height, default_y)
+    local cached = self.positions[box]
+    if not cached or now >= cached.next_read or cached.player ~= player.name then
+        local line = read_line(self.data .. box .. '-position-' .. player.name .. '.lua')
         local x, y
         if line then x, y = line:match('x%s*=%s*(-?[%d.]+)%s*,%s*y%s*=%s*(-?[%d.]+)') end
-        self.x, self.y = tonumber(x) or 24, tonumber(y) or 110
+        cached = {x=tonumber(x) or 24, y=tonumber(y) or default_y, next_read=now + 0.5, player=player.name}
+        self.positions[box] = cached
     end
     local info = windower.get_windower_settings()
-    local width = self.view.width * math.max(1, self.settings.scale)
-    return math.max(0, math.min(self.x, (info.ui_x_res or 1920) - width)),
-        math.max(0, math.min(self.y, (info.ui_y_res or 1080) - (85 + 3 * math.floor(22 * math.max(1, self.settings.scale)))))
+    return math.max(0, math.min(cached.x, (info.ui_x_res or 1920) - width)),
+        math.max(0, math.min(cached.y, (info.ui_y_res or 1080) - height))
+end
+
+function Overlay:hide()
+    if self.screen and self.screen.count > 0 then self.screen:hide() end
+    if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
 end
 
 function Overlay:frame(layout_active)
-    if not self.settings.enabled then return end
-    if self.hidden or layout_active then
-        if self.screen and self.screen.count > 0 then self.screen:hide() end
-        return
-    end
+    if not self.settings.enabled and not self.settings.skillchain then return end
+    if self.hidden or layout_active then self:hide() end
     local now = self.clock()
     if now < self.next_frame then return end
     self.next_frame = now + 0.05
-    local player = self.ffxi.get_player()
-    local info = self.ffxi.get_info()
+    local player, info = self.ffxi.get_player(), self.ffxi.get_info()
+    if not player or not info or not info.logged_in then self:hide(); return end
+    if self.settings.skillchain then
+        self:start_skillchain()
+        self.chain_state:publish(player, info.zone, now)
+        if not self.hidden and not layout_active then self:frame_skillchain(player, now, info.menu_open) end
+    end
+    if self.settings.enabled and not self.hidden and not layout_active then
+        self:frame_target(player, info, now)
+    end
+end
+
+function Overlay:frame_skillchain(player, now, menu_open)
+    local data = self.chain_state:read(player, now, menu_open)
+    if not data then
+        if self.chain_screen and self.chain_screen.count > 0 then self.chain_screen:hide() end
+        return
+    end
+    if not self.chain_screen then self.chain_screen = self.pieces.new(self.root, require('images'), require('texts')) end
+    data.scale, data.see_through = self.settings.scale, self.settings.see_through
+    local size = math.max(1, data.scale)
+    data.x, data.y = self:position('skillchain', player, now, self.chain_view.width * size,
+        self.chain_view.height(#data.rows) * size, 280)
+    data.theme = self.themes[self.settings.skillchain_theme] or self.themes[self.settings.theme]
+    self.chain_view.draw(self.chain_screen, data)
+end
+
+function Overlay:frame_target(player, info, now)
     local members, pets
-    if player and info and info.logged_in and not info.menu_open then
+    if not info.menu_open then
         self:start_target()
         members, pets = self.state:party()
     end
@@ -232,7 +305,8 @@ function Overlay:frame(layout_active)
     self.last_hp = hp
     local fade = self.drop_at and math.max(0, 1 - (now - self.drop_at) / 0.85) or 0
     local level, victim, cast, buffs, debuffs = self.state:read(target, pets)
-    local x, y = self:position(player, now)
+    local size = math.max(1, self.settings.scale)
+    local x, y = self:position('target', player, now, self.view.width * size, 85 + 3 * math.floor(22 * size), 110)
     local theme = self.themes[self.settings.override] or self.themes[self.settings.theme]
     self.view.draw(self.screen, {x = x, y = y, theme = theme, scale = self.settings.scale,
         see_through = self.settings.see_through, target = target, claim = self.State.claim(target, members),

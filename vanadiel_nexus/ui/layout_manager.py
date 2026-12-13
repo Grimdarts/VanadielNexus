@@ -65,9 +65,11 @@ class LayoutManager(QObject):
     def screen(self) -> overlays.Screen:
         w, h = self.screen_size()
         screen = overlays.Screen(self.overlays(), self.character(), w, h)
+        scale = max(1, overlay_look.read(self.ctx.settings)["overlay_text_size"] / 100)
         if "nexus.target" in screen.sizes:
-            scale = max(1, overlay_look.read(self.ctx.settings)["overlay_text_size"] / 100)
             screen.sizes["nexus.target"] = (int(390 * scale), 85 + 3 * int(22 * scale))
+        if "nexus.skillchain" in screen.sizes:
+            screen.sizes["nexus.skillchain"] = (int(460 * scale), int(219 * scale))
         return screen
 
     def toggleable(self, addon: str) -> bool:

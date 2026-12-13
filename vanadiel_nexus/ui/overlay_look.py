@@ -46,7 +46,10 @@ class TargetSample(QWidget):
         p.setFont(font)
         title = header.adjusted(7, 0, -7, 0)
         p.setPen(QColor("#7E1920" if t["light"] else "#FFABA7"))
-        p.drawText(title, Qt.AlignVCenter | Qt.AlignLeft, "Apex Bat")
+        metrics = p.fontMetrics()
+        name_width = max(0, title.width() - metrics.horizontalAdvance("62%") - 7)
+        name = metrics.elidedText("Apex Bat", Qt.ElideRight, name_width)
+        p.drawText(title, Qt.AlignVCenter | Qt.AlignLeft, name)
         p.setPen(color("text"))
         p.drawText(title, Qt.AlignVCenter | Qt.AlignRight, "62%")
         p.setPen(Qt.NoPen)
@@ -86,6 +89,12 @@ class OverlayControls(QWidget):
         self.quiet.toggled.connect(lambda value: self.save("enemy_quiet_check", value))
         grid.addWidget(self.quiet, 1, 0, 1, 3)
 
+        self.skillchain = QCheckBox("Skillchain box")
+        self.skillchain.setChecked(values["skillchain_box"])
+        self.skillchain.toggled.connect(lambda value: self.save("skillchain_box", value))
+        self.skillchain.setToolTip("See skillchains, burst elements and what can keep a chain going.")
+        grid.addWidget(self.skillchain, 2, 0, 1, 3)
+
         self.theme_buttons = QButtonGroup(self)
         for index, (key, look) in enumerate(theme_data.items()):
             card = QWidget()
@@ -106,33 +115,39 @@ class OverlayControls(QWidget):
             sample.mousePressEvent = lambda event, button=button: button.click() if event.button() == Qt.LeftButton else None
             card_layout.addWidget(button, 1, 0)
             card_layout.addWidget(sample, 0, 0)
-            grid.addWidget(card, 2 + index // 3, index % 3)
+            grid.addWidget(card, 3 + index // 3, index % 3)
 
-        self.override = QComboBox()
-        self.override.addItem("Use the main theme", "global")
-        for key, look in theme_data.items():
-            self.override.addItem(look["name"], key)
-        self.override.setCurrentIndex(self.override.findData(values["enemy_overlay_theme"]))
-        self.override.currentIndexChanged.connect(
-            lambda _index: self.save("enemy_overlay_theme", self.override.currentData()))
-        grid.addWidget(widgets.label("Target bar theme"), 5, 0)
-        grid.addWidget(self.override, 5, 1, 1, 2)
+        self.override = self.theme_override(grid, 6, "Target bar theme", "enemy_overlay_theme", values)
+        self.skillchain_override = self.theme_override(
+            grid, 7, "Skillchain box theme", "skillchain_overlay_theme", values,
+        )
 
-        self.text_size = self.slider(grid, 6, "Overlay text size", "overlay_text_size", 80, 150, values)
-        self.see_through = self.slider(grid, 7, "See-through", "overlay_see_through", 0, 60, values)
+        self.text_size = self.slider(grid, 8, "Overlay text size", "overlay_text_size", 80, 150, values)
+        self.see_through = self.slider(grid, 9, "See-through", "overlay_see_through", 0, 60, values)
         self.key = QComboBox()
         for label, code in overlay_look.KEYS.items():
             self.key.addItem(label, code)
         self.key.setCurrentIndex(self.key.findData(values["overlay_clean_key"]))
         self.key.currentIndexChanged.connect(lambda _index: self.save("overlay_clean_key", self.key.currentData()))
-        grid.addWidget(widgets.label("Clean screen key"), 8, 0)
-        grid.addWidget(self.key, 8, 1, 1, 2)
+        grid.addWidget(widgets.label("Clean screen key"), 10, 0)
+        grid.addWidget(self.key, 10, 1, 1, 2)
         grid.addWidget(widgets.label("Press once to hide Nexus overlays and again to bring them back.",
-                                     "Caption", wrap=True), 9, 0, 1, 3)
+                                     "Caption", wrap=True), 11, 0, 1, 3)
         self.preview = TargetSample(theme_data["nexus"])
-        grid.addWidget(widgets.label("Target bar preview", "Caption"), 10, 0, 1, 3)
-        grid.addWidget(self.preview, 11, 0, 1, 3)
+        grid.addWidget(widgets.label("Target bar preview", "Caption"), 12, 0, 1, 3)
+        grid.addWidget(self.preview, 13, 0, 1, 3)
         self.refresh_preview()
+
+    def theme_override(self, grid, row, label, setting, values):
+        combo = QComboBox()
+        combo.addItem("Use the main theme", "global")
+        for key, look in overlay_look.themes().items():
+            combo.addItem(look["name"], key)
+        combo.setCurrentIndex(combo.findData(values[setting]))
+        combo.currentIndexChanged.connect(lambda _index: self.save(setting, combo.currentData()))
+        grid.addWidget(widgets.label(label), row, 0)
+        grid.addWidget(combo, row, 1, 1, 2)
+        return combo
 
     def slider(self, grid, row, label, key, lo, hi, values):
         slider = QSlider(Qt.Horizontal)

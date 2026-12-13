@@ -1,6 +1,8 @@
 """Settings, Addons and Layout through the app's normal entry points."""
 from pathlib import Path
 
+import pytest
+
 from tests.test_bridge_multibox import join, update
 from tests.ui.test_layout import ctx, game, win  # noqa: F401 (pytest fixtures)
 from vanadiel_nexus.core import overlay_look, setup_check, windower
@@ -17,6 +19,8 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     assert len(ui.theme_buttons.buttons()) == 9
     assert not ui.enabled.isChecked()
     assert ui.quiet.isChecked()
+    assert ui.skillchain.text() == "Skillchain box"
+    assert not ui.skillchain.isChecked()
     seen = ctx.bridge.out = []
     ctx.bridge._send_port = lambda msg, port: seen.append((msg, port))
     session, port = "overlay-game", 50001
@@ -33,7 +37,15 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     ui.key.setCurrentIndex(ui.key.findText("F12"))
     assert seen[-1] == (prefix + "1|1|crimson|parchment|125|30|88", port)
     saved = Settings(ctx.data_dir)
-    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88"
+    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88|0|global"
+    seen.clear()
+    ui.skillchain.click()
+    ui.skillchain_override.setCurrentIndex(ui.skillchain_override.findData("frost"))
+    assert not seen  # Neither skillchain setting applies to a version 1 session.
+    modern = "overlay-game-v2"
+    nonce2 = join(ctx.bridge, modern, "Tiny", port + 1)
+    ctx.bridge._handle_payload(update(modern, 3, "Tiny", port + 1, nonce2, overlay_protocol=2))
+    assert seen[-1] == (f"OVERLAY_LOOK|{modern}|{nonce2}|1|1|crimson|parchment|125|30|88|1|frost", port + 1)
     assert ui.preview.look["id"] == "parchment"
 
 
@@ -45,42 +57,49 @@ def test_layout_target_box_per_job_through_existing_drag_path(ctx, qtbot):
     game(ctx, "BLU")
     page.on_shown()
     assert "nexus.target" in page.scene.boxes
-    ctx.layouts.take_screen_positions({"nexus.target": [90, 170]})
+    assert "nexus.skillchain" in page.scene.boxes
+    ctx.layouts.take_screen_positions({"nexus.target": [90, 170], "nexus.skillchain": [112, 320]})
     assert ctx.layouts.layout_for("BLU")["positions"]["nexus.target"] == [90, 170]
     game(ctx, "RDM")
     assert ctx.layouts.current_positions()["nexus.target"] == [24, 110]
+    assert ctx.layouts.current_positions()["nexus.skillchain"] == [24, 280]
     game(ctx, "BLU")
     assert ctx.layouts.current_positions()["nexus.target"] == [90, 170]
+    assert ctx.layouts.current_positions()["nexus.skillchain"] == [112, 320]
     assert not any(message.endswith("|VanadielNexus") for message in ctx.bridge.sent)
 
 
-def test_addons_row_offers_to_keep_files_and_stop_startup(ctx, qtbot):
+@pytest.mark.parametrize(("name", "setting", "label"), [
+    ("EnemyHUD", "enemy_target_bar", "Enemy target bar"),
+    ("Skillchains", "skillchain_box", "Skillchain box"),
+])
+def test_addons_row_offers_to_keep_files_and_stop_startup(ctx, qtbot, name, setting, label):
     root = Path(ctx.windower_dir)
-    folder = root / "addons/EnemyHUD"
+    folder = root / f"addons/{name}"
     folder.mkdir()
-    source = folder / "EnemyHUD.lua"
+    source = folder / f"{name}.lua"
     source.write_text("-- installed addon", encoding="utf-8")
     xml = root / "settings.xml"
-    raw = b"<?xml version='1.0'?><settings><!-- keep --><autoload><addon>EnemyHUD</addon><addon>Parse</addon></autoload></settings>"
+    raw = f"<?xml version='1.0'?><settings><!-- keep --><autoload><addon>{name}</addon><addon>Parse</addon></autoload></settings>".encode()
     xml.write_bytes(raw)
     init = root / "scripts/init.txt"
-    init.write_bytes(b'lua load EnemyHUD; lua load distance // keep\r\n')
+    init.write_bytes(f'lua load {name}; lua load distance // keep\r\n'.encode())
     page = AddonsPage(ctx)
     qtbot.addWidget(page)
 
     def get_row():
-        return next(row for row in page.table.model_.rows if row["name"] == "EnemyHUD")
+        return next(row for row in page.table.model_.rows if row["name"] == name)
 
     assert not get_row()["description"].startswith("Nexus does this now")
-    ctx.settings.set("enemy_target_bar", True)
+    ctx.settings.set(setting, True)
     page.refresh()
     row = get_row()
-    assert row["description"] == "Nexus does this now: Enemy target bar"
+    assert row["description"] == f"Nexus does this now: {label}"
     page.table.select_row(row)
     assert page.autoload_btn.isEnabled()
     page.autoload_btn.click()
-    assert "enemyhud" not in windower.autoloads(str(root))["addons"]
-    assert xml.read_bytes() == raw.replace(b"<addon>EnemyHUD</addon>", b"")
+    assert name.lower() not in windower.autoloads(str(root))["addons"]
+    assert xml.read_bytes() == raw.replace(f"<addon>{name}</addon>".encode(), b"")
     assert next(root.glob("settings.xml.*.bak")).read_bytes() == raw
     assert init.read_bytes() == b' lua load distance // keep\r\n'
     assert source.read_text(encoding="utf-8") == "-- installed addon"
@@ -94,7 +113,7 @@ def test_setup_picks_up_missing_overlay_files_without_touching_data(tmp_path):
     saved = data / "overlay-look.txt"
     saved.write_bytes(b"saved settings")
     assert setup_check.run_checks(str(tmp_path))[1]["ok"]
-    (addon / "nexus_overlay/pieces.lua").write_bytes(b"outdated")
+    (addon / "nexus_overlay/skillchain_rules.lua").write_bytes(b"outdated")
     assert not setup_check.run_checks(str(tmp_path))[1]["ok"]
     assert setup_check.install_addon(str(tmp_path))
     assert saved.read_bytes() == b"saved settings"

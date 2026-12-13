@@ -188,10 +188,11 @@ def set_autoload(windower_dir: str, name: str, kind: str, enabled: bool) -> None
 
 
 _AUTOLOAD_SECTION = re.compile(rb"<autoload(?:\s[^>]*)?>.*?</autoload\s*>", re.S)
-_ENEMYHUD_ENTRY = re.compile(rb"<addon(?:\s[^>]*)?>\s*EnemyHUD\s*</addon\s*>", re.I)
 
 
-def _without_enemyhud_xml(raw: bytes) -> bytes:
+def _without_addon_xml(raw: bytes, addon: str) -> bytes:
+    entry_pattern = re.compile(rb"<addon(?:\s[^>]*)?>\s*" + re.escape(addon.encode("ascii"))
+                               + rb"\s*</addon\s*>", re.I)
     def parse(data):
         return ET.fromstring(data, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True,
                                                                                insert_pis=True)))
@@ -199,7 +200,7 @@ def _without_enemyhud_xml(raw: bytes) -> bytes:
     wanted = parse(raw)
     for parent in wanted.findall("autoload"):
         for entry in parent.findall("addon"):
-            if (entry.text or "").strip().casefold() == "enemyhud":
+            if (entry.text or "").strip().casefold() == addon:
                 # Removing tags in place preserves the whitespace between them.
                 children = list(parent)
                 i = children.index(entry)
@@ -209,22 +210,25 @@ def _without_enemyhud_xml(raw: bytes) -> bytes:
                 else:
                     parent.text = (parent.text or "") + (entry.tail or "")
                 parent.remove(entry)
-    updated = _AUTOLOAD_SECTION.sub(lambda section: _ENEMYHUD_ENTRY.sub(b"", section[0]), raw)
+    updated = _AUTOLOAD_SECTION.sub(lambda section: entry_pattern.sub(b"", section[0]), raw)
     if updated == raw or ET.tostring(parse(updated)) != ET.tostring(wanted):
-        raise ValueError("Could not safely change the EnemyHUD entry in settings.xml.")
+        raise ValueError(f"Could not safely change the {addon} entry in settings.xml.")
     return updated
 
 
-def stop_enemyhud_startup(windower_dir: str) -> None:
-    """The explicit EnemyHUD replacement action removes only its startup entries."""
-    sources = autoloads(windower_dir)["sources"]["addons"].get("enemyhud", [])
+def stop_addon_startup(windower_dir: str, name: str) -> None:
+    """Remove the chosen addon's startup entries, keeping its files and startup backups."""
+    addon = name.casefold()
+    if not re.fullmatch(r"[a-z0-9_-]+", addon):
+        raise ValueError("Invalid addon name.")
+    sources = autoloads(windower_dir)["sources"]["addons"].get(addon, [])
     changes = []
     for source in sources:
         path = Path(windower_dir, source)
         raw = path.read_bytes()
         if source == "settings.xml":
             try:
-                updated = _without_enemyhud_xml(raw)
+                updated = _without_addon_xml(raw, addon)
             except ET.ParseError as exc:
                 raise ValueError("Could not read Windower startup settings.") from exc
         else:
@@ -235,14 +239,14 @@ def stop_enemyhud_startup(windower_dir: str) -> None:
                 line = encoded.decode("latin-1")
                 body = line.rstrip("\r\n")
                 for start, end, tokens in reversed(_script_commands(body)):
-                    if _startup_load(tokens) == ("addons", "enemyhud"):
+                    if _startup_load(tokens) == ("addons", addon):
                         end += int(body[end:end + 1] == ";")
                         # A trailing load leaves a harmless command separator.
                         body = body[:start] + body[end:]
                 lines.append(body + line[len(line.rstrip("\r\n")):])
             updated = bom + "".join(lines).encode("latin-1")
             if updated == raw:
-                raise ValueError(f"Could not find the EnemyHUD startup command in {source}.")
+                raise ValueError(f"Could not find the {name} startup command in {source}.")
         changes.append((path, raw, updated))
     for path, raw, updated in changes:
         with tempfile.NamedTemporaryFile(dir=path.parent, suffix=".tmp", delete=False) as staged:

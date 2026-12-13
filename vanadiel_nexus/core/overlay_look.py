@@ -12,6 +12,8 @@ DEFAULTS = {
     "overlay_text_size": 100,
     "overlay_see_through": 0,
     "overlay_clean_key": 0,
+    "skillchain_box": False,
+    "skillchain_overlay_theme": "global",
 }
 
 # DirectInput codes used by Windower's keyboard event. Leave the key unset until picked.
@@ -33,8 +35,9 @@ def read(settings) -> dict:
             values[key] = default
     if values["overlay_theme"] not in themes():
         values["overlay_theme"] = "nexus"
-    if values["enemy_overlay_theme"] not in themes():
-        values["enemy_overlay_theme"] = "global"
+    for key in ("enemy_overlay_theme", "skillchain_overlay_theme"):
+        if values[key] not in themes():
+            values[key] = "global"
     if values["overlay_clean_key"] not in KEYS.values():
         values["overlay_clean_key"] = 0
     values["overlay_text_size"] = max(80, min(150, values["overlay_text_size"]))

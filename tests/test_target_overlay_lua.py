@@ -144,6 +144,8 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
         announced = {}
         windower.ffxi.get_player=function() return {id=5, name='Smalls'} end
         windower.ffxi.get_party=function() return {} end
+        windower.ffxi.get_abilities=function() return {} end
+        windower.send_ipc_message=function() end
         windower.ffxi.get_mob_by_target=function() end
 
         windower.add_to_chat=function(_, text) error(text) end
@@ -161,17 +163,18 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
         if sent[1]:find('HEARTBEAT', 1, true) then table.remove(sent, 1) end
     """)
     _, state = decode_sent(lua)
-    assert state["overlay_protocol"] == 1
+    assert state["overlay_protocol"] == 2
 
     def configure(challenge, value):
         g.queued = f"OVERLAY_LOOK|{session}|{challenge}|{value}"
         lua.execute("t=t+1; events['prerender']()")
 
-    config = "1|0|nexus|frost|125|20|88"
+    config = "1|0|nexus|frost|125|20|88|1|parchment"
     configure("b" * 32, config)
     assert not (data / "overlay-look.txt").exists()
     configure(nonce, config)
     assert (data / "overlay-look.txt").read_text().strip() == config
+    assert g.announced[2] == "nexus_overlay skillchain on"
     assert g.announced[1] == "nexus_overlay enemy_target_bar on"
     assert lua.eval("events['keyboard'](88, true, 0, false)") is True
     assert lua.eval("events['keyboard'](88, true, 0, false)") is True
@@ -182,3 +185,4 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
     lua.execute((home / "VanadielNexus.lua").read_text(encoding="utf-8"))
     lua.execute("events['load']()")
     assert g.announced[1] == "nexus_overlay enemy_target_bar on"
+    assert g.announced[2] == "nexus_overlay skillchain on"

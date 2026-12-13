@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.10.0'
+_addon.version = '1.11.0'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -492,7 +492,7 @@ local function build_and_send_state(include_bags, scan_token)
         end
     end
     if listen_port and bridge_challenge ~= '' then
-        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 1 or 0, last_move_id)
+        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 2 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -1251,6 +1251,7 @@ windower.register_event('incoming chunk', function(id, original, modified, injec
 end)
 
 if overlay then
+    windower.register_event('ipc message', function(message) overlay:ipc(message) end)
     windower.register_event('outgoing chunk', function(id, original, modified, injected, blocked)
         overlay:outgoing(id, original, injected, blocked)
     end)
@@ -1263,6 +1264,7 @@ windower.register_event('load', function()
 end)
 
 windower.register_event('job change', function()
+    if overlay then overlay:job_change() end
     build_and_send_state(true)
 end)
 
@@ -1372,8 +1374,8 @@ windower.register_event('prerender', function()
                 build_and_send_state(false)
             end
         elseif action == 'OVERLAY_LOOK' and overlay then
-            if #parts == 10 and parts[2] == session_id and bridge_challenge ~= ''
-                and parts[3] == bridge_challenge and #msg <= 160
+            if #parts == 12 and parts[2] == session_id and bridge_challenge ~= ''
+                and parts[3] == bridge_challenge and #msg <= 256
                 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
                 overlay:configure({unpack(parts, 4)})
             end
