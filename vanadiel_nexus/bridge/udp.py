@@ -619,10 +619,9 @@ class GameBridge(QObject):
     def _send_overlay_look(self, session) -> None:
         values = self._overlay_look
         version = session.state.get("overlay_protocol")
-        if values is None or version not in (1, 2):
+        if values is None or version not in (1, 2, 3):
             return
-        if version == 1:
-            values = values.rsplit("|", 2)[0]
+        values = "|".join(values.split("|")[:{1: 7, 2: 9, 3: 11}[version]])
         if session.overlay_look_sent == values:
             return
         self._send_port(f"OVERLAY_LOOK|{session.session_id}|{session._session_challenge}|{values}", session.port)

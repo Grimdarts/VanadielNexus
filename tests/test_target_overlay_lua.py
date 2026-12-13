@@ -163,13 +163,13 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
         if sent[1]:find('HEARTBEAT', 1, true) then table.remove(sent, 1) end
     """)
     _, state = decode_sent(lua)
-    assert state["overlay_protocol"] == 2
+    assert state["overlay_protocol"] == 3
 
     def configure(challenge, value):
         g.queued = f"OVERLAY_LOOK|{session}|{challenge}|{value}"
         lua.execute("t=t+1; events['prerender']()")
 
-    config = "1|0|nexus|frost|125|20|88|1|parchment"
+    config = "1|0|nexus|frost|125|20|88|1|parchment|0|1"
     configure("b" * 32, config)
     assert not (data / "overlay-look.txt").exists()
     configure(nonce, config)

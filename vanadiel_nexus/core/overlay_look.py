@@ -14,6 +14,8 @@ DEFAULTS = {
     "overlay_clean_key": 0,
     "skillchain_box": False,
     "skillchain_overlay_theme": "global",
+    "target_bar_everyone": True,
+    "target_bar_hide_in_menus": False,
 }
 
 # DirectInput codes used by Windower's keyboard event. Leave the key unset until picked.

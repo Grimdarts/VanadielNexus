@@ -23,15 +23,16 @@ local function integer(value, low, high)
 end
 
 function Overlay:decode(parts)
-    if (#parts ~= 7 and #parts ~= 9) or not integer(parts[1], 0, 1) or not integer(parts[2], 0, 1)
+    if (#parts ~= 7 and #parts ~= 9 and #parts ~= 11) or not integer(parts[1], 0, 1) or not integer(parts[2], 0, 1)
         or not self.themes[parts[3]] or (parts[4] ~= 'global' and not self.themes[parts[4]])
         or not integer(parts[5], 80, 150) or not integer(parts[6], 0, 60) then return end
     local key = integer(parts[7], 0, 255)
     if not key or (key ~= 0 and not self.keys[key]) then return end
     local skillchain_theme = parts[9] or 'global'
-    if #parts == 9 and (not integer(parts[8], 0, 1)
+    if #parts >= 9 and (not integer(parts[8], 0, 1)
         or (skillchain_theme ~= 'global' and not self.themes[skillchain_theme])) then return end
-    return {skillchain = parts[8] == '1', skillchain_theme = skillchain_theme, enabled = parts[1] == '1', check = parts[2] == '1', theme = parts[3], override = parts[4],
+    if #parts == 11 and (not integer(parts[10], 0, 1) or not integer(parts[11], 0, 1)) then return end
+    return {everyone = parts[10] ~= '0', hide_in_menus = parts[11] == '1', skillchain = parts[8] == '1', skillchain_theme = skillchain_theme, enabled = parts[1] == '1', check = parts[2] == '1', theme = parts[3], override = parts[4],
         scale = tonumber(parts[5]) / 100, see_through = tonumber(parts[6]), key = key}
 end
 
@@ -352,16 +353,21 @@ function Overlay:frame_skillchain(player, now, menu_open)
 end
 
 function Overlay:frame_target(player, info, now)
-    -- Anyone you target or sub-target gets a bar, with menus open too. With no target, the battle target does.
+    -- The sub-target comes first, then the target, then a battle target that is still alive.
     self:start_target()
     local members, pets = self.state:party()
-    local target = self.ffxi.get_mob_by_target('st') or self.ffxi.get_mob_by_target('t')
-    if not target then
-        target = self.ffxi.get_mob_by_target('bt')
-        if not self.State.is_enemy(target, pets) or (target.hpp or 0) == 0 then target = nil end
+    local target, enemy
+    for _, which in ipairs{'st', 't', 'bt'} do
+        local mob = not target and self.ffxi.get_mob_by_target(which)
+        if mob then
+            local hostile = self.State.is_enemy(mob, pets)
+            if hostile and (which ~= 'bt' or (mob.hpp or 0) > 0)
+                or not hostile and which ~= 'bt' and self.settings.everyone then
+                target, enemy = mob, hostile
+            end
+        end
     end
-    local enemy = self.State.is_enemy(target, pets)
-    if not target or not target.hpp then
+    if not target or not target.hpp or (info.menu_open and self.settings.hide_in_menus) then
         if self.screen and self.screen.count > 0 then self.screen:hide() end
         self.target_id = nil
         return

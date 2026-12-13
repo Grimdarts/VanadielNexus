@@ -88,12 +88,21 @@ class OverlayControls(QWidget):
         self.quiet.setChecked(values["enemy_quiet_check"])
         self.quiet.toggled.connect(lambda value: self.save("enemy_quiet_check", value))
         grid.addWidget(self.quiet, 1, 0, 1, 3)
+        self.everyone = QCheckBox("Show the target bar on players and NPCs too")
+        self.everyone.setChecked(values["target_bar_everyone"])
+        self.everyone.toggled.connect(lambda value: self.save("target_bar_everyone", value))
+        self.everyone.setToolTip("Turn off to see the bar only on enemies.")
+        grid.addWidget(self.everyone, 2, 0, 1, 3)
+        self.hide_in_menus = QCheckBox("Hide the target bar while a game menu is open")
+        self.hide_in_menus.setChecked(values["target_bar_hide_in_menus"])
+        self.hide_in_menus.toggled.connect(lambda value: self.save("target_bar_hide_in_menus", value))
+        grid.addWidget(self.hide_in_menus, 3, 0, 1, 3)
 
         self.skillchain = QCheckBox("Skillchain box")
         self.skillchain.setChecked(values["skillchain_box"])
         self.skillchain.toggled.connect(lambda value: self.save("skillchain_box", value))
         self.skillchain.setToolTip("See skillchains, burst elements and what can keep a chain going.")
-        grid.addWidget(self.skillchain, 2, 0, 1, 3)
+        grid.addWidget(self.skillchain, 4, 0, 1, 3)
 
         self.theme_buttons = QButtonGroup(self)
         for index, (key, look) in enumerate(theme_data.items()):
@@ -115,27 +124,27 @@ class OverlayControls(QWidget):
             sample.mousePressEvent = lambda event, button=button: button.click() if event.button() == Qt.LeftButton else None
             card_layout.addWidget(button, 1, 0)
             card_layout.addWidget(sample, 0, 0)
-            grid.addWidget(card, 3 + index // 3, index % 3)
+            grid.addWidget(card, 5 + index // 3, index % 3)
 
-        self.override = self.theme_override(grid, 6, "Target bar theme", "enemy_overlay_theme", values)
+        self.override = self.theme_override(grid, 8, "Target bar theme", "enemy_overlay_theme", values)
         self.skillchain_override = self.theme_override(
-            grid, 7, "Skillchain box theme", "skillchain_overlay_theme", values,
+            grid, 9, "Skillchain box theme", "skillchain_overlay_theme", values,
         )
 
-        self.text_size = self.slider(grid, 8, "Overlay text size", "overlay_text_size", 80, 150, values)
-        self.see_through = self.slider(grid, 9, "See-through", "overlay_see_through", 0, 60, values)
+        self.text_size = self.slider(grid, 10, "Overlay text size", "overlay_text_size", 80, 150, values)
+        self.see_through = self.slider(grid, 11, "See-through", "overlay_see_through", 0, 60, values)
         self.key = QComboBox()
         for label, code in overlay_look.KEYS.items():
             self.key.addItem(label, code)
         self.key.setCurrentIndex(self.key.findData(values["overlay_clean_key"]))
         self.key.currentIndexChanged.connect(lambda _index: self.save("overlay_clean_key", self.key.currentData()))
-        grid.addWidget(widgets.label("Clean screen key"), 10, 0)
-        grid.addWidget(self.key, 10, 1, 1, 2)
+        grid.addWidget(widgets.label("Clean screen key"), 12, 0)
+        grid.addWidget(self.key, 12, 1, 1, 2)
         grid.addWidget(widgets.label("Press once to hide Nexus overlays and again to bring them back.",
-                                     "Caption", wrap=True), 11, 0, 1, 3)
+                                     "Caption", wrap=True), 13, 0, 1, 3)
         self.preview = TargetSample(theme_data["nexus"])
-        grid.addWidget(widgets.label("Target bar preview", "Caption"), 12, 0, 1, 3)
-        grid.addWidget(self.preview, 13, 0, 1, 3)
+        grid.addWidget(widgets.label("Target bar preview", "Caption"), 14, 0, 1, 3)
+        grid.addWidget(self.preview, 15, 0, 1, 3)
         self.refresh_preview()
 
     def theme_override(self, grid, row, label, setting, values, *, save=None):

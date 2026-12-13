@@ -61,6 +61,21 @@ def test_bar_stays_up_with_a_menu_open_and_covers_npcs_and_players(bar):
     assert "Ifrit" in bar.eval("texts_shown()") and bar.globals().injected == 1
 
 
+def test_player_can_keep_the_bar_to_enemies_and_hide_it_in_menus(bar):
+    bar.execute("""
+        overlay:configure({'1','0','nexus','global','100','0','0','0','global','0','1'})
+        selected = {id=77, index=5, name='Gate Guard', spawn_type=2, hpp=100, claim_id=0}
+        frame(101)
+    """)
+    assert bar.eval("overlay.screen") is None
+    bar.execute("battle = other; frame(102)")   # talking to an NPC doesn't hide the enemy you're fighting
+    assert "Second bat" in bar.eval("texts_shown()")
+    bar.execute("menu = true; frame(103)")
+    assert bar.eval("overlay.screen.count") == 0
+    bar.execute("menu = false; frame(104)")
+    assert "Second bat" in bar.eval("texts_shown()")
+
+
 def test_sub_target_comes_first_and_dead_battle_target_gets_no_bar(bar):
     bar.execute("""
         sub = ally

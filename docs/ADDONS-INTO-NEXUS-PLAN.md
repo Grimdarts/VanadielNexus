@@ -131,6 +131,20 @@ EnemyHUD's style (small icons, time underneath, up to 10 in a row, no warnings).
 **Jason, 2026-12-13: Look A (keycaps, the default) and Look B (flatter, smaller), picked in Settings.** Both from
 Vesper's 2026-12-13 pictures. They replace today's text grid, which goes away when they ship.
 
+## Addons page redesign (Jason, 2026-12-13; design talk still to come)
+
+Jason's ideas, to talk through after the current round of fixes. Nothing here is built or decided yet:
+
+- Each addon built into Nexus gets **its own settings and theme buttons**, in one place for that addon.
+- The **Addons page** is where all of that lives. The whole page needs a redesign from where it is today.
+- Where the on/off switches go is open. His first idea was the Settings page for switches only; his second was
+  that they should live on the Addons page as well.
+
+Claude's suggestion for the talk: put the switch on the Addons page, beside that addon's settings, so turning
+something on and changing it happen in the same place. Settings then keeps only what applies to the whole app.
+
+Until then, new options go on the Settings page with the others.
+
 ## Jason's answers (2026-12-12)
 
 1. **Skillchain overlay: the whole party's** weapon skills. The skillchain window and overlay get their own

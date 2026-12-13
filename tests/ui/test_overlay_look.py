@@ -37,7 +37,7 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     ui.key.setCurrentIndex(ui.key.findText("F12"))
     assert seen[-1] == (prefix + "1|1|crimson|parchment|125|30|88", port)
     saved = Settings(ctx.data_dir)
-    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88|0|global"
+    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88|0|global|1|0"
     seen.clear()
     ui.skillchain.click()
     ui.skillchain_override.setCurrentIndex(ui.skillchain_override.findData("frost"))
@@ -46,6 +46,14 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     nonce2 = join(ctx.bridge, modern, "Tiny", port + 1)
     ctx.bridge._handle_payload(update(modern, 3, "Tiny", port + 1, nonce2, overlay_protocol=2))
     assert seen[-1] == (f"OVERLAY_LOOK|{modern}|{nonce2}|1|1|crimson|parchment|125|30|88|1|frost", port + 1)
+    newest = "overlay-game-v3"
+    nonce3 = join(ctx.bridge, newest, "Third", port + 2)
+    ctx.bridge._handle_payload(update(newest, 3, "Third", port + 2, nonce3, overlay_protocol=3))
+    look = f"OVERLAY_LOOK|{newest}|{nonce3}|1|1|crimson|parchment|125|30|88|1|frost|"
+    assert seen[-1] == (look + "1|0", port + 2)
+    ui.everyone.click()
+    ui.hide_in_menus.click()
+    assert seen[-1] == (look + "0|1", port + 2)
     assert ui.preview.look["id"] == "parchment"
 
 
