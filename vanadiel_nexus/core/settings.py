@@ -1,11 +1,9 @@
 """App settings (data/settings.json): Windower folder, window placement, text size, last page."""
 import os
 
-from .overlay_look import DEFAULTS as OVERLAY_DEFAULTS
 from .jsonfile import read_json, write_json
 
 DEFAULTS = {
-    **OVERLAY_DEFAULTS,
     "windower_dir": "",
     "window_geometry": "",   # Qt saveGeometry() as hex
     "text_scale": 1.0,       # 0.9 - 1.3
