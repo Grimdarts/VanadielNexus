@@ -56,9 +56,12 @@ function View.draw(view, cells, x, y, theme, scale, see_through, look)
             local slow = speed < 5
             color = slow and (theme.light and {164, 44, 48} or {248, 113, 113})
                 or (theme.light and {31, 118, 58} or {74, 222, 128})
-            value = (slow and '?' or '?') .. value
+            value = (slow and '\226\150\188' or '\226\150\178') .. value
         elseif name == 'Target' then
             value = value:gsub(' yalms$', 'y')
+        end
+        if speed and speed < 5 and strip then
+            view:pill(left + (cell / s - 49) * s, y + 5 * s, 46 * s, 18 * s, theme.panel)
         end
         if not strip then
             view:pill(left, y + 4 * s, cell, height - 8 * s, theme.header, view.alpha)
