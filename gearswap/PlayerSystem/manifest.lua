@@ -115,8 +115,8 @@ return {
         ['jobs/WAR.lua'] = 'e0e9777e964f9e675deb036a8d54776dc040cb4e44959ac1bdf61593560b6c00',
         ['jobs/WHM.lua'] = '190db7571b967aa84380f9aa6da8df169d07ae34d6592020adcb8c8bfca47dc3',
         ['modules/controls.lua'] = '060f1790e9725f94d74eb21a1a8be03d9af2857f8b6fef1e344b70f5a4f68fc4',
-        ['modules/g13_overlay.lua'] = '2e26c8f075867f0439d2b7e551d28296e281372267f7feb9918d41ee5c77f198',
-        ['modules/g13_view.lua'] = '9de8f34ea26a225c9486d79ac147d658e2ed34f7b63e1d7b7cccf4901e0d2b66',
+        ['modules/g13_overlay.lua'] = '0d881cf8a22728c8bf084f727207ed3ac78fd3d7d70643008d7ee7ddb8143215',
+        ['modules/g13_view.lua'] = 'c40352dbd70fcfbd17935c6541ace6c692e38a1c3e4ec2a0ba20fabb1734f12b',
         ['modules/hotkeys.lua'] = 'd5176378f2cebb8cea5ffd3fb8b032c19506423ab031014884f861d9f094a58e',
     },
 }

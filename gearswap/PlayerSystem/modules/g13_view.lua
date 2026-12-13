@@ -36,6 +36,16 @@ function View.metrics(look,size,text_scale)
     return scale,key_w,key_h,7*(key_w+4)+8,4*(key_h+4)+56
 end
 
+function View.same_page(previous,current)
+    if not previous or previous.page~=current.page or previous.page_name~=current.page_name then return false end
+    for i=1,22 do
+        local a,b=previous.labels[i],current.labels[i]
+        if a~=b and (not a or not b or a.label~=b.label or a.available~=b.available
+            or a.category~=b.category) then return false end
+    end
+    return true
+end
+
 function View.draw(layer, config, size, x, y, theme, opacity, job, sub, modes, state, kite, measure)
     local flat=config.look=='flat'
     local s,kw,kh,w,h=View.metrics(config.look,size,config.scale)
@@ -75,9 +85,6 @@ function View.draw(layer, config, size, x, y, theme, opacity, job, sub, modes, s
                 layer:image(cx+5*s,cy+s,(kw-10)*s,2*s,
                     (colors[slot.category] or colors.utility)[theme.light and 2 or 1],255)
             end
-            if state.key==n then
-                layer:rounded(cx,cy,kw*s,kh*s,theme.edge,255,'edge',4,true)
-            end
             layer:text(cx+5*s,cy+3*s,'G'..n,9,theme.muted,true)
             if slot then
                 local width=(kw-10)*s
@@ -95,11 +102,29 @@ function View.draw(layer, config, size, x, y, theme, opacity, job, sub, modes, s
     end
     local footer=y+(h-21)*s
     layer:header(x+gap,footer,(w-8)*s,17*s)
-    layer:text(x+10*s,footer+1*s,'Last: '..clean(state.last or '--'),10,theme.muted,false,(w-150)*s)
     layer:text(x+(w-10)*s,footer+1*s,config.mode=='popup' and 'Alt+F12 to pin' or 'Alt+F12 to hide',
         10,theme.muted,false,127*s,true)
     layer:finish()
     return w*s,h*s
+end
+
+function View.activity(layer,config,size,x,y,theme,opacity,state)
+    local s,kw,kh,w,h=View.metrics(config.look,size,config.scale)
+    layer:begin(theme,s,config.see,opacity)
+    local key=state.key
+    if key then
+        for row,count in ipairs(rows) do
+            if key<=count then
+                local left=x+(w-count*(kw+4)+4)*s/2
+                local top=y+(31+(row-1)*(kh+4))*s
+                layer:rounded(left+(key-1)*(kw+4)*s,top,kw*s,kh*s,theme.edge,255,'edge',4,true)
+                break
+            end
+            key=key-count
+        end
+    end
+    layer:text(x+10*s,y+(h-20)*s,'Last: '..clean(state.last or '--'),10,theme.muted,false,(w-150)*s)
+    layer:finish()
 end
 
 return View

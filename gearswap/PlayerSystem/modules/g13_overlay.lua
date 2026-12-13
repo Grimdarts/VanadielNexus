@@ -35,7 +35,7 @@ end
 
 function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggle,root,view)
     local overlay={}
-    local layer,probe,themes
+    local layer,activity_layer,probe,themes
     local x,y,size,mode,mode_path,layout_path,shared_path,settings_path
     local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read,enabled,box
     local sub,idle,engaged,th,kiting,config,key,layout_key,clean_screen,layout_active
@@ -81,6 +81,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
             end
         end
         layer=pieces.new(root,images,env.texts)
+        activity_layer=pieces.new(root,images,env.texts)
         probe=env.texts.new('',{text={font='Segoe UI'},bg={visible=false}})
         probe:bold(true)
         return true
@@ -170,8 +171,9 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
             if layer then
                 settle_drag(true)
                 layer:destroy()
+                activity_layer:destroy()
                 probe:destroy()
-                layer,probe,frame,alpha=nil,nil,nil,nil
+                layer,activity_layer,probe,frame,alpha=nil,nil,nil,nil,nil
             end
             return
         end
@@ -192,16 +194,24 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         end
         local kite=routing.tier.kiting
         if opacity<=0 then
-            if alpha and alpha>0 then layer:hide() end
+            if alpha and alpha>0 then layer:hide(); activity_layer:hide() end
             box=nil
-        elseif opacity~=alpha or frame~=state or sub~=identity.sub or idle~=routing.modes.Idle
-            or engaged~=routing.modes.Engaged or th~=routing.modes.TH or kiting~=kite then
-            config.mode=mode
-            local width,height=view.draw(layer,config,size,x,y,themes[config.theme] or themes.nexus,
-                math.min(opacity,255)/255,binding.job,identity.sub,routing.modes,state,kite,measure)
-            frame,sub=state,identity.sub
-            idle,engaged,th,kiting=routing.modes.Idle,routing.modes.Engaged,routing.modes.TH,kite
-            box={x=x,y=y,w=width,h=height}
+        else
+            local redraw=opacity~=alpha or not frame or sub~=identity.sub or idle~=routing.modes.Idle
+                or engaged~=routing.modes.Engaged or th~=routing.modes.TH or kiting~=kite
+            if redraw or frame~=state then
+                local theme=themes[config.theme] or themes.nexus
+                local fade=math.min(opacity,255)/255
+                config.mode=mode
+                if redraw or not view.same_page(frame,state) then
+                    local width,height=view.draw(layer,config,size,x,y,theme,fade,binding.job,identity.sub,
+                        routing.modes,state,kite,measure)
+                    box={x=x,y=y,w=width,h=height}
+                end
+                view.activity(activity_layer,config,size,x,y,theme,fade,state)
+                frame,sub=state,identity.sub
+                idle,engaged,th,kiting=routing.modes.Idle,routing.modes.Engaged,routing.modes.TH,kite
+            end
         end
         alpha=opacity
     end
@@ -210,8 +220,8 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         for _,dispose in ipairs(disposers) do pcall(dispose) end
         disposers={}
         settle_drag(true)
-        if layer then layer:destroy(); probe:destroy() end
-        layer,probe,drag,box,modifiers=nil,nil,nil,nil,nil
+        if layer then layer:destroy(); activity_layer:destroy(); probe:destroy() end
+        layer,activity_layer,probe,drag,box,modifiers=nil,nil,nil,nil,nil,nil
     end
 
     function overlay.start(identity)
