@@ -16,7 +16,7 @@ end
 
 function Pieces:begin(theme, scale, see_through, opacity)
     self.used.image, self.used.text = 0, 0
-    self.count, self.theme, self.scale, self.restless = 0, theme, scale, false
+    self.count, self.theme, self.scale, self.restless, self.boxed = 0, theme, scale, false, false
     self.opacity = opacity or 1
     self.alpha = math.floor(theme.alpha * (1 - see_through / 100))
 end
@@ -123,6 +123,7 @@ function Pieces:rounded(x, y, w, h, rgb, alpha, mask, radius, edge)
 end
 
 function Pieces:panel(x, y, w, h, edge)
+    self.boxed = true
     self:rounded(x, y, w, h, self.theme.panel, self.alpha, 'panel', 8)
     self:rounded(x, y, w, h, edge or self.theme.edge, math.min(255, self.alpha + 38), 'edge', 8, true)
 end
@@ -210,10 +211,13 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     local unseen = waiting and node.same < 2 and (align_right or style and style.center)
     local width = value == '' and 0 or node.width or 0
     local line = style and style.stroke or stroke or self.theme.outline
+    local line_alpha = style and style.stroke_alpha or 220
+    -- A pale outline covers most of a small dark letter. A solid light box doesn't need one.
+    if self.boxed and self.theme.light and self.alpha >= 200 and line == self.theme.outline then line_alpha = 0 end
     put(node, 'color', rgb[1], rgb[2], rgb[3])
     put(node, 'stroke_width', style and style.width or 1)
     put(node, 'stroke_color', line[1], line[2], line[3])
-    put(node, 'stroke_alpha', unseen and 0 or math.floor((style and style.stroke_alpha or 220) * self.opacity))
+    put(node, 'stroke_alpha', unseen and 0 or math.floor(line_alpha * self.opacity))
     put(node, 'alpha', unseen and 1 or math.floor((style and style.alpha or 255) * self.opacity))
     if style and style.center then
         x, y = x - width / 2, y - (node.height or size * self.scale) / 2

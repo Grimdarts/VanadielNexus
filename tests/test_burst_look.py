@@ -573,3 +573,30 @@ def test_astral_glow_fades_between_pictures_without_dipping():
         lua.globals().strength(.05 * step, .5)   # load every picture
     seen = [lua.globals().strength(.6 + i * .013, .5) for i in range(200)]
     assert max(seen) - min(seen) < .03
+
+
+@pytest.mark.parametrize("theme,boxed,see_through,outline", [
+    ("parchment", True, 0, 0), ("frost", True, 0, 0),   # a pale outline hides small dark letters
+    ("nexus", True, 0, 220),
+    ("parchment", False, 0, 220),   # words straight over the game still need it
+    ("parchment", True, 60, 220),   # so do words on a box the game shows through
+])
+def test_solid_light_boxes_drop_the_text_outline(theme, boxed, see_through, outline):
+    lupa = pytest.importorskip("lupa.lua51")
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True)
+    prepare(lua)
+    lua.globals().root = ROOT.as_posix() + "/"
+    lua.globals().theme_key, lua.globals().boxed, lua.globals().see = theme, boxed, see_through
+    assert lua.execute("""
+        local Pieces = assert(loadfile(root .. 'pieces.lua'))()
+        local theme = theme_json[theme_key]
+        for _, key in ipairs{'panel','header','edge','text','muted','outline','track'} do
+            theme[key] = Pieces.color(theme[key])
+        end
+        local box = Pieces.new(root, require('images'), require('texts'))
+        box:begin(theme, 1, see)
+        if boxed then box:panel(0, 0, 200, 80) end
+        box:text(5, 5, 'Savage Blade', 11, theme.muted)
+        box:finish()
+        return box.pools.text[1].set.stroke_alpha[1]
+    """) == outline
