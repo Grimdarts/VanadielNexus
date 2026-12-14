@@ -195,7 +195,7 @@ Open items carried over from 2.5.0, plus new ones.
 
 ## Overlays and small addons (after 2.9.0, started 2026-12-13)
 
-Addon 1.18.6, GearSwap framework 1.2.37. Not released. Turn on the overlays you want to try.
+Addon 1.18.7, GearSwap framework 1.2.37. Not released. Turn on the overlays you want to try.
 
 | # | What | State |
 |---|---|---|
@@ -208,5 +208,5 @@ Addon 1.18.6, GearSwap framework 1.2.37. Not released. Turn on the overlays you 
 | O7 | AzureSets by job, accept invites, `//vn find` | Not tested |
 | O8 | Treasury lists, FFXI keys on Hotkeys | Not tested |
 | O9 | Turn on the skillchain box on a mage. See one element glow all around, two split top and bottom, and four fill the corners. Try all three glows and Off. Check that only the timer, time bar and border turn orange at two seconds. Switch to a melee job and check the regular box. | Passed on 1.18.5 (2026-12-13, RDM): Astral Halo, Ember Veil, Crystal Lattice and Off, including the orange last two seconds. One, two and four element layouts passed too; Jason may want minor tweaks to the look later (no details yet). Regular box on a melee job passed. **Done 2026-12-13** |
-| O10 | Try Parchment in a bright zone. Read the element buttons, drag the box to a screen edge and try the clean screen key, a menu and Layout. Turn Moving glow off. Turn Burst sounds on, listen for GO! and BURST, then close Nexus and try another chain. | In progress. Round 1 (1.18.5, 2026-12-13): on Parchment the burst and element buttons come out well, but the small regular-weight words are hard to read, because the pale outline covers thin dark letters. In 1.18.6 text on a solid Parchment or Frost box has no outline (every boxed overlay). Overlay tests pass; full run still to do. **Re-check needed**, then the rest of this row |
+| O10 | Try Parchment in a bright zone. Read the element buttons, drag the box to a screen edge and try the clean screen key, a menu and Layout. Turn Moving glow off. Turn Burst sounds on, listen for GO! and BURST, then close Nexus and try another chain. | In progress. Round 1 (1.18.5, 2026-12-13): on Parchment the burst and element buttons come out well, but the small regular-weight words are hard to read, because the pale outline covers thin dark letters. In 1.18.6 text on a solid Parchment or Frost box has no outline (every boxed overlay). Overlay tests pass; full run still to do. Round 2 (1.18.6): Parchment passed, "much better". His screenshot showed "Unknown move" for a trust that uses its own special move; 1.18.7 names those moves, and the ones with skillchain properties in Windower's data can now open a chain in the box. **Left: trust move name, screen edges, clean screen key, menu, Layout, Moving glow off, sounds** |
 | O11 | With several characters running on one PC, open burst windows together with Ember Veil. Repeat with Astral Halo. Check for stutter and whether memory settles after repeated bursts. Zone with a glow showing and check that it goes away. | Not tested |

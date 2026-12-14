@@ -212,7 +212,7 @@ function State:action(act)
             props = {self.rules.immanence[row.element]}
             spell_mode = self:spell_mode(act.actor_id, player, 'immanence', now) and 'immanence'
         end
-    elseif actor.pet and category == 11 then
+    elseif category == 11 then   -- pets, and trusts with moves of their own
         row = self.res.monster_abilities[id]
     elseif actor.pet and category == 13 then
         row = self.res.job_abilities[id]

@@ -149,6 +149,15 @@ def test_party_pet_and_battle_target_fallback(game, category, move, name):
     assert game.globals().tick(104.2).chain.move == "Last Stand"
 
 
+def test_trust_with_its_own_moves_is_named_and_can_open(game):
+    game.execute("res.monster_abilities[3710] = {en='Arrogance Incarnate'}")
+    game.execute("enable(); finish(11,3930,185,0,ally,mob)")
+    assert game.globals().tick(100).chain.move == "Swooping Frenzy"
+    game.execute("now=104; finish(11,3710,185,289,ally,mob)")
+    chain = game.globals().tick(104).chain
+    assert chain.result == "Darkness" and chain.move == "Arrogance Incarnate"
+
+
 @pytest.mark.parametrize(("activate", "start", "close"), [(317, 144, 164), (94, 529, 564), (93, 529, 564)])
 def test_spell_ability_opener_and_observed_result(game, activate, start, close):
     game.execute(f"enable(); finish(4,{start},2,0,ally,mob)")
