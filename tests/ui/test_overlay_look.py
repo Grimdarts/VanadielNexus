@@ -62,23 +62,30 @@ def test_burst_controls_save_and_send_only_to_supported_sessions(ctx, qtbot):
     qtbot.addWidget(page)
     ui = page.overlay_controls
     assert ui.burst_glow.currentData() == "veil"
-    assert ui.burst_motion.isChecked() and not ui.burst_sounds.isChecked()
+    assert ui.burst_motion.isChecked()
+    assert not ui.burst_sound.isChecked() and not ui.go_sound.isChecked()
+    assert ui.burst_glow_size.currentText() == "Normal"
     seen = ctx.bridge.out = []
     ctx.bridge._send_port = lambda msg, port: seen.append((msg, port))
     for session, name, port, protocols in (
         ("older", "Sample One", 50001, {"overlay_protocol": 3}),
-        ("current", "Sample Two", 50002, {"overlay_protocol": 3, "burst_look_protocol": 1}),
+        ("current", "Sample Two", 50002, {"overlay_protocol": 3, "burst_look_protocol": 2}),
     ):
         nonce = join(ctx.bridge, session, name, port)
         ctx.bridge._handle_payload(update(session, 3, name, port, nonce, **protocols))
     prefix = f"BURST_LOOK|current|{nonce}|"
-    assert seen[-1] == (prefix + "veil|1|0", 50002)
+    assert seen[-1] == (prefix + "veil|1|0|0|normal", 50002)
     seen.clear()
     ui.burst_glow.setCurrentIndex(ui.burst_glow.findData("lattice"))
     ui.burst_motion.click()
-    ui.burst_sounds.click()
-    assert seen == [(prefix + payload, 50002) for payload in ("lattice|1|0", "lattice|0|0", "lattice|0|1")]
-    assert overlay_look.burst_wire_values(Settings(ctx.data_dir)) == "lattice|0|1"
+    ui.burst_sound.click()
+    ui.go_sound.click()
+    ui.burst_glow_size.setCurrentIndex(ui.burst_glow_size.findText("Small"))
+    assert seen == [(prefix + payload, 50002) for payload in (
+        "lattice|1|0|0|normal", "lattice|0|0|0|normal", "lattice|0|1|0|normal",
+        "lattice|0|1|1|normal", "lattice|0|1|1|small",
+    )]
+    assert overlay_look.burst_wire_values(Settings(ctx.data_dir)) == "lattice|0|1|1|small"
 
 
 def test_layout_target_box_per_job_through_existing_drag_path(ctx, qtbot):

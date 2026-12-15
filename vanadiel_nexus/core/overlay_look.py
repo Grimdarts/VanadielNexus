@@ -21,7 +21,14 @@ DEFAULTS = {
 
 BURST_LOOKS = {"veil": "Ember Veil (lightest)", "lattice": "Crystal Lattice",
                "astral": "Astral Halo (most detail)", "off": "Off"}
-BURST_DEFAULTS = {"burst_glow": "veil", "burst_motion": True, "burst_sounds": False}
+BURST_SIZES = {"small": "Small", "normal": "Normal", "large": "Large"}
+BURST_DEFAULTS = {
+    "burst_glow": "veil",
+    "burst_motion": True,
+    "burst_sound": False,
+    "go_sound": False,
+    "burst_glow_size": "normal",
+}
 
 # DirectInput codes used by Windower's keyboard event. Leave the key unset until picked.
 KEYS = {"None": 0, **{f"F{i}": 0x3A + i for i in range(1, 11)},
@@ -60,15 +67,19 @@ def wire_values(settings) -> str:
 
 
 def burst_options(settings) -> dict:
+    legacy_sounds = settings.get("burst_sounds") is True
     values = {key: settings.get(key) for key in BURST_DEFAULTS}
     for key, default in BURST_DEFAULTS.items():
         if type(values[key]) is not type(default):
-            values[key] = default
+            values[key] = legacy_sounds if key in ("burst_sound", "go_sound") else default
     if values["burst_glow"] not in BURST_LOOKS:
         values["burst_glow"] = BURST_DEFAULTS["burst_glow"]
+    if values["burst_glow_size"] not in BURST_SIZES:
+        values["burst_glow_size"] = BURST_DEFAULTS["burst_glow_size"]
     return values
 
 
 def burst_wire_values(settings) -> str:
     values = burst_options(settings)
-    return f'{values["burst_glow"]}|{int(values["burst_motion"])}|{int(values["burst_sounds"])}'
+    return "|".join(str(int(value)) if isinstance(value, bool) else value
+                    for value in values.values())

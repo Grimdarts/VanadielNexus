@@ -3,7 +3,7 @@ local View = {width=460}
 local phases = {WAIT={248,113,113}, ['GO!']={74,222,128}, BURST={96,165,250}}
 local colors = {
     Fire={'F87171','A62C30'}, Ice={'7DD3FC','205878'}, Wind={'4ADE80','21683A'},
-    Earth={'E7B865','755017'}, Lightning={'C084FC','653A98'}, Water={'60A5FA','24598D'},
+    Earth={'E7B865','755017'}, Lightning={'C084FC','653A98'}, Water={'4D85E8','22447C'},
     Light={'FFFFFF','514A37'}, Dark={'8964C4','432266'},
     Fusion={'FB923C','8C4013'}, Fragmentation={'80DBA7','216546'},
     Distortion={'82CBF6','2C5978'}, Gravitation={'BC9BE8','58407E'},
@@ -18,7 +18,7 @@ local centered = {center=true}
 local light_pills = {
     Fire={'FCD4CE','84161A','D6847C'}, Ice={'D0F2FF','0E4060','70B2D2'},
     Wind={'CCF2D6','104C26','70B284'}, Earth={'F4D694','4C2E08','B88E4A'},
-    Lightning={'E8D6FC','481E76','A480CE'}, Water={'BADAFC','0E3268','6292CE'},
+    Lightning={'E8D6FC','481E76','A480CE'}, Water={'92B4F0','0D2A61','537AC1'},
     Light={'FFFDF6','362E20','BAAC90'}, Dark={'E0CCF4','341458','9A7ABE'},
 }
 local pill_widths = {Fire=92, Ice=92, Wind=96, Earth=98, Lightning=126, Water=100, Light=94, Dark=96}

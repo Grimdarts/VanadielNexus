@@ -116,6 +116,13 @@ def test_view_matrix(theme, scale):
             local sprite = glow.sprites[1].image
             assert(sprite.x == math.floor(10 - 58*scale) and sprite.y == math.floor(20 - 58*scale))
             assert(sprite.w == math.floor(314*scale) and sprite.h == math.floor((h/2+84)*scale))
+            for _, size in ipairs{.75, 1.25, 1} do
+                glow:update(2, 10, 20, 460, h, scale, size)
+                assert(sprite.x == math.floor(10 - 58*scale*size))
+                assert(sprite.y == math.floor(20 - 58*scale*size))
+                assert(sprite.w == math.floor((230+84*size)*scale))
+                assert(sprite.h == math.floor((h/2+84*size)*scale))
+            end
             local names = look == 'astral' and (function()
                 local values = {}
                 for _, i in ipairs{1,2,4,3} do values[#values+1] = glow.sprites[i].path:match('aura_(%a+)_') end
@@ -285,7 +292,17 @@ def test_no_retained_images_or_lua_growth_over_800_chains(game, look, record_pro
     assert after - warm < 12, (look, warm, after)
 
 
-def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
+@pytest.mark.parametrize(
+    ("sound_overrides", "wire_sounds", "expected_cues"),
+    [
+        ({}, "1|1", ["go", "burst", "go", "burst"]),
+        ({"go_sound": False}, "1|0", ["burst", "burst"]),
+        ({"burst_sound": False}, "0|1", ["go", "go"]),
+    ],
+)
+def test_app_message_to_addon_draw_and_reload(
+    qapp, monkeypatch, tmp_path, sound_overrides, wire_sounds, expected_cues,
+):
     # Use the real bridge, addon dispatch, installed assets and packet-driven view.
     # Intercept the datagrams at either end, without opening game ports.
     assert install_addon(str(tmp_path))
@@ -312,7 +329,10 @@ def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
     bridge = register_for_disposal(GameBridge(listen_port=0))
     messages = []
     monkeypatch.setattr(bridge, "_send_port", lambda message, port: messages.append((message, port)))
-    settings = {"skillchain_box": True, "burst_glow": "astral", "burst_motion": False, "burst_sounds": True}
+    settings = {
+        "skillchain_box": True, "burst_glow": "astral", "burst_motion": False,
+        "burst_sounds": True, "burst_glow_size": "large", **sound_overrides,
+    }
     bridge.configure_overlay_look(overlay_look.wire_values(settings))
     bridge.configure_burst_look(overlay_look.burst_wire_values(settings))
     lua.execute("sent={}; events.load()")
@@ -324,9 +344,10 @@ def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
     for packet in lua.globals().sent.values():
         bridge._handle_datagram(packet.encode())
     wire = {message.split("|")[0]: message for message, port in messages if port == 5555}
-    assert bridge.state["burst_look_protocol"] == 1
+    assert bridge.state["burst_look_protocol"] == 2
     assert len(wire["OVERLAY_LOOK"].split("|")) == 15
-    assert wire["BURST_LOOK"].endswith("|astral|0|1")
+    burst_values = f"astral|0|{wire_sounds}|large"
+    assert wire["BURST_LOOK"].endswith(f"|{burst_values}")
     assert len(wire["BURST_LOOK"].encode()) <= 256
     fields = wire["BURST_LOOK"].split("|")
 
@@ -337,8 +358,10 @@ def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
     receive("|".join([*fields[:2], "b" * 32, *fields[3:]]))
     assert not (data / "burst-look.txt").exists()
     receive(wire["OVERLAY_LOOK"])
+    receive("|".join([*fields[:-1], "oversized"]))
+    assert not (data / "burst-look.txt").exists()
     receive(wire["BURST_LOOK"])
-    assert (data / "burst-look.txt").read_text().strip() == "astral|0|1"
+    assert (data / "burst-look.txt").read_text().strip() == burst_values
     # Reload without the app sending anything. Both settings files still apply.
     lua.execute("events.unload()")
     lua.globals().theme_json = lua.table_from(overlay_look.themes(), recursive=True)
@@ -358,16 +381,22 @@ def test_app_message_to_addon_draw_and_reload(qapp, monkeypatch, tmp_path):
         now=208; action(8,288); events.prerender()
         now=208.1; events.prerender()
     """)
-    assert list(lua.globals().cues.values()) == ["go", "burst", "go", "burst"]
+    assert list(lua.globals().cues.values()) == expected_cues
     assert lua.eval("visible_text('Light')") is not None
     astral = [p for p in lua.globals().live.values() if p.file and "/astral/" in p.file]
     assert len(astral) == 4
+    assert {sprite.w for sprite in astral} == {335}
     lua.execute("events['zone change']()")
     assert lua.eval("count_live()") == 0
 
-    # An older addon continues getting its usual look message only.
+    # Protocol 1 uses one switch. Addons without burst support get only the overlay look.
     messages.clear()
     session = bridge._sessions[bridge._active_id]
+    session.state["burst_look_protocol"] = 1
+    bridge.configure_burst_look(burst_values)
+    legacy_sound = "1" if wire_sounds == "1|1" else "0"
+    assert [message.split("|")[3:] for message, _ in messages] == [["astral", "0", legacy_sound]]
+    messages.clear()
     session.state.pop("burst_look_protocol")
     session.overlay_look_sent = None
     bridge.configure_overlay_look(overlay_look.wire_values(settings))

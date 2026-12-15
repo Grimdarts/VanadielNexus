@@ -2,6 +2,7 @@
 local Overlay = {}
 Overlay.__index = Overlay
 local burst_looks = {veil=true, lattice=true, astral=true, off=true}
+local burst_sizes = {small=.75, normal=1, large=1.25}
 local mages = {BLM=true, SCH=true, GEO=true, RDM=true, SMN=true, BLU=true, WHM=true}
 
 local function read_line(path)
@@ -59,11 +60,11 @@ function Overlay.new(path, resources, clock)
     self.settings = assert(self:decode(split('0|1|nexus|global|100|0|0')))
     self.saved = read_line(self.data .. 'overlay-look.txt')
     if self.saved then self.settings = self:decode(split(self.saved)) or self.settings end
-    self.burst = {look='veil', motion=true, sounds=false}
+    self.burst = {look='veil', motion=true, burst=false, go=false, size=1}
     self.burst_saved = read_line(self.data .. 'burst-look.txt')
     if self.burst_saved then
         local parts = split(self.burst_saved)
-        if #parts == 3 then self:configure_burst(unpack(parts)) end
+        if #parts == 3 or #parts == 5 then self:configure_burst(unpack(parts)) end
     end
     return self
 end
@@ -139,12 +140,18 @@ function Overlay:make_chain_box(mage)
     end
 end
 
-function Overlay:configure_burst(look, motion, sounds)
-    if not burst_looks[look] or not integer(motion, 0, 1) or not integer(sounds, 0, 1) then return end
-    motion, sounds = motion == '1', sounds == '1'
+function Overlay:configure_burst(look, motion, burst, go, size)
+    if not burst_looks[look] or not integer(motion, 0, 1) or not integer(burst, 0, 1) then return end
+    local value = table.concat({look, motion, burst}, '|')
+    if go == nil and size == nil then
+        go, size = burst, 'normal'
+    else
+        if not integer(go, 0, 1) or not burst_sizes[size] then return end
+        value = value .. '|' .. go .. '|' .. size
+    end
+    motion = motion == '1'
     if look ~= self.burst.look or motion ~= self.burst.motion then self:clear_chain_box() end
-    self.burst = {look=look, motion=motion, sounds=sounds}
-    local value = look .. '|' .. (motion and '1' or '0') .. '|' .. (sounds and '1' or '0')
+    self.burst = {look=look, motion=motion, burst=burst == '1', go=go == '1', size=burst_sizes[size]}
     if value ~= self.burst_saved then
         if not windower.dir_exists(self.data) then windower.create_dir(self.data) end
         local file = io.open(self.data .. 'burst-look.txt', 'w')
@@ -542,7 +549,7 @@ function Overlay:frame_skillchain(player, now, menu_open)
     local chain, phase = data.chain, data.phase
     local burst, mage = data.burst, mages[player.main_job]
     local function play(cue, started)
-        if self.burst.sounds and windower.play_sound and now - started <= .30 then
+        if self.burst[cue] and windower.play_sound and now - started <= .30 then
             pcall(windower.play_sound, self.root .. 'burst/' .. cue .. '.wav')
         end
     end
@@ -576,7 +583,7 @@ function Overlay:frame_skillchain(player, now, menu_open)
     end
     if self.glow then
         if burst.remaining > 0 or self.burst.motion and now < burst.ends + .30 then
-            self.glow:update(now, data.x, data.y, self.chain_view.width, height, size)
+            self.glow:update(now, data.x, data.y, self.chain_view.width, height, size, self.burst.size)
         else
             self.glow:hide()
         end

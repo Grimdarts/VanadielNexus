@@ -11,7 +11,7 @@ local tints = {
     Wind={{82,230,142},{208,255,224},{12,54,34},.41},
     Earth={{236,188,98},{255,234,172},{66,42,16},.41},
     Lightning={{198,138,255},{240,214,255},{46,18,86},.41},
-    Water={{96,174,255},{204,238,255},{14,38,88},.41},
+    Water={{68,125,230},{151,185,250},{16,31,82},.41},
     Light={{255,251,240},{255,255,255},{30,26,22},.86},
     Dark={{144,86,224},{196,148,252},{24,10,44},.70},
 }
@@ -84,12 +84,16 @@ function Glow:hide()
     self.painted = nil
 end
 
-function Glow:update(now, x, y, width, height, scale)
-    local moved = x ~= self.x or y ~= self.y or height ~= self.height or scale ~= self.scale
+function Glow:update(now, x, y, width, height, scale, glow_size)
+    glow_size = glow_size or 1
+    local moved = x ~= self.x or y ~= self.y or width ~= self.width or height ~= self.height
+        or scale ~= self.scale or glow_size ~= self.glow_size
     if moved then
-        self.x, self.y, self.height, self.scale = x, y, height, scale
-        local margin = 58 * scale
-        local w, h = (width / 2 + 84) * scale, (height / 2 + 84) * scale
+        self.x, self.y, self.width, self.height = x, y, width, height
+        self.scale, self.glow_size = scale, glow_size
+        local margin = 58 * scale * glow_size
+        local overlap = 84 * glow_size
+        local w, h = (width / 2 + overlap) * scale, (height / 2 + overlap) * scale
         local left, top = x - margin, y - margin
         local right, bottom = x + width * scale + margin - w, y + height * scale + margin - h
         for _, sprite in ipairs(self.sprites) do

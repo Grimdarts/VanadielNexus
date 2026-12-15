@@ -637,7 +637,16 @@ class GameBridge(QObject):
 
     def _send_burst_look(self, session) -> None:
         values = self._burst_look
-        if values is None or session.state.get("burst_look_protocol") != 1 or session.burst_look_sent == values:
+        protocol = session.state.get("burst_look_protocol")
+        if values is None or protocol not in (1, 2):
+            return
+        parts = values.split("|")
+        if protocol == 1 and len(parts) == 5:
+            look, motion, burst, go, _size = parts
+            # The old addon has one switch for both cues. Honor either explicit off setting.
+            sounds = "1" if burst == go == "1" else "0"
+            values = f"{look}|{motion}|{sounds}"
+        if session.burst_look_sent == values:
             return
         self._send_port(f"BURST_LOOK|{session.session_id}|{session._session_challenge}|{values}", session.port)
         session.burst_look_sent = values
