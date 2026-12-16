@@ -137,6 +137,19 @@ Jason's ideas, to talk through after the current round of fixes. Nothing here is
 
 - Each addon built into Nexus gets **its own settings and theme buttons**, in one place for that addon.
 - The **Addons page** is where all of that lives. The whole page needs a redesign from where it is today.
+- Info line (Jason, 2026-12-15): add a size setting and allow Time in zone, Movement speed, and Distance to target
+  to be split into separately movable items. Do this when the Addons page gets settings for each addon.
+  Jason, 2026-12-16: each reading gets a **Separate** checkbox. Ticked, it becomes its own small pill that can be
+  dragged anywhere on screen; unticked, it stays in the shared line. Any mix works (e.g. speed alone, time and
+  distance together).
+- **Overlays per character (Jason, 2026-12-16).** Choose which Nexus overlays each logged-in character shows, so an
+  alt doesn't draw its own skillchain box, burst glow or bars when nobody watches its screen. Today the on/off
+  switches are shared by every character; only box positions are saved per character. Blunt runs most of his
+  party on one PC, so this matters most for him. Talk through whether "main shows everything, alts show nothing
+  unless ticked" is the right default.
+- **Character pills order (Jason, 2026-12-16, polish).** The character pills at the top of the app sort by who
+  connected first, so Tiny often comes before Smalls. Let the player mark one character as main (main first, alts
+  after it) and drag pills into any order; keep that order between sessions.
 - Where the on/off switches go is open. His first idea was the Settings page for switches only; his second was
   that they should live on the Addons page as well.
 
@@ -144,6 +157,35 @@ Claude's suggestion for the talk: put the switch on the Addons page, beside that
 something on and changing it happen in the same place. Settings then keeps only what applies to the whole app.
 
 Until then, new options go on the Settings page with the others.
+
+### DistancePlus features to bring into Nexus
+
+Carry this into the Addons-page redesign. The existing Info line already reads the current target distance.
+Windower exposes pet and target positions, and Nexus already reads spell and job ability resources. That gives
+us a starting point for these optional readouts and modes.
+
+- Player-to-pet distance and Beastmaster pet-command range.
+- Height difference from the player to the target.
+- Job ability range list with in-range colors, plus magic and ninjutsu range.
+- Gun, crossbow, and bow range, including True Shot and Square Shot bands.
+- Job-based modes and optional extra decimal places.
+
+Write the Nexus version in our own code. Verify the range rules in game with different target sizes and
+distances near the cutoff, including pet commands and the ranged sweet spots, before treating them as reliable.
+Keep the size control and independently movable Info line readings with the per-addon settings work.
+
+### findAll coverage in the desktop app
+
+| findAll capability | Current Nexus coverage | Follow-up |
+|---|---|---|
+| Search and list items across characters | Inventory has All characters, a single-character picker, counts, bag locations, storage slips, and category, text, bag, and augment search. Clearing the search lists a selected character's items. | Preserve that. Cover findAll-style inclusion of multiple characters and exclusions if the picker still cannot express them. Verify short and long item-name aliases against real item data. |
+| Refresh and stored results | Inventory has Refresh from game and saves per-character scans. The addon also sends scans on load, job change, and zone. The desktop shows scan age. | Verify that both clients' scans stay fresh and that logged-out characters still show their saved results. findAll also refreshes from Windower without the app open. |
+| Key item search | Key-item collection and search were not found in the current Inventory scan or UI. Storage-slip item support is separate. | Include per-character key items in the scan and make them searchable. |
+| CSV | Inventory imports CSV. No inventory-results CSV export was found. | Include CSV export for the filtered results, with character, storage, item, and quantity. |
+| Item and bag-space tracker | JSE & PREMA can count a named item from scans, and Inventory marks wishlist and tracked gear. | Cover a general list of tracked item counts by bag or across bags, plus used, free, and total slots per bag. Track the optional persistent in-game display separately from desktop coverage. |
+
+The `//vn find` chat command remains a quick lookup against saved scans while Nexus is open. Verify desktop
+coverage for each row before deciding whether any additional chat shortcuts are needed.
 
 ## Font choices (Jason, 2026-12-13; not built)
 

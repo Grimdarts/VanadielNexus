@@ -169,7 +169,7 @@ def test_info_look_switches_live_and_survives_restart(lua):
         for _, look in ipairs{'boxes','strip'} do
             calls = {}
             local width, height = View.size(cells, look, 1.3)
-            assert(width == (look == 'boxes' and 491 or 436))
+            assert(width == (look == 'boxes' and 520 or 465))
             assert(height == (look == 'boxes' and 44 or 36))
             View.draw(view, cells, 0, 0, theme, 1.3, 0, look)
             local icons, neutral = 0, false

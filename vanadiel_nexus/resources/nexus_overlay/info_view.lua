@@ -1,8 +1,8 @@
 local View = {}
 
 local widths = {
-    boxes = {['In zone'] = 126, Speed = 110, Target = 126},
-    strip = {['In zone'] = 102, Speed = 88, Target = 98},
+    boxes = {['In zone'] = 126, Speed = 132, Target = 126},
+    strip = {['In zone'] = 102, Speed = 110, Target = 98},
 }
 local labels = {['In zone'] = 'Zone', Speed = 'Spd', Target = 'Dist'}
 local icons = {['In zone'] = 'clock', Speed = 'speed', Target = 'dist'}
