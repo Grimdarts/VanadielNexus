@@ -5,6 +5,8 @@ Glow.__index = Glow
 local quadrants = {'tl', 'tr', 'bl', 'br'}
 local clockwise = {1, 2, 4, 3}
 local white = {255, 255, 255}
+-- Sizes and horizontal anchors for the crystal clusters around the four corners.
+local ice_crystals = {{42,.20}, {34,.79}, {28,.30}, {38,.74}}
 local tints = {
     Fire={{255,136,62},{255,224,152},{78,18,12},.41},
     Ice={{135,220,255},{226,248,255},{18,48,78},.41},
@@ -24,13 +26,22 @@ function Glow.exists(path)
 end
 
 function Glow.new(root, images, look, motion, elements, started, ends)
-    local self = setmetatable({root=root, look=look, motion=motion, sprites={}, glyphs={}}, Glow)
+    local self = setmetatable({root=root, look=look, motion=motion, sprites={}, crystals={}, glyphs={}}, Glow)
     for layer = 1, look ~= 'astral' and 3 or motion and 6 or 1 do
         for i, quadrant in ipairs(quadrants) do
             local image = images.new{visible=false, draggable=false, texture={fit=false},
                 size={width=1,height=1}}
             self.sprites[#self.sprites + 1] = {image=image, quadrant=i, side=quadrant,
                 layer=look == 'astral' and layer - 1 or layer, shown=0}
+        end
+    end
+    local crystal_path = root .. 'shared/ice_crystal_cluster.png'
+    if look == 'astral' and Glow.exists(crystal_path) then
+        for i, spec in ipairs(ice_crystals) do
+            local image = images.new{visible=false, draggable=false, texture={fit=false},
+                size={width=1,height=1}}
+            image:path(crystal_path)
+            self.crystals[i] = {image=image, size=spec[1], anchor=spec[2], shown=0}
         end
     end
     if elements then self:start(elements, started, ends) end
@@ -58,6 +69,8 @@ function Glow:start(elements, started, ends)
             path = root .. 'astral/aura_' .. element:lower() .. '_' .. sprite.side .. '_f' .. layer .. '.png'
             rgb, sprite.alpha = white, 1
             sprite.dark = element == 'Dark'
+            local crystal = layer == 0 and self.crystals[i]
+            if crystal then crystal.enabled = element == 'Ice' end
         else
             local tint = tints[element]
             path = folders[layer] .. sprite.side .. '.png'
@@ -78,10 +91,20 @@ function Glow:load(sprite)
     if not sprite.missing then sprite.image:path(sprite.path) end
 end
 
-function Glow:hide()
-    for _, sprite in ipairs(self.sprites) do
-        if sprite.shown > 0 then sprite.image:hide(); sprite.shown = 0 end
+local function set_alpha(sprite, alpha)
+    if alpha == sprite.shown then return end
+    if alpha > 0 then
+        sprite.image:alpha(alpha)
+        if sprite.shown == 0 then sprite.image:show() end
+    else
+        sprite.image:hide()
     end
+    sprite.shown = alpha
+end
+
+function Glow:hide()
+    for _, sprite in ipairs(self.sprites) do set_alpha(sprite, 0) end
+    for _, crystal in ipairs(self.crystals) do set_alpha(crystal, 0) end
     self.painted = nil
 end
 
@@ -104,6 +127,13 @@ function Glow:update(now, x, y, width, height, scale, glow_size)
             sprite.image:pos(math.floor(side % 2 == 1 and left - extra or right),
                 math.floor(side <= 2 and top - extra or bottom))
             sprite.image:size(math.floor(w + extra), math.floor(h + extra))
+        end
+        for side, crystal in ipairs(self.crystals) do
+            local size = crystal.size * scale * glow_size
+            local offset = side <= 2 and 5 * scale - size or height * scale
+            crystal.image:pos(math.floor(x + width * scale * crystal.anchor - size / 2),
+                math.floor(y + offset))
+            crystal.image:size(math.floor(size), math.floor(size))
         end
     end
     if self.painted and (not self.motion and self.loaded or now < self.next_tick) then return end
@@ -149,22 +179,19 @@ function Glow:update(now, x, y, width, height, scale, glow_size)
         if self.motion and sprite.checked then alpha = alpha * math.min(1, .25 + (now - sprite.since) / .15) end
         alpha = math.min(255, math.floor(alpha * fade * 255 + .5))
         if sprite.missing or not sprite.checked then alpha = 0 end
-        if alpha ~= sprite.shown then
-            if alpha > 0 then
-                sprite.image:alpha(alpha)
-                if sprite.shown == 0 then sprite.image:show() end
-            else
-                sprite.image:hide()
-            end
-            sprite.shown = alpha
-        end
+        set_alpha(sprite, alpha)
+    end
+    local crystal_alpha = math.floor(235 * fade + .5)
+    for _, crystal in ipairs(self.crystals) do
+        set_alpha(crystal, crystal.enabled and crystal_alpha or 0)
     end
     return true
 end
 
 function Glow:destroy()
     for _, sprite in ipairs(self.sprites) do sprite.image:destroy() end
-    self.sprites = {}
+    for _, crystal in ipairs(self.crystals) do crystal.image:destroy() end
+    self.sprites, self.crystals = {}, {}
 end
 
 return Glow

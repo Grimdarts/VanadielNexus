@@ -602,6 +602,29 @@ def test_astral_dark_extends_outward_on_its_own_quadrants():
     """)
 
 
+def test_astral_ice_crystals_vary_in_size_and_follow_ice_quadrants():
+    lupa = pytest.importorskip("lupa.lua51")
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True)
+    prepare(lua)
+    lua.globals().root = ROOT.as_posix() + "/"
+    lua.execute("""
+        local Glow=assert(loadfile(root .. 'burst_glow.lua'))()
+        local glow=Glow.new(root .. 'burst/', require('images'), 'astral', false, {'Ice','Water'}, 0, 8)
+        glow:update(1, 80, 80, 460, 203, 1, 1)
+        local a, b, c, d = unpack(glow.crystals)
+        assert(a.image.visible and b.image.visible and not c.image.visible and not d.image.visible)
+        assert(a.image.w == 42 and b.image.w == 34)
+        glow:hide()
+        assert(not a.image.visible and not b.image.visible)
+        glow:start({'Water','Ice'}, 8, 16)
+        glow:update(9, 80, 80, 460, 203, 1, 1.25)
+        assert(not a.image.visible and not b.image.visible and c.image.visible and d.image.visible)
+        assert(c.image.w == 35 and d.image.w == 47)
+        glow:destroy()
+        assert(count_live()==0)
+    """)
+
+
 def test_astral_glow_fades_between_pictures_without_dipping():
     lupa = pytest.importorskip("lupa.lua51")
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
