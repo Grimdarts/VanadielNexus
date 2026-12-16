@@ -116,12 +116,17 @@ def test_view_matrix(theme, scale):
             local sprite = glow.sprites[1].image
             assert(sprite.x == math.floor(10 - 58*scale) and sprite.y == math.floor(20 - 58*scale))
             assert(sprite.w == math.floor(314*scale) and sprite.h == math.floor((h/2+84)*scale))
-            for _, size in ipairs{.75, 1.25, 1} do
+            for _, size in ipairs{.72, 1.48, 1} do
                 glow:update(2, 10, 20, 460, h, scale, size)
                 assert(sprite.x == math.floor(10 - 58*scale*size))
                 assert(sprite.y == math.floor(20 - 58*scale*size))
-                assert(sprite.w == math.floor((230+84*size)*scale))
-                assert(sprite.h == math.floor((h/2+84*size)*scale))
+                if size >= 1 then
+                    assert(sprite.w == math.floor(314*scale*size))
+                    assert(sprite.h == math.floor((h/2+84)*scale*size))
+                else
+                    assert(sprite.w == math.floor((230+84*size)*scale))
+                    assert(sprite.h == math.floor((h/2+84*size)*scale))
+                end
             end
             local names = look == 'astral' and (function()
                 local values = {}
@@ -385,7 +390,7 @@ def test_app_message_to_addon_draw_and_reload(
     assert lua.eval("visible_text('Light')") is not None
     astral = [p for p in lua.globals().live.values() if p.file and "/astral/" in p.file]
     assert len(astral) == 4
-    assert {sprite.w for sprite in astral} == {335}
+    assert {sprite.w for sprite in astral} == {464}
     lua.execute("events['zone change']()")
     assert lua.eval("count_live()") == 0
 
@@ -592,7 +597,7 @@ def test_astral_dark_extends_outward_on_its_own_quadrants():
         local glow=Glow.new(root .. 'burst/', require('images'), 'astral', false, {'Dark','Water'}, 0, 8)
         glow:update(1, 80, 80, 460, 203, 1, 1)
         local dark, water = glow.sprites[1].image, glow.sprites[3].image
-        assert(dark.y == 80-58-9 and dark.w == 314+9)
+        assert(dark.y == 80-58-14 and dark.w == 314+14)
         assert(water.y == math.floor(80+203+58-(203/2+84)) and water.w == 314)
         glow:start({'Water'}, 8, 16)
         glow:update(9, 80, 80, 460, 203, 1, 1)

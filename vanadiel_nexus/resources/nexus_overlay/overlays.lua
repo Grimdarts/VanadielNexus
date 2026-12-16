@@ -2,7 +2,7 @@
 local Overlay = {}
 Overlay.__index = Overlay
 local burst_looks = {veil=true, lattice=true, astral=true, off=true}
-local burst_sizes = {small=.75, normal=1, large=1.25}
+local burst_sizes = {small=.72, normal=1, large=1.48}
 local mages = {BLM=true, SCH=true, GEO=true, RDM=true, SMN=true, BLU=true, WHM=true}
 
 local function read_line(path)

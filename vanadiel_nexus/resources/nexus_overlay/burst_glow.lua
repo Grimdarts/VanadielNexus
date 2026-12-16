@@ -7,11 +7,11 @@ local clockwise = {1, 2, 4, 3}
 local white = {255, 255, 255}
 local tints = {
     Fire={{255,136,62},{255,224,152},{78,18,12},.41},
-    Ice={{135,220,255},{226,248,255},{18,48,78},.41},
+    Ice={{198,240,252},{246,253,255},{20,44,58},.50},
     Wind={{82,230,142},{208,255,224},{12,54,34},.41},
     Earth={{236,188,98},{255,234,172},{66,42,16},.41},
     Lightning={{198,138,255},{240,214,255},{46,18,86},.41},
-    Water={{68,125,230},{151,185,250},{16,31,82},.41},
+    Water={{42,102,226},{116,174,248},{10,24,78},.45},
     Light={{255,251,240},{255,255,255},{30,26,22},.86},
     Dark={{144,86,224},{196,148,252},{24,10,44},.70},
 }
@@ -93,14 +93,20 @@ function Glow:update(now, x, y, width, height, scale, glow_size)
         self.x, self.y, self.width, self.height = x, y, width, height
         self.scale, self.glow_size = scale, glow_size
         local margin = 58 * scale * glow_size
-        local overlap = 84 * glow_size
-        local w, h = (width / 2 + overlap) * scale, (height / 2 + overlap) * scale
+        local w, h
+        if glow_size >= 1 then
+            -- Keep the aura edge flush with the box border when enlarged beyond Normal.
+            w, h = (width / 2 + 84) * scale * glow_size, (height / 2 + 84) * scale * glow_size
+        else
+            local overlap = 84 * glow_size
+            w, h = (width / 2 + overlap) * scale, (height / 2 + overlap) * scale
+        end
         local left, top = x - margin, y - margin
         local right, bottom = x + width * scale + margin - w, y + height * scale + margin - h
         for _, sprite in ipairs(self.sprites) do
             local side = sprite.quadrant
             -- Extend Dark outward and keep the inner edge aligned with the other quadrants.
-            local extra = sprite.dark and 9 * scale * glow_size or 0
+            local extra = sprite.dark and 14 * scale * glow_size or 0
             sprite.image:pos(math.floor(side % 2 == 1 and left - extra or right),
                 math.floor(side <= 2 and top - extra or bottom))
             sprite.image:size(math.floor(w + extra), math.floor(h + extra))
