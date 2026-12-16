@@ -57,7 +57,6 @@ function Glow:start(elements, started, ends)
         if look == 'astral' then
             path = root .. 'astral/aura_' .. element:lower() .. '_' .. sprite.side .. '_f' .. layer .. '.png'
             rgb, sprite.alpha = white, 1
-            sprite.dark = element == 'Dark'
         else
             local tint = tints[element]
             path = folders[layer] .. sprite.side .. '.png'
@@ -93,23 +92,14 @@ function Glow:update(now, x, y, width, height, scale, glow_size)
         self.x, self.y, self.width, self.height = x, y, width, height
         self.scale, self.glow_size = scale, glow_size
         local margin = 58 * scale * glow_size
-        local w, h
-        if glow_size >= 1 then
-            -- Keep the aura edge flush with the box border when enlarged beyond Normal.
-            w, h = (width / 2 + 84) * scale * glow_size, (height / 2 + 84) * scale * glow_size
-        else
-            local overlap = 84 * glow_size
-            w, h = (width / 2 + overlap) * scale, (height / 2 + overlap) * scale
-        end
+        local w, h = (width / 2 + 24) * scale + margin, (height / 2 + 24) * scale + margin
         local left, top = x - margin, y - margin
         local right, bottom = x + width * scale + margin - w, y + height * scale + margin - h
         for _, sprite in ipairs(self.sprites) do
             local side = sprite.quadrant
-            -- Extend Dark outward and keep the inner edge aligned with the other quadrants.
-            local extra = sprite.dark and 14 * scale * glow_size or 0
-            sprite.image:pos(math.floor(side % 2 == 1 and left - extra or right),
-                math.floor(side <= 2 and top - extra or bottom))
-            sprite.image:size(math.floor(w + extra), math.floor(h + extra))
+            sprite.image:pos(math.floor(side % 2 == 1 and left or right),
+                math.floor(side <= 2 and top or bottom))
+            sprite.image:size(math.floor(w), math.floor(h))
         end
     end
     if self.painted and (not self.motion and self.loaded or now < self.next_tick) then return end

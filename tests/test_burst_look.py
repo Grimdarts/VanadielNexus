@@ -115,18 +115,13 @@ def test_view_matrix(theme, scale):
             glow:update(2, 10, 20, 460, h, scale)
             local sprite = glow.sprites[1].image
             assert(sprite.x == math.floor(10 - 58*scale) and sprite.y == math.floor(20 - 58*scale))
-            assert(sprite.w == math.floor(314*scale) and sprite.h == math.floor((h/2+84)*scale))
-            for _, size in ipairs{.72, 1.48, 1} do
+            assert(sprite.w == math.floor(312*scale) and sprite.h == math.floor((h/2+82)*scale))
+            for _, size in ipairs{.70, 1.42, 1} do
                 glow:update(2, 10, 20, 460, h, scale, size)
                 assert(sprite.x == math.floor(10 - 58*scale*size))
                 assert(sprite.y == math.floor(20 - 58*scale*size))
-                if size >= 1 then
-                    assert(sprite.w == math.floor(314*scale*size))
-                    assert(sprite.h == math.floor((h/2+84)*scale*size))
-                else
-                    assert(sprite.w == math.floor((230+84*size)*scale))
-                    assert(sprite.h == math.floor((h/2+84*size)*scale))
-                end
+                assert(sprite.w == math.floor((230+24+58*size)*scale))
+                assert(sprite.h == math.floor((h/2+24+58*size)*scale))
             end
             local names = look == 'astral' and (function()
                 local values = {}
@@ -390,7 +385,7 @@ def test_app_message_to_addon_draw_and_reload(
     assert lua.eval("visible_text('Light')") is not None
     astral = [p for p in lua.globals().live.values() if p.file and "/astral/" in p.file]
     assert len(astral) == 4
-    assert {sprite.w for sprite in astral} == {464}
+    assert {sprite.w for sprite in astral} == {336}
     lua.execute("events['zone change']()")
     assert lua.eval("count_live()") == 0
 
@@ -587,21 +582,23 @@ def test_nothing_is_made_or_remade_when_the_chain_lands(game, look):
     assert before == LOOKS[look] and game.eval("counts.new") == 0
 
 
-def test_astral_dark_extends_outward_on_its_own_quadrants():
+def test_quadrants_stay_pinned_to_midline_at_every_glow_size():
     lupa = pytest.importorskip("lupa.lua51")
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
     prepare(lua)
     lua.globals().root = ROOT.as_posix() + "/"
     lua.execute("""
         local Glow=assert(loadfile(root .. 'burst_glow.lua'))()
-        local glow=Glow.new(root .. 'burst/', require('images'), 'astral', false, {'Dark','Water'}, 0, 8)
-        glow:update(1, 80, 80, 460, 203, 1, 1)
-        local dark, water = glow.sprites[1].image, glow.sprites[3].image
-        assert(dark.y == 80-58-14 and dark.w == 314+14)
-        assert(water.y == math.floor(80+203+58-(203/2+84)) and water.w == 314)
-        glow:start({'Water'}, 8, 16)
-        glow:update(9, 80, 80, 460, 203, 1, 1)
-        assert(dark.y == 80-58 and dark.w == 314)
+        local glow=Glow.new(root .. 'burst/', require('images'), 'astral', false, {'Ice','Earth','Water','Dark'}, 0, 8)
+        for _, size in ipairs{.70, 1, 1.42} do
+            glow:update(1, 80, 80, 460, 203, 1, size)
+            local tl, tr, bl, br = glow.sprites[1].image, glow.sprites[2].image, glow.sprites[3].image, glow.sprites[4].image
+            -- Inner edges stay pinned at the box midline +/- 24px feather (within 1px floor rounding).
+            assert(math.abs((tl.x + tl.w) - (80 + 230 + 24)) <= 1 and tr.x == 80 + 230 - 24)
+            assert(math.abs((bl.x + bl.w) - (80 + 230 + 24)) <= 1 and br.x == 80 + 230 - 24)
+            assert(math.abs((tl.y + tl.h) - (80 + 203/2 + 24)) <= 2 and math.abs(bl.y - (80 + 203/2 - 24)) <= 1)
+            assert(bl.x == tl.x and bl.w == tl.w)
+        end
         glow:destroy()
         assert(count_live()==0)
     """)
