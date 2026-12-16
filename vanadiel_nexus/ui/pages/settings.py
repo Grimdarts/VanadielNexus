@@ -73,15 +73,17 @@ class SettingsPage(Page):
         self.info_line_frame, g = _section("Info line")
         self._small_switch(g, 0, "info_line", "Show the info line",
                            "Pick what to show and drag the Info line box in Layout.")
-        for row, key, label in ((2, "info_zone_time", "Time in zone"),
-                                (3, "info_speed", "Movement speed"),
-                                (4, "info_distance", "Distance to target")):
-            self._small_switch(g, row, key, label)
+        for row, key, label, hint in ((2, "info_zone_time", "Time in zone", ""),
+                                      (3, "info_speed", "Movement speed", ""),
+                                      (4, "info_distance", "Distance to target",
+                                       "Also shows how far above or below the target is, "
+                                       "and your pet's distance when it's out.")):
+            self._small_switch(g, row, key, label, hint)
         self.info_theme = self.overlay_controls.theme_override(
-            g, 5, "Info line theme", "info_theme", {"info_theme": ctx.settings.get("info_theme") or "global"},
+            g, 6, "Info line theme", "info_theme", {"info_theme": ctx.settings.get("info_theme") or "global"},
             save=self._save_small_tool)
         self.info_look = self._look_choice(
-            g, 6, "Info line look", "info_look", small_addons.INFO_LOOKS,
+            g, 7, "Info line look", "info_look", small_addons.INFO_LOOKS,
             small_addons.info_look(ctx.settings.get("info_look")), self._save_small_tool)
 
         self.player_bars_frame, g = _section("Player Bars")

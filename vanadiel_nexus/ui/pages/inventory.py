@@ -38,6 +38,29 @@ def parse_inventory_csv(path: str) -> list:
     return rows
 
 
+EXPORT_HEADER = ("Character", "Bag", "Item", "Count", "Augments")
+
+
+def inventory_export_rows(raw: list, shown: list) -> list:
+    """One row per character and bag for every item the table shows, in the order Import CSV reads back."""
+    def key(row):
+        return str(row.get("name", "")).strip().lower(), str(row.get("augments", "")).strip().lower()
+
+    wanted = {key(row) for row in shown}
+    rows = [[str(r.get("character", "")).strip(), str(r.get("bag", "")).strip(), str(r.get("name", "")).strip(),
+             int(r.get("count", 1) or 1), str(r.get("augments", "")).strip()]
+            for r in raw if str(r.get("name", "")).strip() and key(r) in wanted]
+    return sorted(rows, key=lambda r: (r[0].casefold(), r[1].casefold(), r[2].casefold(), r[4]))
+
+
+def write_inventory_csv(path: str, rows: list) -> None:
+    # utf-8-sig so Excel shows accented item names correctly.
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f, lineterminator="\r\n")
+        writer.writerow(EXPORT_HEADER)
+        writer.writerows(rows)
+
+
 class InventoryPage(Page):
     title = "Inventory"
     key = "inventory"
@@ -52,7 +75,9 @@ class InventoryPage(Page):
         self.scattered = QCheckBox("Split across bags")
         self.toolbar = widgets.SearchToolbar("Search items, augments or bags…", flow=True)
         self.import_csv = widgets.button("Import CSV", "ghost", self._import_csv)
-        self.toolbar.add(self.category, self.character, self.scattered, self.import_csv,
+        self.export_csv = widgets.button("Export CSV", "ghost", self._export_csv)
+        self.export_csv.setToolTip("Save the items shown to a spreadsheet file (one row per character and bag).")
+        self.toolbar.add(self.category, self.character, self.scattered, self.import_csv, self.export_csv,
                          widgets.button("Refresh from game", on_click=self._refresh_from_game))
 
         self.runner = ctx.planned_moves
@@ -173,6 +198,7 @@ class InventoryPage(Page):
         self.stack.setCurrentIndex(2 if choosing else 0 if self._raw else 1)
         self.scattered.setVisible(not choosing)
         self.import_csv.setVisible(not choosing)
+        self.export_csv.setVisible(not choosing)
         self.item_actions.setVisible(not choosing)
         self.move_actions.setVisible(choosing)
         self._refresh_move_views()
@@ -333,6 +359,32 @@ class InventoryPage(Page):
         write_json(self.ctx._snapshot_path, self.ctx.inventory_snapshot)
         self.ctx.inventory_changed.emit()
         self.status(f"Imported {len(rows):,} rows from {os.path.basename(path)}.")
+
+    def _shown_rows(self) -> list:
+        proxy = self.table.proxy
+        return [self.table._row_at(proxy.index(i, 0)) for i in range(proxy.rowCount())]
+
+    def _export_rows(self) -> list:
+        char = self.character.currentText()
+        raw = self._raw if char in ("", "All characters") else [r for r in self._raw if r.get("character") == char]
+        return inventory_export_rows(raw, self._shown_rows())
+
+    def _export_csv(self) -> None:
+        rows = self._export_rows()
+        if not rows:
+            self.info("Nothing to export", "No items are shown. Clear the search or filters and try again.")
+            return
+        stamp = time.strftime("%Y-%m-%d")
+        path, _ = QFileDialog.getSaveFileName(self, "Export inventory", f"Nexus inventory {stamp}.csv",
+                                              "CSV spreadsheet (*.csv)")
+        if not path:
+            return
+        try:
+            write_inventory_csv(path, rows)
+        except OSError as error:
+            self.info("Couldn't save the file", f"{os.path.basename(path)}: {error.strerror or error}")
+            return
+        self.status(f"Saved {len(rows):,} rows to {os.path.basename(path)}.")
 
     def _to_wishlist(self) -> None:
         row = self.table.selected_row()

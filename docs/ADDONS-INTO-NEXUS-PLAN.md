@@ -164,8 +164,8 @@ Carry this into the Addons-page redesign. The existing Info line already reads t
 Windower exposes pet and target positions, and Nexus already reads spell and job ability resources. That gives
 us a starting point for these optional readouts and modes.
 
-- Player-to-pet distance and Beastmaster pet-command range.
-- Height difference from the player to the target.
+- Player-to-pet distance (**built 2026-12-16**, addon 1.18.14: Pet reading on the Info line) and Beastmaster pet-command range.
+- Height difference from the player to the target (**built 2026-12-16**, addon 1.18.14: Ht reading, shown with Distance).
 - Job ability range list with in-range colors, plus magic and ninjutsu range.
 - Gun, crossbow, and bow range, including True Shot and Square Shot bands.
 - Job-based modes and optional extra decimal places.
@@ -181,7 +181,7 @@ Keep the size control and independently movable Info line readings with the per-
 | Search and list items across characters | Inventory has All characters, a single-character picker, counts, bag locations, storage slips, and category, text, bag, and augment search. Clearing the search lists a selected character's items. | Preserve that. Cover findAll-style inclusion of multiple characters and exclusions if the picker still cannot express them. Verify short and long item-name aliases against real item data. |
 | Refresh and stored results | Inventory has Refresh from game and saves per-character scans. The addon also sends scans on load, job change, and zone. The desktop shows scan age. | Verify that both clients' scans stay fresh and that logged-out characters still show their saved results. findAll also refreshes from Windower without the app open. |
 | Key item search | Key-item collection and search were not found in the current Inventory scan or UI. Storage-slip item support is separate. | Include per-character key items in the scan and make them searchable. |
-| CSV | Inventory imports CSV. No inventory-results CSV export was found. | Include CSV export for the filtered results, with character, storage, item, and quantity. |
+| CSV | Inventory imports CSV. **Export built 2026-12-16:** Inventory → Export CSV saves the rows shown (Character, Bag, Item, Count, Augments), and Import CSV reads that file back. | Done; live check O12. |
 | Item and bag-space tracker | JSE & PREMA can count a named item from scans, and Inventory marks wishlist and tracked gear. | Cover a general list of tracked item counts by bag or across bags, plus used, free, and total slots per bag. Track the optional persistent in-game display separately from desktop coverage. |
 
 The `//vn find` chat command remains a quick lookup against saved scans while Nexus is open. Verify desktop

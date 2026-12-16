@@ -1,11 +1,11 @@
 local View = {}
 
 local widths = {
-    boxes = {['In zone'] = 126, Speed = 132, Target = 126},
-    strip = {['In zone'] = 102, Speed = 110, Target = 98},
+    boxes = {['In zone'] = 126, Speed = 132, Target = 126, Height = 104, Pet = 126},
+    strip = {['In zone'] = 102, Speed = 110, Target = 98, Height = 84, Pet = 98},
 }
-local labels = {['In zone'] = 'Zone', Speed = 'Spd', Target = 'Dist'}
-local icons = {['In zone'] = 'clock', Speed = 'speed', Target = 'dist'}
+local labels = {['In zone'] = 'Zone', Speed = 'Spd', Target = 'Dist', Height = 'Ht', Pet = 'Pet'}
+local icons = {['In zone'] = 'clock', Speed = 'speed', Target = 'dist', Height = 'dist', Pet = 'dist'}
 
 function View.size(cells, look, scale)
     local strip = look == 'strip'
@@ -33,6 +33,14 @@ function View.read(ffxi, settings, elapsed)
         local target = ffxi.get_mob_by_target('t') or ffxi.get_mob_by_target('st')
         cells[#cells + 1] = {'Target', target and target.distance and target.distance >= 0
             and string.format('%.2f yalms', math.sqrt(target.distance)) or '--'}
+        -- Height above or below the target (always shown with distance), then the pet's distance when it is out.
+        local me = ffxi.get_mob_by_target('me')
+        cells[#cells + 1] = {'Height', target and me and tonumber(target.z) and tonumber(me.z)
+            and string.format('%.1fy', math.abs(target.z - me.z)) or '--'}
+        local pet = ffxi.get_mob_by_target('pet')
+        if pet and pet.distance and pet.distance >= 0 then
+            cells[#cells + 1] = {'Pet', string.format('%.2f yalms', math.sqrt(pet.distance))}
+        end
     end
     return cells
 end
@@ -57,7 +65,7 @@ function View.draw(view, cells, x, y, theme, scale, see_through, look)
             color = slow and (theme.light and {164, 44, 48} or {248, 113, 113})
                 or (theme.light and {31, 118, 58} or {74, 222, 128})
             value = (slow and '\226\150\188' or '\226\150\178') .. value
-        elseif name == 'Target' then
+        elseif name == 'Target' or name == 'Pet' then
             value = value:gsub(' yalms$', 'y')
         end
         if speed and speed < 5 and strip then

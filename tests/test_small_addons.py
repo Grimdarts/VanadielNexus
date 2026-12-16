@@ -128,6 +128,28 @@ def test_info_readouts_only_read_selected_data(lua):
     assert lua.eval("#timer") == 1
 
 
+def test_distance_adds_height_and_pet_only_when_out(lua):
+    lua.execute("""
+        View = assert(loadfile(root .. 'nexus_overlay/info_view.lua'))()
+        local pet_out = true
+        game = {get_mob_by_target=function(key)
+            if key=='t' then return {distance=169, z=-12.5} end
+            if key=='me' then return {movement_speed=5, z=-10.1} end
+            if key=='pet' and pet_out then return {distance=20.25} end
+        end}
+        cells = View.read(game, {distance=true}, 0)
+        pet_out = false
+        alone = View.read(game, {distance=true}, 0)
+        none = View.read({get_mob_by_target=function() end}, {distance=true}, 0)
+        width = View.size(cells, 'boxes', 1)
+    """)
+    assert [lua.eval(f"cells[{i}][1]") for i in range(1, 4)] == ["Target", "Height", "Pet"]
+    assert [lua.eval(f"cells[{i}][2]") for i in range(1, 4)] == ["13.00 yalms", "2.4y", "4.50 yalms"]
+    assert lua.eval("#alone") == 2
+    assert [lua.eval(f"none[{i}][2]") for i in range(1, 3)] == ["--", "--"]
+    assert lua.eval("width") == 8 + 2 * 4 + 126 + 104 + 126
+
+
 def test_app_only_sends_settings_to_supported_addons():
     from types import SimpleNamespace
     from vanadiel_nexus.bridge.udp import GameBridge
