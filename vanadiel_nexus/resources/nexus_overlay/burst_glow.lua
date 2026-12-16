@@ -40,7 +40,7 @@ end
 -- Point the sprites at the pictures for one burst. Each picture is loaded later, in update.
 function Glow:start(elements, started, ends)
     self.started, self.ends = started, ends
-    self.glyphs, self.painted = {}, nil
+    self.glyphs, self.painted, self.x = {}, nil, nil
     local root, look, total = self.root, self.look, #elements
     for _, element in ipairs(elements) do
         local path = root .. 'shared/glyph_' .. element:lower() .. '.png'
@@ -57,6 +57,7 @@ function Glow:start(elements, started, ends)
         if look == 'astral' then
             path = root .. 'astral/aura_' .. element:lower() .. '_' .. sprite.side .. '_f' .. layer .. '.png'
             rgb, sprite.alpha = white, 1
+            sprite.dark = element == 'Dark'
         else
             local tint = tints[element]
             path = folders[layer] .. sprite.side .. '.png'
@@ -98,9 +99,11 @@ function Glow:update(now, x, y, width, height, scale, glow_size)
         local right, bottom = x + width * scale + margin - w, y + height * scale + margin - h
         for _, sprite in ipairs(self.sprites) do
             local side = sprite.quadrant
-            sprite.image:pos(math.floor(side % 2 == 1 and left or right),
-                math.floor(side <= 2 and top or bottom))
-            sprite.image:size(math.floor(w), math.floor(h))
+            -- Extend Dark outward and keep the inner edge aligned with the other quadrants.
+            local extra = sprite.dark and 9 * scale * glow_size or 0
+            sprite.image:pos(math.floor(side % 2 == 1 and left - extra or right),
+                math.floor(side <= 2 and top - extra or bottom))
+            sprite.image:size(math.floor(w + extra), math.floor(h + extra))
         end
     end
     if self.painted and (not self.motion and self.loaded or now < self.next_tick) then return end

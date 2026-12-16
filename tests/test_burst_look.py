@@ -582,6 +582,26 @@ def test_nothing_is_made_or_remade_when_the_chain_lands(game, look):
     assert before == LOOKS[look] and game.eval("counts.new") == 0
 
 
+def test_astral_dark_extends_outward_on_its_own_quadrants():
+    lupa = pytest.importorskip("lupa.lua51")
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True)
+    prepare(lua)
+    lua.globals().root = ROOT.as_posix() + "/"
+    lua.execute("""
+        local Glow=assert(loadfile(root .. 'burst_glow.lua'))()
+        local glow=Glow.new(root .. 'burst/', require('images'), 'astral', false, {'Dark','Water'}, 0, 8)
+        glow:update(1, 80, 80, 460, 203, 1, 1)
+        local dark, water = glow.sprites[1].image, glow.sprites[3].image
+        assert(dark.y == 80-58-9 and dark.w == 314+9)
+        assert(water.y == math.floor(80+203+58-(203/2+84)) and water.w == 314)
+        glow:start({'Water'}, 8, 16)
+        glow:update(9, 80, 80, 460, 203, 1, 1)
+        assert(dark.y == 80-58 and dark.w == 314)
+        glow:destroy()
+        assert(count_live()==0)
+    """)
+
+
 def test_astral_glow_fades_between_pictures_without_dipping():
     lupa = pytest.importorskip("lupa.lua51")
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
