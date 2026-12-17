@@ -434,12 +434,15 @@ class MainWindow(QMainWindow):
             staged = f"{staged} {lost}".strip()
         if not update_dialog.ask(self, info, self.ctx.version, staged):
             return
-        self.show_status(f"Downloading v{info['version']}…")
-        QApplication.processEvents()
         try:
-            script = updater.download_and_stage(info["url"], os.path.abspath(os.sys.executable))
+            script = update_dialog.download(self, info, os.path.abspath(os.sys.executable))
         except Exception as e:
-            QMessageBox.critical(self, "Update failed", str(e))
+            QMessageBox.critical(self, "Update failed",
+                                 f"The update didn't download, so nothing changed.\n\n{e}\n\n"
+                                 "Try again from the update button. Your data is not touched.")
+            return
+        if not script:
+            self.show_status("Update cancelled.")
             return
         updater.launch_swap(script)
         if sets_page is not None:

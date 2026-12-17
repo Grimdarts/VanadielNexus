@@ -28,6 +28,57 @@ def test_no_notes_staged_warning_and_github_link(qtbot):
     assert not dlg2.github_btn.isHidden() and dlg2.staged.isHidden()
 
 
+def test_download_window_shows_progress_and_finishes(qtbot, monkeypatch):
+    from vanadiel_nexus.ui.update_dialog import DownloadDialog
+    dlg = DownloadDialog({'version': '2.11.0', 'url': 'u'}, 'C:/x/VN.exe', start=False)
+    qtbot.addWidget(dlg)
+    assert dlg.bar.maximum() == 0                              # busy until the size is known
+    dlg.job.signals.progress.emit(5 * 1_048_576, 10 * 1_048_576)
+    assert dlg.bar.value() == 500 and dlg.status.text() == '5.0 MB of 10.0 MB'
+    dlg.job.signals.finished.emit('swap.cmd')
+    from PySide6.QtWidgets import QDialog
+    assert dlg.result() == QDialog.Accepted and dlg.script == 'swap.cmd'
+
+
+def test_download_window_cancel_waits_for_the_download_to_stop(qtbot):
+    from vanadiel_nexus.ui.update_dialog import DownloadDialog
+    dlg = DownloadDialog({'version': '2.11.0', 'url': 'u'}, 'C:/x/VN.exe', start=False)
+    qtbot.addWidget(dlg)
+    dlg.show()
+    dlg.reject()                                               # Esc / X
+    assert dlg.job.stop.is_set() and dlg.isVisible() and not dlg.cancel_btn.isEnabled()
+    dlg.job.signals.cancelled.emit()
+    assert not dlg.isVisible() and dlg.script == '' and dlg.error == ''
+
+
+def test_download_runs_off_the_window_thread(qtbot, monkeypatch):
+    """The real job on the thread pool: the window keeps drawing while the exe comes in."""
+    import threading
+    from vanadiel_nexus.ui import update_dialog
+    threads = []
+
+    def fake(url, exe_path, progress=None, cancelled=None):
+        threads.append(threading.current_thread())
+        progress(1, 2)
+        return 'swap.cmd'
+    monkeypatch.setattr(updater, 'download_and_stage', fake)
+    dlg = update_dialog.DownloadDialog({'version': '2.11.0', 'url': 'u'}, 'C:/x/VN.exe')
+    qtbot.addWidget(dlg)
+    qtbot.waitUntil(lambda: dlg.script == 'swap.cmd', timeout=5000)
+    assert threads and threads[0] is not threading.main_thread()
+
+
+def test_download_failure_is_raised_with_the_reason(qtbot, monkeypatch):
+    from vanadiel_nexus.ui import update_dialog
+
+    def boom(*a, **k):
+        raise ConnectionResetError('connection dropped')
+    monkeypatch.setattr(updater, 'download_and_stage', boom)
+    import pytest
+    with pytest.raises(RuntimeError, match='connection dropped'):
+        update_dialog.download(None, {'version': '2.11.0', 'url': 'u'}, 'C:/x/VN.exe')
+
+
 def test_check_returns_only_this_repos_release_page(monkeypatch):
     release = {'tag_name': 'v99.0.0', 'body': 'notes', 'assets': [{'name': updater.ASSET_NAME, 'browser_download_url': 'u'}],
                'html_url': 'https://github.com/Grimdarts/VanadielNexus/releases/tag/v99.0.0'}

@@ -2,13 +2,14 @@
 import json
 import os
 import re
-import shutil
 import subprocess
+import time
 import urllib.request
 
 GITHUB_REPO = "Grimdarts/VanadielNexus"
 ASSET_NAME = "vanadielnexus.exe"
 MIN_EXE_BYTES = 1_000_000
+CHUNK_BYTES = 256 * 1024
 
 
 def version_tuple(ver: str) -> tuple:
@@ -65,13 +66,77 @@ def swap_script(new_path: str, exe_path: str) -> str:
     )
 
 
-def download_and_stage(url: str, exe_path: str) -> str:
-    """Downloads the new exe next to the current one and writes the swap script. Returns the script path."""
+class UpdateCancelled(Exception):
+    """The player pressed Cancel while the update downloaded."""
+
+
+def _total_size(resp, start: int):
+    """Full file size from a 200 or 206 response, or None when the server didn't say."""
+    if resp.status == 206:
+        m = re.search(r"/(\d+)\s*$", resp.headers.get("Content-Range", ""))
+        return int(m.group(1)) if m else None
+    length = resp.headers.get("Content-Length")
+    return int(length) if length and length.isdigit() else None
+
+
+def _download(url: str, path: str, progress, cancelled, attempts: int, timeout: float, wait) -> None:
+    """Downloads url into path. A dropped connection resumes where it stopped (HTTP Range), up to
+    `attempts` tries in a row without progress. Raises the last error when every try fails."""
+    total = None
+    failures = 0
+    while True:
+        done = os.path.getsize(path) if os.path.exists(path) else 0
+        if total is not None and done >= total:
+            return
+        headers = {"User-Agent": "VanadielNexus"}
+        if done:
+            headers["Range"] = f"bytes={done}-"
+        before = done
+        try:
+            with urllib.request.urlopen(urllib.request.Request(url, headers=headers), timeout=timeout) as resp:
+                if done and resp.status != 206:   # server ignored the Range: start the file over
+                    done = 0
+                total = _total_size(resp, done) or total
+                with open(path, "ab" if done else "wb") as out:
+                    while True:
+                        if cancelled():
+                            raise UpdateCancelled()
+                        chunk = resp.read(CHUNK_BYTES)
+                        if not chunk:
+                            break
+                        out.write(chunk)
+                        done += len(chunk)
+                        progress(done, total)
+            if total is None or done >= total:
+                return
+            raise ConnectionError(f"The download stopped at {done:,} of {total:,} bytes.")
+        except UpdateCancelled:
+            raise
+        except Exception:
+            if cancelled():
+                raise UpdateCancelled()
+            failures = 0 if done > before else failures + 1
+            if failures >= attempts:
+                raise
+            for _ in range(min(2 ** failures, 10) * 4):   # wait before retrying, still answering Cancel
+                if cancelled():
+                    raise UpdateCancelled()
+                wait(0.25)
+
+
+def download_and_stage(url: str, exe_path: str, progress=None, cancelled=None,
+                       attempts: int = 4, timeout: float = 30, wait=time.sleep) -> str:
+    """Downloads the new exe next to the current one and writes the swap script. Returns the script path.
+
+    progress(done_bytes, total_bytes_or_None) is called as the file comes in; cancelled() returning True
+    stops the download with UpdateCancelled. A dropped connection picks up where it stopped."""
     new_path = exe_path + ".new"
+    progress = progress or (lambda done, total: None)
+    cancelled = cancelled or (lambda: False)
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "VanadielNexus"})
-        with urllib.request.urlopen(req, timeout=120) as resp, open(new_path, "wb") as out:
-            shutil.copyfileobj(resp, out)
+        if os.path.exists(new_path):
+            os.remove(new_path)   # never resume onto a file left by an older app
+        _download(url, new_path, progress, cancelled, attempts, timeout, wait)
         if os.path.getsize(new_path) < MIN_EXE_BYTES:
             raise RuntimeError("Downloaded file is too small; update cancelled.")
     except Exception:

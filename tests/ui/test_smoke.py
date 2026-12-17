@@ -242,11 +242,31 @@ def test_update_question_names_staged_swaps_and_skips_the_close_prompt(window, q
     page = _sets_page_with_swaps(window, qtbot)
     asked = []
     monkeypatch.setattr(update_dialog, 'ask', lambda parent, info, current, staged: asked.append(staged) or True)
-    monkeypatch.setattr(updater, 'download_and_stage', lambda *a: 'swap.cmd')
+    monkeypatch.setattr(update_dialog, 'download', lambda parent, info, exe: 'swap.cmd')
     monkeypatch.setattr(updater, 'launch_swap', lambda script: None)
     window._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
     assert len(asked) == 1 and '3 staged swaps on 2 sets will be discarded.' in asked[0]
     assert not window.isVisible() and page.staged_summary() == (0, 0)
+
+
+def test_failed_or_cancelled_update_keeps_the_app_open(window, monkeypatch):
+    from vanadiel_nexus.core import updater
+    from PySide6.QtWidgets import QMessageBox
+    from vanadiel_nexus.ui import update_dialog
+    swapped, shown = [], []
+    monkeypatch.setattr(update_dialog, 'ask', lambda *a: True)
+    monkeypatch.setattr(updater, 'launch_swap', swapped.append)
+    monkeypatch.setattr(QMessageBox, 'critical', lambda *a: shown.append(a[2]))
+    monkeypatch.setattr(update_dialog, 'download', lambda *a: '')
+    window._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
+    assert window.isVisible() and not shown
+
+    def fail(*a):
+        raise RuntimeError('connection dropped')
+    monkeypatch.setattr(update_dialog, 'download', fail)
+    window._offer_update({'version': '9.9.9', 'notes': '', 'url': 'x'})
+    assert window.isVisible() and not swapped
+    assert len(shown) == 1 and 'nothing changed' in shown[0] and 'connection dropped' in shown[0]
 
 
 def test_update_question_is_unchanged_without_staged_swaps(window, qtbot, monkeypatch):

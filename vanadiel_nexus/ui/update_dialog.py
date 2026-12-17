@@ -2,10 +2,13 @@
 
 It replaces a stock question box that cut the notes off at 600 characters and showed raw Markdown.
 """
-from PySide6.QtCore import QUrl
-from PySide6.QtGui import QDesktopServices, QTextCharFormat, QTextCursor, QTextFormat
-from PySide6.QtWidgets import QDialog, QTextBrowser, QVBoxLayout
+import threading
 
+from PySide6.QtCore import QObject, QRunnable, QThreadPool, QUrl, Signal
+from PySide6.QtGui import QDesktopServices, QTextCharFormat, QTextCursor, QTextFormat
+from PySide6.QtWidgets import QDialog, QProgressBar, QTextBrowser, QVBoxLayout
+
+from ..core import updater
 from . import theme, widgets
 
 NO_NOTES = "There are no release notes for this version."
@@ -81,3 +84,108 @@ class UpdateDialog(QDialog):
 def ask(parent, info: dict, current_version: str, staged_warning: str = "") -> bool:
     """True when the player picks Update now."""
     return UpdateDialog(info, current_version, staged_warning, parent).exec() == QDialog.Accepted
+
+
+class _DownloadSignals(QObject):
+    progress = Signal(object, object)   # done bytes, total bytes or None (Python ints: files pass 2 GB fine)
+    finished = Signal(str)               # swap script path
+    failed = Signal(str)
+    cancelled = Signal()
+
+
+class _DownloadJob(QRunnable):
+    """Downloads the new exe off the window's thread, so the app keeps drawing while it comes in."""
+
+    def __init__(self, url: str, exe_path: str):
+        super().__init__()
+        self.url, self.exe_path = url, exe_path
+        self.stop = threading.Event()
+        self.signals = _DownloadSignals()
+
+    def run(self):
+        try:
+            script = updater.download_and_stage(self.url, self.exe_path, progress=self.signals.progress.emit,
+                                                cancelled=self.stop.is_set)
+        except updater.UpdateCancelled:
+            self.signals.cancelled.emit()
+        except Exception as e:
+            self.signals.failed.emit(str(e) or e.__class__.__name__)
+        else:
+            self.signals.finished.emit(script)
+
+
+def _mb(n: int) -> str:
+    return f"{n / 1_048_576:.1f} MB"
+
+
+class DownloadDialog(QDialog):
+    """Shows the update downloading, with Cancel. Accepted with `script` set once the exe is staged."""
+
+    def __init__(self, info: dict, exe_path: str, parent=None, start: bool = True):
+        super().__init__(parent)
+        self.script = ""
+        self.error = ""
+        self.setWindowTitle("Updating Vana'diel Nexus")
+        self.setMinimumWidth(420)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(20, 18, 20, 14)
+        outer.setSpacing(10)
+        outer.addWidget(widgets.label(f"Downloading v{info.get('version', '?')}", "SectionTitle"))
+        self.bar = QProgressBar()
+        self.bar.setRange(0, 0)   # busy until the size is known
+        self.bar.setTextVisible(False)
+        outer.addWidget(self.bar)
+        self.status = widgets.label("Connecting to GitHub…", "Caption", wrap=True)
+        outer.addWidget(self.status)
+        self.cancel_btn = widgets.button("Cancel", "ghost", self._cancel)
+        outer.addLayout(widgets.hbox(None, self.cancel_btn))
+        self.job = _DownloadJob(info["url"], exe_path)
+        self.job.setAutoDelete(False)
+        self.job.signals.progress.connect(self._progress)
+        self.job.signals.finished.connect(self._finished)
+        self.job.signals.failed.connect(self._failed)
+        self.job.signals.cancelled.connect(self.reject)
+        if start:
+            QThreadPool.globalInstance().start(self.job)
+
+    def _progress(self, done, total) -> None:
+        if total:
+            self.bar.setRange(0, 1000)
+            self.bar.setValue(min(1000, int(done * 1000 / total)))
+            self.status.setText(f"{_mb(done)} of {_mb(total)}")
+        else:
+            self.status.setText(f"{_mb(done)} downloaded")
+
+    def _finished(self, script: str) -> None:
+        self.script = script
+        self.accept()
+
+    def _failed(self, message: str) -> None:
+        self.error = message
+        self.reject()
+
+    def _cancel(self) -> None:
+        self.cancel_btn.setEnabled(False)
+        self.status.setText("Cancelling…")
+        self.job.stop.set()
+
+    def reject(self) -> None:
+        if not (self.script or self.error or self.job.stop.is_set()):
+            self._cancel()   # Esc or the title bar's X: stop the download, close when it has stopped
+            return
+        super().reject()
+
+    def showEvent(self, event):
+        theme.dark_title_bar(self)
+        super().showEvent(event)
+
+
+def download(parent, info: dict, exe_path: str):
+    """Downloads the update with a progress window. Returns the swap script path, or '' when the player
+    cancelled. Raises RuntimeError with the reason when the download failed."""
+    dialog = DownloadDialog(info, exe_path, parent)
+    if dialog.exec() == QDialog.Accepted:
+        return dialog.script
+    if dialog.error:
+        raise RuntimeError(dialog.error)
+    return ""
