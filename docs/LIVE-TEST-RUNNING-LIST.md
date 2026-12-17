@@ -70,6 +70,7 @@ Nova = build/code-heavy, Gemini = research. Screenshots: Hub `Page Review Screen
 | P21 | Addons / TheBrain | Blunt sees all his alts in TheBrain; needs a filter. Options drafted below for the owner to pick | M | Nova build | Built 2026-12-17 (Nova e532fe7): online only + pins; owner and Blunt to check |
 | P22 | Layout | Layout only places overlays in game (no other settings), with a separate section for Nexus overlays | M | Vesper | Design ready (Vesper) |
 | P23 | G13 Controls | G13 overlay settings, including size, live in G13 Controls; overlay needs work (with S49, S50) | M | Vesper design, Nova build | Design ready (Vesper) |
+| P24 | Addons & Plugins | **Must be in this update (owner, 2026-12-17).** Turn each Nexus addon on or off per character, so a second character doesn't load every Nexus addon the first one runs. Same as S45, now required | M | Vesper design (a per-character row in each addon card), Nova build | This update |
 
 Vesper's designs (2026-12-17): `Games/Archive/Screenshots/Page-Designs-2026-12-17/` (README there lists each picture and her picks; four A/B questions for the owner in `RETURN-TO-CLAUDE-2026-12-17-vesper-page-designs.md`).
 
@@ -87,7 +88,7 @@ Some pages need their own discussion before building (the owner's note); P15 for
 |---|---|---|
 | S47 | Settings for each addon vs settings all addons share | Design talk |
 | S44 | Info line: size setting, each reading can split into its own pill | |
-| S45 | Choose overlays per character (alts draw nothing nobody watches) | Matters most for Blunt's multibox |
+| S45 | Choose overlays per character (alts draw nothing nobody watches) | Now P24: in this update (owner, 2026-12-17) |
 | S46 | Character pills: mark a main, drag into order | Small-medium |
 | S49 | G13 overlay polish (cut-off header) and colors by action type | Design talk with S47 |
 | S50 | Recast countdowns on the G13 overlay keycaps | Plan with S49 |
