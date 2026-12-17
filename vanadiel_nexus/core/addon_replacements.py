@@ -1,7 +1,7 @@
 """Windower addons a switched-on Nexus feature now does the job of.
 
 The Addons page says so on the addon's row, and the Layout manager never loads one of these on a job change
-(Jason, 2026-12-16, I41: an old per-job layout loaded SkillChains and EnemyHUD back in after the swap)."""
+(owner, 2026-12-16, I41: an old per-job layout loaded SkillChains and EnemyHUD back in after the swap)."""
 
 # Info line readings: each one covers one small addon.
 _INFO_LINE = {

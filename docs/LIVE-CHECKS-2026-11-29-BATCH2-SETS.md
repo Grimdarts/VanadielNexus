@@ -35,4 +35,4 @@ mind gaining an empty Town or Kiting set, or skip E1/E2 until you have a test pr
 | # | What | Fix |
 |---|---|---|
 | I1 | G1: Qt gave a dropdown focus on a real wheel turn (default WheelFocus) before the app rule ran, so the wheel changed it. The GearSwap settings dialog already set StrongFocus, which is why G3 passed | Fixed 2026-12-07: every dropdown and number box takes focus only from a click or Tab (`keys.tame_field`); tests added. Retest G1: passed |
-| I2 | Jason (screenshot): the Compare against list filled the whole screen; with many sets you could not see them all | Fixed 2026-12-07: dropdown lists show 16 rows, then scroll (theme `combobox-popup: 0` + `keys.POPUP_ROWS`), app-wide. Retest: passed 2026-12-07 |
+| I2 | The owner (screenshot): the Compare against list filled the whole screen; with many sets you could not see them all | Fixed 2026-12-07: dropdown lists show 16 rows, then scroll (theme `combobox-popup: 0` + `keys.POPUP_ROWS`), app-wide. Retest: passed 2026-12-07 |

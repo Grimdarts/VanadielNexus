@@ -6,65 +6,65 @@ The post-release DRG, PUP and DNC correctness pass is recorded in [T7 second-pas
 
 # Current successor - integrated staged2.2.0 RC and phone checklist ready (2026-11-05)
 
-Jason authorized release integration/RC plus missing-test update in the moved FFXI Drive checklist. Nova alone integrated release tip2607749 delta into the dirty current checkout (HEAD8f91ca1 unchanged; no Git ref/index/branch/commit operations). One guide-test conflict retained both additions and the legacy fixture. WorldMap source retained, but navigation/modules/data excluded from RC; obsolete Mote hook retained/source-only. No installed files/player data/Lua activation/settings changes.
+The owner authorized release integration/RC plus missing-test update in the moved FFXI Drive checklist. Nova alone integrated release tip2607749 delta into the dirty current checkout (HEAD8f91ca1 unchanged; no Git ref/index/branch/commit operations). One guide-test conflict retained both additions and the legacy fixture. WorldMap source retained, but navigation/modules/data excluded from RC; obsolete Mote hook retained/source-only. No installed files/player data/Lua activation/settings changes.
 
-Final focused1002/0/0 (144.02s (0:02:24)); full1571/0/0 (162.41s (0:02:42)); staged frozen/archive checks passed, ten pages, guide512sets/539revisions/27retired, spawned fixture0.27s. RC:C:\Users\Jason\Games\VanadielNexus\.t7-release-integration-checks\dist\VanadielNexus.exe;SHA256 979e3a8d435f5fc275b3e3297e059d9156559c7d7c16a57d6c184189aaa466dd. Candidate/production hashes unchanged.483pre-edit backups; initial fixture-rename failure and resolution retained in report. See RELEASE-2.2.0-INTEGRATION-RC.md and catalog/release-2.2.0-integration-readback.json.
+Final focused1002/0/0 (144.02s (0:02:24)); full1571/0/0 (162.41s (0:02:42)); staged frozen/archive checks passed, ten pages, guide512sets/539revisions/27retired, spawned fixture0.27s. RC:%USERPROFILE%\Games\VanadielNexus\.t7-release-integration-checks\dist\VanadielNexus.exe;SHA256 979e3a8d435f5fc275b3e3297e059d9156559c7d7c16a57d6c184189aaa466dd. Candidate/production hashes unchanged.483pre-edit backups; initial fixture-rename failure and resolution retained in report. See RELEASE-2.2.0-INTEGRATION-RC.md and catalog/release-2.2.0-integration-readback.json.
 
-Same Drive checklist ID1oJH-Xlki_H5_iztOxPVJoEMCwZwHPYVe in Nova AI Operations Hub/Projects/FFXI updated/read back;12new unchecked tests A16–A27, old results retained, A11–A13 map deferred, GUIDE-RETIRE maps toA17–A19. Isolated Launch-RC-Testing.ps1 and three fictional old targets prepared, not launched. Offline testing can begin; installed addon1.5.0 vs RC1.5.1 means live checks still require an explicitly authorized backed-up swap. All job limits and currentBG source boundary remain open. No automatic release, installation or extra slice. Next is Jason's manual testing/findings; full checklist has been updated per this request.
+Same Drive checklist ID1oJH-Xlki_H5_iztOxPVJoEMCwZwHPYVe in Nova AI Operations Hub/Projects/FFXI updated/read back;12new unchecked tests A16–A27, old results retained, A11–A13 map deferred, GUIDE-RETIRE maps toA17–A19. Isolated Launch-RC-Testing.ps1 and three fictional old targets prepared, not launched. Offline testing can begin; installed addon1.5.0 vs RC1.5.1 means live checks still require an explicitly authorized backed-up swap. All job limits and currentBG source boundary remain open. No automatic release, installation or extra slice. Next is the owner's manual testing/findings; full checklist has been updated per this request.
 
 ## Prior content retained byte-for-byte below
 
 # Current successor - repository production bundle replaced; release integration next (2026-11-05)
 
-Jason started the saved production-replacement slice in this chat. Nova alone published the verified-only v2 projection:512sets/539historical verified revisions/1331sources/27retired/512effective selectable recommendations; eight unresolved originals excluded from public recommendations and retained unchanged in the full520sets/547revisions candidate. All retained gear/contexts/sources/coverage/amendments/history identical; only public delivery metadata changes. CandidateSHA256 d0b3af52d96f01ae2fe721ac9ef83d8150045a93c61d6f8a7c1c17a395b61f1a unchanged. ProductionSHA256 fa24c857b90cf6cf1db6a03b26fb99d2da9ec605e84d31219c76054945a586f1. Preceding v1 b57b6bb3...4300 preserved exactly in catalog/gear-guide-production-v1-2026-11-05.json.
+The owner started the saved production-replacement slice in this chat. Nova alone published the verified-only v2 projection:512sets/539historical verified revisions/1331sources/27retired/512effective selectable recommendations; eight unresolved originals excluded from public recommendations and retained unchanged in the full520sets/547revisions candidate. All retained gear/contexts/sources/coverage/amendments/history identical; only public delivery metadata changes. CandidateSHA256 d0b3af52d96f01ae2fe721ac9ef83d8150045a93c61d6f8a7c1c17a395b61f1a unchanged. ProductionSHA256 fa24c857b90cf6cf1db6a03b26fb99d2da9ec605e84d31219c76054945a586f1. Preceding v1 b57b6bb3...4300 preserved exactly in catalog/gear-guide-production-v1-2026-11-05.json.
 
 No app/loader/validator/spec/authoring-tool change needed. Nine new real production-loader/page regressions; six historical test files explicitly use archived v1 or successor hashes. Targeted34/0/0; focused828/0/0 (72.84s (0:01:12)); full1545/0/0 (166.76s (0:02:46)); native isolated fictional resources/workspace, no inventory seeding.470backups; readback and exact provenance in GEAR-GUIDE-T7-PRODUCTION-REPLACEMENT.md and catalog/gear-guide-t7-production-replacement{,-readback}.json. Resources863/hands55v19 unchanged; candidate history untouched.
 
-DRG/PUP/DNC/ALL22/additionalRUN/all declared limits remain pending after2.2.0; currentBG refresh source-limited; human/frozen/live/caps/HP/ownership acceptance open. No installed files/player data/Lua/settings changes, commit/push, integration/branch switch/merge, build or release. WorldMap excluded. Next: separate Jason-started release/2.2.0 integration/full tests/staged RC rebuild in current chat; then separate full pre-release checklist. Standalone next instructions are GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md. STOP; no automatic chain.
+DRG/PUP/DNC/ALL22/additionalRUN/all declared limits remain pending after2.2.0; currentBG refresh source-limited; human/frozen/live/caps/HP/ownership acceptance open. No installed files/player data/Lua/settings changes, commit/push, integration/branch switch/merge, build or release. WorldMap excluded. Next: separate owner-started release/2.2.0 integration/full tests/staged RC rebuild in current chat; then separate full pre-release checklist. Standalone next instructions are GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md. STOP; no automatic chain.
 
 ## Prior content retained byte-for-byte below
 
 # Current successor - RUN correctness audit complete; production replacement next (2026-11-05)
 
-Jason chose correctness/conflict checking of existing RUN guide sets. Nova alone checked all 20 compositions, all 20 current FFXIAH grids/320 cells/competing macro values and 43 public cards: no gear/slot/augment defect or source-grid drift found within the declared contexts. Candidate delivery_status was stale about runtime retirement/SMN stop scope; corrected current status now precedes verbatim history. All other candidate fields are unchanged. BG current guide refresh remains source-limited (403; Chrome and reset/built-in browser disabled); historical BG781614 is retained, not presented as a fresh read.
+The owner chose correctness/conflict checking of existing RUN guide sets. Nova alone checked all 20 compositions, all 20 current FFXIAH grids/320 cells/competing macro values and 43 public cards: no gear/slot/augment defect or source-grid drift found within the declared contexts. Candidate delivery_status was stale about runtime retirement/SMN stop scope; corrected current status now precedes verbatim history. All other candidate fields are unchanged. BG current guide refresh remains source-limited (403; Chrome and reset/built-in browser disabled); historical BG781614 is retained, not presented as a fresh read.
 
 Candidate520sets/547revisions/1331sources,27retired/512effective/eight unresolved; resources863/hands55v19 unchanged. CandidateSHA256 d0b3af52d96f01ae2fe721ac9ef83d8150045a93c61d6f8a7c1c17a395b61f1a (metadata-only successor); productionSHA256 b57b6bb34bc0e969140610fa623efe00fbaef3379c23ab00d9a29db7b6be4300 unchanged. Literal7/0/0; final focused-native811/0/0 (69.59s (0:01:09)); final full-native1536/0/0 (158.52s (0:02:38)). See GEAR-GUIDE-T7-SECOND-PASS-RUN-AUDIT.md and catalog/gear-guide-t7-run-second-pass-{audit,readback}.json. 466 backups; one hash-chain test extended through run-status-correction.json, no gear/app/production/player changes. Intermediate810/1/0 stale-hash run and interrupted full rerun retained; final checks pass.
 
-RUN audit slice is complete within this scope; additional RUN variants, DRG/PUP/DNC/ALL22 and every other declared limit remain pending after2.2.0, not resolved/waived/N/A. HP chain, currentBG refresh and human/frozen/live acceptance remain open. Next phase: production replacement, then separate release/2.2.0 integration/full tests/RC rebuild, then full pre-release checklist. Each is started by Jason; World Map excluded. Standalone current-chat successor is GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md. STOP; no automatic chain or production replacement in this slice.
+RUN audit slice is complete within this scope; additional RUN variants, DRG/PUP/DNC/ALL22 and every other declared limit remain pending after2.2.0, not resolved/waived/N/A. HP chain, currentBG refresh and human/frozen/live acceptance remain open. Next phase: production replacement, then separate release/2.2.0 integration/full tests/RC rebuild, then full pre-release checklist. Each is started by the owner; World Map excluded. Standalone current-chat successor is GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md. STOP; no automatic chain or production replacement in this slice.
 
 ## Prior content retained byte-for-byte below
 
 # Current successor - scope narrowed to RUN, work handed to Nova (2026-11-05 evening)
 
-Jason decided: finish the RUN second-pass slice (he plays RUN) and mark DRG, PUP, DNC and the ALL22 list as pending until after the release, then move to the next phase so testing can start sooner. Nova takes over from the RUN slice to save Claude usage for testing and the release push. This replaces the unconfirmed DRG/RUN/PUP/DNC stop line in the section below. Order: (1) RUN second pass, (2) production replacement with the verified candidate, (3) integration with release/2.2.0, full tests and RC rebuild, (4) full pre-release test checklist, folding in docs/PRE-RELEASE-CHECKLIST-PENDING.md. World Map is excluded. Recorded in GEAR-GUIDE-T7-SECOND-PASS.md; the next prompt is docs/GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md. No code or data changed in this update.
+The owner decided: finish the RUN second-pass slice (he plays RUN) and mark DRG, PUP, DNC and the ALL22 list as pending until after the release, then move to the next phase so testing can start sooner. Nova takes over from the RUN slice to save Claude usage for testing and the release push. This replaces the unconfirmed DRG/RUN/PUP/DNC stop line in the section below. Order: (1) RUN second pass, (2) production replacement with the verified candidate, (3) integration with release/2.2.0, full tests and RC rebuild, (4) full pre-release test checklist, folding in docs/PRE-RELEASE-CHECKLIST-PENDING.md. World Map is excluded. Recorded in GEAR-GUIDE-T7-SECOND-PASS.md; the next prompt is docs/GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md. No code or data changed in this update.
 
 ## Prior content retained byte-for-byte below
 
 # Current successor - gear-guide runtime retirement implemented (2026-11-05)
 
-Claude alone, started by Jason in chat ("start the next T7 slice"); Nova/Vesper unassigned. Code and tests only; no catalog data change. Implements GEAR-GUIDE-T7-RUNTIME-RETIREMENT-DESIGN.md: retirements() derives the 27-entry map from authoring_amendments and fails closed; validate_catalog attaches it as the non-persisted _retirements key; revision_tree lists only effective heads (25 sets now show one revision, no pills); resolve_reference order unavailable_source / conflicting_revision / retired / current, with effective_revision_id for the head; saved targets on retired revisions show the amber banner, " · outdated", "Review update…" straight to the head, Edit disabled, and changed-requirement slots as "Outdated requirement". Six deviations, each explained in GEAR-GUIDE-T7-RUNTIME-RETIREMENT.md: the authoring tool's serialize() keeps _retirements out of saved candidates (tools/prepare_guide_catalog.py, outside the design's file list); the one-effective rule is scoped to sets with retirements; 2-tuple resolve_reference; personal overrides stay graded; banner also while browsing; duplicate batch IDs rejected. /code-review medium: 6 fixed, 4 recorded as follow-ups (amendment-history immutability, core guard in prepare_target, per-batch reason map, unreachable cycle check). Tests written first (RED confirmed). Focused-native 811/0/0 in 72.79s; full-native 1536/0/0 in 165.62s (pre-review 808 and 1533). Candidate ca787650...1926 and production b57b6bb3...4300 unchanged; resources 863, hands 55/v19; readback in .t7-retirement-checks/readback.json. Manual cases GUIDE-RETIRE-1..3 are in docs/PRE-RELEASE-CHECKLIST-PENDING.md, untested. Not committed/pushed/built/released.
+Claude alone, started by the owner in chat ("start the next T7 slice"); Nova/Vesper unassigned. Code and tests only; no catalog data change. Implements GEAR-GUIDE-T7-RUNTIME-RETIREMENT-DESIGN.md: retirements() derives the 27-entry map from authoring_amendments and fails closed; validate_catalog attaches it as the non-persisted _retirements key; revision_tree lists only effective heads (25 sets now show one revision, no pills); resolve_reference order unavailable_source / conflicting_revision / retired / current, with effective_revision_id for the head; saved targets on retired revisions show the amber banner, " · outdated", "Review update…" straight to the head, Edit disabled, and changed-requirement slots as "Outdated requirement". Six deviations, each explained in GEAR-GUIDE-T7-RUNTIME-RETIREMENT.md: the authoring tool's serialize() keeps _retirements out of saved candidates (tools/prepare_guide_catalog.py, outside the design's file list); the one-effective rule is scoped to sets with retirements; 2-tuple resolve_reference; personal overrides stay graded; banner also while browsing; duplicate batch IDs rejected. /code-review medium: 6 fixed, 4 recorded as follow-ups (amendment-history immutability, core guard in prepare_target, per-batch reason map, unreachable cycle check). Tests written first (RED confirmed). Focused-native 811/0/0 in 72.79s; full-native 1536/0/0 in 165.62s (pre-review 808 and 1533). Candidate ca787650...1926 and production b57b6bb3...4300 unchanged; resources 863, hands 55/v19; readback in .t7-retirement-checks/readback.json. Manual cases GUIDE-RETIRE-1..3 are in docs/PRE-RELEASE-CHECKLIST-PENDING.md, untested. Not committed/pushed/built/released.
 
-Remaining before Jason's testing, excluding the World Map (deferred past this release by Jason): second pass on DRG, RUN, PUP and DNC (Claude recommends that as the stop line, with the open-ended ALL22 list kept as documented limitations; Jason has not yet confirmed); production replacement with the verified candidate; integration of the T7 work with release/2.2.0, full tests and RC rebuild; the full pre-release test checklist.
+Remaining before the owner's testing, excluding the World Map (deferred past this release by the owner): second pass on DRG, RUN, PUP and DNC (Claude recommends that as the stop line, with the open-ended ALL22 list kept as documented limitations; the owner has not yet confirmed); production replacement with the verified candidate; integration of the T7 work with release/2.2.0, full tests and RC rebuild; the full pre-release test checklist.
 
 ## Prior content retained byte-for-byte below
 
 # Current successor - BRD effective-successor audit and runtime-retirement design (2026-11-05)
 
-Claude alone, started by Jason in chat ("start the next T7 job slice"); Nova/Vesper unassigned. Evidence and design only. All 11 BRD retired encodings (brd-augment-parts-2026-11-04) have exactly one effective v2 successor, not itself retired, with identical gear and only requirement strings changed. Their decoded parts match the cited sources literally: BG Community Bard Guide still at rev781483, BG Intarabus's Cape still at rev568487 (read via ordinary /ffxi/ pages reporting those revision ids; oldid permalinks not opened), FFXIAH node355 unchanged (Last Modified 2022-05-10 17:30:58), and the public extdata.lua templates (sha 70694398..., read not executed). Classification 11 confirmed / 0 defect / 0 drift / 0 source-limited, so no correction and no candidate save. Independent fictional literal audit test 31/0/0 (one earlier 30/1 run was my own test-design error on the unchanged Savage Blade Linos; log kept). Design: GEAR-GUIDE-T7-RUNTIME-RETIREMENT-DESIGN.md covers all 27 retired records (25 sets). Key finding: with no default_revision_id anywhere, the app currently opens the retired v1 first for all 25 sets and never offers an update to saved targets on retired revisions. The design hides retired revisions from the picker, flags saved targets as outdated with a one-step review to the effective head, does not grade changed-requirement slots, fails closed on malformed amendments, and lists 14 tests plus a pre-release manual check. Implementation is the next, separately authorized slice. Candidate ca787650...1926 and production b57b6bb3...4300 unchanged; resources 863, hands 55/v19. Focused-native 709/0/0 in 55.43s; full-native 1505/0/0 in 162.65s; readback in catalog/gear-guide-t7-brd-successor-readback.json. See GEAR-GUIDE-T7-BRD-SUCCESSOR-AUDIT.md and catalog/gear-guide-t7-brd-successor-audit.json. Not committed/pushed/built/released.
+Claude alone, started by the owner in chat ("start the next T7 job slice"); Nova/Vesper unassigned. Evidence and design only. All 11 BRD retired encodings (brd-augment-parts-2026-11-04) have exactly one effective v2 successor, not itself retired, with identical gear and only requirement strings changed. Their decoded parts match the cited sources literally: BG Community Bard Guide still at rev781483, BG Intarabus's Cape still at rev568487 (read via ordinary /ffxi/ pages reporting those revision ids; oldid permalinks not opened), FFXIAH node355 unchanged (Last Modified 2022-05-10 17:30:58), and the public extdata.lua templates (sha 70694398..., read not executed). Classification 11 confirmed / 0 defect / 0 drift / 0 source-limited, so no correction and no candidate save. Independent fictional literal audit test 31/0/0 (one earlier 30/1 run was my own test-design error on the unchanged Savage Blade Linos; log kept). Design: GEAR-GUIDE-T7-RUNTIME-RETIREMENT-DESIGN.md covers all 27 retired records (25 sets). Key finding: with no default_revision_id anywhere, the app currently opens the retired v1 first for all 25 sets and never offers an update to saved targets on retired revisions. The design hides retired revisions from the picker, flags saved targets as outdated with a one-step review to the effective head, does not grade changed-requirement slots, fails closed on malformed amendments, and lists 14 tests plus a pre-release manual check. Implementation is the next, separately authorized slice. Candidate ca787650...1926 and production b57b6bb3...4300 unchanged; resources 863, hands 55/v19. Focused-native 709/0/0 in 55.43s; full-native 1505/0/0 in 162.65s; readback in catalog/gear-guide-t7-brd-successor-readback.json. See GEAR-GUIDE-T7-BRD-SUCCESSOR-AUDIT.md and catalog/gear-guide-t7-brd-successor-audit.json. Not committed/pushed/built/released.
 
 ## Prior content retained byte-for-byte below
 
 # Current successor - production duplicate-copy fix applied (2026-11-05)
 
-Claude alone, Jason-authorized in chat ("1. Yes fix."). Narrow production data edit, not the T8 replacement: 11 missing second copies added to 10 BST sets in vanadiel_nexus/resources/gear_guides.json (264975, 302857, 371161, 333993, 264979 x2, 378247, 333131, 339931, 339932, 365917). ProductionSHA256 54b99040d197605a39a34876ad69ea65cf90902f5950771b7d4e6ffa35543f85 -> b57b6bb34bc0e969140610fa623efe00fbaef3379c23ab00d9a29db7b6be4300; other 366 sets byte-identical; no schema/code change. Candidate unchanged at ca787650965d61046e91323bd1e1c991d9245f4b2d7d340935159afc9f511926. New test file (4); two tests repointed from the old production hash to the successor packet. Focused-native 709/0/0 in 59.98s; full-native 1505/0/0 in 166.06s; readback 53/53. See GEAR-GUIDE-T7-PRODUCTION-DUPLICATE-FIX.md and catalog/gear-guide-t7-production-duplicate-fix{,-readback}.json.
+Claude alone, Owner-authorized in chat ("1. Yes fix."). Narrow production data edit, not the T8 replacement: 11 missing second copies added to 10 BST sets in vanadiel_nexus/resources/gear_guides.json (264975, 302857, 371161, 333993, 264979 x2, 378247, 333131, 339931, 339932, 365917). ProductionSHA256 54b99040d197605a39a34876ad69ea65cf90902f5950771b7d4e6ffa35543f85 -> b57b6bb34bc0e969140610fa623efe00fbaef3379c23ab00d9a29db7b6be4300; other 366 sets byte-identical; no schema/code change. Candidate unchanged at ca787650965d61046e91323bd1e1c991d9245f4b2d7d340935159afc9f511926. New test file (4); two tests repointed from the old production hash to the successor packet. Focused-native 709/0/0 in 59.98s; full-native 1505/0/0 in 166.06s; readback 53/53. See GEAR-GUIDE-T7-PRODUCTION-DUPLICATE-FIX.md and catalog/gear-guide-t7-production-duplicate-fix{,-readback}.json.
 
-Jason's decisions: (2) BRD next, finish all jobs; (3) no outdated info that causes confusion - BRD designs runtime retirement, implementation follows as its own slice; (4) after T7, replace production with the complete gap-free sets; (5) after T7, deliver a full pre-release test checklist. Not committed/pushed/built/released.
+The owner's decisions: (2) BRD next, finish all jobs; (3) no outdated info that causes confusion - BRD designs runtime retirement, implementation follows as its own slice; (4) after T7, replace production with the complete gap-free sets; (5) after T7, deliver a full pre-release test checklist. Not committed/pushed/built/released.
 
 ## Prior content retained byte-for-byte below
 
 # Current successor - BST/PUP scope-source fallbacks corrected (2026-11-05)
 
-Claude alone, at Jason's request to fix the other27 findings. Four null-URL scope sources were misattributed to BG mechanics pages; each now has an append-only successor and source amendment: BST community-guide -> BG Community Beastmaster Guide rev745000; PUP node-inventory and stage-conflicts -> FFXIAH node 426; PUP automaton-actions -> BG String Theory rev689269. BST bg-ready and PUP bg-maneuver were confirmed. Engaged-accuracy now also cites NIN AM3 378247. Provenance-only successors: nexus:pup:overdrive-sharpshot v2 and nexus:bst:engaged-accuracy v3, with gear unchanged. The production duplicate-copy defects remain recorded-only: fixing them is a production replacement plus a v1 quantity/schema decision. See GEAR-GUIDE-T7-SCOPE-FALLBACK-CORRECTION.md and catalog/gear-guide-t7-scope-fallback-{correction,readback}.json.
+Claude alone, at the owner's request to fix the other27 findings. Four null-URL scope sources were misattributed to BG mechanics pages; each now has an append-only successor and source amendment: BST community-guide -> BG Community Beastmaster Guide rev745000; PUP node-inventory and stage-conflicts -> FFXIAH node 426; PUP automaton-actions -> BG String Theory rev689269. BST bg-ready and PUP bg-maneuver were confirmed. Engaged-accuracy now also cites NIN AM3 378247. Provenance-only successors: nexus:pup:overdrive-sharpshot v2 and nexus:bst:engaged-accuracy v3, with gear unchanged. The production duplicate-copy defects remain recorded-only: fixing them is a production replacement plus a v1 quantity/schema decision. See GEAR-GUIDE-T7-SCOPE-FALLBACK-CORRECTION.md and catalog/gear-guide-t7-scope-fallback-{correction,readback}.json.
 
 Candidate520sets/547revisions/1331sources; 539stored flags include27 retired (11BRD/15BST/1PUP); 512effective/eight unresolved. 231included/zero recorded gaps/zeroN/A all22jobs is not full T1/job coverage. Resources863/hands55v19/fingerprint unchanged. CandidateSHA256 ca787650965d61046e91323bd1e1c991d9245f4b2d7d340935159afc9f511926 (prior 9e721bbd8a8488ac7ca15f71363700a763ba09721b643277b7c9f00ecab18bf3). ProductionSHA256 54b99040d197605a39a34876ad69ea65cf90902f5950771b7d4e6ffa35543f85 unchanged. Presave40/0/0; focused-native 687/0/0 in 64.86s; full-native 1501/0/0 in 160.50s. 23 tests got count/retired/hash-chain/scoping updates; one new regression file; no app/validator/tool change. 413 pre-edit backups. Next inventory priority: BRD effective-successor audit and runtime-retirement design. No production/deployment/game/Lua/inventory/settings action.
 
@@ -104,7 +104,7 @@ STOP after this slice and the standalone successor prompt. Next, only if request
 
 # Current successor — BST exact earring labels corrected; next SMN/SAM new session (2026-11-05)
 
-Jason authorized the correction and next T7 slice in a new session. One provenance-only version3 successor corrects BST engaged-balanced labels to source Dedition27544 ear1 / Sherida26084 ear2, retained Nexus Sherida26084 ear1 / Dedition27544 ear2. Telos is27545 and absent. No gear/requirements/coverage/resource/hand changes; all historical records and source captures retained. See GEAR-GUIDE-T7-BST-EAR-LABEL-CORRECTION.md and catalog/gear-guide-t7-bst-ear-label-{correction,readback}.json. The prior SMN deferred observation is resolved only as this label correction.
+The owner authorized the correction and next T7 slice in a new session. One provenance-only version3 successor corrects BST engaged-balanced labels to source Dedition27544 ear1 / Sherida26084 ear2, retained Nexus Sherida26084 ear1 / Dedition27544 ear2. Telos is27545 and absent. No gear/requirements/coverage/resource/hand changes; all historical records and source captures retained. See GEAR-GUIDE-T7-BST-EAR-LABEL-CORRECTION.md and catalog/gear-guide-t7-bst-ear-label-{correction,readback}.json. The prior SMN deferred observation is resolved only as this label correction.
 
 Candidate517sets/542revisions/1320sources;534storedflags include11BRD+14BST superseded;509effective/eight unresolved.228included rows/zero gaps/zeroN/A all22jobs not complete T1/job coverage. Resources863/hands55v19/fingerprint/production unchanged. Fresh presave25; nativefocused671; serialfullnative1485; all0failed/0skipped.396pre-edit backups. Original DNC/BST/SMN closeouts and diagnostic history remain historical. All other inventory obligations and BRD runtime retirement remain open.
 
@@ -136,7 +136,7 @@ Other27 BST source scopes and all declared variants remain open. SMN common mast
 
 # Current successor — T7 second pass, first bounded BST evidence slice (2026-11-05)
 
-Nova alone; Jason confirmed no other writer. DNC independent readback completed (55 checks); original DNC report/packets retained. All-22-job inventory delivered in GEAR-GUIDE-T7-SECOND-PASS-INVENTORY.md and its JSON packet. First bounded BST evidence slice delivered in GEAR-GUIDE-T7-SECOND-PASS-BST.md plus bst-second-pass-slots/review packets. Candidate is byte-identical: 514 sets / 525 revisions / 1271 sources; 506 effective versus 517 stored flags; 225 included / zero matrix gaps; 859 resources / 55 hands v19. all22jobs and DNC remain in delivery_status.
+Nova alone; the owner confirmed no other writer. DNC independent readback completed (55 checks); original DNC report/packets retained. All-22-job inventory delivered in GEAR-GUIDE-T7-SECOND-PASS-INVENTORY.md and its JSON packet. First bounded BST evidence slice delivered in GEAR-GUIDE-T7-SECOND-PASS-BST.md plus bst-second-pass-slots/review packets. Candidate is byte-identical: 514 sets / 525 revisions / 1271 sources; 506 effective versus 517 stored flags; 225 included / zero matrix gaps; 859 resources / 55 hands v19. all22jobs and DNC remain in delivery_status.
 
 BST: 21 source-grid successors (336 cells, 275 selections, 61 omissions), explicit amendments and 19 Nexus comparisons. One repeated Kaidate sub macro is not two shields; Refresh has two distinct Stikini rings. Candidate source/provenance propagation is still pending, including pet-accuracy's false no-source-hands rationale and engaged-balanced's swapped ear positions. The next prompt continues that BST slice here; it does not automatically start another job. Inventory also flags SMN's unclaimed common master-engaged obligations outside dedicated matrix rows. Zero recorded gaps is not complete T1/job coverage.
 
@@ -148,7 +148,7 @@ Fresh checks: BST literal11 / DNC literal5 / new evidence26 / focused635 / full 
 
 ## Current state — DNC bounded initial milestone (last initial pass), 2026-11-05
 
-Claude handled DNC directly (Jason-assigned; no other agent writing). Vesper
+Claude handled DNC directly (owner-assigned; no other agent writing). Vesper
 unassigned; no extra agents/worktree. Next slices start in the current chat; no
 new chat, session or window. Read GEAR-GUIDE-T7-DNC.md and all four
 catalog/gear-guide-t7-dnc-* packets. 15 complete Nexus compositions span all nine
@@ -187,7 +187,7 @@ Windower/player Lua read-only. **STOP AFTER DNC AND THE COPYABLE PROMPT.**
 
 ## Current state — PUP bounded initial milestone, 2026-11-05
 
-Claude handled PUP directly (Jason-assigned; no other agent writing). Vesper
+Claude handled PUP directly (owner-assigned; no other agent writing). Vesper
 unassigned; no extra agents/worktree. Next slices start in the current chat; no
 new chat, session or window. Read GEAR-GUIDE-T7-PUP.md and all four
 catalog/gear-guide-t7-pup-* packets. 16 complete Nexus compositions span all ten
@@ -228,8 +228,8 @@ Windower/player Lua read-only. **STOP AFTER PUP AND THE COPYABLE PROMPT.**
 
 ## Current state — BST bounded initial milestone, 2026-11-05
 
-Claude handled BST directly (Jason-assigned; Nova idle, not concurrent). Vesper
-unassigned; no extra agents/worktree. Instruction change (Jason): next slices start
+Claude handled BST directly (owner-assigned; Nova idle, not concurrent). Vesper
+unassigned; no extra agents/worktree. Instruction change (owner): next slices start
 in the current chat; no new chat, session or window. Read GEAR-GUIDE-T7-BST.md and
 all four catalog/gear-guide-t7-bst-* packets. 14 complete Nexus compositions span
 all eleven actual BST rows on fixed weapon pairs (Spalirisos/Ikenga master,
@@ -261,7 +261,7 @@ clean. Windower/player Lua read-only. **STOP AFTER BST AND THE COPYABLE PROMPT.*
 
 ## Current state — DRG bounded initial milestone, 2026-11-05
 
-Claude handled DRG directly (Jason assigned it while Nova was paused for its
+Claude handled DRG directly (owner assigned it while Nova was paused for its
 usage reset; Nova did not run concurrently). Vesper unassigned; no extra
 agents/worktree. Read GEAR-GUIDE-T7-DRG-AUTHORING.md and all four
 catalog/gear-guide-t7-drg-authoring-* packets. 15 complete Nexus compositions span
@@ -403,7 +403,7 @@ Noownership/bags,caps,currentBiS,HPpreservation,human/frozen/live gates cleared.
 No switch/reset/stash/clean/worktree/concurrentintegration/extraagent/commit/push/
 build/install/release/productionreplacement/migration/gamecommand/Luaactivation/
 T8/T9. Windower/playerLua read-only;no source/playerLuaexecution/inventoryloading.
-Jason redeems reset himself;no settingschange/usagepurchase.
+The owner redeems reset himself;no settingschange/usagepurchase.
 **STOP AFTER MNK AND THE COPYABLE PROMPT.**
 
 ## Historical WAR state — preserved below
@@ -455,7 +455,7 @@ declaredissue deferred,notresolved/waived. Noownership/bags,caps,currentBiS,
 HPpreservation,human/frozen/live acceptance. Noextraagent,worktree,reset/stash/
 clean/switch,concurrentintegration,productionreplacement,commit/push/build/install/
 release/migration/gamecommand/Luaactivation/T8/T9. Windower/playerLua read-only;
-no Luaexecution/inventoryloading. Jason redeems reset himself; no settingschange
+no Luaexecution/inventoryloading. The owner redeems reset himself; no settingschange
 or usagepurchase. **STOP AFTER WAR AND THE COPYABLE PROMPT.**
 
 ## Historical DRK state — preserved below
@@ -512,7 +512,7 @@ no playerLuaexecution/inventoryloading. Noresetredemption/settings/usagepurchase
 
 ## Latest continuation decision — DRK in a new chat, then a copyable prompt
 
-After PLD, Jason requested the next job in a new session and, when finished, a
+After PLD, the owner requested the next job in a new session and, when finished, a
 prompt he can copy in the morning to launch the following job. DRK is selected
 for the next bounded initial pass. Read `docs/GEAR-GUIDE-T7-DRK-START.md`.
 This supersedes PLD's stop boundary for DRK only. Nova directly; Vesper unassigned;
@@ -520,7 +520,7 @@ existing checkout, no worktree/concurrent integration. Stop after DRK and delive
 of a next-job kickoff plus `docs/GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md` and the exact
 copyable prompt in the final answer. Do not automatically launch another job.
 If DRK is incomplete/source-limited, the successor prompt must continue DRK and
-state the unresolved work. Jason plans to use his banked reset himself; no reset
+state the unresolved work. The owner plans to use his banked reset himself; no reset
 redemption, setting change or usage purchase is authorized here.
 
 The all22job second pass remains later, after remaining initial passes. Preserve
@@ -531,7 +531,7 @@ The verified PLD baseline below remains the starting state, not a DRK result.
 
 ## Current state — PLD bounded candidate milestone, 2026-11-04
 
-Jason authorized the bounded PLD pass after RUN in this new chat. Nova handled
+The owner authorized the bounded PLD pass after RUN in this new chat. Nova handled
 PLD directly; Vesper remained unassigned. **27 complete Nexus compositions span
 ten actual PLD priorities in declared contexts. Stop after PLD.** Read
 `docs/GEAR-GUIDE-T7-PLD.md` and all four `docs/catalog/gear-guide-t7-pld-*` packets.
@@ -577,7 +577,7 @@ cleared. **STOP AFTER PLD.** No next job orT8/T9 started.
 
 ## Latest continuation decision — PLD in a new chat; all-job second pass later
 
-After RUN Jason requested a new chat for the next job and instructed: after the
+After RUN the owner requested a new chat for the next job and instructed: after the
 initial job passes are finished, do a second pass to clear up issues with **any
 of the jobs**. Begin bounded **PLD** using `docs/GEAR-GUIDE-T7-PLD-START.md`, then
 stop after PLD. This supersedes RUN's stop boundary for PLD only. Nova directly;
@@ -592,7 +592,7 @@ All production, T8/T9 and human/frozen/live gates remain in place.
 
 ## Current state — RUN bounded candidate milestone, 2026-11-04
 
-Jason requested the next T7 job after COR. RUN is next in the adjustable queue.
+The owner requested the next T7 job after COR. RUN is next in the adjustable queue.
 Nova handled this job directly; Vesper remained unassigned. **20 Nexus-authored,
 composition-verified RUN recommendations span nine actual coverage rows in
 declared contexts. Stop after RUN.** Read `docs/GEAR-GUIDE-T7-RUN.md` and all four
@@ -615,7 +615,7 @@ declared contexts. Stop after RUN.** Read `docs/GEAR-GUIDE-T7-RUN.md` and all fo
   read public cards. Wrong-ear Erilaz, repeated macro alternatives, final Gurebu
   versus earlier two-Stikini ring2, Herculean/Nyame header and source model totals
   remain observations. No numeric caps or current-BiS result adopted.
-- **Ordinary Chrome recovered after Jason confirmed settings ON and Nova reset
+- **Ordinary Chrome recovered after the owner confirmed settings ON and Nova reset
   the cua session.** Original BG guide and rendered Permanent link **781614**
   read successfully. The late 65th source append preserves all first-save RUN
   revisions and their historical access-state statements; observation and
@@ -638,7 +638,7 @@ declared contexts. Stop after RUN.** Read `docs/GEAR-GUIDE-T7-RUN.md` and all fo
   `8f91ca164bd6737a4ad87185656eb96fcc1d45d4`, World Map, all tracked/untracked work
   and scratch preserved. No worktree, concurrent integration or extra agent.
 
-**Deferred plan remains Jason's: finish remaining initial job passes first,
+**Deferred plan remains the owner's: finish remaining initial job passes first,
 then return to BRD/DRG issues.** Neither issue is resolved or waived. DRG remains
 incomplete: zero recommendations, all eight rows gaps. Preserve eleven withdrawn
 BRD records/successors/amendments. Runtime retirement remains unimplemented;
@@ -654,7 +654,7 @@ migration, game command or Lua activation. Windower/player Lua remained read-onl
 
 ## Current state — COR bounded candidate milestone, 2026-11-04
 
-Jason requested the next job in a new session after BLU; the COR start handoff
+The owner requested the next job in a new session after BLU; the COR start handoff
 bounded that authorization to COR only. Nova handled it directly; Vesper stayed
 unassigned. **29 Nexus-authored, composition-verified COR recommendations span
 eleven actual coverage rows in declared contexts. Stop after COR.** No next job
@@ -698,7 +698,7 @@ or T8/T9 is authorized. Read `docs/GEAR-GUIDE-T7-COR.md` and all four
   `8f91ca164bd6737a4ad87185656eb96fcc1d45d4`, World Map and all previous work/scratch
   remain preserved. No worktree or concurrent integration.
 
-**Deferred plan remains Jason's: finish remaining initial job passes first,
+**Deferred plan remains the owner's: finish remaining initial job passes first,
 then return to BRD/DRG issues.** Neither issue is resolved or waived. DRG remains
 incomplete with zero recommendations and all eight rows gaps. Preserve eleven
 withdrawn BRD records, corrected successors and amendment histories. Runtime
@@ -721,7 +721,7 @@ targets cover eleven actual BLU rows in declared contexts.** Read
 packets. This does not certify all spells/traits/tiers or job completion.
 **Stop after BLU; no subsequent job or T8/T9 was started or authorized here.**
 
-Jason's deferred plan remains: finish the remaining initial job passes, then
+The owner's deferred plan remains: finish the remaining initial job passes, then
 return to BRD and DRG issues. Deferral is not resolution or waiver. **DRG remains
 incomplete, zero recommendations and eight gaps.** All eleven withdrawn BRD
 encodings, corrected successors and amendment history remain unchanged; runtime
@@ -780,7 +780,7 @@ read-only. **Stop after BLU.** Earlier checkpoints below are historical.
 
 ## Historical continuation instruction — BLU next, BRD/DRG deferred
 
-After SMN, Jason requested the next job in a new session and said to return to
+After SMN, the owner requested the next job in a new session and said to return to
 BRD and DRG issues **after finishing all initial job passes**. The next queue job
 is **BLU**. Read `docs/GEAR-GUIDE-T7-BLU-START.md`: it authorizes only the bounded
 BLU batch in the existing checkout, then stop. Nova handles it directly; Vesper
@@ -1031,7 +1031,7 @@ not N/A. **Stop after SAM; no next job has been started or implicitly authorized
 
 ## Previous state — RNG milestone, 2026-11-04
 
-Jason approved BRD and authorized the next bounded RNG batch in this chat. That
+The owner approved BRD and authorized the next bounded RNG batch in this chat. That
 superseded the older stop-at-BRD instruction for RNG only. Nova handled RNG
 directly; Vesper remained unassigned. **RNG now has30 composition-verified Nexus
 recommendations across its ten tracked priorities**, in bounded exact base REMA
@@ -1100,7 +1100,7 @@ complete live weapon/TP/MP/ammo transitions. These are bounds, not N/A dispositi
 
 ## Previous state — BRD milestone, 2026-11-04
 
-Jason requested the next T7 batch in this fresh session. Nova handled BRD directly;
+The owner requested the next T7 batch in this fresh session. Nova handled BRD directly;
 Vesper remained unassigned. **BRD has 28 effective composition-verified Nexus
 recommendations across its nine tracked priorities**, in bounded Kali/shield
 song, exact instrument/access, MP-subjob recovery and BRD/WAR99/49 sword/shield
@@ -1176,7 +1176,7 @@ healing/enhancing niches. These are explicit bounds, not N/A dispositions.
 
 ## Previous state — GEO milestone, 2026-11-04
 
-Jason authorized Nova to continue GEO directly after the Vesper extraction trial.
+The owner authorized Nova to continue GEO directly after the Vesper extraction trial.
 **GEO now has 17 Nexus-authored, composition-verified base-item recommendations
 across its eight tracked priorities**, in bounded non-Idris caster/club-shield
 contexts. Read [the GEO report](GEAR-GUIDE-T7-GEO.md) before continuing.
@@ -1227,7 +1227,7 @@ or reopen accepted architecture decisions. Older milestone counts below are hist
 
 ## Previous state — RDM milestone, 2026-11-04
 
-Jason explicitly requested RDM after BLM. **RDM now has 38 composition-verified
+The owner explicitly requested RDM after BLM. **RDM now has 38 composition-verified
 Nexus recommendations covering 18 tracked priorities in bounded caster,
 sword/shield and RDM/NIN 99/49 sword/club contexts.** Read the portable
 [RDM report](GEAR-GUIDE-T7-RDM.md) for sources, prerequisites and unclaimed scope.
@@ -1292,7 +1292,7 @@ changed core source. No subagent/worktree, commit, push, real-data migration,
 Wishlist dual-write, build, install/replacement, release, game command or Lua
 activation. Windower/player Lua stayed read-only. T8/T9/frozen/live gates remain.
 
-Continue T7 on a remaining job after Jason selects/requests the next batch.
+Continue T7 on a remaining job after the owner selects/requests the next batch.
 No successor is mandated. Do not install the partial all-job candidate or reopen
 accepted architecture/visual decisions. Keep every historical record and source
 amendment; use the existing service and isolated launcher documented below.
@@ -1301,7 +1301,7 @@ amendment; use the existing service and isolated launcher documented below.
 
 ## Previous state — BLM milestone, 2026-11-04
 
-Jason requested the next T7 job after SCH on November 4. That supersedes the
+The owner requested the next T7 job after SCH on November 4. That supersedes the
 prior stop-for-the-night instruction below. No fixed successor was specified;
 BLM was selected as the next caster job. **BLM now has 22 composition-verified
 Nexus recommendations across 15 tracked priorities in explicit caster/niche
@@ -1368,7 +1368,7 @@ fixture remain. Shared Hindsight retain accepted `codex-t7-blm-2026-11-04`.
 
 ## Previous state — SCH milestone and stop for the night, 2026-11-03
 
-**Stop here for the night. Jason authorized finishing after SCH. Do not start
+**Stop here for the night. The owner authorized finishing after SCH. Do not start
 another job or T8/T9 in this continuation.** SCH's declared priorities now have
 composition-verified Nexus recommendations in the explicit support/casting and
 niche staff contexts documented in [the SCH report](GEAR-GUIDE-T7-SCH.md).
@@ -1447,7 +1447,7 @@ Windower/player Lua remain read-only. No new performance or frozen claim.
 T8/T9/full-app/frozen/live acceptance and every separate approval gate remain.
 
 Hindsight recall corroborated the prior WHM/uncommitted/gate context. The final
-SCH result and stop-after-SCH instruction are retained in the shared `jason`
+SCH result and stop-after-SCH instruction are retained in the shared `shared`
 bank as `codex-t7-sch-2026-11-03-01a1a460`. Repository artifacts remain canonical.
 A scoped recall read back that document and confirmed the 28-composition,
 59-revision milestone and stop-after-SCH boundary. Task-created `.t6-checks`
@@ -1569,8 +1569,8 @@ New-Item -ItemType Directory -Path $testRoot | Out-Null
 $env:TEMP = $testRoot
 $env:TMP = $testRoot
 $env:VN_DATA_DIR = Join-Path $testRoot 'fictional-data'
-& 'C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe' -X utf8 `
-  'C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py' `
+& '%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe' -X utf8 `
+  '%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py' `
   -q -rs --basetemp (Join-Path $testRoot 'pytest')
 ```
 
@@ -1580,8 +1580,8 @@ status were checked. All research tabs were temporary read-only browser tabs.
 
 ### Shared memory and continuation
 
-Jason supplied corrected AGENTS instructions requiring Hindsight recall/retain.
-Recall succeeded against the configured `jason` bank and corroborated the existing
+The owner supplied corrected AGENTS instructions requiring Hindsight recall/retain.
+Recall succeeded against the configured `shared` bank and corroborated the existing
 T1–T6/uncommitted/visual-gate context. No secrets were printed or stored. Repository
 documents/source remain canonical; shared memory does not expand authorization.
 The final milestone summary was retained after validation as document
@@ -1601,12 +1601,12 @@ commit/build/install/release/Lua-activation gates remain separate.
 
 ## Historical first-batch handoff (preserved below)
 
-Date: 2026-11-03. Existing checkout `C:/Users/Jason/Games/VanadielNexus`.
+Date: 2026-11-03. Existing checkout `%USERPROFILE%/Games/VanadielNexus`.
 Branch `codex/sets-copy-fixes-review`, HEAD `5657f20`.
 
 **T7 remains incomplete.** Eight unresolved, sparse source revisions are prepared
 for continued authoring; no job is complete, and no production v2 catalog has
-been delivered. Jason's accepted T1 obligations, T4/T6 visual starting points
+been delivered. The owner's accepted T1 obligations, T4/T6 visual starting points
 and later section-by-section live refinements remain settled. Do not restart
 Office Hours, reopen architecture, or use this partial batch to waive coverage.
 
@@ -1714,9 +1714,9 @@ as required by T6's handoff, produced the final 791-pass result above. No test w
 skipped, removed or weakened to obtain that result.
 
 Interpreter:
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Reusable file-based isolated launcher:
-`C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py`.
+`%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py`.
 It prevents AppContext auto-discovery/seed writes from reaching installed player
 data, using an inert fictional fallback. It must be a real file for Windows
 multiprocessing. Native permissions are needed for the existing junction/UDP
@@ -1728,8 +1728,8 @@ New-Item -ItemType Directory -Path $testRoot | Out-Null
 $env:TEMP = $testRoot
 $env:TMP = $testRoot
 $env:VN_DATA_DIR = Join-Path $testRoot 'fictional-data'
-& 'C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe' `
-  'C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py' `
+& '%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe' `
+  '%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py' `
   -q -rs --basetemp (Join-Path $testRoot 'pytest')
 ```
 
@@ -1742,9 +1742,9 @@ their own scratch paths, preserving every original tracked/untracked artifact.
 Read-only actual-resource candidate validation:
 
 ```powershell
-& 'C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe' `
+& '%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe' `
   tools/prepare_guide_catalog.py docs/catalog/gear-guide-t7-candidate.json `
-  --windower C:/Users/Jason/Games/Windower4
+  --windower %USERPROFILE%/Games/Windower4
 ```
 
 New source observations must produce new immutable revision/source identities.
@@ -1775,9 +1775,9 @@ not a statistically established change from T6. Preparation/worker hand maps
 remain off the GUI thread; no cold publication scan was reintroduced.
 
 Report and existing render outputs:
-`C:/Users/Jason/.codex/visualizations/2026/11/04/01a1a418-2a74-79e2-ba2b-965f24c4ec84/t7-source-ui/`.
+`%USERPROFILE%/.codex/visualizations/2026/11/04/01a1a418-2a74-79e2-ba2b-965f24c4ec84/t7-source-ui/`.
 Profiler retains its existing `t6-*` image basenames. Do not interpret those as
-installed-app screenshots or the completion of Jason's visual walkthrough.
+installed-app screenshots or the completion of the owner's visual walkthrough.
 
 ## Next work
 

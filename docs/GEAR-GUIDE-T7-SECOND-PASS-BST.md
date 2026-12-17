@@ -1,6 +1,6 @@
 # T7 second pass — first bounded BST evidence slice
 
-2026-11-05. Nova only, in the existing checkout/current chat; Jason confirmed no other writer. DNC's missing independent closeout is now complete: 55 checks, with its historical tests distinguished from fresh runs. See gear-guide-t7-dnc-readback.json and .t7-second-pass-checks/finish_dnc_readback.py. The original DNC report and packets remain unchanged.
+2026-11-05. Nova only, in the existing checkout/current chat; the owner confirmed no other writer. DNC's missing independent closeout is now complete: 55 checks, with its historical tests distinguished from fresh runs. See gear-guide-t7-dnc-readback.json and .t7-second-pass-checks/finish_dnc_readback.py. The original DNC report and packets remain unchanged.
 
 The all-22-job inventory is delivered in SECOND-PASS-INVENTORY.md and catalog/gear-guide-t7-second-pass-inventory.json. It contains 493 classified review entries, not 493 product defects: 88 declared deferrals, 399 partial-source/access boundaries, three fixable-now items (including completed DNC closeout), and three historical issues not reproduced. All 23 reports and 91 then-present job packets were parsed in full. Precise source-scope JSON path clarifications are appended in the BST review packet rather than rewriting the inventory.
 

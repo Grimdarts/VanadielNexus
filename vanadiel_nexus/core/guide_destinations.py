@@ -72,7 +72,7 @@ def mid_fight_action(path) -> bool:
 
 
 def held_slots(destination, revision) -> set:
-    """Slots guide seeding leaves alone. Jason (2026-12-06): sets take the guide's weapons (owned copies only, like
+    """Slots guide seeding leaves alone. The owner (2026-12-06): sets take the guide's weapons (owned copies only, like
     every slot) and swap weapons by default; a picked Weapon Set (or Weapon Lock) keeps them from changing
     weapons, and the Default step hands weapons back to the sets. Weapon skill and job ability sets still hold
     main, sub and range (unless the row names them as an exception), plus ammo whenever the guide set carries a

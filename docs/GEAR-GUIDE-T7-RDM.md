@@ -1,6 +1,6 @@
 # T7 RDM recommendation batch
 
-Checked 2026-11-04. Jason explicitly requested RDM after the BLM batch.
+Checked 2026-11-04. The owner explicitly requested RDM after the BLM batch.
 **38 Nexus-authored full compositions cover RDM's 18 tracked priorities in the
 declared caster, sword/shield and RDM/NIN sword/club contexts.** The all-job
 catalog remains incomplete, with 18 jobs still open.
@@ -139,7 +139,7 @@ Crocea Path C or universal damage advantage is assumed.
 
 **Access and inventory:** Frazzle III/Distract III/Addle II require their
 550-JP gift. Temper II/Refresh III require their 1200-JP gift. Cursna's declared
-/SCH/Addendum context is a prerequisite, not detection of Jason's current
+/SCH/Addendum context is a prerequisite, not detection of the owner's current
 subjob/spells. Owning a base item does not satisfy its specified augment/path.
 One cape must satisfy every one of its requirements, and simultaneous identical
 rings need two actual copies. The current strict matcher compares augment

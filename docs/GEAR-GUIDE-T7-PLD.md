@@ -1,6 +1,6 @@
 # T7 PLD bounded candidate pass — 2026-11-04
 
-Jason authorized PLD after RUN in this new chat. Nova handled PLD directly in
+The owner authorized PLD after RUN in this new chat. Nova handled PLD directly in
 the existing checkout; Vesper remained unassigned. **27 Nexus-authored complete
 compositions span the ten actual PLD coverage rows in declared contexts.** This
 is a bounded candidate milestone, not complete PLD coverage. **Stop after PLD.**
@@ -147,7 +147,7 @@ The checkout remains branch `codex/sets-copy-fixes-review`, HEAD
 `8f91ca164bd6737a4ad87185656eb96fcc1d45d4`. All preexisting tracked/untracked work,
 World Map and scratch are preserved. Tests use fresh PLD-local TEMP/TMP/
 VN_DATA_DIR/basetemp, fictional discovery and disabled inventory seeding, with
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 
 Offline composition validation does not establish ownership/bags, currentBiS,
 complete job coverage, human/frozen/live acceptance or safe game transitions.

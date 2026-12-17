@@ -1,6 +1,6 @@
 # Release2.2.0 integration, staged RC and phone checklist update (2026-11-05)
 
-Jason authorized continuing the release integration/RC slice and updating only missing tests in the newer checklist moved by Gemini to Nova AI Operations Hub/Projects/FFXI. Nova worked alone in the existing checkout. No new worktree/session/agent, index/ref update, commit, push or installation.
+The owner authorized continuing the release integration/RC slice and updating only missing tests in the newer checklist moved by Gemini to Nova AI Operations Hub/Projects/FFXI. Nova worked alone in the existing checkout. No new worktree/session/agent, index/ref update, commit, push or installation.
 
 ## Integrated release input
 
@@ -12,7 +12,7 @@ World Map's source/modules/data/tests/scratch are retained byte-for-byte. The re
 
 ## Staged RC
 
-- Executable: `C:\Users\Jason\Games\VanadielNexus\.t7-release-integration-checks\dist\VanadielNexus.exe`.
+- Executable: `%USERPROFILE%\Games\VanadielNexus\.t7-release-integration-checks\dist\VanadielNexus.exe`.
 - SHA256: `979e3a8d435f5fc275b3e3297e059d9156559c7d7c16a57d6c184189aaa466dd`;45470252bytes.
 - PyInstaller6.22.3/Python3.14.6; PySide66.12.0; version2.2.0.
 - Exact bundled production SHA256 `fa24c857b90cf6cf1db6a03b26fb99d2da9ec605e84d31219c76054945a586f1`:512sets/539historical revisions/27retired/512effective recommendations. Full candidate remains520sets/547revisions/eight unresolved originals in retained audit history; source/coverage/amendments unchanged.
@@ -32,6 +32,6 @@ Updated the same existing Drive Markdown file, preserving its ID, folder, sharin
 
 Added only12 missing test IDs A16–A27: scoped source/catalog selection, BRD Fast Cast and changed-requirement retirement, BST direct-to-head correction, character/copy/bag truth, literal augments on one copy, saved overrides/adoption persistence, item-details consistency, bounded equipment analysis, safe editor actions, Wishlist identity suggestions and rapid selection/follow-loop behavior. Existing copy/layout steps gained relevant new-behavior notes. A11–A13 remain explicitly deferred after2.2.0 and unchecked. Obsolete active status/scope statements were corrected; no historical pass was promoted to RC acceptance. The three pending GUIDE-RETIRE cases are mapped to A17–A19.
 
-The optional `Launch-RC-Testing.ps1` opens the staged RC with a separate fictional profile, refusing to launch while another Nexus is open so the old single-instance app cannot be mistaken for the RC. It was prepared, not executed. The profile has public resources and three fictional old targets, with no owned inventory or copied player data. It supports offline review/cancel/adoption tests immediately. To test real connection, ownership and live layout behavior, Jason must deliberately choose the intended Windower/addon pair; the installed1.5.0 addon does not certify RC1.5.1 acceptance.
+The optional `Launch-RC-Testing.ps1` opens the staged RC with a separate fictional profile, refusing to launch while another Nexus is open so the old single-instance app cannot be mistaken for the RC. It was prepared, not executed. The profile has public resources and three fictional old targets, with no owned inventory or copied player data. It supports offline review/cancel/adoption tests immediately. To test real connection, ownership and live layout behavior, the owner must deliberately choose the intended Windower/addon pair; the installed1.5.0 addon does not certify RC1.5.1 acceptance.
 
-Cloud readback verified the updated content. Offline RC testing can begin. Human results remain unchecked. DRG/PUP/DNC/ALL22/additionalRUN and every declared gear limitation remain pending after2.2.0; currentBG refresh remains source-limited. No currentBiS/caps/HP-preservation/ownership/live acceptance is inferred from offline results. Public release still needs Jason's tests and explicit approval.
+Cloud readback verified the updated content. Offline RC testing can begin. Human results remain unchecked. DRG/PUP/DNC/ALL22/additionalRUN and every declared gear limitation remain pending after2.2.0; currentBG refresh remains source-limited. No currentBiS/caps/HP-preservation/ownership/live acceptance is inferred from offline results. Public release still needs the owner's tests and explicit approval.

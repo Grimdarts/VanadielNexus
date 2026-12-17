@@ -1,6 +1,6 @@
 # Fresh-session kickoff: T7 PLD
 
-Jason requested a new chat for the next job after RUN. Begin **PLD**, next in
+The owner requested a new chat for the next job after RUN. Begin **PLD**, next in
 the adjustable queue. This authorizes the bounded PLD evidence-backed candidate
 batch and supersedes RUN's stop boundary for PLD only. Nova handles PLD directly;
 Vesper remains unassigned. Use the existing checkout, no worktree or concurrent
@@ -8,7 +8,7 @@ integration. **Stop after PLD.** No subsequent job or T8/T9 in this session.
 
 ## Sequencing decision
 
-Jason also instructed that after the initial job passes are finished, there will
+The owner also instructed that after the initial job passes are finished, there will
 be a **second pass across all jobs to clear up issues with any job**. Read
 `docs/GEAR-GUIDE-T7-SECOND-PASS.md`. This expands the prior BRD/DRG-only follow-up
 scope. Finish remaining initial passes first; do not launch the second pass now.
@@ -76,7 +76,7 @@ not interchangeable with exposed combat. Do not import guide Lua or implement
 runtime swap/defensive locks. No HP floor, block rate, caps or enmity totals
 without independently supportable evidence and appropriate scope.
 
-OrdinaryChrome worked late in RUN after Jason confirmed localbrowserON and Nova
+OrdinaryChrome worked late in RUN after the owner confirmed localbrowserON and Nova
 reset the cua session. Earlier disabled-browser failures are historical. Check
 current access anew; on403 retry normal browser access. Verify rendered Permanent
 links, never bypass security, use private-server substitutes, execute public/player
@@ -103,7 +103,7 @@ Run focused tests, actual-resource whole-candidate preparation, isolated native
 suite, independent history/resources/protected-byte readback and diff/new-file
 whitespace checks. Use fresh PLD-local real files, TEMP/TMP/VN_DATA_DIR/basetemp,
 fictional discovery and disabled inventory seeding. Native interpreter:
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Report exact pass/fail/skip counts and source/offline limits.
 
 Write PLD report and source/definition/item/readback packets; update handoff and

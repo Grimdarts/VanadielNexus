@@ -1,6 +1,6 @@
 # Skillchain Calculator (idea, not yet scheduled)
 
-Captured 2026-11-15 from Jason. Status: **idea, needs a design talk before any build.** Target: one of the patches after the current next cycle.
+Captured 2026-11-15 from the owner. Status: **idea, needs a design talk before any build.** Target: one of the patches after the current next cycle.
 
 ## The idea in one line
 
@@ -34,4 +34,4 @@ Pick the weapon each party member will skillchain with, pick how many steps you 
 
 ## Not doing yet
 
-No code, no data scraping, no schedule until Jason and Claude talk it through.
+No code, no data scraping, no schedule until the owner and Claude talk it through.

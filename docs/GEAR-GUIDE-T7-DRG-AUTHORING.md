@@ -1,7 +1,7 @@
 # T7 DRG — bounded initial candidate milestone
 
 2026-11-05. Claude handled DRG directly in the existing checkout, assigned by
-Jason while Nova was paused for its usage reset. Nova did not run concurrently;
+The owner while Nova was paused for its usage reset. Nova did not run concurrently;
 Vesper remained unassigned; no other agents, worktree or concurrent integration.
 
 **15 complete attributed Nexus compositions cover all eight actual DRG priority

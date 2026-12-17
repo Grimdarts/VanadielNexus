@@ -8,7 +8,7 @@ job, T8/T9, deployment or human/frozen/live acceptance was authorized.
 
 This is a fixed base/explicit-augment checkpoint. Included rows do not certify
 all spells, traits, weapon stages, aftermaths, haste brackets, utility or job
-completion. Jason's BRD/DRG follow-up stays deferred until the remaining initial
+completion. The owner's BRD/DRG follow-up stays deferred until the remaining initial
 job passes finish: DRG has zero recommendations and eight gaps; eleven withdrawn
 BRD encodings, successors and amendment history survive. Runtime retirement is
 still unimplemented; this partial candidate must not replace production.
@@ -172,7 +172,7 @@ Public decoder byte hash matches the earlier SMN packet. Production v1 SHA256:
 Backups of302 existing canonical files, hash manifest, HEAD/status, fresh real-file
 launcher and readback are in `.t7-blu-checks/`. Native tests use fresh BLU-local
 TEMP/TMP/VN_DATA_DIR/basetemp, fictional discovery and disabled inventory seeding.
-Interpreter: `C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+Interpreter: `%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Branch `codex/sets-copy-fixes-review`, HEAD
 `8f91ca164bd6737a4ad87185656eb96fcc1d45d4`, existing World Map work and all earlier
 tracked/untracked work and scratch remain preserved. No concurrent integration.

@@ -437,8 +437,8 @@ def test_every_rule_an_effect_can_carry_is_registered():
     assert e.AUGMENT_RULE in e.RULES
 
 
-def test_augment_short_forms_seen_on_jasons_gear():
-    """I-32: augment wordings from Jason's inventory (Telchine, Apogee, Herculean, Vanya, Taeon)."""
+def test_augment_short_forms_seen_on_owners_gear():
+    """I-32: augment wordings from the owner's inventory (Telchine, Apogee, Herculean, Vanya, Taeon)."""
     effects, unknown, _ = e.read_augments(1, ['Enh. Mag. eff. dur. +10', 'Blood Pact Dmg.+8', 'Crit. hit damage +5%',
                                               'Magic dmg. taken -3', 'Phalanx +3', 'Blood Pact ab. del. II -2'], 'f')
     assert [(x.stat, x.value) for x in effects] == [('enhancing_duration', 10), ('blood_pact_damage', 8),

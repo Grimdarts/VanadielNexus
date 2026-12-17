@@ -4,8 +4,8 @@ Code: `vanadiel_nexus/core/stat_lines.py` (rule `general.reader.v1` in `equipmen
 section 6, decision D2 (D6 amended 2026-11-22). Tests: `tests/core/test_stat_lines.py` (fictional descriptions, totals
 checked by hand).
 
-Jason, 2026-11-22 (I-32): the app should understand every stat line on a piece. Lines it still can't read are
-listed for Jason to research, never guessed. That list is made from his inventory, so it stays out of the public
+The owner, 2026-11-22 (I-32): the app should understand every stat line on a piece. Lines it still can't read are
+listed for the owner to research, never guessed. That list is made from his inventory, so it stays out of the public
 repo (`data/I-32-unread-lines-on-your-gear.md` next to the test build).
 
 ## What it reads

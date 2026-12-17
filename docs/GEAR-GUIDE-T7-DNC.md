@@ -1,7 +1,7 @@
 # T7 DNC — bounded initial candidate milestone (last initial pass)
 
 2026-11-05. Claude handled DNC directly in the existing checkout, assigned by
-Jason, in the same chat that finished PUP. No other agent wrote to the checkout
+The owner, in the same chat that finished PUP. No other agent wrote to the checkout
 (last write before this task was the PUP finalize at 09:56); Vesper unassigned;
 no other agents, worktree or concurrent integration.
 

@@ -124,8 +124,8 @@ def _at(layout_id):
     return out
 
 
-def test_96_matches_jasons_rk_f99():
-    # Jason's 2026-12-05 live test: F-keys beside Esc, PrtSc, Del over Backspace, Home over Num, then Ins/PgUp/PgDn.
+def test_96_matches_owners_rk_f99():
+    # the owner's 2026-12-05 live test: F-keys beside Esc, PrtSc, Del over Backspace, Home over Num, then Ins/PgUp/PgDn.
     at = _at('96')
     top = [name for name, (row, _x) in sorted(at.items(), key=lambda kv: kv[1]) if row == 0]
     assert top == ['escape'] + [f'f{n}' for n in range(1, 13)] + ['printscreen', 'delete', 'home', 'insert',

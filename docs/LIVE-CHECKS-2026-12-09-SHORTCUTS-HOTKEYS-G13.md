@@ -20,19 +20,19 @@ main only, `8cb8c32` Refresh Maneuver).
 2. **Unpack (any job).** In **Shared** settings turn on **Enable Unpack hotkeys** and save. On **Hotkeys**, use
    **Add action…**, pick **Unpack**, choose a pouch, quiver or toolbag you carry, and press a free key.
    - **Pass:** pressing the key in game opens one of that item.
-   - **Result 2026-12-09: app side Pass; key press Skipped (Jason's choice, no bags opened).** Hotkeys → Add action… offers **Unpack**; the Name list offered six items and took **Toolbag (Shihe)**; Cancel saved nothing. The list is six fixed examples (`g13_actions.py` `_UNPACK_EXAMPLE_IDS`), not what he owns (I20). Jason wants **Add action…** moved to the top of the page (S16).
+   - **Result 2026-12-09: app side Pass; key press Skipped (owner's choice, no bags opened).** Hotkeys → Add action… offers **Unpack**; the Name list offered six items and took **Toolbag (Shihe)**; Cancel saved nothing. The list is six fixed examples (`g13_actions.py` `_UNPACK_EXAMPLE_IDS`), not what he owns (I20). The owner wants **Add action…** moved to the top of the page (S16).
 
 3. **Next rune on RUN main.** Change to RUN in town. On **Hotkeys → Add action…** pick
    **Next rune (select, don't cast)**: there's a tip and no Name or "Use it on" field. Assign a key. Do the same on
    **G13 → GearSwap Controls → Job Specials** and check the **Next Rune** keycap.
    - **Pass:** each press of either key prints the next rune in chat (Tenebrae wraps to Ignis) with no ability
      used. Your existing Apply rune key then uses only the selected rune. The title fits at your usual text size.
-   - **Result 2026-12-09 (Hotkeys half so far):** Kind list offers **Next rune (select, don't cast)** only with Job = RUN (Jason likes that); no Name/Use it on field; assigned **Alt+R**, shows under My actions with the tip line. Presses printed Flabra, Tellus, Sulpor, Unda, Lux, Tenebrae with no ability used. Next press wrapped Tenebrae -> `Selected rune: Ignis.`; `ps rune apply` then used Ignis (`Ignis -> Someonesmall`). Hotkeys half **Pass**. G13: **Next Rune** under Job Specials on G1 (keycap fits at 100%), **Use Selected Rune** (keycap Use Rune, under Runes (RUN), not Job Specials, which Jason looked for first) on G2. G1 presses printed Tenebrae -> Ignis -> Gelus, G2 used Gelus. **Result 2026-12-09: Pass.** The in-game overlay shortens the labels to `Next R.` and `Use Ru.`.
+   - **Result 2026-12-09 (Hotkeys half so far):** Kind list offers **Next rune (select, don't cast)** only with Job = RUN (owner likes that); no Name/Use it on field; assigned **Alt+R**, shows under My actions with the tip line. Presses printed Flabra, Tellus, Sulpor, Unda, Lux, Tenebrae with no ability used. Next press wrapped Tenebrae -> `Selected rune: Ignis.`; `ps rune apply` then used Ignis (`Ignis -> Someonesmall`). Hotkeys half **Pass**. G13: **Next Rune** under Job Specials on G1 (keycap fits at 100%), **Use Selected Rune** (keycap Use Rune, under Runes (RUN), not Job Specials, which the owner looked for first) on G2. G1 presses printed Tenebrae -> Ignis -> Gelus, G2 used Gelus. **Result 2026-12-09: Pass.** The in-game overlay shortens the labels to `Next R.` and `Use Ru.`.
 
 4. **Not offered where it can't work.** Change to a job with RUN as the subjob (for example RDM/RUN).
    - **Pass:** neither **Add action…** nor the G13 list offers Next rune. (The framework can't run rune commands
      on /RUN yet, so the app hides it there.) On a job that isn't PUP, **Refresh Maneuver** isn't offered either.
-   - **Result 2026-12-09: Pass.** G13 page with Main RDM, Sub /RUN (in game RUN/BLU): GearSwap Controls lists Modes, Locks & Weapons, Protections & Reactions, Job Modes, Unpack: no Runes group, no Job Specials, no Next rune, no Refresh Maneuver. On Hotkeys, Add action… offered Next rune only with Job = RUN (Jason, check 3). The Hotkeys page picks a main job only, so /RUN can't be shown there.
+   - **Result 2026-12-09: Pass.** G13 page with Main RDM, Sub /RUN (in game RUN/BLU): GearSwap Controls lists Modes, Locks & Weapons, Protections & Reactions, Job Modes, Unpack: no Runes group, no Job Specials, no Next rune, no Refresh Maneuver. On Hotkeys, Add action… offered Next rune only with Job = RUN (owner, check 3). The Hotkeys page picks a main job only, so /RUN can't be shown there.
 
 ## Play time (needs a pet)
 

@@ -1,6 +1,6 @@
 # S4 New Weapon Set… and S5 Sets toolbar at 130% (plan, 2026-12-07)
 
-Status: Jason approved 2026-12-07 ("Yes, build it"); built the same day. Live checks:
+Status: The owner approved 2026-12-07 ("Yes, build it"); built the same day. Live checks:
 `LIVE-CHECKS-2026-12-07-NEW-WEAPON-SET.md`.
 
 ## What the framework already does (checked read-only, gearswap/ 1.2.19)

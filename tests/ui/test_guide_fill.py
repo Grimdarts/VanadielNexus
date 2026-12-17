@@ -120,7 +120,7 @@ def test_confirm_fill_opens_a_short_list(qtbot):
 
 
 def test_clicking_a_set_name_opens_and_closes_it(qtbot):
-    # Live check (d) 2026-11-22: Jason wanted the name to open the row, not only the arrow.
+    # Live check (d) 2026-11-22: The owner wanted the name to open the row, not only the arrow.
     dialog = guide_fill.ConfirmFillDialog('t', 's', [(f'New set s{i}', ['Head: H']) for i in range(5)], 'f')
     qtbot.addWidget(dialog)
     top = dialog.tree.topLevelItem(0)

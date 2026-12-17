@@ -1,6 +1,6 @@
 # Fresh-session kickoff: T7 SAM
 
-Jason requested the next job in a new chat after the RNG milestone. Begin **SAM**,
+The owner requested the next job in a new chat after the RNG milestone. Begin **SAM**,
 the next remaining job after RNG in the evidence queue. This supersedes the older
 stop-after-RNG boundary for this bounded SAM batch only. Nova handles it directly;
 Vesper remains unassigned. Continue T7 candidate authoring, not T8/T9.
@@ -22,7 +22,7 @@ Vesper remains unassigned. Continue T7 candidate authoring, not T8/T9.
 
 ## Starting point, rechecked 2026-11-04
 
-Existing checkout `C:/Users/Jason/Games/VanadielNexus`; branch
+Existing checkout `%USERPROFILE%/Games/VanadielNexus`; branch
 `codex/sets-copy-fixes-review`; HEAD
 `5657f2092c0e0d84331d0741b1518669201e25d4`. No reset/stash/clean, branch switch,
 worktree, player-data change or concurrent integration.

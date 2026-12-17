@@ -9,7 +9,7 @@ Run after updating the GearSwap framework to **1.2.22** from Vana'diel Nexus and
    - **Result 2026-12-09: Fail (I17).** Chat said `Kiting on.` Someonesmall's `Sets/RDM.lua` declares `utilityKiting` with `slots = {}`; `routing.lua` only checks that the set is declared, so an empty set counts as a Kiting set and Kiting turns on with no gear to wear.
 2. **Enfeebling mode-over-base:** Set `Enfeebling` mode to `Duration` (or `Immunobreak` / `Skill`) with a sparse variant set and cast `Paralyze II` / `Distract`.
    - **Pass:** The variant slots swap in while unfilled slots fall back to your base `midcast.Enfeebling` set instead of fast-cast gear.
-   - **Moved 2026-12-09:** Jason is in Jeuno, so this runs on his next trip to the field (after rows 7-8). Before it, his RDM sets were refreshed (`RDM-SETS-REFRESH-2026-12-09.md`), so a base `midcast.Enfeebling` set now exists. `Enfeebling gear: Duration.` and Show Swaps are already set.
+   - **Moved 2026-12-09:** the owner is in Jeuno, so this runs on his next trip to the field (after rows 7-8). Before it, his RDM sets were refreshed (`RDM-SETS-REFRESH-2026-12-09.md`), so a base `midcast.Enfeebling` set now exists. `Enfeebling gear: Duration.` and Show Swaps are already set.
    - **Result 2026-12-09: Pass.** RDM/NIN in the field, Show Swaps on. First cast showed the base set (Stikini +1 / Stikini): Enfeebling mode had gone back to its default, Potency, after the day's job changes. After `//gs c ps mode enfeebling Duration` (`Enfeebling gear: Duration.`), Paralyze II midcast wore Kishar Ring (left) and Stikini Ring +1 (right) from the Duration set; every other slot matched the base Enfeebling set (Viti. Chapeau +3, Dls. Torque +2, Regal/Malignance, Lethargy Sayon +2, Leth. Ganth. +2, Ghostfyre, Luminary Sash, Leth. Fuseau +2, Vitiation Boots +3).
 3. **`midcast.StatusRemoval` on `-na` / `Erase`:** With a `midcast.StatusRemoval` set filled, cast `Paralyna` and `Erase` (if sub `/WHM` or `/SCH` + Light Arts/Addendum: White).
    - **Pass:** Both equip `midcast.StatusRemoval` without layering `Enhancing.Duration` onto `Erase`.
@@ -19,7 +19,7 @@ Run after updating the GearSwap framework to **1.2.22** from Vana'diel Nexus and
 
 4. **S1 `Win+C` warns once per session:** Change to SCH (no CP set/feature) with shared `Win+C` (`@%c` -> `ps toggle cp`) in `Hotkeys.lua`, then run `//gs reload` (or change away and back to SCH).
    - **Pass:** The `Hotkey Win+C (turn Capacity Point gear on or off) is off on SCH: ...` line appears on the first load only and stays silent on `//gs reload`.
-   - **Result 2026-12-09: Skipped** (Jason). Someonesmall's `Sets/SCH.lua` has a filled CP set (Mecisto. Mantle), so Win+C works on his SCH and the line never shows; setting it up means deleting that set for the test. Covered by `test_s1_unsupported_shared_hotkey_warns_once_per_session`.
+   - **Result 2026-12-09: Skipped** (owner). Someonesmall's `Sets/SCH.lua` has a filled CP set (Mecisto. Mantle), so Win+C works on his SCH and the line never shows; setting it up means deleting that set for the test. Covered by `test_s1_unsupported_shared_hotkey_warns_once_per_session`.
 
 ## Other Jobs (Saved for Play Time)
 

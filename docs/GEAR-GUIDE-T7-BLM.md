@@ -4,7 +4,7 @@ Successor: [RDM report](GEAR-GUIDE-T7-RDM.md) and
 [current handoff](GEAR-GUIDE-T7-HANDOFF.md), 2026-11-04. BLM's 22 compositions
 remain unchanged; candidate-wide counts here describe the historical BLM milestone.
 
-Checked 2026-11-04. Jason requested the next T7 job after SCH. No fixed
+Checked 2026-11-04. The owner requested the next T7 job after SCH. No fixed
 successor was named in SCH's handoff; BLM was selected as the next caster job.
 The prior stop-for-the-night instruction is superseded by that request.
 
@@ -84,7 +84,7 @@ These were read-only page requests, not browser control or player-data access.
 
 Rows share recommendations; the distinct composition total is 22. Death requires
 the 1200-JP gift, and Comet requires its learned level-94 scroll. Declared ability
-access is a scenario prerequisite, not a discovery of Jason's learned spells,
+access is a scenario prerequisite, not a discovery of the owner's learned spells,
 weapon skills, merits or job points. The normal Fast Cast selection must not
 silently substitute for the Death checkpoint. Current MP can be truncated by the
 lowest max-MP phase even if a later set restores a higher maximum.

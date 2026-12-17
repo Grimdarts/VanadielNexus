@@ -1,9 +1,9 @@
 # T7 BST — bounded initial candidate milestone
 
 2026-11-05. Claude handled BST directly in the existing checkout, assigned by
-Jason. Nova did not run concurrently (Codex idle; no checkout writes after the DRG
+The owner. Nova did not run concurrently (Codex idle; no checkout writes after the DRG
 finalize at 07:20 before this task); Vesper unassigned; no other agents,
-worktree or concurrent integration. Jason also changed the T7 instructions: the
+worktree or concurrent integration. The owner also changed the T7 instructions: the
 "start a NEW LOCAL chat/window" wording (written for Nova running unattended) is
 removed, and each next slice starts in the current chat.
 

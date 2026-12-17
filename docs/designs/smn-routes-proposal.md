@@ -54,7 +54,7 @@ No matching-day change or Favor buff requirement is proposed for these engaged l
 
 **Runtime tests.** Cross master Idle/Engaged with avatar Idle/Engaged, valid/absent pet and the opt-in On/Off. Distinguish weather and named-slot precedence, storm wear-off, day-only matches, the three named spirits and an unrelated pet. Exercise turning the mode off, release and resummon, status refresh after an action, and a defense or weapon lock with a held pact. For weather, verify re-evaluation on an eligible restore and verify any eventual weather-driven refresh follows the existing action-busy deferral. Check the same events with all new sets absent.
 
-## Open questions for Jason
+## Open questions for the owner
 
 1. **NOVA-20261129-03.** Should the two Carbuncle heals use the authored TP layer on every eligible cast, should the TP rule wait for verified cutoff evidence, or should the existing healing route stay as it is?
 2. **NOVA-20261129-04.** Should the master get the independent opt-in engaged perpetuation mode, or should this pass cover only idle and pact routes?

@@ -1,4 +1,4 @@
-**Verdict: accept with notes.** No blocker found in framework 1.0.2 for Jason and Claude to resume Slice 1 at S1.1. Removing load-time level validation and accepting a shared name when one resource ID satisfies both slot and job are appropriate for this runtime. Offline review does not establish live acceptance. Phase 2 remains gated on the separate Slice 1 result.
+**Verdict: accept with notes.** No blocker found in framework 1.0.2 for the owner and Claude to resume Slice 1 at S1.1. Removing load-time level validation and accepting a shared name when one resource ID satisfies both slot and job are appropriate for this runtime. Offline review does not establish live acceptance. Phase 2 remains gated on the separate Slice 1 result.
 
 # Framework 1.0.2 review — Nova, 2026-11-18
 
@@ -20,7 +20,7 @@ Independent scratch tests exercised those branches, numeric masks and processed 
 
 ### 2. Low — correct level-check removal; narrow the explanation of what GearSwap skips
 
-Evidence: `gearswap/PlayerSystem/core/eligibility.lua:1`–`:5`; `core/bootstrap.lua:41`–`:79`, `:106`–`:115`; `core/managed_data.lua:388`–`:391`. Installed source: `C:/Users/Jason/Games/Windower4/addons/GearSwap/equip_processing.lua:36`–`:46`, `:138`–`:140`, `:196`–`:201`.
+Evidence: `gearswap/PlayerSystem/core/eligibility.lua:1`–`:5`; `core/bootstrap.lua:41`–`:79`, `:106`–`:115`; `core/managed_data.lua:388`–`:391`. Installed source: `%USERPROFILE%/Games/Windower4/addons/GearSwap/equip_processing.lua:36`–`:46`, `:138`–`:140`, `:196`–`:201`.
 
 Dropping the check is safe for the framework's own current operations:
 
@@ -70,7 +70,7 @@ Evidence: `staging/gearswap/PlayerSystem/core/eligibility.lua:5`, `:29`, `:36`; 
 
 ## Verification and limits
 
-Native Windows source tests, Python `C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`, LuaJIT through `lupa.luajit21`. Separate root: `C:/Users/Jason/AppData/Local/Temp/nova-fw102-review-20261118-01`. `TEMP`/`TMP` pointed at its `temp` child, `VN_DATA_DIR` at `data`, bytecode/cacheprovider disabled. Pytest faulthandler was disabled for the known Windows LuaJIT tracing issue.
+Native Windows source tests, Python `%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`, LuaJIT through `lupa.luajit21`. Separate root: `%USERPROFILE%/AppData/Local/Temp/nova-fw102-review-20261118-01`. `TEMP`/`TMP` pointed at its `temp` child, `VN_DATA_DIR` at `data`, bytecode/cacheprovider disabled. Pytest faulthandler was disabled for the known Windows LuaJIT tracing issue.
 
 | Run | Result |
 |---|---|
@@ -81,7 +81,7 @@ Native Windows source tests, Python `C:/Users/Jason/AppData/Local/Python/pythonc
 Main pytest command, executed from VN-app with the isolated environment above:
 
 ```powershell
-& 'C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe' -X utf8 -m pytest -p no:cacheprovider -p no:faulthandler -q -rs gearswap/tests tests/core/test_gearswap_lifecycle.py tests/core/test_framework_install.py tests/core/test_framework_edit.py tests/core/test_framework_writer.py --basetemp 'C:/Users/Jason/AppData/Local/Temp/nova-fw102-review-20261118-01/pytest-suite'
+& '%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe' -X utf8 -m pytest -p no:cacheprovider -p no:faulthandler -q -rs gearswap/tests tests/core/test_gearswap_lifecycle.py tests/core/test_framework_install.py tests/core/test_framework_edit.py tests/core/test_framework_writer.py --basetemp '%USERPROFILE%/AppData/Local/Temp/nova-fw102-review-20261118-01/pytest-suite'
 ```
 
 The second run used the same flags with `test_review_probes.py` and its own `pytest-probes` basetemp. It loads the reviewed Lua modules and actual installed GearSwap selection function into a fictional host; no game state is consulted or changed. The full application suite, frozen executable and in-game Slice 1 were not run. Manifest/trusted-manifest validation is included in the install tests. No tests failed or skipped in either run.
@@ -90,4 +90,4 @@ The second run used the same flags with `test_review_probes.py` and its own `pyt
 
 Updated only the three already-dirty documentation files in VN-gearswap plus this new report. Their exact pre-review bytes were copied and hash-verified under `nova-fw102-review-20261118-01/pre-review-docs/` with `SHA256.json`. The plan/spec now point to approved v1.1 and completed B0, label the original proposals as history and retain Slice 1 as the remaining gate. Status has a current summary above the intact historical notes. This checkout's runtime remains the older `1581eae`; no merge or synchronization was performed.
 
-Nothing is staged or committed. **Commit only on Jason's OK.** Ready for Jason to pass to Claude; the next live step remains S1.1 with Claude, one observed check at a time.
+Nothing is staged or committed. **Commit only on the owner's OK.** Ready for the owner to pass to Claude; the next live step remains S1.1 with Claude, one observed check at a time.

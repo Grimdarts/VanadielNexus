@@ -1,6 +1,6 @@
 # Gear guide runtime retirement - implementation (2026-11-05)
 
-Claude alone, started by Jason in chat ("start the next T7 slice"). Application code and tests only.
+Claude alone, started by the owner in chat ("start the next T7 slice"). Application code and tests only.
 No catalog data, production bundle, resources or hands changed. Implements
 [GEAR-GUIDE-T7-RUNTIME-RETIREMENT-DESIGN.md](GEAR-GUIDE-T7-RUNTIME-RETIREMENT-DESIGN.md).
 
@@ -81,7 +81,7 @@ seeding off, unique TEMP/TMP/VN_DATA_DIR/basetemp. Readback is in `.t7-retiremen
 
 ## Still open
 
-Manual check of design section 5 cases 1-3 in the built app. This is listed for Jason in
+Manual check of design section 5 cases 1-3 in the built app. This is listed for the owner in
 [PRE-RELEASE-CHECKLIST-PENDING.md](PRE-RELEASE-CHECKLIST-PENDING.md) and is not tested. Production is
 still v1, so players see none of this until the v2 catalog replaces it. Not committed, pushed, built
 or released.

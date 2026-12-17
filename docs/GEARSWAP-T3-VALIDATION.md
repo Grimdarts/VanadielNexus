@@ -38,7 +38,7 @@ the current review and integration results are in the T4 validation report.
   error. A staged Python harness calls the same Lua module under the existing
   Nexus worker conventions; it is not connected to production routing.
 - Fictional profile examples, using SMN reference paths and the already-resolved
-  `lag_compensation = true` preference. These are not Jason's converted gear or a
+  `lag_compensation = true` preference. These are not the owner's converted gear or a
   replacement SMN job.
 
 ## Verification

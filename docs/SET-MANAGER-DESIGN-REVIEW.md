@@ -1,6 +1,6 @@
 # Set manager slice 1: design review
 
-Status: REVIEWED with Jason, 2026-11-01 (gstack `/plan-design-review`). Covers the UI of issue
+Status: REVIEWED with the owner, 2026-11-01 (gstack `/plan-design-review`). Covers the UI of issue
 [#2](https://github.com/Grimdarts/VanadielNexus/issues/2) (the Sets page and the reusable `EquipGrid`), as
 amended by `docs/SET-MANAGER-ENG-REVIEW.md`. Checked against `DESIGN.md` and `ui/theme.py`. The wireframe
 `docs/set-manager-wireframe.png` (top half) is the visual starting point; this doc wins where they differ.
@@ -26,7 +26,7 @@ Rule order: this doc > `SET-MANAGER-ENG-REVIEW.md` > issue #2 for anything visib
 | 7. Unresolved decisions | — | 3 resolved (eng review §13), 0 open | |
 | **Overall (lowest pass)** | **4** | **9** | Run `/design-review` on the built page |
 
-## 2. Decisions (all made by Jason)
+## 2. Decisions (all made by the owner)
 
 | ID | Issue | Decision |
 |---|---|---|
@@ -212,7 +212,7 @@ Time horizons:
 
 ## 9. NOT in scope
 
-- AI mockups: the tool needs an OpenAI key. Run `/design-shotgun` later if Jason sets one up.
+- AI mockups: the tool needs an OpenAI key. Run `/design-shotgun` later if the owner sets one up.
 - Item icons (slice 2). D15 reserves their tile now.
 - The Gear page in the 4×4 layout: own issue, but it inherits D7, D15 and D16 through `EquipGrid`.
 - A light theme: the app is dark-only (DESIGN.md).

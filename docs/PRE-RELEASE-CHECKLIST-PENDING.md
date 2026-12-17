@@ -6,7 +6,7 @@ Integrated staged RC and same-file phone checklist update are complete; see RELE
 
 # Current source-bundle status (2026-11-05)
 
-The repository production catalog is now v2 with512 effective selectable recommendations and27 runtime retirements; eight unresolved originals remain in the full candidate/private audit history. The old "Production is still v1" statement below is historical: the installed/built executable has not been rebuilt in this slice. All checklist boxes remain unchecked. GUIDE-RETIRE-1..3 still require Jason's manual checks in the separately prepared RC. Integration/full tests/staged RC rebuild and the full pre-release checklist remain separate Jason-started slices. See GEAR-GUIDE-T7-PRODUCTION-REPLACEMENT.md. WorldMap is excluded.
+The repository production catalog is now v2 with512 effective selectable recommendations and27 runtime retirements; eight unresolved originals remain in the full candidate/private audit history. The old "Production is still v1" statement below is historical: the installed/built executable has not been rebuilt in this slice. All checklist boxes remain unchecked. GUIDE-RETIRE-1..3 still require the owner's manual checks in the separately prepared RC. Integration/full tests/staged RC rebuild and the full pre-release checklist remain separate owner-started slices. See GEAR-GUIDE-T7-PRODUCTION-REPLACEMENT.md. WorldMap is excluded.
 
 ## Prior content retained byte-for-byte below
 

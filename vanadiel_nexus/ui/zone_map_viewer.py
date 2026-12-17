@@ -131,7 +131,7 @@ class ZoneMapDialog(QDialog):
         self.credit_label = widgets.label("", "Caption")
         bottom.addWidget(self.credit_label)
         bottom.addStretch(1)
-        # S20 (Jason, 2026-12-12): this tab is the zone's World Map preview and opens first next time.
+        # S20 (owner, 2026-12-12): this tab is the zone's World Map preview and opens first next time.
         self.default_box = QCheckBox("Default map", self)
         self.default_box.setToolTip("Show this map in the World Map preview and open the map window on it")
         self.default_box.setVisible(settings is not None and zone_id is not None)

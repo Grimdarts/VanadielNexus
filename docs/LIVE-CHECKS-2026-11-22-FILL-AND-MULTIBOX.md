@@ -11,7 +11,7 @@ We go one check at a time: Claude says what each one checks, you report what you
 
 ## Which program
 
-- Close the desktop app first. Run only the test build: `C:\Users\Jason\Games\VN-app\VanadielNexus.exe`.
+- Close the desktop app first. Run only the test build: `%USERPROFILE%\Games\VN-app\VanadielNexus.exe`.
   The two builds use the same game ports, so never run both at once.
 
 ## Setup (about 5 minutes)

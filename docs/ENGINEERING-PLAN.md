@@ -6,7 +6,7 @@ Goal of v2.0: replace the 4,000-line Tkinter overlay with a Qt companion app tha
 ## Step 0: scope challenge
 
 **What already exists and gets reused (moved, not rewritten):**
-- Hotkey scanning and the job-aware conflict logic (`scan_all_hotkeys_and_conflicts`, `compute_hotkey_conflicts`, `classify_gearswap_lua`), verified against Jason's Windower folder in v1.2.1.
+- Hotkey scanning and the job-aware conflict logic (`scan_all_hotkeys_and_conflicts`, `compute_hotkey_conflicts`, `classify_gearswap_lua`), verified against the owner's Windower folder in v1.2.1.
 - Inventory classification and roll-up (`classify_ffxi_item`, `consolidate_inventory_items`).
 - Wiki URL parsing (`parse_wiki_url_or_name`, `build_wiki_urls`).
 - Database load/save with `.bak` fallback, Windower folder detection, settings file.
@@ -17,7 +17,7 @@ Goal of v2.0: replace the 4,000-line Tkinter overlay with a Qt companion app tha
 
 **Removed in v2.0 (agreed in premises 1 and 3):** always-on-top, opacity slider, compact HUD, the live-stats page, the `modules/*.py` plugin loader (runs arbitrary code; no one uses it; can return later as proper addon management).
 
-**Complexity check:** v2.0 touches more than 8 files and adds several classes. This is intended: it is the "scrap the foundation" rewrite Jason approved (option B), and the alternative (patching one 4,000-line file) is what caused the current problems. Mitigation: logic moves first with tests, then UI is built on top, in separate commits.
+**Complexity check:** v2.0 touches more than 8 files and adds several classes. This is intended: it is the "scrap the foundation" rewrite the owner approved (option B), and the alternative (patching one 4,000-line file) is what caused the current problems. Mitigation: logic moves first with tests, then UI is built on top, in separate commits.
 
 ## Architecture
 
@@ -72,12 +72,12 @@ Player data never leaves `data/`. Updates replace only the exe; the addon `.lua`
 
 ### Key decisions (made, with reasons)
 
-1. **PySide6-Essentials, not full PySide6.** Essentials has everything this app uses (widgets, network, SVG) and cuts the exe to roughly 45 to 60 MB instead of ~80 MB. Confirmed 6.12.0 installs on Jason's Python 3.14.
+1. **PySide6-Essentials, not full PySide6.** Essentials has everything this app uses (widgets, network, SVG) and cuts the exe to roughly 45 to 60 MB instead of ~80 MB. Confirmed 6.12.0 installs on the owner's Python 3.14.
 2. **Core logic has no Qt imports.** Every rule (conflicts, inventory roll-up, DB migration, init.txt editing) is tested with plain pytest, fast and without a screen.
 3. **UDP moves onto Qt's event loop (QUdpSocket).** v1 updated Tkinter from background threads, which Tkinter does not support and can crash randomly. Qt signals remove that class of bug.
 4. **Tables use Qt models, refreshed on change.** v1 rebuilt every table four times a second. v2 redraws only rows that changed, so large inventories stay smooth.
 5. **The Lua addon becomes a real file** bundled with the exe. It's editable, diffable and reviewable, and the hash comparison decides when to copy it into Windower.
-6. **Data stays next to the exe** (portable, matches v1, Jason's data needs no migration). If that folder isn't writable (for example under Program Files), fall back to `%APPDATA%\VanadielNexus` and say so in Settings.
+6. **Data stays next to the exe** (portable, matches v1, the owner's data needs no migration). If that folder isn't writable (for example under Program Files), fall back to `%APPDATA%\VanadielNexus` and say so in Settings.
 7. **One-file exe stays,** so the updater keeps working unchanged. Startup cost (unpacking Qt) is measured in phase 1. If it is over about 3 seconds, switch to a one-folder build and update the updater to swap the folder.
 8. **init.txt and addon settings edits always write a timestamped `.bak` first** and never touch a file while it fails to parse.
 9. **Database schema version field + migrations.** v1 databases (no version) migrate to v2 on first load, and the original is kept as `ffxi_database.v1-backup.json`.
@@ -109,7 +109,7 @@ core/setup_check   each checklist state
 ui/smoke           window opens, all six pages render, theme applied, no Qt warnings
 ```
 
-A regression fixture copies the shape of Jason's real GearSwap folder (file names only, no contents) so the "206 to 27 conflicts" result is locked in. CI: a new GitHub Actions workflow runs the tests on every push; the release workflow refuses to publish if tests fail.
+A regression fixture copies the shape of the owner's real GearSwap folder (file names only, no contents) so the "206 to 27 conflicts" result is locked in. CI: a new GitHub Actions workflow runs the tests on every push; the release workflow refuses to publish if tests fail.
 
 ## Performance
 
@@ -130,7 +130,7 @@ A regression fixture copies the shape of Jason's real GearSwap folder (file name
 ## NOT in scope (v2.0)
 
 - My Addons, addon settings editor (phase 3/5).
-- GearInfo fix (phase 4; needs in-game testing with Jason).
+- GearInfo fix (phase 4; needs in-game testing with the owner).
 - Live "is this addon loaded right now" detection: to be investigated in phase 3 (Windower may not expose a loaded-addon list to other addons; needs a probe, not an assumption).
 - Code signing the exe (Windows SmartScreen will still warn new players on first download).
 
@@ -145,6 +145,6 @@ A regression fixture copies the shape of Jason's real GearSwap folder (file name
 | Performance | Done | Startup budget 3 s with a fallback plan; model/view tables; background hotkey scan |
 | Outside voice | Skipped | No second model configured on this machine |
 
-VERDICT: READY TO BUILD phase 1, pending Jason's go-ahead.
+VERDICT: READY TO BUILD phase 1, pending the owner's go-ahead.
 
 NO UNRESOLVED DECISIONS

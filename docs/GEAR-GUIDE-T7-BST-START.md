@@ -1,13 +1,13 @@
 # Kickoff: T7 BST — baseline refreshed after bounded DRG (2026-11-05)
 
-DRG was completed out of queue order by Claude while Nova was paused (Jason's
+DRG was completed out of queue order by Claude while Nova was paused (owner's
 assignment). BST is still the next unattempted initial job: zero Nexus
 recommendations / 11 gaps. Use the refreshed standalone prompt in
 GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md; the THF-era baseline below is historical.
 
 Final verified DRG baseline:469sets/480historicalrevisions/967sources;461effective recommendations versus472storedverified flags including11withdrawnBRD;8unresolved originals. Coverage225rows/195included/30gaps across3jobs(BST11,PUP10,DNC9)/zeroN/A. Resources766 (27 DRG items appended, 739 prior unchanged);hands43/v16 unchanged (no append). Fingerprint0c9d2cdb0e9f8b6ae7b029e3d9482d248e53aad4dd7e831e42bf057321c4cc78; productionSHA25654b99040d197605a39a34876ad69ea65cf90902f5950771b7d4e6ffa35543f85. DRGpresave15,focused542,fullnative1356,all0failed/0skipped;30 independent readback checks. These are historicalDRG results,notBST results; refresh actual baseline. Initialfocused538passed/4failed (delivery_status token 'all22jobs' convention) corrected by deterministic re-save; preserve diagnostics.
 
-Instruction change (Jason, 2026-11-05): the "start a NEW LOCAL chat/window" wording was for Nova
+Instruction change (owner, 2026-11-05): the "start a NEW LOCAL chat/window" wording was for Nova
 running unattended overnight. It is removed. Start the next T7 job slice in the current chat; do not
 open a new chat, session or window. Where the preserved text below says "receiving chat/window",
 "NEW LOCAL prompt" or "do not create following chat", read it as: run in this chat, and finish with a

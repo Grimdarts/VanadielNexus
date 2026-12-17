@@ -153,7 +153,7 @@ intact. Branch `codex/sets-copy-fixes-review`, HEAD
 `8f91ca164bd6737a4ad87185656eb96fcc1d45d4` retained. No worktree,switch,reset,
 stash,clean,concurrent integration,extraagent,commit,push,build,install,release,
 productionreplacement,migration,gamecommand or Luaactivation. Windower/playerLua
-read-only. No reset redemption/settingschange/usagepurchase; Jason redeems his
+read-only. No reset redemption/settingschange/usagepurchase; the owner redeems his
 reset himself.
 
 Finish remaining initial passes FIRST, then second pass across ALL22jobs for

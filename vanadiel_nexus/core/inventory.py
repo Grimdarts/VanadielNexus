@@ -154,7 +154,7 @@ def classify_ffxi_item(name: str, category_hint: str = "", augments: str = "") -
 
 def consolidate_inventory_items(raw_inventory: list) -> list:
     """
-    Consolidates raw inventory items according to Jason's rules:
+    Consolidates raw inventory items according to the owner's rules:
     1. Stackables / Currencies / Unaugmented identical items are totaled across
        all bags and characters.
     2. Same-name gear pieces with DIFFERENT augments are NEVER merged together;

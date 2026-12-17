@@ -2,7 +2,7 @@
 
 2.9.0 shipped 2026-12-13; its notes are in `docs/archive/`.
 
-Addon 1.18.15, GearSwap framework 1.2.37. Live-tested by Jason 2026-12-13 to 2026-12-16 (running list O1-O12).
+Addon 1.18.15, GearSwap framework 1.2.37. Live-tested 2026-12-13 to 2026-12-16 (running list O1-O12).
 
 ## Overlays: Nexus draws them itself
 

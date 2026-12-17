@@ -58,6 +58,6 @@ finalanswer and require successorcopyableprompt. If incomplete, continue MNK
 honestly. Do not launch anotherchat,research nextjob orautochain.
 
 No subsequentjob,T8/T9,extraagent,productionreplacement,commit/push/build/install/
-release/migration/gamecommand/Luaactivation. Windower/playerLua read-only. Jason
+release/migration/gamecommand/Luaactivation. Windower/playerLua read-only. The owner
 redeems reset himself; noreset/settingschange/usagepurchase. STOP AFTER MNK AND
 THE COPYABLE PROMPT.

@@ -395,7 +395,7 @@ class SetsPage(Page):
                                           'only)')
         self.new_set_btn.hide()
         self.toolbar.add(self.new_set_btn)
-        # S4 (Jason, 2026-12-07): make, rename and delete Weapon Sets without editing Sets/<JOB>.lua by hand.
+        # S4 (owner, 2026-12-07): make, rename and delete Weapon Sets without editing Sets/<JOB>.lua by hand.
         self.weapon_btn = widgets.button('Weapon Sets ▾', 'ghost', tooltip='Make, rename or delete the Weapon Sets '
                                          'Win+F8 picks from (Nexus profiles only)')
         self.weapon_menu = QMenu(self.weapon_btn)

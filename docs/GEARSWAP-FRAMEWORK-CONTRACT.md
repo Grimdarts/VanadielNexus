@@ -1,16 +1,16 @@
 # Packaged GearSwap framework contract (v1.4)
 
-Status: **v1.4, agreed 2026-11-26** in the Step 1 Q&A (Jason and Vesper's answers to Claude's Q1–Q4; Nova builds the framework side as Public Framework **1.2.0**). Sections marked *(v1.4)* are new; see "Decisions for v1.4" at the end. v1.3 was **FINAL, approved by Jason on 2026-11-26** (decision `CLAUDE-20261126-01`, D1–D10, resolved; v1.3's D1–D10 are separate from v1.1's D1–D12). It adds the
+Status: **v1.4, agreed 2026-11-26** in the Step 1 Q&A (owner and Vesper's answers to Claude's Q1–Q4; Nova builds the framework side as Public Framework **1.2.0**). Sections marked *(v1.4)* are new; see "Decisions for v1.4" at the end. v1.3 was **FINAL, approved by the owner on 2026-11-26** (decision `CLAUDE-20261126-01`, D1–D10, resolved; v1.3's D1–D10 are separate from v1.1's D1–D12). It adds the
 Tier 1 Universal Core from Vesper's 22-job comparison. Sections marked *(v1.3)* are new. The approved proposal
 `docs/GEARSWAP-CONTRACT-V1.3-PROPOSAL.md` §2–§6 is part of this contract by reference: paths, `features`
-keys, feature rules, file placement and app changes. v1.2 was **APPROVED by Jason on 2026-11-22**, with
+keys, feature rules, file placement and app changes. v1.2 was **APPROVED by the owner on 2026-11-22**, with
 Nova's review notes folded in. v1.2 implements the
 approved direction in `docs/ALL-JOBS-GEARSWAP-SYSTEM-PLAN.md` (Vesper, 2026-11-22); where it narrows that
 plan, this document wins. Sections marked *(v1.2)* are new. v1.1 was approved on 2026-11-10 (`8b60773`),
-v1.0 on 2026-11-08. Any change needs Jason's OK.
+v1.0 on 2026-11-08. Any change needs the owner's OK.
 v1.0 drafted by Claude on 2026-11-08 from the approved design `docs/designs/next-cycle-framework-and-compare.md`.
 Draft 2 applied Nova's review of draft 1. v1.1 draft (Claude, 2026-11-10) applies the joint review of the
-player controls and Nexus editing addendum (`VN-gearswap/docs/GEARSWAP-FRAMEWORK-SPEC.md`), Jason's decisions
+player controls and Nexus editing addendum (`VN-gearswap/docs/GEARSWAP-FRAMEWORK-SPEC.md`), the owner's decisions
 D1–D12 (all defaults accepted), Nova's two added requirements, and Nova's review of the v1.1 draft. Changes
 are listed at the end.
 
@@ -28,7 +28,7 @@ Neither lane depends on anything the other builds unless it's written here.
 
 This document adds what v1 deferred: the public runtime, packaging, versions, write access, the edit
 transaction and the app's read interface. Where the two disagree, this document wins for the public
-framework. v1's Mote lifecycle and SMN alias sections apply only to Jason's private SMN adapter.
+framework. v1's Mote lifecycle and SMN alias sections apply only to the owner's private SMN adapter.
 
 ## 1. Repository layout (owner: Nova, except where noted)
 
@@ -78,7 +78,7 @@ to the maintained bootstrap at the exact GearSwap data path. Before publishing r
 - requires character, server and main job to match the live identity
 
 v1's bounded retry and cleanup rules apply. The documented server field (`windower.ffxi.get_info().server`)
-still needs an in-game check on the supported Windower runtime; it is part of Jason's slice 1 in-game check.
+still needs an in-game check on the supported Windower runtime; it is part of the owner's slice 1 in-game check.
 
 **Profile.lua** (`kind = "profile"`, `schema = 1`): `profile_id`, `character`, `server` (positive integer),
 `created_by = "nexus"`, `framework_version` it was created with, `jobs` (list).
@@ -134,10 +134,10 @@ installed version, detect hand edits to maintained code and verify an install by
 - Resolved definitions are read-only at runtime (v1). Temporary combinations are working copies.
 - Required data errors stop initialization with the file, set and slot named (v1). No fallback to example
   gear or another profile.
-- Personal content is not in public defaults: character names, Jason's gear file, legacy augment libraries,
-  Jason's private G13 aliases and Logitech M-buttons, HUD, F-key binds, macro books, lockstyle, addon
+- Personal content is not in public defaults: character names, the owner's gear file, legacy augment libraries,
+  The owner's private G13 aliases and Logitech M-buttons, HUD, F-key binds, macro books, lockstyle, addon
   integrations. Optional modules are off by default, and each one cleans up only the binds and resources it
-  owns. (The public controls module in §11 is a separate, opt-in replacement, not Jason's private content.)
+  owns. (The public controls module in §11 is a separate, opt-in replacement, not the owner's private content.)
 
 ### Route order (v1.1)
 
@@ -153,7 +153,7 @@ For one equip event the framework builds the request in this order:
 3. **Overlays:** qualifying declared overlays (target, buffs, day/weather, subjob), later wins per slot.
 4. **Locks and player disables:** applied per slot as filters (below).
 
-Modes no longer apply last. (This changes the order in spec line 23; Jason decision D3.)
+Modes no longer apply last. (This changes the order in spec line 23; the owner decision D3.)
 
 ### Slot precedence and locks (v1.1)
 
@@ -237,14 +237,14 @@ can't work (missing set, missing addon) and then stays quiet until the next load
 | `crisis_defense` | `buff_change` gain/loss of terror, petrification, sleep, stun | While any of the four is active, the **crisis set** applies at row 2b: the selected Defense Lock set if one is selected, otherwise `engaged.Defensive` when engaged or `idle.Defensive` otherwise. If none of those is declared, the protection does nothing and prints one chat line per load (Q6). When the last of the four clears, the normal status route is re-equipped once |
 | `doom_hold` | `buff_change` gain/loss of doom | While Doom is active, the declared `utility.Doom` set applies at row 2a and holds its slots against every route. No `utility.Doom` declared → nothing happens. It equips gear only; using Holy Water is an item reaction (below) |
 | `buff_cancel` | `precast` / `midcast` of the player's own action | Cancels Sneak when the player uses Spectral Jig (and, when `buff_cancel.monomi = true`, before Monomi: Ichi). On Utsusemi: Ichi with Copy Image active, cancels Copy Image at the midcast check so Ichi can land. It cancels natively from Lua with an outgoing 0x0F1 packet (`windower.packets.inject_outgoing`); no external addon is needed; if packet injection is unavailable it does nothing and warns once per load
-(amended 2026-11-22, Jason). Ni→San stays manual until it is verified live (Jason's 2026-11-22 NIN decision) |
+(amended 2026-11-22, the owner). Ni→San stays manual until it is verified live (owner's 2026-11-22 NIN decision) |
 | `ammo_guard` | `precast` of `RA` and ranged WS | `Settings.lua` `protected_ammo` lists ammo names (starter list: Hauksbok Arrow, Hauksbok Bullet, Animikii Bullet). Protected ammo **never** fires on an RA or a ranged WS (Q4). The framework never equips it for either; if it is already in the ammo slot, or the resolved set would equip it, the RA or ranged WS is cancelled (`cancel_spell`) and chat says why. No set or mode overrides this; the player removes a name from `protected_ammo` to allow it |
 
 Rows 2a/2b follow the other lock rules: native disables still win, Weapon Lock slots are never written, the
 status restore after an action includes them while their debuff is active, and an Apply Now refresh (§10)
 keeps them because they come from live buffs, not the candidate. Gear can change while asleep, stunned,
 terrified or petrified: those debuffs stop the character's actions, not equipment changes (Q5, confirmed by
-Jason 2026-11-22), so crisis defense works in all four states and no live check is needed for it.
+The owner 2026-11-22), so crisis defense works in all four states and no live check is needed for it.
 
 ### Item reactions (v1.2; opt-in)
 
@@ -257,7 +257,7 @@ Self-debuff item reactions are the one public feature that starts an action for 
 - A reaction yields to any observable player-initiated action: a `precast` the reaction didn't start, or a
   player action command (`gs c …`, a controls key). Either drops a waiting reaction.
 - Reactions and order: Doom → Holy Water first, then Paralysis → Remedy, Silence → Echo Drops, Blindness →
-  Eye Drops, Poison → Antidote (Jason, 2026-11-18). One item at a time; recheck the debuff and the item count
+  Eye Drops, Poison → Antidote (owner, 2026-11-18). One item at a time; recheck the debuff and the item count
   before each use. An unavailable item moves down the list; the next check starts from the top.
 - Only between actions (`not midaction()`). A player action drops any waiting reaction; a reaction that has
   already started finishes normally. Turning reactions off clears anything waiting.
@@ -454,21 +454,21 @@ Live-test fixes from the 2026-12-09 session. Data `schema` stays 1 and `response
 
 ### Framework 1.2.31 additions (teleport ring locks)
 
-- `ps ring` with a teleport ring (Warp Ring, Dim. Rings) is a deliberate exit: the Defense Lock and `no_swap_gear` no longer hold its slot; only a GearSwap `disable` does. It still prefers the right ring and now falls back to the left ring when the right one is disabled. Restore puts the worn ring back afterwards (Jason, 2026-12-10: Ctrl+W refused with "The right ring slot cannot equip Warp Ring").
+- `ps ring` with a teleport ring (Warp Ring, Dim. Rings) is a deliberate exit: the Defense Lock and `no_swap_gear` no longer hold its slot; only a GearSwap `disable` does. It still prefers the right ring and now falls back to the left ring when the right one is disabled. Restore puts the worn ring back afterwards (owner, 2026-12-10: Ctrl+W refused with "The right ring slot cannot equip Warp Ring").
 - A teleport ring is equipped with the game's own `/equip ring2|ring1 "<name>"`, not GearSwap's equip: live on 2026-12-10 the server ignored GearSwap's equip of Warp Ring and Dim. Ring (Holla) while `/equip` worked.
-- A teleport ring found only in Satchel, Sack or Case is moved into the Inventory with `windower.ffxi.move_item` (as the Nexus addon does; `get_item`/`put_item` when `move_item` is missing) (no Itemizer: it clashes with Nexus field items, Jason 2026-12-10), equipped when it lands, and moved back the same way once it is off the finger and in the Inventory again (within 180 s). A full Inventory refuses up front; if it has not arrived in 5 s the attempt ends with a plain message.
+- A teleport ring found only in Satchel, Sack or Case is moved into the Inventory with `windower.ffxi.move_item` (as the Nexus addon does; `get_item`/`put_item` when `move_item` is missing) (no Itemizer: it clashes with Nexus field items, the owner 2026-12-10), equipped when it lands, and moved back the same way once it is off the finger and in the Inventory again (within 180 s). A full Inventory refuses up front; if it has not arrived in 5 s the attempt ends with a plain message.
 
 ### Framework 1.2.32 additions (teleport order and cooldowns)
 
 - Before equipping, `ps ring` reads each copy's enchanted extdata (charges at byte 2, next use time at bytes 5-8) wherever it is: Inventory, Wardrobes, Satchel, Sack or Case. A ready copy you can equip from is used first, then a ready copy from Satchel/Sack/Case.
-- If the asked item is on cooldown, has no charges or is not owned, the next one is tried (Jason, 2026-12-11). `Warp Ring` → `Warp Cudgel` → `Instant Warp`. A Dim. Ring tries the other two Dim. Rings in Holla, Dem, Mea order (they all reach Reisenjima). When a fallback is used, one line in the normal colour names the reason, e.g. `Warp Ring is on cooldown (ready in 2h 05m), so using Warp Cudgel.` When nothing is ready, one line names every wait: `No teleport ready: …`.
+- If the asked item is on cooldown, has no charges or is not owned, the next one is tried (owner, 2026-12-11). `Warp Ring` → `Warp Cudgel` → `Instant Warp`. A Dim. Ring tries the other two Dim. Rings in Holla, Dem, Mea order (they all reach Reisenjima). When a fallback is used, one line in the normal colour names the reason, e.g. `Warp Ring is on cooldown (ready in 2h 05m), so using Warp Cudgel.` When nothing is ready, one line names every wait: `No teleport ready: …`.
 - Warp Cudgel goes in the main hand with `/equip main "Warp Cudgel"`. Only a GearSwap `disable` on main blocks it; Weapon Lock and Weapon Sets yield, and the weapon it replaced comes back afterwards, even under Weapon Lock. Instant Warp has nothing to equip: it is used with `/item` once it is in the Inventory, fetched from Satchel/Sack/Case if needed.
 - If the copy the game equipped turns out to be on cooldown (two Warp Cudgels, say), the attempt ends at once with `<item> is on cooldown (ready in …).` instead of timing out after 30 s.
 - Pressing the same key again cancels the teleport, whichever item it fell back to. The accepted `ps.ring` arguments are unchanged: Warp Ring and the three Dim. Rings.
 
 ### Framework 1.2.30 additions (G13 overlay header)
 
-- The G13 overlay header reads `NEXUS` (brand gold) instead of `NOVA` (Jason, 2026-12-09). No other change.
+- The G13 overlay header reads `NEXUS` (brand gold) instead of `NOVA` (owner, 2026-12-09). No other change.
 
 ### Framework 1.2.29 additions (RUN rune chat colour)
 
@@ -589,7 +589,7 @@ jobs = {
   readiness and after a main-job change. The macro book is applied on main or subjob change: the subjob
   entry if present, else the job's `book`/`set`. Nothing happens unless `features.lockstyle.enabled` /
   `features.macros.enabled` is true, or when the job has no entry.
-- **In-app setup (required, Jason 2026-11-26).** The app gives each profile job a **Lockstyle & Macros**
+- **In-app setup (required, the owner 2026-11-26).** The app gives each profile job a **Lockstyle & Macros**
   editor:
   - lockstyle number, macro book and set, and a per-subjob book/set list (add/remove rows)
   - the two `features` on/off switches
@@ -987,7 +987,7 @@ Formatting of inserted text follows the surrounding file: indentation, quote sty
   - **Offline cases:** a stale retry arriving after a newer request; a subjob change before delivery; a
     cancelled action without `aftercast`; mode selection followed by an overlay; partial control acquisition
     followed by cleanup.
-- These offline results are reported separately from the live, one-check-at-a-time session with Jason.
+- These offline results are reported separately from the live, one-check-at-a-time session with the owner.
 
 Fixture changes are noted in the status file.
 
@@ -1189,7 +1189,7 @@ for their other characters (same-PC, up to six).
   both allowlists.
 - Whether Send accepts `@all`/`@others` in the supported build is checked live before those values ship.
 
-**Addon operations (v1.2 amendment, Jason 2026-11-22; Nova review `78c3ca5`).** A G-key can run a Windower
+**Addon operations (v1.2 amendment, the owner 2026-11-22; Nova review `78c3ca5`).** A G-key can run a Windower
 addon command from a fixed, framework-owned list. The player picks an operation; they never type addon text.
 
 ```lua
@@ -1203,7 +1203,7 @@ addon command from a fixed, framework-owned list. The player picks an operation;
 - **What may join the registry.** An operation must run without arguments from the player, must not reach an
   evaluator, must not reload GearSwap or another runtime that owns the bindings, and must not trade, buy, warp,
   move inventory, act on the treasure pool, or post to a chat channel. Anything outside that rule goes to
-  Jason first as a Drive Hub decision (`03 Decisions/Open/`), and joins only the "Approved by Jason" table
+  The owner first as a Drive Hub decision (`03 Decisions/Open/`), and joins only the "Approved by the owner" table
   below, with the decision ID. Nova checks each literal
   against the installed addon's command handler before adding it. If an addon doesn't handle the command
   as written, that operation is dropped, not changed.
@@ -1222,9 +1222,9 @@ addon command from a fixed, framework-owned list. The player picks an operation;
   | `rolltracker.luckyinfo` | Lucky Roll Numbers | `lua c rolltracker luckyinfo` |
   | `vanadielnexus.scan` | Refresh Nexus Inventory | `lua c vanadielnexus scan` |
 
-- **Approved by Jason** (decision `CLAUDE-20261122-01`, resolved 2026-11-22). Same rules as above (no player
+- **Approved by the owner** (decision `CLAUDE-20261122-01`, resolved 2026-11-22). Same rules as above (no player
   arguments, local only, literal checked against the addon's handler, dropped if it doesn't match). Claude
-  read each handler in Jason's Windower addons; Nova re-checks before building.
+  read each handler in the owner's Windower addons; Nova re-checks before building.
 
   | Operation ID | Label | Literal command |
   | --- | --- | --- |
@@ -1240,7 +1240,7 @@ addon command from a fixed, framework-owned list. The player picks an operation;
   blacklist mode (an empty blacklist accepts everyone). Temps buy only works while talking to the temp-item
   NPC; the addon refuses elsewhere.
 
-- **Picked operations** (decision `CLAUDE-20261122-02`, Jason 2026-11-22; framework 1.0.12). Two operations
+- **Picked operations** (decision `CLAUDE-20261122-02`, the owner 2026-11-22; framework 1.0.12). Two operations
   take one value that the player picks in the editor from the addon's own saved list. The player never types it.
 
   ```lua
@@ -1268,8 +1268,8 @@ addon command from a fixed, framework-owned list. The player picks an operation;
 - **Typed-text key (Logitech profile, not the framework).** A G-key may be set in the Logitech profile to type
   `//findall ` and stop, so the player finishes the item name. Vesper's G13 editor writes it as a keystroke
   macro; it never presses Enter and the framework never sees it.
-- **Not on the G13** (`CLAUDE-20261122-02`): Craft (until Jason crafts again), and addon operations sent to other
-  characters (removed; Jason doesn't multibox).
+- **Not on the G13** (`CLAUDE-20261122-02`): Craft (until the owner crafts again), and addon operations sent to other
+  characters (removed; the owner doesn't multibox).
 
 - **Validation** (`managed_data.lua`): `addon` is allowed in `Controls.lua` only; `Hotkeys.lua` keeps
   rejecting it. `args` must be a dense array whose first string is a registry ID: one string in all, or two
@@ -1300,11 +1300,11 @@ addon command from a fixed, framework-owned list. The player picks an operation;
 - Controls starts off. The player turns it on in the profile or with `//gs c ps controls on`.
 - The G-key → alias mapping in the Logitech profile, and the aliases and chords in Windower, are player
   setup that Nexus explains. Existing unrelated mappings stay as they are.
-- **Nexus setup helper (Jason, 2026-11-23):** the G13 page's **Set up G13 keys…** button, on the player's OK, writes
+- **Nexus setup helper (owner, 2026-11-23):** the G13 page's **Set up G13 keys…** button, on the player's OK, writes
   `Windower\scripts\nexus-g13.txt` (the 3 chords and 66 aliases above) and adds `exec nexus-g13.txt` to `init.txt`,
   backing up anything it replaces. It lists other files that define the same keys (known conflicts only). The
   player owns the file afterwards; Nexus rewrites it only when asked again (`vanadiel_nexus/core/g13_keys.py`).
-- **Known conflict:** Jason's private `Nova-Common.lua` defines the same aliases pointing at `gs c nova key`.
+- **Known conflict:** the owner's private `Nova-Common.lua` defines the same aliases pointing at `gs c nova key`.
   Whichever is defined last wins, so pick one setup per character.
 
 **One table.** Key presses and overlay labels come from the same resolved table. A refresh (§10) swaps it in
@@ -1376,7 +1376,7 @@ order (detail per job in `docs/ALL-JOBS-GEARSWAP-SYSTEM-PLAN.md` §6):
 3. PLD, WAR, SAM, DRK, DRG, MNK
 4. THF, DNC, NIN, RNG, BST, PUP
 
-5 + 5 + 6 + 6 = all 22 jobs. (BLM was missing from the plan's waves; Jason placed it in Wave 2 on
+5 + 5 + 6 + 6 = all 22 jobs. (BLM was missing from the plan's waves; the owner placed it in Wave 2 on
 2026-11-22.)
 
 A job ships when its module, starter `examples/Sets/<JOB>.lua`, destination list and guide map rows exist and
@@ -1384,7 +1384,7 @@ its fixture tests pass. Job-specific automatic behaviour beyond §4 (BRD dummy s
 breath trigger, PUP maneuvers) is gear routing only; anything that starts an action follows the item-reaction
 rules or stays private.
 
-## Decisions for v1.4 (Jason and Vesper, 2026-11-26)
+## Decisions for v1.4 (owner and Vesper, 2026-11-26)
 
 Answers to Claude's Step 1 questions (`2026-11-26_Claude_Step1_110_Locked_and_Tier2_App_Scope.md`):
 - **Q1** The G13 overlay shows only while Controls is enabled; default `always`, `Alt+F12` once Controls is on.
@@ -1411,7 +1411,7 @@ Answers to Claude's Step 1 questions (`2026-11-26_Claude_Step1_110_Locked_and_Ti
   `protections`; `protections.*` rows are ungated; `feature_list_tables.<record>.<list>` and whole-list spans
   for shared and per-job lists; the six one-shot `ps.*` commands (§11).
 
-## Decisions for v1.3 (Jason, 2026-11-26, `CLAUDE-20261126-01`)
+## Decisions for v1.3 (owner, 2026-11-26, `CLAUDE-20261126-01`)
 
 All recommendations approved:
 - **D1** Sleep wake-up off by default, with mandatory guards and the Stoneskin cancel.
@@ -1432,7 +1432,7 @@ Vesper's four technical fixes were accepted with the answer.
 
 ## Changes in v1.3 (2026-11-26)
 
-- Status: v1.3, approved by Jason on 2026-11-26; proposal §2–§6 incorporated by reference.
+- Status: v1.3, approved by the owner on 2026-11-26; proposal §2–§6 incorporated by reference.
 - §3: manifest `features` gate.
 - §4: slot precedence rows 1a no-swap hold, 2b′ sleep wake-up, 3a Received sets; overlay order; Town
   variant and Kiting; Tier 1 Universal Core section; exclusions extended.
@@ -1440,14 +1440,14 @@ Vesper's four technical fixes were accepted with the answer.
   editor (v1.3 D10); missing-feature inserts for pre-1.1.0 profiles (D11).
 - §7: `overlay` family, `features` echo with edit targets, slot-limited fills.
 
-## Decisions for v1.2 (Jason, 2026-11-22)
+## Decisions for v1.2 (owner, 2026-11-22)
 
 - **Q1** Yes: a two-file edit only adds records to `Equipment.lua`; readback goes through the held write
   handles, and candidate `Equipment.lua` + preimage `Sets/<JOB>.lua` is a valid state for the runtime (§5).
 - **Q2** Yes: Auto-Build fills free destinations; occupied ones stay unticked unless the player ticks them.
 - **Q3** Yes: "Leave unset" writes no key (`not_specified`), never `{empty=true}`.
 - **Q4** Never: protected ammo never fires on an RA or a ranged WS; both are cancelled (§4).
-- **Q5** Settled 2026-11-22: gear can change while asleep/stunned/terrified/petrified (those stop actions only), per Jason. No live check needed.
+- **Q5** Settled 2026-11-22: gear can change while asleep/stunned/terrified/petrified (those stop actions only), per the owner. No live check needed.
 - **Q6** No defensive set declared: crisis defense does nothing and prints once per load.
 - **Q7** Yes: typed `follow <character>` command ID on the `Controls.lua` and `Hotkeys.lua` allowlists.
 - **Q8** Yes: addon 1.7.0 heartbeat and goodbye; no `CMD|send` relay fallback (§13).
@@ -1455,7 +1455,7 @@ Vesper's four technical fixes were accepted with the answer.
 
 ## Changes in v1.2 (2026-11-22)
 
-- Status: v1.2, approved by Jason on 2026-11-22.
+- Status: v1.2, approved by the owner on 2026-11-22.
 - §1: all 22 jobs (§14).
 - §4: slot precedence rows 2a Doom hold and 2b crisis defense; built-in protections (crisis defense, Doom
   hold, buff-cancel helpers, rare ammo guard on RA and ranged WS) with `Settings.lua` switches; opt-in item
@@ -1472,19 +1472,19 @@ Vesper's four technical fixes were accepted with the answer.
 - Nova's review notes: §7 `slots` creation span for bases-only definitions; §4 reactions switch is session
   state, kept across Apply Now, yields to any observable player-initiated action; §11 `@others` excludes the
   sender, `@all` runs locally and sends to the others, eligibility checked by each receiving runtime.
-- §4 amendment (Jason, 2026-11-22, after approval): `buff_cancel` cancels with a native 0x0F1 packet from
+- §4 amendment (owner, 2026-11-22, after approval): `buff_cancel` cancels with a native 0x0F1 packet from
   Lua instead of the Windower Cancel addon; the framework has no external addon dependency for it.
 - §11 wire detail (Vesper's implementation, 2026-11-22): remote actions go as `send <target> gs c ps act
   <command> "<arg>" …` so each receiving runtime checks eligibility before its own `input /…`; framework
   commands as `send <target> gs c ps …`. `Settings.lua` `controls` is opt-in, `false` by default.
-- §11 addon operations (Jason, 2026-11-22, after Nova's review `78c3ca5`): `{command = "addon", args =
+- §11 addon operations (owner, 2026-11-22, after Nova's review `78c3ca5`): `{command = "addon", args =
   {"<operation ID>"}}` in `Controls.lua` only, local only, from a framework-owned registry of literal
-  `lua c <addon> …` commands. Jason: "Logical things … should go in there"; anything doubtful goes on his
+  `lua c <addon> …` commands. The owner: "Logical things … should go in there"; anything doubtful goes on his
   list first (Drive Hub decision `CLAUDE-20261122-01`). Organizer and GearSwap reload stay out.
 
 ## Changes in v1.1 (2026-11-10)
 
-- Status: v1.1, approved by Jason on 2026-11-10.
+- Status: v1.1, approved by the owner on 2026-11-10.
 - §2: optional `Controls.lua`; runtime-written `.live/state.json`.
 - §4: route order with mode variants selected after the base and before overlays (D3); per-slot precedence
   with framework-filter Weapon Lock (D4) and Defense Lock (D5); session-held modes/locks/page; reader retry

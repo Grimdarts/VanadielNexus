@@ -58,7 +58,7 @@ FAMILIES = (
     *[(s.lower().replace('-', '_').replace(' ', '_') + '_skill', PTS, re.escape(s) + ' skill')
       for s in _COMBAT_SKILLS + _OTHER_SKILLS],
     *[(s.lower() + '_magic_skill', PTS, re.escape(s) + ' magic skill') for s in _MAGIC_SKILLS],
-    # I-32 (Jason 2026-11-22): every stat line on a piece is understood.
+    # I-32 (owner 2026-11-22): every stat line on a piece is understood.
     ('counter', PCT, '"Counter"'), ('subtle_blow', PTS, '"?Subtle Blow"?'),
     ('subtle_blow_ii', PTS, '"Subtle Blow II"'), ('inquartata', PCT, '"?Inquartata"?'),
     ('movement_speed', PCT, 'Movement speed'),
@@ -190,7 +190,7 @@ _INFO = (
                 r'(?:Headgear|Handgear|Footgear|Legwear|Leggear)\b', re.I), NOT_COUNTED),
     (re.compile(r'^\s*Lv\. \d+\s*$'), NOT_COUNTED),     # item level
 )
-# A leftover that is one of these, and nothing else, is understood (Option 2, Jason 2026-11-22).
+# A leftover that is one of these, and nothing else, is understood (Option 2, the owner 2026-11-22).
 _NAMES_ONE = re.compile(r'(?:Enhances|Adds|Augments) ("[^"]+") effect(?: [IVX]+)?|'
                         r'(?:Increases|Decreases|Reduces|Enhances) ([A-Za-z" ]+?)', re.I)
 _NO_STAT = re.compile(r'"[^"]+"(?: \([^)]+\))?|\([^)]+\)|Converts \d+ (?:HP|MP) to (?:HP|MP)'

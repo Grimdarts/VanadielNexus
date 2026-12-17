@@ -1,6 +1,6 @@
 # Fresh-session kickoff: T7 DRK
 
-Jason requested the next job in a new session after PLD, with a copyable prompt
+The owner requested the next job in a new session after PLD, with a copyable prompt
 for launching the following job when this batch is finished. DRK is selected as
 the next bounded initial job pass. Nova handles DRK directly; Vesper remains
 unassigned. Work in the existing checkout, no worktree or concurrent integration.
@@ -15,7 +15,7 @@ second pass has not started. Keep BRD/DRG and all other declared issues explicit
 and deferred, not resolved or waived. DRG still has zero recommendations/eight
 gaps; its attempted checkpoint does not count as completed authoring.
 
-Jason said he will use his banked reset himself. This instruction does not
+The owner said he will use his banked reset himself. This instruction does not
 authorize consuming a reset, changing reset settings or purchasing usage.
 
 ## First reads and preservation
@@ -106,7 +106,7 @@ Run focused checks, actual-resource whole-candidate preparation, isolated native
 fullsuite, independent history/resources/protected-byte readback and diff/new-file
 whitespace. Fresh DRK-local real files, TEMP/TMP/VN_DATA_DIR/basetemp, fictional
 discovery and disabled inventory seeding. Interpreter:
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Report exact pass/fail/skip counts and source/offline limitations.
 
 Deliver DRK report plus source/definition/item/readback packets; update canonical
@@ -120,7 +120,7 @@ When DRK is finished, select one remaining unattempted initial job from the actu
 candidate/queue (leave DRG deferred for its declared later revisit). Prepare that
 job's fresh kickoff using the final verified DRK baseline and all current gates.
 Save a standalone copyable prompt to `docs/GEAR-GUIDE-T7-NEXT-JOB-PROMPT.md` and
-include the exact prompt in a fenced text block in the final answer so Jason can
+include the exact prompt in a fenced text block in the final answer so the owner can
 paste it in the morning. The prompt should request a NEW local chat/session in
 this existing checkout, name the specific next job, link its kickoff, preserve
 all work/gates, require a successor copyable prompt at completion, and stop after

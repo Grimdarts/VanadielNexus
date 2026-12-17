@@ -1,4 +1,4 @@
-"""Sets page: which subjobs a Weapon Set is offered on (framework 1.2.18, Jason 2026-12-06)."""
+"""Sets page: which subjobs a Weapon Set is offered on (framework 1.2.18, the owner 2026-12-06)."""
 from types import SimpleNamespace
 
 from vanadiel_nexus.core import set_manager

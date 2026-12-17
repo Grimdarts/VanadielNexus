@@ -255,7 +255,7 @@ def _tier(name):
 def lower_tier_owned(name, rows, items=None):
     """The best lower tier of the same piece in rows ('+2', or 'base' for the plain one), or None (S10).
 
-    Jason's example: the guide wants Leth. Fuseau +3 and he owns +2 → '+2'. Only a target that has a +N tier
+    The owner's example: the guide wants Leth. Fuseau +3 and he owns +2 → '+2'. Only a target that has a +N tier
     can have a lower one; the plain piece never counts as an upgrade of something else.
     """
     base, tier = _tier(name)

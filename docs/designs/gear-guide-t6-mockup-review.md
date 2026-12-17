@@ -1,6 +1,6 @@
 # T6 item-card and existing-set analyzer visual review
 
-Date: 2026-11-03. Status: APPROVED by Jason in the T6 chat. He asked to work
+Date: 2026-11-03. Status: APPROVED by the owner in the T6 chat. He asked to work
 with this direction and refine each section after later committed/live testing.
 T1–T5 decisions remain accepted. This is the concrete T6 mockup gate, not a
 replacement architecture review. T6 implementation is now authorized; commit,
@@ -11,7 +11,7 @@ analysis is adjacent, and item details are available from the grid/context menu.
 ## Preview
 
 Interactive conversation preview:
-`C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/gear-guide-t6-review.html`
+`%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/gear-guide-t6-review.html`
 
 The preview uses fictional observations and illustrative selections. Arithmetic
 demonstrates the accepted rule boundaries; it is not a new calculator test or
@@ -106,7 +106,7 @@ illustrate labels; they do not validate allocation or asynchronous Qt behavior.
 
 ## Review and validation boundary
 
-Jason accepted this placement/interaction direction in the T6 chat and asked to
+The owner accepted this placement/interaction direction in the T6 chat and asked to
 refine sections after later committed/live testing. Implementation is authorized
 within T6; T7/T8 and build/install/commit gates remain separate.
 

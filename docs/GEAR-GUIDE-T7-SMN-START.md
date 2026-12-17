@@ -1,6 +1,6 @@
 # Fresh-session kickoff: T7 SMN
 
-Jason explicitly requested: "Okay start the next job in a new session" after the
+The owner explicitly requested: "Okay start the next job in a new session" after the
 DRG evidence checkpoint. Begin **SMN**, the next queue job after DRG. This
 authorizes the bounded SMN batch and supersedes the old stop-at-DRG boundary for
 SMN only. Nova handles this directly; Vesper remains unassigned. Stop after SMN.
@@ -12,7 +12,7 @@ repairing those gaps. Preserve its source observations and explicit access limit
 
 ## First reads and starting state
 
-1. Applicable instructions, including Jason's shared Hindsight recall/retain and
+1. Applicable instructions, including the owner's shared Hindsight recall/retain and
    canonical-source boundary. Original public sources and repository artifacts
    override inaccurate memory extraction.
 2. Current DRG section of `docs/GEAR-GUIDE-T7-HANDOFF.md`,
@@ -27,7 +27,7 @@ repairing those gaps. Preserve its source observations and explicit access limit
    `tools/prepare_guide_catalog.py`, preparation/save service and relevant tests.
 
 Inspect live state before edits. Existing checkout:
-`C:/Users/Jason/Games/VanadielNexus`. Last verified branch:
+`%USERPROFILE%/Games/VanadielNexus`. Last verified branch:
 `codex/sets-copy-fixes-review`; actual HEAD:
 `8f91ca164bd6737a4ad87185656eb96fcc1d45d4` (existing World Map commit). Do not
 restore the older5657f209 HEAD from historical reports.
@@ -107,7 +107,7 @@ isolated native tests after authoring. `.t7-nin-checks/isolated-checks.py` and
 `readback.py` are completed-authoring references; `.t7-drg-checks/` contains the
 latest unchanged-candidate validation. Make fresh SMN-local real files and fresh
 TEMP/TMP/VN_DATA_DIR/basetemp; fictional discovery, disabled inventory seeding.
-Known interpreter: `C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+Known interpreter: `%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Report exact pass/fail/skip counts. Offline composition is not human/frozen/live acceptance.
 
 Write `docs/GEAR-GUIDE-T7-SMN.md` and supporting source/definition/item/readback

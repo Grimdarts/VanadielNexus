@@ -1,6 +1,6 @@
 # Skillchain overlay, overlay themes and target bar (Phase 1)
 
-Design talk between Jason and Claude, 2026-12-12. **Status: decided by Jason 2026-12-12; nothing built yet.** Builds start
+Design talk between the owner and Claude, 2026-12-12. **Status: decided by the owner 2026-12-12; nothing built yet.** Builds start
 after 2.9.0 ships. Part of Phase 1 of `docs/ADDONS-INTO-NEXUS-PLAN.md`. Mock-up pictures:
 `Games/Archive/Screenshots/Skillchain-Overlay-2026-12-12/` (outside the repo).
 
@@ -35,7 +35,7 @@ Phase 5); everything lives in the one Nexus overlay addon with a Settings switch
   - The parts **touch**, with no gaps; each part carries its element's picture (flames, ice, wind, rock,
     lightning, water, white light, dark smoke) and moves gently (a Settings box turns the motion off).
   - Windower can't blur live, so the aura is pre-drawn picture frames the overlay cycles. Our own art: the
-    builder draws it and Jason approves from pictures before anything goes in game.
+    builder draws it and the owner approves from pictures before anything goes in game.
 
 ## 2. The Skillchains page and the overlay (decided)
 
@@ -123,13 +123,13 @@ Each slice is tested in game before the next; releases at most every day or two.
 
 Later, not Phase 1: chain log on the page; handing an agreed plan to an automation addon (outside this repo).
 
-## 7. Later choices, answered (Jason, 2026-12-12)
+## 7. Later choices, answered (owner, 2026-12-12)
 
 From decision CLAUDE-20261212-02 (now resolved):
 
-1. **Element aura art (slice 5):** yes. Pictures go to Jason for approval before anything goes in game.
+1. **Element aura art (slice 5):** yes. Pictures go to the owner for approval before anything goes in game.
    **2026-12-13, first pictures:** the player chooses between all three looks: **Astral Halo** (element shapes),
-   **Crystal Lattice** (crystal frame) and **Ember Veil** (soft glow, the light one). Jason
+   **Crystal Lattice** (crystal frame) and **Ember Veil** (soft glow, the light one). The owner
    approved the round 2 art with four fixes (Water, Fire's cut-off tips, Light on snow, Parchment button text).
    He approved
    the fixed set (round 3) as final the same day. Nova builds it on `nova/burst-look`. Overlays must stay as light as possible so they

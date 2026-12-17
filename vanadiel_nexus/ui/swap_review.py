@@ -158,7 +158,7 @@ class SwapReview(QDialog):
             self.full_btn.setVisible(False)
             self.full_reason.setVisible(False)
         outer.addWidget(self.full_reason)
-        # S26 (Jason, 2026-12-12): one preview, one backup for every staged change.
+        # S26 (owner, 2026-12-12): one preview, one backup for every staged change.
         self.apply_all_btn = None
         appliable = [t for t, _b in self.apply_buttons]
         if apply_all is not None and len(appliable) > 1:

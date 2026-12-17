@@ -14,7 +14,7 @@ return bootstrap.install(_G, data_root, {
 })
 ```
 
-`install` registers the native callback functions. GearSwap calls `get_sets` to start readiness. The loader validates the binding, checks the live identity, then reads the bound profile through the checked Windows reader. Its fourth argument is reserved for the offline harness. Native entry discovery and numeric server identity are part of Jason’s live check. [Windower GearSwap User Script Reference](https://docs.windower.net/addons/gearswap/reference/)
+`install` registers the native callback functions. GearSwap calls `get_sets` to start readiness. The loader validates the binding, checks the live identity, then reads the bound profile through the checked Windows reader. Its fourth argument is reserved for the offline harness. Native entry discovery and numeric server identity are part of the owner's live check. [Windower GearSwap User Script Reference](https://docs.windower.net/addons/gearswap/reference/)
 
 ## Shared reader v1
 
@@ -65,4 +65,4 @@ A plain name is a string slot value. Per-use `bag` and `priority` are available 
 - `cureCoat` has ordered exact augments and is referenced from both `cure` and `idle`. `lightSash` supplies a bag and an explicit empty augment array. Bare item names carry no augment field.
 - `invalid_sets.lua` fails literal parsing with a located diagnostic and no partial profile. The app supplies inventory and stat descriptions for its comparison tests.
 
-The harness exercises Fast Cast, normal Cure, Light day or weather, and return to current idle or engaged gear after completion or interruption. Jason’s disposable-profile Windower check and Claude’s app consumer and transaction checks are separate.
+The harness exercises Fast Cast, normal Cure, Light day or weather, and return to current idle or engaged gear after completion or interruption. The owner's disposable-profile Windower check and Claude’s app consumer and transaction checks are separate.

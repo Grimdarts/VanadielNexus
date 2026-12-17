@@ -1,13 +1,13 @@
 # G13 bridge plan (LCD for every job)
 
-Status: agreed design, build after the current release (Jason, 2026-11-23). Owner: Claude (app and addon).
+Status: agreed design, build after the current release (owner, 2026-11-23). Owner: Claude (app and addon).
 Decision log: Hub `03 Decisions/Open/CLAUDE-20261122-04__VN-RELEASE-READINESS.md`.
 
 ## What it is
 
 Vana'diel Nexus drives the G13's little LCD screen for whatever job you're playing. It replaces the old
 Summoner-only bridge (`Windower4\addons\g13_smn_bridge` and `Windower4\ffxi_smn_g13_applet.py`). Those keep
-working until the new one passes Jason's live test. Then they move to `C:\Users\Jason\Games\FFXI-Backups`
+working until the new one passes the owner's live test. Then they move to `%USERPROFILE%\Games\FFXI-Backups`
 (they are archived, not deleted).
 
 - **Switch:** "G13 bridge: on/off" on the app's G13 page. Off by default. Nothing is added to Windows startup.
@@ -32,7 +32,7 @@ The bridge opens on Status. It remembers the last page between sessions.
 ### 1. Status
 
 ```
-Jason  SMN/WHM   Bank M1
+The owner  SMN/WHM   Bank M1
 Idle:Refresh  TP:Normal
 Locks: none   Controls On
 [STAT] TIMR  CLOK  [ -- ]
@@ -55,7 +55,7 @@ Apogee: 4:31  Astral: --
  STAT [TIMR] CLOK  [NEXT]
 ```
 
-Starting list for each job (draft; Jason can change any line):
+Starting list for each job (draft; the owner can change any line):
 
 | Job | First group | Next groups |
 |---|---|---|
@@ -108,9 +108,9 @@ The message holds raw recast seconds and pet values only. The app turns them int
 3. **App, switch and preview:** "G13 bridge" switch on the G13 page; the page's LCD preview shows the same text the
    G13 shows.
 4. **Contract:** update §12 (button 4 is Next on every page, the three pages, `vn.telemetry`).
-5. **Live check with Jason:** SMN plus one melee job and one pet job; unplug/replug the G13; LGS closed; game closed
+5. **Live check with the owner:** SMN plus one melee job and one pet job; unplug/replug the G13; LGS closed; game closed
    (screen shows `--`, not `READY`).
-6. **Retire the old bridge:** after Jason's OK, back up and move `g13_smn_bridge` and `ffxi_smn_g13_applet.py` to
+6. **Retire the old bridge:** after the owner's OK, back up and move `g13_smn_bridge` and `ffxi_smn_g13_applet.py` to
    `FFXI-Backups`, and remove the old addon's autoload line (backed up first).
 
 ## Not in this plan

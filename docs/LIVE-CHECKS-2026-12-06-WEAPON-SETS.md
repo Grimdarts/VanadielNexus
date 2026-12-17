@@ -15,7 +15,7 @@ Chat lines to look for:
 | # | Do | Expect | OK? |
 |---|---|---|---|
 | A1 | Win+F8 four times | Enspell > Magic > Naegling > Default, each with its line. The DW sets are not offered (no dual wield on this subjob) |Passed 2026-12-06 |
-| A2 | Win+F8 to Magic, then engage and cast a Cure | Cudgel + Ammurapi stay on through the fight and the cast (the engaged set's Naegling does not go on) |Passed 2026-12-06 (lock held). Jason noted no weapon swap on Default when buffing: expected, only RDM's engaged sets name a weapon; idle and midcast sets have none |
+| A2 | Win+F8 to Magic, then engage and cast a Cure | Cudgel + Ammurapi stay on through the fight and the cast (the engaged set's Naegling does not go on) |Passed 2026-12-06 (lock held). The owner noted no weapon swap on Default when buffing: expected, only RDM's engaged sets name a weapon; idle and midcast sets have none |
 | A3 | Win+F8 to Default | Default line; your engaged set's Naegling + Genmei Shield go on |Passed 2026-12-06 |
 | A4 | Win+F8 to Magic, then Win+W | Default line (the second press removes the lock); Naegling + Genmei go on if engaged |Passed 2026-12-06 |
 | A5 | Put the Cudgel on by hand, Win+W, engage | Freeze line; the Cudgel stays |Passed 2026-12-06 |
@@ -45,11 +45,11 @@ Chat lines to look for:
 
 | # | Job/sub | Expect the cycle to be | OK? |
 |---|---|---|---|
-| D1 | BLU (with Dual Wield set as blue magic) | Magic > Naegling > Tizona > Default. Without the trait: a line saying none fit | Deferred 2026-12-07: Jason tests when he plays the job |
-| D2 | COR/WAR, then COR/NIN | NaeglingSolo > Default; then Lanun > Naegling > NaeglingSolo > Default | Deferred 2026-12-07: Jason tests when he plays the job |
-| D3 | BST/WAR, then BST/NIN | Arktoi > Default; then Arktoi > DualWield > Default | Deferred 2026-12-07: Jason tests when he plays the job |
-| D4 | THF | Daggers > Naegling. Taming Sari and Izhiikoh are in your **Mog Safe 2**, so move them to a wardrobe first | Deferred 2026-12-07: Jason tests when he plays the job |
-| D5 | WAR/SAM, then WAR/NIN | Naegling > Default; then Naegling > NaeglingDW > Default | Deferred 2026-12-07: Jason tests when he plays the job |
+| D1 | BLU (with Dual Wield set as blue magic) | Magic > Naegling > Tizona > Default. Without the trait: a line saying none fit | Deferred 2026-12-07: The owner tests when he plays the job |
+| D2 | COR/WAR, then COR/NIN | NaeglingSolo > Default; then Lanun > Naegling > NaeglingSolo > Default | Deferred 2026-12-07: The owner tests when he plays the job |
+| D3 | BST/WAR, then BST/NIN | Arktoi > Default; then Arktoi > DualWield > Default | Deferred 2026-12-07: The owner tests when he plays the job |
+| D4 | THF | Daggers > Naegling. Taming Sari and Izhiikoh are in your **Mog Safe 2**, so move them to a wardrobe first | Deferred 2026-12-07: The owner tests when he plays the job |
+| D5 | WAR/SAM, then WAR/NIN | Naegling > Default; then Naegling > NaeglingDW > Default | Deferred 2026-12-07: The owner tests when he plays the job |
 
 ## E. App
 
@@ -77,7 +77,7 @@ Chat lines to look for:
 
 | # | What | Fix |
 |---|---|---|
-| I1 | Jason (A2): on Default, every situation should put on the best weapon and off-hand for it (buffing, cures, enfeebling, nuking, idle), unless a picked Weapon Set has them locked. Today only RDM's engaged sets name weapons | Fixed 2026-12-06 (uncommitted), framework **1.2.19**: while engaged, precast and midcast sets never change main, sub or range (RA sets excepted; RDM's buff_weapon_tp_ceiling still applies). Someonesmall's RDM idle, Fast Cast and spell sets now name the guide weapons he owns: Daybreak + Genmei Shield (idle, FC, SIRD) or Daybreak + Ammurapi Shield (the rest). Other jobs not done yet. Retest: F1-F3 |
-| I2 | Jason (B4): doesn't like single-wield and DW sets mixed in one Win+F8 list | Fixed 2026-12-06 (uncommitted), framework **1.2.19**: `ps cycle weapondw` and G13 "Next DW Weapon Set" (`ps weapon nextdw`); Win+Shift+F8 added to Someonesmall's Hotkeys.lua; Hotkeys page action "Switch dual-wield weapons". Retest: F4-F5 |
+| I1 | The owner (A2): on Default, every situation should put on the best weapon and off-hand for it (buffing, cures, enfeebling, nuking, idle), unless a picked Weapon Set has them locked. Today only RDM's engaged sets name weapons | Fixed 2026-12-06 (uncommitted), framework **1.2.19**: while engaged, precast and midcast sets never change main, sub or range (RA sets excepted; RDM's buff_weapon_tp_ceiling still applies). Someonesmall's RDM idle, Fast Cast and spell sets now name the guide weapons he owns: Daybreak + Genmei Shield (idle, FC, SIRD) or Daybreak + Ammurapi Shield (the rest). Other jobs not done yet. Retest: F1-F3 |
+| I2 | The owner (B4): doesn't like single-wield and DW sets mixed in one Win+F8 list | Fixed 2026-12-06 (uncommitted), framework **1.2.19**: `ps cycle weapondw` and G13 "Next DW Weapon Set" (`ps weapon nextdw`); Win+Shift+F8 added to Someonesmall's Hotkeys.lua; Hotkeys page action "Switch dual-wield weapons". Retest: F4-F5 |
 | I3 | E1: hovering a Weapon Set shows only `sets.weapons.NaeglingDW`, not which subjobs it fits | Fixed 2026-12-06 (uncommitted, app): the tree keeps each row's tooltip in a role. Retest: F6 |
 | I4 | E1: Weapon Sets sit in an "Other (7)" group mixed with midcast.SIRD and midcast.Cursna; there is no Weapons group | Fixed 2026-12-06 (uncommitted, app): `framework_group` returns Weapons for `weapons.<Name>`. Retest: F6 |

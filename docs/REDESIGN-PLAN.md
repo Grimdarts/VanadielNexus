@@ -49,7 +49,7 @@ Fix: drop the always-on-top flag, the opacity slider, and the "compact HUD" mode
 
 GearInfo is an existing open-source addon by Sebyg666 (v1.7.2.7, already in your Windower addons folder). Gemini rebuilt part of it as a page in the app instead of fixing the addon.
 
-Fix: keep GearInfo as an in-game addon and fix it to work with your job GearSwap files. Jason's report: it doesn't calculate everything correctly, most likely **haste that ignores buffs from other jobs** (for example Haste/Haste II, March, Geo-Haste, Embrava). This is a separate piece of work: confirm the exact gap in game first, then fix it in the addon. The app then gets a GearInfo card in the Addons screen: installed version, on/off, settings, and "open in game".
+Fix: keep GearInfo as an in-game addon and fix it to work with your job GearSwap files. The owner's report: it doesn't calculate everything correctly, most likely **haste that ignores buffs from other jobs** (for example Haste/Haste II, March, Geo-Haste, Embrava). This is a separate piece of work: confirm the exact gap in game first, then fix it in the addon. The app then gets a GearInfo card in the Addons screen: installed version, on/off, settings, and "open in game".
 
 ### 4. Addons & Plugins tab
 
@@ -59,8 +59,8 @@ Fix:
 - Read the real `Windower4/addons` and `Windower4/plugins` folders.
 - Show which ones start automatically (from `scripts/init.txt`), which are running now, and let you load, unload or reload each one.
 - An **autoload toggle** that edits `init.txt` for you, with a backup.
-- **Settings in one place (Jason's main goal for this tab):** click any addon to see and edit its settings (most Windower addons keep them in `addons/<name>/data/settings.xml`), with a backup before saving and a reload after.
-- A **My Addons** section (later phase): Jason hasn't written other addons yet. Default folder `Documents/VanadielNexus/MyAddons`; the app installs them into Windower and reloads them in one click.
+- **Settings in one place (owner's main goal for this tab):** click any addon to see and edit its settings (most Windower addons keep them in `addons/<name>/data/settings.xml`), with a backup before saving and a reload after.
+- A **My Addons** section (later phase): The owner hasn't written other addons yet. Default folder `Documents/VanadielNexus/MyAddons`; the app installs them into Windower and reloads them in one click.
 
 ### 5. The 1-click install buried in tab 3
 

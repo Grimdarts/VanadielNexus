@@ -135,8 +135,8 @@ def test_unshown_sets_page_disposes_its_hidden_detail_panel(qapp, setup):
         dispose_qobject(panel)
 
 
-def test_sidebar_order_matches_jasons_layout():
-    """Jason, 2026-11-29: JSE, Inventory, Wishlist, Sets, Guides, Skillchains, Map, Addons, Layout, Hotkeys, G13."""
+def test_sidebar_order_matches_owners_layout():
+    """The owner, 2026-11-29: JSE, Inventory, Wishlist, Sets, Guides, Skillchains, Map, Addons, Layout, Hotkeys, G13."""
     from vanadiel_nexus.ui.main_window import NAV
     assert [cls.__name__ for _icon, cls in NAV] == [
         "GearPage", "InventoryPage", "WishlistPage", "SetsPage", "GuidesPage", "SkillchainsPage",
@@ -1481,7 +1481,7 @@ def test_framework_review_applies_one_change_after_the_preview(qtbot, setup, mon
 
 
 def test_review_offers_apply_all_for_two_or_more_changes(qtbot):
-    # S26 (Jason, 2026-12-12): one button, one preview for every staged change.
+    # S26 (owner, 2026-12-12): one button, one preview for every staged change.
     from types import SimpleNamespace
     from vanadiel_nexus.ui.swap_review import SwapReview
 

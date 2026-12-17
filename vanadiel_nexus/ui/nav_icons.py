@@ -1,4 +1,4 @@
-"""Sidebar tab icons: our own line drawings (approved by Jason, 2026-11-30), rendered from SVG.
+"""Sidebar tab icons: our own line drawings (approved by the owner, 2026-11-30), rendered from SVG.
 
 Each icon is drawn in a 24x24 box: stroke in the icon colour, width 1.7, round caps and joins, no fill. The chain
 is the exception: two filled link bands, outlined in the colour *behind* the icon (the "halo"), so the gap where
@@ -18,7 +18,7 @@ def _link(transform: str, clip: str = "") -> str:
     return f'<g clip-path="url(#{clip})">{path}</g>' if clip else path
 
 
-# Two-link chain (Jason: "go with the two link"). The second link is drawn over the first, then the first is
+# Two-link chain (owner: "go with the two link"). The second link is drawn over the first, then the first is
 # drawn again inside a small circle at the lower-right crossing, so each link passes in front once. The circle
 # comes from the crossing maths in sidebar_mock.py (chain(halo, 2)); it is fixed, so the numbers are pasted here.
 _LINK_A = _link("rotate(-36 9.3 14.7)").format(x=6.6, y=9.9, yi=11.7, halo="{halo}")

@@ -1,7 +1,7 @@
 # S11: JSE & PREMA page read from the game (plan)
 
 Claude, 2026-12-08. Status: **built 2026-12-08**, not live-tested yet (`LIVE-CHECKS-2026-12-08-S11-JSE-FROM-GAME.md`).
-Weapons: Jason answered decision `CLAUDE-20261208-01` "Owned + Add weapon" (option 1).
+Weapons: The owner answered decision `CLAUDE-20261208-01` "Owned + Add weapon" (option 1).
 
 ## What changed from the plan while building
 
@@ -21,7 +21,7 @@ Weapons: Jason answered decision `CLAUDE-20261208-01` "Owned + Add weapon" (opti
 ## The problem
 
 The JSE armor tab shows records typed in by hand (`ffxi_database.json` → `jse_by_job`). Nothing checks them against
-the game, so they go stale: Jason's RDM rows said +3 for pieces that are +2 (early test data). Only 8 jobs have rows
+the game, so they go stale: The owner's RDM rows said +3 for pieces that are +2 (early test data). Only 8 jobs have rows
 at all, and some of those are incomplete (RDM has 3 of 15 pieces).
 
 ## What the player gets
@@ -63,7 +63,7 @@ at all, and some of those are incomplete (RDM has 3 of 15 pieces).
 1. `jse_armor.json` + `core/jse_armor.py` + tests (every name resolves; tier and bag picked right; another
    character's copy doesn't count). No visible change.
 2. JSE armor tab reads from the game; notes carried over; live-check sheet.
-3. Weapons, after Jason's answer to `CLAUDE-20261208-01`.
+3. Weapons, after the owner's answer to `CLAUDE-20261208-01`.
 
 ## Out of scope
 

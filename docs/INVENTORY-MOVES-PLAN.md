@@ -1,13 +1,13 @@
 # Inventory moves and field items: plan (next update)
 
-Status: decisions agreed with Jason on 2026-12-07 (phone discussion). Running-list items S6 and S7.
-Author: Claude. Branch `next/app`, worktree `C:\Users\Jason\Games\VN-app`.
+Status: decisions agreed with the owner on 2026-12-07 (phone discussion). Running-list items S6 and S7.
+Author: Claude. Branch `next/app`, worktree `%USERPROFILE%\Games\VN-app`.
 Next step before building: `/plan-eng-review` on this file, then `/plan-design-review` for the Inventory page pieces.
 
 ## Why
 
 - Players move items between bags today with Organizer or Itemizer, or by hand in the game menus.
-- Jason wants Nexus to do it, so players don't need those addons for moving items.
+- The owner wants Nexus to do it, so players don't need those addons for moving items.
 - Later, a phone companion app will let players plan moves while away from the game and run them with one button
   when they log back in. This update builds the part the phone app will reuse.
 - In the field, players want medicines (Echo Drops and so on) kept in the Satchel/Sack/Case, not in inventory,
@@ -16,7 +16,7 @@ Next step before building: `/plan-eng-review` on this file, then `/plan-design-r
 This is the first Nexus feature that changes things in game instead of only reading them. Keep it careful:
 small steps, checked one at a time, and say plainly what happened.
 
-## Decisions (Jason, 2026-12-07)
+## Decisions (owner, 2026-12-07)
 
 | # | Question | Decision |
 |---|---|---|
@@ -69,7 +69,7 @@ Inventory page ──tick + Move to…──► Planned moves (saved in data/, p
 Moves that would fail on location (e.g. Safe while in the field) stay in Planned moves instead of being skipped,
 and the page says "Waiting for the Mog House".
 
-### Planned moves: two lists (Jason, 2026-12-08)
+### Planned moves: two lists (owner, 2026-12-08)
 
 Players make every move in the app. Nobody types a move command in game. When you pick **Move to…**, the app
 sorts the move into one of two lists by the bags it needs:
@@ -110,21 +110,21 @@ in M3, not by typing the command.
 
 | Slice | What | Done when |
 |---|---|---|
-| M1 | Addon: `move` command, one item, with pacing, stack merge in the target bag, arrival check and result message back to the app. Lua tests (lupa) for the step logic. Addon version bump. | **Built** 2026-12-08 (Nova, addon 1.8.0, `af82899`). Live test happens through the app in M3 (Jason, 2026-12-08) |
+| M1 | Addon: `move` command, one item, with pacing, stack merge in the target bag, arrival check and result message back to the app. Lua tests (lupa) for the step logic. Addon version bump. | **Built** 2026-12-08 (Nova, addon 1.8.0, `af82899`). Live test happens through the app in M3 (owner, 2026-12-08) |
 | M2 | App core: the two lists (anywhere / Mog House) with saving, the checks table above, and a job runner over the bridge. Addon reports whether the Mog House bags are open, and the chat command leaves `//vn help`. Tests with a fake bridge. | Suite green, no UI yet |
 | M3 | Inventory page: tick items, Move to…, the two lists with their buttons (Mog House button grey outside), Stop, report. Design review first. | Live check, all from the app: a field move (Satchel → Case with stack merge), a full bag, zoning mid-move, then 5 items Safe → Wardrobe in the Mog House with one deliberate failure |
 | M4 | Field items in the addon: pull-then-use for `/item`, put leftovers back, setting. | Live check: Echo Drops from Satchel in the field, leftovers return |
-| M5 | Itemizer notice, User Guide section, release notes, live-check sheet. | Jason's live test |
+| M5 | Itemizer notice, User Guide section, release notes, live-check sheet. | The owner's live test |
 
 Drag and drop and the phone app come later and reuse M2's Planned moves list.
 
-## Settled later (Jason, 2026-12-07)
+## Settled later (owner, 2026-12-07)
 
 | # | Question | Decision |
 |---|---|---|
 | 8 | Merge stacks | **Yes.** After a move or a leftover put-back, merge partial stacks of the same item in the target bag into as few stacks as possible, so the player ends with one partial stack, not several. Done by the addon as part of the same job (same pacing and arrival checks). Applies to field-item leftovers too. |
-| 9 | Pacing | Start at 0.5 s per step; tune during Jason's in-game live test (M1/M3 live checks). |
+| 9 | Pacing | Start at 0.5 s per step; tune during the owner's in-game live test (M1/M3 live checks). |
 | 10 | Characters | One character at a time. Multibox moves are out of scope until Blunt can test them. |
-| 11 | How players start moves | **From the app only.** No in-game typing. (Jason, 2026-12-08) |
-| 12 | Field vs Mog House | Moves between bags you can open anywhere run in the field. Moves that need Safe, Storage or Locker go on their own list, and its button only works in the Mog House. (Jason, 2026-12-08) |
-| 13 | When to live test | After all building is done, in one session from `docs/LIVE-TEST-RUNNING-LIST.md`. M1 isn't tested on its own. (Jason, 2026-12-08) |
+| 11 | How players start moves | **From the app only.** No in-game typing. (owner, 2026-12-08) |
+| 12 | Field vs Mog House | Moves between bags you can open anywhere run in the field. Moves that need Safe, Storage or Locker go on their own list, and its button only works in the Mog House. (owner, 2026-12-08) |
+| 13 | When to live test | After all building is done, in one session from `docs/LIVE-TEST-RUNNING-LIST.md`. M1 isn't tested on its own. (owner, 2026-12-08) |

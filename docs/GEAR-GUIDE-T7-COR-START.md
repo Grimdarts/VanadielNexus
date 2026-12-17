@@ -1,6 +1,6 @@
 # Fresh-session kickoff: T7 COR
 
-After the BLU milestone Jason explicitly requested: "Excellent, please continue
+After the BLU milestone the owner explicitly requested: "Excellent, please continue
 the next job in a new session." Begin **COR**, next after BLU in the repository
 queue. This authorizes only the bounded COR evidence-backed candidate batch and
 supersedes the BLU stop boundary for COR only. Nova handles COR directly; Vesper
@@ -15,7 +15,7 @@ integration. **Stop after COR.** No subsequent job or T8/T9 in this session.
    `docs/GEAR-GUIDE-T7-BLU.md`, all four `docs/catalog/gear-guide-t7-blu-*`
    packets and `.t7-blu-checks/` authoring/presave/isolation/readback references.
 3. BRD report/augment amendments and DRG report/packets for deferred preservation
-   context only. Jason requested completing remaining initial job passes FIRST,
+   context only. The owner requested completing remaining initial job passes FIRST,
    THEN returning to BRD and DRG issues. Deferral does not resolve or waive them.
 4. COR obligations/leads in `docs/GEAR-GUIDE-T1-REVIEW.md`,
    `docs/GEAR-GUIDE-T1-COVERAGE.md`, `docs/GEAR-GUIDE-T7-EVIDENCE.md`, actual
@@ -105,7 +105,7 @@ Run focused tests, actual-resource whole-candidate preparation, full isolated
 native suite and independent history/resource/protected-byte readback plus
 git diff --check. Use fresh COR-local real files, TEMP/TMP/VN_DATA_DIR/basetemp,
 fictional discovery and disabled inventory seeding. Interpreter:
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Report exact final pass/fail/skip counts; offline composition does not establish
 ownership/bags/ammo readiness, current BiS, caps, frozen/live or job completion.
 

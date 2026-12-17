@@ -1,6 +1,6 @@
 # Fresh-session kickoff: T7 BLU
 
-Jason explicitly requested after the SMN milestone: "Okay start the next job in a
+The owner explicitly requested after the SMN milestone: "Okay start the next job in a
 new session. After we finish all jobs we will double back to try and clear up the
 issues with BRD and DRG."
 
@@ -13,7 +13,7 @@ Do not start another job or T8/T9 in this session.
 ## Deferred BRD and DRG follow-up
 
 Finish the remaining initial job passes first, then return to BRD and DRG issues
-as Jason requested. Deferral does not resolve, waive or mark these issues complete:
+as the owner requested. Deferral does not resolve, waive or mark these issues complete:
 
 - DRG is incomplete: zero recommendations and all eight actual rows still gaps.
 - BRD's eleven withdrawn initial encodings, corrected successors and amendment
@@ -115,12 +115,12 @@ isolated native suite, independent history/resource/protected-byte readback and
 `git diff --check`. `.t7-smn-checks/isolated-checks.py`, `readback.py` and presave
 tests are references. Use fresh BLU-local real files and TEMP/TMP/VN_DATA_DIR/
 basetemp, fictional discovery and disabled inventory seeding. Interpreter:
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Report exact final pass/fail/skip counts. Offline checks do not prove frozen/live
 behavior, numeric caps, ownership, bag readiness or current BiS.
 
 Write `docs/GEAR-GUIDE-T7-BLU.md` plus source/definition/item/readback packets;
 update current handoff/evidence and retain accurate shared Hindsight, including
-Jason's deferred BRD/DRG plan. No extra-agent setup, architecture interview,
+The owner's deferred BRD/DRG plan. No extra-agent setup, architecture interview,
 commit/push, build/install/release, production replacement, real migration, game
 command or Lua activation. Windower/player Lua remains read-only. **Stop after BLU.**

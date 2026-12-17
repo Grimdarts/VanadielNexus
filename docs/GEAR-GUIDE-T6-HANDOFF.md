@@ -1,7 +1,7 @@
 # Gear Guide T6 continuation handoff
 
 Date: 2026-11-03. Checkout `codex/sets-copy-fixes-review`, HEAD `5657f20`.
-Jason accepted the concrete T6 preview and asked to refine each section after
+The owner accepted the concrete T6 preview and asked to refine each section after
 later committed/live app testing. Do not reopen accepted T1–T5 decisions or T6's
 visual gate. T6 is implemented in source; human/frozen/live acceptance remains.
 All T2–T6 changes are still uncommitted, with important new files untracked.
@@ -101,10 +101,10 @@ seeding. Existing read-only installed-GearSwap regression tests remain read-only
 No AppContext/Database/Settings test instance used actual player persistence.
 Native permissions are required for Windows atomic replace/junction/UDP tests.
 The existing Python interpreter is:
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 
 Reproducible task-local launcher (run from the repository root):
-`C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py`.
+`%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py`.
 Set TEMP/TMP to a new writable isolated directory, VN_DATA_DIR to its fictional
 child, then pass `-q -rs --basetemp=<new isolated pytest directory>` to the launcher.
 For example, from this checkout:
@@ -115,8 +115,8 @@ New-Item -ItemType Directory -Path $testRoot | Out-Null
 $env:TEMP = $testRoot
 $env:TMP = $testRoot
 $env:VN_DATA_DIR = Join-Path $testRoot 'fictional-data'
-& 'C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe' `
-  'C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py' `
+& '%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe' `
+  '%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-isolated-checks.py' `
   -q -rs --basetemp (Join-Path $testRoot 'pytest')
 ```
 
@@ -148,13 +148,13 @@ Database, Settings, a bridge connection, or a Lua reader task. The existing
 `tools/screenshot_pages.py` is not used because it copies repository player data.
 
 Artifact directory:
-`C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-source-ui/`.
+`%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3bd-153e-7b42-9b45-cbd2d66f7702/t6-source-ui/`.
 It contains `equipment-ui-profile.json` and analyzer/card PNGs at 900×600,
 1024×768 and 900×600 with 130% text scale. Analysis content uses the existing
 scroll area, with its own scrollable contribution table; long card content also
 scrolls. Screenshots demonstrate source rendering, not a human interaction pass
 or the complete sidebar/app shell. The 130% narrow view is intentionally compact
-and remains subject to Jason's requested live-layout refinement.
+and remains subject to the owner's requested live-layout refinement.
 
 Fixture: fictional WHM, five Inyanga +2 pieces, Loricate +1, two distinct Stikini
 +1 observations in one bag, eight intentional empty slots; baseline omits feet.

@@ -152,7 +152,7 @@ Backups/hashes of295 existing canonical files, actual HEAD/status and fresh real
 launcher/readback are under `.t7-smn-checks/`. TEMP/TMP/VN_DATA_DIR/basetemp are fresh
 SMN-local paths, discovery redirected to fictional Windower, inventory seeding
 disabled. Explicit interpreter:
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Branch `codex/sets-copy-fixes-review` and HEAD
 `8f91ca164bd6737a4ad87185656eb96fcc1d45d4` preserved, including prior World Map work
 and all earlier tracked/untracked work and scratch. No concurrent integration.

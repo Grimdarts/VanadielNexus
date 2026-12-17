@@ -1,7 +1,7 @@
 # T7 PUP — bounded initial candidate milestone
 
 2026-11-05. Claude handled PUP directly in the existing checkout, assigned by
-Jason, in the same chat that finished BST. No other agent wrote to the checkout
+The owner, in the same chat that finished BST. No other agent wrote to the checkout
 (last write before this task was the BST finalize at 09:12); Vesper unassigned; no
 other agents, worktree or concurrent integration.
 

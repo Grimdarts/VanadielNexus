@@ -1,6 +1,6 @@
 # T7 production duplicate-copy fix (2026-11-05)
 
-Jason authorized this in chat ("1. Yes fix.") as a narrow production data edit. It is not the T8 replacement.
+The owner authorized this in chat ("1. Yes fix.") as a narrow production data edit. It is not the T8 replacement.
 
 ## What changed
 
@@ -28,7 +28,7 @@ Ten BST guide sets selected two copies of an item in their source grid but recor
 - Independent gap recomputation over all 48 BST node 227 grids: exactly these 10 sets / 11 copies; no other gap.
 - New `tests/core/test_guide_production_duplicate_fix.py` (4 tests), including a fictional-inventory check that one Chirich Ring +1 now shows 1/2 Missing and two show 2/2 Owned.
 - Updated two tests that pinned the old production hash (other27, scope-fallback) to follow the authorized successor; the historical packets are unchanged.
-- Isolated native runs with Jason's Python 3.14, fictional Windower and no inventory seeding: focused 709/0/0 in 59.98s; full 1505/0/0 in 166.06s.
+- Isolated native runs with the owner's Python 3.14, fictional Windower and no inventory seeding: focused 709/0/0 in 59.98s; full 1505/0/0 in 166.06s.
 - Readback from the backup bytes: 53/53 (`catalog/gear-guide-t7-production-duplicate-fix-readback.json`).
 
 ## Limits
@@ -37,10 +37,10 @@ Ten BST guide sets selected two copies of an item in their source grid but recor
 - Track-set still adds one wishlist row per item ID, and a saved augment target keyed by item ID applies to both copies (unchanged behaviour).
 - Not committed, pushed, built or released. Offline checks do not establish ownership/bags, caps/totals, HP preservation, current BiS or live acceptance.
 
-## Jason's decisions recorded the same day
+## The owner's decisions recorded the same day
 
 1. Duplicate copies: fix now (done here).
 2. Next slice: BRD; all jobs to be finished.
-3. Outdated versions: Jason does not want outdated info that causes confusion. The BRD slice designs hiding retired revisions; implementation follows as its own slice and goes on the release test checklist.
+3. Outdated versions: The owner does not want outdated info that causes confusion. The BRD slice designs hiding retired revisions; implementation follows as its own slice and goes on the release test checklist.
 4. Replacement: after T7, replace the production guide file with the complete, gap-free worked-out sets.
-5. After T7: deliver an updated checklist of every system and update Jason must test before a public release; test, adjust, then ship.
+5. After T7: deliver an updated checklist of every system and update the owner must test before a public release; test, adjust, then ship.

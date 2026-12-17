@@ -4,7 +4,7 @@ What this module does (LC-47 slice H1, docs/HOTKEYS-REDESIGN-PLAN.md):
 
 - **Key rules.** `normalize_chord` mirrors the framework's own chord check (`managed_data.lua` `chord()`), so the app
   never offers a key the framework would refuse. `make_chord` always adds Windower's chat-closed marker `%`
-  (Jason, CLAUDE-20261129-01 Q8): a Nexus hotkey never fires while the chat line is open.
+  (owner, CLAUDE-20261129-01 Q8): a Nexus hotkey never fires while the chat line is open.
 - **Reading and writing.** `parse_hotkeys` reads the file's literal-data subset (the framework also parses it as
   data, never as code) and refuses anything it doesn't understand. `render_hotkeys` writes the whole file back in a
   stable order, keeping the leading comment lines, a UTF-8 BOM and CRLF line ends.

@@ -11,7 +11,7 @@ size (cached in the system temp folder), then for every zone:
 - drops pictures that aren't maps (covers, photos, tiny or very wide images) and, for past [S] zones, the
   present-day maps the wiki shows on the same page;
 - keeps one picture per tab, the largest (clearest), when the wiki has several copies;
-- orders the tabs annotated first (Jason, 2026-11-24: NM pops and zone notes matter more than the plain map).
+- orders the tabs annotated first (owner, 2026-11-24: NM pops and zone notes matter more than the plain map).
 
 Without --write it prints the result and writes tools/world_map/zone_map_review.json for checking.
 Pictures are never downloaded or bundled; the app loads them when a player opens a zone.

@@ -1,4 +1,4 @@
-# Overlay Layout: design (draft for Jason, 2026-10-31)
+# Overlay Layout: design (draft for the owner, 2026-10-31)
 
 Arrange every addon that draws on the game screen, the way FFXIV's HUD Layout works.
 You can do it in two places, and each job keeps its own layout.
@@ -84,7 +84,7 @@ The app also finds new addons by itself. Any addon whose settings have an x/y po
 
 Each step ends with a short list of things to try in game.
 
-## Decided with Jason (2026-10-31)
+## Decided with the owner (2026-10-31)
 
 - Both the app page and in-game mode.
 - All addons that can draw on screen.

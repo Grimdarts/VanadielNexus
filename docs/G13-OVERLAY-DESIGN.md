@@ -1,11 +1,11 @@
 # In-game G13 overlay design
 
-Status: agreed with Jason 2026-11-23. Ships in the **next** release, together with the G13 bridge
+Status: agreed with the owner 2026-11-23. Ships in the **next** release, together with the G13 bridge
 (`docs/G13-BRIDGE-PLAN.md`). Builder: Nova (PlayerSystem framework, `controls.lua`). App side: Claude.
 
 ## Why
 
-Today's in-game HUD exists only in Jason's own `Windower4\addons\GearSwap\data\Nova-Common.lua`. Players who
+Today's in-game HUD exists only in the owner's own `Windower4\addons\GearSwap\data\Nova-Common.lua`. Players who
 install the PlayerSystem framework through Nexus get G13 Controls but nothing on screen. The labels are also cut
 to 14 characters with `~`, so many spell names are hard to read.
 
@@ -55,13 +55,13 @@ and the overlay never shows `READY` it can't confirm. Data comes from the addon,
 
 - How the overlay reads `vn.telemetry` inside GearSwap: a small shared file the addon writes, or the addon draws
   only the cooldown text. Nova proposes; Claude agrees the message shape.
-- Whether Jason's `Nova-Common.lua` HUD stays as a personal option or retires once the framework overlay works.
-  That's Jason's call after his live test. It is archived, not deleted.
+- Whether the owner's `Nova-Common.lua` HUD stays as a personal option or retires once the framework overlay works.
+  That's the owner's call after his live test. It is archived, not deleted.
 
 ## Prompt for Nova (send after framework 1.0.14 is merged)
 
 > **In-game G13 overlay (framework, next release).** Read `docs/G13-OVERLAY-DESIGN.md` and
-> `docs/G13-BRIDGE-PLAN.md` on `next/app` in `C:\Users\Jason\Games\VN-app`. Build the keypad overlay in the
+> `docs/G13-BRIDGE-PLAN.md` on `next/app` in `%USERPROFILE%\Games\VN-app`. Build the keypad overlay in the
 > PlayerSystem framework (`controls.lua` and whatever new module you need) on `next/gearswap`: G13-shaped key
 > map with full names, header and footer, the Always on / Pop up setting with Alt+F12, per-character position and
 > size. Leave the cooldown part as a stub that shows nothing until `vn.telemetry` exists, and propose how the

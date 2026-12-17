@@ -24,7 +24,7 @@ The page uses the existing Nexus UI components and is available from the **Skill
 From the app worktree, run the preview with your Windower folder.
 
 ```powershell
-py -3 -m vanadiel_nexus.ui.pages.skillchains 'C:\Users\Jason\Games\Windower4'
+py -3 -m vanadiel_nexus.ui.pages.skillchains '%USERPROFILE%\Games\Windower4'
 ```
 
 The preview saves no party data and starts no connection to the game. Add each player, select their exact weapons, and confirm the weaponskills they can use. Both search modes use that party. For Radiance or Umbra, select the equipped Aeonic weapon and the aftermath level that will already be active before the opener. Broader automatic weaponskill eligibility remains pending. For the supported spell and pet jobs, use the extra action tab in the member editor to confirm spell or pet moves.

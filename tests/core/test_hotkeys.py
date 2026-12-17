@@ -1,4 +1,4 @@
-"""Conflict rules, against a Windower tree shaped like a real player's (file names from Jason's setup)."""
+"""Conflict rules, against a Windower tree shaped like a real player's (file names from the owner's setup)."""
 import os
 import re
 

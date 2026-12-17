@@ -61,5 +61,5 @@ loaded session. LC-46's enablement behavior uses the existing runtime logic.
   1.2.3 commit onto next/app, which already contains the 1.2.2 payload. A tree-only rehearsal
   with the 1.2.2 commit as base found one add/add conflict, in the contract. Carry over the
   proposed subsection to resolve it. The proposal is filed as `NOVA-20261129-01` for Claude
-  and Jason's review.
+  and the owner's review.
 - In-game acceptance is pending. Framework commit and tests ran in VN-gearswap.

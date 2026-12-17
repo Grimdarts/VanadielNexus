@@ -4,7 +4,7 @@ Each layout is a list of rows; each row is a list of `Key`s laid left to right i
 A `Key` with `name=None` is an empty gap. Names are Windower key names (`core/hotkey_profile.key_supported` decides
 which can take a Nexus hotkey); modifier keys use 'ctrl', 'alt', 'shift', 'win', 'apps' and are never bindable keys.
 
-Six sizes (Jason, CLAUDE-20261129-01 Q9/Q13). '96' follows a 96% "1800" board like the Royal Kludge RK F99:
+Six sizes (owner, CLAUDE-20261129-01 Q9/Q13). '96' follows a 96% "1800" board like the Royal Kludge RK F99:
 numpad kept, arrows tucked under the right Shift, nav keys in a column. 65% and 60% boards have no F-row; their F-keys
 live on an Fn layer, so those layouts carry an extra row marked `fn_row` (the game still sees F9 as F9).
 """
@@ -88,7 +88,7 @@ def _full():
 
 
 def _ninety_six():
-    # 1800-style, laid out from Jason's RK F99 (2026-12-05): Esc and F1-F12 side by side, PrtSc, Del over Backspace,
+    # 1800-style, laid out from the owner's RK F99 (2026-12-05): Esc and F1-F12 side by side, PrtSc, Del over Backspace,
     # then Home (over Num), Ins, PgUp, PgDn. Arrows under the right Shift with the numpad shifted one key; numpad + and
     # Ent are two rows tall. End has no key of its own on this board.
     return Layout('96', '96% compact (like the RK F99)', (

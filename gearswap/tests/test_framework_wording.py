@@ -1,4 +1,4 @@
-"""Plain-English chat wording (Jason, 2026-12-06: players should read what changed, not set-file names)."""
+"""Plain-English chat wording (owner, 2026-12-06: players should read what changed, not set-file names)."""
 from pathlib import Path
 
 from lupa.lua51 import LuaRuntime

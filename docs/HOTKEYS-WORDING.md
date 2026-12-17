@@ -1,4 +1,4 @@
-# Hotkeys page wording (for Jason's approval)
+# Hotkeys page wording (for the owner's approval)
 
 LC-47 slice H1. These are the names and descriptions players see on the new Hotkeys page.
 Mark anything you'd change: reword it here, or tell Claude in chat.

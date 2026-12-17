@@ -30,7 +30,7 @@ def test_combines_packs_in_floor_order(tmp_path, sample_catalog):
     existing = [zone_maps.ZoneMapRef("Map", "wiki.png", "bgwiki")]
     setting = f"{pack_one} | {pack_two}"
 
-    # S22 (Jason, 2026-12-12): HD tabs first, whatever the zone's old default was.
+    # S22 (owner, 2026-12-12): HD tabs first, whatever the zone's old default was.
     tabs, initial = zone_maps.viewer_tabs(42, existing, setting)
     assert tabs[-1] == existing[0]
     assert [tab.label for tab in tabs[:-1]] == ["HD Map 1", "HD Map 2"]

@@ -169,7 +169,7 @@ def test_joining_never_makes_a_counted_stat_conditional():
     assert [s.stat for s in read.conditional if hasattr(s, 'stat')] == ['attack']
 
 
-# I-32 (Jason 2026-11-22: "understand each stat line"). Fictional descriptions in the game's own wording.
+# I-32 (owner 2026-11-22: "understand each stat line"). Fictional descriptions in the game's own wording.
 
 def test_weapon_damage_with_plus_signs_is_not_a_heading():
     """'DMG:+10' isn't a 'Something:' heading: before, the whole description went unread for every stat."""
@@ -185,7 +185,7 @@ def test_weapon_damage_and_delay_are_listed_but_never_totalled():
         ('DMG:120 Delay:480', 'none', 'Weapon damage and delay (not added to totals)')]
 
 
-def test_stats_jason_asked_to_count():
+def test_stats_owner_asked_to_count():
     read = read_description('"Counter"+3 "Subtle Blow"+7 "Subtle Blow II"+5\nInquartata+4 Movement speed +12%\n'
                             '"Resist Silence"+15 Resistance to all status ailments +10\n'
                             'Fire+15 Lightning-5 Light+20 Dark+20\nResist all elements +6\n"Fast Cast"+2')
@@ -361,7 +361,7 @@ def test_a_heading_in_the_middle_of_a_line_starts_its_own_block():
     assert totals(read) == {'defense': 4} and all(u.recipient == 'none' for u in read.unknown)
 
 
-def test_last_wordings_from_jasons_gear():
+def test_last_wordings_from_owners_gear():
     read = read_description('Dark Elemental "Magic Atk. Bonus"+28 Magic Attack Bonus +5 Attack+5%\n'
                             'Weapon skill DEX +10% Sword enhancement spell damage+17\nAbsorbs magic damage taken +5%\n'
                             'Breath Damage dealt+20% "Efflux" TP bonus +250\n"Utsusemi" spellcasting time -10%\n'

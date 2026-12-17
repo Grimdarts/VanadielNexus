@@ -1,7 +1,7 @@
 # T7 BRD - effective-successor audit (2026-11-05)
 
 Claude worked alone in the existing checkout (branch `codex/sets-copy-fixes-review`, HEAD
-`8f91ca164bd6737a4ad87185656eb96fcc1d45d4`). Jason started the slice in chat. Nova and Vesper were
+`8f91ca164bd6737a4ad87185656eb96fcc1d45d4`). The owner started the slice in chat. Nova and Vesper were
 unassigned, with no agents, worktree or new window. This was an evidence and design slice:
 no candidate save, no production edit and no application code change.
 

@@ -2,9 +2,9 @@
 
 ## Start here
 
-Jason authorized committing the reviewed usability fixes and then went to bed. He will test after work on November 2. **Wait for his feedback before starting more implementation or releasing.** This handoff is plain Markdown for any AI; no particular agent or skill installation is required to read it.
+The owner authorized committing the reviewed usability fixes and then went to bed. He will test after work on November 2. **Wait for his feedback before starting more implementation or releasing.** This handoff is plain Markdown for any AI; no particular agent or skill installation is required to read it.
 
-Repository: `C:\Users\Jason\Games\VanadielNexus`.
+Repository: `%USERPROFILE%\Games\VanadielNexus`.
 Branch: `codex/sets-copy-fixes-review`.
 The commit containing this file is titled **Sets page: improve wiki access, replacement list, and file opening**. Obtain its exact hash with `git log -1 --format=fuller` or `git log --oneline -- docs/HANDOFF-SETS-2026-11-01.md`.
 
@@ -13,15 +13,15 @@ Read in order:
 1. `CLAUDE.md` (test/build/release rules).
 2. `docs/SET-MANAGER-ENG-REVIEW.md`, sections 4–7, especially section 6 steps 9–10.
 3. `docs/SET-MANAGER-DESIGN-REVIEW.md`, section 7 and DT9; also `DESIGN.md` for visible changes.
-4. This handoff and Jason's new test results.
+4. This handoff and the owner's new test results.
 
-Older incoming handoff, if needed: `C:\Users\Jason\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_c1647022-998c-45ef-b70c-da3c8418e019\slice1-commit1-handover.md`.
+Older incoming handoff, if needed: `%USERPROFILE%\AppData\Local\Claude-Data\claude_pzs8sxrjxfjjc\side-session-notes\local_c1647022-998c-45ef-b70c-da3c8418e019\slice1-commit1-handover.md`.
 
 ## Non-negotiable boundaries
 
 - Use `py -3`, never bare `python`. Full tests: `py -3 -m pytest -q` (add `-rs` to expose skips). Run the full suite before calling a step done; name every skipped test.
-- **Never write to a player's Lua.** Sets fixes are copy-paste snippets. `C:\Users\Jason\Games\Windower4` is strictly read-only for this work.
-- No push or `release.ps1` without new explicit authorization. Jason authorized this commit, not future commits or a release.
+- **Never write to a player's Lua.** Sets fixes are copy-paste snippets. `%USERPROFILE%\Games\Windower4` is strictly read-only for this work.
+- No push or `release.ps1` without new explicit authorization. The owner authorized this commit, not future commits or a release.
 - A commit touching `.py`/`.spec` runs `tools/hooks/post-commit`, which calls `build.ps1`, replaces the executable and restarts the running app. Mention this before another authorized commit.
 - Stage a PyInstaller build and run `py -3 tools/check_frozen.py dist\VanadielNexus.exe` before replacement; verify the installed executable afterwards too. Source tests alone do not establish frozen startup health.
 - Preserve `data/`; tests use isolated synthetic data.
@@ -43,13 +43,13 @@ GStack `/review`: primary structured review, independent native adversarial sour
 
 Synthetic screenshots checked at content sizes 788×548, 912×708 and 1232×848, plus 912×708 at 130% text. Names can middle-elide at large text/narrow widths; full text remains in the selected details and tooltip.
 
-Local evidence folder: `C:\Users\Jason\.codex\visualizations\2026\11\01\01a198f9-42f6-7fb0-9a1d-365227d10540`.
+Local evidence folder: `%USERPROFILE%\.codex\visualizations\2026\11\01\01a198f9-42f6-7fb0-9a1d-365227d10540`.
 Useful files there: `sets-usability-review.md`, `sets-usability-claude-final.md`, raw Claude JSON results (including model attribution), and `sets-*.png` previews. Claude model reported `claude-opus-5-5`. These files are local, not committed.
 
 Pre-install executable backup: `data\backups\sets-usability-20261101-215410-7E5DD5507FC4\VanadielNexus.exe`, with `commit-build.json`. The backup's SHA256 starts `7E5DD5507FC4`; full prior installed hash: `7E5DD5507FC448ABE3D41C3C9F630DFC4FC9C565EBDF99E0EB78DCAD4B1DBB2C`.
 The final GStack context-save checkpoint records the new exact commit, build/startup results, installed hash, and final working-tree state after this document's commit.
 
-## Tomorrow's short page test — start here with Jason
+## Tomorrow's short page test — start here with the owner
 
 These usability checks do not require changing gear in game:
 
@@ -59,19 +59,19 @@ These usability checks do not require changing gear in game:
 4. Optional prior copy-flow check: select an owned replacement, copy a slot line and paste into Notepad to inspect it. If Copy N snippets appears, paste into Notepad and verify each snippet has its own destination. This is not one entire Lua file to paste blindly.
 5. Optional prior focus check: select a replacement, switch to Notepad and back without changing files. The replacement should stay selected after the refresh, with copying briefly disabled while data refreshes.
 
-Jason already reported selectors/follow-game behavior works, including updates on in-game job changes; the original wiki buttons worked but were hard to find. New usability changes have **not yet been manually tested by Jason**. Do not mistake automated tests for that approval.
+The owner already reported selectors/follow-game behavior works, including updates on in-game job changes; the original wiki buttons worked but were hard to find. New usability changes have **not yet been manually tested by the owner**. Do not mistake automated tests for that approval.
 
 ## Lua observations — not repaired in this work
 
-- `//gs equip naked` on SMN immediately re-equipped idle gear while GearInfo was active. Jason confirmed unloading GearInfo stopped it. Read-only investigation traced GearInfo commands through installed `Nova-Common.lua`'s gearinfo handler to `handle_equipping_gear`/Mote idle handling. No Lua patch was made. Keep this separate from app page bugs; discuss any durable Lua fix first.
+- `//gs equip naked` on SMN immediately re-equipped idle gear while GearInfo was active. The owner confirmed unloading GearInfo stopped it. Read-only investigation traced GearInfo commands through installed `Nova-Common.lua`'s gearinfo handler to `handle_equipping_gear`/Mote idle handling. No Lua patch was made. Keep this separate from app page bugs; discuss any durable Lua fix first.
 - RUN `sets.Idle.Standard` body in `Nova-RUN-sets.lua` refers to `nova_gear.runeist_s_coat_3_ccd83071`. This is an arbitrary shared registry key, **not an item ID**. `Someonesmall-gear.lua` defines it with `"Runeist's Coat +3"`; the resource item name is `"Runeist Coat +3"` (id 23464). Preserve the key if a future separately authorized edit corrects the value. Both installed files remain untouched by this work.
-- Earlier live comparison instructions used BLU `sets.SavageBlade.Attack`, SMN `sets.midcast.Pet.MagicalBloodPactRage`, RUN `sets.Idle.Standard`, unequipping first. Owned cells should match equipped slots; Not specified slots should be empty; stored/not-owned cells needn't equip. Jason said he completed those checks and raised the RUN name issue. Ask about any unresolved mismatch rather than repeating the entire test unprompted.
+- Earlier live comparison instructions used BLU `sets.SavageBlade.Attack`, SMN `sets.midcast.Pet.MagicalBloodPactRage`, RUN `sets.Idle.Standard`, unequipping first. Owned cells should match equipped slots; Not specified slots should be empty; stored/not-owned cells needn't equip. The owner said he completed those checks and raised the RUN name issue. Ask about any unresolved mismatch rather than repeating the entire test unprompted.
 
 ## Future discussion — do not implement yet
 
-Jason selected **page usability fixes first**. Next potential design discussion: cleaner equipment stat hover cards and equipment icons together. Icons are planned for a later slice; current slot tiles are placeholders. Use actual available item data and review a compact design before implementation.
+The owner selected **page usability fixes first**. Next potential design discussion: cleaner equipment stat hover cards and equipment icons together. Icons are planned for a later slice; current slot tiles are placeholders. Use actual available item data and review a compact design before implementation.
 
-Larger separate idea: integrate reusable, generically named, Mote-compatible job profiles into Nexus, informed by Gemini's research into guides and gear sets for all jobs. Current personal files use Nova names and shared gear/control registries. Jason wants a foundation other users can adapt; do not rename current files or replace his profiles as a shortcut. Discuss the separation of generic templates, personal gear/augments, controls, and migration first, and locate/review his research before designing the system. GStack office-hours was used to frame this scope, then closed when Jason chose the narrow usability work. No generic profile or hover-card design has been approved.
+Larger separate idea: integrate reusable, generically named, Mote-compatible job profiles into Nexus, informed by Gemini's research into guides and gear sets for all jobs. Current personal files use Nova names and shared gear/control registries. The owner wants a foundation other users can adapt; do not rename current files or replace his profiles as a shortcut. Discuss the separation of generic templates, personal gear/augments, controls, and migration first, and locate/review his research before designing the system. GStack office-hours was used to frame this scope, then closed when the owner chose the narrow usability work. No generic profile or hover-card design has been approved.
 
 ## Suggested resume prompt
 

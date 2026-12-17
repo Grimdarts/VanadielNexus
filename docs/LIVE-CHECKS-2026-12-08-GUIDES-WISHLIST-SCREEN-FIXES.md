@@ -1,6 +1,6 @@
 # Live checks: Guide upgrades tiers, Wishlist Have, small screen fixes (2026-12-08)
 
-Items S10, S9, I1, I2, I3 from the running list. Test app: `C:\Users\Jason\Games\VN-app\VanadielNexus.exe`, after a
+Items S10, S9, I1, I2, I3 from the running list. Test app: `%USERPROFILE%\Games\VN-app\VanadielNexus.exe`, after a
 fresh `//vn scan` in game. One check at a time; say pass or what you saw.
 
 | # | Do this | You should see | Result |

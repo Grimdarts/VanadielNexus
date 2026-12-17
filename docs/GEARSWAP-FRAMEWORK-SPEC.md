@@ -2,10 +2,10 @@
 
 Player behavior approved on 2026-11-08. The approved framework contract v1.1 on `next/app` at `e429f79` governs this spec (including the §4/§5 wording approved and committed 2026-11-17). The managed GearSwap data contract v1 applies where the framework contract carries it forward. This is the GearSwap lane's scope for the cycle after 2.2.0.
 
-The [player controls and Nexus editing addendum](#player-controls-and-nexus-editing-addendum) records Jason's follow-up decisions. Its contract changes are incorporated into approved v1.1; implementation and live acceptance remain separate.
+The [player controls and Nexus editing addendum](#player-controls-and-nexus-editing-addendum) records the owner's follow-up decisions. Its contract changes are incorporated into approved v1.1; implementation and live acceptance remain separate.
 The [contract v1.1 proposal](GEARSWAP-FRAMEWORK-PLAN.md#contract-v11-proposal-for-claude) preserves the 2026-11-10 engineering review history; the final contract takes precedence.
 
-**Current status, 2026-11-18.** B0 merged `next/gearswap` `1581eae` into `next/app` at `2588c0e` on 2026-11-11. The app worktree is now at `e429f79`; its approved contract v1.1 includes the §4/§5 I/O wording committed 2026-11-17. Framework 1.0.2 is `bb4362f` and is installed in Windower (installed files independently compared during this review). This lane remains at `1581eae`; it has not imported the app-side runtime fixes. Joint Slice 1 live acceptance, S1.1 onward with Jason and Claude, remains open and still gates Phase 2. [Framework 1.0.2 review](FRAMEWORK-1.0.2-REVIEW.md) records the verdict, coverage and follow-ups. These documentation updates are uncommitted; commit only on Jason's OK.
+**Current status, 2026-11-18.** B0 merged `next/gearswap` `1581eae` into `next/app` at `2588c0e` on 2026-11-11. The app worktree is now at `e429f79`; its approved contract v1.1 includes the §4/§5 I/O wording committed 2026-11-17. Framework 1.0.2 is `bb4362f` and is installed in Windower (installed files independently compared during this review). This lane remains at `1581eae`; it has not imported the app-side runtime fixes. Joint Slice 1 live acceptance, S1.1 onward with the owner and Claude, remains open and still gates Phase 2. [Framework 1.0.2 review](FRAMEWORK-1.0.2-REVIEW.md) records the verdict, coverage and follow-ups. These documentation updates are uncommitted; commit only on the owner's OK.
 
 ## Goal and baseline
 
@@ -58,7 +58,7 @@ G13 remains Phase 2 Should and optional rune auto-renew remains a separate priva
 
 ## Player controls and Nexus editing addendum
 
-Jason confirmed the G13, modes, editing and Apply Now behavior in the follow-up `/spec` discussion on 2026-11-10 and accepted D1–D12 after the joint engineering review. He also specified three physical LCD pages, independent page switching and job-specific second-page content. The four initial jobs are RUN, SCH, RDM and BLU.
+The owner confirmed the G13, modes, editing and Apply Now behavior in the follow-up `/spec` discussion on 2026-11-10 and accepted D1–D12 after the joint engineering review. He also specified three physical LCD pages, independent page switching and job-specific second-page content. The four initial jobs are RUN, SCH, RDM and BLU.
 
 ### G13 bindings and in-game overlay
 

@@ -1,7 +1,7 @@
 # Kickoff: T7 DNC (prepared after bounded PUP, 2026-11-05)
 
 Launch document only. No DNC research or authoring happened in the PUP session.
-Start the next T7 job slice in the current chat (Jason, 2026-11-05: no new chat,
+Start the next T7 job slice in the current chat (owner, 2026-11-05: no new chat,
 session or window). One agent only; Vesper unassigned; no extra agents/worktree/
 concurrent integration.
 

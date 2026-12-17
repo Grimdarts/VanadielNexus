@@ -1,6 +1,6 @@
 # Vana'diel Nexus Design System
 
-Status: DRAFT for Jason's approval (2026-10-29). Applies to the Qt (PySide6) rebuild.
+Status: DRAFT for the owner's approval (2026-10-29). Applies to the Qt (PySide6) rebuild.
 Visual preview: `docs/design-preview.html`.
 
 ## Feel

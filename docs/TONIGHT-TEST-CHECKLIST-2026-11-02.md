@@ -1,6 +1,6 @@
 # Tonight's FFXI / Vana'diel Nexus test checklist
 
-For Jason, Monday November 2, 2026. Start with sections 1–4. The later sections
+For the owner, Monday November 2, 2026. Start with sections 1–4. The later sections
 are optional checks or work that is not ready to test yet. Check a box when it
 passes; leave failures open and record the item ID and what happened at the end.
 If you already completed an item, write the result rather than repeating it.
@@ -13,7 +13,7 @@ diagnostic plan is superseded. Details and sources are at the bottom.
 ## 1. Start the correct app and game
 
 - [ ] **START-1 — Launch the existing VN app:**
-  `C:\Users\Jason\Games\VanadielNexus\VanadielNexus.exe`.
+  `%USERPROFILE%\Games\VanadielNexus\VanadielNexus.exe`.
   It should open normally and show your usual saved data. Today's bundle commit
   does not replace/rebuild this executable; the Sets usability build is already
   installed. Its source reference is `6397caf` (app version 2.2.0).
@@ -206,10 +206,10 @@ Anything already tested earlier that this list should mark complete:
   [guide grouping review](guide-set-groups.md): optional manual grouping/link checks.
 - [Layout plan](LAYOUT-PLAN.md): optional alignment/save checks, reconciled with
   later reported PASS results rather than treating every old plan checkbox as pending.
-- `C:\Users\Jason\Games\FFXI-Graphics\NEXT-SESSION.md` (updated November 1):
+- `%USERPROFILE%\Games\FFXI-Graphics\NEXT-SESSION.md` (updated November 1):
   EnemyHUD self-buff/dispel, pet-bar theme and post-merge avatar checks; already
   passed GearInfo, Layout keys/HUDToggle, G13 M-buttons and initial ReShade/avatar review.
-- `C:\Users\Jason\Games\FFXI-Graphics\README.md`, especially its November 1
+- `%USERPROFILE%\Games\FFXI-Graphics\README.md`, especially its November 1
   updates: marked maps reported OK and older crash-isolation notes superseded.
 - Current read-only checks: XIPivot overlay settings, ReShade hotkeys/files,
   installed EnemyHUD source version, physical LCD script/Startup shortcut, and

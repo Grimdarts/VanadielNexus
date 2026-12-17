@@ -6,35 +6,35 @@ See the [closeout](GEAR-GUIDE-T7-SECOND-PASS-CLOSEOUT.md) for DRG/PUP/DNC, the a
 
 ## Repository production replacement complete (2026-11-05)
 
-After the bounded RUN correctness audit, Jason started production replacement. The v2 repository bundle now publishes512 effective recommendations, preserving27 retired revisions as hidden history. Eight unresolved originals remain in the unchanged full candidate/private audit history, not public recommendations. See GEAR-GUIDE-T7-PRODUCTION-REPLACEMENT.md. DRG/PUP/DNC/ALL22/additionalRUN/all other declared limits stay open/pending after2.2.0. No installed-file replacement, integration, build or release occurred. Next is the separate Jason-started release/2.2.0 integration/full tests/staged RC rebuild slice, then the separate pre-release checklist. WorldMap excluded.
+After the bounded RUN correctness audit, the owner started production replacement. The v2 repository bundle now publishes512 effective recommendations, preserving27 retired revisions as hidden history. Eight unresolved originals remain in the unchanged full candidate/private audit history, not public recommendations. See GEAR-GUIDE-T7-PRODUCTION-REPLACEMENT.md. DRG/PUP/DNC/ALL22/additionalRUN/all other declared limits stay open/pending after2.2.0. No installed-file replacement, integration, build or release occurred. Next is the separate owner-started release/2.2.0 integration/full tests/staged RC rebuild slice, then the separate pre-release checklist. WorldMap excluded.
 
 ## Prior content retained byte-for-byte below
 
 ## RUN correctness audit slice complete (2026-11-05)
 
-Jason clarified: check the existing guide sets for incorrect or conflicting information, then proceed to the next phase if those checks pass. The existing20 RUN compositions passed bounded source/grid/identity/augment/context checks; no gear correction required. One stale candidate delivery-status statement corrected with verbatim history retained. BG current refresh remains source-limited, not certified. See GEAR-GUIDE-T7-SECOND-PASS-RUN-AUDIT.md and its audit/readback packets. This closes the pre-release RUN audit slice only; additional RUN variants and all DRG/PUP/DNC/ALL22 limitations remain open/pending after2.2.0. HP-preserving swaps stay live-gated. Next: production replacement, only when Jason starts that separate slice; integration/RC and pre-release checklist stay separate. World Map excluded.
+The owner clarified: check the existing guide sets for incorrect or conflicting information, then proceed to the next phase if those checks pass. The existing20 RUN compositions passed bounded source/grid/identity/augment/context checks; no gear correction required. One stale candidate delivery-status statement corrected with verbatim history retained. BG current refresh remains source-limited, not certified. See GEAR-GUIDE-T7-SECOND-PASS-RUN-AUDIT.md and its audit/readback packets. This closes the pre-release RUN audit slice only; additional RUN variants and all DRG/PUP/DNC/ALL22 limitations remain open/pending after2.2.0. HP-preserving swaps stay live-gated. Next: production replacement, only when the owner starts that separate slice; integration/RC and pre-release checklist stay separate. World Map excluded.
 
 ## Prior content retained byte-for-byte below
 
 # T7 second pass — all jobs
 
-## Jason's scope decision (2026-11-05 evening) - supersedes the all-jobs finish line
+## The owner's scope decision (2026-11-05 evening) - supersedes the all-jobs finish line
 
-Jason, in chat: "Finish up the RUN slice since I play that job. Mark the other jobs as pending and we'll move on to the next phase. So I can start testing sooner rather than later."
+The owner, in chat: "Finish up the RUN slice since I play that job. Mark the other jobs as pending and we'll move on to the next phase. So I can start testing sooner rather than later."
 
-- **RUN** gets one bounded second-pass slice before release. Jason plays RUN; this is the only second-pass job still in scope.
+- **RUN** gets one bounded second-pass slice before release. The owner plays RUN; this is the only second-pass job still in scope.
 - **Pending, deferred until after the 2.2.0 release:** DRG, PUP and DNC second-pass items, the open-ended ALL22 list, the SMN pact/Ward/WS variants and every other declared job limit. Pending means recorded and still open, not fixed, waived or N/A. These jobs keep their current effective sets, so they ship as they are.
 - **Done second-pass work stays done:** BST, SMN engaged/Hasso/SAM, the BRD successor audit, the scope fallbacks, the production duplicate fix and runtime retirement.
-- **Next phase after RUN**, one bounded slice each, each started by Jason, no automatic chain:
+- **Next phase after RUN**, one bounded slice each, each started by the owner, no automatic chain:
   1. production replacement with the verified candidate;
   2. integration with release/2.2.0, full tests and RC rebuild;
   3. full pre-release test checklist.
-- **World Map** stays out of this release. Jason calls it an add-on idea.
-- Work moves to **Nova** from the RUN slice onward, to save Claude usage for Jason's testing and the release push.
+- **World Map** stays out of this release. The owner calls it an add-on idea.
+- Work moves to **Nova** from the RUN slice onward, to save Claude usage for the owner's testing and the release push.
 
-## Jason's sequencing decision
+## The owner's sequencing decision
 
-After the RUN milestone Jason instructed: "after all jobs have been completed,
+After the RUN milestone the owner instructed: "after all jobs have been completed,
 we'll do a second pass to clear up any issues with any of the jobs."
 
 Finish the remaining initial job passes first. Then perform a second pass across

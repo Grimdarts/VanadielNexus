@@ -170,7 +170,7 @@ def extend_sets(host, definitions):
 
 
 def test_mode_weapon_and_lock_changes_say_what_changed_in_chat(lua, create_host):
-    # Jason, 2026-12-05: the old job files said mode changes in chat; the framework now does too.
+    # the owner, 2026-12-05: the old job files said mode changes in chat; the framework now does too.
     host = create_host()
     extend_sets(host, b"""
         defensive={path={'idle','Defensive'},slots={head='Stillwind Hood'}},
@@ -187,10 +187,10 @@ def test_mode_weapon_and_lock_changes_say_what_changed_in_chat(lua, create_host)
         assert all(colours[i] == 207 for i in range(start + 1, len(messages) + 1))
         return [line.split(b'] ', 1)[1] for line in lines]
 
-    # Jason, 2026-12-06: plain English, not the names used inside the set files.
+    # the owner, 2026-12-06: plain English, not the names used inside the set files.
     assert said(b'ps mode casting magicaccuracy') == [b'Casting gear: Magic Accuracy.']
     assert said(b'ps mode casting magicaccuracy') == []          # nothing changed, nothing said
-    # Jason, 2026-12-06: one weapon lock. Picking a set locks it on; Weapon Lock or Default unlocks.
+    # the owner, 2026-12-06: one weapon lock. Picking a set locks it on; Weapon Lock or Default unlocks.
     picked = [b'Weapon Set: Sword (Fableblade), locked on. Weapon Lock or the Default step unlocks it.']
     default = [b'Weapon Set: Default (your sets choose your weapons).']
     assert said(b'ps weapon Sword') == picked
@@ -1281,7 +1281,7 @@ def test_wave1_rdm_routing_modes_and_overlays(lua):
     env[b'buffactive'][b'enfire'] = True
     host[b'player'][b'status'] = b'Engaged'
     env[b'status_change'](b'Engaged')
-    # Jason, 2026-12-06: the DW set is laid over the engaged set, not used in its place.
+    # the owner, 2026-12-06: the DW set is laid over the engaged set, not used in its place.
     assert _last_paths(host) == [(b'engaged',), (b'engaged', b'DW'), (b'engaged', b'Enspell')]
     latest = _latest_gear(host)
     assert latest[b'head'] == b'RdmDwHead' and latest[b'body'] == b'RdmEnspellBody'
@@ -5093,7 +5093,7 @@ def _teleport_host(lua, create_host, entries, names=(b'Warp Ring', b'Warp Cudgel
 
 
 def test_warp_ring_on_cooldown_falls_back_to_warp_cudgel_and_restores_the_weapon(lua, create_host):
-    # Jason, 2026-12-11: Ctrl+W tries Warp Ring, then Warp Cudgel, then Instant Warp, and says why.
+    # the owner, 2026-12-11: Ctrl+W tries Warp Ring, then Warp Cudgel, then Instant Warp, and says why.
     host, env, get_items, gear, moves, sent, messages = _teleport_host(lua, create_host, [
         (1, 1, b'Warp Ring', _enchant_ext(ready_in=7530)),
         (1, 2, b'Warp Cudgel', _enchant_ext()),
@@ -5301,7 +5301,7 @@ def _warp_pending(lua, create_host, **caster):
 
 
 def test_warp_spell_waits_three_seconds_before_casting(lua, create_host):
-    # Jason, 2026-12-12: the cast went off before he could move, so every Warp spell waits 3 s.
+    # the owner, 2026-12-12: the cast went off before he could move, so every Warp spell waits 3 s.
     host, env, sent, messages = _warp_pending(lua, create_host)
     assert not any(b'/ma' in s for s in sent()), messages()
     advance_overlay(host, 2)       # the harness clock is absolute seconds
@@ -5337,7 +5337,7 @@ def test_third_ctrl_w_after_a_cancel_starts_a_new_warp(lua, create_host):
 
 
 def test_warp_wait_is_a_shared_setting(lua, sources, create_host):
-    # Jason, 2026-12-12: the wait belongs in the shared GearSwap settings (any job can be /BLM).
+    # the owner, 2026-12-12: the wait belongs in the shared GearSwap settings (any job can be /BLM).
     sources[b'Settings.lua'] = _tier_settings('warp_spells={delay=5}').encode()
     host, env, sent, messages = _warp_pending(lua, create_host, target=777, party=((777, b'Someonetiny'),))
     assert b'input /p Warping Someonetiny in 5 seconds!' in sent(), messages()
@@ -5616,7 +5616,7 @@ def test_sch_enhancing_duration_does_not_overwrite_specific_sets(lua):
 
 
 def test_sch_regen_mode_set_is_laid_over_the_regen_set(lua):
-    # Live test 2026-12-08: Jason's Regen.Duration lists 5 slots. Regen mode Duration used it *instead of*
+    # Live test 2026-12-08: The owner's Regen.Duration lists 5 slots. Regen mode Duration used it *instead of*
     # midcast.Regen, so Regen V went off in fast-cast gear. 1.2.21 lays any mode set over its base set.
     host = _wave1_host(lua, 'SCH', {
         ('idle',): {'head': 'SchIdleHead'},
@@ -6300,7 +6300,7 @@ def test_pup_overload_and_oil_ja_overlays(lua):
 
 
 def test_rdm_enfeebling_without_a_base_set_matches_1_2_21(lua):
-    # Jason's real RDM has stat/mode Enfeebling sets but no base midcast.Enfeebling (Claude, 1.2.22 review).
+    # the owner's real RDM has stat/mode Enfeebling sets but no base midcast.Enfeebling (Claude, 1.2.22 review).
     host = _wave1_host(lua, 'RDM', {
         ('idle',): {'head': 'RdmIdleHead'},
         ('midcast', 'Enfeebling', 'MND'): {'head': 'RdmMndHead'},

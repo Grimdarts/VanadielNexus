@@ -16,7 +16,7 @@ finish before reading the counts.
 3. [ ] **Full Inventory.** Keep Echo Drops only in Satchel and fill Inventory. Try the macro. Pass if chat says
    “Inventory is full: free one slot to use Echo Drops from your Satchel.” and the item command does not run.
    Free a slot afterward.
-   **Result 2026-12-09: Skipped (Jason).** Inventory about 29/80; filling it is a long setup. Covered by `tests/test_inventory_lua.py` (exact chat line).
+   **Result 2026-12-09: Skipped (owner).** Inventory about 29/80; filling it is a long setup. Covered by `tests/test_inventory_lua.py` (exact chat line).
 4. [ ] **Field items off.** Untick **Use items from Satchel, Sack and Case**. With Echo Drops in Satchel only,
    type `/item "Echo Drops" <me>` or use the macro. Pass if the game gives its usual missing-item result
    and Nexus leaves Satchel alone. Turn the setting back on.
@@ -27,9 +27,9 @@ finish before reading the counts.
    itself. Run the Echo Drops macro again to check that
    Nexus alone pulls the item. A copy named like `settings.xml.20261208-213000.bak` should sit beside Itemizer's
    `data\settings.xml`.
-   **Result 2026-12-09: Pass** (run before check 1, while AutoItems was still on; Itemizer was loaded). Notice `Itemizer's AutoItems is on. If Itemizer is loaded, both addons can try to grab the same item.` with the button by the Field items boxes. The button removed the notice, set `<AutoItems>false</AutoItems>` (only other change: CRLF became LF, which Windower reads fine) and left `settings.xml.20261209-103054.bak` beside it. Jason missed the status line: it only shows for 7 s at the bottom of the window (small note I15). Jason typed `//lua reload itemizer`. The macro part is covered by check 1. Claude's own backup: `FFXI-Backups/itemizer-settings-before-row5-2026-12-09`.
+   **Result 2026-12-09: Pass** (run before check 1, while AutoItems was still on; Itemizer was loaded). Notice `Itemizer's AutoItems is on. If Itemizer is loaded, both addons can try to grab the same item.` with the button by the Field items boxes. The button removed the notice, set `<AutoItems>false</AutoItems>` (only other change: CRLF became LF, which Windower reads fine) and left `settings.xml.20261209-103054.bak` beside it. The owner missed the status line: it only shows for 7 s at the bottom of the window (small note I15). The owner typed `//lua reload itemizer`. The macro part is covered by check 1. Claude's own backup: `FFXI-Backups/itemizer-settings-before-row5-2026-12-09`.
 6. [ ] **Itemizer not loaded (Claude, 2026-12-08).** Your Itemizer normally isn't loaded (it isn't in `init.txt`).
    Turn its saved AutoItems back on, check `//lua list` shows no Itemizer, then press **Turn off Itemizer
    AutoItems** while connected. Pass if `//lua list` still shows no Itemizer afterwards (the button never
    reloads Itemizer since Claude's fix after Nova's pre-test check).
-   **Result 2026-12-09: Pass.** Jason unloaded Itemizer; Claude put AutoItems back on in its settings.xml (from the check 5 backup). The notice came back; `//lua list` showed no Itemizer before and after **Turn off Itemizer AutoItems**. Status line this time read `Itemizer AutoItems is off. If Itemizer is running now, type //lua reload itemizer in game.` (the check 5 text). File now AutoItems false with a second dated backup beside it.
+   **Result 2026-12-09: Pass.** the owner unloaded Itemizer; Claude put AutoItems back on in its settings.xml (from the check 5 backup). The notice came back; `//lua list` showed no Itemizer before and after **Turn off Itemizer AutoItems**. Status line this time read `Itemizer AutoItems is off. If Itemizer is running now, type //lua reload itemizer in game.` (the check 5 text). File now AutoItems false with a second dated backup beside it.

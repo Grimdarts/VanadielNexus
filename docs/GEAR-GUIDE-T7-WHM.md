@@ -82,7 +82,7 @@ role is healing. No N/A or blanket idle exception was added.
 
 The declared dual-wield legality context is a level-99 WHM/NIN with level-49
 subjob and usable Dual Wield. This is a manual scenario prerequisite, not a
-discovery of Jason's current job, trait or buff state. Exact delay tuning under
+discovery of the owner's current job, trait or buff state. Exact delay tuning under
 other subjobs/haste and specialized offhands remain different, unclaimed contexts.
 Daybreak is a fixed support-oriented offhand, not an assertion that it beats
 Kraken Club or another specialized weapon. Automatic swaps and TP preservation

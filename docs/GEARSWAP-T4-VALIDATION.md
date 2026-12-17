@@ -174,7 +174,7 @@ the checked-reader's actual Windower environment. Probe
 has been inferred from mocked `server = 1`, character folders or area names.
 The documented server field is confirmed in
 [Windower's official definitions](https://github.com/Windower/Lua/blob/dev/definitions/windower.lua),
-which does not establish its availability in Jason's running instance.
+which does not establish its availability in the owner's running instance.
 
 Then complete T5 personal conversion and independent canonical/action comparisons
 against T2. Actual packet timing, representative pacts/summons, setup failure,

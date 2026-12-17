@@ -2,7 +2,7 @@
 
 Launch document only, prepared after the bounded DRK milestone. No WAR research
 or authoring occurred in the DRK chat. Start a NEW LOCAL chat/session for WAR in
-the same existing `C:/Users/Jason/Games/VanadielNexus` checkout. Nova handles WAR
+the same existing `%USERPROFILE%/Games/VanadielNexus` checkout. Nova handles WAR
 directly; Vesper unassigned; no extra agents/worktree/concurrent integration.
 Stop after WAR and a copyable successor prompt; do not automatically launch it.
 
@@ -71,7 +71,7 @@ Publicresource/decoder reads only;no source/playerLua execution/inventoryloading
 Run focused and isolatednativefull suites plus independent history/resource/
 protectedbyte readback and diff/newfilewhitespace. Use freshWARlocal realfiles,
 TEMP/TMP/VN_DATA_DIR/basetemp,fictionaldiscovery,disabledinventoryseeding and
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Report exact pass/fail/skip counts and source/offlinelimits. Deliver WARreport,
 observations/definitions/item/readback packets;update canonicalhandoff/evidence;
 retain accurateHindsight. Noownership/bags,caps,currentBiS,HPpreservation or
@@ -93,5 +93,5 @@ promptmust continue unresolvedWAR honestly.
 
 Noextraagent,subsequentjob,T8/T9,productionreplacement,commit/push/build/install/
 release/migration/gamecommand/Luaactivation. Windower/playerLua read-only.
-Jasonredeems hisbankedreset himself;noreset/settingschange/usagepurchase.
+The owner redeems the banked reset himself;noreset/settingschange/usagepurchase.
 STOP AFTER WAR AND THE COPYABLE PROMPT.

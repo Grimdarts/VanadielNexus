@@ -1,6 +1,6 @@
 """Weapon Sets rework and the two bugs found in the 2026-12-06 live test (framework 1.2.18).
 
-Jason, 2026-12-06: set weapons swap by default; Win+F8 cycles Default > Weapon Sets that fit the subjob;
+The owner, 2026-12-06: set weapons swap by default; Win+F8 cycles Default > Weapon Sets that fit the subjob;
 picking a set locks it on; Default unlocks; Win+W is one shared lock (locked -> Default, unlocked -> freeze
 what is held). F6: a DW set is laid over the engaged set. F7: CP gear comes off when CP goes off.
 """
@@ -74,7 +74,7 @@ def test_cycle_starts_and_ends_on_default_and_offers_only_sets_that_fit_the_subj
 
 
 def test_dual_wield_sets_cycle_on_their_own_key(lua):
-    # Jason, 2026-12-06 (live test 0c, B4): single-weapon and DW sets mixed in one list was confusing, so
+    # the owner, 2026-12-06 (live test 0c, B4): single-weapon and DW sets mixed in one list was confusing, so
     # Win+F8 cycles the single-weapon sets and Win+Shift+F8 ("ps cycle weapondw") the DW ones.
     host = _rdm(lua, 'NIN', {('weapons', 'EnspellDW'): {'main': 'Demers. Degen +1', 'sub': 'Naegling'}})
     _mark_weapon(host, b'Naegling')
@@ -98,7 +98,7 @@ def test_win_shift_f8_says_so_when_a_job_has_no_dual_wield_sets(lua):
 
 
 def test_spell_sets_keep_the_engaged_weapons_in_a_fight(lua):
-    # Jason, 2026-12-06 (I1): on Default a spell set may name its own weapon, but while engaged the weapon
+    # the owner, 2026-12-06 (I1): on Default a spell set may name its own weapon, but while engaged the weapon
     # stays so TP is kept. Out of a fight the spell's weapon swaps in.
     host = _rdm(lua, 'WHM')
     env = host[b'env']
@@ -191,7 +191,7 @@ def test_subjobs_field_narrows_a_weapon_set_and_is_only_allowed_on_weapon_sets(l
 
 
 def test_f6_rdm_nin_engaged_weapons_swap_once_unlocked(lua):
-    # Jason, 2026-12-06 (F6): RDM/NIN, Cudgel worn and locked, engage, F9 to Accuracy, unlock: the Cudgel
+    # the owner, 2026-12-06 (F6): RDM/NIN, Cudgel worn and locked, engage, F9 to Accuracy, unlock: the Cudgel
     # never changed because engaged.DW (neck only) replaced engaged. The DW set is now laid over it.
     host = _rdm(lua, 'NIN')
     host[b'player'][b'equipment'][b'main'] = b'Nibiru Cudgel'

@@ -195,7 +195,7 @@ def _weapon_rows(ws_row):
 
 
 def test_weapon_skill_sets_never_take_weapons_or_a_ranged_weapons_ammo_but_other_sets_do():
-    # Jason, 2026-12-06: sets take the guide's owned weapons; Weapon Lock stops them changing weapons. A swap right
+    # the owner, 2026-12-06: sets take the guide's owned weapons; Weapon Lock stops them changing weapons. A swap right
     # before a weapon skill wipes TP, so WS (and JA) sets still hold their weapon slots.
     ws, idle = _weapon_rows(('precast', 'WS'))
     status = {p.slot: p.status for p in ws.proposals}

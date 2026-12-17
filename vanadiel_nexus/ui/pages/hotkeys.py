@@ -554,7 +554,7 @@ class HotkeysPage(Page):
             self.layer_buttons[mod] = b
             head.addWidget(b)
         head.addStretch(1)
-        # A plain key-colour legend, not pills: pills look clickable (Jason, 2026-12-05 live test).
+        # A plain key-colour legend, not pills: pills look clickable (owner, 2026-12-05 live test).
         for text, fill, edge in (("Your hotkeys", "rgba(34, 211, 238, 40)", theme.ACCENT),
                                  ("Used by game or Windower", theme.BG, theme.BORDER),
                                  ("Conflict", "rgba(245, 158, 11, 45)", theme.WARNING)):

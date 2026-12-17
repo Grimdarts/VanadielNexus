@@ -1,6 +1,6 @@
 # T7 RNG bounded candidate milestone
 
-Date: 2026-11-04. Jason authorized RNG after approving BRD; the older stop-at-BRD
+Date: 2026-11-04. The owner authorized RNG after approving BRD; the older stop-at-BRD
 boundary is superseded for this batch only. Nova handled RNG directly; Vesper
 remained unassigned. Existing checkout/branch/HEAD and all prior work preserved.
 

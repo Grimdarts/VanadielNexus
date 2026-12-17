@@ -1,6 +1,6 @@
 # Show FFXI key assignments in Nexus Hotkeys
 
-Reported by Jason on 2026-12-12. Target: next Nexus update after the current 2.9.0 test build.
+Reported by the owner on 2026-12-12. Target: next Nexus update after the current 2.9.0 test build.
 
 ## Problem and minimum fix
 
@@ -12,7 +12,7 @@ Compare full chords, including modifiers, in the Hotkeys list and when a player 
 
 On the `next/app` baseline reviewed for this report, `vanadiel_nexus/core/hotkeys.py` supplies the static entries through the base-game list and already distinguishes **Overrides FFXI** from other conflicts. Check that the warning also reaches the binding picker before a change is applied.
 
-## Live evidence from Jason
+## Live evidence from the owner
 
 | Input | Observed result |
 | --- | --- |
@@ -23,11 +23,11 @@ On the `next/app` baseline reviewed for this report, `vanadiel_nexus/core/hotkey
 | `Ctrl+E` | Uses Echo Drops. |
 | `Alt+E` | Opens Equipment. |
 
-The tests establish both modified J chords and the distinct behavior of the three E inputs on Jason's setup. They are sufficient to file the issue. Treat both Ctrl and Alt as candidates when validating each Shortcut Commands assignment. The source of the Echo Drops bind and Equipment's behavior on Ctrl+E without any override still need verification.
+The tests establish both modified J chords and the distinct behavior of the three E inputs on the owner's setup. They are sufficient to file the issue. Treat both Ctrl and Alt as candidates when validating each Shortcut Commands assignment. The source of the Echo Drops bind and Equipment's behavior on Ctrl+E without any override still need verification.
 
 ## Screenshot transcription
 
-Source: Jason's six screenshots of the two in-game **Key Assignment** menus on 2026-12-12. Overlapping rows are recorded once. The tables describe the captured setup. The Shortcut Commands menu shows a base key without a modifier column.
+Source: The owner's six screenshots of the two in-game **Key Assignment** menus on 2026-12-12. Overlapping rows are recorded once. The tables describe the captured setup. The Shortcut Commands menu shows a base key without a modifier column.
 
 ### Movement/Camera/Cursor, etc. (images 1–3)
 

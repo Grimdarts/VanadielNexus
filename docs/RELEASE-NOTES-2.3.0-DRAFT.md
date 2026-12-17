@@ -1,8 +1,8 @@
-# Release notes draft for the next release (Jason reviews before release)
+# Release notes draft for the next release (owner reviews before release)
 
 Paste the part under the line into the GitHub Release when `release.ps1` has run. Updated 2026-11-28 after the
 2.3.0 live test: bundled GearSwap framework is 1.2.1 (1.2.0 plus the six live-test fixes), and the fixes and
-requests from the live-check log (LC-1 to LC-49) are folded in. Items Jason moved to after release (LC-26 floor
+requests from the live-check log (LC-1 to LC-49) are folded in. Items the owner moved to after release (LC-26 floor
 maps, LC-30 map audit, LC-33 Skillchain redesign, LC-45 to LC-47 G13 and Hotkeys polish) are under Coming next.
 
 ---

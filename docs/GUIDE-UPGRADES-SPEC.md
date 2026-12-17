@@ -1,11 +1,11 @@
 # Item links on every item page, and a Purpose → Set → Version picker for Guide upgrades
 
-Status: APPROVED by Jason 2026-11-01 (gstack /spec). Batch 1 of 4 (batch 2: G13 page drawn like the keypad;
+Status: APPROVED by the owner 2026-11-01 (gstack /spec). Batch 1 of 4 (batch 2: G13 page drawn like the keypad;
 batch 3: Set manager; batch 4: Guide catalog for all jobs).
 
 ## Context
 
-Guide upgrades is where Jason picks which guide sets to build into his GearSwap files. Two things get in the way.
+Guide upgrades is where the owner picks which guide sets to build into his GearSwap files. Two things get in the way.
 There is no way to open an item's wiki page from the table, and the set dropdown is one flat list of up to 79
 FFXIAH titles per job, where each title mixes *what the set is for* ("Savage Blade") with *how good the gear is*
 ("Dream Tier"). This batch fixes both, and gives every guide set a plain purpose that the GearSwap manager
@@ -27,7 +27,7 @@ Item links today:
 
 Latent bug: `core/gear_guides.py:88` (`track_set`) stores the FFXIAH *set* URL in the wishlist row's `wikiUrl`, so
 "Open BG-Wiki" on a guide-tracked wishlist item would open the FFXIAH set page instead (no such rows exist in
-Jason's data today).
+The owner's data today).
 
 Set picker today: `guides.py:_sets` adds every set whose sources include the job, labelled `"<FFXIAH title> · #<id>"`.
 
@@ -94,7 +94,7 @@ BLU uses `sets.BlueMagic.Cures`, SMN uses `sets.damagetaken.PDT`, the Mote-based
 2. **`tools/classify_guide_sets.py`**: keyword rules plus an `OVERRIDES` table keyed by set ID for the titles the
    rules can't read. It must run again unchanged on a re-collected catalog (batch 4 adds all 22 jobs), and print
    every set it couldn't classify instead of guessing. Run it, commit the updated JSON, and write
-   `docs/guide-set-groups.md` (job → purpose → target → versions) for Jason to check before the build is called
+   `docs/guide-set-groups.md` (job → purpose → target → versions) for the owner to check before the build is called
    done. Every set gets a purpose; there is no "Other" group.
 3. **Toolbar** (replaces the single set dropdown): `Job ▾  Purpose ▾  Set ▾  [Dream tier | Mid tier | Entry level]  Character ▾`
    - Purpose lists only purposes this job has, with counts: "Weapon skill (28)".
@@ -134,7 +134,7 @@ BLU uses `sets.BlueMagic.Cures`, SMN uses `sets.damagetaken.PDT`, the Mote-based
 | UI (`tests/ui`) | Item-link menu on each of the 4 pages; double-click behavior per page | +5 |
 | UI (`tests/ui`) | Picker: COR purposes and counts, Savage Blade versions, set loads, picks remembered per job | +4 |
 | UI (`tests/ui`) | Settings default site persists | +1 |
-| Manual | Jason checks `docs/guide-set-groups.md` and tries the picker on BLU, COR, RDM, SMN | — |
+| Manual | The owner checks `docs/guide-set-groups.md` and tries the picker on BLU, COR, RDM, SMN | — |
 
 ## Rollback Plan
 
@@ -146,7 +146,7 @@ player data is migrated.
 | Part | Human | CC |
 |------|-------|----|
 | `item_urls`, `item_links.py`, 4 pages, Settings | ~1 day | ~30 min |
-| Classifier, overrides for the 31 unread titles, review list | ~1 day | ~45 min (+ Jason's review) |
+| Classifier, overrides for the 31 unread titles, review list | ~1 day | ~45 min (+ the owner's review) |
 | Picker UI | ~1 day | ~45 min |
 | Tests | ~0.5 day | ~20 min |
 
@@ -165,7 +165,7 @@ player data is migrated.
 | `vanadiel_nexus/ui/guide_panel.py:130` | Default site |
 | `vanadiel_nexus/resources/gear_guides.json` | Add purpose/target/version/version_rank/note to all 376 sets |
 | `tools/classify_guide_sets.py` | New: one-time classifier with overrides |
-| `docs/guide-set-groups.md` | New: review list for Jason |
+| `docs/guide-set-groups.md` | New: review list for the owner |
 | `tests/core/test_wiki.py`, `tests/core/test_gear_guides.py`, `tests/ui/…` | New tests |
 
 ## Out of Scope

@@ -136,7 +136,7 @@ Fresh verification on the actual checkout:
 Real-file launcher and independent readback are `.t7-drg-checks/isolated-checks.py`
 and `readback.py`. TEMP/TMP/VN_DATA_DIR/basetemp were fresh DRG-local roots;
 installed discovery redirected to fictional resources and inventory seeding disabled.
-Interpreter: `C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+Interpreter: `%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 These checks establish offline preservation/composition-service integrity, not DRG
 recommendation verification, ownership, current BiS, human/frozen/live acceptance.
 

@@ -516,7 +516,7 @@ def test_extra_pictures_go_behind_the_text():
 
 
 def test_a_reused_text_never_takes_the_size_of_the_one_before():
-    """Jason's 1.18.4 screenshot: "Ice" was cut to "I..." and labels sat beside their badges."""
+    """The owner's 1.18.4 screenshot: "Ice" was cut to "I..." and labels sat beside their badges."""
     lua = _late_sizes()
     lua.execute("""
         function show(value, max_width)

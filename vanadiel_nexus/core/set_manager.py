@@ -328,7 +328,7 @@ _TOP_GROUPS = {'idle': 'Idle', 'engaged': 'Engaged', 'utility': 'Utility', 'over
 
 def framework_group(path_keys):
     """'Utility' / 'Overlays' for framework utility and overlay sets (contract v1.3 §2; v1.4 Aftermath), 'Weapons'
-    for Weapon Sets (`sets.weapons.<Name>`; Jason 2026-12-06: they had landed in Other), else None."""
+    for Weapon Sets (`sets.weapons.<Name>`; the owner 2026-12-06: they had landed in Other), else None."""
     keys = [str(k) for k in path_keys or []]
     if len(keys) == 2 and keys[0] == 'weapons':
         return WEAPONS
@@ -341,7 +341,7 @@ def framework_group(path_keys):
 
 
 def weapon_set_fit(set_read, game) -> str:
-    """Which subjobs a Weapon Set is offered on (framework 1.2.18, Jason 2026-12-06); '' for other sets. A weapon in
+    """Which subjobs a Weapon Set is offered on (framework 1.2.18, the owner 2026-12-06); '' for other sets. A weapon in
     the off-hand makes it a dual wield set; a shield, grip or empty off-hand fits every subjob; `subjobs` narrows it."""
     keys = [str(k) for k in getattr(set_read, 'keys', None) or []]
     if len(keys) != 2 or keys[0] != 'weapons':

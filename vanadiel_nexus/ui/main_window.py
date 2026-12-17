@@ -35,7 +35,7 @@ from .layout_manager import LayoutManager
 from .party_roster import PartyRoster
 from .setup_dialog import SetupDialog
 
-# Sidebar order (Jason, 2026-11-29): JSE, Inventory, Wishlist, Sets, Guides, ..., Hotkeys, G13, then Settings.
+# Sidebar order (owner, 2026-11-29): JSE, Inventory, Wishlist, Sets, Guides, ..., Hotkeys, G13, then Settings.
 # Icons are keys into nav_icons.ICONS (our own line drawings, approved 2026-11-30).
 NAV = [("swords", GearPage), ("chest", InventoryPage), ("scroll", WishlistPage), ("armor", SetsPage),
        ("bookup", GuidesPage), ("chain", SkillchainsPage), ("map", WorldMapPage), ("plug", AddonsPage),

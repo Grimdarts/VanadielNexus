@@ -1,6 +1,6 @@
 # T7 guide bundle update (2026-11-23)
 
-Jason in chat: publish the 10 new T7 guide sets in this release. Claude published them on `next/app`.
+The owner in chat: publish the 10 new T7 guide sets in this release. Claude published them on `next/app`.
 
 **The shipped guide bundle now has 522 recommendations (was 512).** The ten new sets come from the T7 second pass:
 
@@ -17,7 +17,7 @@ The same verified-only projection as the 2026-11-05 publication (`GEAR-GUIDE-T7-
 originals, with every other field identical except the delivery note. That note keeps the previous production note
 and the candidate note word for word. Same JSON format (2-space indent, LF, UTF-8).
 
-- Validated against Jason's real Windower item data with the production validator: 522 sets, 549 revisions
+- Validated against the owner's real Windower item data with the production validator: 522 sets, 549 revisions
   (27 retired), 1353 sources, 234 coverage rows.
 - New SHA256 `185436494d6c9493793fef4c12e5454fc845f690fdbaf4eca30940f1f8f1eeb7` (9,384,393 bytes).
 - The 2.2.0 bundle is kept as `catalog/gear-guide-production-2.2.0-2026-11-05.json` (SHA256 `fa24c857…`) and

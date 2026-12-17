@@ -1,6 +1,6 @@
 # Live skillchains (next release after 2.3.0)
 
-Jason, 2026-11-24: build this for the **next** release, not 2.3.0. It replaces the third-party Skillchains addon
+The owner, 2026-11-24: build this for the **next** release, not 2.3.0. It replaces the third-party Skillchains addon
 (Ivaar/Sammeh 1.8.0), which he finds unreliable, especially on SCH.
 
 ## Goal
@@ -10,7 +10,7 @@ Calculator page.
 
 ## Pieces
 
-- **Calculator results redesign (LC-33)** goes in with this work (Jason, 2026-11-29): the Route column is
+- **Calculator results redesign (LC-33)** goes in with this work (owner, 2026-11-29): the Route column is
   too narrow and the result tree is plain. Wider routes and coloured skillchain/element badges, or flow cards
   such as `Opener -> Closer => Light`, designed together with the live mode.
 
@@ -22,12 +22,12 @@ Calculator page.
    colours). Rough size: 2–3 days, plus a few play sessions to test (SCH, a weapon skill job, trusts).
 2. **App live mode.** The Skillchain Calculator page takes the party from the addon's Party Roster (addon 1.7.0
    already sends it) and shows the same live chain. Rough size: 1–2 days.
-3. **Retire the old addon.** After Jason's live test passes: move `Windower4/addons/Skillchains` to FFXI-Backups
+3. **Retire the old addon.** After the owner's live test passes: move `Windower4/addons/Skillchains` to FFXI-Backups
    and take it out of autoload.
 
 Engine to reuse: `vanadiel_nexus/core/skillchains.py`, `core/skillchain_party.py`, `core/skillchain_actions.py`.
 
-## Bugs found in the old addon (fixed locally in Jason's copy, 2026-11-24)
+## Bugs found in the old addon (fixed locally in the owner's copy, 2026-11-24)
 
 These are the cases the new display must get right:
 
@@ -35,4 +35,4 @@ These are the cases the new display must get right:
 - An Immanence opener was stored as an undefined name, so the chain was lost.
 - Chain abilities were assumed up for a fixed time after use; an old timer could clear a newer use.
 
-Original kept in `C:\Users\Jason\Games\FFXI-Backups\Skillchains-addon-before-fix-2026-11-24\`.
+Original kept in `%USERPROFILE%\Games\FFXI-Backups\Skillchains-addon-before-fix-2026-11-24\`.

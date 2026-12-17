@@ -2,13 +2,13 @@
 
 COR now has **29 separately attributed Nexus-authored, composition-verified
 recommendations across all eleven actual coverage rows**, limited to the declared
-contexts below. Nova handled COR directly; Vesper remained unassigned. Jason's
+contexts below. Nova handled COR directly; Vesper remained unassigned. The owner's
 fresh-session request and COR kickoff authorized this job only. **Stop after COR.**
 No next job or T8/T9 is authorized by this milestone.
 
 This fixed base/explicit-augment checkpoint does not certify all tiers, weapon
 stages, aftermaths, rolls, targets, spell/subjob utility, or job completion.
-Jason's requested sequence remains: finish the remaining initial job passes,
+The owner's requested sequence remains: finish the remaining initial job passes,
 then return to BRD and DRG issues. They are deferred, not resolved or waived.
 DRG still has zero recommendations and eight gaps. Eleven withdrawn BRD initial
 encodings, corrected successors and amendment histories remain unchanged.
@@ -210,7 +210,7 @@ isolation launcher, presave tests/marker, authoring/count scripts and independen
 readback remain in `.t7-cor-checks/`. Tests use fresh COR-local real files and
 TEMP/TMP/VN_DATA_DIR/basetemp, fictional Windower discovery and disabled inventory
 seeding. Interpreter:
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 Branch `codex/sets-copy-fixes-review`, HEAD
 `8f91ca164bd6737a4ad87185656eb96fcc1d45d4`, World Map work and all earlier tracked/
 untracked work and scratch are preserved. No worktree or concurrent integration.

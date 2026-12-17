@@ -60,7 +60,7 @@ def build(windower_dir: str) -> tuple[list, list]:
 
 
 def main() -> None:
-    windower = sys.argv[1] if len(sys.argv) > 1 else r'C:\Users\Jason\Games\Windower4'
+    windower = sys.argv[1] if len(sys.argv) > 1 else str(Path.home() / 'Games' / 'Windower4')
     weapons, problems = build(windower)
     path = ROOT / 'vanadiel_nexus' / 'resources' / 'prema_weapons.json'
     payload = {'about': 'Relic, Mythic, Empyrean, Aeonic, Ergon and Prime weapons: item IDs per stage and the jobs '

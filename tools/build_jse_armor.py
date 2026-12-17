@@ -89,7 +89,7 @@ def build(windower_dir: str) -> tuple[dict, list]:
 
 
 def main() -> None:
-    windower = sys.argv[1] if len(sys.argv) > 1 else r'C:\Users\Jason\Games\Windower4'
+    windower = sys.argv[1] if len(sys.argv) > 1 else str(Path.home() / 'Games' / 'Windower4')
     jobs, problems = build(windower)
     out = ROOT / 'vanadiel_nexus' / 'resources' / 'jse_armor.json'
     payload = {'about': 'Reforged Artifact, Relic and Empyrean armour item IDs by job, set, slot and tier. '

@@ -1,6 +1,6 @@
 # Fresh-session handoff: T7 BRD, Nova only
 
-Jason requested the next phase begin in a new session after the GEO milestone.
+The owner requested the next phase begin in a new session after the GEO milestone.
 Continue **T7 candidate authoring with BRD**, the next remaining queue job.
 Do not interpret next phase as T8/T9. Begin the work; no new architecture or
 delegation interview is needed. Nova owns this batch end to end.
@@ -16,7 +16,7 @@ delegation interview is needed. Nova owns this batch end to end.
 
 ## Current verified milestone
 
-Repository: C:/Users/Jason/Games/VanadielNexus.
+Repository: %USERPROFILE%/Games/VanadielNexus.
 Branch: codex/sets-copy-fixes-review. HEAD: 5657f2092c0e0d84331d0741b1518669201e25d4.
 Working tree is intentionally dirty: nine tracked files modified by preceding
 work, plus substantial untracked app/core/tests/docs/tools and authoring scratch.
@@ -56,7 +56,7 @@ whole-candidate resources and immutable history before saving. Do not publish to
 vanadiel_nexus/resources/gear_guides.json.
 
 Read-only actual-resource validation:
-py -3 tools/prepare_guide_catalog.py docs/catalog/gear-guide-t7-candidate.json --windower C:/Users/Jason/Games/Windower4
+py -3 tools/prepare_guide_catalog.py docs/catalog/gear-guide-t7-candidate.json --windower %USERPROFILE%/Games/Windower4
 
 Full tests must use the real-file isolation launcher in the canonical T7 handoff
 with fresh task-local TEMP/TMP/VN_DATA_DIR/basetemp, redirected Windower discovery
@@ -65,7 +65,7 @@ Never let tests discover/seed player data. Use py -3 on this Windows machine.
 
 ## Efficiency and Vesper decision
 
-Jason accepted Nova's recommendation to do the next batch directly. Vesper is
+The owner accepted Nova's recommendation to do the next batch directly. Vesper is
 unassigned. Its broad GEO drafts contained errors; the later literal trial passed,
 but new-source access/token savings are unproven. Do not restart packet-002,
 replay extraction trials, dispatch another agent or redesign team infrastructure.

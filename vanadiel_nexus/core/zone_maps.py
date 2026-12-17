@@ -105,7 +105,7 @@ def viewer_tabs(zone_id: int, existing: list[ZoneMapRef],
                 pack_setting: str | None, default_key: str | None = None) -> tuple[list[MapTab], int]:
     """The map window's tabs and the one it opens on.
 
-    S22 (Jason, 2026-12-12): HD tabs first, then NMs, Gathering, Mining, Fishing and the old wiki maps.
+    S22 (owner, 2026-12-12): HD tabs first, then NMs, Gathering, Mining, Fishing and the old wiki maps.
     S20: the zone's Default map tab opens first when it is still there; otherwise the first tab.
     """
     hd, _prefer_hd = maps_for_zone(zone_id, pack_setting)

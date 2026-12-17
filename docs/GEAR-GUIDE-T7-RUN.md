@@ -1,6 +1,6 @@
 # T7 RUN bounded candidate pass — 2026-11-04
 
-Jason requested the next T7 job after COR. The adjustable queue identifies RUN.
+The owner requested the next T7 job after COR. The adjustable queue identifies RUN.
 Nova handled RUN directly in the existing checkout; Vesper remained unassigned.
 **20 Nexus-authored compositions span nine actual coverage rows in declared
 contexts. This is a bounded candidate milestone, not complete RUN coverage.**
@@ -31,7 +31,7 @@ is observation-only and is not selected or added to detached resources.
 These are manual scoped transcriptions/paraphrases, not raw HTML captures.
 
 BG initially returned403 and ordinary Chrome reported local browser use disabled.
-Jason confirmed the setting was ON. Resetting the cua session recovered access.
+The owner confirmed the setting was ON. Resetting the cua session recovered access.
 The original article and its rendered
 [Permanent link781614](https://www.bg-wiki.com/index.php?title=Community_Rune_Fencer_Guide&oldid=781614)
 were read successfully; the rendered revision header is18:01,31October2026 by

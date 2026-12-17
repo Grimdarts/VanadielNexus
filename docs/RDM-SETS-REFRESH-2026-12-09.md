@@ -1,6 +1,6 @@
 # RDM sets refresh — Someonesmall (2026-12-09)
 
-Jason asked for a full refresh of his RDM sets while he was out, so row 6 can test real sets. Claude rebuilt
+The owner asked for a full refresh of his RDM sets while he was out, so row 6 can test real sets. Claude rebuilt
 `PlayerProfiles\someonesmall\Sets\RDM.lua` around the gear in the 2026-12-09 scan, following the app's RDM gear
 guides (Nexus guide sets) and swapping in the closest piece he owns where a guide piece isn't owned.
 
@@ -63,13 +63,13 @@ Cuffs, Chirich Ring +1, Malignance Boots, Amar Cluster, Crepuscular Earring, Mim
 
 ## Undo
 
-The whole profile before this change is in `C:\Users\Jason\Games\FFXI-Backups\rdm-full-refresh-before-2026-12-09`
+The whole profile before this change is in `%USERPROFILE%\Games\FFXI-Backups\rdm-full-refresh-before-2026-12-09`
 (with a hash list), plus the app-style copies `.backups\RDM.20261209T161757Z.lua` and
 `.backups\Equipment.20261209T161757Z.lua` in the profile.
 
-## Added later 2026-12-09: Dual Wield tier sets (Jason asked, for field check DW tiers)
+## Added later 2026-12-09: Dual Wield tier sets (owner asked, for field check DW tiers)
 
-Backup: `C:\Users\Jason\Games\FFXI-Backups\rdm-before-dw-tiers-2026-12-09\RDM.lua`. These layer over `engaged.DW` (Eabani, Reiki Yotai, Carmine Cuisses +1: DW 17) when `DWTier = Auto` picks a tier.
+Backup: `%USERPROFILE%\Games\FFXI-Backups\rdm-before-dw-tiers-2026-12-09\RDM.lua`. These layer over `engaged.DW` (Eabani, Reiki Yotai, Carmine Cuisses +1: DW 17) when `DWTier = Auto` picks a tier.
 
 - `engaged.DW.DWCap`: Suppanomimi (ear2): DW 22, all the Dual Wield gear RDM can wear.
 - `engaged.DW.DW35`: Suppanomimi in ear1 over Eabani (ear2 back to Telos): DW 18.

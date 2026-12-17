@@ -1,10 +1,10 @@
 # Idea parking lot: sounds and Easter eggs (after 2.3.0)
 
-Raised by Jason on 2026-11-24. Nothing decided yet. Jason is thinking it over.
+Raised by the owner on 2026-11-24. Nothing decided yet. The owner is thinking it over.
 
 ## Where it came from
 
-Jason loved the player guide line "Remove deletes it without the celebration" (Wishlist, Got it!). It made him
+The owner loved the player guide line "Remove deletes it without the celebration" (Wishlist, Got it!). It made him
 think of the classic Final Fantasy victory fanfare, and of adding more playful touches like that to the app.
 
 ## Sounds
@@ -20,14 +20,14 @@ think of the classic Final Fantasy victory fanfare, and of adding more playful t
 
 ## Easter eggs
 
-Jason may have his own ideas. Claude's suggestions:
+The owner may have his own ideas. Claude's suggestions:
 
 - The Konami code on the Gear page: a chocobo runs across the window.
 - Click the logo seven times: the status line speaks moogle for a minute ("..., kupo!").
 - A rare "Obtained!" with a sparkle instead of "Got it!".
 - Something on the Vana'diel clock, such as a message at Vana'diel midnight on certain days.
 
-## Jason, 2026-11-29
+## The owner, 2026-11-29
 
 - Yes to Easter eggs and sounds, but **only after the app is polished** (the window-by-window polish pass
   comes first).
@@ -39,5 +39,5 @@ Jason may have his own ideas. Claude's suggestions:
 
 ## Next step
 
-When Jason is ready: he lists his Easter egg ideas and picks option 1, 2 or both for sounds, then Claude writes
+When the owner is ready: he lists his Easter egg ideas and picks option 1, 2 or both for sounds, then Claude writes
 a short plan.

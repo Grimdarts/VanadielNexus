@@ -1,6 +1,6 @@
 # T7 second pass - scope-source fallback correction (BST/PUP)
 
-2026-11-05. Claude alone in the same existing checkout. Jason asked to fix what the other27 audit found. No agents, worktree, new window or concurrent integration.
+2026-11-05. Claude alone in the same existing checkout. The owner asked to fix what the other27 audit found. No agents, worktree, new window or concurrent integration.
 
 ## Found and fixed
 

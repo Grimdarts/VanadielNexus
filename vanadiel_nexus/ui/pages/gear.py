@@ -242,7 +242,7 @@ class GearPage(Page):
             self.ctx.db.save()  # quiet save: the tables are about to refresh anyway
 
     def _weapon_rows(self, job: str = ""):
-        """S11 (Jason's call, CLAUDE-20261208-01): weapons you own at any stage, read from the scan, plus the ones
+        """S11 (owner's call, CLAUDE-20261208-01): weapons you own at any stage, read from the scan, plus the ones
         you added to plan for. A saved record with the same name lends its notes to the owned weapon."""
         records = {}
         for record in self.db["rema_weapons"]:

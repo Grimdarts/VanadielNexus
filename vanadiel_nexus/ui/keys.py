@@ -37,7 +37,7 @@ def forward_unfocused_wheel(widget, event) -> bool:
     return True
 
 
-POPUP_ROWS = 16     # dropdown lists show this many rows, then scroll (Jason 2026-12-07: Compare against filled the screen)
+POPUP_ROWS = 16     # dropdown lists show this many rows, then scroll (owner 2026-12-07: Compare against filled the screen)
 
 
 def tame_field(widget) -> None:

@@ -145,7 +145,7 @@ preparation used actual resources and append-only `save_candidate`.
 
 Focused/full validation uses fresh WAR-local TEMP/TMP/VN_DATA_DIR/basetemp,
 fictional discovery and disabled inventory seeding through
-`C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
+`%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe`.
 No implementation changed after the full run; documentation/readback metadata
 may be finalized afterward. Historical DRK results are not WAR results.
 
@@ -156,7 +156,7 @@ canonical bytes are protected. Branch `codex/sets-copy-fixes-review`, HEAD
 stash, clean, concurrent integration, extra agent, commit, push, build, install,
 release, production replacement, migration, game command or Lua activation.
 Windower/player Lua remained read-only. No reset redemption/settings/usage
-purchase action was taken; Jason redeems his reset himself.
+purchase action was taken; the owner redeems his reset himself.
 
 Finish remaining initial passes **first**, then the second pass across **all22
 jobs** for issues affecting **anyjob**. It has not begun. BRD eleven withdrawn

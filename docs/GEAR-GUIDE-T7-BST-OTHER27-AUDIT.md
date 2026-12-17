@@ -1,6 +1,6 @@
 # T7 BST - other27 node-linked source-scope audit
 
-2026-11-05. Claude alone in the same existing checkout, assigned by Jason; the prior Hasso session had finished and stopped; Nova and Vesper unassigned. No agents, worktree, new window or concurrent integration.
+2026-11-05. Claude alone in the same existing checkout, assigned by the owner; the prior Hasso session had finished and stopped; Nova and Vesper unassigned. No agents, worktree, new window or concurrent integration.
 
 ## Scope and what was recorded
 

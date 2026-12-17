@@ -1,4 +1,4 @@
-"""Jason-authorized production data fix: 10 BST guide sets now list both copies the source grid selects."""
+"""Owner-authorized production data fix: 10 BST guide sets now list both copies the source grid selects."""
 from collections import Counter
 from pathlib import Path
 import json, hashlib

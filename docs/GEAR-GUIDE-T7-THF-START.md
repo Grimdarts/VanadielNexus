@@ -41,7 +41,7 @@ runtimeretirement unimplemented. No caps/HPpreservation/currentBiS/ownership/bag
 human/frozen/live acceptance from compositiontests. No subsequentjob,T8/T9,
 extraagent,worktree,productionreplacement,commit/push/build/install/release/
 migration/game/Luaactivation. Windower/playerLua read-only;no inventoryloading.
-Jason redeems reset himself;no settingschange/usagepurchase.
+The owner redeems reset himself;no settingschange/usagepurchase.
 
 Deliver THF report/fourpackets,canonicalhandoff/evidence,Hindsight,exactcounts,
 then successor kickoff and EXACT copyable prompt for the receiving chat/window in final fencedtext.

@@ -8,12 +8,12 @@ Checks 1–2 can be run with a quick job change in town; checks 3–10 are for n
 1. **DNC `closed_position` + `stance_cancel` + `waltz_full_hp_guard` (quick job change to DNC):**
    - In Nexus **Settings → GearSwap → DNC**, confirm **Closed Position** (`closed_position`), **Stance cancel** (`stance_cancel`), and **Full-HP Waltz guard** (`waltz_full_hp_guard`) all appear and default to **Off**.
    - Turn on `waltz_full_hp_guard`, save, and reload in game. At 100% HP, press **Curing Waltz III** on `<me>`: confirm it is blocked with a chat notice and costs no TP. Turn `waltz_full_hp_guard` back off if not wanted.
-   - **Result 2026-12-09: settings part Pass; Waltz guard part deferred.** DNC tab shows all three, off: Drop Saber Dance for a Waltz / Fan Dance for a Samba, Use Closed Position gear, Block Curing Waltz on a target at full HP. Jason's DNC is 50 with no gear and he'd rather not swap now: the full-HP Waltz guard runs when he levels Someonetiny's DNC.
+   - **Result 2026-12-09: settings part Pass; Waltz guard part deferred.** DNC tab shows all three, off: Drop Saber Dance for a Waltz / Fan Dance for a Samba, Use Closed Position gear, Block Curing Waltz on a target at full HP. The owner's DNC is 50 with no gear and he'd rather not swap now: the full-HP Waltz guard runs when he levels Someonetiny's DNC.
 
 2. **COR `Flurry = Auto` & `RollGear` + `THF` `Ambush` mode (quick job change to COR / THF):**
    - On COR, run `gs c ps status`: confirm `Flurry` defaults to **Auto** and `RollGear` defaults to **Normal**. Cycle `Flurry` to `Flurry0` and confirm a ranged precast stays on 0-Flurry gear even with Flurry active.
    - On THF, run `gs c ps mode ambush On`: confirm `Ambush gear turned on.` prints and `engaged.Ambush` layers when engaged (off by default).
-   - **Result 2026-12-09: Deferred.** Jason's COR and THF have little or no gear and he'd rather not swap now; runs when he plays them.
+   - **Result 2026-12-09: Deferred.** the owner's COR and THF have little or no gear and he'd rather not swap now; runs when he plays them.
 
 ## Play-Time Checks
 

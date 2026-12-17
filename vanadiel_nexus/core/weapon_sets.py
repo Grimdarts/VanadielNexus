@@ -1,4 +1,4 @@
-"""S4 New Weapon Set… (Jason, 2026-12-07): make, rename and delete `weapons.<Name>` in a Nexus profile.
+"""S4 New Weapon Set… (owner, 2026-12-07): make, rename and delete `weapons.<Name>` in a Nexus profile.
 
 New sets go through `framework_edit.plan_destination_fills` (the Fill from Guide writer) with a
 `('weapons', Name)` path; rename and delete are planned here against the same reader, backup and journal

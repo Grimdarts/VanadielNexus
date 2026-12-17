@@ -1,6 +1,6 @@
 # Gear Guide T4 visual review
 
-Date: 2026-11-03. Status: APPROVED by Jason in the continuation chat. He accepted
+Date: 2026-11-03. Status: APPROVED by the owner in the continuation chat. He accepted
 this as a starting point and asked to continue implementation, with refinements
 guided by hands-on use. T4 source implementation and offline Qt validation are
 recorded in `../GEAR-GUIDE-T4-T5-HANDOFF.md`; installed-app testing remains pending.
@@ -13,10 +13,10 @@ it does not reopen architecture or authorize production catalog authorship.
 ## Reviewable preview
 
 Interactive source:
-`C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a326-580a-7f13-b143-8d737c8aed55/gear-guide-t4-review.html`
+`%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a326-580a-7f13-b143-8d737c8aed55/gear-guide-t4-review.html`
 
 Browser-inspected screenshot:
-`C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a326-580a-7f13-b143-8d737c8aed55/gear-guide-t4-review.png`
+`%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a326-580a-7f13-b143-8d737c8aed55/gear-guide-t4-review.png`
 
 The data is illustrative, including the revision history, character observations,
 generic example equipment and verification labels. No playable composition or
@@ -79,7 +79,7 @@ not evidence that the proposed T4 Qt interactions have been implemented.
 
 ## Approval and next implementation
 
-Historical gate at mockup preparation (now satisfied): Jason reviews the layout, labels, source behavior, personal-target editor
+Historical gate at mockup preparation (now satisfied): The owner reviews the layout, labels, source behavior, personal-target editor
 and revision review. Record his disposition here before T4 UI coding. Once approved,
 implement these interactions using the T2–T3 core, preserving current legacy usage
 and isolated workspace authority, and add meaningful Qt/persistence integration

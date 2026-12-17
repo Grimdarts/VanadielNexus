@@ -2,7 +2,7 @@
 
 Read-only map for the approved items in VESPER-20261208-02, checked against `next/app` at `3d6a583` (framework 1.2.23). Paths below are relative to `gearswap/PlayerSystem/`. “Already there” can mean a declared destination or draft setting. The reader exposes only fields in `core/managed_data.lua:710` (`live_job_settings`). An existing draft default is identified where it differs from the planned opt-in.
 
-The shared integration points are `core/bootstrap.lua:393` (action routes), `:461` (owned events), `:528` (precast interception), `:588` (midcast hook), and `:595` (aftercast). Use the existing `core/routing.lua:519` self-buff cancel path for action-bound cancels. `core/tier1.lua:510` sends macro book/set commands for job changes. These batches have no macro-page changes. Jason's open choices are in **NOVA-20261209-01**.
+The shared integration points are `core/bootstrap.lua:393` (action routes), `:461` (owned events), `:528` (precast interception), `:588` (midcast hook), and `:595` (aftercast). Use the existing `core/routing.lua:519` self-buff cancel path for action-bound cancels. `core/tier1.lua:510` sends macro book/set commands for job changes. These batches have no macro-page changes. The owner's open choices are in **NOVA-20261209-01**.
 
 ## Batch 4 · 1.2.25
 

@@ -1,8 +1,8 @@
 # App lane plan: framework reading, swap-and-compare, safe edits (next cycle)
 
-Status: REVIEWED by `/plan-eng-review` on 2026-11-08 (decisions D1–D3 approved by Jason). Implementation
-gated on `/plan-design-review` for the visible pieces. Nothing merges to `main` without Jason's word.
-Author: Claude. Branch `next/app`, worktree `C:\Users\Jason\Games\VN-app`.
+Status: REVIEWED by `/plan-eng-review` on 2026-11-08 (decisions D1–D3 approved by the owner). Implementation
+gated on `/plan-design-review` for the visible pieces. Nothing merges to `main` without the owner's word.
+Author: Claude. Branch `next/app`, worktree `%USERPROFILE%\Games\VN-app`.
 Inputs (approved): `docs/designs/next-cycle-framework-and-compare.md`, `docs/GEARSWAP-FRAMEWORK-CONTRACT.md`.
 
 ## 1. What already exists (reuse, don't rebuild)
@@ -76,7 +76,7 @@ set, `&` in tab labels, Attention tab layout, stale Setup badge, set-name casing
 augments side by side, from data already loaded. Design review first.
 
 **A3. Server-tagged inventory (D1 fix 2).** The addon adds `server` (from `windower.ffxi.get_info().server`) to
-its state message; bump `_addon.version`, syntax-check with lupa, copy to Jason's Windower folder; he reloads it
+its state message; bump `_addon.version`, syntax-check with lupa, copy to the owner's Windower folder; he reloads it
 once. The app stores live snapshots per (character, server) and keeps reading old name-only snapshots for
 display, marked "server unknown". Edits require a server-tagged snapshot matching the profile's server.
 This reload is also the in-game check of the server field (contract §2).
@@ -99,7 +99,7 @@ descriptions now; the four jobs' coverage report follows in Phase C.
 ## 4. Phase B: slice 1 (needs Nova's framework core and `rdm_slice1` fixture)
 
 **B0. Integration checkpoint.** When Nova's core, reader response and fixture land on `next/gearswap`, merge
-`next/gearswap` into `next/app` (not `main`) so app tests run against Nova's real files. Needs Jason's OK each
+`next/gearswap` into `next/app` (not `main`) so app tests run against Nova's real files. Needs the owner's OK each
 time. Until then B1–B3 are built against a hand-written response fixture matching contract §7, then switched.
 
 **B1. Worker operation `managed_read`.** In `gs_worker`: load the app-bundled `managed_data.lua` (dev: repo
@@ -128,7 +128,7 @@ Planning mode for unowned) → "Swap in" → repeat → running tally of every s
 
 **B7. Guide entry point.** Open the same comparison from a Guide upgrades recommendation, prefilled.
 
-**B5–B7 design spec (`/plan-design-review`, 2026-11-08; each item approved by Jason individually).** Numbered
+**B5–B7 design spec (`/plan-design-review`, 2026-11-08; each item approved by the owner individually).** Numbered
 D3–D25 as the questions were asked; these are not the eng ledger's D1–D3 below. Tokens are DESIGN.md's. Reuses:
 the slot grid cards, the slide-in slot panel (Esc closes), the Needs attention tab, status pills, `SwapSession`,
 `equipment_effects.evaluate` and `allocate_requirements`. Not in scope: saved drafts across app restarts
@@ -169,7 +169,7 @@ the slot grid cards, the slide-in slot panel (Esc closes), the Needs attention t
   conditional effect added, removed or changed, with its condition and source item. (3) **Couldn't read**:
   the exact unread text, its item, and whether it's in the current or the swapped-in set. Sections with nothing
   in them are left out.
-  *Amended 2026-11-22 (I-32, Jason chose options 2 + 4):* no `*` on rows. A number unread text could still change,
+  *Amended 2026-11-22 (I-32, the owner chose options 2 + 4):* no `*` on rows. A number unread text could still change,
   or a 0 where nothing read touches the stat, is shown in a muted colour with a tooltip; one note under the table
   says how many lines couldn't be read. "?" stays for an effect whose amount is unknown (Unity standing). Lines
   that change no counted stat (on-hit effects, weapon damage, enchantments, crafting) go to a fourth, folded
@@ -207,7 +207,7 @@ the slot grid cards, the slide-in slot panel (Esc closes), the Needs attention t
   "Review changes…" in the footer is the page's only primary button.
 - **D16 DESIGN.md gains three entries** in its Components section, in the same commit that builds B6:
   "Action footer" (D3), "Staged / planned states" (D13) and "Stat changes" (D14).
-- **D17 "In the set now" and "Swapping in" sit side by side** (Jason's choice over stacked). The slot panel
+- **D17 "In the set now" and "Swapping in" sit side by side** (owner's choice over stacked). The slot panel
   widens to about 560px when the window is wide enough and slides over the grid when it isn't. Two aligned
   columns, each with the item's description lines and its observed augments in `text-muted`.
 - **D18 Footer summary line.** The footer adds "2 staged · 6 stats changed · 1 unknown"; clicking it brings the
@@ -282,7 +282,7 @@ player both versions and offer "Restore backup" or "Keep current file". If exclu
 (file in use), refuse with copy-and-paste. One file per apply. Slice 1 target: replace one slot with an existing record ref, or a bare name
 when only one owned copy can match.
 
-**B9. Slice 1 check.** Jason: two swaps with a running tally on a real RDM set in a disposable profile; apply one
+**B9. Slice 1 check.** the owner: two swaps with a running tally on a real RDM set in a disposable profile; apply one
 with preview; the file re-resolves to what the app showed; the other swap stays staged; loads in game.
 
 ## 5. Phase C: Phase 2 app items (ranked in the design)
@@ -290,11 +290,11 @@ with preview; the file re-resolves to what the app showed; the other swap stays 
 | Rank | Item | Notes |
 |---|---|---|
 | Must | Stat coverage for RUN/SCH/RDM/BLU gear | Section 6 parser over real gear; committed coverage report |
-| Must | Equipment analysis redesign (Jason's answers 1–5) | Builds on B6 |
+| Must | Equipment analysis redesign (owner's answers 1–5) | Builds on B6 |
 | Must | Install/update in Setup + packaging | Full `framework_install`: Setup UI, update with prior tree kept until readback, added/changed/missing files, trusted manifest hash in app code; `.spec` bundles `gearswap/PlayerSystem` + `gearswap/examples` only |
 | Should | Guide upgrades rework, feedback items 1–12 | Separate design review |
 | Should | "Where would I use this piece?" | Reuses `SwapSession` per set |
-| Later | Formatting pass (item 13) | With Jason |
+| Later | Formatting pass (item 13) | With the owner |
 
 ## 6. Stat reading (D2: general reader)
 
@@ -377,7 +377,7 @@ No failure mode is silent and untested.
 ## 9. Not in scope
 
 Saving/reopening drafts and inventory drift (next cycle); two-file edits; settings/hotkey editors; caps and
-damage simulation; layout feedback items unless Jason pulls them in; retiring `Mote_Nexus_Hook.lua`; archiving
+damage simulation; layout feedback items unless the owner pulls them in; retiring `Mote_Nexus_Hook.lua`; archiving
 `docs/t7-joint/`; jobs beyond RUN/SCH/RDM/BLU.
 
 ## 10. Dependencies on Nova
@@ -415,7 +415,7 @@ Synthesized from this review's findings. Checkbox as you ship.
 - [ ] **T2 (P1, human: ~1d / CC: ~45min)** — inventory — server-tagged snapshots end to end
   - Surfaced by: Outside voice #2 (D1); `ui/context.py:84` keys snapshots by name only
   - Files: `vanadiel_nexus/resources/VanadielNexus.lua`, `vanadiel_nexus/ui/context.py`, `vanadiel_nexus/core/equipment_analysis.py`, tests
-  - Verify: pytest + Jason reloads the addon and confirms the server ID
+  - Verify: pytest + the owner reloads the addon and confirms the server ID
 - [ ] **T3 (P1, human: ~1d / CC: ~45min)** — swap session — pinned copies and rebase after apply
   - Surfaced by: Outside voice #3 and #6 (D1); `equipment_analysis.py:102` allocation is ephemeral
   - Files: `vanadiel_nexus/core/swap_session.py`, `tests/core/test_swap_session.py`
@@ -443,17 +443,17 @@ no verified-zero; no scope rules; no post-apply rule; install in Phase C; alloca
 Runtime evidence: `ui/context.py:84`, `equipment_analysis.py:102`, `equipment_analysis.py:114`; probe 2026-11-08
 (POSIX rename works while share-delete hold is in place, so the hold alone can't stop an outside rename).
 State: approved
-Actual answer: "Apply all 8 (Recommended)" (Jason, 2026-11-08)
+Actual answer: "Apply all 8 (Recommended)" (owner, 2026-11-08)
 Accepted scope: sections 3 (A3, A4, A6), 4 (B2, B8), 6 and tasks T1–T6 as written above.
 
 ### D2: Stat reading approach
 State: approved
-Actual answer: "General reader (Recommended)" (Jason, 2026-11-08)
+Actual answer: "General reader (Recommended)" (owner, 2026-11-08)
 Accepted scope: section 6.
 
 ### D3: Module layout
 State: approved
-Actual answer: "4 modules (Recommended)" (Jason, 2026-11-08)
+Actual answer: "4 modules (Recommended)" (owner, 2026-11-08)
 Accepted scope: section 2 module table (safe-save code private to `framework_writer.py`).
 
 Approval readiness: PASS (D1, D2, D3; answers 2026-11-08).
@@ -463,7 +463,7 @@ Approval readiness: PASS (D1, D2, D3; answers 2026-11-08).
 Target: the B5–B7 design spec (D3–D25) and tasks DT1–DT10 in this file. Questions are numbered from D27 so they
 don't clash with D3–D25.
 
-Scope record: feature answers: none (no cuts proposed); structure: B "Smaller arrangement" (Jason, D27,
+Scope record: feature answers: none (no cuts proposed); structure: B "Smaller arrangement" (owner, D27,
 2026-11-08); accepted scope: DT1–DT10 as written, except per-set sessions are a plain dict on the Sets page keyed
 (character, job, set path) with one "unsaved swaps anywhere?" helper, no SessionStore class (2 new classes:
 footer, review dialog); pending remedies: R1–R5.
@@ -481,7 +481,7 @@ Options:
 A) Build copy path now (recommended)
 B) Wait for Nova
 State: approved
-Actual answer: A "Build copy path now" (Jason, D28, 2026-11-08)
+Actual answer: A "Build copy path now" (owner, D28, 2026-11-08)
 Accepted scope: build DT1–DT10 now on sandbox reads with "Copy changes"; the "Apply to <file>" branch of DT3 and the
 framework-only origin labels of DT4 wait for B1–B4/B8. §11 updated to match.
 
@@ -507,7 +507,7 @@ A) Flag and split (recommended)
 B) Just concatenate
 C) Refuse all
 State: approved
-Actual answer: A "Flag and split" (Jason, D29, 2026-11-08)
+Actual answer: A "Flag and split" (owner, D29, 2026-11-08)
 Accepted scope: DT3's review groups each swap's `FixPlan` target by key; swaps sharing a target are listed as "Can't
 copy together: both change <place>" and offered one at a time, the rest copy together. Test: two swaps on one shared
 `('table', id)` target are split; non-overlapping swaps copy as one text.
@@ -529,7 +529,7 @@ Options:
 A) Preserve core, update 4 (recommended)
 B) Freeze all existing tests
 State: approved
-Actual answer: A "Preserve core, update 4" (Jason, D30, 2026-11-08)
+Actual answer: A "Preserve core, update 4" (owner, D30, 2026-11-08)
 Accepted scope: must stay identical: Lua reading, slot state data, Owned replacements matching, copy text bytes
 (`FixPlan.text()` and per-target snippets), "Copy slot line"/"Copy table" labels. Allowed to change: tab label (D5),
 analyzer empty/status text (D7), copy button role (D15), candidate click = preview (D12). Tests asserting those four
@@ -640,7 +640,7 @@ Use the existing per-set builder for every swap. Works for slots the set declare
 default) get "Location ambiguous" and no line to add. Human ~2h / CC ~15min.
 
 State: approved
-Actual answer: A "New per-slot builder" (Jason, D31, 2026-11-08)
+Actual answer: A "New per-slot builder" (owner, D31, 2026-11-08)
 Accepted scope: new `set_manager.swap_copy_plan` builds one target per staged swap, keyed (set, slot). Override in
 this set (D24 default) gives a new slot line for the selected set's table; the base toggle gives the base set's slot
 line and lists every inheriting set. It never edits shared item tables. Reuses `_replacement`/`fix_snippet`/
@@ -694,7 +694,7 @@ The review lists swaps into empty or unset slots under excluded, with "add the l
 ~5min. The tally still counts them.
 
 State: approved
-Actual answer: A "Copy into them too" (Jason, D32, 2026-11-08)
+Actual answer: A "Copy into them too" (owner, D32, 2026-11-08)
 Accepted scope: `swap_copy_plan` (R5) also handles a slot that is not set (add a line to the selected set's table)
 and an empty slot (replace its line when this set sets it; add an override line when it is inherited). The Sets
 page no longer returns silently for these slots on the swap path. Tests: a swap into a not-set slot gives an
@@ -747,7 +747,7 @@ B) Keep the shorter key
 Keep (character, job, set path). Swaps follow you across sub jobs and folders, even when the set reads differently.
 
 State: approved
-Actual answer: A "Match the read key" (Jason, D33, 2026-11-08)
+Actual answer: A "Match the read key" (owner, D33, 2026-11-08)
 Accepted scope: the per-set session dict (still a plain dict, D27) is keyed (Windower folder, character, job, sub
 job, set path), i.e. the page's read key plus the set path. The "unsaved swaps anywhere?" helper and the D11 discard
 prompts consider every key. Test: staging under one sub job, switching sub, shows no swaps; switching back restores
@@ -799,7 +799,7 @@ Drop that set's swaps and show "Dropped N staged swaps: <set> is no longer in yo
 a test.
 
 State: approved
-Actual answer: A "Keep and mark missing" (Jason, D34, 2026-11-08)
+Actual answer: A "Keep and mark missing" (owner, D34, 2026-11-08)
 Accepted scope: a session whose set path is missing from the latest read is kept. The footer and set tree show
 "<set> isn't in your Lua now · N staged" with Discard; Copy changes/Apply are off for that set; when a later read
 has the set again, its swaps return (and D23/R-O6 rebaseline rules apply then). Discard counts as an undoable
@@ -858,7 +858,7 @@ C) Don't count planned pieces
 Planned swaps show "Planned · not counted" and add nothing to the totals. Human ~1h / CC ~5min.
 
 State: approved
-Actual answer: A "Count each slot its own way" (Jason, D35, 2026-11-08)
+Actual answer: A "Count each slot its own way" (owner, D35, 2026-11-08)
 Accepted scope: `equipment_effects.evaluate` accepts the set of planned slots. Owned slots use the owned allocation
 and real augments; planned slots are interpreted from the item description without augments, and their planned
 augments/rank/path are listed as unknown, never as matching (contract §8). Planned slots are excluded from the owned
@@ -914,7 +914,7 @@ B) Keep blanking, explain
 Any legality problem still empties the tally, but its header names the problem. Human ~30min / CC ~5min.
 
 State: approved
-Actual answer: A "Skip only those slots" (Jason, D36, 2026-11-08)
+Actual answer: A "Skip only those slots" (owner, D36, 2026-11-08)
 Accepted scope: `evaluate` gains an opt-in parameter (used by the swap tally and analyzer; guide previews keep
 today's whole-loadout block). With it, slots named by a legality diagnostic ("main/sub: …", "<slot>: …") contribute
 nothing and are listed "not counted: <reason>"; every other slot counts; a diagnostic naming no slot ("slots:
@@ -973,7 +973,7 @@ C) Leave unconfirmed
 Never supply it; main/sub stay "not counted" under D36. No work.
 
 State: approved
-Actual answer: A "NIN/DNC rule + checkbox" (Jason, D37, 2026-11-08)
+Actual answer: A "NIN/DNC rule + checkbox" (owner, D37, 2026-11-08)
 Accepted scope: the swap tally and analyzer pass `context={'dual_wield': True}` when the read's main or sub job is NIN
 or DNC. Otherwise dual wield is unconfirmed and a tally checkbox "I can dual wield" (per set session, default off)
 supplies it. Tests: RDM/NIN with two one-handed weapons counts main/sub; RDM/WHM lists them not counted until the
@@ -1025,7 +1025,7 @@ B) Clear Undo on re-read
 Same rebaseline, but it clears Undo history every time, like Apply. Human ~2h / CC ~10min plus tests.
 
 State: approved
-Actual answer: A "Keep Undo" (Jason, D38, 2026-11-08). Jason added a separate request with this answer: two copy
+Actual answer: A "Keep Undo" (owner, D38, 2026-11-08). The owner added a separate request with this answer: two copy
 buttons, one copying a single change and one copying the full set, so several changes go in at once. That is a new
 choice (R14), not part of this answer.
 Accepted scope: new `SwapSession.rebaseline(new_baseline, snapshot_time, inventory)` runs on every re-read of that
@@ -1079,7 +1079,7 @@ B) Match the item only
 A swap clears whenever the re-read slot has the same item, whatever its augments or bag. Human ~30min / CC ~5min.
 
 State: approved
-Actual answer: A "Match what the copy wrote" (Jason, D39, 2026-11-08)
+Actual answer: A "Match what the copy wrote" (owner, D39, 2026-11-08)
 Accepted scope: each staged swap keeps the requirements its copy text writes (augments when written, bag when
 written). `rebaseline` (R12) treats a swap as satisfied when the re-read slot has the swap's item ID and exactly those
 requirements; rank and path are not compared. A planned swap is satisfied by item ID alone. Tests: a pasted augmented
@@ -1087,8 +1087,8 @@ swap clears; a different augmented copy of the same item doesn't; a pinned copy 
 its paste; a planned swap clears on item ID.
 History: split from O6 (2026-11-08).
 
-#### R14 (Jason's request with D38): Copy one change, or the whole set at once
-Finding: new request from Jason (2026-11-08, with the D38 answer): "two options when copying into the players files.
+#### R14 (owner's request with D38): Copy one change, or the whole set at once
+Finding: new request from the owner (2026-11-08, with the D38 answer): "two options when copying into the players files.
 A button to copy the [single] item into the lua and a button to copy the full set into the lua", so several changes to
 a set go in at once instead of piece by piece. ("deleted item" read as "changed item"; Claude's reading, confirm.)
 Plan baseline: D3 "Copy changes" copies every staged swap of the set as one text made of per-place snippets (R5,
@@ -1141,7 +1141,7 @@ C) Full set only
 "Copy full set" as above, with "Copy changes" as its fallback; no per-change copy. Human ~6h / CC ~35min.
 
 State: approved
-Actual answer: A "Both buttons" (Jason, D40, 2026-11-08)
+Actual answer: A "Both buttons" (owner, D40, 2026-11-08)
 Accepted scope: the D3 review offers "Copy full set" (primary when available): the selected set's own original text
 with every staged change patched in by the R5/R6 per-slot targets, comments and formatting kept, to paste over the
 whole set; and "Copy" on each change row for one change. "Copy full set" is disabled with its reason when the set
@@ -1150,7 +1150,7 @@ fallback. Changes targeting a base set (D24 toggle) are listed separately and ne
 finish text (D23) names which copy was used. Existing copy text bytes unchanged (D30). Tests: two changes in a
 literal set give one patched block with an inline comment kept; a code-built set disables full set with its reason
 and offers "Copy changes"; per-change Copy copies one snippet; a base-set change is listed outside the full set.
-History: raised by Jason with the D38 answer (2026-11-08).
+History: raised by the owner with the D38 answer (2026-11-08).
 
 #### R15 (O7): The tally counts a copy the pasted Lua can't single out
 Finding: O7, HIGH (INFORMATIONAL), confidence 8, `swap_session.py:45-49` the pin's `requirements()` carries `rank`,
@@ -1202,7 +1202,7 @@ Warn as in B, and when the matching copies differ, that slot shows "?" in the ta
 stats. Human ~4h / CC ~20min.
 
 State: approved
-Actual answer: A "Add bag, else warn" (Jason, D41, 2026-11-08)
+Actual answer: A "Add bag, else warn" (owner, D41, 2026-11-08)
 Accepted scope: the swap copy builder (R5) adds `bag=` (GearSwap-recognized equippable bag name) when that alone makes
 the staged copy the only owned copy matching the copy text (contract §5.5 rule, applied to copy). If more than one
 owned copy still matches, the swap chip and review row say "GearSwap may equip another copy (N owned match)"; the
@@ -1255,7 +1255,7 @@ B) Credit the last swap
 The set-bonus change is shown under the most recent swap that changed membership. Human ~1h / CC ~10min.
 
 State: approved
-Actual answer: A '"Whole set" source' (Jason, D42, 2026-11-08)
+Actual answer: A '"Whole set" source' (owner, D42, 2026-11-08)
 Accepted scope: D21's per-swap expansion gains a "Whole set" source for effects with no slot (today the Inyanga
 set-bonus Refresh): "Whole set · <bonus>: before → after", listing the swaps that changed membership; selecting any of
 those chips also highlights it. Tests: swapping one Inyanga piece in shows the whole-set row naming that swap; two
@@ -1306,7 +1306,7 @@ List the Unity Refresh under "Only under conditions (not counted)" with its rank
 Human ~2h / CC ~10min.
 
 State: approved
-Actual answer: A "Count it, label it" (Jason, D43, 2026-11-08)
+Actual answer: A "Count it, label it" (owner, D43, 2026-11-08)
 Accepted scope: a verified Unity Refresh stays counted; its row says "uses your Unity rank N (set by you)". D6 gets a
 note: facts you confirmed in the app count; game-state conditions are listed under "Only under conditions (not
 counted)". Unverified standing stays "?". Tests: verified rank counts with the label; unverified shows "?".
@@ -1367,7 +1367,7 @@ Drop the existing-set picker; record it as a fifth intentional change under D30 
 commit. Unity picker unchanged. Human ~1h / CC ~5min.
 
 State: approved
-Actual answer: A 'Keep as "Compare against"' (Jason, D44, 2026-11-08)
+Actual answer: A 'Keep as "Compare against"' (owner, D44, 2026-11-08)
 Accepted scope: the Compare swaps tab keeps the existing-set picker as "Compare against: This set before swaps
 (default) / <another set>": the Now column is the chosen set, After is this set with its staged swaps. The Unity
 picker stays unchanged (D43). R4's (D30) preserved list adds both controls. Tests: default compares against the set
@@ -1425,7 +1425,7 @@ Before downloading, the D11 Discard question appears; No cancels the update, Dis
 ~1h / CC ~10min plus a test.
 
 State: approved
-Actual answer: A "Say it in the update question" (Jason, D45, 2026-11-08)
+Actual answer: A "Say it in the update question" (owner, D45, 2026-11-08)
 Accepted scope: when swaps are staged, the update question adds "N staged swaps on M sets will be discarded."; on Yes
 the app launches the update and closes without the D11 prompt (the close is marked as update-driven). With no staged
 swaps the update question is unchanged. Tests: with staged swaps the update text names the counts and closing skips
@@ -1437,12 +1437,12 @@ Finding: O12, MEDIUM (INFORMATIONAL), confidence 9, `build.ps1:36` `$running | S
 hook runs `build.ps1` after commits touching `.py`/`.spec` (CLAUDE.md "Build"). Native fallback reviewer, verified by
 Claude.
 Plan baseline: D11 staged swaps live only while the app runs; saved drafts were deferred (decided, not reopened).
-Runtime evidence: `build.ps1` is a developer tool; players never run it. In the VN-app worktree it restarts Jason's
+Runtime evidence: `build.ps1` is a developer tool; players never run it. In the VN-app worktree it restarts the owner's
 test exe after every app-code commit, so swaps staged while testing are lost without a prompt.
 Comparison grid:
 | Choice | Current | A | B |
 |---|---|---|---|
-| R22 build stop | force stop, swaps lost silently | no change; recorded as a dev-only limit. Claude says before any app-code commit while Jason may be testing staged swaps | `build.ps1` first asks the app to close normally (D11 prompt), waits up to 60 s, then force-stops |
+| R22 build stop | force stop, swaps lost silently | no change; recorded as a dev-only limit. Claude says before any app-code commit while the owner may be testing staged swaps | `build.ps1` first asks the app to close normally (D11 prompt), waits up to 60 s, then force-stops |
 | R21 (D45) | approved | kept | kept |
 | Effort | — | 0 (a note) | human ~1h / CC ~10min; manual check only |
 Question D46:
@@ -1476,9 +1476,9 @@ build.ps1 asks the app to close normally (so the Discard question appears), wait
 Human ~1h / CC ~10min, checked by hand.
 
 State: approved
-Actual answer: A "Leave it, warn first" (Jason, D46, 2026-11-08)
+Actual answer: A "Leave it, warn first" (owner, D46, 2026-11-08)
 Accepted scope: no change to `build.ps1`. Recorded as a dev-only limit: a rebuild after an app-code commit restarts the
-VN-app test exe and drops staged swaps. Claude says so before committing `.py`/`.spec` changes while Jason may be
+VN-app test exe and drops staged swaps. Claude says so before committing `.py`/`.spec` changes while the owner may be
 testing staged swaps. No test.
 History: split from O12 (2026-11-08).
 
@@ -1529,7 +1529,7 @@ The button works only when Guides and Sets show the same character and job; othe
 to <character> <job> first". Human ~1h / CC ~10min plus a test.
 
 State: approved
-Actual answer: A "Switch Sets to match" (Jason, D47, 2026-11-08)
+Actual answer: A "Switch Sets to match" (owner, D47, 2026-11-08)
 Accepted scope: "Compare in Sets" pins the Sets page to the guide's character and job, asks for the set (that job's
 sets, the guide row's slot preselected), then opens it with the piece as a Preview (D25). No GearSwap file for that
 character/job: "No GearSwap file for <character> <job>" and Guides stays open. A guide with no character chosen uses
@@ -1578,7 +1578,7 @@ B) Block the whole review
 Keep DT3: "Review changes…" is disabled with "Refresh inventory in game" until the server is known. No extra work.
 
 State: approved
-Actual answer: A "Block only owned-copy steps" (Jason, D48, 2026-11-08)
+Actual answer: A "Block only owned-copy steps" (owner, D48, 2026-11-08)
 Accepted scope: an unknown server blocks pinning owned copies and "Apply to <file>" only. Planned staging, the tally
 and both copy buttons ("Copy full set", "Copy changes", per-change "Copy") still work; the review notes "Server
 unknown: owned copies can't be checked, so no bag is added" (R15 skipped). DT3's verify line changes from "disables
@@ -1615,7 +1615,7 @@ CODE PATHS                                                    USER FLOWS
   │         base-set change listed outside (D40)                ├── [GAP] server unknown → copy on, Apply/owned off (D48)
   └── [GAP] overlap split on (set, slot) keys (D29)             ├── [GAP] guide on other job → Sets switches, slot
 [+] core/swap_session.py                                        │         preselected; missing file message (D47)
-  ├── stage/unstage/undo/pins/revalidate/rebase                 └── Manual (Jason, in game): pasted swap equips the
+  ├── stage/unstage/undo/pins/revalidate/rebase                 └── Manual (owner, in game): pasted swap equips the
   │   └── [★★★ TESTED] test_swap_session.py:44-216                  intended copy
   ├── [GAP] rebaseline keeps undo, drops satisfied, no raise
   │         on unstaged slot, undo never re-stages (D38)
@@ -1655,7 +1655,7 @@ Legend: ★★★ behavior + edge + error  |  ★★ happy path  |  [→E2E] = i
 All 26 gaps are new behavior approved in D31–D48 (or R20); each one's test is in its accepted scope and in the task
 list below, so no further test decision is needed. No LLM/prompt changes, so no eval scope. Tests to retire: none
 (`test_rebase_*` stays; apply-only `rebase` is unchanged). Test plan artifact:
-`C:\Users\Jason\.gstack\projects\Grimdarts-VanadielNexus\Jason-next-app-eng-review-test-plan-20261108-153550.md`.
+`%USERPROFILE%\.gstack\projects\Grimdarts-VanadielNexus\the owner-next-app-eng-review-test-plan-20261108-153550.md`.
 
 #### Performance review (eng check)
 No issues. `rebaseline` runs per re-read for one set's session (≤16 swaps). The full-set copy patches one set's text
@@ -1732,7 +1732,7 @@ still wait for B1–B4/B8 (D28).
   - Files: `DESIGN.md`
   - Verify: read-back in the B6 commit
 - [x] **DT10 (P1, human: ~1h / CC: ~10min; done 2026-11-11, one open item)** — visual check — screenshots at 900×600 and default size, 100% and 130% text scale
-  - Result (Jason's BLU file, offscreen with the Windows fonts loaded): footer visible in all four; the panel slides over
+  - Result (owner's BLU file, offscreen with the Windows fonts loaded): footer visible in all four; the panel slides over
     at both sizes (1280×800 is narrow too with the sidebar open). Fixed: the slid-over panel covered the footer
     (Undo, Review changes…); tree and panel widths now grow with the text scale (names and panel lines were cut at
     130%); "Review changes…" was sized from the regular font and cut at 130%; slot cards had no font fallback.
@@ -1780,7 +1780,7 @@ still wait for B1–B4/B8 (D28).
 - Parallelization: 3 core lanes possible (DT11 `core/set_manager`, DT12 `core/equipment_effects`, DT6
   `core/swap_session`), then UI tasks sequential (all share `ui/pages/sets.py`); building sequentially in one window
 - Lake Score: 17/17 (every completeness-scored answer picked the 10/10 or highest option; D45, D46 scored by kind)
-- Jason's addition: D40 two copy buttons ("Copy full set" and per-change "Copy"), raised with the D38 answer
+- The owner's addition: D40 two copy buttons ("Copy full set" and per-change "Copy"), raised with the D38 answer
 
 ## Design Review Completion Summary
 

@@ -1,7 +1,7 @@
 # GearSwap bundles: stage-1 engineering plan
 
 Design baseline: [approved design](designs/gearswap-job-bundles.md).
-Status: APPROVED by Jason on 2026-11-02. Begin T1/T2 contract specification and read-only baseline capture; dependent implementation follows their evidence and decision gates. Installed-file activation and publication remain separate actions.
+Status: APPROVED by the owner on 2026-11-02. Begin T1/T2 contract specification and read-only baseline capture; dependent implementation follows their evidence and decision gates. Installed-file activation and publication remain separate actions.
 
 ## Review depth
 
@@ -173,11 +173,11 @@ No additional issue requiring a user decision. The approved load-time materializ
 Tasks derive from approved architecture/code-quality findings. Exact new source filenames must follow the contract; proposed module locations below are destinations in a staged bundle, not authorization to edit live Windower. Estimates are deliberately not supplied before the SMN baseline inventory; dependency order is actionable without speculative time promises.
 
 - [ ] **T1 (P1) — Specify and prove the managed data contract.** Architecture 1-5. Write the schema/examples, profile binding/identity readiness policy, entry discovery/migration rules, set-path and ordered-base semantics, empty/omitted slots, whole-item override behavior, settings removal and version compatibility. Read-only check SMN plus representative BLU/RUN mappings. Locations: docs/ and staged bundle examples/. Verify examples express current combinations and exact augmented records; capture installed runtime identity availability. Gate: contract evidence before converter/loader implementation.
-- [ ] **T2 (P1) — Capture the SMN reference behavior.** Architecture 1 and code-quality 1. Inventory source hashes, required dependencies, modes, actions, defaults, automatic action use, and existing G13 command/display behavior. Record canonical resolved leaves plus selected action-context snapshots, cycle-safe. Locations: private local staging manifest and sanitized tests/ fixtures. No personal inventory committed. Verify baseline read is non-mutating; Jason supplies live observations where mocks cannot prove behavior. Gate unresolved parity expectations for discussion instead of silently fixing them.
+- [ ] **T2 (P1) — Capture the SMN reference behavior.** Architecture 1 and code-quality 1. Inventory source hashes, required dependencies, modes, actions, defaults, automatic action use, and existing G13 command/display behavior. Record canonical resolved leaves plus selected action-context snapshots, cycle-safe. Locations: private local staging manifest and sanitized tests/ fixtures. No personal inventory committed. Verify baseline read is non-mutating; the owner supplies live observations where mocks cannot prove behavior. Gate unresolved parity expectations for discussion instead of silently fixing them.
 - [x] **T3 (P1) — Implement and test candidate loading and resolution.** Architecture 2/4/5 and code-quality 1. Staged PlayerSystem/core plus profile examples; pure-data validation, named diagnostics, ordered inheritance, item-copy isolation and override semantics. LuaJIT and isolated Python-consumer coverage completed; see [T3 validation](GEARSWAP-T3-VALIDATION.md). Live binding/readiness and framework ownership remain T4 integration duties.
 - [ ] **T4 (P1) — Integrate SMN through its existing lifecycle.** Architecture 1/3/4. Staged controller, ownership cleanup, SMN schemas/registry, Mote adapter, pact-gear repair and inactive entry template implemented; offline failures/retries and four subjob contexts validated. See [T4 progress](GEARSWAP-T4-VALIDATION.md). Remains open for installed-runtime service wiring/control snapshots and live identity verification before activation. Keep unconverted jobs and shared live dependencies unchanged.
 - [ ] **T5 (P1) — Convert personal SMN data without behavior drift.** Architecture 2/3 and code-quality 1. Staged PlayerProfiles: catalog, settings, hotkeys, Sets/SMN.lua and optional existing preferences. Preserve augments, bags, priorities, alias uses and inherited order. Verify canonical and action-context comparisons against T2; every intentional difference needs explicit review. Verify supported structures remain inspectable by Nexus or report a compatibility block before activation.
-- [ ] **T6 (P1) — Package a reversible local candidate and validate live.** Architecture 3 plus parity obligation. Staged manifest, setup examples/instructions, source conflict checks, backup/restore procedure, personal-file preservation. Gate installation separately from this planning review. After authorized installation independently hash/read back files; run the focused/full checks and Jason's live checklist. A failed check blocks extension to other jobs. No Nexus executable change expected; if integration unexpectedly requires one, evaluate scope first and require actual frozen startup checks.
+- [ ] **T6 (P1) — Package a reversible local candidate and validate live.** Architecture 3 plus parity obligation. Staged manifest, setup examples/instructions, source conflict checks, backup/restore procedure, personal-file preservation. Gate installation separately from this planning review. After authorized installation independently hash/read back files; run the focused/full checks and the owner's live checklist. A failed check blocks extension to other jobs. No Nexus executable change expected; if integration unexpectedly requires one, evaluate scope first and require actual frozen startup checks.
 
 Dependencies: T1/T2 -> T3 -> T4 -> T5 -> T6. Sequential implementation is preferred: contract, lifecycle and conversion overlap and parity evidence drives each step. No parallel agents/worktrees are required or requested for implementation.
 
@@ -217,11 +217,11 @@ Implementation details deliberately assigned to T1/T2 are gated deliverables, no
 
 ## T1/T2 execution progress, 2026-11-02
 
-Jason approved this plan and work began with contract specification and read-only baseline capture. See [data contract](GEARSWAP-DATA-CONTRACT.md) and [baseline report](GEARSWAP-SMN-BASELINE.md). The new parser/loader has not been implemented.
+The owner approved this plan and work began with contract specification and read-only baseline capture. See [data contract](GEARSWAP-DATA-CONTRACT.md) and [baseline report](GEARSWAP-SMN-BASELINE.md). The new parser/loader has not been implemented.
 
 Captured six contexts: SMN default/SCH/RDM/WHM, BLU/NIN, RUN/BLU; all loaded without sandbox errors or partial results. Snapshotted 35 dependencies privately; pre/post hashing covered 154 input files with no changes, and final readback of the 35 dependencies also matched. Captured 29 modes, 66 key positions, five spell-map contexts and five finite command-sequence contexts. Existing repository suite: 477 passed in 69.40s, no skips reported. This is existing-code/offline evidence, not live timing proof.
 
-Separate SMN LagMode timing and state.lagmode display flags disagree and toggle independently; source inspection and sandbox command trace confirm this. Jason delegated the choice, and the selected remedy is one authoritative flag, initially true, used by both display and commands. A private candidate proves the flag behavior but exposes a pre-existing missing equipBPGear helper when the OFF pet-midcast path is exercised. This occurs in the original too. Do not activate a flag-only patch: include dependency repair/dispatch validation in T4/T5 before SMN activation. No new unattended action feature is implied. Live identity, physical LCD and equipment timing checks remain pending. No installation or active files changed.
+Separate SMN LagMode timing and state.lagmode display flags disagree and toggle independently; source inspection and sandbox command trace confirm this. The owner delegated the choice, and the selected remedy is one authoritative flag, initially true, used by both display and commands. A private candidate proves the flag behavior but exposes a pre-existing missing equipBPGear helper when the OFF pet-midcast path is exercised. This occurs in the original too. Do not activate a flag-only patch: include dependency repair/dispatch validation in T4/T5 before SMN activation. No new unattended action feature is implied. Live identity, physical LCD and equipment timing checks remain pending. No installation or active files changed.
 
 ## GSTACK REVIEW REPORT
 
@@ -234,13 +234,13 @@ Separate SMN LagMode timing and state.lagmode display flags disagree and toggle 
 
 OUTSIDE COVERAGE: host=codex, provider=claude-code, phase=plan-review, outside_status=completed; session 11434e85-5f0b-41a1-a2c0-35d641266b1c; reported model claude-opus-5-5. This was a plan-only review with no implementation tests.
 
-VERDICT: Stage-1 engineering review complete and plan approved by Jason on 2026-11-02. T1/T2 specification and parity evidence gates precede implementation dependent on them. Installed-file activation and publication remain separate actions.
+VERDICT: Stage-1 engineering review complete and plan approved by the owner on 2026-11-02. T1/T2 specification and parity evidence gates precede implementation dependent on them. Installed-file activation and publication remain separate actions.
 
 NO UNRESOLVED DECISIONS
 
 ## Commit and manual-test checkpoint, 2026-11-02
 
-Jason authorized committing the staged work and consolidating outstanding test
+The owner authorized committing the staged work and consolidating outstanding test
 lists. Commit title: `GearSwap: stage managed bundles and consolidate tonight's tests`.
 T3 is complete; T4 remains open at the documented native-host/live verification
 gates. See [T4 validation](GEARSWAP-T4-VALIDATION.md) for pre-commit review repairs

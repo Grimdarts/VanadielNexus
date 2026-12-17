@@ -1,6 +1,6 @@
 # Fresh-session kickoff: T7 RNG
 
-Jason approved the BRD milestone and requested that T7 continue in a new chat.
+The owner approved the BRD milestone and requested that T7 continue in a new chat.
 Begin **RNG**, the next remaining job after BRD in the evidence queue. This new
 authorization supersedes the previous stop-at-BRD boundary only for this next
 bounded T7 job. Nova handles the batch directly; Vesper remains unassigned.
@@ -19,7 +19,7 @@ bounded T7 job. Nova handles the batch directly; Vesper remains unassigned.
 
 ## Verified starting point
 
-Existing checkout C:/Users/Jason/Games/VanadielNexus; branch
+Existing checkout %USERPROFILE%/Games/VanadielNexus; branch
 codex/sets-copy-fixes-review; HEAD5657f2092c0e0d84331d0741b1518669201e25d4.
 Preserve every tracked/untracked file. No reset/stash/clean/branch switch/worktree.
 

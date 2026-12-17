@@ -1,6 +1,6 @@
 # Live checks: Selindrile GearSwap files on the Sets page (2026-12-10)
 
-Running list row 15. Jason's friend uses Selindrile's GearSwap files and the app showed none of his sets.
+Running list row 15. The owner's friend uses Selindrile's GearSwap files and the app showed none of his sets.
 The app reads a job file by running it in a locked-down copy of GearSwap; Selindrile's files needed five things it
 didn't have (a Windower library loaded twice, an old-style `"\/"` in a string, a settings file read with
 `'*all*'`, job points / merits / buff details on the player, and gear files named `<Name>_<JOB>_Gear.lua`
@@ -12,17 +12,17 @@ needs the Nexus framework, so nothing writes into Selindrile's files.
 ## Before the checks
 
 - Close the desktop app (`Games\VanadielNexus\VanadielNexus.exe`): the test build uses the same ports.
-- Test folder: `C:\Users\Jason\Games\Selindrile-Test\Windower4` (Selindrile's public files, example character
+- Test folder: `%USERPROFILE%\Games\Selindrile-Test\Windower4` (Selindrile's public files, example character
   **Mytha**, plus copies of `res\` and `addons\libs\`). It isn't a real Windower install.
 
 ## Checks (test build `VN-app\VanadielNexus.exe`, no game needed)
 
-1. **Settings → Windower folder** = `C:\Users\Jason\Games\Selindrile-Test\Windower4`. Open **Sets**.
+1. **Settings → Windower folder** = `%USERPROFILE%\Games\Selindrile-Test\Windower4`. Open **Sets**.
    Expect: **Character** lists **Mytha**; pick it, Main job **RDM**. The tree fills (about 157 sets), the caption
    says *From your Lua (read-only)*, and **precast.FC** shows Atrophy Chapeau +3, Viti. Tabard +3, Malignance
    Earring and so on. No red error.
 2. Same page, Main job **WAR**, then **BST**, then **BLU**. Expect sets each time (about 77, 169 and 187), no error.
-3. **Settings → Windower folder** back to `C:\Users\Jason\Games\Windower4`. Open **Sets** on Someonesmall RDM.
+3. **Settings → Windower folder** back to `%USERPROFILE%\Games\Windower4`. Open **Sets** on Someonesmall RDM.
    Expect: your Nexus sets as before (caption names your Nexus profile).
 
 ## Before release

@@ -2,7 +2,7 @@
 
 Dry run by default: prints what GearSwap loads today for the character and job, whether a Nexus entry may be
 created, and every file the install would create. Nothing is written without --apply. There is no Setup UI yet
-(Phase C), so this is the only way to start an install; it must only be run on Jason's Windower with his OK.
+(Phase C), so this is the only way to start an install; it must only be run on the owner's Windower with his OK.
 
     py tools/framework_install.py --character Name --server 28 [--profile rdm_live] [--source DIR] [--apply]
 
@@ -20,7 +20,7 @@ from vanadiel_nexus.core import framework_install, paths  # noqa: E402
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--windower', default=r'C:\Users\Jason\Games\Windower4')
+    parser.add_argument('--windower', default=os.path.join(os.path.expanduser('~'), 'Games', 'Windower4'))
     parser.add_argument('--character', required=True)
     parser.add_argument('--server', type=int, required=True)
     parser.add_argument('--job', default='RDM')

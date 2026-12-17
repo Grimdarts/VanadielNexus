@@ -3,7 +3,7 @@
 Design only. No application code changed in this slice. Implementation is a separate,
 separately authorized slice, and its result goes on the pre-release test checklist.
 
-Jason's direction: no outdated information that causes confusion. A retired guide revision
+The owner's direction: no outdated information that causes confusion. A retired guide revision
 must never be offered as the current recommendation. This document says exactly how.
 
 ## 1. The problem today

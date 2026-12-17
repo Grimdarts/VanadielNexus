@@ -151,7 +151,7 @@ remain intact. Branch `codex/sets-copy-fixes-review` and HEAD
 No worktree,switch/reset/stash/clean,concurrentintegration,extraagent,commit,push,
 build,install,release,productionreplacement,migration,gamecommand orLuaactivation.
 Windower/playerLua read-only. Noresetredemption/settingschange/usagepurchase;
-Jason redeems his reset himself. No skills maintained or synced.
+The owner redeems his reset himself. No skills maintained or synced.
 
 ## Remaining work and stop
 

@@ -1,6 +1,6 @@
 # Gear Popup Redesign (`ItemCard`)
 
-Status: **Approved by Jason 2026-11-23**  
+Status: **Approved by the owner 2026-11-23**  
 Visual wireframe: [gear-popup-wireframe.html](gear-popup-wireframe.html)  
 Follows: [DESIGN.md](../DESIGN.md) · Addresses: `docs/GUIDE-UPGRADES-FEEDBACK-2026-11-07.md` (item 12 & Owned replacements side-by-side) and `docs/TEST-RUN-2026-11-14.md` (I-8, I-11).
 
@@ -117,7 +117,7 @@ The card is divided into **fixed header** (Zone 1), **scrollable body** (Zones 2
      - Equippable bag (`Wardrobe 1–8`, `Inventory`): green dot + **`Owned · Wardrobe 4`** (normalizes Windower's bag 8 `"Wardrobe"` to **`Wardrobe 1`**).
      - Non-equippable storage (`Storage Slip 09`, `Safe`, `Storage`, `Locker`, `Satchel`, `Sack`, `Case`): gold/amber dot + **`Stored · Storage Slip 09`**.
      - Not in snapshot: muted dot + **`Not owned`** (or **`On Aynon · Safe`** if only on another character).
-   - **Copy switcher (conditional):** Shown **only when `len(observations) > 1`** (e.g. Jason's 3 `Campestres's Cape`s or 4 `Herculean Boots`).
+   - **Copy switcher (conditional):** Shown **only when `len(observations) > 1`** (e.g. The owner's 3 `Campestres's Cape`s or 4 `Herculean Boots`).
      - Label: `Your copies (3)` (`12 px` `#9AA6BF`).
      - `QComboBox` listing each copy plainly as `<Bag> — <first distinguishing augment(s)>` (e.g. `Wardrobe 4 — Pet: M.Acc.+20, Fast Cast+10%`). Changing the dropdown updates Zone 3 and the bag line for inspection without modifying any GearSwap set.
    - **Context notes (conditional — shown only when useful):**
@@ -189,7 +189,7 @@ Replace today's fixed top-right-of-`MainWindow` placement with anchor-adjacent p
 
 ## 4. The compare view (`In the set now` | `Swapping in`)
 
-Designed specifically for **Sets** so Jason can read what is in the slot now and what he is considering swapping in **side by side**, solving both `Owned replacements don't show any stats` and cluttered slot inspection.
+Designed specifically for **Sets** so the owner can read what is in the slot now and what he is considering swapping in **side by side**, solving both `Owned replacements don't show any stats` and cluttered slot inspection.
 
 ```text
 ┌─────────────────────────────────────┬─────────────────────────────────────┐
@@ -237,7 +237,7 @@ Designed specifically for **Sets** so Jason can read what is in the slot now and
    - **Blocker or allocation warning:** If the right-column copy cannot be swapped in right now (e.g. `Used in Ring 1` or `Move from Storage Slip 09 to a wardrobe first` or `On Aynon`), show a single amber `#F59E0B` notice above the footer.
    - **Scroll synchronization:** Both columns sit inside side-by-side independent scroll areas (so a short cape next to a tall body piece keeps headers and wiki links visible without giant blank gaps).
    - **Narrow screen fallback:** If `available.width() < 600` (e.g. small secondary monitor at `130%` text scale), stack `SWAPPING IN` on top and `IN THE SET NOW` underneath inside a single scrollable card.
-5. **Sets inline `compare_box` cleanup note:** Today `SetsPage` squeezes a plain-text `In the set now` / `Swapping in · Preview` preview into the narrow `280–340 px` right panel (`sets.py` lines 546–564). Once the Compare popup is wired to `replacement_list` hover + `Alt+I`, the builder should confirm with Jason whether to keep a compact summary in the side panel or rely on the full Compare popup + `Compare swaps` tab so the right panel stays uncluttered.
+5. **Sets inline `compare_box` cleanup note:** Today `SetsPage` squeezes a plain-text `In the set now` / `Swapping in · Preview` preview into the narrow `280–340 px` right panel (`sets.py` lines 546–564). Once the Compare popup is wired to `replacement_list` hover + `Alt+I`, the builder should confirm with the owner whether to keep a compact summary in the side panel or rely on the full Compare popup + `Compare swaps` tab so the right panel stays uncluttered.
 
 ---
 
@@ -247,7 +247,7 @@ Designed specifically for **Sets** so Jason can read what is in the slot now and
 |---|---|
 | **Long item names** (e.g. `Pastoralist's Mantle`, `Assimilator's Keffiyeh +2`) | Title wraps cleanly onto 2 lines inside Zone 1; card width prefers `380 px` (up to `420 px` single / `740 px` compare). Never clipped with `...`. |
 | **Long job lists** (e.g. `Nyame Mail`, `Stikini Ring +1`, `Herculean Boots`) | All 22 jobs (`jobs == 0x7FFFFE`) collapse to **`All Jobs`**. Mid-length lists (`MNK, THF, RNG, NIN, BLU, COR, PUP, DNC, RUN`) wrap cleanly in `12 px` `#9AA6BF` without pushing stats down. |
-| **Long or many augments** (e.g. Jason's `Campestres's Cape` with 5 long pet lines) | `set_manager.split_augments()` puts each augment on its own wrapped line inside the gold inset box (`#18223A`). No horizontal overflow, no raw Python list brackets. |
+| **Long or many augments** (e.g. The owner's `Campestres's Cape` with 5 long pet lines) | `set_manager.split_augments()` puts each augment on its own wrapped line inside the gold inset box (`#18223A`). No horizontal overflow, no raw Python list brackets. |
 | **Long item descriptions** (e.g. `Nyame Mail`, 16 stat lines) | Zone 1 (Header) and Zone 5 (Footer) remain fixed. Zones 2–4 scroll smoothly inside `QScrollArea` up to `min(540px, available.height() - 48px)` using the `DESIGN.md` `10 px` dark scrollbar. |
 | **Multi-copy dropdown with long augments** | Closed `QComboBox` elides gracefully (`ElideRight`) to stay within card width; opening the popup shows full bag + augments, and picking a copy renders all lines in Zone 3. |
 | **Loading item descriptions** | Header shows item name + slot/jobs immediately; Zone 2 shows calm `Loading item stats…` in `#9AA6BF` and re-renders automatically when `EquipmentService.changed` fires. |

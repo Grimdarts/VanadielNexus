@@ -1,7 +1,7 @@
 # All-Jobs GearSwap System Plan (Solo & 1–6 Character Multibox)
 
 Date: 2026-11-22
-Author: Vesper (synthesizing Jason's decisions across `VanadielNexus`, `VN-app`, and `VN-gearswap`)
+Author: Vesper (synthesizing the owner's decisions across `VanadielNexus`, `VN-app`, and `VN-gearswap`)
 Status: Approved architectural direction for Contract v1.2, connecting the T7 22-job Gear Guides, `PlayerSystem` framework, and 1–6 box support.
 
 ---
@@ -177,9 +177,9 @@ Every job uses the shared `PlayerSystem` route evaluation order (`Base → Mode 
 
 ---
 
-## 8. Final Contract v1.2 Resolutions (Jason Approved 2026-11-22)
+## 8. Final Contract v1.2 Resolutions (owner Approved 2026-11-22)
 
-Following Nova's v1.2 coordination review and Claude's Contract v1.2 draft open questions (`Q1–Q8`), Jason approved the following exact boundaries:
+Following Nova's v1.2 coordination review and Claude's Contract v1.2 draft open questions (`Q1–Q8`), the owner approved the following exact boundaries:
 
 - **BLM Wave Assignment:** Place **BLM in Wave 2** (`GEO`, `BRD`, `COR`, `WHM`, `BLM`) so all 22 jobs are covered across the four waves (`5 + 5 + 6 + 6`).
 - **Q1 — `Equipment.lua` additions-only in two-file edits:** **Approved.** `Equipment.lua` only gains new records (or reuses existing matches) in a two-file transaction, written and verified first through held write handles, with reverse-order restore and paired crash recovery/undo. An intermediate state where `Equipment.lua` holds the new candidate and `Sets/<JOB>.lua` still holds the preimage is explicitly valid if observed by a two-pass Lua startup/reload read. Changing an existing shared record remains its own one-file edit.

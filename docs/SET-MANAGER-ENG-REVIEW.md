@@ -1,6 +1,6 @@
 # Set manager slice 1: engineering review
 
-Status: REVIEWED with Jason, 2026-11-01 (gstack `/plan-eng-review`). Reviews issue
+Status: REVIEWED with the owner, 2026-11-01 (gstack `/plan-eng-review`). Reviews issue
 [#2](https://github.com/Grimdarts/VanadielNexus/issues/2) ("read every GearSwap set and show it like the
 equipment menu") against the approved design `docs/SET-MANAGER-DESIGN.md` and wireframe
 `docs/set-manager-wireframe.png`. Decision dec-4891397d (Approach A: no writes to a player's Lua) is not
@@ -10,8 +10,8 @@ This review checked the spec's claims against the code instead of re-reading the
 `vanadiel_nexus/__main__.py`, `ui/main_window.py`, `ui/context.py`, `ui/pages/base.py`, `core/wiki.py`,
 `core/gear_guides.py`, `core/jobs.py`, `ui/pages/addons.py`, `VanadielNexus.spec`, `tools/check_frozen.py` and
 both workflows. It also read GearSwap's `refresh.lua`, `user_functions.lua`, `equip_processing.lua`,
-`helper_functions.lua` and `statics.lua`, Jason's 8 job files, `Nova-Common.lua`, the Mote libs, Windower's
-`addons/libs` and `res/`. Two load-bearing claims were settled with live probes on Jason's PC.
+`helper_functions.lua` and `statics.lua`, the owner's 8 job files, `Nova-Common.lua`, the Mote libs, Windower's
+`addons/libs` and `res/`. Two load-bearing claims were settled with live probes on the owner's PC.
 
 Everything below amends #2. Where this doc and #2 disagree, this doc wins.
 
@@ -47,7 +47,7 @@ The probe scripts were scratch files and are not in the repo. Rebuild them from 
 | Item entry forms | ✅ | `equip_processing.lua:80-100`. |
 | "`owned` = checks at `equip_processing.lua:136-140`" | ❌ citation | The wearability gate is `check_wearable`, `equip_processing.lua:36-49`: job, level, **race** and **superior level**. **D10.** |
 | Designated bag names | ❌ | GearSwap: `bag_string_lookup[lower(nospace(name))]` from `res/bags.lua` (`statics.lua:45-48`, `helper_functions.lua:213`); bag 8 is `"Wardrobe"`. The snapshot says `"Wardrobe 1"` (79 rows). **D8.** |
-| Jason's 8 job files load in the specified sandbox | ❌ | All 8 call `Nova.install()`. Its wrapped `get_sets` calls `Nova.refresh()` → `Nova.export_controls()` → `io.open(...,'w')` (`Nova-Common.lua:210,228`). SMN: `windower.ffxi.get_ability_recasts()` (`:197`) and `res.moon_phases` (`Someonesmall-SMN-lib.lua`). **D2.** |
+| The owner's 8 job files load in the specified sandbox | ❌ | All 8 call `Nova.install()`. Its wrapped `get_sets` calls `Nova.refresh()` → `Nova.export_controls()` → `io.open(...,'w')` (`Nova-Common.lua:210,228`). SMN: `windower.ffxi.get_ability_recasts()` (`:197`) and `res.moon_phases` (`Someonesmall-SMN-lib.lua`). **D2.** |
 | `sets.SavageBlade.index`, `sets.magicalpact` | ✅ | `Nova-BLU-sets.lua:471`, `Someonesmall-SMN-sets.lua:147`. |
 | `ui/main_window.py:33` NAV | ✅ | Line 33-34. |
 | `Page.on_shown()` for lazy first read | ✅ | `ui/pages/base.py:18`, called by `MainWindow.show_page` (`main_window.py:186`). |
@@ -57,7 +57,7 @@ The probe scripts were scratch files and are not in the repo. Rebuild them from 
 | `freeze_support()` "first" | ⚠ underspecified | `__main__.py:64-71`: `QApplication` → `--startup-check` → `_already_running()`. Placement inside `main()` would let a frozen child hit the single-instance socket. **D6.** |
 | CI | ✅ | `tests.yml` and `release.yml` install `requirements.txt` and run the full suite on windows-latest. Adding lupa makes the 21 Lua tests run in CI (no longer skipped). |
 
-## 3. Decisions (all made by Jason in this review)
+## 3. Decisions (all made by the owner in this review)
 
 | ID | Issue | Decision |
 |---|---|---|
@@ -201,7 +201,7 @@ case keeps a non-equipment shortened name (e.g. `Taru F. Screen`). `Item` gains 
 - `bag_key(name)`: lowercase, spaces removed, `wardrobe1` → `wardrobe`. Used for every bag comparison,
   `REACHABLE_BAGS` and designated bags. Reachable = keys `inventory`, `wardrobe`, `wardrobe2` … `wardrobe8` (D8).
 - `fix_snippet` writes `bag="<GearSwap name>"` for the new copy: a Wardrobe 1 copy → `bag="Wardrobe"` (D8).
-- `owned` detail notes "race-limited: check your race" when `races` isn't all-races (510 on Jason's res), and
+- `owned` detail notes "race-limited: check your race" when `races` isn't all-races (510 on the owner's res), and
   "needs superior level N" when `superior_level > 0`. The state stays `owned`. "What owned promises" cites
   `check_wearable`, `equip_processing.lua:36-49` (D10).
 - `augment_key` uses `gear_guides.identity` per part and drops only the addon's synthetic "Rank N" part
@@ -263,13 +263,13 @@ Commit 1  "Sets page: read every GearSwap set and show it in the 4×4 grid"
   5. set_manager.py: bag_key, augment_key, resolve, allocate, classify            tests: set_manager (reading half)
   6. equip_grid.py, then sets.py (tree, grid, warnings, single-flight, banner)    tests: UI (read_job patched)
   7. __main__.py freeze_support + lazy Qt, requirements, spec, startup check      tests: frozen startup, check_frozen
-  8. Local real-file pass on the 8 jobs; Jason runs criterion 5 in game
+  8. Local real-file pass on the 8 jobs; the owner runs criterion 5 in game
 Commit 2  "Sets page: upgrade badges and copy-paste fixes"
   9. set_manager.py: tier_upgrades, lua_str, fix_snippet, fix_plan, find_line     tests: set_manager (fix half)
  10. sets.py right panel: Owned that fit, Copy fix, Copy all, Open file           tests: UI picker/clipboard
 ```
 
-Committing `.py` triggers the post-commit rebuild, which restarts Jason's running app. Say so before each
+Committing `.py` triggers the post-commit rebuild, which restarts the owner's running app. Say so before each
 commit. Run `py -3 -m pytest -q` before each.
 
 ## 7. Test coverage
@@ -389,7 +389,7 @@ No critical gaps: every failure has a test or handling, and none is silent.
 - Then G.
 
 Lanes 1 and 2 both add files under `core/` but touch different files, so merge risk is low. `gear_guides.py`
-(D11) is touched only by lane 2. In practice Jason works one session at a time, so sequential order
+(D11) is touched only by lane 2. In practice the owner works one session at a time, so sequential order
 (section 6) is the default; the lanes are there if a parallel session is wanted.
 
 ## 12. TODOs
@@ -398,7 +398,7 @@ Lanes 1 and 2 both add files under `core/` but touch different files, so merge r
   STATE_UPDATE, store them per character, and make `set_manager.wearable()` apply GearSwap's full
   `check_wearable` (`equip_processing.lua:36-49`). Why: D10 only notes race-limited/SL items on the cell.
   Start in `resources/VanadielNexus.lua` and `bridge/udp.py:198-224`. Depends on slice 1 (item_res fields).
-  Effort: human ~4h / CC ~40 min. Needs an addon version bump and Jason's reload.
+  Effort: human ~4h / CC ~40 min. Needs an addon version bump and the owner's reload.
 
 ## 13. Questions for /plan-design-review
 
@@ -406,7 +406,7 @@ Resolved 2026-11-01 in `docs/SET-MANAGER-DESIGN-REVIEW.md`: following the live j
 notes → D7/D9, cell colours → D7. That doc also changes the cell size (D15: 112×128 × text scale) and the
 page layout (D3), which affect the `ui/equip_grid.py` and `ui/pages/sets.py` amendments in section 5.
 
-- Should the page follow a live job change while open (only if Jason hasn't picked a job by hand)? This is the one test gap.
+- Should the page follow a live job change while open (only if the owner hasn't picked a job by hand)? This is the one test gap.
 - Look of the partial-read amber banner, and of the "race-limited" / "needs superior level N" cell notes.
 - Final cell colours (#2 defers them to design review).
 
@@ -510,7 +510,7 @@ T17/T20 with step 9 (commit 2).
 ## Outside voice (Codex)
 
 Codex (`gpt-6-astra`, high reasoning, read-only, about 96K tokens) reviewed #2 plus this doc after the four
-sections. It found 8 issues; all were verified against the code before being presented, and Jason accepted all
+sections. It found 8 issues; all were verified against the code before being presented, and the owner accepted all
 8 (D17-D24). Cross-model tension: one point. D11 (with #2) dropped "Path: X" when matching augments; Codex
 showed that GearSwap treats Path as a real augment (`extdata.lua:1758`), so D18 reverses that part of D11. The
 other seven were gaps this review missed, not disagreements. Codex's overall line: "Revise the plan before
@@ -543,7 +543,7 @@ produce incorrect ownership results and misdirected Lua fixes." Those revisions 
 | Design Review | `/plan-design-review` | UI/UX gaps | 0 | — | — |
 | DX Review | `/plan-devex-review` | Developer experience gaps | 0 | — | — |
 
-- **OUTSIDE COVERAGE:** codex, plan-review phase: completed (gpt-6-astra). An earlier attempt the same day was skipped because `codex_reviews` was disabled in config; Jason re-enabled it.
+- **OUTSIDE COVERAGE:** codex, plan-review phase: completed (gpt-6-astra). An earlier attempt the same day was skipped because `codex_reviews` was disabled in config; the owner re-enabled it.
 - **CROSS-MODEL:** native review (Claude) and Codex overlap on sandbox hardening. Codex extended D7 (package.loaded) and corrected D11 (Path is a real augment). The other 7 Codex findings were not covered by the native review.
 - **VERDICT:** ENG CLEARED, ready to implement after `/plan-design-review` settles the 3 design questions in section 13.
 

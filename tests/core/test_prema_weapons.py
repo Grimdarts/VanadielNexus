@@ -1,4 +1,4 @@
-"""S11: PREMA weapons read from the scan (Jason's call CLAUDE-20261208-01: owned at any stage + Add weapon)."""
+"""S11: PREMA weapons read from the scan (owner's call CLAUDE-20261208-01: owned at any stage + Add weapon)."""
 from vanadiel_nexus.core import prema_weapons
 from vanadiel_nexus.core.prema_weapons import TYPES, catalog, find, for_job, job_label, owned
 

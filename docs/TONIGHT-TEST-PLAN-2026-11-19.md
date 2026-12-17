@@ -6,7 +6,7 @@ One ordered list for tonight. It replaces jumping between the checklist, the re-
 2026-11-18 you found I-30 to I-40. The overnight pass fixed most of them. What's left: re-testing those fixes,
 the RDM Slice 1 live check, and a few small section 2 boxes that never got checked.
 
-**Build.** `C:\Users\Jason\Games\VN-app\VanadielNexus.exe`, rebuilt on the morning of 2026-11-19 from `3f4d641`
+**Build.** `%USERPROFILE%\Games\VN-app\VanadielNexus.exe`, rebuilt on the morning of 2026-11-19 from `3f4d641`
 (last night's fixes plus the code review's follow-ups). You don't need to rebuild anything. Close the desktop app
 first.
 

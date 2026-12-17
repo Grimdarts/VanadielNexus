@@ -151,7 +151,7 @@ def test_wishlist_matches_older_rows_by_name_only_if_no_guide_item_id():
 
 
 def test_s10_lower_tier_owned_says_upgrade_not_missing():
-    """S10 (Jason, 2026-12-08): guide wants Leth. Fuseau +3, he owns +2 → "Upgrade (have +2)", not Missing."""
+    """S10 (owner, 2026-12-08): guide wants Leth. Fuseau +3, he owns +2 → "Upgrade (have +2)", not Missing."""
     from types import SimpleNamespace
     from vanadiel_nexus.core.gear_guides import lower_tier_owned, revision_rows
     items = {1: SimpleNamespace(en='Leth. Fuseau +3'), 2: SimpleNamespace(en='Leth. Fuseau +2'),

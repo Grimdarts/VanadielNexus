@@ -25,7 +25,7 @@ DUAL_WIELD_JOBS = ('NIN', 'DNC')
 WHOLE_SET = {'refresh.inyanga.loadout.v1': ('Inyanga set bonus', INYANGA)}
 MINUS = '−'
 KEY_ROLE, SLOTS_ROLE, UNSURE_ROLE = Qt.UserRole + 1, Qt.UserRole + 2, Qt.UserRole + 3
-# I-32 option 4 (Jason 2026-11-22): no "*" on every row. A number unread text might still change is shown in a
+# I-32 option 4 (owner 2026-11-22): no "*" on every row. A number unread text might still change is shown in a
 # muted colour with this tip, and one note under the table says how many lines couldn't be read.
 UNSURE_TIP = "Some text on these items couldn't be read, so this may not be the whole amount."
 

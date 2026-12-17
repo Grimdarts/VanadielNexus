@@ -7,7 +7,7 @@ from vanadiel_nexus.core import my_addons as m
 
 def test_create_lists_and_installs_without_touching_data(tmp_path):
     my_dir, wdir = str(tmp_path / "mine"), str(tmp_path / "Windower4")
-    folder = m.create(my_dir, "PartyHelper", "Jason")
+    folder = m.create(my_dir, "PartyHelper", "the owner")
     assert "_addon.name = 'PartyHelper'" in open(os.path.join(folder, "PartyHelper.lua")).read()
 
     listed = m.list_my_addons(my_dir, wdir)

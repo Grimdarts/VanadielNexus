@@ -1,7 +1,7 @@
 # G13 Controls Editor — Design Specification
 
-Status: **APPROVED by Jason (2026-11-22)** — aligned with Contract §11 (`71610c5`) and Nova's `78c3ca5` review  
-Author / Lane Owner: **Vesper** (`C:\Users\Jason\Games\VN-g13`, branch `next/g13`)  
+Status: **APPROVED by the owner (2026-11-22)** — aligned with Contract §11 (`71610c5`) and Nova's `78c3ca5` review  
+Author / Lane Owner: **Vesper** (`%USERPROFILE%\Games\VN-g13`, branch `next/g13`)  
 Visual System: [DESIGN.md](../DESIGN.md)  
 Contract Reference: [GEARSWAP-FRAMEWORK-CONTRACT.md](GEARSWAP-FRAMEWORK-CONTRACT.md) (§5, §7, §10, §11)
 
@@ -26,10 +26,10 @@ To keep Claude, Nova, and Vesper out of each other's way:
 
 | Lane | Agent | Worktree | Branch | Scope |
 |---|---|---|---|---|
-| Live Checkout | Jason | `C:\Users\Jason\Games\VanadielNexus` | `codex/sets-copy-fixes-review` | Untouched by agents during parallel work |
-| App Integration | Claude | `C:\Users\Jason\Games\VN-app` | `next/app` | Sets, Guides, Skillchains, Bridge, App core |
-| GearSwap Framework | Nova | `C:\Users\Jason\Games\VN-gearswap` | `next/gearswap` | `gearswap/` Lua runtime & fixtures |
-| **G13 Editor** | **Vesper** | `C:\Users\Jason\Games\VN-g13` | `next/g13` | G13 UI, action catalog, `Controls.lua` editor, G13 tests & docs |
+| Live Checkout | The owner | `%USERPROFILE%\Games\VanadielNexus` | `codex/sets-copy-fixes-review` | Untouched by agents during parallel work |
+| App Integration | Claude | `%USERPROFILE%\Games\VN-app` | `next/app` | Sets, Guides, Skillchains, Bridge, App core |
+| GearSwap Framework | Nova | `%USERPROFILE%\Games\VN-gearswap` | `next/gearswap` | `gearswap/` Lua runtime & fixtures |
+| **G13 Editor** | **Vesper** | `%USERPROFILE%\Games\VN-g13` | `next/g13` | G13 UI, action catalog, `Controls.lua` editor, G13 tests & docs |
 
 ### Owned Files (Vesper `next/g13` lane)
 - `docs/G13-EDITOR-DESIGN.md` & `docs/g13-editor-wireframe.html`
@@ -41,15 +41,15 @@ To keep Claude, Nova, and Vesper out of each other's way:
 - `vanadiel_nexus/resources/job_action_rules.json` (main/subjob level & weapon-skill eligibility rules)
 - `tests/core/test_g13_*.py`, `tests/core/test_lgs_profile.py`, `tests/ui/test_g13_page.py`
 
-Vesper makes **zero edits** to `gearswap/` (Nova's lane), Claude's Sets/Guides/Skillchains work in `VN-app`, or Jason's live `Windower4` folder.
+Vesper makes **zero edits** to `gearswap/` (Nova's lane), Claude's Sets/Guides/Skillchains work in `VN-app`, or the owner's live `Windower4` folder.
 
 ### Why Design Doc + Clickable HTML Wireframe (Instead of Web QA / GStack Browser Tools)
 Per [CLAUDE.md](../CLAUDE.md), web QA tools (`/browse`, `/qa`, `/canary`) apply to web apps, whereas Vana'diel Nexus is a **PySide6 desktop app** whose visual checks use:
 1. A design specification + clickable HTML wireframe (like `docs/set-manager-wireframe.html` and `docs/world-map-wireframe.html`) for fast layout/UX review before writing Qt code.
 2. `tools/screenshot_pages.py` and `pytest-qt` UI tests once implemented.
-3. Jason's live in-game verification.
+3. The owner's live in-game verification.
 
-This avoids interrupting Claude or Nova's active lanes while still letting Jason click through and sign off on the exact layout and tree behavior upfront.
+This avoids interrupting Claude or Nova's active lanes while still letting the owner click through and sign off on the exact layout and tree behavior upfront.
 
 ---
 
@@ -178,7 +178,7 @@ Every top-level category and subcategory starts **collapsed** (`▸`) so the pla
     ▸ Follow                    (Follow <Character>)
 
 ▸ Addons
-    ▸ <Addon Name>              (Windower default addons + Jason's vetted installed addons)
+    ▸ <Addon Name>              (Windower default addons + the owner's vetted installed addons)
         • <Command Name>        (plain-English label, concise description, command preview)
 ```
 
@@ -230,7 +230,7 @@ Following Contract §11 (`71610c5`) and Nova's security review (`78c3ca5`), **fr
 `vanadiel_nexus/resources/addon_commands.json` ships plain-language labels and descriptions strictly for the 25 operations in Contract §11:
 1. **Display & Status (14 operations):**
    `checkparam.self`, `gearswap.validate`, `hudtoggle.hide`, `hudtoggle.show`, `enemyhud.hide`, `enemyhud.show`, `xivpetbar.hide`, `xivpetbar.show`, `scoreboard.reset`, `parse.pause`, `parse.reset`, `spellbook.current`, `rolltracker.luckyinfo`, `vanadielnexus.scan`.
-2. **Approved by Jason (`CLAUDE-20261122-01`, 11 operations):**
+2. **Approved by the owner (`CLAUDE-20261122-01`, 11 operations):**
    `scoreboard.report.party`, `parse.report.party`, `announcetarget.announce`, `treasury.lotall`, `treasury.passall`, `autojoin.anyone`, `autojoin.listonly`, `temps.buy`, `react.facemob`, `react.turnaround`, `react.stoprun`.
 3. **Picked & Typed-Text Operations (`CLAUDE-20261122-02`):**
    - **Picked (`1.0.12` manifest-gated):** `azuresets.load` (saved `<spellsets>` in `azuresets/data/settings.xml`) and `homepoint.warp` (destinations in `Homepoints/map.lua` matching `^[A-Za-z0-9 #'_\[\]-]{1,40}$`, including `[S]` zones). Lists re-read live on every key inspection and missing saved entries show `"Not found"`.
@@ -272,11 +272,11 @@ When the player edits bindings on the G13 page:
 
 1. **Phase 1 — Core Action Catalog & Job Filtering (`core/g13_actions.py`, `resources/`)**
    - Parse Windower `res/spells.lua`, `res/job_abilities.lua`, `res/weapon_skills.lua`, and `res/items.lua`.
-   - Author `addon_commands.json` (Tier 1 Windower defaults + Tier 2 Jason's vetted addons) and `job_action_rules.json`.
+   - Author `addon_commands.json` (Tier 1 Windower defaults + Tier 2 the owner's vetted addons) and `job_action_rules.json`.
    - Build strict `(main_job, main_lvl, sub_job, sub_lvl, scope)` tree filter + search matcher + unit tests (`tests/core/test_g13_actions.py`).
 2. **Phase 2 — `Controls.lua` Span Writer & Apply Now (`core/controls_edit.py`)**
    - Implement `Controls.lua` AST-span planner (set key, remove key, set `{remove = true}`, create missing `shared` / `jobs.<MAIN>` / `all` / `subjobs.<SUB>` / `pages.<M>` tables) backed by `framework_writer.py`.
    - Wire Apply Now (`GS|ps apply`) and status feedback + comprehensive unit tests (`tests/core/test_controls_edit.py`), including byte-preservation and crash-recovery checks.
 3. **Phase 3 — G13 Editor UI (`ui/pages/g13.py`) & Visual Verification**
    - Build the official staggered G13 key grid + thumb silhouette, `M1`–`M3` switcher, live LCD strip, collapsed nested `QTreeWidget` / search picker, inspector options, and Action Footer.
-   - Add `pytest-qt` tests (`tests/ui/test_g13_page.py`), run `tools/screenshot_pages.py` to inspect rendered layout against `DESIGN.md`, and run the full test suite before asking Claude/Jason to review & integrate.
+   - Add `pytest-qt` tests (`tests/ui/test_g13_page.py`), run `tools/screenshot_pages.py` to inspect rendered layout against `DESIGN.md`, and run the full test suite before asking Claude/the owner to review & integrate.

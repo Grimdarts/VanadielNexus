@@ -3,7 +3,7 @@
 Framework version: **1.2.25** (WAR #14; PLD #7-#9; RUN #11-#13; DRK #17; SAM #18-#19; DRG #21-#24; MNK #25).
 Skipped pending `NOVA-20261209-01`: PLD #10 (Duban fallback), SAM #20 (Proc WS), MNK #26 (Impetus hit count).
 
-Jason plays RDM and SCH most, so these are mostly **play time** checks on a quick job change. Checks 1–2 are quick Mog House / town checks; checks 3–10 need a target or combat.
+The owner plays RDM and SCH most, so these are mostly **play time** checks on a quick job change. Checks 1–2 are quick Mog House / town checks; checks 3–10 need a target or combat.
 
 1. **WAR #14 — Berserk / Defender one-press swap (Mog House / town, quick job change to WAR):**
    - In Vana'diel Nexus → GearSwap Settings → **WAR**, turn on **Cancel Berserk when using Defender and vice versa** (`stance_cancel`) and save/apply. *(Starts off; main job WAR only — job feature settings are scoped to main job, not `/WAR`.)*
@@ -14,7 +14,7 @@ Jason plays RDM and SCH most, so these are mostly **play time** checks on a quic
 2. **RUN #12 — Cycle rune elements without casting (Mog House / town, quick job change to RUN):**
    - Run `//gs c ps rune cycle` twice (or press a hotkey bound to `run.rune.cycle`).
    - **Pass:** Chat prints `Selected rune: Ignis.` then `Selected rune: Gelus.` with no ability cast. Pressing `//gs c ps rune apply` then casts Gelus.
-   - **Result 2026-12-09: Pass.** RUN in Jeuno: two `ps rune cycle` printed `Selected rune: Ignis.` then `Selected rune: Gelus.` with nothing used; `ps rune apply` used Gelus (`Gelus -> Someonesmall`). The lines print in red (I19); Jason asked for each rune's resist element and ailments, in its element colour (S15).
+   - **Result 2026-12-09: Pass.** RUN in Jeuno: two `ps rune cycle` printed `Selected rune: Ignis.` then `Selected rune: Gelus.` with nothing used; `ps rune apply` used Gelus (`Gelus -> Someonesmall`). The lines print in red (I19); the owner asked for each rune's resist element and ailments, in its element colour (S15).
 
 3. **DRG #24 — Second press cancels Spirit Bond (town / field, DRG with wyvern):**
    - In Nexus → GearSwap Settings → **DRG**, turn on **Cancel active Spirit Bond on second press** (`spirit_bond_cancel`) and apply. *(Starts off.)*

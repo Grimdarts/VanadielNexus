@@ -1,4 +1,4 @@
-"""S4 (Jason, 2026-12-07): "New Weapon Set…" and "Rename Weapon Set…" on the Sets page. Neither writes anything:
+"""S4 (owner, 2026-12-07): "New Weapon Set…" and "Rename Weapon Set…" on the Sets page. Neither writes anything:
 the page plans the change with core.weapon_sets, shows the usual confirm screen and saves with a backup.
 
     New Weapon Set · RDM

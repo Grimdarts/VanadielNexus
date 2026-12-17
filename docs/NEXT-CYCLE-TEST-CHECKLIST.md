@@ -7,7 +7,7 @@ Tests the `next/app` branch. Nothing here is released, pushed or merged.
 | To do this | Start this |
 |---|---|
 | Play normally | The desktop shortcut (your 2.2.0 build in `Games\VanadielNexus`) |
-| Test | `C:\Users\Jason\Games\VN-app\VanadielNexus.exe` |
+| Test | `%USERPROFILE%\Games\VN-app\VanadielNexus.exe` |
 
 - Run only one of the two at a time. Both talk to the game on the same ports.
 - FFXI is the same game either way. There is no test server.
@@ -206,7 +206,7 @@ Use RUN `Idle.Standard`, as on 2026-11-17.
 
 ### T7 Guide upgrades offline preview
 
-Open `C:\Users\Jason\AppData\Local\VanadielNexus-Offline\T7-20261118\preview\Launch-T7-Offline-Preview.ps1` in PowerShell. The window title is **Vana'diel Nexus — T7 Offline Preview**. It starts with fictional data and opens Guide upgrades. You can do these checks with FFXI closed.
+Open `%USERPROFILE%\AppData\Local\VanadielNexus-Offline\T7-20261118\preview\Launch-T7-Offline-Preview.ps1` in PowerShell. The window title is **Vana'diel Nexus — T7 Offline Preview**. It starts with fictional data and opens Guide upgrades. You can do these checks with FFXI closed.
 
 - [ ] **T7-P1 — Launch.** Guide upgrades opens without a catalog error, the job picker includes all 22 jobs, and the character picker shows **Fictional**.
 - [ ] **T7-P2 — New guide targets.** Open the following from the Job → Purpose → Set pickers and confirm each opens its equipment table. DRG: Angon, Ancient Circle, Healing Breath Trigger. PUP: Howling Fist, Overdrive Valoredge. DNC: Engaged Single-Wield Fencer, Engaged Low Haste, Curing Waltz (Self). RUN: Pflug. SMN: Healing Ruby II.

@@ -33,10 +33,10 @@ RECORD_VERSION = 1
 # Trusted package metadata (§3): framework version -> sha256 of the bundled manifest.lua. Kept outside the manifest,
 # so a changed payload needs a change here too (tests pin the bundled manifest to this table).
 TRUSTED_MANIFESTS = {
-    # 1.2.18 = 1.2.17 + Weapon Sets rework (Jason, 2026-12-06): Win+F8 cycles Default and the sets that fit the
+    # 1.2.18 = 1.2.17 + Weapon Sets rework (owner, 2026-12-06): Win+F8 cycles Default and the sets that fit the
     # subjob, a picked set is locked on, Default and Weapon Lock unlock; DW and Town sets are laid over
     # engaged and idle (F6); CP gear comes off when CP goes off (F7).
-    # 1.2.19 = 1.2.18 + Live test 0c fixes (Jason, 2026-12-06): Win+F8 cycles the single-weapon Weapon Sets and
+    # 1.2.19 = 1.2.18 + Live test 0c fixes (owner, 2026-12-06): Win+F8 cycles the single-weapon Weapon Sets and
     # Win+Shift+F8 (ps cycle weapondw) the dual-wield ones; spell and ability sets keep the engaged
     # weapons while engaged, so TP is kept.
     # 1.2.20 = 1.2.19 + RDM/SCH midcast & precast fixes: gate Enhancing.Duration off skill/potency sets, drop RDM QuickMagic dead branch, route SCH StatusRemoval, weather-gate SCH Grimoire Celerity/Alacrity.

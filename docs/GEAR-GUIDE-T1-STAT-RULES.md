@@ -8,7 +8,7 @@ This matrix separates text that local resources actually contain from mechanics 
 
 ## Reproducible input snapshot
 
-Read-only files under `C:\Users\Jason\Games\Windower4\res`; no inventory or personal Lua was evaluated.
+Read-only files under `%USERPROFILE%\Games\Windower4\res`; no inventory or personal Lua was evaluated.
 
 | File | Bytes | SHA-256 |
 |---|---:|---|

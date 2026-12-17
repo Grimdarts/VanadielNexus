@@ -1,12 +1,12 @@
 # T7 SCH recommendation batch — 2026-11-03
 
 Successor (2026-11-04): [BLM report](GEAR-GUIDE-T7-BLM.md) and
-[current handoff](GEAR-GUIDE-T7-HANDOFF.md). Jason's morning request superseded
+[current handoff](GEAR-GUIDE-T7-HANDOFF.md). The owner's morning request superseded
 the stop-for-the-night boundary below. SCH's 28 compositions remain unchanged;
 candidate-wide counts in this report describe the historical SCH milestone.
 
 **SCH's declared priorities have composition-verified Nexus recommendations in
-the bounded contexts below. The 22-job catalog remains incomplete.** Jason
+the bounded contexts below. The 22-job catalog remains incomplete.** the owner
 authorized this continuation through SCH and then stopping for the night. No
 other job, T8 or T9 work follows this batch.
 

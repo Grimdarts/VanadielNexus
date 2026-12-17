@@ -1,10 +1,10 @@
 # World Map — `/plan-eng-review` Engineering Review Record
 
 - **Reviewer:** Vesper (GStack `/plan-eng-review` + Independent Outside Voice Subagent `cf6b6821-decf-4184-b840-e5713ef27853`)
-- **Authority & Decisions:** Jason (`D1`–`D8`)
+- **Authority & Decisions:** the owner (`D1`–`D8`)
 - **Date:** 2026-11-04
 - **Target Plan:** [docs/designs/interactive-world-map.md](designs/interactive-world-map.md)
-- **Test Plan Artifact:** `C:\Users\Jason\.gstack\projects\Grimdarts-VanadielNexus\Jason-codex-sets-copy-fixes-review-eng-review-test-plan-20261104.md`
+- **Test Plan Artifact:** `%USERPROFILE%\.gstack\projects\Grimdarts-VanadielNexus\the owner-codex-sets-copy-fixes-review-eng-review-test-plan-20261104.md`
 
 ---
 
@@ -112,7 +112,7 @@ tools/check_frozen.py
 
 ## Outside Voice — Independent Plan Challenge (`D6`–`D8`)
 
-Subagent `cf6b6821-decf-4184-b840-e5713ef27853` performed a cold-read adversarial review and surfaced 3 high-signal engineering tension points, all resolved with Jason:
+Subagent `cf6b6821-decf-4184-b840-e5713ef27853` performed a cold-read adversarial review and surfaced 3 high-signal engineering tension points, all resolved with the owner:
 
 1. **Fast-Travel Network Separation, Hub ID Consistency (`246`), & Canvas Warp Arcs (`D6` — Option 6A Chosen):**
    - Separate `VIRTUAL_HP_HUB` (`-1`) and `VIRTUAL_SG_HUB` (`-2`) so Survival Guide-only zones cannot illegally warp directly to Home Point-only zones.

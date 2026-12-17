@@ -62,7 +62,7 @@ def test_browse_packs_and_open_a_zone_with_no_wiki_map(qtbot, tmp_path, monkeypa
 
 
 def test_hd_floor_tabs_come_first_then_the_annotated_wiki_maps(qtbot, tmp_path):
-    # S22 (Jason, 2026-12-12): HD tabs first; NMs and the old wiki maps after them.
+    # S22 (owner, 2026-12-12): HD tabs first; NMs and the old wiki maps after them.
     pack_path = tmp_path / "maps.zip"
     with ZipFile(pack_path, "w") as pack:
         for floor in range(1, 5):

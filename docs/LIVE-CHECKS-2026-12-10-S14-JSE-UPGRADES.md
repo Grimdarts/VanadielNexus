@@ -3,7 +3,7 @@
 Running list row 14. Built 2026-12-10: data from BG-Wiki (Nova, `efbc104`), app side (Claude, `77c486c`).
 About 10 minutes, in town on Someonesmall (RDM). No typed commands needed beyond a scan.
 
-**Setup:** close the desktop app, start `C:\Users\Jason\Games\VN-app\VanadielNexus.exe`, `//vn scan` in game,
+**Setup:** close the desktop app, start `%USERPROFILE%\Games\VN-app\VanadielNexus.exe`, `//vn scan` in game,
 then open **JSE & PREMA → JSE armor** and pick **RDM**.
 
 | # | Do this | Pass if |

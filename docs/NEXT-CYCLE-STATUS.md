@@ -6,7 +6,7 @@ Nova owns `next/gearswap`. Claude owns `next/app`. [Framework 1.0.14](#framework
 
 ## Framework 1.0.14 player-owned G13 keys
 
-Jason chose Option 1 in `NOVA-20261123-02`. On the stock Nexus GearSwap entry, enable Controls in the profile or with `//gs c ps controls on`. The player manages the physical mappings. PlayerSystem handles `gs c ps key` and `gs c ps page` and sends zero Windower bind or alias changes at startup, on toggles, on refresh, and on unload.
+The owner chose Option 1 in `NOVA-20261123-02`. On the stock Nexus GearSwap entry, enable Controls in the profile or with `//gs c ps controls on`. The player manages the physical mappings. PlayerSystem handles `gs c ps key` and `gs c ps page` and sends zero Windower bind or alias changes at startup, on toggles, on refresh, and on unload.
 
 Review your existing key setup and use these targets on the mappings you choose to point at PlayerSystem.
 
@@ -114,7 +114,7 @@ An offline Lua 5.1 probe ran the installed command callbacks with stubbed game a
 
 Merge framework commit `592aa87` from `next/gearswap` into `next/app`. The SHA-256 for `gearswap/PlayerSystem/manifest.lua` is `b7c3bac3c06c9a8bd503f93297f2b168a956f18c9f5b85ac2c5a57fed6658274`. Use it for the 1.0.11 entry in `framework_install.TRUSTED_MANIFESTS`. Use the manifest's optional `addon_operations` list to gate editor choices and saves for the installed version. The Lua manifest reader returns the field. The app installer currently projects only version and file hashes.
 
-All 25 contract literals matched the installed Windower handlers, including all 11 operations from Jason's resolved `CLAUDE-20261122-01`. **Dropped rows: none.** The registry lives in the trusted `core/managed_data.lua` module so the existing standalone app Lua worker and GearSwap use one source of truth. Bootstrap passes the lookup to Controls. The runtime rechecks each press and rejects remote entries. Hotkeys and incoming `ps act` reject addon actions.
+All 25 contract literals matched the installed Windower handlers, including all 11 operations from the owner's resolved `CLAUDE-20261122-01`. **Dropped rows: none.** The registry lives in the trusted `core/managed_data.lua` module so the existing standalone app Lua worker and GearSwap use one source of truth. Bootstrap passes the lookup to Controls. The runtime rechecks each press and rejects remote entries. Hotkeys and incoming `ps act` reject addon actions.
 
 Installed-handler details for Claude. HUDToggle switches visibility and unloads or reloads some display addons as part of its own implementation. RollTracker `luckyinfo` toggles the feature. AutoJoin blacklist mode accepts anyone outside the configured blacklist. GearSwap `validate` uses the addon's native sets table, while PlayerSystem reads its managed definitions separately. The native report alone does not establish managed gear coverage.
 
@@ -128,7 +128,7 @@ Live G13 acceptance still depends on an alias/bind ownership provider. The gener
 
 ## Nova review of the G13 Controls proposal (contract §11)
 
-**Recommendation for Jason and Claude.** A curated, explicitly pressed local addon action fits optional Controls. Approve it with a single symbolic operation and framework-owned literal commands. A prefix allowlist plus `[;"%c]` filtering is insufficient. Organizer's command handler includes an evaluator under the same prefix as Tidy. Tidy also moves inventory and may send `/heal` according to its settings. Keep Organizer Tidy and GearSwap reload outside the initial allowlist. Reload restarts the runtime that owns the bindings. [Windower Organizer command handler](https://github.com/Windower/Lua/blob/dev/addons/organizer/organizer.lua)
+**Recommendation for the owner and Claude.** A curated, explicitly pressed local addon action fits optional Controls. Approve it with a single symbolic operation and framework-owned literal commands. A prefix allowlist plus `[;"%c]` filtering is insufficient. Organizer's command handler includes an evaluator under the same prefix as Tidy. Tidy also moves inventory and may send `/heal` according to its settings. Keep Organizer Tidy and GearSwap reload outside the initial allowlist. Reload restarts the runtime that owns the bindings. [Windower Organizer command handler](https://github.com/Windower/Lua/blob/dev/addons/organizer/organizer.lua)
 
 | Command shape | Exact allowed argument | Framework-owned dispatch | Scope |
 | --- | --- | --- | --- |
@@ -150,7 +150,7 @@ The CheckParam handler reads equipped items and reports the current character's 
 
 `controls.lua` resolves one entry per page/key in Sub → Main → Shared order. An unavailable entry stays selected and a `{remove = true}` entry stops lookup and leaves the runtime slot empty. “Clear entry” removes only the selected entry and reveals the next applicable entry. “Block inherited” writes exactly `{remove = true}` at Main or Main+Sub, with no arguments, label, or target. The reader also accepts a Shared tombstone, but Shared has no lower scope to block. The editor should derive “Disabled here” from source provenance because live labels omit tombstones. Reader projection uses `pages.<M>.keys[key]` for AST spans. Serialize the literal paths above.
 
-Ready for Vesper's design update and Jason's decision. Claude can amend the contract after approval.
+Ready for Vesper's design update and the owner's decision. Claude can amend the contract after approval.
 
 ### Private BST, BLU, NIN and COR fit check
 
@@ -159,29 +159,29 @@ Compared the staged profiles under `VanadielNexus/staging/gearswap/job-lua` with
 | Job | Public 1.0.10 fit | Private behavior and reason |
 | --- | --- | --- |
 | BST | Engaged modes including Hybrid and Pet Survival, per-pairing Wield, Ready precast and pet action families, vanilla job-ability gear, and status restore. | Owned weapon/jug choices, the ten-favorite pet cycle and named Fatso, dynamic Ready keys, and delayed summon commands depend on the character's inventory, active pet and private action timing. |
-| BLU | Physical and magical families, accuracy and skill sets, healing/buffs, and Chain Affinity, Burst Affinity, Efflux and Diffusion overlays. | Learned-and-set-spell Dual Wield selection, exact Tizona/Colada copy, and personalized actions and keys depend on Jason's observed spell set and gear. The independent Magic Burst mode is undecided. |
+| BLU | Physical and magical families, accuracy and skill sets, healing/buffs, and Chain Affinity, Burst Affinity, Efflux and Diffusion overlays. | Learned-and-set-spell Dual Wield selection, exact Tizona/Colada copy, and personalized actions and keys depend on the owner's observed spell set and gear. The independent Magic Burst mode is undecided. |
 | NIN | Manual tank, supported haste modes, elemental/enfeebling/enhancing and Utsusemi tiers, with Futae/Innin/Yonin routes. Public cancellation is the native requested-cast path. | The contextual shadow choice and elemental selector/cast wheel are private actions. The staged legacy timed Cancel-addon handler should retire from the active profile when the public entry takes over. Preserve the legacy file as staging evidence. |
-| COR | Separate melee/ranged, Flurry, Triple Shot, roll and Quick Draw routes and protected-ammo checks for ranged actions. | The eight-roll selector and separate Apply and Double-Up, element wheel and explicit shots, personal ammo/card preflight, and the exact owned weapon/ammo setup depend on Jason's choices and supply. The public guard does not provide those private shot workflows. |
+| COR | Separate melee/ranged, Flurry, Triple Shot, roll and Quick Draw routes and protected-ammo checks for ranged actions. | The eight-roll selector and separate Apply and Double-Up, element wheel and explicit shots, personal ammo/card preflight, and the exact owned weapon/ammo setup depend on the owner's choices and supply. The public guard does not provide those private shot workflows. |
 
 Source fit reviewed offline. The existing staged validator passed Lua 5.1 syntax for all five Lua files and mocked initialization, actions and unload for BST/WAR, BLU/WAR, NIN/WAR and COR/NIN. It uses installed dependency files as read-only inputs and does not exercise PlayerSystem integration. The optional Lua migration is deferred. An offline port needs a single callback owner and a separate private location for the action logic, with a mock-host rehearsal for each pairing before any install.
 
 ## Historical snapshot — 2026-11-18
 
-Jason directs the work across agents. The lane assignments below are current working contacts, not a required reconciliation or approval hierarchy.
+The owner directs the work across agents. The lane assignments below are current working contacts, not a required reconciliation or approval hierarchy.
 
-- `VN-app`, `next/app`: Claude's integrated app/runtime copy, HEAD `e429f79`. B0 completed at `2588c0e` on 2026-11-11, merging `next/gearswap` `1581eae` with Jason's approval.
+- `VN-app`, `next/app`: Claude's integrated app/runtime copy, HEAD `e429f79`. B0 completed at `2588c0e` on 2026-11-11, merging `next/gearswap` `1581eae` with the owner's approval.
 - `VN-gearswap`, `next/gearswap`: HEAD `1581eae`. The three local 2026-11-10 documentation edits have been preserved and updated. App-side framework 1.0.1/1.0.2 code has not been imported into this checkout.
-- Contract v1.1 is approved. Its final §4/§5 I/O wording was committed 2026-11-17 as `e429f79`; use `C:/Users/Jason/Games/VN-app/docs/GEARSWAP-FRAMEWORK-CONTRACT.md` as the current reference.
+- Contract v1.1 is approved. Its final §4/§5 I/O wording was committed 2026-11-17 as `e429f79`; use `%USERPROFILE%/Games/VN-app/docs/GEARSWAP-FRAMEWORK-CONTRACT.md` as the current reference.
 - Framework 1.0.2 (`bb4362f`) is already installed in Windower, matching the app payload. [Nova's review](FRAMEWORK-1.0.2-REVIEW.md): accept with notes; no blocker found in the eligibility changes for S1.1 onward. Focused offline tests: 171 passed, 0 failed, 0 skipped; additional scratch probes: 12 passed, 0 failed, 0 skipped.
-- Joint Slice 1 live acceptance remains open. Jason and Claude resume at S1.1, one check at a time. The original 2026-11-11 attempt stopped at S1.1 because Windower lacked `ffi`; offline review does not establish live acceptance.
+- Joint Slice 1 live acceptance remains open. The owner and Claude resume at S1.1, one check at a time. The original 2026-11-11 attempt stopped at S1.1 because Windower lacked `ffi`; offline review does not establish live acceptance.
 - Phase 2 remains gated on Slice 1. Approved §4 retry/two-pass reads and §10 live refresh are follow-up implementation, not features supplied by 1.0.2. Controls/G13/LCD retain their separate acceptance scope.
 - Keep the staged SMN prototype and its old eligibility tests unchanged as historical, inactive evidence. They are not the packaged framework's current policy.
 
 ## Next actions
 
-- Jason can pass `FRAMEWORK-1.0.2-REVIEW.md` to Claude before the live check.
-- Jason and Claude run and record the Slice 1 observations. No reinstall, reload, live test, build or release was performed in this review.
-- Commit these documentation updates only on Jason's OK. Nothing is committed in this review.
+- The owner can pass `FRAMEWORK-1.0.2-REVIEW.md` to Claude before the live check.
+- The owner and Claude run and record the Slice 1 observations. No reinstall, reload, live test, build or release was performed in this review.
+- Commit these documentation updates only on the owner's OK. Nothing is committed in this review.
 
 ## Historical baseline and 2026-11-10 notes — superseded status
 
@@ -189,17 +189,17 @@ The original lane notes follow intact to retain context. Their unchecked plannin
 
 
 Shared status for the two lanes. Each lane updates its own section. Claude reconciles at integration.
-Jason is final authority. Nothing is merged to `main`, pushed or released without his explicit word.
+The owner is final authority. Nothing is merged to `main`, pushed or released without his explicit word.
 
 ## Lanes
 
 | Lane | Agent | Worktree | Branch | Owns |
 |---|---|---|---|---|
-| App | Claude (integrator) | `C:\Users\Jason\Games\VN-app` | `next/app` | `vanadiel_nexus/`, `tests/`, app docs |
-| GearSwap framework | Nova | `C:\Users\Jason\Games\VN-gearswap` | `next/gearswap` | `gearswap/`, framework docs |
+| App | Claude (integrator) | `%USERPROFILE%\Games\VN-app` | `next/app` | `vanadiel_nexus/`, `tests/`, app docs |
+| GearSwap framework | Nova | `%USERPROFILE%\Games\VN-gearswap` | `next/gearswap` | `gearswap/`, framework docs |
 
-- Main checkout `C:\Users\Jason\Games\VanadielNexus` is Jason's live build. Neither lane works there.
-- Shared files: `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` (Jason approves; changes need his OK) and this file.
+- Main checkout `%USERPROFILE%\Games\VanadielNexus` is the owner's live build. Neither lane works there.
+- Shared files: `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` (owner approves; changes need his OK) and this file.
 - Run pytest with `--basetemp` pointing at your own scratch folder so the lanes don't collide.
 
 ## Baseline (2026-11-08)
@@ -215,10 +215,10 @@ Jason is final authority. Nothing is merged to `main`, pushed or released withou
 1. [x] Nova's answers on fresh vs. build, Mote vs. own core (relayed to Claude)
 2. [x] `/office-hours` for the whole cycle: approved 2026-11-08 →
    `docs/designs/next-cycle-framework-and-compare.md` (scope RUN/SCH/RDM/BLU; slice 1 = one RDM set end to end)
-3. [x] `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` approved by Jason 2026-11-08 (draft 2, after Nova's review)
+3. [x] `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` approved by the owner 2026-11-08 (draft 2, after Nova's review)
 4. [ ] Plans: `docs/NEXT-APP-PLAN.md` (Claude), `docs/GEARSWAP-FRAMEWORK-PLAN.md` (Nova)
 5. [ ] Build on each lane, then `/review`
-6. [ ] Integration (Claude): merge preview, full tests, Jason tests, then merge on his word
+6. [ ] Integration (Claude): merge preview, full tests, the owner tests, then merge on his word
 
 ## Contract v1.2 reader handoff
 
@@ -278,13 +278,13 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
 - Optional `controls` exposes `root_table`, `jobs_table`, `shared` and `jobs.<MAIN>.{all,subjobs}`. Each scope has its insertion target `table`, and `pages.<M>.{table,keys}`; a key has `action`, `value_span` and `entry_span`. Main job entries also supply `table` and `subjobs_table`. Absent table targets indicate the editor should create that entry in the nearest existing parent.
 - `gearswap/tests/fixtures/reader_v2.json` contains Base64 source buffers (preserving BOM/CRLF), four pinned digest results across RDM and WHM with Controls present and absent, and the free, canonical-alias, and bases-only duplication cases. WHM was fixture data with injected RDM options before Wave 2.
 - The `1.0.6` Lua candidate uses the same digest at startup and on Apply Now. Live state uses short job names in `main` and `sub`, numeric server ID, Unix-second `heartbeat_at` and `updated_at`, and a two-second heartbeat. A closed record gets `heartbeat_at = 0` only when its nonce is still owned. A retry reads the same named file set, with activation reserved for a GearSwap callback.
-- **Buff cancellation (§4, Jason decision 2026-11-22):** Keeps Windower's native outgoing `0x0F1` packet injection (`windower.packets.inject_outgoing(0x0F1, ...)`) directly from `core/routing.lua` with zero external `Cancel` addon dependency, warns once per load when packet injection is unavailable, and is completely disabled when `protections.buff_cancel = false`.
+- **Buff cancellation (§4, the owner decision 2026-11-22):** Keeps Windower's native outgoing `0x0F1` packet injection (`windower.packets.inject_outgoing(0x0F1, ...)`) directly from `core/routing.lua` with zero external `Cancel` addon dependency, warns once per load when packet injection is unavailable, and is completely disabled when `protections.buff_cancel = false`.
 - **Wave 1 (`RDM`, `RUN`, `SCH`, `BLU`, `SMN`) specifics:** Modes, locks, crisis/Doom overlays, ranged ammo protection, and opt-in item reactions run across all 5 Wave 1 job modules, with empty starter files in `gearswap/examples/Sets/<JOB>.lua` and SHA-256 digests updated across all 14 maintained files in `gearswap/PlayerSystem/manifest.lua`. `core/bootstrap.lua` dynamically loads `jobs/<JOB>.lua`, merges `job.options.mode_order`/`mode_defaults` in `core/routing.lua`, and handles two-phase SMN Blood Pacts (`precast.BP` -> `pet_midcast.*` -> `pet_aftercast` status restore). `RUN` exposes `run.rune.{use,select,apply}` and `SCH` exposes `ps.scholar` (reporting missing Arts cleanly without silent Arts switching). Controls binding and remote dispatch are separate from the reader projection.
 
 ## App lane (Claude)
 
 **2026-11-22 (latest first):**
-- Release list: Hub decision `CLAUDE-20261122-04`. Jason chose item 2a: build an in-app install and update
+- Release list: Hub decision `CLAUDE-20261122-04`. The owner chose item 2a: build an in-app install and update
   screen. Players have no install path today (CLI only).
 - Framework update (contract §6): `framework_install.update()` moves the old `PlayerSystem/` to
   `PlayerSystem.backups/<version>-<stamp>/`, copies the bundled framework, reads it back, rolls back on failure
@@ -313,25 +313,25 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
   addon keys for alts removed. New decision `CLAUDE-20261122-03` (Hub `Open/`): keep or trim the multibox pieces.
 - Open for the app: the G13 editor must gate addon choices on the manifest's `addon_operations`. The app
   installer currently records only version and file hashes, so that field needs reading (with Vesper's editor).
-- Contract §11 "Approved by Jason" table, from his answers to `CLAUDE-20261122-01` (now in Hub `03 Decisions/Resolved/`).
+- Contract §11 "Approved by the owner" table, from his answers to `CLAUDE-20261122-01` (now in Hub `03 Decisions/Resolved/`).
   - Added: scoreboard and parse report to party, announcetarget.announce, treasury lotall/passall,
     autojoin anyone/listonly (blacklist/whitelist mode; the addon has no on/off), temps.buy,
-    react facemob/turnaround/stoprun. Claude read each addon's command handler in Jason's Windower.
-  - Not added: Battlemod/TargetLines/DressUp switches (Jason: too many), Organizer, GearSwap reload.
+    react facemob/turnaround/stoprun. Claude read each addon's command handler in the owner's Windower.
+  - Not added: Battlemod/TargetLines/DressUp switches (owner: too many), Organizer, GearSwap reload.
   - Waiting on `CLAUDE-20261122-02` (Hub `Open/`): AzureSets set picker, Homepoint destination picker, Craft,
     FindAll "type `//findall ` and stop" G13 key, addon keys sent to alts.
-  - Nova gets the new rows for 1.0.11: `Games/PROMPT-NOVA-2026-11-22-addon-registry-jason-yeses.md`.
+  - Nova gets the new rows for 1.0.11: `Games/PROMPT-NOVA-2026-11-22-addon-registry-owner-yeses.md`.
   - Vesper has uncommitted G13 editor work in VN-g13 (`resources/addon_commands.json`, `core/g13_actions.py`,
     `core/controls_edit.py`). Not merged; it waits for a commit she names. Her JSON predates §11 and lists
     pending ops such as `aecho.reload`; the framework registry (§11) is the source of truth.
-- `796ab48` Contract §11 G13 addon operations, which Jason approved: `{command = "addon", args = {"<op ID>"}}`.
+- `796ab48` Contract §11 G13 addon operations, which the owner approved: `{command = "addon", args = {"<op ID>"}}`.
   - Controls.lua only, local only. Each ID is a literal `lua c <addon> …` from a framework-owned registry.
   - Registry for this version, all display-only:
     - checkparam.self, gearswap.validate
     - hudtoggle, enemyhud and xivpetbar hide/show
     - scoreboard.reset, parse pause/reset
     - spellbook.current, rolltracker.luckyinfo, vanadielnexus.scan
-  - Doubtful commands wait on Jason's decision file `CLAUDE-20261122-01` (Drive Hub `03 Decisions/Open/`).
+  - Doubtful commands wait on the owner's decision file `CLAUDE-20261122-01` (Drive Hub `03 Decisions/Open/`).
   - Nova implements it as framework 1.0.11 (prompt `Games/PROMPT-NOVA-2026-11-22-wave34-map-and-addon-registry.md`).
 - `24b5e4e` Guide map: Nova's Wave 1–2 review (70a914f) plus the 12 Wave 3/4 jobs, following her preflight 82c0f3e.
   - 22 jobs, 392 rows, all declared by 1.0.10.
@@ -343,13 +343,13 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
 - `03e5f56` Fill from Guides UI. `9d6dc31` Q5 settled. `7f062ec` destination fills and the guide map.
 - Full suite at `796ab48`'s tree: 2097 passed, 1 skipped, 0 failed.
 - Open:
-  - Jason's live checks (`docs/LIVE-CHECKS-2026-11-22-FILL-AND-MULTIBOX.md`; vn-live-checks walks him through).
-  - Vesper's G13 editor commits (after Jason reviews her design).
+  - the owner's live checks (`docs/LIVE-CHECKS-2026-11-22-FILL-AND-MULTIBOX.md`; vn-live-checks walks him through).
+  - Vesper's G13 editor commits (after the owner reviews her design).
   - Nova's map review and 1.0.11.
-- Untracked, not in this slice: `core/skillchains.py` and its test, Jason's future party skillchain tab,
+- Untracked, not in this slice: `core/skillchains.py` and its test, the owner's future party skillchain tab,
   shipping with Maps later.
 - `docs/TONIGHT-TEST-PLAN-2026-11-19.md`, committed as history: the 11-19 plan for re-testing I-30..I-40, the RDM
-  Slice 1 live check and the two I-32 decisions. All of it is done. Slice 1 results are in `21c41bf`, and Jason
+  Slice 1 live check and the two I-32 decisions. All of it is done. Slice 1 results are in `21c41bf`, and the owner
   answered I-32 on 11-22 (options 2 + 4, count every stat line).
 
 - A26 fixed (1575 tests pass). Contract approved (draft 2 applies Nova's review). App plan reviewed: `docs/NEXT-APP-PLAN.md`
@@ -357,12 +357,12 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
   tally and Owned replacements; meanwhile Phase A work (small fixes, server-tagged inventory, swap session,
   stat reader, writer foundation).
 - 2026-11-08: the 7 small 2.2.0 fixes landed on `next/app` (A10, upgrade badge, tab labels, A8 focus, Needs
-  attention layout, Setup badge, DT/JA/SIRD casing). Full suite 1589 passed, 0 skipped. Waiting for Jason's test.
+  attention layout, Setup badge, DT/JA/SIRD casing). Full suite 1589 passed, 0 skipped. Waiting for the owner's test.
 - 2026-11-08: Phase A steps A3–A5 landed (full suite 1638 passed, 0 skipped):
   - A3 `50daefc`: addon 1.6.0 sends a numeric `server`; `core/inventory_servers.py` keeps complete scans per
     (character, server) in `inventory_servers.json`; old name-only snapshots show "server unknown";
     `require_tagged()` is the edit gate. Addon copied to Windower (backup in `FFXI-Backups`). Waiting for
-    Jason's `//lua reload vanadielnexus` (also the contract's in-game check of the server field).
+    The owner's `//lua reload vanadielnexus` (also the contract's in-game check of the server field).
   - A4 `6542569`: `core/swap_session.py` (pinned copies as exact requirements + bag binding through
     `allocate_requirements`, undo, revalidate, rebase).
   - A5 `0bff9b4`: `core/stat_lines.py` general reader (`docs/STAT-FAMILIES.md`), scope rules, span claims,
@@ -380,16 +380,16 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
     O1–O15 in `NEXT-APP-PLAN.md` (biggest: `fix_plan` replaces job-wide, so a per-slot, per-set copy builder is
     needed). Codex outside coverage was unavailable (marker check); the native fallback completed.
   - Nova: slice 1 core, `rdm_slice1` fixture and `docs/GEARSWAP-SLICE1-INTERFACE.md` exist on next/gearswap but are
-    **uncommitted**. Nova is waiting on Claude's review of the interface note, not on Jason.
+    **uncommitted**. Nova is waiting on Claude's review of the interface note, not on the owner.
   - Next: review Nova's interface note, then resolve O1–O15 (D31+), then finish the eng-check outputs.
   - 2026-11-08 (later): Nova's slice 1 interface reviewed. Accepted for contract §§2, 5 and 7; per-slot `value_span`
     and `slots_table` cover O1/O2. One Must before Apply: export layered sets (e.g. `lightCure` over `cure`) as plain
     data; three confirmations (alternate slot spellings, insertion offset, per-use `bag` on a plain name). Nova's 42
-    slice 1 tests pass on Claude's side. Block sent to Jason to relay.
-  - Eng check of the design tasks finished: O1–O15 decided as D31–D48 (Jason, all recommended options), plus
-    Jason's D40 (two copy buttons: "Copy full set" and per-change "Copy"). Tasks are now DT1–DT12, build order
+    slice 1 tests pass on Claude's side. Block sent to the owner to relay.
+  - Eng check of the design tasks finished: O1–O15 decided as D31–D48 (owner, all recommended options), plus
+    The owner's D40 (two copy buttons: "Copy full set" and per-change "Copy"). Tasks are now DT1–DT12, build order
     DT11 → DT12 → DT6 → DT5 → DT2 → DT1 → DT4 → DT3 → DT7 → DT8 → DT9 → DT10; none waits on Nova except the
-    Apply branch (D28). Test plan: `~/.gstack/projects/Grimdarts-VanadielNexus/Jason-next-app-eng-review-test-plan-20261108-153550.md`.
+    Apply branch (D28). Test plan: `~/.gstack/projects/Grimdarts-VanadielNexus/the owner-next-app-eng-review-test-plan-20261108-153550.md`.
   - DT11 part 1 `331bb0a`: `set_manager.swap_copy_plan` (per-slot, per-set copy targets: replace a set-here
     line, add an override line for inherited/not-set slots, base toggle with heirs, empty slots). Full suite 1674
     passed, 0 skipped.
@@ -412,7 +412,7 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
   - Nova's slice 1 committed as `1581eae` on next/gearswap; the Must (`jobs.<JOB>.layers`) and the three
     confirmations are answered in `docs/GEARSWAP-SLICE1-INTERFACE.md`. Claude reran Nova's suite: 46 passed.
     For framework files a per-use bag must go through a catalog `ref` (no inline `{name=…, bag=…}`); the Apply
-    branch must follow that. Merge into next/app waits for Jason (recommended: after the disposable-profile
+    branch must follow that. Merge into next/app waits for the owner (recommended: after the disposable-profile
     check, or when Apply starts).
   - DT6 `3157a5f` (D38/D39): `SwapSession.rebaseline(new_baseline, snapshot_time, inventory)` drops swaps whose
     re-read slot has the item and exactly what the copy wrote (`record_copy` notes an added bag); rank/path never
@@ -434,10 +434,10 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
     greyed "Used in Ring 1", stored copies say to move them, owned staging off while the server is unknown.
     `_refresh_sessions()` runs `rebaseline` on every recompute (needs item data; otherwise `revalidate`).
     Full suite 1723 passed, 0 skipped. Not done in DT1: Planning mode (D9), inherited-slot target toggle (D24).
-  - Test build for Jason: `VN-app\VanadielNexus.exe` built from `777590e`, with a copy of his live data in
+  - Test build for the owner: `VN-app\VanadielNexus.exe` built from `777590e`, with a copy of his live data in
     `VN-app\data` (git-ignored). Checklist: `docs/NEXT-CYCLE-TEST-CHECKLIST.md`. `tools/check_frozen.py`: ok
     (its guide-catalog line reports "item resource unavailable" because the isolated check has no Windower `res`).
-  - Next: Jason's test of the checklist; then DT4 (slot cards show staged), DT3 (footer + review + copy), the rest
+  - Next: The owner's test of the checklist; then DT4 (slot cards show staged), DT3 (footer + review + copy), the rest
     of DT1, DT7–DT10.
   - DT4 (2026-11-11): slot cards carry a D13 origin line ("Set here", "From <set>", "Removes gear", "Not set";
     tooltip explains Not set vs Removes gear); the bag stays the caption. Staged cards: 2 px accent border, faint
@@ -498,22 +498,22 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
   - Known gaps (not blocking the live check): copy-and-paste text for framework profiles is not written (Review
     hides Copy there and offers Apply only); adding a catalog record + ref (two files) stays deferred per contract,
     so an augmented piece needs a hand-written `Equipment.lua` record first.
-  - Rehearsal (2026-11-11, `0d19572`): the whole app path on scratch copies of Jason's `res` and inventory (real
+  - Rehearsal (2026-11-11, `0d19572`): the whole app path on scratch copies of the owner's `res` and inventory (real
     Sets page: install → framework read → two staged swaps → Review → Apply → re-read). Found and fixed: ranked
     copies (rank only in the augment text, e.g. "Rank 15") could never be staged, on any read; Review showed
     paste locations for Nexus profiles; staged empty slots struck through "Not specified". Half-finished edits
     are now settled at app start too (`ui/framework_recovery.py`). Full suite 1837 passed, 0 skipped.
     Runbook for the session: `docs/SLICE1-LIVE-CHECK-RUNBOOK.md`.
   - Next: the second Slice 1 live check on framework 1.0.1 (below). DT7–DT10 are done (late 2026-11-11).
-  - Live check prep: a dry run on Jason's Windower (read-only) shows `Someonesmall_RDM.lua` wins today, so the
-    installer will not create an entry until Jason moves that file aside himself (and back afterwards). That file
+  - Live check prep: a dry run on the owner's Windower (read-only) shows `Someonesmall_RDM.lua` wins today, so the
+    installer will not create an entry until the owner moves that file aside himself (and back afterwards). That file
     is Nova's generic template and its RDM sets are all empty, so there is no real gear to carry over: the profile
-    starts from the bundled starter files (empty sets) and Jason stages owned gear in the app; Apply adds each
+    starts from the bundled starter files (empty sets) and the owner stages owned gear in the app; Apply adds each
     piece to the empty slot table (tested on the starter profile, `test_apply_into_the_starter_profiles_empty_cure_set`).
     For S1.2–S1.4 the Cure and FC sets need a piece or two applied first. The numeric server comes from his
     `//vn scan` in the test build (checklist section 1); the test data has no server-tagged scan yet.
   - Live check, 2026-11-11 evening (test build from `0d19572`, framework 1.0.0). Stopped at S1.1.
-    - Setup passed: the test build scan tagged server 31 (no "server unknown" on Sets); Jason moved his
+    - Setup passed: the test build scan tagged server 31 (no "server unknown" on Sets); the owner moved his
       `Someonesmall_RDM.lua` to `FFXI-Backups\slice1\`; the installer dry run said GearSwap loads nothing and the
       entry can be created; `--apply` installed 13 files (entry, 5 profile, 7 framework), read back correctly.
     - S1.1 **fail**: `//gs c ps status` printed nothing (it stays silent unless the session is ready). Windower
@@ -524,18 +524,18 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
     - Undo done the same evening: all 13 files matched the install record's hashes and were deleted (entry first),
       empty `PlayerProfiles`/`PlayerSystem` folders removed, install record removed from `VN-app\data`. Copies of
       everything plus the record: `FFXI-Backups\slice1\live-check-20261111-evidence\`. His own file was moved back
-      (byte-checked) by Claude on Jason's OK.
-  - Fix (framework 1.0.1, Jason assigned it to Claude that night; for Nova's review): `windows_profile_files.lua`
+      (byte-checked) by Claude on the owner's OK.
+  - Fix (framework 1.0.1, the owner assigned it to Claude that night; for Nova's review): `windows_profile_files.lua`
     now reads with `io.open` (same five allowed names, profile ID pattern, 2 MB bound; a directory in a file's
     place is refused) and the clock is `os.time()` (whole seconds; readiness checks about once a second, same
-    10 s limit). `bootstrap.lua` no longer requires ffi. Trade-off, accepted by Jason 2026-11-11 (Nova still
+    10 s limit). `bootstrap.lua` no longer requires ffi. Trade-off, accepted by the owner 2026-11-11 (Nova still
     reviews the change): plain Lua cannot detect a junction or symbolic link, so a redirected profile folder is
     read like any other (still parsed as data, never run). Tests: the runtime harness removes ffi before loading (the old code reproduces the live
     error exactly), a static check that no payload file mentions ffi or calls require, and 3 plain-reader
     tests. The rest of the framework uses only Lua 5.1 library calls GearSwap provides. Manifest and
     `TRUSTED_MANIFESTS` moved to 1.0.1. The staged copy in `staging/gearswap/.../integrations/windows_profile_files.lua`
     still uses ffi; it is not installed by anything.
-  - DT7–DT10, built overnight 2026-11-11 on Jason's go-ahead (local commits, nothing pushed):
+  - DT7–DT10, built overnight 2026-11-11 on the owner's go-ahead (local commits, nothing pushed):
     - DT7 `cc22866`: keyboard paths on Sets (Enter on a slot focuses its candidates, Enter = Swap in, Ctrl+Z undo,
       Esc back to the grid with swaps kept) and `theme.text_px`, a 12px floor for scaled text.
     - DT8 `69c7ce7`: "Compare in Sets" on Guide upgrades (D25/D47): pins Sets to the guide's character and job,
@@ -544,18 +544,18 @@ Framework 1.0.8 source snapshot: `3296995`. Isolated offline suite: 347 passed, 
     - DT9 `7bd3a09`: DESIGN.md entries for the action footer, staged/planned states and stat changes.
     - DT10 `acab8d6`: screenshots at 900×600 and 1280×800, 100% and 130%. Fixed: the slid-over panel covered the
       footer; tree/panel widths now follow the text scale; "Review changes…" was cut at 130%; card font fallback.
-      Open (design choice for Jason): 900×600 at 130% still shortens tree names and the footer runs a few px over.
+      Open (design choice for the owner): 900×600 at 130% still shortens tree names and the footer runs a few px over.
     - Test checklist section 5 covers them. The test build was rebuilt by the post-commit hook after each commit
       (last from `acab8d6`, relaunched). Full suite at `acab8d6`: 1854 passed, 0 failed, 0 skipped.
 
-## Write-path review, 2026-11-15 (Claude, on Jason's go-ahead)
+## Write-path review, 2026-11-15 (Claude, on the owner's go-ahead)
 
 A read-through of everything that writes into a player's GearSwap folder (`framework_writer`, `framework_edit`,
 `framework_install`, `framework_read`, `framework_adapter`, the recovery UI, and the `PlayerSystem` payload).
 All fixes below were committed on `next/app` on 2026-11-16 ("Write-path review fixes; framework 1.0.2"; the
-post-commit hook rebuilt the test build). Nothing is pushed, and nothing in Jason's Windower folder was touched.
+post-commit hook rebuilt the test build). Nothing is pushed, and nothing in the owner's Windower folder was touched.
 Full suite, re-run 2026-11-16 before the commit: 1869 passed, 2 failed;
-the 2 are `tests/test_gearswap_real_files.py` (RDM), which reads Jason's real Windower folder where
+the 2 are `tests/test_gearswap_real_files.py` (RDM), which reads the owner's real Windower folder where
 `Someonesmall_RDM.lua` is currently the Nexus entry from the live-check setup, not his own file.
 
 **Framework 1.0.2 (`gearswap/PlayerSystem`, for Nova's review, same arrangement as 1.0.1).** Two problems in
@@ -628,24 +628,24 @@ equip the wrong thing; the read-twice rule in the draft is a second layer on top
 write `Equipment.lua` first so every state in between is a valid profile; (b) the property depends on the
 writer's truncate-then-write order and on "nothing but comments after the root table", so keep both.
 
-**Follow-ups, 2026-11-16 (Claude, on Jason's go-ahead).** Review closes on a job change (above).
-`tests/test_gearswap_real_files.py` leaves out a job while its file in Jason's Windower is a Nexus framework
+**Follow-ups, 2026-11-16 (Claude, on the owner's go-ahead).** Review closes on a job change (above).
+`tests/test_gearswap_real_files.py` leaves out a job while its file in the owner's Windower is a Nexus framework
 entry and reports that as one skipped test, so the suite is green during a live-check setup (RDM now).
 `docs/USER-GUIDE.md` "Known issues" lists only what is still open, with a "Fixed since 2.2.0" list. Still to
-write before release: a Swap and compare section in the guide's Sets chapter, after Jason's checklist run.
+write before release: a Swap and compare section in the guide's Sets chapter, after the owner's checklist run.
 
 ## GearSwap lane (Nova)
 
-- Planning docs committed on `next/gearswap` at `e2125c6`. Jason approved the [spec](GEARSWAP-FRAMEWORK-SPEC.md) on 2026-11-08. The [engineering plan](GEARSWAP-FRAMEWORK-PLAN.md) records the separate bootstrap and lifecycle decision. The contract baseline is `next/app` `b03f845`.
+- Planning docs committed on `next/gearswap` at `e2125c6`. The owner approved the [spec](GEARSWAP-FRAMEWORK-SPEC.md) on 2026-11-08. The [engineering plan](GEARSWAP-FRAMEWORK-PLAN.md) records the separate bootstrap and lifecycle decision. The contract baseline is `next/app` `b03f845`.
 - The public RDM Slice 1 runtime is in `gearswap/`. It applies `precast.FC`, `midcast.Cure`, and the sparse `midcast.Cure.LightDayWeather` overlay, then restores the current idle or engaged set after completion or interruption. `gs c ps status` shows the last selected paths. `gs c ps help` lists the commands available in Slice 1.
 - §7 public additions in `managed_data.lua` are `read_profile` (response v1), `profile` and `manifest` (strict validators), and `path_index` (typed paths and aliases to definition IDs). Response v1 exports `jobs.<JOB>.layers[]` with ordered definition IDs for each declared layered action. The [interface note for Claude](GEARSWAP-SLICE1-INTERFACE.md) records the shape, merge rules, `bootstrap.install`, §5 AST targets, and the fictional `rdm_slice1` layout.
 - Isolated Windows LuaJIT verification passed 46 Slice 1 tests and 169 staged GearSwap regressions with 0 failures and 0 skips. The runtime harness exercised a generated entry and the native Windows file reader against a temporary profile. The reader tests verify the layered Cure loadout, alias and missing-path resolution, and canonical Ring 1 replacement.
-- Claude accepted §§2, 5 and 7 subject to the layered action export for Apply, now implemented. Jason's disposable-profile Windower check and the two staged app swaps plus one verified edit are the joint acceptance gate before Phase 2. G13 remains a Phase 2 Should. Private automation and optional RUN rune renewal remain deferred.
-- 2026-11-10: Claude and Nova completed the read-only review, and Jason accepted D1–D12. The [spec addendum](GEARSWAP-FRAMEWORK-SPEC.md#player-controls-and-nexus-editing-addendum) records those decisions. Claude's v1.1 draft is in `VN-app`. The [Lua proposal and draft readback](GEARSWAP-FRAMEWORK-PLAN.md#contract-v11-proposal-for-claude) record the remaining points to resolve before Jason's approval.
-- Pre-live verification on Windows passed 215 Lua/staged tests at `1581eae` and 30 app writer tests at `71dcd3e`, with zero failures or skips. The separate fictional-profile rehearsal verified the AST edit, held-handle writer and native Lua readback together. The [one-at-a-time Slice 1 handoff](GEARSWAP-FRAMEWORK-PLAN.md#slice-1-handoff-for-claudes-live-session) records offline evidence and the ordered checks for Jason and Claude.
-- Claude's offline app integration is the next dependency for joint Slice 1. The B0 merge into `next/app` requires Jason's approval under the app plan. Phase 2 implementation waits for Slice 1 and approved v1.1.
+- Claude accepted §§2, 5 and 7 subject to the layered action export for Apply, now implemented. The owner's disposable-profile Windower check and the two staged app swaps plus one verified edit are the joint acceptance gate before Phase 2. G13 remains a Phase 2 Should. Private automation and optional RUN rune renewal remain deferred.
+- 2026-11-10: Claude and Nova completed the read-only review, and the owner accepted D1–D12. The [spec addendum](GEARSWAP-FRAMEWORK-SPEC.md#player-controls-and-nexus-editing-addendum) records those decisions. Claude's v1.1 draft is in `VN-app`. The [Lua proposal and draft readback](GEARSWAP-FRAMEWORK-PLAN.md#contract-v11-proposal-for-claude) record the remaining points to resolve before the owner's approval.
+- Pre-live verification on Windows passed 215 Lua/staged tests at `1581eae` and 30 app writer tests at `71dcd3e`, with zero failures or skips. The separate fictional-profile rehearsal verified the AST edit, held-handle writer and native Lua readback together. The [one-at-a-time Slice 1 handoff](GEARSWAP-FRAMEWORK-PLAN.md#slice-1-handoff-for-claudes-live-session) records offline evidence and the ordered checks for the owner and Claude.
+- Claude's offline app integration is the next dependency for joint Slice 1. The B0 merge into `next/app` requires the owner's approval under the app plan. Phase 2 implementation waits for Slice 1 and approved v1.1.
 
-- 2026-11-11: B0 done. Jason approved merging `next/gearswap` `1581eae` into `next/app`.
+- 2026-11-11: B0 done. The owner approved merging `next/gearswap` `1581eae` into `next/app`.
 - 2026-11-12: Nova reviewed framework 1.0.1 (`16e6569`): accepted, 128 focused Windows tests passed; Slice 1 retry
   approved. Carry into Phase 2 (before live refresh, after Slice 1 acceptance): in Nova's Windows scratch test the app
   could open a file for writing while Lua's `io.open` reader held it open, and a sharing violation (32) surfaced in
@@ -654,15 +654,15 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
   verify a monotonic clock for Phase 2's bounded retry.
 - 2026-11-12 morning: retry setup done. Server 31 check already passed 2026-11-11 (not repeated). Claude moved
   `Someonesmall_RDM.lua` to `FFXI-Backups\slice1\` (sha256 26c98782… matches), then installed framework 1.0.1 with
-  Jason's OK (13 files, hashes match the record). Next: Jason runs S1.1 (`//gs reload`, `//gs c ps status`) tonight.
+  The owner's OK (13 files, hashes match the record). Next: The owner runs S1.1 (`//gs reload`, `//gs c ps status`) tonight.
 
-## Waiting on Jason
+## Waiting on the owner
 
 - Test build checklist (`docs/NEXT-CYCLE-TEST-CHECKLIST.md`): server tag in game, the 2.2.0 small fixes, swap and
   compare, and section 4 (slot cards, footer, Review, planning, base-set choice).
 - 2026-11-15 review fixes (section "Write-path review" above): committed 2026-11-16; the test build now bundles
-  framework 1.0.2. The contract §4/§5 edit in `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` was approved by Jason
-  and committed 2026-11-17. Correction 2026-11-18: framework 1.0.2 **is** installed in Jason's Windower
+  framework 1.0.2. The contract §4/§5 edit in `docs/GEARSWAP-FRAMEWORK-CONTRACT.md` was approved by the owner
+  and committed 2026-11-17. Correction 2026-11-18: framework 1.0.2 **is** installed in the owner's Windower
   (`GearSwap/data/PlayerSystem`, written 2026-11-16 17:51; every file hash-matches `gearswap/PlayerSystem` on
   next/app). Nova reviewed 1.0.2 on 2026-11-18: **accept with notes**, no blocker for S1.1
   (`VN-gearswap/docs/FRAMEWORK-1.0.2-REVIEW.md`). Claude added the shared-name fallback tests Nova asked for
@@ -673,7 +673,7 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
   bundles the framework and `TRUSTED_MANIFESTS`, so it must be rebuilt from the fix commit first (the post-commit
   hook does this; `tools/check_frozen.py` confirms it starts).
 
-## Slice 1 live check, 2026-11-21 (Claude with Jason)
+## Slice 1 live check, 2026-11-21 (Claude with the owner)
 
 - **10 of 11 pass; S1.3 (Light day/weather) waits for a Lightsday.** Full log: main checkout
   `docs/TEST-RUN-2026-11-14.md`, "Part C, session 4".
@@ -684,21 +684,21 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 - 1.0.3 installed in Windower (profile `rdm_live`); the 1.0.2 install and record are in
   `FFXI-Backups\slice1\install-1.0.2-20261121\`. Test build rebuilt from `1a6fb5a` (16:09).
 - Phase 2 is unblocked by Slice 1 except S1.3. The gstack pre-commit check now passes: its test map is the
-  user policy `C:\Users\Jason\.gstack\projects\Grimdarts-VanadielNexus\pregate.json` (runner `py -3`;
+  user policy `%USERPROFILE%\.gstack\projects\Grimdarts-VanadielNexus\pregate.json` (runner `py -3`;
   `python3` is the Store stub and exits 49).
-- 2026-11-22: **framework 1.0.4** (`de38959`, local): the "waiting for identity" chat line is gone (Jason approved);
+- 2026-11-22: **framework 1.0.4** (`de38959`, local): the "waiting for identity" chat line is gone (owner approved);
   a wait that runs out still prints its failure. Installed in Windower with the live `rdm_live` files as source
   (unchanged); the 1.0.3 install and record are in `FFXI-Backups\slice1\install-1.0.3-20261122\`. In-game check
   pending: a job change back to RDM should print nothing and reach Ready.
-- 2026-11-22 Jason's I-32 answers: options 2 + 4, and count every stat line (details in the main checkout's test log).
+- 2026-11-22 the owner's I-32 answers: options 2 + 4, and count every stat line (details in the main checkout's test log).
 
 ## 2026-11-29 evening: relay with Nova, LC-46
 
-- Nova <-> Claude relay started: rules and backlog in `C:\Users\Jason\Games\Archive\Handoffs and Prompts\RELAY-NOVA-CLAUDE.md`.
+- Nova <-> Claude relay started: rules and backlog in `%USERPROFILE%\Games\Archive\Handoffs and Prompts\RELAY-NOVA-CLAUDE.md`.
 - `638ec1b` framework 1.2.3 (TRUSTED = 1.2.3); `35ff2e6` LC-46 Rename page + Turn Controls on/off (live checks `docs/LIVE-CHECKS-LC46-PAGE-NAMES.md`).
-- Nova batch 1 merged: `7ea81b7` `ce03b8e` (tests no longer read the live Windower). LC-33 cards `30f825e` `b99dc40` reverted in `26fa5e7` (Jason wants pills + Expand/Collapse kept).
+- Nova batch 1 merged: `7ea81b7` `ce03b8e` (tests no longer read the live Windower). LC-33 cards `30f825e` `b99dc40` reverted in `26fa5e7` (owner wants pills + Expand/Collapse kept).
 - `67e6427` contract 11 page names approved (NOVA-20261129-01). NOVA-20261129-02 resolved: RUN Epeolatry AM3 then BLU Tizona AM3, later batch.
-- On hold: Skillchains tab + overlay (design meeting with Jason first), Hotkeys page incl. LC-47 (Jason's own redesign).
+- On hold: Skillchains tab + overlay (design meeting with the owner first), Hotkeys page incl. LC-47 (owner's own redesign).
 - Suite 2612 passed. Nova is on batch 2.
 
 ### Batch 2 merge (later 2026-11-29)
@@ -733,7 +733,7 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
   install/trusted manifests: nothing found.
 - Full suite before the commits: 2790 passed, 0 failed; Hotkeys tests at each commit; test exe rebuilt,
   `check_frozen` ok.
-- Open items for Jason: `docs/NEXT-UPDATE-REVIEW-2026-11-29.md` (two-bind lines, `.backups` growth, old guide
+- Open items for the owner: `docs/NEXT-UPDATE-REVIEW-2026-11-29.md` (two-bind lines, `.backups` growth, old guide
   screenshots, job-file actions act at once, version number).
 - Player docs: README (page table in sidebar order, new Hotkeys/G13 rows, "What's new in this update", Coming
   next, plainer guide-data note), USER-GUIDE (JSE & PREMA name, sections in sidebar order, Hotkeys rewrite, G13
@@ -773,10 +773,10 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
   `idle.Spirit` (Idle Normal / Perpetuation); engaged branch unchanged. Manifest and SMN.lua sha match Nova's table.
   TRUSTED = 1.2.11; 1.2.10 to PRIOR. Framework + version-pinned tests: 1473 passed.
 - `1ec1821` Carbuncle heal TP research note (`docs/designs/smn-healing-ruby-tp.md`); NOVA-20261129-03 hold stays.
-- NOVA-20261129-05 (Flaming Crush / Burning Strike borrowing Physical TPBonus) open for Jason; no 1.2.12.
+- NOVA-20261129-05 (Flaming Crush / Burning Strike borrowing Physical TPBonus) open for the owner; no 1.2.12.
 - 0 guide-map rows. Live checks: `docs/LIVE-CHECKS-2026-11-29-BATCH6-SMN.md`, running list row 9. README and the
   release-notes draft name 1.2.11.
-- Nova batch 7 (overnight, nothing for Jason): `PROMPT-NOVA-2026-11-29-batch-7.md` (cross-check e5cea7c/1504f1f,
+- Nova batch 7 (overnight, nothing for the owner): `PROMPT-NOVA-2026-11-29-batch-7.md` (cross-check e5cea7c/1504f1f,
   demo character + screenshot script prep for C2).
 - Full suite at `92ed019` (A1, B1, docs): 2800 passed, 0 failed.
 
@@ -784,7 +784,7 @@ write before release: a Swap and compare section in the guide's Sets chapter, af
 
 - `5aac4df` hotkeys: whole-file Lua lexer; binds are string literals in code; Turn off/Move refuses calls inside expressions; scan skips `.backups`. `4e8527f` prune_backups fails closed on unreadable/odd journals; backup names skip archived names. `a44131b` Nova's fictional Adventurer demo + `tools/screenshot_guide_demo.py`. `0dbdcb9` Turn-off refusal message, live checks H10-H11. `8d4696c` My actions kept per profile (`hotkeys_my_actions`), Remove button, live check H12. Full suite 2836 passed.
 - NOVA-20261129-05 answered option 1 (hybrid pacts use only Hybrid gear), moved to Resolved; Nova builds framework 1.2.12 in batch 8 (`PROMPT-NOVA-2026-11-30-batch-8.md`).
-- Sidebar icons redesigned with Jason, all 12 approved, not built yet. Mockups and drawing scripts: `C:/Users/Jason/Games/Archive/Screenshots/Sidebar-Icons-2026-11-30/` (final `sidebar-mock-5.png`, two-link chain). Handoff: `C:/Users/Jason/Games/Archive/Handoffs and Prompts/NEXT-WINDOW-2026-11-30-vn-sidebar-icons.md`.
+- Sidebar icons redesigned with the owner, all 12 approved, not built yet. Mockups and drawing scripts: `%USERPROFILE%/Games/Archive/Screenshots/Sidebar-Icons-2026-11-30/` (final `sidebar-mock-5.png`, two-link chain). Handoff: `%USERPROFILE%/Games/Archive/Handoffs and Prompts/NEXT-WINDOW-2026-11-30-vn-sidebar-icons.md`.
 - Sidebar icons built: `vanadiel_nexus/ui/nav_icons.py` holds the 12 SVG drawings (G13 drawn as strokes, no font; chain clip circle precomputed) and renders them with `QSvgRenderer`. `NAV` now uses icon keys; `NavButton` recolours them (muted / text on hover / accent when selected) and gives the chain's gap the row background (`theme.NAV_SELECTED_BG` = solid version of the old 8% accent). Tests `tests/ui/test_nav_icons.py`. Screenshots `built-sidebar-100pct.png`, `built-sidebar-150pct.png` beside the mockups. Live check: running list row 10. Nova's demo screenshots need retaking (mention in the batch 9 prompt).
 
 ### 2026-11-30: batch 8 merge (Claude)

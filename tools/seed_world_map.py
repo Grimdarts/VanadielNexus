@@ -18,8 +18,8 @@ from collections import deque
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUTPUT_PATH = os.path.join(REPO_ROOT, "vanadiel_nexus", "resources", "world_map_data.json")
-WINDOWER_ZONES_PATH = r"C:\Users\Jason\Games\Windower4\res\zones.lua"
-WINDOWER_HOMEPOINTS_PATH = r"C:\Users\Jason\Games\Windower4\addons\Homepoints\map.lua"
+WINDOWER_ZONES_PATH = os.path.join(os.path.expanduser('~'), 'Games', 'Windower4', 'res', 'zones.lua')
+WINDOWER_HOMEPOINTS_PATH = os.path.join(os.path.expanduser('~'), 'Games', 'Windower4', 'addons', 'Homepoints', 'map.lua')
 
 # Explicit allowlist of non-navigable / transit-vessel / cutscene / PvP / GM zones in res/zones.lua
 EXCLUDED_ZONE_IDS: dict[int, str] = {

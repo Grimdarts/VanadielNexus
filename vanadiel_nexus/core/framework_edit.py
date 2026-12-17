@@ -653,7 +653,7 @@ class DestinationFill:
 
 def is_weapon_set_path(path) -> bool:
     """`('weapons', '<Name>')`: a Weapon Set (framework 1.2.18). The framework accepts any name, so the app may add
-    one the framework has not declared yet (S4, Jason 2026-12-07)."""
+    one the framework has not declared yet (S4, the owner 2026-12-07)."""
     keys = list(path or ())
     return len(keys) == 2 and keys[0] == 'weapons' and isinstance(keys[1], str) and bool(_IDENT_RE.match(keys[1]))
 

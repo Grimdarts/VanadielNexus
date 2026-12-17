@@ -157,7 +157,7 @@ retirement remains unimplemented. This candidate is not productionready.
 No worktree/switch/reset/stash/clean/concurrentintegration, extraagent,
 commit/push/build/install/release, productionreplacement, migration, gamecommand
 or Luaactivation occurred. Windower/playerLua remained read-only; no playerLua
-execution or inventory loading. Jason's reset remains his to redeem; no reset,
+execution or inventory loading. The owner's reset remains his to redeem; no reset,
 settings or usage purchase action. Offline composition does not certify
 ownership/bags,HPpreservation,caps,currentBiS,human/frozen/live acceptance.
 

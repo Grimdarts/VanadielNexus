@@ -1,6 +1,6 @@
 """S11: Relic, Mythic, Empyrean, Aeonic, Ergon and Prime weapons read from the inventory scan.
 
-Jason's call (CLAUDE-20261208-01, 2026-12-08): the Weapons tab shows only the weapons you own, at any stage, plus
+The owner's call (CLAUDE-20261208-01, 2026-12-08): the Weapons tab shows only the weapons you own, at any stage, plus
 the ones you add yourself to plan for. The weapon list and item IDs per stage come from
 resources/prema_weapons.json (built by tools/build_prema_weapons.py from the game's item list).
 """

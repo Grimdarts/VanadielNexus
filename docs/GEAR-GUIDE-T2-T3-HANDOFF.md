@@ -118,7 +118,7 @@ The requested `py -3 -m pytest -q -rs` was attempted. The WindowsApps `py.exe`
 alias was inaccessible. Tests use the existing installed interpreter instead:
 
 ```powershell
-& 'C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe' -m pytest -q -rs
+& '%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe' -m pytest -q -rs
 ```
 
 `TEMP`, `TMP` and `VN_DATA_DIR` were explicitly directed to a dedicated writable

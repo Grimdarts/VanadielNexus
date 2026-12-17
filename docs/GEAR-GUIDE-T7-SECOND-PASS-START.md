@@ -1,9 +1,9 @@
 # Kickoff: T7 second pass across all 22 jobs (prepared after bounded DNC, 2026-11-05)
 
 Launch document only. No second-pass review, inventory or fix happened in the DNC
-session. Start it in the current chat (Jason, 2026-11-05: no new chat, session or
+session. Start it in the current chat (owner, 2026-11-05: no new chat, session or
 window). One agent only; Vesper unassigned; no extra agents/worktree/concurrent
-integration. Jason's sequencing decision is recorded unchanged in
+integration. The owner's sequencing decision is recorded unchanged in
 GEAR-GUIDE-T7-SECOND-PASS.md (that plan's RUN-era baseline is superseded by the
 one below).
 

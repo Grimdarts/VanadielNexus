@@ -1,6 +1,6 @@
 # Fresh-session kickoff: T7 NIN
 
-Jason requested the next job in a new chat after the completed SAM milestone.
+The owner requested the next job in a new chat after the completed SAM milestone.
 Begin **NIN**, the next remaining queue job after SAM. This supersedes the older
 stop-after-SAM boundary for this bounded NIN batch only. Nova handles it directly;
 Vesper remains unassigned. Continue T7 candidate authoring, not T8/T9.
@@ -21,7 +21,7 @@ Vesper remains unassigned. Continue T7 candidate authoring, not T8/T9.
 
 ## Starting state — 2026-11-04
 
-Existing checkout `C:/Users/Jason/Games/VanadielNexus`; branch
+Existing checkout `%USERPROFILE%/Games/VanadielNexus`; branch
 `codex/sets-copy-fixes-review`; HEAD
 `5657f2092c0e0d84331d0741b1518669201e25d4`.
 No reset/stash/clean, branch switch, worktree or concurrent integration.

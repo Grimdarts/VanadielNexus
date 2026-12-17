@@ -9,7 +9,7 @@ session" (Nova's lane). This runbook covers the setup around it.
 
 ## Before we start
 
-- Close the desktop app. Run only the test build: `C:\Users\Jason\Games\VN-app\VanadielNexus.exe`.
+- Close the desktop app. Run only the test build: `%USERPROFILE%\Games\VN-app\VanadielNexus.exe`.
 - Test checklist section 1 is done: after `//lua reload vanadielnexus` and `//vn scan` in the test build, the Sets
   page does not say "server unknown". Claude reads the server number from `VN-app\data\inventory_servers.json`.
 - A rehearsal of the whole app path ran on 2026-11-11 against copies of your `res` folder and inventory (install,
@@ -20,8 +20,8 @@ session" (Nova's lane). This runbook covers the setup around it.
 GearSwap loads `Someonesmall_RDM.lua` for RDM today, so the installer won't add an entry next to it. That file is
 Nova's generic template and its RDM sets are empty, so nothing is lost while it's out.
 
-1. Move `C:\Users\Jason\Games\Windower4\addons\GearSwap\data\Someonesmall_RDM.lua` to
-   `C:\Users\Jason\Games\FFXI-Backups\slice1\Someonesmall_RDM.lua` (make the `slice1` folder).
+1. Move `%USERPROFILE%\Games\Windower4\addons\GearSwap\data\Someonesmall_RDM.lua` to
+   `%USERPROFILE%\Games\FFXI-Backups\slice1\Someonesmall_RDM.lua` (make the `slice1` folder).
 
 Nexus never moves or renames your files, which is why this step is yours.
 

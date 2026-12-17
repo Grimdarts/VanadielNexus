@@ -2,7 +2,7 @@
 
 Date: 2026-11-03. Checkout: `codex/sets-copy-fixes-review`; HEAD `5657f20`.
 All source work remains uncommitted, including the earlier T2–T3 changes.
-Jason accepted the concrete T4 mockup as a useful starting point and requested
+The owner accepted the concrete T4 mockup as a useful starting point and requested
 continued implementation tonight. Do not repeat that visual approval or T1's
 accepted architecture/specification questions.
 
@@ -91,7 +91,7 @@ The only real-resource probes read local resource files, with no player Lua/data
 existing interpreter:
 
 ```powershell
-& 'C:/Users/Jason/AppData/Local/Python/pythoncore-3.14-64/python.exe' -m pytest -q -rs
+& '%USERPROFILE%/AppData/Local/Python/pythoncore-3.14-64/python.exe' -m pytest -q -rs
 ```
 
 Direct TEMP/TMP/VN_DATA_DIR to a writable isolated test root. The first full sandbox
@@ -138,9 +138,9 @@ The trace/index cache remains in memory; the JSON above is diagnostic output onl
 
 Stable artifacts for this continuation chat:
 
-- `C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3a0-116a-7702-ba9a-92c16b210e24/gear-guide-t4-900.png`
-- `C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3a0-116a-7702-ba9a-92c16b210e24/gear-guide-t4-1024.png`
-- `C:/Users/Jason/.codex/visualizations/2026/11/03/01a1a3a0-116a-7702-ba9a-92c16b210e24/equipment-effects-profile.json`
+- `%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3a0-116a-7702-ba9a-92c16b210e24/gear-guide-t4-900.png`
+- `%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3a0-116a-7702-ba9a-92c16b210e24/gear-guide-t4-1024.png`
+- `%USERPROFILE%/.codex/visualizations/2026/11/03/01a1a3a0-116a-7702-ba9a-92c16b210e24/equipment-effects-profile.json`
 
 ## Remaining work and boundaries
 

@@ -1,6 +1,6 @@
 # Live checks: New Weapon Set… and the Sets toolbar at 130% (S4, S5, 2026-12-07)
 
-**Before you start:** start the rebuilt test exe (`C:\Users\Jason\Games\VN-app\VanadielNexus.exe`), framework
+**Before you start:** start the rebuilt test exe (`%USERPROFILE%\Games\VN-app\VanadielNexus.exe`), framework
 1.2.19 or later in Windower, `//vn scan` in game so the app knows your weapons. Claude backs up Someonesmall's
 profile first (`FFXI-Backups\profile-before-s4-weapon-sets-<date>`). Use RDM: it already has five Weapon Sets.
 No framework change in this slice.

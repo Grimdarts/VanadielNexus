@@ -149,7 +149,7 @@ class _GripHandle(QSplitterHandle):
 
 
 class Splitter(QSplitter):
-    """QSplitter with a 12 px handle and a grip bar (Jason 2026-12-06: the default 5 px handle was hard to grab)."""
+    """QSplitter with a 12 px handle and a grip bar (owner 2026-12-06: the default 5 px handle was hard to grab)."""
 
     HANDLE_PX = 12
 

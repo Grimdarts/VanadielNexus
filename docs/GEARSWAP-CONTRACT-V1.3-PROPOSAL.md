@@ -1,6 +1,6 @@
 # GearSwap framework contract v1.3: Tier 1 Universal Core (proposal)
 
-Status: **APPROVED by Jason 2026-11-26** (all recommendations D1–D9), with Vesper's five review fixes folded
+Status: **APPROVED by the owner 2026-11-26** (all recommendations D1–D9), with Vesper's five review fixes folded
 in (marked *Vesper fix*). D10 approved too: per-job lockstyle/macro entries, with an in-app editor. The exact
 shape is in the contract §5. Decision file: Drive Hub
 `03 Decisions/Resolved/CLAUDE-20261126-01__VN-CONTRACT-V1.3-TIER1.md`. Folded into
@@ -240,7 +240,7 @@ player files are never touched).
 | D8 | Separate 1.0.16 bugfix release before 1.1.0? | **Yes** |
 | D9 | Also add Vesper's `utility.Weakness` and `utility.CP` (in her Tier 1, not in your list)? | **No: defer** to keep 1.1.0 to your list |
 
-**Jason, 2026-11-26:** approved all recommendations (D1–D9 as above).
+**The owner, 2026-11-26:** approved all recommendations (D1–D9 as above).
 
 | ID | Question (Vesper's point 5) | Recommendation |
 |---|---|---|

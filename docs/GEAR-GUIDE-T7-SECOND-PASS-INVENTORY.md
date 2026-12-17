@@ -1,6 +1,6 @@
 # T7 second-pass inventory — all 22 jobs
 
-2026-11-05. Nova alone; Jason confirmed no other writer. This is the initial inventory snapshot, before the first bounded BST evidence correction. All source records and old reports remain historical evidence. No complete-job or production claim.
+2026-11-05. Nova alone; the owner confirmed no other writer. This is the initial inventory snapshot, before the first bounded BST evidence correction. All source records and old reports remain historical evidence. No complete-job or production claim.
 
 Refreshed baseline: 514 sets / 525 historical revisions / 1271 sources; 517 stored verified flags, 506 effective recommendations, 11 withdrawn BRD encodings, eight unresolved originals. 225 included rows / zero matrix gaps / zero N/A. 859 resources and 55 reviewed hands (v19). DNC closeout passed 55 independent checks; its prior 609/1423 test results remain historical.
 
@@ -14,7 +14,7 @@ The accepted T1 obligation review found SMN master-engaged Balanced/DT/Accuracy 
 
 | Job | Effective compositions | Included rows | Classified items | Remaining work |
 |---|---:|---:|---:|---|
-| WHM | 23 | 10 | 15 | The declared dual-wield legality context is a level-99 WHM/NIN with level-49 subjob and usable Dual Wield. This is a manual scenario prerequisite, not a discovery of Jason's current job, trait or buff state. Exact delay tuning under other subjobs/haste and specialized offhands remain different, unclaimed cont |
+| WHM | 23 | 10 | 15 | The declared dual-wield legality context is a level-99 WHM/NIN with level-49 subjob and usable Dual Wield. This is a manual scenario prerequisite, not a discovery of the owner's current job, trait or buff state. Exact delay tuning under other subjobs/haste and specialized offhands remain different, unclaimed cont |
 | SCH | 28 | 16 | 18 | No required SCH priority is waived as N/A. Composition coverage is established for the declared representative contexts only. Unclaimed alternatives include all published starter/mid/high versions, Musa path/rank progression, arbitrary weapon locks/subjobs, Light Arts white-enfeebling specialization, Impact's |
 | BLM | 22 | 15 | 2 | Unclaimed contexts include complete parity with every source tier, Impact and cloak/head occupancy, every elemental debuff, special weather variants, cures or enhancing under every subjob, Manafont duration swaps, club/scythe combat, special aftermath/weapons and every staff WS. No universal best-in-slot, ful |
 | RDM | 38 | 18 | 3 | Unclaimed contexts include every source tier, +4 JSE parity, full Sworn progression, Crocea/Thibron/prime/aftermath setups, bows/ranged WS, CDC/crit WS, every subjob, zero-physical-damage dagger Enspell strategies, Impact/cloak occupancy, all Dark Magic/Occult Acumen/Convert niches, every spell/merit variatio |

@@ -77,7 +77,7 @@ The current SMN entry has two separate lag flags:
 
 They are distinct code variables, with different initial values. A controlled trace through the installed `self_command` path in the private sandbox confirms: initial runtime/display = true/false; first `toggle lagmode` = true/true; second toggle = true/false; direct `lagmode` = false/false. Commands were captured, never issued to the live game. Thus the displayed toggle and actual timing flag are independently controlled in this test.
 
-Jason delegated this decision after the recommendation, so choose one authoritative lag-compensation setting, initially true to preserve the currently active path. Both command spellings and the display must use it. This is an intentional, recorded correction rather than an unexplained parity difference.
+The owner delegated this decision after the recommendation, so choose one authoritative lag-compensation setting, initially true to preserve the currently active path. Both command spellings and the display must use it. This is an intentional, recorded correction rather than an unexplained parity difference.
 
 A private flag-only candidate and regression probe confirm one initial true state and successive toggle results false/true/false through the existing commands. Active source hashes remain unchanged. However, exercising the OFF timing path in BOTH the original and candidate reproduces `attempt to call global 'equipBPGear' (a nil value)` at library line 612. The active library calls but does not define that helper; similarly named complete routines appear in archived, inactive Lua files and have not been imported. The ON path emits the existing delayed EquipBP command, but successful command generation does not prove the active job handles that delayed command or equips the right gear.
 
@@ -85,7 +85,7 @@ The flag-only patch is therefore NOT ready for activation. Resolve and validate 
 
 ## Displays and integrations to preserve
 
-- M-button script and Nova bindings remain snapshotted; Jason previously confirmed immediate switching live. This capture did not press physical buttons.
+- M-button script and Nova bindings remain snapshotted; the owner previously confirmed immediate switching live. This capture did not press physical buttons.
 - Current Nova overlay settings: size 7, compact view, position (396,724). Separate SMN legacy HUD position: (1476,234). Pixel dimensions and actual appearance still need a live reference/mockup later.
 - Legacy SMN HUD is configured hidden by default; Nova controls provide the separate visible overlay. Do not conflate these displays.
 - `g13_smn_bridge` writes the existing single-character home telemetry file. Its automatic Binder-alias feature is currently false. This is not a validated multi-character bridge; replacement/isolation belongs to the later G13/coordination stage.

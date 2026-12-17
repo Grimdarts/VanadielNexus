@@ -14,9 +14,9 @@ the recipe in `how`, `where`, `materials` (objects with `name` and `need`),
 mark the stage `check: true` and put the gap in `note`.
 
 The December 10, 2026 extraction used the 22 Artifact, Relic and Empyrean
-stage pages opened from Jason's Chrome session. Page text for review is
+stage pages opened from the owner's Chrome session. Page text for review is
 saved outside the repository in
-`C:\Users\Jason\Games\Archive\S14-bgwiki-pages`. The app resource and
+`%USERPROFILE%\Games\Archive\S14-bgwiki-pages`. The app resource and
 source records contain item names, quantities and paraphrased player steps.
 
 The two Omen trades for Artifact +3 use a single stage. The note identifies
