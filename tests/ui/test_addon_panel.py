@@ -100,3 +100,46 @@ def test_an_addon_can_draw_its_own_sidebar_icon(window):
         write_panel(root, {**sample(), "icon": bad})
         window._refresh_addon_panels()
         assert key in window._addon_pages and button.icon_path == "" and look() == standard
+
+
+
+def test_character_filters_fold_offline_cards_and_remember_pins(window):
+    from pathlib import Path
+
+    from vanadiel_nexus.core.settings import Settings
+    from vanadiel_nexus.ui.pages.addon_panel import AddonPanelPage
+
+    ctx = window.ctx
+    root = Path(ctx.windower_dir)
+    add_session(ctx.bridge, "Luma", 5111, active=True)
+    luma = write_panel(root, sample())
+    offline = int(time.time()) - 20
+    pippin = write_panel(root, sample("Pippin", updated=offline))
+    willow = write_panel(root, sample("Willow", updated=offline))
+
+    window._refresh_addon_panels()
+    page, _ = window._addon_pages["samplepanel"]
+    assert page.order == (luma,)
+    assert page.hidden_row.text() == "+2 hidden"
+    page.hidden_row.click()
+    assert set(page.order) == {luma, pippin, willow}
+    page.cards[pippin].pin.click()
+    assert page.order[:2] == (pippin, luma)
+    page.hidden_row.click()
+    assert page.order == (pippin, luma)
+    page.show_all.click()
+    assert page.order == (pippin, luma, willow)
+    assert page.hidden_row.isHidden()
+
+    ctx.settings = Settings(ctx.data_dir)
+    reopened = AddonPanelPage(ctx, "samplepanel")
+    reopened.set_panels(page.panels)
+    assert reopened.show_all.isChecked() and reopened.cards[pippin].pin.isChecked()
+    assert reopened.order == page.order
+    reopened.show_all.click()
+    assert reopened.order == (pippin, luma)
+    add_session(ctx.bridge, "Willow", 5113)
+    reopened.set_panels(page.panels)
+    assert reopened.order == (pippin, luma, willow)
+    from tests.conftest import dispose_qobject
+    dispose_qobject(reopened)
