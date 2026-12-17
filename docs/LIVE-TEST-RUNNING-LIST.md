@@ -40,6 +40,45 @@ None yet.
 | S48 | G13 controls: subjob actions hidden under "SMN (all subjobs)" scope | With S40-S42 |
 | S39 | One wording style for labels across the app | With S40 |
 
+### S40 page review notes, numbered (the owner's first pass + answers, 2026-12-17)
+
+Size: S small, M medium, L large. Owner: Claude = small fixes + orchestration, Vesper = player-facing design,
+Nova = build/code-heavy, Gemini = research. Screenshots: Hub `Page Review Screenshots/`.
+
+| # | Page | What | Size | Owner | When |
+|---|---|---|---|---|---|
+| P1 | Everywhere | Item/gear popup (`Pop up.png`): stats grouped in sections like Rendezvous Point (Base / Combat / Magic / Utility), not one long run. Inventory uses the same popup | M | Vesper design, Nova build | Next update |
+| P2 | Everywhere | Title case for page and tab names (`G13 Controls`, `Guide Upgrades`) and the other formatting slips; part of S39 | S | Claude | Next update |
+| P3 | Everywhere | Window size and position not kept between launches (kept only while switching tabs) | S | Claude | Next update |
+| P4 | JSE & PREMA / Wishlist | Move the Goals section to Wishlist; rename the page `Wishlist & Goals` | M | Nova | Next update or the one after |
+| P5 | JSE & PREMA | Track every job's JSE **necklace and earring**: Normal / +1 / +2 and augment rank | M-L | Gemini research (item IDs, how rank is stored), Nova build | After P4 |
+| P6 | JSE & PREMA | Gear laid out like the Sets gear grid, with item icons read from the player's own `addons/equipviewer/icons/<id>` (same pattern as HD maps: nothing shipped; fallback when an icon is missing) | M | Vesper design, Nova build | With P5 |
+| P7 | Sets | Order: base set first, then each mode's sets in rotation order. **Bug:** the order sometimes changes by itself | S-M | Claude | Next update |
+| P8 | Sets | Best set from **owned gear only**, with restrictions (Rendezvous Point Deep Optimizer, `Rendezvous Point Tool.png`). Same as S28. Owner is asking his friend for the OK and maybe the code | L | Waits on the friend + NOVA-20261212-01 | Later |
+| P9 | Sets | Right-side panel: keep all the information, show it better | M | Vesper | With P10 |
+| P10 | Sets | Compare Swaps moved up beside the set's gear grid, laid out like Rendezvous Point (`Stats Compare.png`: stat groups in columns) | M | Vesper design, Nova build | With P9 |
+| P11 | Guide Upgrades | Drop-downs go below the search bar, in the order Character, Job, Type of set, Set | S | Claude | Next update |
+| P12 | Guide Upgrades | Set drop-down names cut off or unclear (`Sets Description.png`) | S | Claude | Next update |
+| P13 | Guide Upgrades | Sources show internal research notes (SHA-256, "observed-copy assertion", "Exact-ID public base card"); replace with short, plain descriptions (`Source Description.png`) | M | Nova | Next update |
+| P14 | Skillchain Calculator | Sequence reads left to right, not top to bottom | S-M | Vesper | Soon |
+| P15 | World Map | Zone-by-zone and map-by-map check | Session | The owner + Claude | Its own session |
+| P16 | Addons | Rename the page `Addons & Plugins` | S | Claude | With P17 |
+| P17 | Addons | Card per addon (`Addons title bar.jpg`): checkbox left of the name, description underneath, `Reload in game` kept, `Edit settings` button gone; clicking the bar opens the settings below, clicking again closes them; all closed by default; every setting has a one-line description. Windower addons with editable settings get the same card. Takes in S47 | L | Vesper design, Nova build | Design next update |
+| P18 | Addons | An addon that draws an overlay shows a live demo in its open card (`Addon settings example.jpg`), changing as settings change; every overlay gets a size slider; theme and font follow the app or are chosen per addon (takes in the font-choices row) | L | Vesper design, Nova build | With P17 |
+| P19 | Addons | Nexus addons get a tab of their own; the My Addons tab goes | M | Nova | With P17 |
+| P20 | Settings | Settings keeps only app settings. The overlay settings there (target bar, skillchain box, burst glow, sizes, clean screen key) move into their addon's card | M | Nova | With P17 |
+| P21 | Addons / TheBrain | Blunt sees all his alts in TheBrain; needs a filter. Options drafted below for the owner to pick | M | Claude options, Nova build | After the pick |
+| P22 | Layout | Layout only places overlays in game (no other settings), with a separate section for Nexus overlays | M | Vesper | With P17 |
+| P23 | G13 Controls | G13 overlay settings, including size, live in G13 Controls; overlay needs work (with S49, S50) | M | Vesper design, Nova build | With S49 |
+
+Some pages need their own discussion before building (the owner's note); P15 for sure, P8 and P17-P18 likely.
+
+**P21 options (TheBrain alt filter), for the owner to pick:**
+- **A. Online only:** show characters logged in now; a `Show all` switch brings the rest back. Nothing to set up.
+- **B. Pinned characters:** tick the characters you care about; the rest fold into one `+12 hidden` row you can open.
+- **C. Groups:** name groups (`Main team`, `Mules`, `Crafters`) and pick a group from a drop-down.
+- Claude's pick: **A by default plus B**; C later only if multiboxers ask. Ties in with S45 (overlays per character).
+
 ### Addons page redesign (design talk first)
 
 | # | What | Notes |
