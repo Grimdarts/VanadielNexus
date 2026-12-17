@@ -393,6 +393,19 @@ class LayoutStore:
             del self.data[char][job]
             self.save()
 
+    def stop_showing(self, addon: str) -> int:
+        """Mark an addon hidden in every character's saved layouts; how many layouts changed."""
+        name, changed = addon.lower(), 0
+        for layouts in self.data.values():
+            for layout in layouts.values() if isinstance(layouts, dict) else ():
+                shown = layout.get("shown") if isinstance(layout, dict) else None
+                for key in [k for k, on in (shown or {}).items() if k.lower() == name and on is True]:
+                    shown[key] = False
+                    changed += 1
+        if changed:
+            self.save()
+        return changed
+
 
 def plan_switch(current: dict, target: dict, before_shown: dict, after_shown: dict, overlays: list) -> dict:
     """What a layout change needs: {'write': {id: pos}, 'reload': addons that move and stay shown,

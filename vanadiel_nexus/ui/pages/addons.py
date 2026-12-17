@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFrame, QHBoxLayout, QMenu, QStackedWidget, QTabBar, QVBoxLayout, QWidget,
 )
 
-from ...core import addon_info, addon_updates, windower
+from ...core import addon_info, addon_replacements, addon_updates, windower
 from .. import theme, widgets
 from ..addon_settings_dialog import AddonSettingsDialog
 from ..my_addons_view import MyAddonsView
@@ -222,26 +222,7 @@ class AddonsPage(Page):
     def _overlay_replacement(self, row) -> str | None:
         if not row or row["kind"] != "addons":
             return None
-        name = row["name"].lower()
-        if name in ("zonetimer", "speedchecker", "distanceplus"):
-            setting, label = {
-                "zonetimer": ("info_zone_time", "Time in zone"),
-                "speedchecker": ("info_speed", "Movement speed"),
-                "distanceplus": ("info_distance", "Distance to target"),
-            }[name]
-            if self.ctx.settings.get("info_line") is True and self.ctx.settings.get(setting) is True:
-                return label
-            return None
-        setting, label = {
-            "enemyhud": ("enemy_target_bar", "Enemy target bar"),
-            "skillchains": ("skillchain_box", "Skillchain box"),
-            "autojoin": ("accept_invites", "Accept invites from"),
-            "findall": ("find_in_chat", "Find items in chat"),
-            "tparty": ("party_bars", "Party Bars"),
-            "xivbar": ("player_bars", "Player Bars"),
-            "xivpetbar": ("player_bars", "Player Bars"),
-        }.get(row["name"].lower(), (None, None))
-        return label if setting and self.ctx.settings.get(setting) is True else None
+        return addon_replacements.replacement(self.ctx.settings, row["name"])
 
     def _update_buttons(self, *_args) -> None:
         row = self.table.selected_row()
@@ -253,7 +234,7 @@ class AddonsPage(Page):
         is_addon = bool(row) and row["kind"] == "addons"
         managed = [s for s in row.get("autoload_sources", []) if s != "scripts/init.txt"] if row else []
         replacement = self._overlay_replacement(row) and row["autoload"]
-        partial = replacement and row["name"].lower() in {"findall", "distanceplus"}
+        partial = replacement and row["name"].lower() in addon_replacements.PARTIAL
         if partial:
             self.autoload_btn.setEnabled(False)
             self.autoload_btn.setText("Keep addon for its other features")
@@ -279,7 +260,7 @@ class AddonsPage(Page):
             return
         try:
             if self._overlay_replacement(row) and row["autoload"]:
-                if row["name"].lower() in {"findall", "distanceplus"}:
+                if row["name"].lower() in addon_replacements.PARTIAL:
                     return
                 windower.stop_addon_startup(self.ctx.windower_dir, row["name"])
             else:
@@ -288,7 +269,13 @@ class AddonsPage(Page):
             self.status(f"Startup unchanged: {exc}")
             self.refresh()
             return
-        self.status(f"{row['name']} will {'not ' if row['autoload'] else ''}start with the game.")
+        hidden = 0
+        layouts = getattr(self.ctx, "layouts", None)
+        if row["autoload"] and layouts is not None:
+            # Off at startup means off on every job too, or a saved layout would load it again (I41).
+            hidden = layouts.stop_showing(row["name"])
+        extra = f" Saved layouts no longer load it ({hidden})." if hidden else ""
+        self.status(f"{row['name']} will {'not ' if row['autoload'] else ''}start with the game.{extra}")
         self.refresh()
 
     def _live(self, action: str) -> None:

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from ..core import overlay_look, overlays, small_addons, windower
+from ..core import addon_replacements, overlay_look, overlays, small_addons, windower
 
 UNLOAD_SETTLE_MS = 1200
 DEFAULT_UI = (1920, 1080)
@@ -114,6 +114,20 @@ class LayoutManager(QObject):
     def toggleable(self, addon: str) -> bool:
         return addon.lower() not in NEVER_TOGGLED
 
+    def replaced(self, addon: str) -> bool:
+        """A switched-on Nexus feature does this addon's job, so no layout loads it."""
+        return addon_replacements.replacement(self.ctx.settings, addon) is not None
+
+    def stop_showing(self, addon: str) -> int:
+        """The addon no longer starts with the game: hide it in every saved layout too (I41)."""
+        changed = self.store.stop_showing(addon)
+        for shown in self._applied_shown.values():
+            for key in [k for k in shown if k.lower() == addon.lower()]:
+                shown[key] = False
+        if changed:
+            self.changed.emit()
+        return changed
+
     def current_positions(self) -> dict:
         boxes = self.overlays()
         positions = overlays.read_all(boxes, self.character())
@@ -162,6 +176,10 @@ class LayoutManager(QObject):
         # Older or hand-edited layouts must never cycle the bridge or GearSwap.
         for action in ("load", "unload", "reload"):
             plan[action] = [addon for addon in plan[action] if self.toggleable(addon)]
+        # A layout saved before a Nexus feature took over must not load the old addon back in (I41).
+        replaced = [a for a in plan["load"] + plan["reload"] if self.replaced(a)]
+        for action in ("load", "reload"):
+            plan[action] = [addon for addon in plan[action] if addon not in replaced]
         self._applied_shown[char] = dict(layout["shown"])
         if not (plan["write"] or plan["load"] or plan["unload"]):
             return plan

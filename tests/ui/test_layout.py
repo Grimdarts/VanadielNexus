@@ -183,3 +183,31 @@ def test_cancelling_the_background_picker_keeps_the_background_unless_removal_is
     monkeypatch.setattr(page, "confirm", lambda *a, **k: True)
     page.pick_background()
     assert ctx.settings.get("layout_background") == ""
+
+def test_job_change_never_loads_an_addon_nexus_replaces(ctx, win, qtbot):
+    """I41: a layout saved before Player Bars took over must not load xivbar back in on a job change."""
+    smn = ctx.layouts.layout_for("SMN")
+    smn["positions"]["xivbar"] = [111, 222]
+    smn["positions"]["PetTP"] = [333, 444]
+    smn["shown"].update(xivbar=True, PetTP=True)
+    ctx.layouts.store.put("Alice", "SMN", smn)
+    blu = ctx.layouts.layout_for("BLU")
+    blu["shown"].update(xivbar=False, PetTP=False)
+    ctx.layouts.store.put("Alice", "BLU", blu)
+    ctx.settings.set("player_bars", True)
+
+    game(ctx, "BLU")
+    game(ctx, "SMN")
+    qtbot.waitUntil(lambda: "ADDON|load|PetTP" in ctx.bridge.sent, timeout=2000)
+    assert not [m for m in ctx.bridge.sent if m.endswith("|xivbar")]
+
+
+def test_turning_off_startup_hides_the_addon_in_every_saved_layout(ctx, win):
+    for job in ("SMN", "BLU"):
+        layout = ctx.layouts.layout_for(job)
+        layout["shown"]["PetTP"] = True
+        ctx.layouts.store.put("Alice", job, layout)
+    assert ctx.layouts.stop_showing("pettp") == 3  # Default, SMN, BLU
+    assert all(ctx.layouts.store.get("Alice", job)["shown"]["PetTP"] is False for job in ("Default", "SMN", "BLU"))
+    assert overlays.LayoutStore(ctx.data_dir).get("Alice", "SMN")["shown"]["PetTP"] is False  # saved to disk
+    assert ctx.layouts.stop_showing("PetTP") == 0
