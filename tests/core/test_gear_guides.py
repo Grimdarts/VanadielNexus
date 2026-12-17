@@ -190,3 +190,23 @@ def test_wishlist_source_is_separate_from_guide_requirements():
     assert track_item(db, {'id': 'guide', 'url': ''},
                       {**target, 'item_id': 2, 'obtainHow': 'Buy with points'}, 'RDM')
     assert db['wishlist'][1]['obtainHow'] == 'Buy with points'
+
+def test_published_guide_labels_use_player_wording():
+    import json
+    import re
+    from vanadiel_nexus.core import gear_guides
+    from vanadiel_nexus.core.paths import resource_path
+
+    with open(resource_path('gear_guides.json'), encoding='utf-8') as source:
+        catalog = json.load(source)
+    internal_terms = re.compile(
+        r'sha-?256|observation|observed.copy assertion|exact.id|public base card|expanded path|explicitly listed',
+        re.IGNORECASE,
+    )
+    for source in catalog['sources']:
+        label = gear_guides.display_source(source)
+        assert source['id'] in gear_guides._display_labels()['sources']
+        assert not internal_terms.search(label), label
+    assert any('Nyame Mail · Path B, rank 15' in gear_guides.display_source(source)
+               for source in catalog['sources'])
+    assert all(len(gear_guides.display_set_name(entry['target'])) <= 31 for entry in catalog['sets'])

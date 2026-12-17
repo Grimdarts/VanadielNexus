@@ -108,7 +108,7 @@ done. (The screenshots in this guide come from a made-up character.)
 
 ### JSE & PREMA
 
-Your long-term gear progress, in three tabs.
+Your long-term gear progress, in two tabs. Your own goals are on **Wishlist & Goals** → **Goals**.
 
 ![JSE & PREMA page](guide/gear.png)
 
@@ -116,7 +116,7 @@ Your long-term gear progress, in three tabs.
 |-----|----------------|
 | **JSE armor** | Artifact, Relic and Empyrean pieces for every job, read from your last inventory scan: the best tier you own of each piece (older pieces from before reforging show as **Old**), which bag it is in, and the next upgrade. Pick a job in the job menu to see a progress card for each set ("2 / 5 at +3") with the next piece to work on. Fully upgraded pieces show in gold. |
 | **Weapons** | Relic, Mythic, Empyrean, Aeonic, Ergon and Prime weapons: stage, progress %, and the next step. The three furthest from done show as cards. |
-| **Goals** | Anything you can count: Alexandrite toward a mythic, NMs cleared, points earned. Each goal has a current and target number. Pinned goals show as cards at the top. |
+| **Goals** (on Wishlist & Goals) | Anything you can count: Alexandrite toward a mythic, NMs cleared, points earned. Each goal has a current and target number. Pinned goals show as cards at the top. |
 
 **Upgrade steps for armour.** Click a JSE piece and the **Upgrade guide** panel shows its next step: what to do, where and who to see, what you need first, any extra costs, other routes, and the materials counted from your bags. Click a material to see which character and bag hold it, or open it on a wiki. **Guide page ↗** opens the BG-Wiki page the step comes from. A yellow line marks steps that are not fully confirmed yet, so check the guide page before you go. **Edit** on an armour piece is for your own notes, which show under **Your notes**.
 
@@ -196,7 +196,7 @@ Gear you want, where it comes from and what it costs.
 - The **Have** column says **In your bags** when you already own the item on any character. The count under
   the table tells you how many of those there are.
 - **Got it!** removes the item because you've got it. **Remove** deletes it without the celebration.
-- **Track as goal** copies the item and its materials to JSE & PREMA → Goals as a pinned goal, so its progress
+- **Track as goal** copies the item and its materials to Wishlist & Goals → Goals as a pinned goal, so its progress
   sits with everything else.
 - Filter by job and by source (Omen, Sortie, Odyssey…) with the menus at the top. Tick **Pin to top** when
   editing an item to keep it first.

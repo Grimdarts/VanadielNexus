@@ -2,6 +2,8 @@
 import re
 from collections import Counter
 from copy import deepcopy
+from functools import lru_cache
+from . import paths
 from .paths import resource_path
 from .equipment_matching import identity, RANK_RE, PATH_RE, requirements_match
 from .guide_catalog import decode_json, index_records, records, require, text, validate_requirements
@@ -11,10 +13,21 @@ from .guide_catalog import decode_json, index_records, records, require, text, v
 _ABBREVIATIONS = re.compile(r'\b(Dt|Pdt|Mdt|Bdt|Ja|Ws|Wsd|Tp|Fc|Sird|Mab|Hp|Mp)\b')
 
 
+@lru_cache(maxsize=1)
+def _display_labels():
+    with open(paths.resource_path('gear_guide_labels.json'), encoding='utf-8') as source:
+        return decode_json(source.read())
+
+
+def display_source(source) -> str:
+    """Describe the linked page without exposing the catalog's research notes."""
+    return _display_labels()['sources'].get(source['id'], source.get('title') or 'Guide reference')
+
+
 def display_set_name(name: str) -> str:
     """How a guide set's name is shown: "Dt Idle" reads "DT Idle". Display only: the stored target stays
     unchanged, because saved guide choices and revisions are keyed on it."""
-    return _ABBREVIATIONS.sub(lambda match: match[1].upper(), name)
+    return _ABBREVIATIONS.sub(lambda match: match[1].upper(), _display_labels()['sets'].get(name, name))
 
 
 # What each guide set is for, in picker order, with one plain line about when GearSwap would wear it.

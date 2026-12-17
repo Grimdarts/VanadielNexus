@@ -4,7 +4,7 @@ from pathlib import Path
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
-    QAbstractButton, QFrame, QGridLayout, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
+    QAbstractButton, QCheckBox, QFrame, QGridLayout, QHBoxLayout, QScrollArea, QSizePolicy, QVBoxLayout, QWidget,
 )
 
 from ...core import addon_panels
@@ -134,7 +134,7 @@ class _PanelRow(QWidget):
 
 class _CharacterCard(QFrame):
     def __init__(self, page):
-        super().__init__()
+        super().__init__(page.grid.parentWidget())
         self.page = page
         self.setObjectName("AddonPanelCard")
         self.setStyleSheet(f"#AddonPanelCard {{ background: {theme.SURFACE};"
@@ -150,6 +150,9 @@ class _CharacterCard(QFrame):
         heading = QHBoxLayout()
         heading.addWidget(self.name, 1)
         heading.addWidget(self.status, alignment=Qt.AlignTop)
+        self.pin = QCheckBox("Pin")
+        self.pin.clicked.connect(lambda checked: page.pin_character(self.panel.character, checked))
+        heading.addWidget(self.pin, alignment=Qt.AlignTop)
         layout.addLayout(heading)
         layout.addWidget(self.detail)
         self.contents = QWidget()
@@ -163,6 +166,8 @@ class _CharacterCard(QFrame):
     def refresh(self, panel):
         self.panel = panel
         self.name.setText(panel.character)
+        self.pin.setAccessibleName(f"Pin {panel.character}")
+        self.pin.setChecked(panel.character.casefold() in self.page.pins)
         live = panel.is_live()
         connected = live and addon_panels.character_session(self.page.ctx.bridge, panel.character) is not None
         self.status.setText("Live" if live else "Offline")
@@ -219,6 +224,15 @@ class AddonPanelPage(Page):
         self.cards = {}
         self.order = ()
         self.columns = 0
+        self.panels = ()
+        self.expanded = False
+        saved = self._character_filters().get(self.key, {})
+        self.pins = set(saved.get("pins", []))
+        self.show_all = _Switch()
+        self.show_all.setAccessibleName("Show all characters")
+        self.show_all.setChecked(saved.get("show_all", False))
+        self.show_all.clicked.connect(self._show_all_changed)
+        self.layout_.addLayout(widgets.hbox(None, _label("Show all"), self.show_all))
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
@@ -232,12 +246,16 @@ class AddonPanelPage(Page):
         self.grid.setAlignment(Qt.AlignTop)
         scroll.setWidget(canvas)
         self.layout_.addWidget(scroll, 1)
+        self.hidden_row = widgets.button("", "ghost", self._toggle_hidden)
+        self.hidden_row.hide()
+        self.layout_.addWidget(self.hidden_row)
 
     def set_panels(self, panels):
         self.title = panels[0].title
         self.icon = next((panel.icon for panel in panels if panel.icon), "")
-        order = tuple(panel.path for panel in panels)
-        for path in self.cards.keys() - set(order):
+        self.panels = panels
+        paths = {panel.path for panel in panels}
+        for path in self.cards.keys() - paths:
             card = self.cards.pop(path)
             self.grid.removeWidget(card)
             card.hide()
@@ -246,7 +264,55 @@ class AddonPanelPage(Page):
             if panel.path not in self.cards:
                 self.cards[panel.path] = _CharacterCard(self)
             self.cards[panel.path].refresh(panel)
+        self._apply_filter()
+
+    def _character_filters(self):
+        return self.ctx.settings.get("addon_character_filters") or {}
+
+    def _save_filter(self):
+        settings = {**self._character_filters(), self.key: {
+            "show_all": self.show_all.isChecked(), "pins": sorted(self.pins),
+        }}
+        self.ctx.settings.set("addon_character_filters", settings)
+
+    def _show_all_changed(self, _checked):
+        self.expanded = False
+        self._save_filter()
+        self._apply_filter()
+
+    def _toggle_hidden(self):
+        self.expanded = not self.expanded
+        self._apply_filter()
+
+    def pin_character(self, character, checked):
+        name = character.casefold()
+        if checked:
+            self.pins.add(name)
+        else:
+            self.pins.discard(name)
+        self._save_filter()
+        self._apply_filter()
+
+    def _apply_filter(self):
+        online = {session["character"].casefold() for session in self.ctx.bridge.sessions()}
+        shown_names = online | self.pins
+        ordered = sorted(self.panels, key=lambda panel: panel.character.casefold() not in self.pins)
+        if self.show_all.isChecked():
+            order = tuple(panel.path for panel in ordered)
+            hidden = 0
+        else:
+            primary = [panel.path for panel in ordered if panel.character.casefold() in shown_names]
+            visible = set(primary)
+            rest = [panel.path for panel in ordered if panel.path not in visible]
+            order = tuple(primary + (rest if self.expanded else []))
+            hidden = len(rest)
+        self.hidden_row.setText("Hide offline characters" if self.expanded else f"+{hidden} hidden")
+        self.hidden_row.setVisible(bool(hidden))
         if self.order != order:
+            for path, card in self.cards.items():
+                if path not in order:
+                    self.grid.removeWidget(card)
+                    card.hide()
             self.order = order
             self._position_cards()
 
@@ -257,6 +323,7 @@ class AddonPanelPage(Page):
         for index, path in enumerate(self.order):
             self.grid.addWidget(self.cards[path], index // self.columns, index % self.columns,
                                 alignment=Qt.AlignTop)
+            self.cards[path].show()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)

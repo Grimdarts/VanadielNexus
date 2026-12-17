@@ -109,21 +109,25 @@ def test_gear_page_is_named_jse_and_prema(window):
     assert button.text() == "JSE && PREMA"
 
 
-def test_gear_goal_step_saves(window):
-    window.ctx.db.data["checkpoints"].append({"id": "step", "title": "Step goal", "job": "All",
-                                              "current": 3, "target": 10})
+def test_wishlist_goal_step_saves(window):
+    prior = {"id": "step", "title": "Step goal", "job": "All", "current": 3, "target": 10,
+             "unit": "Alexandrite", "note": "Save for a mythic", "pinned": True, "fromWishlist": "wl-old"}
+    window.ctx.db.data["checkpoints"].append(dict(prior))
     window.ctx.save_db()
-    gear = window.pages[0]
-    gear.job_combo.setCurrentText("All jobs")
-    gear.tabs.setCurrentIndex(2)
-    gear.goals.selectRow(0)
-    row = gear.goals.selected_row()
-    before = row.get("current", 0)
-    gear._step_goal(1)
-    assert row["current"] == before + 1
+    wish = next(p for p in window.pages if p.key == "wishlist")
+    assert wish.title == "Wishlist & Goals"
+    assert window.nav_buttons[window.pages.index(wish)].text() == "Wishlist && Goals"
+    assert window.pages[0].tabs.count() == 2
+    wish.job_combo.setCurrentText("All jobs")
+    wish.tabs.setCurrentIndex(1)
+    wish.goals.selectRow(0)
+    row = wish.goals.selected_row()
+    assert row == prior
+    wish._step_goal(1)
+    assert row["current"] == 4
     from vanadiel_nexus.core.database import Database
     saved = Database(window.ctx.data_dir).data["checkpoints"]
-    assert any(c["id"] == row["id"] and c["current"] == before + 1 for c in saved)
+    assert next(c for c in saved if c["id"] == row["id"]) == {**prior, "current": 4}
 
 
 def test_text_scale_applies(window):
@@ -140,13 +144,13 @@ def test_guide_counts_materials_from_inventory(window):
     ctx.db.data["checkpoints"].append({"id": "g1", "title": "Test goal", "job": "All", "current": 0, "target": 1,
                                        "materials": [{"name": "Pluton", "need": 1500}]})
     ctx.save_db()
-    gear = window.pages[0]
-    gear.tabs.setCurrentIndex(2)
-    gear.job_combo.setCurrentText("All jobs")
-    row = next(r for r in gear.goals.model_.rows if r.get("id") == "g1")
+    wish = next(p for p in window.pages if p.key == "wishlist")
+    wish.tabs.setCurrentIndex(1)
+    wish.job_combo.setCurrentText("All jobs")
+    row = next(r for r in wish.goals.model_.rows if r.get("id") == "g1")
     assert round(row["_mat_pct"]) == 60
-    gear.goals.select_row(row)
-    assert "60%" in gear.guide.bar_label.text()
+    wish.goals.select_row(row)
+    assert "60%" in wish.goal_guide.bar_label.text()
 
 
 def test_wishlist_track_as_goal_copies_materials(window):

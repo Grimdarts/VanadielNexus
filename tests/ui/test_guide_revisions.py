@@ -397,7 +397,7 @@ def test_multi_source_chooser_uses_specific_titles_and_selection_guard(guide, mo
             self.actions()[1].trigger()
     monkeypatch.setattr(guide_revisions, 'QMenu', CapturedMenu)
     page.source_button.click()
-    assert 'Additional evidence · Independent row' in labels
+    assert 'Additional evidence' in labels
     assert opened == ['https://www.ffxiah.com/item-sets/456']
 
 
