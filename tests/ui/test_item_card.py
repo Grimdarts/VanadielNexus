@@ -310,8 +310,8 @@ def test_gear_and_guides_payload_builders_skip_non_item_rows(qtbot, tmp_path, mo
     }
     gear = GearPage(ctx)
     qtbot.addWidget(gear)
-    # Goals table returns None (no popup)
-    assert gear._item_payload(gear.goals, {'title': 'Get 1000 Alex'}) is None
+    # Rows without an item name or ID have no popup.
+    assert gear._item_payload(gear.jse, {'set': 'Artifact'}) is None
     # Weapons row includes owned copy and tracker stage
     wp = gear._item_payload(gear.weapons, {'name': 'Nirvana', 'stage': 'iLvl 119 III', 'progressPct': 100})
     assert wp is not None and wp['observed']['item_id'] == 21142

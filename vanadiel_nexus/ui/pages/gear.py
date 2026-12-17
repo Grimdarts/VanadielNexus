@@ -1,4 +1,4 @@
-"""Gear: JSE armor by job, REMA weapons, and progress goals (checkpoints)."""
+"""Gear: JSE armor by job and PREMA weapons."""
 import re
 
 from PySide6.QtCore import Qt
@@ -55,13 +55,6 @@ def _pct(row) -> float:
         return 0.0
 
 
-def _goal_pct(cp) -> float:
-    if cp.get("_mat_pct") is not None:
-        return cp["_mat_pct"]
-    target = cp.get("target") or 0
-    return 100.0 * (cp.get("current") or 0) / target if target else 0.0
-
-
 class GearPage(Page):
     title = "JSE & PREMA"   # AF/Relic/Empyrean armour and Relic/Mythic/Empyrean/Aeonic weapons (LC-10)
     key = "gear"
@@ -71,7 +64,7 @@ class GearPage(Page):
         self.tabs = QTabBar()
         self.tabs.setExpanding(False)
         self.tabs.setDrawBase(False)
-        for name in ("JSE armor", "Weapons", "Goals"):
+        for name in ("JSE armor", "Weapons"):
             self.tabs.addTab(name)
         self.tabs.currentChanged.connect(self._switch)
 
@@ -105,13 +98,6 @@ class GearPage(Page):
                    Qt.AlignRight),
             Column("Details", "detail", stretch=True),
         ], name="gear-weapons")
-        self.goals = DataTable([
-            Column("Goal", "title", 280, tone=lambda r: theme.GOLD if _goal_pct(r) >= 100 else None),
-            Column("Job", "job", 60), Column("Category", "category", 180),
-            Column("Progress", lambda r: f"{r['_mat_pct']:.0f}% of materials" if r.get("_mat_pct") is not None
-                   else f"{r.get('current', 0):,} / {r.get('target', 0):,} {r.get('unit', '')}", 200, Qt.AlignRight),
-            Column("Note", "note", stretch=True),
-        ], name="gear-goals")
         self.stack = QStackedWidget()
         self.guide = GuidePanel(ctx, on_edit=self._edit_materials)
         self.split = widgets.Splitter(Qt.Horizontal)
@@ -120,7 +106,7 @@ class GearPage(Page):
         self.split.setStretchFactor(0, 1)
         self.split.setSizes([900, 320])
         self.split.setChildrenCollapsible(False)
-        for t in (self.jse, self.weapons, self.goals):
+        for t in (self.jse, self.weapons):
             self.stack.addWidget(t)
             t.selectionModel().selectionChanged.connect(lambda *_a: self._show_guide())
             self.toolbar.text_changed.connect(t.proxy.set_needle)
@@ -130,8 +116,6 @@ class GearPage(Page):
 
         self.count = widgets.label("", "Caption")
         self.edit_btn = widgets.button("Edit", on_click=self._edit)
-        self.minus_btn = widgets.button("−1", on_click=lambda: self._step_goal(-1), tooltip="Goal progress −1")
-        self.plus_btn = widgets.button("+1", on_click=lambda: self._step_goal(1), tooltip="Goal progress +1")
         self.wiki_btn = widgets.button("Open wiki ↗", "ghost", lambda: self._open_wiki())
         self.remove_btn = widgets.button("Remove", "danger", self._remove)
         self.item_details = TableItemDetails(self, ctx, (self.jse, self.weapons),
@@ -146,7 +130,7 @@ class GearPage(Page):
         self.jse_source.setWordWrap(True)
         self.layout_.addWidget(self.jse_source)
         self.layout_.addWidget(self.split, 1)
-        self.layout_.addLayout(widgets.hbox(self.count, None, self.minus_btn, self.plus_btn, self.edit_btn,
+        self.layout_.addLayout(widgets.hbox(self.count, None, self.edit_btn,
                                             self.item_details_btn, self.wiki_btn, self.remove_btn))
 
         self._jse_character = None
@@ -225,21 +209,13 @@ class GearPage(Page):
                 rows.append(row)
         return rows + [r for r in extra if not job or r.get("job") == job]
 
-    def _apply_inventory_counts(self, jse_rows=()) -> None:
-        """Goals set to count an item take 'current' from your bags; material lists get a % for display."""
+    def _apply_inventory_counts(self, rows) -> None:
+        """Calculate material progress for the displayed gear."""
         totals = mats.inventory_totals(self.ctx.all_inventory())
-        changed = False
-        for cp in self.db["checkpoints"]:
-            cur = mats.goal_current_from_inventory(cp, totals)
-            if cur is not None and cur != cp.get("current"):
-                cp["current"] = cur
-                changed = True
-        for row in list(jse_rows) + self.db["checkpoints"]:
+        for row in rows:
             row.pop("_mat_pct", None)
             if row.get("materials"):
                 row["_mat_pct"] = mats.progress(mats.with_counts(row["materials"], totals))
-        if changed:
-            self.ctx.db.save()  # quiet save: the tables are about to refresh anyway
 
     def _weapon_rows(self, job: str = ""):
         """S11 (owner's call, CLAUDE-20261208-01): weapons you own at any stage, read from the scan, plus the ones
@@ -280,11 +256,9 @@ class GearPage(Page):
         jse_rows = self._jse_rows(job)
         weapon_rows = self._weapon_rows(job)
         self._apply_inventory_counts(jse_rows + weapon_rows)
-        match = lambda r: not job or r.get("job") in (job, "All", "", None)  # noqa: E731
         self.jse.set_rows(jse_rows)
         self._show_jse_source()
         self.weapons.set_rows(weapon_rows)
-        self.goals.set_rows([r for r in self.db["checkpoints"] if match(r)])
         self._build_cards()
         self._update_footer()
         self._show_guide()
@@ -369,11 +343,6 @@ class GearPage(Page):
                 cards.append(widgets.ProgressCard(f"{w.get('name')} · {w.get('type', '')}",
                                                   w.get("noted_stage") or w.get("stage", ""),
                                                   _pct(w), w.get("detail", "")))
-        elif idx == 2:
-            pinned = [c for c in self.goals.model_.rows if c.get("pinned")] or self.goals.model_.rows
-            for c in pinned[:3]:
-                cards.append(widgets.ProgressCard(c.get("title", ""), f"{c.get('current', 0):,} / {c.get('target', 0):,}",
-                                                  _goal_pct(c), c.get("unit", "")))
         for i, card in enumerate(cards):
             self.cards_grid.addWidget(card, 0, i)
         self.cards.setVisible(bool(cards))
@@ -382,11 +351,8 @@ class GearPage(Page):
         self.stack.setCurrentIndex(idx)
         if hasattr(self, "_jse_character") and self._jse_character is not None:
             self._show_jse_source()
-        self.add_btn.setText(["", "Add weapon", "Add goal"][idx])
+        self.add_btn.setText("Add weapon")
         self.add_btn.setVisible(idx != 0)  # S11: every JSE piece is listed already
-        self.jse_source.setVisible(idx in (0, 1))
-        self.minus_btn.setVisible(idx == 2)
-        self.plus_btn.setVisible(idx == 2)
         self.more_menu.clear()
         for key, label in SITES:
             self.more_menu.addAction(f"Open on {label} ↗", lambda key=key: self._open_wiki(key))
@@ -398,7 +364,7 @@ class GearPage(Page):
         return self.stack.currentWidget()
 
     def _item_payload(self, table, row):
-        if table is self.goals or not row or not (row.get("item_id") or row.get("name")):
+        if not row or not (row.get("item_id") or row.get("name")):
             return None
         name = str(row.get("name") or "").strip()
         item_id = row.get("item_id")
@@ -490,21 +456,11 @@ class GearPage(Page):
                     Field("name", "Item", required=True), Field("tier", "Tier", "combo", JSE_TIERS),
                     Field("location", "Where it is"), Field("mats", "Next step", "long"),
                     Field("materials", "Materials needed", "materials")], {"job": job}
-        if idx == 1:
-            return [Field("name", "Weapon", required=True),
-                    Field("type", "Type", "combo", ["Relic", "Mythic", "Empyrean", "Aeonic", "Ergon", "Prime"]),
-                    Field("job", "Job", "choice", JOBS + ["All"]), Field("stage", "Stage"),
-                    Field("progressPct", "Progress %", "int"), Field("detail", "Next step", "long"),
-                    Field("materials", "Materials needed", "materials"), Field("rp", "Notes")], {"job": job}
-        return [Field("title", "Goal", required=True), Field("job", "Job", "choice", JOBS + ["All"]),
-                Field("category", "Category"), Field("current", "Current", "int"), Field("target", "Target", "int"),
-                Field("unit", "Unit", placeholder="e.g. Alexandrite"),
-                Field("autoCount", "Count the unit from my bags", "bool"), Field("note", "Note", "long"),
-                Field("materials", "Materials needed", "materials"),
-                Field("wikiUrl", "Wiki link"), Field("pinned", "Pin to top", "bool")], {"job": job, "target": 1}
-
-    def _collection(self, idx=None):
-        return [None, self.db["rema_weapons"], self.db["checkpoints"]][self.tabs.currentIndex() if idx is None else idx]
+        return [Field("name", "Weapon", required=True),
+                Field("type", "Type", "combo", ["Relic", "Mythic", "Empyrean", "Aeonic", "Ergon", "Prime"]),
+                Field("job", "Job", "choice", JOBS + ["All"]), Field("stage", "Stage"),
+                Field("progressPct", "Progress %", "int"), Field("detail", "Next step", "long"),
+                Field("materials", "Materials needed", "materials"), Field("rp", "Notes")], {"job": job}
 
     def _add_weapon(self) -> None:
         """S11: pick a weapon this job can use from the game's list; it stays on the tab as a plan."""
@@ -534,13 +490,8 @@ class GearPage(Page):
         values = FormDialog.ask(self, self.add_btn.text(), fields, defaults)
         if not values:
             return
-        idx = self.tabs.currentIndex()
-        if idx == 0:
-            values["id"] = new_id("jse")
-            self.db["jse_by_job"].setdefault(values["job"], []).append(values)
-        else:
-            values["id"] = new_id(["", "rema", "cp"][idx])
-            self._collection().append(values)
+        values["id"] = new_id("jse")
+        self.db["jse_by_job"].setdefault(values["job"], []).append(values)
         self.ctx.save_db()
         self.status(f"Added {values.get('name') or values.get('title')}.")
 
@@ -600,19 +551,9 @@ class GearPage(Page):
             return
         if not self.confirm("Remove from tracker", f"Remove {name} from your tracker?"):
             return
-        if self.tabs.currentIndex() == 0:
-            self.db["jse_by_job"].get(row.get("job"), []).remove(row)
-        else:
-            self._collection().remove(row)
+        self.db["jse_by_job"].get(row.get("job"), []).remove(row)
         self.ctx.save_db()
         self.status(f"Removed {name}.")
-
-    def _step_goal(self, delta: int) -> None:
-        row = self.goals.selected_row()
-        if row is None:
-            return
-        row["current"] = max(0, int(row.get("current") or 0) + delta)
-        self.ctx.save_db()
 
     def _open_wiki(self, site: str = "") -> None:
         open_item(self.ctx, self._table().selected_row(), site)

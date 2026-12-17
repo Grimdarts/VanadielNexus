@@ -59,11 +59,16 @@ def test_every_item_page_offers_all_sites_and_double_click_rules(qtbot, tmp_path
     inventory, wishlist, guides, gear = InventoryPage(ctx), WishlistPage(ctx), GuidesPage(ctx), GearPage(ctx)
     for page in (inventory, wishlist, guides, gear):
         qtbot.addWidget(page)
-    gear.tabs.setCurrentIndex(2)
-    for page, table in ((inventory, inventory.table), (wishlist, wishlist.table), (guides, guides.table),
-                        (gear, gear.goals)):
+    for page, table in ((inventory, inventory.table), (wishlist, wishlist.table), (guides, guides.table)):
         texts = menu_texts(monkeypatch, page, table)
         assert [t for t in texts if t.startswith('Open on')] == SITE_ACTIONS, type(page).__name__
+
+    wishlist.tabs.setCurrentIndex(1)
+    with monkeypatch.context() as goal_menu:
+        goal_menu.setattr(wishlist, '_context_menu', wishlist._goal_menu)
+        texts = menu_texts(goal_menu, wishlist, wishlist.goals)
+    assert [t for t in texts if t.startswith('Open on')] == SITE_ACTIONS
+    wishlist.tabs.setCurrentIndex(0)
 
     inventory.table.row_activated.emit(inventory.table.model_.rows[0])
     assert ctx.opened[-1] == 'https://www.bg-wiki.com/ffxi/Nyame_Helm'

@@ -1,11 +1,11 @@
-"""Wishlist: gear you want, where it drops and what it costs. Catalog names autocomplete and prefill."""
+"""Track wanted gear and progress toward goals."""
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QInputDialog, QMenu, QSplitter
+from PySide6.QtWidgets import QComboBox, QGridLayout, QInputDialog, QMenu, QStackedWidget, QTabBar, QVBoxLayout, QWidget
 
 from ...core import gear_guides, item_res, materials
 from ...core.database import new_id
 from ...core.jobs import ALL_FFXI_JOBS
-from ...core.wiki import parse_wiki_url_or_name
+from ...core.wiki import SITES, parse_wiki_url_or_name
 from .. import theme, widgets
 from ..item_links import add_open_actions, open_item
 from ..forms import Field, FormDialog
@@ -29,15 +29,22 @@ FIELDS = [
 ]
 
 
+def _goal_pct(cp) -> float:
+    if cp.get("_mat_pct") is not None:
+        return cp["_mat_pct"]
+    target = cp.get("target") or 0
+    return 100.0 * (cp.get("current") or 0) / target if target else 0.0
+
+
 class WishlistPage(Page):
-    title = "Wishlist"
+    title = "Wishlist & Goals"
     key = "wishlist"
 
     def __init__(self, ctx):
         super().__init__(ctx)
         self.job_combo = QComboBox()
         self.job_combo.addItems(["All jobs"] + JOBS)
-        self.job_combo.currentTextChanged.connect(lambda t: (ctx.set_job("" if t == "All jobs" else t), self.refresh()))
+        self.job_combo.currentTextChanged.connect(self._job_picked)
         self.source_combo = QComboBox()
         self.source_combo.setMaximumWidth(220)
         self.source_combo.currentTextChanged.connect(lambda _t: self._apply_source())
@@ -71,17 +78,32 @@ class WishlistPage(Page):
         split.setChildrenCollapsible(False)
         self.count = widgets.label("", "Caption")
 
-        self.layout_.addWidget(self.toolbar)
-        self.layout_.addWidget(split, 1)
-        self.layout_.addLayout(widgets.hbox(
+        self.tabs = QTabBar()
+        self.tabs.setExpanding(False)
+        self.tabs.setDrawBase(False)
+        self.tabs.addTab("Wishlist")
+        self.tabs.addTab("Goals")
+        stack = QStackedWidget()
+        wishlist = QWidget()
+        wishlist_layout = QVBoxLayout(wishlist)
+        wishlist_layout.setContentsMargins(0, 0, 0, 0)
+        wishlist_layout.setSpacing(self.layout_.spacing())
+        wishlist_layout.addWidget(self.toolbar)
+        wishlist_layout.addWidget(split, 1)
+        wishlist_layout.addLayout(widgets.hbox(
             self.count, None,
             widgets.button("Edit", on_click=self._edit),
             widgets.button("Track as goal", on_click=self._track_as_goal,
-                           tooltip="Add to JSE & PREMA → Goals so its materials show up with your other progress"),
+                           tooltip="Add this item to the Goals tab"),
             widgets.button("Open wiki ↗", "ghost", self._open_wiki),
             widgets.button("Got it!", on_click=self._obtained, tooltip="Remove from the wishlist because you have it"),
             widgets.button("Remove", "danger", self._remove),
         ))
+        stack.addWidget(wishlist)
+        stack.addWidget(self._goals_tab())
+        self.tabs.currentChanged.connect(stack.setCurrentIndex)
+        self.layout_.addLayout(widgets.hbox(self.tabs, None))
+        self.layout_.addWidget(stack, 1)
         ctx.db_changed.connect(self.refresh)
         ctx.inventory_changed.connect(self.refresh)
         ctx.job_changed.connect(self._sync_job)
@@ -115,10 +137,16 @@ class WishlistPage(Page):
         if self._have_character != self._guide_character():  # e.g. a different pick on Guide upgrades
             self.refresh()
 
+    def _job_picked(self, text):
+        self.ctx.set_job("" if text == "All jobs" else text)
+
     def _sync_job(self, job: str) -> None:
         self.job_combo.blockSignals(True)
         self.job_combo.setCurrentText(job if job in JOBS else "All jobs")
         self.job_combo.blockSignals(False)
+        self.goal_job.blockSignals(True)
+        self.goal_job.setCurrentText(self.job_combo.currentText())
+        self.goal_job.blockSignals(False)
         self.refresh()
 
     def refresh(self) -> None:
@@ -138,6 +166,7 @@ class WishlistPage(Page):
         self.source_combo.blockSignals(False)
         self.table.set_rows(rows)
         self._apply_source()
+        self._refresh_goals(job)
 
     def _apply_source(self) -> None:
         src = self.source_combo.currentText()
@@ -174,7 +203,7 @@ class WishlistPage(Page):
                       "note": gear_guides.wishlist_obtain_how(row), "wikiUrl": row.get("wikiUrl", ""),
                       "materials": row.get("materials", []), "fromWishlist": row.get("id"), "pinned": True})
         self.ctx.save_db()
-        self.status(f"{row.get('name')} added to JSE & PREMA → Goals.")
+        self.status(f"{row.get('name')} added to Goals.")
 
     def _catalog_prefill(self, name: str) -> dict:
         """Your own catalog entry if you have one, else the slot from the game's item data."""
@@ -257,3 +286,142 @@ class WishlistPage(Page):
         menu.addSeparator()
         menu.addAction("Remove", self._remove)
         menu.exec(self.table.viewport().mapToGlobal(pos))
+
+    def _goals_tab(self):
+        tab = QWidget()
+        layout = QVBoxLayout(tab)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(self.layout_.spacing())
+        self.goal_cards = QWidget()
+        self.goal_cards_grid = QGridLayout(self.goal_cards)
+        self.goal_cards_grid.setContentsMargins(0, 0, 0, 0)
+        self.goal_cards_grid.setSpacing(12)
+        self.goal_job = QComboBox()
+        self.goal_job.addItems(["All jobs"] + JOBS)
+        self.goal_job.currentTextChanged.connect(self._job_picked)
+        toolbar = widgets.SearchToolbar("Search goals…")
+        more = widgets.button("⋯ More", "ghost")
+        menu = QMenu(more)
+        for site, label in SITES:
+            menu.addAction(f"Open on {label} ↗", lambda site=site: open_item(
+                self.ctx, self.goals.selected_row(), site))
+        more.setMenu(menu)
+        toolbar.add(self.goal_job, more, widgets.button("Add goal", "primary", lambda: self._edit_goal(add=True)))
+        self.goals = DataTable([
+            Column("Goal", "title", 280, tone=lambda r: theme.GOLD if _goal_pct(r) >= 100 else None),
+            Column("Job", "job", 60), Column("Category", "category", 180),
+            Column("Progress", lambda r: f"{r['_mat_pct']:.0f}% of materials" if r.get("_mat_pct") is not None
+                   else f"{r.get('current', 0):,} / {r.get('target', 0):,} {r.get('unit', '')}", 200, Qt.AlignRight),
+            Column("Note", "note", stretch=True),
+        ], name="gear-goals")
+        toolbar.text_changed.connect(self.goals.proxy.set_needle)
+        self.goal_guide = GuidePanel(self.ctx, on_edit=self._edit_goal_materials)
+        self.goals.selectionModel().selectionChanged.connect(self._show_goal)
+        self.goals.row_activated.connect(lambda _row: self._edit_goal())
+        self.goals.setContextMenuPolicy(Qt.CustomContextMenu)
+        self.goals.customContextMenuRequested.connect(self._goal_menu)
+        split = widgets.Splitter(Qt.Horizontal)
+        split.addWidget(self.goals)
+        split.addWidget(self.goal_guide)
+        split.setStretchFactor(0, 1)
+        split.setSizes([900, 320])
+        split.setChildrenCollapsible(False)
+        self.goal_count = widgets.label("", "Caption")
+        layout.addWidget(self.goal_cards)
+        layout.addWidget(toolbar)
+        layout.addWidget(split, 1)
+        layout.addLayout(widgets.hbox(
+            self.goal_count, None,
+            widgets.button("−1", on_click=lambda: self._step_goal(-1), tooltip="Goal progress −1"),
+            widgets.button("+1", on_click=lambda: self._step_goal(1), tooltip="Goal progress +1"),
+            widgets.button("Edit", on_click=self._edit_goal),
+            widgets.button("Open wiki ↗", "ghost", lambda: open_item(self.ctx, self.goals.selected_row())),
+            widgets.button("Remove", "danger", self._remove_goal),
+        ))
+        return tab
+
+    def _refresh_goals(self, job):
+        goals = self.ctx.db.data["checkpoints"]
+        changed = False
+        for goal in goals:
+            current = materials.goal_current_from_inventory(goal, self.owned)
+            if current is not None and current != goal.get("current"):
+                goal["current"] = current
+                changed = True
+            goal.pop("_mat_pct", None)
+            if goal.get("materials"):
+                goal["_mat_pct"] = materials.progress(materials.with_counts(goal["materials"], self.owned))
+        if changed:
+            self.ctx.db.save()
+        rows = [goal for goal in goals if not job or goal.get("job") in (job, "All", "", None)]
+        self.goals.set_rows(rows)
+        while self.goal_cards_grid.count():
+            self.goal_cards_grid.takeAt(0).widget().deleteLater()
+        pinned = [goal for goal in rows if goal.get("pinned")] or rows
+        for i, goal in enumerate(pinned[:3]):
+            self.goal_cards_grid.addWidget(widgets.ProgressCard(
+                goal.get("title", ""), f"{goal.get('current', 0):,} / {goal.get('target', 0):,}",
+                _goal_pct(goal), goal.get("unit", "")), 0, i)
+        self.goal_cards.setVisible(bool(pinned))
+        self.goal_count.setText(f"{self.goals.visible_count()} shown")
+        self._show_goal()
+
+    def _show_goal(self, *_args):
+        self.goal_guide.show_row(self.goals.selected_row())
+
+    def _edit_goal(self, *, add=False):
+        row = {"job": self.ctx.job or "BLU", "target": 1} if add else self.goals.selected_row()
+        if row is None:
+            return
+        fields = [Field("title", "Goal", required=True), Field("job", "Job", "choice", JOBS + ["All"]),
+                  Field("category", "Category"), Field("current", "Current", "int"), Field("target", "Target", "int"),
+                  Field("unit", "Unit", placeholder="e.g. Alexandrite"),
+                  Field("autoCount", "Count the unit from my bags", "bool"), Field("note", "Note", "long"),
+                  Field("materials", "Materials needed", "materials"),
+                  Field("wikiUrl", "Wiki link"), Field("pinned", "Pin to top", "bool")]
+        values = FormDialog.ask(self, "Add goal" if add else "Edit goal", fields, row)
+        if not values:
+            return
+        row.update(values)
+        if add:
+            row["id"] = new_id("cp")
+            self.ctx.db.data["checkpoints"].append(row)
+        self.ctx.save_db()
+        if add:
+            self.status(f"Added {row['title']}.")
+
+    def _edit_goal_materials(self):
+        row = self.goals.selected_row()
+        if row is None:
+            return
+        values = FormDialog.ask(self, f"Materials for {row.get('title')}",
+                                [Field("materials", "Materials needed", "materials")], row)
+        if values is not None:
+            row["materials"] = values["materials"]
+            self.ctx.save_db()
+
+    def _remove_goal(self):
+        row = self.goals.selected_row()
+        if row and self.confirm("Remove from tracker", f"Remove {row.get('title')} from your tracker?"):
+            self.ctx.db.data["checkpoints"].remove(row)
+            self.ctx.save_db()
+            self.status(f"Removed {row['title']}.")
+
+    def _goal_menu(self, pos):
+        row = self.goals.selected_row()
+        if row is None:
+            return
+        menu = QMenu(self)
+        menu.addAction("Edit", self._edit_goal)
+        menu.addAction("Edit materials", self._edit_goal_materials)
+        add_open_actions(menu, self.ctx, row)
+        menu.addSeparator()
+        menu.addAction("Remove", self._remove_goal)
+        menu.exec(self.goals.viewport().mapToGlobal(pos))
+
+    def _step_goal(self, delta: int) -> None:
+        row = self.goals.selected_row()
+        if row is None:
+            return
+        row["current"] = max(0, int(row.get("current") or 0) + delta)
+        self.ctx.save_db()
