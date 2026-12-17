@@ -67,7 +67,7 @@ Nova = build/code-heavy, Gemini = research. Screenshots: Hub `Page Review Screen
 | P18 | Addons | An addon that draws an overlay shows a live demo in its open card (`Addon settings example.jpg`), changing as settings change; every overlay gets a size slider; theme and font follow the app or are chosen per addon (takes in the font-choices row) | L | Vesper design, Nova build | With P17 |
 | P19 | Addons | Nexus addons get a tab of their own; the My Addons tab goes | M | Nova | With P17 |
 | P20 | Settings | Settings keeps only app settings. The overlay settings there (target bar, skillchain box, burst glow, sizes, clean screen key) move into their addon's card | M | Nova | With P17 |
-| P21 | Addons / TheBrain | Blunt sees all his alts in TheBrain; needs a filter. Options drafted below for the owner to pick | M | Claude options, Nova build | After the pick |
+| P21 | Addons / TheBrain | Blunt sees all his alts in TheBrain; needs a filter. Options drafted below for the owner to pick | M | Nova build | **Picked 2026-12-17: A + B** |
 | P22 | Layout | Layout only places overlays in game (no other settings), with a separate section for Nexus overlays | M | Vesper | With P17 |
 | P23 | G13 Controls | G13 overlay settings, including size, live in G13 Controls; overlay needs work (with S49, S50) | M | Vesper design, Nova build | With S49 |
 
@@ -77,7 +77,7 @@ Some pages need their own discussion before building (the owner's note); P15 for
 - **A. Online only:** show characters logged in now; a `Show all` switch brings the rest back. Nothing to set up.
 - **B. Pinned characters:** tick the characters you care about; the rest fold into one `+12 hidden` row you can open.
 - **C. Groups:** name groups (`Main team`, `Mules`, `Crafters`) and pick a group from a drop-down.
-- Claude's pick: **A by default plus B**; C later only if multiboxers ask. Ties in with S45 (overlays per character).
+- **The owner picked A + B (2026-12-17).** Online only by default, pinned characters on top; C later only if multiboxers ask. Ties in with S45 (overlays per character).
 
 ### Addons page redesign (design talk first)
 
