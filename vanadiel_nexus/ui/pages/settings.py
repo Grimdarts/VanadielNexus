@@ -120,7 +120,8 @@ class SettingsPage(Page):
 
         self.g13_overlay_frame, g = _section("G13 overlay")
         self._small_switch(g, 0, "g13_overlay", "Show the G13 overlay",
-                           "Use Alt+F12 in game. Your saved always-on or pop-up choice still applies.")
+                           "Needs G13 controls on: G13 controls page, Turn Controls on. Then Alt+F12 shows or hides it. "
+                           "Your saved always-on or pop-up choice still applies.")
         self._look_choice(g, 1, "G13 overlay look", "g13_overlay_look", small_addons.G13_LOOKS,
                           small_addons.choice(ctx.settings, "g13_overlay_look", small_addons.G13_LOOKS, "keycaps"),
                           self._save_small_tool)
@@ -308,9 +309,18 @@ class SettingsPage(Page):
         switch = QCheckBox(title)
         switch.setChecked(self.ctx.settings.get(key) is True)
         switch.toggled.connect(lambda value: self._save_small_tool(key, value))
-        grid.addWidget(switch, row, 0, 1, 3)
-        if hint:
-            grid.addWidget(widgets.label(hint, "Caption", wrap=True), row + 1, 0, 1, 3)
+        if not hint:
+            grid.addWidget(switch, row, 0, 1, 3)
+            return
+        # The hint lives in the switch's own cell, so a control placed on the next row can't draw over it.
+        box = QWidget()
+        box.setObjectName(f"switch_{key}")
+        column = QVBoxLayout(box)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(4)
+        column.addWidget(switch)
+        column.addWidget(widgets.label(hint, "Caption", wrap=True))
+        grid.addWidget(box, row, 0, 1, 3)
 
     def _field_items_folder_changed(self, *_args) -> None:
         self.itemizer_next_step.hide()

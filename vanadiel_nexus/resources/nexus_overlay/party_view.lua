@@ -110,7 +110,7 @@ function View.panel_draw(view, data, x, y, theme, scale, look)
         local tp_color=(tp or 0)>=2000 and {251,146,60} or {255,214,123}
         if ready then view:pill(x+width-74*s,top+(row-22*s)/2,66*s,22*s,tp_color) end
         view:text(x+width-14*s,top+(ready and (row-16*s)/2 or 3*s),
-            ready and ('WS '..tp) or (tp and tostring(tp) or '-'),12,
+            ready and tostring(tp) or (tp and tostring(tp) or '-'),12,
             ready and {21,19,28} or theme.muted,true,62*s,true,ready and tp_color or nil)
         if not ready and tp then
             view:bar(x+width-70*s,top+row-10*s,58*s,3*s,clamp(tp,1000),theme.muted)

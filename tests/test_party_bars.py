@@ -79,3 +79,22 @@ def test_party_disabled_returns_before_any_game_reads(lua):
         overlay:frame(false)
         assert(overlay.party_view==nil and overlay.party_screen==nil)
     """)
+
+def test_game_list_look_ignores_a_spot_saved_by_dragging_a_panel(lua):
+    """I44: after moving a panel look and switching back, the numbers sit on the game's party list again."""
+    lua.execute("""
+        windower={get_windower_settings=function() return {ui_x_res=1920,ui_y_res=1080} end}
+        rawset(layer,'catcher',false)
+        local overlay=setmetatable({settings={enabled=true,theme='nexus',scale=1,see_through=0},
+            party_view=View,party_screen=layer,boxes={},ffxi=game,themes={nexus=theme},
+            position=function() return 300,200 end},Overlay)
+        local expected={}
+        View.game_draw(setmetatable({},{__index=function(_,key)
+            return function(_,...) expected[#expected+1]={key,...} end end}),
+            View.read(game,17,true,true),1920,1080,theme,1)
+        calls={}
+        overlay:frame_party({name='Dawn'},{zone=17},0,{look='game',theme='global'})
+        local drawn={}
+        for _, call in ipairs(calls) do if call[1]=='text' then drawn[#drawn+1]=call end end
+        assert(#drawn>0 and drawn[1][2]==expected[1][2] and drawn[1][3]==expected[1][3])
+    """)

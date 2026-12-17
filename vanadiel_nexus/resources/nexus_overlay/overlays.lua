@@ -525,9 +525,8 @@ function Overlay:frame_party(player, info, now, settings)
     if game_list then
         local screen = windower.get_windower_settings()
         local w,h = screen.ui_x_res or 1920,screen.ui_y_res or 1080
-        local left,top = math.max(0,w-136),math.max(0,h-390)
-        local x,y = self:position('party',player,now,136,390,top,left)
-        view.game_draw(layer,data,w+x-left,h+y-top,theme,scale)
+        -- Always on the game's own party list: a spot saved by dragging a panel look must not move it (I44).
+        view.game_draw(layer,data,w,h,theme,scale)
         self.boxes.party = nil   -- the game's own party list is here, and a click picks a member
         if layer.catcher then layer.catcher.object:hide() end
     else
