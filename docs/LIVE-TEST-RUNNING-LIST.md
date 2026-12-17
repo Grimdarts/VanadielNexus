@@ -34,7 +34,6 @@ None yet.
 | # | What | Notes |
 |---|---|---|
 | S40 | Page-by-page deep dive with the owner: formatting, layout, wording | One or two pages per update, Hotkeys first, then World Map |
-| S38 / I36 | Show the game's own key assignments on Hotkeys and warn when a bind would override one | One of the first fixes (owner) |
 | S41 | Next rune hard to find on /RUN (Add action… hides it unless Job says the main job) | With S40 |
 | S42 | Everything the G13 list offers is also on Hotkeys | App part first, addon actions second |
 | S43 | Add action… and other text-only buttons don't look pressable | With S40 |
@@ -70,13 +69,8 @@ None yet.
 
 | # | What | Notes |
 |---|---|---|
-| S13 | Framework covers every job as well as the best community files | A few jobs per batch |
-| S31 | Ring and earring sides consistent across every job file | Agent job; owner picks who |
-| S19 | Typed AzureSets commands don't switch the macro page | Framework |
-| S3 | Kiting-set-missing line should say what to do | Small, framework |
 | S52 | No personal name in the pinned framework Lua comments | Next framework version |
-| I19 | Sort framework chat messages into problem (red) vs status colors | Owner asked for it |
-| I10 | Move old hand-typed `rema_weapons` / `jse_by_job` records to an archive file | Owner: after the update |
+| I10 | Move old hand-typed `rema_weapons` / `jse_by_job` records to an archive file | Owner: after the update; still in `ffxi_database.json` on 2026-12-17 |
 
 ### Maps and world
 
@@ -84,15 +78,20 @@ None yet.
 |---|---|---|
 | S24 | Warp points in the zone you're in | Medium-large (data) |
 | S25 | Your character's marker on the zone map, moving live | Large |
-| I18 | Map settings table editor | Owner to decide |
 
-### Inventory and loading
+### Ideas, not yet decided
 
 | # | What | Notes |
 |---|---|---|
-| S7 | Use items straight from Satchel/Sack/Case in the field | `INVENTORY-MOVES-PLAN.md` M4-M5; check what shipped |
-| I6 | Loading crystal barely spins while the main window builds | Look at moving heavy first loads |
+| — | Change the game's own key assignments from Hotkeys | Today the Game keys are a read-only list of FFXI's defaults. Writing them needs research first: where the client stores them, and whether an edit made while the game is closed survives (`docs/HOTKEYS-FFXI-KEY-ASSIGNMENTS.md`). Rebinding a key through Nexus already works and warns when it overrides a game key |
 | I32 | Close warning | Owner: doesn't hold a release |
+
+### Done before 2.10.0 (taken off this list 2026-12-17, the owner caught them)
+
+S3 Kiting wording (1.2.22), S7 field items from Satchel (M4-M5), S13 framework coverage (Batch 5 final, 1.2.26),
+S19 typed AzureSets macros (1.2.33), S31 ring and earring sides (Smalls' 9 job files 2026-12-12; trade-offs in
+CLAUDE-20261212-01, resolved), S38/I36 FFXI keys on Hotkeys, I6 crystal in its own process, I18 macro table
+editor (1.2.28), I19 status lines in normal colour (1.2.27).
 
 ### Rendezvous Point ideas (wait on decision NOVA-20261212-01)
 
