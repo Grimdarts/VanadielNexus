@@ -563,7 +563,7 @@ class PageNameDialog(QDialog):
 
 
 class G13Page(Page):
-    title = 'G13 controls'
+    title = 'G13 Controls'
     key = 'g13'
 
     def __init__(

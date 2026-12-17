@@ -15,8 +15,8 @@ the app what your character is carrying; everything else happens on your PC.
 3. [Finding your way around](#finding-your-way-around)
 4. [Your tracker starts empty](#your-tracker-starts-empty)
 5. [Pages](#pages): [JSE & PREMA](#jse--prema) · [Inventory](#inventory) · [Wishlist](#wishlist) · [Sets](#sets) ·
-   [Guide upgrades](#guide-upgrades) · [Skillchain Calculator](#skillchain-calculator) · [World Map](#world-map) ·
-   [Addons](#addons) · [Layout](#layout) · [Hotkeys](#hotkeys) · [G13 controls](#g13-controls) ·
+   [Guide Upgrades](#guide-upgrades) · [Skillchain Calculator](#skillchain-calculator) · [World Map](#world-map) ·
+   [Addons](#addons) · [Layout](#layout) · [Hotkeys](#hotkeys) · [G13 Controls](#g13-controls) ·
    [Settings](#settings)
 6. [The GearSwap framework](#the-gearswap-framework): [Fill from Guide](#fill-a-set-from-a-guide) ·
    [Auto-Build](#auto-build-every-set-for-a-job) · [Weapons are never written](#weapons-are-never-written)
@@ -74,8 +74,8 @@ reopen the checklist.
 
 ## Finding your way around
 
-- **Sidebar** (left): one entry per page, in this order: JSE & PREMA, Inventory, Wishlist, Sets, Guide upgrades,
-  Skillchain Calculator, World Map, Addons, Layout, Hotkeys, G13 controls, Settings. When the window is narrower
+- **Sidebar** (left): one entry per page, in this order: JSE & PREMA, Inventory, Wishlist, Sets, Guide Upgrades,
+  Skillchain Calculator, World Map, Addons, Layout, Hotkeys, G13 Controls, Settings. When the window is narrower
   than about 1100 pixels, the sidebar shrinks to icons. Hover an icon to see its name.
 - **Dividers** between panels can be dragged; the app remembers where you leave them.
 - **Dropdowns and number boxes** only change with the mouse wheel after you click them, so scrolling a page never
@@ -84,10 +84,10 @@ reopen the checklist.
 - **Status line** (bottom): short confirmations, such as "Added Null Shawl to your wishlist."
 - **Tables**: click a column header to sort. Drag the dividers between headers to resize columns; the app
   remembers the widths. Type in the search box above a table to filter it.
-- **Right-click** an item on JSE & PREMA, Wishlist, Inventory, Sets or Guide upgrades to open it on BG-Wiki, FFXIAH
+- **Right-click** an item on JSE & PREMA, Wishlist, Inventory, Sets or Guide Upgrades to open it on BG-Wiki, FFXIAH
   or FFXIclopedia.
 - **Text too small?** Settings → Appearance → **Text size** goes up to 130%.
-- **Item details**: rest the mouse on an item on JSE & PREMA, Guide upgrades or Sets and its details open right beside it, in
+- **Item details**: rest the mouse on an item on JSE & PREMA, Guide Upgrades or Sets and its details open right beside it, in
   plain words, with your copies and their augments. Move onto the popup to read it; it closes when you move away.
   Press **Alt+I** (or click **Pin**) to keep it open, and **Esc** to close it. On Sets, a staged swap or a
   replacement opens side by side: **In the set now** and **Swapping in**, with the key stat changes underneath.
@@ -266,7 +266,7 @@ Staged swaps stay with their job while you look at other pages.
 Ownership comes from your last inventory snapshot. If something you just bought shows as not owned, click
 **Refresh from game** on the Inventory page, or type `//vn scan`.
 
-### Guide upgrades
+### Guide Upgrades
 
 Recommended gear sets for **all 22 jobs** (522 sets), compared with what one of your characters
 owns. Use it to see what you already have for a set and what you still need.
@@ -495,7 +495,7 @@ a warning. Job files GearSwap never loads are hidden until you tick **Show files
   straight away when Nexus can do it safely, with a backup. Reload it in game afterwards: `//gs reload` for
   GearSwap files, or restart the game for `init.txt`.
 
-### G13 controls
+### G13 Controls
 
 **Optional, for Logitech G13 owners.** A picture of the G13 keypad where you choose what each key does, per
 job. It works with characters set up with the [GearSwap framework](#the-gearswap-framework). Without one, you
@@ -628,7 +628,7 @@ as it is; the new features use their default values until you change them in **G
 Fills one set from the gear guides, using only pieces this character owns (from your latest `//vn scan`).
 
 - **From Sets:** open a framework job and choose **Fill from Guides ▾ → Fill GearSwap Set from Guide…**.
-- **From Guide upgrades:** pick a guide set and click **Fill GearSwap set…**.
+- **From Guide Upgrades:** pick a guide set and click **Fill GearSwap set…**.
 
 Nothing is saved while you look:
 
@@ -864,7 +864,7 @@ update.
 **Moving to a new PC:** copy the whole folder (exe and `data`) across.
 
 **Several characters:** log in once on each with the addon loaded. Each character's bags are kept
-separately, and the Inventory, Sets and Guide upgrades pages let you pick between them. Material counts
+separately, and the Inventory, Sets and Guide Upgrades pages let you pick between them. Material counts
 on JSE & PREMA and Wishlist add up all of them.
 
 **Network use:** the app only goes online to check GitHub for app updates (at startup) and addon updates
@@ -978,7 +978,7 @@ you did, what you expected, and what happened instead, and include a screenshot 
 - **G13 screen:** the G13's screen shows your status, timers and the Vana'diel clock for every job, and the in-game
   picture of your G13 keys shows full spell names, with cooldowns.
 - More weapon routes in the GearSwap framework, starting with Summoner.
-- Plainer Guide upgrades: bigger, labelled text areas; no internal IDs; the 4×4 gear grid instead of the list.
+- Plainer Guide Upgrades: bigger, labelled text areas; no internal IDs; the 4×4 gear grid instead of the list.
 - Layout picks up windows you move in game, shows a live preview, and uses true window sizes.
 
 Found something else? Open an issue on [GitHub](https://github.com/Grimdarts/VanadielNexus/issues).

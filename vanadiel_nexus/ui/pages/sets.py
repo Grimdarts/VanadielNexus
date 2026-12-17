@@ -576,7 +576,7 @@ class SetsPage(Page):
         self.back_btn = widgets.button('← Back', 'ghost', self._close_panel)
         self.back_btn.hide()
         # Shown on the slot a guide's "Compare in Sets" opened (D25).
-        self.guide_back_btn = widgets.button('← Back to Guide upgrades', 'ghost', self._back_to_guides)
+        self.guide_back_btn = widgets.button('← Back to Guide Upgrades', 'ghost', self._back_to_guides)
         self.guide_back_btn.hide()
         self._guide_entry = None   # a pending "Compare in Sets" until its read arrives
         self._guide_place = None   # (set path, slot) it opened
@@ -2278,7 +2278,7 @@ class SetsPage(Page):
             group.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)  # LC-39: keep highlight on keyboard nav
             group.setData(0, PATH_ROLE, '')
             self.tree.addTopLevelItem(group)
-            for view in members:
+            for view in sorted(members, key=lambda v: set_manager.list_order(v.set_read)):
                 path = view.set_read.path
                 text = short_path(path) + (' (empty in file)' if view.set_read.empty_in_file else '')
                 item = QTreeWidgetItem([text])

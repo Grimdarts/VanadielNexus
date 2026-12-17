@@ -48,21 +48,21 @@ Nova = build/code-heavy, Gemini = research. Screenshots: Hub `Page Review Screen
 | # | Page | What | Size | Owner | When |
 |---|---|---|---|---|---|
 | P1 | Everywhere | Item/gear popup (`Pop up.png`): stats grouped in sections like Rendezvous Point (Base / Combat / Magic / Utility), not one long run. Inventory uses the same popup | M | Vesper design, Nova build | Next update |
-| P2 | Everywhere | Title case for page and tab names (`G13 Controls`, `Guide Upgrades`) and the other formatting slips; part of S39 | S | Claude | Next update |
-| P3 | Everywhere | Window size and position not kept between launches (kept only while switching tabs) | S | Claude | Next update |
+| P2 | Everywhere | Title case for page and tab names (`G13 Controls`, `Guide Upgrades`) and the other formatting slips; part of S39 | S | Claude | Built 2026-12-17 (Claude), owner to check |
+| P3 | Everywhere | Window size and position not kept between launches (kept only while switching tabs) | S | Claude | Built 2026-12-17 (Claude), owner to check |
 | P4 | JSE & PREMA / Wishlist | Move the Goals section to Wishlist; rename the page `Wishlist & Goals` | M | Nova | Next update or the one after |
 | P5 | JSE & PREMA | Track every job's JSE **necklace and earring**: Normal / +1 / +2 and augment rank | M-L | Gemini research (item IDs, how rank is stored), Nova build | After P4 |
 | P6 | JSE & PREMA | Gear laid out like the Sets gear grid, with item icons read from the player's own `addons/equipviewer/icons/<id>` (same pattern as HD maps: nothing shipped; fallback when an icon is missing) | M | Vesper design, Nova build | With P5 |
-| P7 | Sets | Order: base set first, then each mode's sets in rotation order. **Bug:** the order sometimes changes by itself | S-M | Claude | Next update |
+| P7 | Sets | Order: base set first, then each mode's sets in rotation order. **Bug:** the order sometimes changes by itself | S-M | Claude | Built 2026-12-17 (Claude): base set first, mode sets in rotation order, steady order; owner to check |
 | P8 | Sets | Best set from **owned gear only**, with restrictions (Rendezvous Point Deep Optimizer, `Rendezvous Point Tool.png`). Same as S28. Owner is asking his friend for the OK and maybe the code | L | Waits on the friend + NOVA-20261212-01 | Later |
 | P9 | Sets | Right-side panel: keep all the information, show it better | M | Vesper | With P10 |
 | P10 | Sets | Compare Swaps moved up beside the set's gear grid, laid out like Rendezvous Point (`Stats Compare.png`: stat groups in columns) | M | Vesper design, Nova build | With P9 |
-| P11 | Guide Upgrades | Drop-downs go below the search bar, in the order Character, Job, Type of set, Set | S | Claude | Next update |
-| P12 | Guide Upgrades | Set drop-down names cut off or unclear (`Sets Description.png`) | S | Claude | Next update |
+| P11 | Guide Upgrades | Drop-downs go below the search bar, in the order Character, Job, Type of set, Set | S | Claude | Built 2026-12-17 (Claude), owner to check |
+| P12 | Guide Upgrades | Set drop-down names cut off or unclear (`Sets Description.png`) | S | Claude | List widened 2026-12-17 (Claude); clearer names with Nova P13 |
 | P13 | Guide Upgrades | Sources show internal research notes (SHA-256, "observed-copy assertion", "Exact-ID public base card"); replace with short, plain descriptions (`Source Description.png`) | M | Nova | Next update |
 | P14 | Skillchain Calculator | Sequence reads left to right, not top to bottom | S-M | Vesper | Soon |
 | P15 | World Map | Zone-by-zone and map-by-map check | Session | The owner + Claude | Its own session |
-| P16 | Addons | Rename the page `Addons & Plugins` | S | Claude | With P17 |
+| P16 | Addons | Rename the page `Addons & Plugins` | S | Claude | Built 2026-12-17 (Claude), owner to check |
 | P17 | Addons | Card per addon (`Addons title bar.jpg`): checkbox left of the name, description underneath, `Reload in game` kept, `Edit settings` button gone; clicking the bar opens the settings below, clicking again closes them; all closed by default; every setting has a one-line description. Windower addons with editable settings get the same card. Takes in S47 | L | Vesper design, Nova build | Design next update |
 | P18 | Addons | An addon that draws an overlay shows a live demo in its open card (`Addon settings example.jpg`), changing as settings change; every overlay gets a size slider; theme and font follow the app or are chosen per addon (takes in the font-choices row) | L | Vesper design, Nova build | With P17 |
 | P19 | Addons | Nexus addons get a tab of their own; the My Addons tab goes | M | Nova | With P17 |

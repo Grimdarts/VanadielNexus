@@ -486,6 +486,19 @@ def build_views(job_read: JobRead, snapshot: dict, windower_dir: str, ws_names=N
     return views
 
 
+# The framework's mode rotation (PlayerSystem core/managed_data.lua `base_modes`), in cycle order. A key that is a
+# mode name sorts by its place here; any other key sorts by name after them.
+MODE_ROTATION = ('Normal', 'Accuracy', 'Defensive', 'Recovery', 'MagicAccuracy')
+
+
+def list_order(set_read) -> tuple:
+    """Sort key for the Sets list (S40 P7): a base set before the sets under it, mode sets in rotation order, the rest
+    by name. The reader hands sets over in no fixed order, so without this the list could change between reads."""
+    rank = {mode.casefold(): i for i, mode in enumerate(MODE_ROTATION)}
+    return tuple((rank.get(str(key).casefold(), len(rank)), str(key).casefold())
+                 for key in (getattr(set_read, 'keys', None) or [set_read.path]))
+
+
 def summary_counts(views) -> Counter:
     return Counter(view.purpose for view in views)
 

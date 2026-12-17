@@ -92,7 +92,7 @@ class WishlistPage(Page):
         return self.ctx.db.data["wishlist"]
 
     def _guide_character(self) -> str:
-        """Same order as Guide upgrades: the character logged in now, then the last one picked there.
+        """Same order as Guide Upgrades: the character logged in now, then the last one picked there.
         '' (no character known yet) compares against every character's bags."""
         return self.ctx.bridge.state.get('player_name', '') or self.ctx.settings.get('guide_character') or ''
 
@@ -112,7 +112,7 @@ class WishlistPage(Page):
         return gear_guides.equipment_status(target, inventory, self._guide_character())[0]
 
     def on_shown(self) -> None:
-        if self._have_character != self._guide_character():  # e.g. a different pick on Guide upgrades
+        if self._have_character != self._guide_character():  # e.g. a different pick on Guide Upgrades
             self.refresh()
 
     def _sync_job(self, job: str) -> None:

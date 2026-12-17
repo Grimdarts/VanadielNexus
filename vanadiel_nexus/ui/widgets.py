@@ -190,9 +190,10 @@ class SearchToolbar(QWidget):
 
     text_changed = Signal(str)
 
-    def __init__(self, placeholder: str = "Search…", flow: bool = False):
+    def __init__(self, placeholder: str = "Search…", flow: bool = False, below: bool = False):
         """flow=True (Sets page, S5 2026-12-07): on their own line the controls also wrap, so at 130% text in a
-        narrow window no button is cut off."""
+        narrow window no button is cut off. below=True (Guide Upgrades, S40 P11): the controls always sit on their
+        own line under the search box, left-aligned."""
         super().__init__()
         self.search = QLineEdit()
         self.search.setPlaceholderText(placeholder)
@@ -209,7 +210,13 @@ class SearchToolbar(QWidget):
         self.grid.setHorizontalSpacing(8)
         self.grid.setVerticalSpacing(8)
         self.grid.addWidget(self.search, 0, 0)
-        self.grid.addWidget(self.controls, 0, 1)
+        self._below = below
+        if below:
+            if not flow:
+                self.row.addStretch(1)
+            self.grid.addWidget(self.controls, 1, 0)
+        else:
+            self.grid.addWidget(self.controls, 0, 1)
         self.grid.setColumnStretch(0, 1)
         self._wrapped = False
         if flow:
@@ -217,7 +224,10 @@ class SearchToolbar(QWidget):
 
     def add(self, *widgets) -> None:
         for w in widgets:
-            self.row.addWidget(w)
+            if self._below and not self._flow:
+                self.row.insertWidget(self.row.count() - 1, w)  # before the stretch that keeps them left
+            else:
+                self.row.addWidget(w)
 
     def eventFilter(self, obj, event):
         if obj is self.controls and event.type() == QEvent.LayoutRequest:
@@ -229,6 +239,8 @@ class SearchToolbar(QWidget):
         super().resizeEvent(event)
 
     def _place(self) -> None:
+        if self._below:
+            return
         needed = self.row.line_width() if self._flow else self.controls.sizeHint().width()
         wrap = self.width() < self.search.minimumWidth() + needed + 8
         if self._flow:

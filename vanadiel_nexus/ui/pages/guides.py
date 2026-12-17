@@ -16,7 +16,7 @@ from .base import Page
 
 
 class GuidesPage(RevisionGuideMixin, Page):
-    title = 'Guide upgrades'
+    title = 'Guide Upgrades'
     key = 'guides'
 
     def on_shown(self):
@@ -49,13 +49,14 @@ class GuidesPage(RevisionGuideMixin, Page):
         self.purpose_combo.setMinimumContentsLength(16)
         self.target_combo = QComboBox()
         self.target_combo.setMinimumWidth(220)
-        self.target_combo.setMaximumWidth(380)
+        self.target_combo.setMaximumWidth(460)
         self.target_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.target_combo.setMinimumContentsLength(24)
         self.character_combo = QComboBox()
         self.character_combo.setMaximumWidth(180)
-        self.toolbar = widgets.SearchToolbar('Search guide equipment…')
-        self.toolbar.add(self.job_combo, self.purpose_combo, self.target_combo, self.character_combo)
+        self.toolbar = widgets.SearchToolbar('Search guide equipment…', below=True)
+        # Under the search box, in the owner's order: Character, Job, Type of set, Set (S40 P11).
+        self.toolbar.add(self.character_combo, self.job_combo, self.purpose_combo, self.target_combo)
         self.versions = QWidget()
         self.versions_row = widgets.FlowLayout(self.versions)
         self.versions_row.addWidget(widgets.label('Version', 'Caption'))
@@ -193,6 +194,11 @@ class GuidesPage(RevisionGuideMixin, Page):
         targets = self.tree.get(self.purpose_combo.currentData(), {})
         self._fill(self.target_combo, [(gear_guides.display_set_name(entries[0]['group']['target'] if self.is_v2 else target), target)
                                        for target, entries in targets.items()], self._pick('target'))
+        # The open list is as wide as its longest name, so no set name is cut off in the middle (S40 P12).
+        metrics = self.target_combo.view().fontMetrics()
+        widest = max((metrics.horizontalAdvance(self.target_combo.itemText(i)) for i in range(self.target_combo.count())), default=0)
+        self.target_combo.view().setTextElideMode(Qt.ElideNone)
+        self.target_combo.view().setMinimumWidth(widest + 48)
         self.purpose_help.setText(gear_guides.PURPOSES.get(self.purpose_combo.currentData(), ''))
         self._versions()
 

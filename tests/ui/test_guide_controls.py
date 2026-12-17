@@ -88,3 +88,20 @@ from tests.guide_bundle_fixtures import LEGACY
 def retained_v1_bundle(monkeypatch):
     from vanadiel_nexus.core import gear_guides
     monkeypatch.setattr(gear_guides, 'resource_path', lambda *_: str(LEGACY))
+
+
+def test_guide_dropdowns_sit_under_search_in_owner_order_and_set_list_fits_names(qtbot, tmp_path, monkeypatch):
+    """S40 P11/P12: Character, Job, Type of set, Set under the search box; the open set list is never narrower than
+    its longest name."""
+    from vanadiel_nexus.ui.pages.guides import GuidesPage
+    ctx = context(qtbot, tmp_path, monkeypatch)
+    page = GuidesPage(ctx)
+    qtbot.addWidget(page)
+    bar = page.toolbar
+    position = bar.grid.getItemPosition(bar.grid.indexOf(bar.controls))
+    assert position[0] == 1  # second row, under the search box
+    order = [bar.row.itemAt(i).widget() for i in range(bar.row.count()) if bar.row.itemAt(i).widget()]
+    assert order == [page.character_combo, page.job_combo, page.purpose_combo, page.target_combo]
+    metrics = page.target_combo.view().fontMetrics()
+    widest = max(metrics.horizontalAdvance(page.target_combo.itemText(i)) for i in range(page.target_combo.count()))
+    assert page.target_combo.view().minimumWidth() >= widest

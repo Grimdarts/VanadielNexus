@@ -34,7 +34,7 @@ class _Scan(QRunnable):
 
 
 class AddonsPage(Page):
-    title = "Addons"
+    title = "Addons & Plugins"
     key = "addons"
 
     def __init__(self, ctx):

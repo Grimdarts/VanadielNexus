@@ -120,7 +120,7 @@ class SettingsPage(Page):
 
         self.g13_overlay_frame, g = _section("G13 overlay")
         self._small_switch(g, 0, "g13_overlay", "Show the G13 overlay",
-                           "Needs G13 controls on: G13 controls page, Turn Controls on. Then Alt+F12 shows or hides it. "
+                           "Needs G13 Controls on: G13 Controls page, Turn Controls on. Then Alt+F12 shows or hides it. "
                            "Your saved always-on or pop-up choice still applies.")
         self._look_choice(g, 1, "G13 overlay look", "g13_overlay_look", small_addons.G13_LOOKS,
                           small_addons.choice(ctx.settings, "g13_overlay_look", small_addons.G13_LOOKS, "keycaps"),

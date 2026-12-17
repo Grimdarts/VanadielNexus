@@ -159,7 +159,7 @@ class GearPage(Page):
     # --- data -------------------------------------------------------------
     def on_shown(self):
         self.item_details.activate()
-        if self._jse_character != self._character():  # e.g. a different pick on Guide upgrades
+        if self._jse_character != self._character():  # e.g. a different pick on Guide Upgrades
             self.refresh()
 
     @property
@@ -181,7 +181,7 @@ class GearPage(Page):
         self.refresh()
 
     def _character(self) -> str:
-        """Same order as Guide upgrades and the Wishlist: the character logged in now, then the last one picked
+        """Same order as Guide Upgrades and the Wishlist: the character logged in now, then the last one picked
         there. '' (no character known yet) reads every character's bags."""
         return self.ctx.bridge.state.get("player_name", "") or self.ctx.settings.get("guide_character") or ""
 

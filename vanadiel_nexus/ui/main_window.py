@@ -206,6 +206,10 @@ class MainWindow(QMainWindow):
             self.restoreGeometry(QByteArray.fromHex(geometry.encode()))
         else:
             self.resize(1180, 760)
+        # Saved shortly after every resize or move too, not only on a normal close: an update restart, a rebuild or
+        # Windows shutting down skips closeEvent, and the owner then had to resize the window every launch (S40 P3).
+        self._geometry_timer = QTimer(self, singleShot=True, interval=800)
+        self._geometry_timer.timeout.connect(self._save_geometry)
         self._refresh_addon_panels()
         self._panel_timer = QTimer(self, interval=500)
         self._panel_timer.timeout.connect(self._refresh_addon_panels)
@@ -229,6 +233,8 @@ class MainWindow(QMainWindow):
     def resizeEvent(self, event):
         self._fit_sidebar()
         super().resizeEvent(event)
+        if self.isVisible() and hasattr(self, '_geometry_timer'):
+            self._geometry_timer.start()
 
     def _fit_sidebar(self) -> None:
         """Icon rail when narrow; otherwise 220px, or wider when large text needs it (I1: at 130% the brand
@@ -310,8 +316,16 @@ class MainWindow(QMainWindow):
         if service is not None:
             service.close()
         self._panel_timer.stop()
-        self.ctx.settings.set("window_geometry", bytes(self.saveGeometry().toHex()).decode())
+        self._save_geometry()
         super().closeEvent(event)
+
+    def _save_geometry(self) -> None:
+        self.ctx.settings.set("window_geometry", bytes(self.saveGeometry().toHex()).decode())
+
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        if self.isVisible() and hasattr(self, '_geometry_timer'):
+            self._geometry_timer.start()
 
     def compare_in_sets(self, character: str, job: str, slot: str, item_id, name: str) -> bool:
         """Guides' "Compare in Sets": Sets takes the guide's character and job, then the app shows it (D47)."""

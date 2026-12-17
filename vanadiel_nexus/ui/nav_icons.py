@@ -39,7 +39,7 @@ ICONS = {
     # Sets: armour chest piece
     "armor": ('<path d="M8 3l-4 3 2 5v10h12V11l2-5-4-3"/><path d="M8 3a4 4 0 0 0 8 0"/>'
               '<path d="M12 7v14M6 15h12"/>'),
-    # Guide upgrades: open book with an up arrow
+    # Guide Upgrades: open book with an up arrow
     "bookup": ('<path d="M12 10c-2-1.3-5-1.7-8-1.3V20c3-.4 6 0 8 1.3"/>'
                '<path d="M12 10c2-1.3 5-1.7 8-1.3V20c-3-.4-6 0-8 1.3z"/><path d="M12 7V2.5M9.5 5L12 2.5 14.5 5"/>'),
     # Skillchain Calculator: two-link chain (filled; needs the halo colour)
@@ -58,7 +58,7 @@ ICONS = {
     # Hotkeys: keycap with the letter H
     "keyh": ('<rect x="3" y="3" width="18" height="18" rx="3.5"/><path d="M5.5 17.5h13"/>'
              '<path d="M9.5 7v8M14.5 7v8M9.5 11h5"/>'),
-    # G13 controls: the letters G13, drawn as strokes so they don't depend on an installed font
+    # G13 Controls: the letters G13, drawn as strokes so they don't depend on an installed font
     "g13": ('<path d="M8.4 8.2A3.2 4.6 0 1 0 9.4 12.4H7.1"/><path d="M11.2 9l1.9-1.7V16.6"/>'
             '<path d="M15.4 7.4h4.5l-2.7 3.7c1.9-.2 3 1 3 2.7 0 1.7-1.3 2.9-3 2.9-1 0-1.9-.4-2.4-1.1"/>'),
     # Settings: gear

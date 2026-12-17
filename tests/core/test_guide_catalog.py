@@ -1,4 +1,4 @@
-"""Every guide set has a plain purpose, target and ranked version for the Guide upgrades picker; item links."""
+"""Every guide set has a plain purpose, target and ranked version for the Guide Upgrades picker; item links."""
 from collections import defaultdict
 
 from vanadiel_nexus.core import gear_guides, wiki
