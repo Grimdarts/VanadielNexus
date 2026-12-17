@@ -33,7 +33,7 @@ None yet.
 
 | # | What | Notes |
 |---|---|---|
-| S40 | Page-by-page deep dive with the owner: formatting, layout, wording | One or two pages per update, Hotkeys first, then World Map |
+| S40 | Page-by-page deep dive with the owner: formatting, layout, wording | One or two pages per update, Hotkeys first, then World Map. **The owner's notes (started 2026-12-17):** Hub `Projects/Vana'diel Nexus/VN Page Review Notes (S40).md`; Claude numbers them P1, P2, … and copies them here |
 | S41 | Next rune hard to find on /RUN (Add action… hides it unless Job says the main job) | With S40 |
 | S42 | Everything the G13 list offers is also on Hotkeys | App part first, addon actions second |
 | S43 | Add action… and other text-only buttons don't look pressable | With S40 |
