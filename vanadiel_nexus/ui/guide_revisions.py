@@ -59,7 +59,7 @@ class RevisionReview(QDialog):
             lines.append('Personal bags: ' + ('; '.join(f"{b['slot']}: {names.get(b['bag_id'], 'Bag #' + str(b['bag_id']))}"
                                                        for b in target['bindings']) or 'Any equippable bag'))
             lines.append('Sources:')
-            lines.extend(f"{s.get('title', s['id'])} · {s.get('locator', 'Source evidence')}\n{s.get('url') or 'Link unavailable'}"
+            lines.extend(f"{gear_guides.display_source(s)}\n{s.get('url') or 'Link unavailable'}"
                          for s in target['source_snapshots'])
             return '\n'.join(lines)
         self.details.setPlainText('SAVED\n' + describe(before) + '\n\nPROPOSED\n' + describe(after))
@@ -445,7 +445,7 @@ class RevisionGuideMixin:
         elif sources:
             menu = QMenu(self)
             for source in sources:
-                label = f"{source.get('title', source['id'])} · {source.get('locator', 'Source evidence')}"
+                label = gear_guides.display_source(source)
                 menu.addAction(label, lambda checked=False, s=deepcopy(source): self._open_revision_source(s, key))
             menu.exec(self.source_button.mapToGlobal(self.source_button.rect().bottomLeft()))
         else:
