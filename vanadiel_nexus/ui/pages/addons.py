@@ -993,7 +993,7 @@ class AddonsPage(Page):
             if item.widget():
                 item.widget().deleteLater()
         self.selected_char_row = None
-        if row:
+        if row and row.get("kind") != "plugins":  # plugins can't be loaded per character
             self.selected_char_title.setText(f"Per-character loading — {row['name']}")
             self.selected_char_row = PerCharacterRow(self.ctx, f"windower.{row['name'].lower()}")
             self.selected_char_host.addWidget(self.selected_char_row)

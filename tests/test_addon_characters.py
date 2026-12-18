@@ -162,3 +162,16 @@ def test_login_and_live_changes_apply_only_to_the_target_character(qtbot, tmp_pa
         assert bridge.state["player_name"] == "Smalls"
     finally:
         dispose_qobject(parent)
+
+
+def test_addons_page_store_maps_page_names_to_saved_choices(tmp_path):
+    settings = Settings(tmp_path)
+    store = addon_characters.Store(settings)
+    store.set_enabled("windower.gearinfo", "Tiny", False)
+    store.set_enabled("nexus.in_game_tools", "Tiny", False)
+    assert addon_characters.enabled(settings, "GearInfo", "TINY") is False
+    for name in ("azure_by_job", "accept_invites", "find_in_chat"):
+        assert addon_characters.enabled(settings, name, "Tiny") is False
+    assert store.enabled("nexus.in_game_tools", "tiny") is False
+    assert store.enabled("nexus.enemy_target_bar", "Tiny") is True
+    assert store.characters_for("windower.gearinfo") == ["Tiny"]

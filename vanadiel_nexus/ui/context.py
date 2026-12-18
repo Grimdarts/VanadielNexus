@@ -13,6 +13,7 @@ from ..core.inventory_servers import ServerSnapshots, server_id
 from ..core.database import Database
 from ..core.jsonfile import read_json, write_json
 from ..core.planned_moves import PlannedMoves
+from ..core import addon_characters
 from ..core.settings import Settings
 from .widgets import DataTable
 
@@ -31,6 +32,7 @@ class AppContext(QObject):
         self.settings = Settings(self.data_dir)
         DataTable.store = self.settings  # tables remember the column widths you drag
         self.db = Database(self.data_dir)
+        self.addon_chars = addon_characters.Store(self.settings)  # per-character addon choices (P24)
         self.bridge = GameBridge(self)
         self.sync_field_items_settings()
         self.sync_overlay_look()
