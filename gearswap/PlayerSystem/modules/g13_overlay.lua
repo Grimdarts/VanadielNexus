@@ -39,6 +39,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
     local x,y,size,mode,mode_path,layout_path,shared_path,settings_path
     local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read,enabled,box
     local sub,idle,engaged,th,kiting,config,key,layout_key,clean_screen,layout_active
+    local character_off,query_deadline,hide_pending
     local disposers={}
     local windower=env.windower
 
@@ -135,7 +136,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         end
         if dik~=88 then return end
         if not pressed then held=false; return end
-        if not enabled or owns_toggle() or held or blocked or not (modifiers[56] or modifiers[184])
+        if character_off or not enabled or owns_toggle() or held or blocked or not (modifiers[56] or modifiers[184])
             or modifiers[29] or modifiers[157] or modifiers[42] or modifiers[54] then return end
         held=true
         local info=windower.ffxi.get_info()
@@ -145,7 +146,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
 
     -- The window thread records drag coordinates only. Windower drawing and writes run in tick.
     local function mouse(kind,mx,my,_,blocked)
-        if not enabled or clean_screen or layout_active then return end
+        if character_off or not enabled or clean_screen or layout_active then return end
         if kind==2 and drag then
             drag.released=true
             return true
@@ -162,12 +163,38 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
     local function signal(command,topic,value)
         if command~='nexus_overlay' then return end
         if topic=='clean_screen' then clean_screen=value=='on'
-        elseif topic=='layout' then layout_active=value=='on' end
+        elseif topic=='layout' then layout_active=value=='on'
+        elseif topic=='g13_overlay' and (value=='on' or value=='off') then
+            query_deadline=nil
+            local off=value=='off'
+            if character_off~=off then
+                character_off=off
+                if off then
+                    -- Stop accepting input now. Prerender settles and hides the overlay.
+                    enabled,box,hide_pending=false,nil,true
+                else
+                    next_read=0
+                end
+            end
+            return true
+        end
     end
 
     function overlay.tick(identity)
         if not modifiers then return end
+        if hide_pending then
+            hide_pending=false
+            settle_drag(true)
+            if alpha and alpha>0 then layer:hide(); activity_layer:hide() end
+            frame,alpha,last_activity,deadline=nil,nil,nil,nil
+            hidden,pinned,held=false,false,false
+        end
+        if character_off then return end
         local time=now()
+        if query_deadline then
+            if time<query_deadline then return end
+            query_deadline=nil
+        end
         local poll=time>=next_read
         if poll then poll_settings(time) end
         if not config then
@@ -243,12 +270,19 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         alpha,frame,modifiers,held,next_read,last_activity=nil,nil,{},false,0,nil
         disposers[#disposers+1]=observe('keyboard',keyboard)
         disposers[#disposers+1]=observe('mouse',mouse)
+        character_off,query_deadline,hide_pending=false,nil,false
         disposers[#disposers+1]=observe('unhandled command',signal)
+        if root and windower.file_exists and windower.file_exists(root..'../VanadielNexus.lua') then
+            -- Let the local reply arrive before drawing. An older or unloaded bridge
+            -- has no override to apply, so the saved mode takes over after the wait.
+            query_deadline=now()+2
+            windower.send_command('nexus_overlay g13_overlay query')
+        end
         overlay.tick(identity)
     end
 
     function overlay.toggle(identity)
-        if not enabled then return end
+        if character_off or not enabled then return end
         if mode=='always' then hidden=not hidden
         else pinned=not pinned; deadline=nil end
         if identity then overlay.tick(identity) end

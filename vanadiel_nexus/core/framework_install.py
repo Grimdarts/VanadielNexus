@@ -57,12 +57,13 @@ TRUSTED_MANIFESTS = {
     # 1.2.34 = 1.2.33 + Ctrl+W casts Warp first on BLM main or sub (says why when it can't), and Warp II on a targeted party member (never a ring fallback then).
     # 1.2.35 = 1.2.34 + I34 teleport cooldowns read with the game's own clock start (were 5 hours early, so every ring looked ready); Warp and Warp II wait 3 seconds (Warp II says so in party chat) and a second Ctrl+W cancels; the wait is the shared setting features.warp_spells.delay (0-10, default 3).
     # 1.2.36 = 1.2.35 + I37 an Instant Warp scroll is used as the last Ctrl+W fallback (its all-zero item data read as no charges); I38 long chat lines are split so every row keeps its colour, and teleport lines print in the normal colour.
-    # 1.2.37 adds the two themed G13 overlay looks.
-    '1.2.37': '1ae8cfddf9eb3280a09f150719af2c2ec1f1369f3b7a7728b4b40e2ab568537f',
+    # 1.2.38 applies the per-character G13 overlay choice.
+    '1.2.38': '6c08ad7193341394e445b895bb468a602376061469702b41335347aab21c7df8',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '1ae8cfddf9eb3280a09f150719af2c2ec1f1369f3b7a7728b4b40e2ab568537f': '1.2.37',
     '72fa78b65b25a9b0fbe7ed857b497575459f0077a2071df8e60d0f941c5c436c': '1.2.36',
     'f0b0c674630c037e92b7160e372b9ed25d26de57c95ba49e9c53f467048dba0a': '1.2.35',
     'b1c9875890603eb196f77703c127a4d0144ace98f1c4c3efa2bc4c1fd7944309': '1.2.35',  # 1.2.35 test builds before the line-ending fix (same code, Windows line endings)

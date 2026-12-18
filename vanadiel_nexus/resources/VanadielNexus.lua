@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.17'
+_addon.version = '1.18.18'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -1327,6 +1327,17 @@ local function apply_character_features(was_azure)
     end
 end
 
+local function announce_g13_choice()
+    windower.send_command('nexus_overlay g13_overlay ' .. (character_addons.g13_overlay == false and 'off' or 'on'))
+end
+
+windower.register_event('unhandled command', function(command, topic, value)
+    if command == 'nexus_overlay' and topic == 'g13_overlay' and value == 'query' then
+        announce_g13_choice()
+        return true
+    end
+end)
+
 local function apply_addon_characters(msg, parts)
     if #parts < 4 or parts[2] ~= session_id or bridge_challenge == '' or parts[3] ~= bridge_challenge
         or msg:find('||', 1, true) or msg:sub(-1) == '|' then return end
@@ -1340,8 +1351,11 @@ local function apply_addon_characters(msg, parts)
     end
     local values = table.concat(parts, '|', 4)
     if values ~= character_addons_wire then
+        local g13_changed = not character_addons_wire
+            or (character_addons.g13_overlay == false) ~= (choices.g13_overlay == false)
         character_addons, character_addons_wire = choices, values
         apply_character_features(small_addons and small_addons.settings.azure)
+        if g13_changed then announce_g13_choice() end
     end
     -- LuaCore does not expose the loaded addons. Track only our own commands.
     for name, on in pairs(choices) do
@@ -1391,8 +1405,10 @@ end)
 windower.register_event('logout', function()
     addon_commands = {}
     if character_addons_wire then
+        local g13_was_off = character_addons.g13_overlay == false
         character_addons, character_addons_wire = {}, nil
         apply_character_features(small_addons and small_addons.settings.azure)
+        if g13_was_off then announce_g13_choice() end
     end
     if small_addons then small_addons:reset() end
     if overlay then overlay:reset() end
