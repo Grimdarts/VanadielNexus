@@ -321,6 +321,12 @@ _EXTRA_KIND_GROUPS = (
     ('extra:ninjutsu', 'Ninjutsu shortcut (NIN)', frozenset({'ps.ninjutsu'})),
 )
 
+_ADDON_KIND_GROUPS = (
+    ('extra:addon', 'Windower addon action', ''),
+    ('extra:azuresets', 'Load BLU spell set (AzureSets)', 'azuresets.load'),
+    ('extra:homepoint', 'Warp to Home Point (Homepoints)', 'homepoint.warp'),
+)
+
 
 class AddActionDialog(QDialog):
     """Add action…: pick what kind of action, its name or choice, and who it's used on."""
@@ -337,6 +343,12 @@ class AddActionDialog(QDialog):
             items = [a for a in (extra_actions or ()) if a.command in commands]
             if items:
                 self._extra_by_kind[kind_key] = items
+        addon_actions = [action for action in extra_actions or () if action.command == 'addon']
+        for kind_key, _label, op_id in _ADDON_KIND_GROUPS:
+            items = [action for action in addon_actions
+                     if (action.args[0] == op_id if op_id else len(action.args) == 1)]
+            if items:
+                self._extra_by_kind[kind_key] = items
 
         self.kind = QComboBox()
         for command, word in hc.KINDS:
@@ -348,6 +360,9 @@ class AddActionDialog(QDialog):
             if available(windower_dir, job, sub_job):
                 self.kind.addItem(title, command)
         for kind_key, label, _commands in _EXTRA_KIND_GROUPS:
+            if kind_key in self._extra_by_kind:
+                self.kind.addItem(label, kind_key)
+        for kind_key, label, _op_id in _ADDON_KIND_GROUPS:
             if kind_key in self._extra_by_kind:
                 self.kind.addItem(label, kind_key)
         self.kind.addItem("Follow character", "follow")

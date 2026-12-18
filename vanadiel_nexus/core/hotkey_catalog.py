@@ -25,7 +25,7 @@ def target_words(target: str) -> str:
 
 @dataclass(frozen=True)
 class GameAction:
-    command: str                      # ma / ja / ws / pet / item / ps.* / run.rune.* / follow
+    command: str                      # ma / ja / ws / pet / item / ps.* / run.rune.* / follow / addon
     name: str                         # as the game spells it (or plain action title for framework actions)
     target: str                       # the usual target, e.g. <t> (empty for framework commands)
     jobs: frozenset = frozenset()     # job codes that can use it (empty = any job, e.g. items)
@@ -123,11 +123,7 @@ def framework_hotkey_actions(
     character_name: str = '',
     main_job: str = '',
 ) -> tuple[GameAction, ...]:
-    """S41/S42: Every G13 framework action that Hotkeys.lua can validate and dispatch today.
-
-    Actions that need new framework/addon support (Windower `addon` operations and Logitech G13 typed text)
-    are intentionally excluded here.
-    """
+    """G13 framework actions that Hotkeys.lua can validate and dispatch."""
     feats = frozenset(features or ())
     out: list[GameAction] = []
     seen_ids: set[str] = set()
@@ -221,6 +217,18 @@ def framework_hotkey_actions(
     if follow_target:
         add(GameAction('follow', f'Follow {follow_target}', '', frozenset(),
                        f'Makes this character follow {follow_target}', (follow_target,), 'Party'))
+
+    if hp.addon_hotkeys_available(windower_dir):
+        for addon in g13_actions.load_addon_catalog()['addons']:
+            for op in addon['operations']:
+                op_id = op['op_id']
+                if op.get('requires_value'):
+                    values = g13_actions.list_picked_addon_values(op_id, windower_dir, character_name=character_name)
+                    choices = [(f"{op['title']}: {value}", (op_id, value)) for value in values]
+                else:
+                    choices = [(op['title'], (op_id,))]
+                for name, args in choices:
+                    add(GameAction('addon', name, '', detail=op['desc'], args=args, kind_label=addon['name']))
 
     return tuple(out)
 

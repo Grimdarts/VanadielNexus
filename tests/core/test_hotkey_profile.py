@@ -402,6 +402,7 @@ def test_s42_g13_framework_actions_validate_and_describe_plainly():
         (hp.HotkeyEntry('ps.mode', ('Weapon',)), 'Switch weapon style', 'Gear & modes'),
         (hp.HotkeyEntry('ps.mode', ('Weapon', 'Sword')), 'Weapon style: Sword', 'Gear & modes'),
         (hp.HotkeyEntry('follow', ('Smalls',)), 'Follow Smalls', 'Overlay & tools'),
+        (hp.HotkeyEntry('addon', ('checkparam.self',)), 'Check Gear Stats', 'Overlay & tools'),
     ]
     for entry, expected_name, expected_cat in samples:
         assert hp.validate_entry(entry) == '', f'Rejected valid entry {entry}'
@@ -413,5 +414,7 @@ def test_s42_g13_framework_actions_validate_and_describe_plainly():
     # Invalid follow character name is rejected cleanly
     assert hp.validate_entry(hp.HotkeyEntry('follow', ('x',))) != ''
     assert hp.validate_entry(hp.HotkeyEntry('follow', ('Bad Name!',))) != ''
-    # Addon ops still require framework Hotkeys.lua support and are rejected by validate_entry
-    assert hp.validate_entry(hp.HotkeyEntry('addon', ('checkparam.self',))) != ''
+    assert hp.validate_entry(hp.HotkeyEntry('addon', ('checkparam.self', 'extra'))) != ''
+    assert hp.validate_entry(hp.HotkeyEntry('addon', ('lua c checkparam',))) != ''
+    assert hp.validate_entry(hp.HotkeyEntry('addon', ('checkparam.self',), target_character='Smalls')) != ''
+    assert hp.validate_entry(hp.HotkeyEntry('addon', ('azuresets.load', 'set name'))) != ''

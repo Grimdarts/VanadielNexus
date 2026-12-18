@@ -23,7 +23,7 @@ from pathlib import Path
 import re
 import shutil
 
-from . import controls_edit, framework_install, framework_read, framework_writer
+from . import controls_edit, framework_install, framework_read, framework_writer, g13_actions
 from .framework_edit import Refusal, _profile_copy
 from .g13_actions import (MANEUVER_TIP, MANEUVER_TITLE, RUNE_APPLY_TIP, RUNE_APPLY_TITLE, RUNE_CYCLE_TIP,
                           RUNE_CYCLE_TITLE, SIPHON_TIP, SIPHON_TITLE,
@@ -520,6 +520,9 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
         return found
     first = args[0] if args else ''
     ident = command + ':' + '/'.join(a.casefold() for a in args)
+    if command == 'addon' and (op := g13_actions.addon_operation_info(first)):
+        name = f"{op['title']}: {args[1]}" if len(args) == 2 else op['title']
+        return HotkeyAction(ident, 'Overlay & tools', command, args, name, op['desc'], order=50)
     if command == 'item':
         return HotkeyAction(ident, 'Items & rings', command, args, f'Use {first}',
                             f'Uses {first} on {_target(args, "yourself")}.', order=50)
@@ -659,6 +662,10 @@ _PS_ARITY.update({'ps.ring': (1, 1), 'ps.overlay': (0, 0), 'follow': (1, 1)})
 _CHARACTER_RE = re.compile(r'^[A-Za-z]{3,15}$')
 
 
+def addon_hotkeys_available(windower_dir: str) -> bool:
+    return 'hotkey_addon_ops' in framework_read.installed_features(windower_dir, min_version=(1, 2, 40))
+
+
 def validate_entry(entry: HotkeyEntry) -> str:
     """'' when the framework will accept `entry`, else a plain reason."""
     if entry.remove:
@@ -668,6 +675,19 @@ def validate_entry(entry: HotkeyEntry) -> str:
         return 'Names can\'t contain ; or " or control characters.'
     if any(not a.strip() for a in args):
         return 'A name is empty.'
+    if command == 'addon':
+        if entry.target_character:
+            return 'Addon hotkeys run on this character only.'
+        op = g13_actions.addon_operation_info(args[0]) if args else None
+        if not op:
+            return 'Choose a supported Windower addon action.'
+        if not op['requires_value']:
+            return '' if len(args) == 1 else 'This addon action takes no extra settings.'
+        pattern = (g13_actions.AZURESET_VALUE_RE if args[0] == 'azuresets.load'
+                   else g13_actions.PICKED_VALUE_RE)
+        if len(args) != 2 or not pattern.fullmatch(args[1]):
+            return f"Choose a valid saved {op['value_label']}."
+        return ''
     if entry.target_character and not _CHARACTER_RE.match(entry.target_character):
         return 'The character name isn\'t valid.'
     if command in _GAME_COMMANDS:
@@ -892,6 +912,10 @@ def plan_hotkeys_save(profile, doc: HotkeysDoc, *, install_dir: str, windower_di
                        'Your changes are still here. Press Revert to load the new file, then make them again.')
 
     final = replace(doc.copy(), header=doc.header or current.header)
+    adds_addon = any(e.command == 'addon' and e != current.scope(job).get(chord)
+                     for job in ('', *final.jobs) for chord, e in final.scope(job).items())
+    if adds_addon and not addon_hotkeys_available(windower_dir):
+        return Refusal('Update the GearSwap framework to 1.2.40 or later to save addon hotkeys.')
     candidate = render_hotkeys(final, like=preimage)
     if final.same_bindings(current):
         return Refusal('There are no hotkey changes to save.')

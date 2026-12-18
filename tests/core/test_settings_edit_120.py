@@ -44,6 +44,7 @@ SHA_1231 = 'caa89d5f78bb5e35b3c1259e92105007d610ccc5b649fd85b2e497de7ebc2c05'
 SHA_1232 = '38447edcb0143fd0100ed350b9f5cbeaeda253cea4bb34a205a24a57f58d9c58'
 SHA_1235 = 'f0b0c674630c037e92b7160e372b9ed25d26de57c95ba49e9c53f467048dba0a'
 SHA_1239 = '7530fabd59be3a4374812785f728dbd112b131a94e8595f79e0542a41e41f6f6'
+SHA_1240 = '5f229e7d3bf9a9dee1e51744415e3a57f0b5b9ad1f8d2dad95c3386cbccdb3bc'
 SHA_1238 = '6c08ad7193341394e445b895bb468a602376061469702b41335347aab21c7df8'
 SHA_1237 = '1ae8cfddf9eb3280a09f150719af2c2ec1f1369f3b7a7728b4b40e2ab568537f'
 SHA_120 = '77e8eeea0069b32af4c8059260410b0ff37ffd0316fc29665e8be0e376917b23'
@@ -94,8 +95,9 @@ def tier2(tmp_path):
 # ---- the bundled payload is the trusted 1.2.0 ---------------------------------------------------------------
 
 def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
-    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_1239
-    assert framework_install.TRUSTED_MANIFESTS == {'1.2.39': SHA_1239}
+    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_1240
+    assert framework_install.TRUSTED_MANIFESTS == {'1.2.40': SHA_1240}
+    assert framework_install.PRIOR_MANIFESTS[SHA_1239] == '1.2.39'
     assert framework_install.PRIOR_MANIFESTS[SHA_1238] == '1.2.38'
     assert framework_install.PRIOR_MANIFESTS[SHA_1237] == '1.2.37'
     assert framework_install.PRIOR_MANIFESTS[SHA_1235] == '1.2.35'
@@ -125,13 +127,13 @@ def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
     assert framework_install.PRIOR_MANIFESTS[SHA_120] == '1.2.0'
     assert framework_install.PRIOR_MANIFESTS[SHA_110] == '1.1.0'
     manifest = framework_install.verify_payload()
-    assert manifest.framework_version == '1.2.39'
+    assert manifest.framework_version == '1.2.40'
     assert (PAYLOAD / 'core' / 'tier2.lua').is_file()
 
 
 def test_the_120_manifest_declares_44_features_with_the_job_gates():
     features = MANIFEST_FEATURES
-    assert len(features) == 47, sorted(features)
+    assert len(features) == 48, sorted(features)
     for job in ALL_JOBS:
         assert job.lower() in features, job                     # each job's own record is gated by its lowercase ID
     assert {'enchantment', 'dw_receiver', 'required_gear', 'aftermath', 'weakness', 'cp'} <= features
@@ -195,7 +197,7 @@ def test_the_real_reader_marks_effect_sets_sparse(examples_response):
 # ---- staged guide rows activate with 1.2.0 -------------------------------------------------------------------
 
 def test_the_staged_120_guide_rows_are_active_with_the_bundled_framework():
-    assert gd.bundled_framework_version() == '1.2.39'
+    assert gd.bundled_framework_version() == '1.2.40'
     assert gd.staged_active()
     routes = gd.load_routes()
     assert routes['RNG']['nexus:rng:preshot-gastraphetes-f1'].path == ('precast', 'RA', 'Gastraphetes', 'Flurry1')

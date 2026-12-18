@@ -351,7 +351,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.39'
+    assert result[b'framework_version'] == b'1.2.40'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -729,7 +729,7 @@ def test_reader_rejects_invalid_addon_entries(lua, reader, options, sources, fie
     assert b'M2[7]' in diagnostic[b'message']
 
 
-def test_reader_accepts_addon_in_controls_only(lua, reader, options, sources):
+def test_reader_accepts_registered_addon_in_controls_and_hotkeys(lua, reader, options, sources):
     sources[b'Controls.lua'] = (
         b"return {kind='controls',schema=1,shared={M1={[7]={command='addon',args={'parse.pause'}}}}}"
     )
@@ -742,10 +742,8 @@ def test_reader_accepts_addon_in_controls_only(lua, reader, options, sources):
         b"return {kind='hotkeys',schema=1,shared={['^f']={command='addon',args={'parse.pause'}}},jobs={}}"
     )
     result = read(lua, reader, options, sources)
-    assert result[b'ok']   # 1.2.13: the key is skipped with a warning, the profile still reads
-    assert result[b'diagnostics'][1][b'severity'] == b'warning'
-    assert result[b'diagnostics'][1][b'file'] == b'Hotkeys.lua'
-    assert b'unknown or inapplicable command addon' in result[b'diagnostics'][1][b'message']
+    assert result[b'ok']
+    assert not any(d[b'file'] == b'Hotkeys.lua' for d in result[b'diagnostics'].values())
 
 
 @pytest.mark.parametrize('operations', [b"{'parse.pause','parse.pause'}", b"{'lua c parse pause'}",
@@ -1003,7 +1001,7 @@ def test_tier1_manifest_gates_new_features_and_accepts_legacy_manifest(reader):
         b'lugra', b'th', b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
         b'aftermath', b'ammo_tp_guard', b'ammo_warning', b'cp', b'dw_receiver', b'enchantment',
         b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness', b'unpack', b'macro_maps',
-        b'warp_spells',
+        b'warp_spells', b'hotkey_addon_ops',
     } | {p.stem.lower().encode() for p in (PAYLOAD / 'jobs').glob('*.lua')}
     legacy = payload[:payload.index(b'    features = {')] + payload[payload.index(b'    addon_operations = {'):]
     legacy = legacy.replace(b"'1.2.0'", b"'1.0.16'")

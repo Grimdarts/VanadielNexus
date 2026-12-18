@@ -629,6 +629,51 @@ def test_s42_hotkeys_offers_g13_framework_actions_in_dialog_and_search(game, qtb
         assert hp.validate_entry(found.entry(target)) == ''
 
 
+def test_s42_addon_hotkeys_use_saved_values_and_apply(env, qtbot, monkeypatch):
+    page, ctx, profile_dir = env
+    addons = Path(ctx.windower_dir) / 'addons'
+    azure = addons / 'AzureSets' / 'data'
+    azure.mkdir(parents=True)
+    (azure / 'settings.xml').write_text(
+        '<settings><Testchar><spellsets><Melee_2 /></spellsets></Testchar></settings>', encoding='utf-8')
+    homepoints = addons / 'Homepoints'
+    homepoints.mkdir()
+    destination = "Southern San d'Oria [S] 1"
+    (homepoints / 'map.lua').write_text(f'["{destination}"] = {{}}', encoding='utf-8')
+
+    extra = page._extra_framework_actions()
+    addon_actions = [a for a in extra if a.command == 'addon']
+    assert len({a.args[0] for a in addon_actions}) == 27
+    dialog = page_mod.AddActionDialog(page, (), extra_actions=extra)
+    qtbot.addWidget(dialog)
+    for kind, expected in (
+        ('extra:azuresets', ('azuresets.load', 'Melee_2')),
+        ('extra:homepoint', ('homepoint.warp', destination)),
+    ):
+        dialog.kind.setCurrentIndex(dialog.kind.findData(kind))
+        action, target = dialog.picked()
+        assert action.entry(target) == hp.HotkeyEntry('addon', expected)
+
+    page.search.setText('check gear stats')
+    page._fill_game_results()
+    hit = next(row.action for row in page._game_rows if row.action.args == ('checkparam.self',))
+    monkeypatch.setattr(page, '_confirm_clash', lambda *_: True)
+    monkeypatch.setattr(page, 'info', lambda title, detail: pytest.fail(f'{title}: {detail}'))
+    assert page.assign(page_mod.hc.as_hotkey_action(hit), '^%7')
+    assert page.assign(page_mod.hc.as_hotkey_action(action), '^%8')
+    page.apply()
+    saved = hp.parse_hotkeys((profile_dir / 'Hotkeys.lua').read_bytes())
+    assert saved.shared['^%7'].args == ('checkparam.self',)
+    assert saved.shared['^%8'].args == ('homepoint.warp', destination)
+    assert hp.describe(saved.shared['^%7']).name == 'Check Gear Stats'
+    assert hp.describe(saved.shared['^%8']).name == f'Warp to Home Point: {destination}'
+
+    original = framework_read.installed_features
+    monkeypatch.setattr(framework_read, 'installed_features',
+                        lambda windower, *, min_version=(): original(windower) if min_version < (1, 2, 40) else set())
+    assert all(a.command != 'addon' for a in page._extra_framework_actions())
+
+
 # ---- H6: unapplied changes are never lost silently ---------------------------------------------------------------
 
 def _answer(monkeypatch, button_text):

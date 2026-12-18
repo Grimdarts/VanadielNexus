@@ -937,6 +937,13 @@ local function validate_typed_args(node,args_node,command,context,arity)
     return args
 end
 
+local function validate_addon_args(node,body,context)
+    if body.target_character then fail(body.target_character,context,'addon actions are local only') end
+    local args=validate_typed_args(node,body.args,'addon',context,{1,2})
+    if not M.addon_operation(args) then fail(body.args,context,'unknown or malformed addon operation '..args[1]) end
+    return args
+end
+
 local function chord(key)
     -- Windower: ! Alt, ^ Ctrl, @ Win, # Apps, ~ Shift, % suppresses in chat.
     -- Deliberately bounded keys. Broaden through maintained validation when needed.
@@ -975,10 +982,11 @@ function M.hotkeys(doc,job,commands,defaults,on_problem)
                     out[key]=nil
                 else
                     local command=scalar(required(r,'command',v,c),'string',c..'.command',true)
-                    local target=validate_target_character(r.target_character,c)
                     local spec=commands and commands[command]
                     local args={}
-                    if action_arity[command] then
+                    if command=='addon' then
+                        args=validate_addon_args(v,r,c)
+                    elseif action_arity[command] then
                         args=validate_typed_args(v,r.args,command,c)
                     elseif spec then
                         if spec.jobs and not spec.jobs[job] then fail(r.command,c,'unknown or inapplicable command '..command) end
@@ -992,7 +1000,7 @@ function M.hotkeys(doc,job,commands,defaults,on_problem)
                     else
                         fail(r.command,c,'unknown or inapplicable command '..command)
                     end
-                    out[key]={command=command,args=args,target_character=target}
+                    out[key]={command=command,args=args,target_character=validate_target_character(r.target_character,c)}
                 end
             end
             if on_problem then
@@ -1477,13 +1485,10 @@ local function control_action(node,context)
         return {remove=true}
     end
     local command=scalar(required(body,'command',node,context),'string',context..'.command',true)
-    local arity=command=='addon' and {1,2} or action_arity[command]
-    if not arity then fail(body.command,context,'unsupported action '..command) end
-    local args=validate_typed_args(node,body.args,command,context,arity)
-    if command=='addon' then
-        if body.target_character then fail(body.target_character,context,'addon actions are local only') end
-        if not M.addon_operation(args) then fail(body.args,context,'unknown or malformed addon operation '..args[1]) end
-    end
+    local arity=action_arity[command]
+    if command~='addon' and not arity then fail(body.command,context,'unsupported action '..command) end
+    local args=command=='addon' and validate_addon_args(node,body,context)
+        or validate_typed_args(node,body.args,command,context,arity)
     local target=validate_target_character(body.target_character,context)
     return {command=command,args=args,target_character=target,
         label=body.label and scalar(body.label,'string',context..'.label',true)}
