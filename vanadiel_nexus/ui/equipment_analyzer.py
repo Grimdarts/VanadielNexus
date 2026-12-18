@@ -2,8 +2,8 @@
 D21, D22, D37, D42–D44). Equipment contributions only, in one offline scenario."""
 from PySide6.QtCore import QEvent, QPoint, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor
-from PySide6.QtWidgets import (QCheckBox, QComboBox, QHeaderView, QPlainTextEdit, QPushButton, QTreeWidget, QTreeWidgetItem,
-                               QVBoxLayout, QWidget)
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
+                               QPlainTextEdit, QPushButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ..core.equipment_analysis import (allocated_copy, comparable_rows, declared_selection, observations,
                                        verified_zero)
@@ -52,6 +52,36 @@ def stat_label(key) -> str:
     name = stat.replace('_', ' ')
     name = name.upper() if len(name) <= 3 else name[:1].upper() + name[1:]
     return name if recipient == 'master' else f'{recipient.title()}: {name}'
+
+
+_BASE_STATS = {'defense', 'def', 'hp', 'mp', 'str', 'dex', 'vit', 'agi', 'int', 'mnd', 'chr', 'dmg', 'delay'}
+_COMBAT_STATS = {
+    'accuracy', 'attack', 'ranged_accuracy', 'ranged_attack', 'evasion', 'haste',
+    'double_attack', 'triple_attack', 'quadruple_attack', 'store_tp', 'weapon_skill_damage',
+    'dual_wield', 'subtle_blow', 'critical_hit_rate', 'critical_hit_damage', 'snapshot',
+    'rapid_shot', 'parrying', 'guard', 'shield', 'counter', 'zanshin', 'martial_arts',
+}
+_MAGIC_KEYWORDS = (
+    'magic', 'mab', 'mdb', 'fast_cast', 'cure', 'enfeeb', 'enhanc', 'elemental',
+    'dark_magic', 'divine', 'healing', 'singing', 'ninjutsu', 'summoning', 'blue_magic',
+    'geomancy', 'conserve_mp', 'blood_pact', 'spell_interruption', 'avatar', 'pet',
+)
+
+
+def stat_group_for(key) -> str:
+    """Group a counted stat key (recipient, stat, unit) into Base / Combat / Magic / Utility (P10)."""
+    recipient, stat, _unit = key
+    s = str(stat or '').lower()
+    if recipient != 'master':
+        return 'magic'
+    if s in _BASE_STATS:
+        return 'base'
+    if s in _COMBAT_STATS or any(k in s for k in ('accuracy', 'attack', 'evasion', 'haste', 'weapon_skill', 'dual_wield', 'store_tp', 'critical')):
+        if 'magic' not in s:
+            return 'combat'
+    if any(k in s for k in _MAGIC_KEYWORDS):
+        return 'magic'
+    return 'utility'
 
 
 class EquipmentAnalyzer(QWidget):
@@ -128,6 +158,18 @@ class EquipmentAnalyzer(QWidget):
             label.setBuddy(control)
             layout.addWidget(label)
             layout.addWidget(control)
+        # P10: 4-column stat group summary (Base | Combat | Magic | Utility), collapses to 2x2 when narrow
+        self.stat_columns_wrap = QWidget()
+        self.stat_columns_wrap.setAccessibleName('Stat changes by category')
+        self.stat_columns_grid = QGridLayout(self.stat_columns_wrap)
+        self.stat_columns_grid.setContentsMargins(0, 4, 0, 4)
+        self.stat_columns_grid.setHorizontalSpacing(8)
+        self.stat_columns_grid.setVerticalSpacing(8)
+        self.stat_column_cards: dict[str, QFrame] = {}
+        self._last_grouped_entries: dict[str, list] = {}
+        self.stat_columns_wrap.hide()
+        layout.addWidget(self.stat_columns_wrap)
+
         self.table = QTreeWidget()
         self.table.setColumnCount(4)
         self.table.setHeaderLabels(['Stat', 'Now', 'After', 'Change'])
@@ -214,9 +256,96 @@ class EquipmentAnalyzer(QWidget):
         if not self._closed:
             self.service.request()
 
+    def _clear_stat_columns(self):
+        while self.stat_columns_grid.count():
+            item = self.stat_columns_grid.takeAt(0)
+            if item.widget() is not None:
+                w = item.widget()
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+        self.stat_column_cards.clear()
+        self._last_grouped_entries = {}
+        self.stat_columns_wrap.hide()
+
+    def _populate_stat_columns(self, grouped: dict[str, list], comparing: bool):
+        while self.stat_columns_grid.count():
+            item = self.stat_columns_grid.takeAt(0)
+            if item.widget() is not None:
+                w = item.widget()
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+        self.stat_column_cards.clear()
+        self._last_grouped_entries = grouped
+        categories = [
+            ('base', 'Base Stats', theme.ACCENT),
+            ('combat', 'Combat Stats', theme.GOLD),
+            ('magic', 'Magic Stats', '#A78BFA'),
+            ('utility', 'Utility Stats', theme.SUCCESS),
+        ]
+        if not any(grouped.get(k) for k, _, _ in categories):
+            self.stat_columns_wrap.hide()
+            return
+        cols = 4 if self.width() >= 540 else 2
+        for idx, (key, title, accent_color) in enumerate(categories):
+            card = QFrame()
+            card.setObjectName(f'CompareCol_{key}')
+            card.setStyleSheet(
+                f'QFrame#CompareCol_{key} {{ background: #0E1528; border: 1px solid {theme.BORDER}; border-radius: 8px; }}'
+            )
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(10, 8, 10, 8)
+            cl.setSpacing(4)
+            hdr = QLabel(title)
+            hdr.setTextFormat(Qt.PlainText)
+            hdr.setStyleSheet(f'font-size: 12px; font-weight: 700; color: {accent_color}; background: transparent;')
+            cl.addWidget(hdr)
+            entries = grouped.get(key) or []
+            if not entries:
+                empty = QLabel('—')
+                empty.setTextFormat(Qt.PlainText)
+                empty.setStyleSheet(f'font-size: 12px; color: {theme.FAINT}; background: transparent;')
+                cl.addWidget(empty)
+            else:
+                for label_text, val_text, chg_text, unsure in entries:
+                    row = QHBoxLayout()
+                    row.setContentsMargins(0, 0, 0, 0)
+                    row.setSpacing(6)
+                    nl = QLabel(label_text)
+                    nl.setTextFormat(Qt.PlainText)
+                    nl.setStyleSheet(f'font-size: 12px; color: {theme.MUTED}; background: transparent;')
+                    vl = QLabel(val_text)
+                    vl.setTextFormat(Qt.PlainText)
+                    vl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                    v_col = theme.MUTED if unsure else theme.TEXT
+                    vl.setStyleSheet(f'font-size: 12px; font-weight: 600; color: {v_col}; background: transparent;')
+                    row.addWidget(nl, 1)
+                    row.addWidget(vl, 0)
+                    if comparing and chg_text:
+                        dl = QLabel(chg_text)
+                        dl.setTextFormat(Qt.PlainText)
+                        dl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                        d_col = theme.MUTED if unsure else theme.ACCENT if chg_text != '0' else theme.FAINT
+                        dl.setStyleSheet(f'font-size: 12px; font-weight: 600; color: {d_col}; background: transparent;')
+                        row.addWidget(dl, 0)
+                    cl.addLayout(row)
+            cl.addStretch(1)
+            r, c = divmod(idx, cols)
+            self.stat_columns_grid.addWidget(card, r, c)
+            self.stat_columns_grid.setColumnStretch(c, 1)
+            self.stat_column_cards[key] = card
+        self.stat_columns_wrap.show()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if self._last_grouped_entries:
+            self._populate_stat_columns(self._last_grouped_entries, self.comparison is not None)
+
     def _clear_rows(self):
         self.loading = False
         self._shown_key = None
+        self._clear_stat_columns()
         self.table.clear()
         self.unread_note.hide()
         self.table.setEnabled(True)
@@ -595,6 +724,7 @@ class EquipmentAnalyzer(QWidget):
         else:
             self.status.setText(HOW_TO + ('\nThe Lua read was incomplete.' if self.read.partial else ''))
         counted = []
+        grouped_cols: dict[str, list] = {'base': [], 'combat': [], 'magic': [], 'utility': []}
         muted = QBrush(QColor(theme.MUTED))
         for key, a, b, delta in comparable_rows(after, now):
             if comparing:
@@ -609,7 +739,12 @@ class EquipmentAnalyzer(QWidget):
                 cells = (self._cell(b, now, key), self._cell(a, after, key), change)
             else:
                 cells = (self._cell(a, after, key), ('', False), ('', False))
-            row = QTreeWidgetItem([stat_label(key)] + [text for text, _unsure in cells])
+            label = stat_label(key)
+            val_shown = cells[1][0] if comparing else cells[0][0]
+            chg_shown = cells[2][0] if comparing else ''
+            unsure_shown = cells[2][1] if comparing else cells[0][1]
+            grouped_cols[stat_group_for(key)].append((label, val_shown, chg_shown, unsure_shown))
+            row = QTreeWidgetItem([label] + [text for text, _unsure in cells])
             row.setData(0, KEY_ROLE, key)
             row.setToolTip(0, key[2])
             for column, (_text, unsure) in zip((1, 2, 3), cells):
@@ -630,6 +765,7 @@ class EquipmentAnalyzer(QWidget):
             row.setData(0, SLOTS_ROLE, sorted(touched))
             counted.append((row, spanned))
         if counted:
+            self._populate_stat_columns(grouped_cols, comparing)
             self._section(COUNTED).addChildren([row for row, _spanned in counted])
             for _row, spanned in counted:
                 for child in spanned:

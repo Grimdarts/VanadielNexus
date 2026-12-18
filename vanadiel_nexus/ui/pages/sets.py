@@ -21,7 +21,7 @@ from PySide6.QtCore import (QEasingCurve, QEvent, QObject, QPoint, QPropertyAnim
                             QTimer, Signal)
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QIcon, QKeySequence, QPainter, QPixmap, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QApplication, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
+    QAbstractItemView, QApplication, QBoxLayout, QCheckBox, QComboBox, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit,
     QDialog, QMenu, QMessageBox,
     QPlainTextEdit, QScrollArea, QSizePolicy, QSplitter, QStackedWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
@@ -509,7 +509,13 @@ class SetsPage(Page):
             cl.addWidget(widget)
         cl.addWidget(self.discard_btn, 0, Qt.AlignLeft)
         cl.addSpacing(4)
-        cl.addWidget(self.grid)
+        # P10: Compare Swaps sits beside the 4x4 gear grid in wide windows (>= 1360px) and stacks below when narrow.
+        self.grid_compare_box = QWidget()
+        self.grid_compare_layout = QBoxLayout(QBoxLayout.TopToBottom, self.grid_compare_box)
+        self.grid_compare_layout.setContentsMargins(0, 0, 0, 0)
+        self.grid_compare_layout.setSpacing(14)
+        self.grid_compare_layout.addWidget(self.grid, 0, Qt.AlignTop | Qt.AlignLeft)
+        cl.addWidget(self.grid_compare_box)
         cl.addSpacing(8)
         cl.addWidget(self.attention_title)
         for _ in range(4):
@@ -591,38 +597,43 @@ class SetsPage(Page):
         self.panel_placeholder = widgets.label('Click a slot to see what you own for it.', 'Caption', wrap=True)
         pl.addWidget(self.back_btn, 0, Qt.AlignLeft)
         pl.addWidget(self.guide_back_btn, 0, Qt.AlignLeft)
-        panel_content = QWidget()
-        content_layout = QVBoxLayout(panel_content)
-        content_layout.setContentsMargins(0, 0, 0, 0)
-        for widget in (self.panel_slot, self.panel_name, self.panel_info, self.panel_note, self.panel_placeholder):
-            content_layout.addWidget(widget)
+        for widget in (self.panel_slot, self.panel_name, self.panel_placeholder):
+            pl.addWidget(widget)
+
         self.item_links_btn = widgets.button('Current item links ↗')
         self.item_links_btn.setAccessibleName('Wiki links for current item')
         self.item_links_btn.setMenu(QMenu(self.item_links_btn))
         self.open_file_btn = widgets.button('Open job file', on_click=self._open_file)
-        content_layout.addWidget(self.item_links_btn, 0, Qt.AlignLeft)
-        content_layout.addWidget(self.open_file_btn, 0, Qt.AlignLeft)
         # I27: take the piece out of a Nexus set (leave the slot alone, or take it off).
         self.remove_piece_btn = widgets.button('Remove from set…', on_click=self._remove_from_set)
         self.remove_piece_btn.setAccessibleName('Remove the piece in this slot from the set')
         self.remove_piece_btn.hide()
-        content_layout.addWidget(self.remove_piece_btn, 0, Qt.AlignLeft)
-        self.source_help = widgets.label('', wrap=True)
-        self.source_help.setTextFormat(Qt.PlainText)
-        self.source_help.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.source_help.setAccessibleName('Find this slot in your Lua')
-        content_layout.addWidget(self.source_help)
+        self.panel_actions_wrap = QWidget()
+        actions_flow = widgets.FlowLayout(self.panel_actions_wrap, spacing=6)
+        actions_flow.addWidget(self.item_links_btn)
+        actions_flow.addWidget(self.open_file_btn)
+        actions_flow.addWidget(self.remove_piece_btn)
+        self.panel_actions_wrap.hide()
+        pl.addWidget(self.panel_actions_wrap)
+
+        # P9: Tabbed right-side inspector (Replacements | Slot Details & Lua)
+        self.panel_tabs = QTabWidget()
+        self.panel_tabs.setObjectName('SetsInspectorTabs')
+        self.panel_tabs.setDocumentMode(True)
+
+        # Tab 0: Replacements
         self.replacements = QWidget()
         rl = QVBoxLayout(self.replacements)
-        rl.setContentsMargins(0, 8, 0, 0)
+        rl.setContentsMargins(0, 8, 4, 8)
         self.planning = False   # D9 Planning mode: the list shows gear you don't own, staged as planned
-        title_row = QHBoxLayout()
+        title_wrap = QWidget()
+        title_flow = widgets.FlowLayout(title_wrap, spacing=6)
         self.replacements_title = widgets.label('Owned replacements', 'SectionTitle')
         self.plan_btn = widgets.button("Plan with gear you don't own", 'ghost', self._toggle_planning,
                                        "Stage a piece you don't own yet; it counts with its listed stats, no augments")
-        title_row.addWidget(self.replacements_title, 1)
-        title_row.addWidget(self.plan_btn)
-        rl.addLayout(title_row)
+        title_flow.addWidget(self.replacements_title)
+        title_flow.addWidget(self.plan_btn)
+        rl.addWidget(title_wrap)
         self.replacement_filter = QLineEdit()
         self.replacement_filter.setPlaceholderText('Filter by name, stat, or bag…')
         self.replacement_filter.setAccessibleName('Filter owned replacements')
@@ -699,6 +710,26 @@ class SetsPage(Page):
         self.base_target.toggled.connect(self._base_target_toggled)
         self.base_target.hide()
         rl.addWidget(self.base_target)
+        rl.addStretch(1)
+
+        rep_scroll = QScrollArea()
+        rep_scroll.setWidgetResizable(True)
+        rep_scroll.setFrameShape(QFrame.NoFrame)
+        rep_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        rep_scroll.setWidget(self.replacements)
+
+        # Tab 1: Slot Details & Lua
+        details_content = QWidget()
+        dl = QVBoxLayout(details_content)
+        dl.setContentsMargins(0, 8, 4, 8)
+        dl.setSpacing(6)
+        dl.addWidget(self.panel_info)
+        dl.addWidget(self.panel_note)
+        self.source_help = widgets.label('', wrap=True)
+        self.source_help.setTextFormat(Qt.PlainText)
+        self.source_help.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.source_help.setAccessibleName('Find this slot in your Lua')
+        dl.addWidget(self.source_help)
         self.copy_area = QWidget()
         ca = QVBoxLayout(self.copy_area)
         ca.setContentsMargins(0, 4, 0, 0)
@@ -725,14 +756,19 @@ class SetsPage(Page):
         for widget in (self.copy_scope, self.affected_btn, self.affected_sets, self.copy_location, self.copy_warning, self.snippet,
                        self.copy_btn, self.copy_all_btn, self.copy_note):
             ca.addWidget(widget)
-        rl.addWidget(self.copy_area)
-        content_layout.addWidget(self.replacements)
-        content_layout.addStretch(1)
-        panel_scroll = QScrollArea()
-        panel_scroll.setWidgetResizable(True)
-        panel_scroll.setFrameShape(QFrame.NoFrame)
-        panel_scroll.setWidget(panel_content)
-        pl.addWidget(panel_scroll, 1)
+        dl.addWidget(self.copy_area)
+        dl.addStretch(1)
+
+        details_scroll = QScrollArea()
+        details_scroll.setWidgetResizable(True)
+        details_scroll.setFrameShape(QFrame.NoFrame)
+        details_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        details_scroll.setWidget(details_content)
+
+        self.panel_tabs.addTab(rep_scroll, 'Replacements')
+        self.panel_tabs.addTab(details_scroll, 'Slot Details && Lua')
+        self.panel_tabs.hide()
+        pl.addWidget(self.panel_tabs, 1)
         self._copy_plan = None
         self._copy_target = None
 
@@ -800,8 +836,17 @@ class SetsPage(Page):
             self.equipment_tabs = QTabWidget()
             self.equipment_tabs.addTab(attention_page, 'Needs attention')
             self.equipment_tabs.addTab(self._analyzer, 'Compare swaps')
-            self._centre_layout.insertWidget(index, self.equipment_tabs)
+            self.grid_compare_layout.addWidget(self.equipment_tabs, 1)
+            self._update_grid_compare_direction()
         return self._analyzer
+
+    def _update_grid_compare_direction(self) -> None:
+        """P10: Compare Swaps beside the 4x4 gear grid when centre has room for both, stacking below when narrow."""
+        centre_w = self.centre_col.width() if self.centre_col.width() > 0 else self.width()
+        side_by_side = centre_w >= self.grid.width() + 360
+        direction = QBoxLayout.LeftToRight if side_by_side else QBoxLayout.TopToBottom
+        if self.grid_compare_layout.direction() != direction:
+            self.grid_compare_layout.setDirection(direction)
 
     def _scale(self) -> float:
         try:
@@ -2508,6 +2553,8 @@ class SetsPage(Page):
             widget.hide()
         self.source_help.clear()
         self.source_help.hide()
+        self.panel_actions_wrap.hide()
+        self.panel_tabs.hide()
         self.panel_placeholder.show()
         if self._wide is False and self.panel.isVisible():
             self.panel.hide()
@@ -2524,6 +2571,8 @@ class SetsPage(Page):
         status = view.statuses[slot]
         piece = status.piece
         self.panel_placeholder.hide()
+        self.panel_actions_wrap.show()
+        self.panel_tabs.show()
         self.panel_slot.setText(SLOT_LABELS[slot])
         self.panel_slot.show()
         if status.kind == 'not_set':
@@ -3304,6 +3353,7 @@ class SetsPage(Page):
         self.split.blockSignals(True)
         self.split.setSizes([width, rest] + ([panel_width] if wide else []))
         self.split.blockSignals(False)
+        self._update_grid_compare_direction()
 
     def _place_overlay(self) -> None:
         """The narrow-window panel slides over the grid, not over the footer (D18: the footer stays usable)."""
