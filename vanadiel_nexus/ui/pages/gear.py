@@ -106,6 +106,7 @@ class GearPage(Page):
         self.split.setStretchFactor(0, 1)
         self.split.setSizes([900, 320])
         self.split.setChildrenCollapsible(False)
+        self.split.remember(ctx.settings, 'gear')
         for t in (self.jse, self.weapons):
             self.stack.addWidget(t)
             t.selectionModel().selectionChanged.connect(lambda *_a: self._show_guide())

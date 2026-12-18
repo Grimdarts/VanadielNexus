@@ -1,4 +1,4 @@
-"""Look up item icons in the player's own EquipViewer installation."""
+"""Look up item icons in the player's own EquipViewer installation (its PNG pack, then the BMPs it extracts)."""
 
 from functools import lru_cache
 from pathlib import Path
@@ -28,6 +28,8 @@ def _find_icon(root: Path, item_id: int, folder_size: int | None) -> Path | None
     filename = f"{item_id}.png"
     fallback = icons / filename
     candidates = (icons / str(folder_size) / filename, fallback) if folder_size else (fallback,)
+    # EquipViewer pulls icons its pack lacks (newer gear) out of the game files as <id>.bmp (owner 2026-12-18).
+    candidates += (icons / f"{item_id}.bmp",)
     for path in candidates:
         try:
             if path.is_file():

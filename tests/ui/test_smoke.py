@@ -42,10 +42,33 @@ def window(qapp, qtbot, tmp_path, monkeypatch):
     ctx = AppContext(__version__)
     if qapp.styleSheet() != theme.stylesheet():
         theme.apply(qapp)
-    win = MainWindow(ctx)
+    from PySide6.QtCore import QEvent, QObject
+
+    class _FlashWatch(QObject):
+        """Note every widget shown as its own window while the app is built (owner 2026-12-18: tiny flashes)."""
+        def __init__(self):
+            super().__init__()
+            self.flashes = []
+
+        def eventFilter(self, obj, event):
+            if (event.type() == QEvent.Show and obj.isWidgetType() and obj.isWindow()
+                    and type(obj).__name__ not in ('MainWindow', 'QTipLabel', 'QMenu')):
+                self.flashes.append(f'{type(obj).__name__} {obj.objectName()}'.strip())
+            return False
+
+    watch = _FlashWatch()
+    qapp.installEventFilter(watch)
+    try:
+        win = MainWindow(ctx)
+        win.show()
+        for page in win.pages:
+            win.show_page(page.key)
+            qapp.processEvents()
+    finally:
+        qapp.removeEventFilter(watch)
+    win._test_flashes = watch.flashes
     sets_panel = win._sets_page().panel
     qtbot.addWidget(win)
-    win.show()
     try:
         yield win
     finally:
@@ -349,3 +372,20 @@ def test_jse_and_wishlist_fit_text_with_narrow_saved_columns_at_130_percent(wind
         dispose_qobject(gear)
         dispose_qobject(wishlist)
         widgets.DataTable.store = old_store
+
+
+def test_every_divider_remembers_where_it_was_left(window):
+    """Owner 2026-12-18: any divider in any window keeps where the player left it.
+    Sets keeps its own widths (sets_tree_width / sets_panel_width), so it's the one exception."""
+    from vanadiel_nexus.ui import widgets
+    forgetful = []
+    for page in window.pages:
+        for split in page.findChildren(widgets.Splitter):
+            if page.key != 'sets' and getattr(split, '_memory', None) is None:
+                forgetful.append(page.key)
+    assert not forgetful, f'dividers with no memory on: {forgetful}'
+
+
+def test_no_widget_flashes_as_its_own_window_at_startup(window):
+    """Owner 2026-12-18: ~20 tiny windows flashed while the app started (widgets shown before they had a parent)."""
+    assert window._test_flashes == []

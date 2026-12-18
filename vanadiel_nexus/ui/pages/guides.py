@@ -93,7 +93,8 @@ class GuidesPage(RevisionGuideMixin, Page):
         self.fill_button = widgets.button('Fill GearSwap set…', on_click=self._fill_gearswap,
                                           tooltip='Write the pieces of this guide set you own into one of your Nexus '
                                                   'GearSwap sets. You see every change before anything is saved.')
-        self.fill_button.setVisible(self.is_v2)
+        if not self.is_v2:   # showing a widget before it has a parent flashes it as its own window: only ever hide here
+            self.fill_button.hide()
         self.job_source_button = widgets.button('Open job guide ↗', on_click=self._open_guide)
         self.job_source_button.setVisible(not self.is_v2)
         for button in (self.track_button, self.wishlist_button, self.source_button, self.edit_button, self.item_details_btn, self.compare_button,

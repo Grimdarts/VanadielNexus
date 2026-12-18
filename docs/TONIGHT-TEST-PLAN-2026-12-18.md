@@ -10,8 +10,8 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 
 ## Part A: app pages (about 45 min, game not needed)
 
-- [ ] A1 Window size and position are kept after closing and reopening (P3)
-- [ ] A2 Page and tab names in title case (P2)
+- [x] A1 Window size and position are kept after closing and reopening (P3). Passed; see F1, F2
+- [x] A2 Page and tab names in title case (P2). Passed for now, under review as pages get used: Jason flags any odd name while testing that page
 - [ ] A3 Item popup: stats in a 2×2 grid, **real item icon** in the corner; plain badge only when there's no icon (P1, P27)
 - [ ] A4 Inventory: same popup, icons (P27)
 - [ ] A5 Sets: base set first, then each mode in rotation order; the order stays put (P7). Gear grid shows icons (P27)
@@ -59,6 +59,9 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 
 | # | Step | What's wrong | Who fixes | Fixed |
 |---|---|---|---|---|
+| F1 | A1 | About 20 tiny windows flash open and shut while the app starts. 54 buttons and labels were shown before they had a parent (Addons cards' Reload button, Guide Upgrades Fill button, Hotkeys hint) | Claude | Yes (show only after placing; startup and every page: 0 stray windows) |
+| F2 | A1 | What P3 really meant: the Hotkeys divider between the action list and the keyboard resets on every start. Jason: every divider in every window must remember | Claude | Yes (`widgets.Splitter.remember`: Hotkeys, G13 Controls, Layout, Wishlist, Goals, JSE & PREMA; Sets already had its own; a test fails any new divider without memory) |
+| F3 | A3 | JSE and newer Sets gear (Malignance, Nyame, +3/+4) show no icon: EquipViewer's PNG pack predates them; it extracts the ones it sees in game as `<id>.bmp`, which the app ignored | Claude | Yes (BMPs read too; 10 of 10 sampled now have icons). Gear never seen in game still has none: S54 |
 
 ## Release (after the retest)
 

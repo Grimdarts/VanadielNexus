@@ -980,3 +980,18 @@ def test_source_key_change_can_cancel_an_ffxi_override(env, monkeypatch):
     page._rebind({'norm_key': 'F12', 'action': 'showfps'})
     assert seen[0][0] == 'Alt+E' and any('equipment' in line for line in seen[0][1])
     assert not wrote
+
+
+def test_keyboard_divider_is_remembered(env, qtbot):
+    """Owner 2026-12-18: the list/keyboard divider went back to the default on every start."""
+    page, ctx, _profile_dir = env
+    total = sum(page.splitter.sizes())
+    page.splitter.setSizes([total - 250, 250])
+    page.splitter._save_divider()
+    saved = ctx.settings.get('divider_hotkeys')
+    assert saved and abs(saved - page.splitter.sizes()[1]) <= 1
+
+    page.splitter.setSizes([total // 2, total - total // 2])   # what a fresh start would show
+    page.splitter._memory_restored = False
+    page.splitter.restore_divider()
+    assert abs(page.splitter.sizes()[1] - saved) <= 1

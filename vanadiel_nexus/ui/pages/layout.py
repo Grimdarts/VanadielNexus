@@ -447,6 +447,7 @@ class LayoutPage(Page):
         split.setStretchFactor(0, 1)
         split.setStretchFactor(1, 0)
         split.setSizes([760, 310])
+        split.remember(self.ctx.settings, 'layout')
         self.layout_.addWidget(split, 1)
 
         self.mgr.changed.connect(self._external_change)

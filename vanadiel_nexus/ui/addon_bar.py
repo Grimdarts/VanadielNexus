@@ -827,7 +827,8 @@ class AddonBar(QFrame):
         hlay.addLayout(text_col, 1)
 
         self.reload_btn = widgets.button("Reload in game", on_click=on_reload)
-        self.reload_btn.setVisible(on_reload is not None)
+        if on_reload is None:   # showing a widget before it has a parent flashes it as its own window: only ever hide here
+            self.reload_btn.hide()
         hlay.addWidget(self.reload_btn, 0, Qt.AlignVCenter)
 
         self.chevron = widgets.label("▸")

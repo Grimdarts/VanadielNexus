@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from vanadiel_nexus.core.item_icons import icon_path
+from vanadiel_nexus.core.item_icons import _find_icon, icon_path
 from vanadiel_nexus.core.windower import find_windower_dir
 
 
@@ -85,4 +85,15 @@ def test_cache_reuses_probes_and_evicts_least_recently_used(equipviewer, monkeyp
     assert icon_path(windower, 1, 32) == fallback
     assert len(probes) == probe_count
     assert icon_path(windower, 2, 32) is None
-    assert probes[probe_count:] == [icons / "32" / "2.png", icons / "2.png"]
+    assert probes[probe_count:] == [icons / "32" / "2.png", icons / "2.png", icons / "2.bmp"]
+
+
+def test_uses_the_bmp_equipviewer_extracts_when_the_pack_has_no_png(equipviewer):
+    """Owner 2026-12-18: newer gear (Malignance, Nyame, +3/+4) had no icon; EquipViewer saves those as <id>.bmp."""
+    windower, icons = equipviewer
+    _find_icon.cache_clear()
+    (icons / "23733.bmp").touch()
+    assert icon_path(str(windower), 23733, 32) == icons / "23733.bmp"
+    (icons / "23733.png").touch()
+    _find_icon.cache_clear()
+    assert icon_path(str(windower), 23733, 32) == icons / "23733.png"   # the pack's PNG still wins

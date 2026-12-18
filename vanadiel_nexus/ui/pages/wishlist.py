@@ -75,6 +75,7 @@ class WishlistPage(Page):
         split.addWidget(self.guide)
         split.setStretchFactor(0, 1)
         split.setSizes([900, 320])
+        split.remember(self.ctx.settings, 'wishlist')
         split.setChildrenCollapsible(False)
         self.count = widgets.label("", "Caption")
 
@@ -326,6 +327,7 @@ class WishlistPage(Page):
         split.setStretchFactor(0, 1)
         split.setSizes([900, 320])
         split.setChildrenCollapsible(False)
+        split.remember(self.ctx.settings, 'goals')
         self.goal_count = widgets.label("", "Caption")
         layout.addWidget(self.goal_cards)
         layout.addWidget(toolbar)

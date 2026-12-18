@@ -738,6 +738,7 @@ class G13Page(Page):
         splitter.setStretchFactor(0, 13)
         splitter.setStretchFactor(1, 10)
         splitter.setSizes([560, 440])
+        splitter.remember(self.ctx.settings, 'g13')
         self.layout_.addWidget(splitter, 1)
 
         footer = QFrame()

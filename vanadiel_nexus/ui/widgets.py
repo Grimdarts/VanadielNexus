@@ -160,6 +160,48 @@ class Splitter(QSplitter):
     def createHandle(self):
         return _GripHandle(self.orientation(), self)
 
+    # --- remembered divider (owner 2026-12-18: every divider keeps where the player left it) ---------------
+    MIN_REST_PX = 120   # the other panes always keep at least this much room
+
+    def remember(self, settings, key: str) -> "Splitter":
+        """Save the last pane's size when the player drags a divider; put it back the first time it's shown.
+        The last pane is the side panel (or the Hotkeys keyboard), so its size holds when the window size changes."""
+        self._memory = (settings, f"divider_{key}")
+        self._memory_restored = False
+        self.splitterMoved.connect(self._save_divider)
+        return self
+
+    def _save_divider(self, *_args) -> None:
+        sizes = self.sizes()
+        if len(sizes) >= 2 and sizes[-1] > 0:
+            settings, key = self._memory
+            settings.set(key, sizes[-1])
+
+    def restore_divider(self) -> None:
+        memory = getattr(self, "_memory", None)
+        sizes = self.sizes()
+        total = sum(sizes)
+        if memory is None or self._memory_restored or len(sizes) < 2 or total <= 0:
+            return
+        self._memory_restored = True
+        settings, key = memory
+        saved = settings.get(key)
+        if not isinstance(saved, (int, float)) or saved <= 0:
+            return
+        last = int(min(saved, total - self.MIN_REST_PX))
+        rest = sizes[:-1]
+        rest_total = sum(rest) or 1
+        room = total - last
+        new = [max(1, round(room * s / rest_total)) for s in rest]
+        new[-1] += room - sum(new)
+        self.setSizes(new + [last])
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        if getattr(self, "_memory", None) is not None and not self._memory_restored:
+            # Wait one turn of the event loop so the splitter has its real size.
+            QTimer.singleShot(0, self.restore_divider)
+
 
 class ProgressCard(QFrame):
     """A gold progress bar with a label, a big value and a caption (REMA stage, JSE set, goals)."""

@@ -641,6 +641,7 @@ class HotkeysPage(Page):
         self.splitter.addWidget(kb_panel)
         self.splitter.setStretchFactor(0, 3)
         self.splitter.setStretchFactor(1, 2)
+        self.splitter.remember(ctx.settings, 'hotkeys')
         self.layout_.addWidget(self.splitter, 1)
 
         # ---- footer ----
@@ -928,7 +929,8 @@ class HotkeysPage(Page):
                         "or choose Add action above." if self.editable() else
                         "Spells, abilities and items you put on keys show here.")
                 self.my_hint = widgets.label(hint, "Caption", wrap=True)
-                self.my_hint.setVisible(bool(hint))
+                if not hint:   # showing a widget before it has a parent flashes it as its own window: only ever hide here
+                    self.my_hint.hide()
                 self.my_footer = QWidget()
                 fl = QVBoxLayout(self.my_footer)
                 fl.setContentsMargins(0, 0, 0, 0)

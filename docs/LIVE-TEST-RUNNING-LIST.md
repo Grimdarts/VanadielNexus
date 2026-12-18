@@ -102,6 +102,8 @@ Some pages need their own discussion before building (the owner's note); P15 for
 
 | # | What | Notes |
 |---|---|---|
+| S54 | Item icons for gear the player has never equipped (JSE upgrade targets, guide pieces): the app pulls the icon from the game's own item files, the way EquipViewer's `icon_extractor.lua` does, and caches it in app data | Found 2026-12-18 (F3). Medium; not this update |
+| S53 | Overlay announce on request: another addon can ask which Nexus overlays are showing and the addon announces again (today it announces only on load, setting change and unload) | **Update after 2.11.0, on its own** (owner, 2026-12-18). Small; release it bundled in a normal patch with other fixes, generic note. Plan in the Hub (Next Update Review / design talks) |
 | SC3 | Skillchains party from the page: owned weapons, skill levels, Close with covers everyone | Slice 3 |
 | SC4 | Plans in game: Use in game, plan strip, Off plan | Slice 4 |
 | S35 | Share a skillchain plan with the party + vote | Slice 6, needs friends running Nexus |
