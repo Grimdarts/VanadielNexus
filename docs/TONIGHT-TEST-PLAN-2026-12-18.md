@@ -1,0 +1,62 @@
+# Tonight's test, 2026-12-18 (Friday): S40 update
+
+Goal: test everything, fix what we find, release tonight. Claude walks you through it one step at a time; tick each box
+or say what's wrong. Problems go in the "Found" list at the bottom. Agents fix them in one round, then a short retest.
+
+Test app: `C:\Users\Jason\Games\VN-app\VanadielNexus.exe` (its own `VN-app\data`). **Close the desktop Nexus first**:
+both apps use the same ports.
+
+Versions in this update: addon **1.18.20**, GearSwap framework **1.2.39**.
+
+## Part A: app pages (about 45 min, game not needed)
+
+- [ ] A1 Window size and position are kept after closing and reopening (P3)
+- [ ] A2 Page and tab names in title case (P2)
+- [ ] A3 Item popup: stats in a 2×2 grid, **real item icon** in the corner; plain badge only when there's no icon (P1, P27)
+- [ ] A4 Inventory: same popup, icons (P27)
+- [ ] A5 Sets: base set first, then each mode in rotation order; the order stays put (P7). Gear grid shows icons (P27)
+- [ ] A6 Sets right side: tabbed panel (P9); Compare Swaps in 4 columns beside the gear grid (P10)
+- [ ] A7 Wishlist & Goals: Goals moved here (P4)
+- [ ] A8 Guide Upgrades: drop-downs under search in order Character, Job, Type, Set; names readable; plain source descriptions (P11-P13)
+- [ ] A9 Skillchain Calculator reads left to right (P14)
+- [ ] A10 Addons & Plugins: name, cards with checkbox, description, click to open settings, live demo for overlays, Nexus addons tab, per-character row (P16-P20, P24)
+- [ ] A11 Enemy Target Bar card: Look list (5 looks + Same as Player bar), "Show box behind enemy bar", "Enemy bar health always red"
+- [ ] A12 TheBrain: online characters only by default, pins on top (P21)
+- [ ] A13 Settings has only app settings now (P20)
+- [ ] A14 Layout only places overlays, with a Nexus Overlays section (P22)
+- [ ] A15 G13 Controls: overlay settings + live preview (P23); subjob actions show under "SMN (all subjobs)" (S48); next rune easy to find on RUN (S41)
+- [ ] A16 Hotkeys: every action the G13 list offers can be added (S42)
+- [ ] A17 "Add action…" and other text buttons look like buttons (S43)
+
+## Part B: install (about 10 min)
+
+- [ ] B1 Setup → Install the Nexus addon (1.18.20). In each client: `//lua reload vanadielnexus`
+- [ ] B2 Settings → GearSwap framework → Update to 1.2.39 (old one is backed up automatically). In each client: `//gs reload`
+
+## Part C: in game with Smalls and Tiny (about 1 hour)
+
+**Addons per character (P24, the must-have)**
+- [ ] C1 Turn a running Windower addon off for Tiny: Tiny unloads it, Smalls keeps it. Back on: loads once
+- [ ] C2 Leave it alone for a minute: no repeated load/unload messages
+- [ ] C3 Relog Tiny: the saved choice comes back
+
+**G13 overlay**
+- [ ] C4 G13 on for Smalls, off for Tiny: Tiny's overlay is gone, stays gone after a job change or `//gs reload`; back on restores it
+- [ ] C5 Size 70% and back, see-through both ends, a different font and back to the app default: overlay redraws in place
+  (the recast countdown switch does nothing yet, that's a later job)
+
+**Enemy bar**
+- [ ] C6 Before changing anything: target a mob. Same as before (panel, box, green→gold→red) but with sharp XI-View icons
+- [ ] C7 Flip through every look, including the 3 materials. Matches the Player bar
+- [ ] C8 Box off: stays off in every look; readable in a dark zone and a bright one
+- [ ] C9 Always red on: solid red on a healthy mob; off again: colour shift returns
+- [ ] C10 Multibox feel: no stutter with buffs and debuffs up
+
+## Found (fix round)
+
+| # | Step | What's wrong | Who fixes | Fixed |
+|---|---|---|---|---|
+
+## Release (after the retest)
+
+Claude merges into main, builds, runs the full suite, and shows you the release notes. Release only on your word.
