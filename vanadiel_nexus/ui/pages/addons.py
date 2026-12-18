@@ -1,16 +1,21 @@
-"""Addons: every Windower addon and plugin you have, what starts with the game, and quick actions."""
+"""Addons & Plugins: Nexus Addons (with live previews & per-character loading) and Windower Addons."""
 import os
+from types import SimpleNamespace
 
 from PySide6.QtCore import QObject, QRunnable, Qt, QThreadPool, Signal
 from PySide6.QtWidgets import (
-    QInputDialog,
-    QCheckBox, QComboBox, QFrame, QHBoxLayout, QMenu, QStackedWidget, QTabBar, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFrame, QHBoxLayout, QInputDialog, QLineEdit, QMenu, QScrollArea,
+    QSlider, QStackedWidget, QTabBar, QVBoxLayout, QWidget,
 )
 
-from ...core import addon_info, addon_replacements, addon_updates, windower
+from ...core import addon_info, addon_replacements, addon_updates, overlay_look, small_addons, windower
 from .. import theme, widgets
-from ..addon_settings_dialog import AddonSettingsDialog
-from ..my_addons_view import MyAddonsView
+from ..addon_bar import (
+    OVERLAY_FONTS, AddonBar, BurstGlowPreview, G13Preview, InfoLinePreview, LiveOverlayStage,
+    PartyBarsPreview, PerCharacterRow, PlayerBarsPreview, SettingRow, SharedOverlayDefaultsStrip,
+    SkillchainPreview, TargetPreview,
+)
+from ..addon_settings_dialog import AddonSettingsDialog, AddonSettingsEditorWidget
 from ..widgets import Column, DataTable
 from .base import Page
 
@@ -39,17 +44,684 @@ class AddonsPage(Page):
 
     def __init__(self, ctx):
         super().__init__(ctx)
+        self.updates = {}
+        self._nexus_bars: dict[str, AddonBar] = {}
+        self._nexus_char_rows: list[PerCharacterRow] = []
+        self._windower_bars: dict[str, tuple[dict, AddonBar, PerCharacterRow]] = {}
+        self._last_burst_style = "veil"
+
+        # Top tab bar: Nexus Addons | Windower Addons (My Addons removed per P19)
+        self.tabs = QTabBar()
+        self.tabs.setExpanding(False)
+        self.tabs.setDrawBase(False)
+        self.tabs.addTab("Nexus Addons")
+        self.tabs.addTab("Windower Addons")
+        self.bar_hint = widgets.label("Click any addon bar to open or close its settings. All closed by default.", "Caption")
+        self.layout_.addLayout(widgets.hbox(self.tabs, None, self.bar_hint))
+
+        self.views = QStackedWidget()
+        self.nexus_view = self._build_nexus_view()
+        self.windower_view = self._build_windower_view()
+        self.views.addWidget(self.nexus_view)
+        self.views.addWidget(self.windower_view)
+        self.tabs.currentChanged.connect(self._switch_view)
+        self.layout_.addWidget(self.views, 1)
+
+        ctx.windower_changed.connect(lambda _p: self.refresh())
+        ctx.bridge.connection_changed.connect(lambda _c: self._on_connection_changed())
+        self.refresh()
+
+    # --- Helpers for Nexus overlay controls ---------------------------------
+
+    def _effective_theme(self, override_key: str) -> dict:
+        values = overlay_look.read(self.ctx.settings)
+        themes = overlay_look.themes()
+        selected = self.ctx.settings.get(override_key) or "global"
+        if selected == "global" or selected not in themes:
+            selected = values["overlay_theme"]
+        return themes.get(selected, themes["nexus"])
+
+    def _effective_font(self, override_key: str) -> str:
+        selected = self.ctx.settings.get(override_key) or "global"
+        if selected == "global":
+            return self.ctx.settings.get("overlay_font") or OVERLAY_FONTS[0]
+        return selected
+
+    def _theme_combo(self, key: str, label: str, save_fn, *, include_materials: bool = False) -> QComboBox:
+        combo = QComboBox()
+        combo.setAccessibleName(label)
+        combo.addItem("Follow app default", "global")
+        for tkey, look in overlay_look.themes().items():
+            combo.addItem(look["name"], tkey)
+        if include_materials:
+            for mkey, mlabel in small_addons.BAR_MATERIALS.items():
+                combo.addItem(mlabel, mkey)
+        current = self.ctx.settings.get(key) or "global"
+        combo.setCurrentIndex(max(0, combo.findData(current)))
+        combo.currentIndexChanged.connect(lambda _i: save_fn(key, combo.currentData()))
+        return combo
+
+    def _font_combo(self, key: str, label: str, save_fn) -> QComboBox:
+        combo = QComboBox()
+        combo.setAccessibleName(label)
+        combo.addItem("Follow app default", "global")
+        for font_name in OVERLAY_FONTS:
+            combo.addItem(font_name, font_name)
+        current = self.ctx.settings.get(key) or "global"
+        combo.setCurrentIndex(max(0, combo.findData(current)))
+        combo.currentIndexChanged.connect(lambda _i: save_fn(key, combo.currentData()))
+        return combo
+
+    def _size_slider(self, key: str, lo: int, hi: int, default: int, save_fn) -> tuple[QSlider, QWidget]:
+        raw = self.ctx.settings.get(key)
+        val = int(raw) if isinstance(raw, (int, float)) else default
+        val = max(lo, min(hi, val))
+        host = QWidget()
+        host.setStyleSheet("background: transparent;")
+        slider = QSlider(Qt.Horizontal)
+        slider.setRange(lo, hi)
+        slider.setValue(val)
+        slider.setMinimumWidth(140)
+        readout = widgets.label(f"{val}%", "Caption")
+        readout.setFixedWidth(42)
+        readout.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+
+        def on_change(v: int):
+            readout.setText(f"{v}%")
+            save_fn(key, v)
+
+        slider.valueChanged.connect(on_change)
+        lay = QHBoxLayout(host)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(8)
+        lay.addWidget(slider, 1)
+        lay.addWidget(readout)
+        return slider, host
+
+    def _choice_combo(self, key: str, label: str, choices: dict, current: str, save_fn) -> QComboBox:
+        combo = QComboBox()
+        combo.setAccessibleName(label)
+        for val, name in choices.items():
+            combo.addItem(name, val)
+        combo.setCurrentIndex(max(0, combo.findData(current)))
+        combo.currentIndexChanged.connect(lambda _i: save_fn(key, combo.currentData()))
+        return combo
+
+    def _save_overlay(self, key: str, value) -> None:
+        self.ctx.settings.set(key, value)
+        if hasattr(self.ctx, "sync_overlay_look"):
+            self.ctx.sync_overlay_look()
+        self._refresh_all_previews()
+
+    def _save_small(self, key: str, value) -> None:
+        self.ctx.settings.set(key, value)
+        if key == "player_bars_look":
+            self._refresh_player_theme_combo()
+        if hasattr(self.ctx, "sync_small_addons"):
+            self.ctx.sync_small_addons()
+        self._refresh_all_previews()
+
+    def _reload_nexus(self) -> None:
+        self.ctx.bridge.addon("reload", windower.ADDON_NAME)
+        self.status("Reloading VanadielNexus in game.")
+
+    def _open_layout(self) -> None:
+        win = self.window()
+        if hasattr(win, "show_page"):
+            win.show_page("layout")
+
+    # --- Tab 0: Nexus Addons ------------------------------------------------
+
+    def _build_nexus_view(self) -> QWidget:
+        scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+
+        container = QWidget()
+        lay = QVBoxLayout(container)
+        lay.setContentsMargins(0, 4, 4, 16)
+        lay.setSpacing(10)
+
+        # Look B folded Shared Overlay Defaults strip (closed by default)
+        self.defaults_strip = SharedOverlayDefaultsStrip(self.ctx)
+        self.defaults_strip.changed.connect(self._refresh_all_previews)
+        lay.addWidget(self.defaults_strip)
+
+        values = overlay_look.read(self.ctx.settings)
+        burst = overlay_look.burst_options(self.ctx.settings)
+        if burst["burst_glow"] != "off":
+            self._last_burst_style = burst["burst_glow"]
+
+        # 1. Enemy Target Bar
+        target_bar = AddonBar(
+            "Enemy Target Bar",
+            "Shows target HP, level, and claim status in a clean, movable bar.",
+            kind_label="Overlay", kind_tone="accent",
+            checked=values["enemy_target_bar"],
+            on_check=lambda on: (self._save_overlay("enemy_target_bar", on), target_bar.set_running_state(on)),
+            on_reload=self._reload_nexus,
+        )
+        t_left = QWidget()
+        t_left.setStyleSheet("background: transparent;")
+        tl = QVBoxLayout(t_left)
+        tl.setContentsMargins(0, 0, 0, 0)
+        tl.setSpacing(0)
+        self._target_size_slider, t_size_box = self._size_slider(
+            "overlay_text_size", 80, 150, values["overlay_text_size"], self._save_overlay)
+        tl.addWidget(SettingRow("Overlay size", "Scales the target bar width, height, and text in game.", t_size_box))
+        self._target_theme = self._theme_combo("enemy_overlay_theme", "Target bar theme", self._save_overlay)
+        tl.addWidget(SettingRow("Theme", "Follow the app default or pick a look just for this bar.", self._target_theme))
+        self._target_font = self._font_combo("enemy_overlay_font", "Target bar font", self._save_overlay)
+        tl.addWidget(SettingRow("Font", "Follow the app default or pick a font just for this bar.", self._target_font))
+
+        self._quiet_cb = QCheckBox()
+        self._quiet_cb.setChecked(values["enemy_quiet_check"])
+        self._quiet_cb.toggled.connect(lambda on: self._save_overlay("enemy_quiet_check", on))
+        tl.addWidget(SettingRow("Quietly check enemy levels", "Reads target level without printing a /check line to chat.", self._quiet_cb))
+
+        self._everyone_cb = QCheckBox()
+        self._everyone_cb.setChecked(values["target_bar_everyone"])
+        self._everyone_cb.toggled.connect(lambda on: self._save_overlay("target_bar_everyone", on))
+        tl.addWidget(SettingRow("Show on players and NPCs too", "Turn off to show the target bar only on enemies.", self._everyone_cb))
+
+        self._hide_menus_cb = QCheckBox()
+        self._hide_menus_cb.setChecked(values["target_bar_hide_in_menus"])
+        self._hide_menus_cb.toggled.connect(lambda on: self._save_overlay("target_bar_hide_in_menus", on))
+        tl.addWidget(SettingRow("Hide while a game menu is open", "Clears the bar during equipment, macro, or map menus.", self._hide_menus_cb))
+
+        t_chars = PerCharacterRow(self.ctx, "nexus.enemy_target_bar")
+        self._nexus_char_rows.append(t_chars)
+        tl.addWidget(t_chars)
+
+        self._target_preview = TargetPreview()
+        self._target_stage = LiveOverlayStage(self._target_preview, on_place_in_layout=self._open_layout)
+        target_bar.set_split_body(t_left, self._target_stage)
+        self._nexus_bars["enemy_target_bar"] = target_bar
+        lay.addWidget(target_bar)
+
+        # 2. Skillchain Box
+        sc_bar = AddonBar(
+            "Skillchain Box",
+            "Tracks open skillchain windows, burst elements, and next chain steps.",
+            kind_label="Overlay", kind_tone="accent",
+            checked=values["skillchain_box"],
+            on_check=lambda on: (self._save_overlay("skillchain_box", on), sc_bar.set_running_state(on)),
+            on_reload=self._reload_nexus,
+        )
+        sc_left = QWidget()
+        sc_left.setStyleSheet("background: transparent;")
+        scl = QVBoxLayout(sc_left)
+        scl.setContentsMargins(0, 0, 0, 0)
+        scl.setSpacing(0)
+        self._sc_size_slider, sc_size_box = self._size_slider(
+            "skillchain_box_size", 50, 150, values["skillchain_box_size"], self._save_overlay)
+        scl.addWidget(SettingRow("Overlay size", "Scales the skillchain box size in game (50% to 150%).", sc_size_box))
+        self._sc_theme = self._theme_combo("skillchain_overlay_theme", "Skillchain box theme", self._save_overlay)
+        scl.addWidget(SettingRow("Theme", "Follow the app default or pick a custom theme for this box.", self._sc_theme))
+        self._sc_font = self._font_combo("skillchain_overlay_font", "Skillchain box font", self._save_overlay)
+        scl.addWidget(SettingRow("Font", "Follow the app default or pick a font for this box.", self._sc_font))
+        sc_chars = PerCharacterRow(self.ctx, "nexus.skillchain_box")
+        self._nexus_char_rows.append(sc_chars)
+        scl.addWidget(sc_chars)
+
+        self._sc_preview = SkillchainPreview()
+        self._sc_stage = LiveOverlayStage(self._sc_preview, on_place_in_layout=self._open_layout)
+        sc_bar.set_split_body(sc_left, self._sc_stage)
+        self._nexus_bars["skillchain_box"] = sc_bar
+        lay.addWidget(sc_bar)
+
+        # 3. Burst Glow
+        burst_on = burst["burst_glow"] != "off"
+        burst_bar = AddonBar(
+            "Burst Glow",
+            "Highlights your screen edges with an elemental glow during magic burst windows.",
+            kind_label="Overlay", kind_tone="accent",
+            checked=burst_on,
+            on_check=self._toggle_burst_bar,
+            on_reload=self._reload_nexus,
+        )
+        b_left = QWidget()
+        b_left.setStyleSheet("background: transparent;")
+        bl = QVBoxLayout(b_left)
+        bl.setContentsMargins(0, 0, 0, 0)
+        bl.setSpacing(0)
+        self._burst_glow = self._choice_combo("burst_glow", "Burst glow style", overlay_look.BURST_LOOKS,
+                                              burst["burst_glow"], self._on_burst_look_changed)
+        bl.addWidget(SettingRow("Glow style", "Visual pattern shown around the screen during a magic burst window.", self._burst_glow))
+        self._burst_glow_size = self._choice_combo("burst_glow_size", "Burst glow size", overlay_look.BURST_SIZES,
+                                                   burst["burst_glow_size"], self._save_overlay)
+        bl.addWidget(SettingRow("Glow size", "Thickness of the elemental border around the game window.", self._burst_glow_size))
+        self._burst_motion = QCheckBox()
+        self._burst_motion.setChecked(burst["burst_motion"])
+        self._burst_motion.toggled.connect(lambda on: self._save_overlay("burst_motion", on))
+        bl.addWidget(SettingRow("Moving glow", "Animates the glow along the screen edges while active.", self._burst_motion))
+        self._burst_sound = QCheckBox()
+        self._burst_sound.setChecked(burst["burst_sound"])
+        self._burst_sound.toggled.connect(lambda on: self._save_overlay("burst_sound", on))
+        bl.addWidget(SettingRow("BURST sound", "Plays an audio cue when a magic burst window opens.", self._burst_sound))
+        self._go_sound = QCheckBox()
+        self._go_sound.setChecked(burst["go_sound"])
+        self._go_sound.toggled.connect(lambda on: self._save_overlay("go_sound", on))
+        bl.addWidget(SettingRow("GO! sound", "Plays a cue when it is time to close the next skillchain step.", self._go_sound))
+        b_chars = PerCharacterRow(self.ctx, "nexus.burst_glow")
+        self._nexus_char_rows.append(b_chars)
+        bl.addWidget(b_chars)
+
+        self._burst_preview = BurstGlowPreview()
+        self._burst_stage = LiveOverlayStage(self._burst_preview)
+        burst_bar.set_split_body(b_left, self._burst_stage)
+        self._nexus_bars["burst_glow"] = burst_bar
+        lay.addWidget(burst_bar)
+
+        # 4. Info Line
+        info_on = self.ctx.settings.get("info_line") is True
+        info_bar = AddonBar(
+            "Info Line",
+            "Compact strip for time in zone, movement speed, and distance/height to target.",
+            kind_label="Overlay", kind_tone="accent",
+            checked=info_on,
+            on_check=lambda on: (self._save_small("info_line", on), info_bar.set_running_state(on)),
+            on_reload=self._reload_nexus,
+        )
+        i_left = QWidget()
+        i_left.setStyleSheet("background: transparent;")
+        il = QVBoxLayout(i_left)
+        il.setContentsMargins(0, 0, 0, 0)
+        il.setSpacing(0)
+        self._info_size_slider, i_size_box = self._size_slider("info_line_size", 70, 150, 100, self._save_small)
+        il.addWidget(SettingRow("Overlay size", "Scales the info line boxes and text in game.", i_size_box))
+        self._info_look = self._choice_combo("info_look", "Info line look", small_addons.INFO_LOOKS,
+                                             small_addons.info_look(self.ctx.settings.get("info_look")), self._save_small)
+        il.addWidget(SettingRow("Style", "Show separate icon boxes or a single thin strip.", self._info_look))
+        self._info_theme = self._theme_combo("info_theme", "Info line theme", self._save_small)
+        il.addWidget(SettingRow("Theme", "Follow the app default or pick a custom theme.", self._info_theme))
+        self._info_font = self._font_combo("info_font", "Info line font", self._save_small)
+        il.addWidget(SettingRow("Font", "Follow the app default or pick a custom font.", self._info_font))
+
+        self._info_zone = QCheckBox()
+        self._info_zone.setChecked(self.ctx.settings.get("info_zone_time") is True)
+        self._info_zone.toggled.connect(lambda on: self._save_small("info_zone_time", on))
+        il.addWidget(SettingRow("Time in zone", "Shows how long you have been in the current area.", self._info_zone))
+
+        self._info_speed = QCheckBox()
+        self._info_speed.setChecked(self.ctx.settings.get("info_speed") is True)
+        self._info_speed.toggled.connect(lambda on: self._save_small("info_speed", on))
+        il.addWidget(SettingRow("Movement speed", "Displays your current movement speed bonus.", self._info_speed))
+
+        self._info_dist = QCheckBox()
+        self._info_dist.setChecked(self.ctx.settings.get("info_distance") is True)
+        self._info_dist.toggled.connect(lambda on: self._save_small("info_distance", on))
+        il.addWidget(SettingRow("Distance to target", "Shows yalms, vertical height difference, and pet distance.", self._info_dist))
+
+        i_chars = PerCharacterRow(self.ctx, "nexus.info_line")
+        self._nexus_char_rows.append(i_chars)
+        il.addWidget(i_chars)
+
+        self._info_preview = InfoLinePreview()
+        self._info_stage = LiveOverlayStage(self._info_preview, on_place_in_layout=self._open_layout)
+        info_bar.set_split_body(i_left, self._info_stage)
+        self._nexus_bars["info_line"] = info_bar
+        lay.addWidget(info_bar)
+
+        # 5. Player Bars
+        pb_on = self.ctx.settings.get("player_bars") is True
+        pb_bar = AddonBar(
+            "Player Bars",
+            "Custom HP, MP, TP, and pet status bars with multiple visual themes.",
+            kind_label="Overlay", kind_tone="accent",
+            checked=pb_on,
+            on_check=lambda on: (self._save_small("player_bars", on), pb_bar.set_running_state(on)),
+            on_reload=self._reload_nexus,
+        )
+        p_left = QWidget()
+        p_left.setStyleSheet("background: transparent;")
+        pl = QVBoxLayout(p_left)
+        pl.setContentsMargins(0, 0, 0, 0)
+        pl.setSpacing(0)
+        self._pb_scale_slider, pb_scale_box = self._size_slider("player_bars_scale", 70, 150, 100, self._save_small)
+        pl.addWidget(SettingRow("Overlay size", "Scales the player and pet bar frame in game.", pb_scale_box))
+        self._pb_look = self._choice_combo("player_bars_look", "Player Bars look", small_addons.PLAYER_LOOKS,
+                                           small_addons.choice(self.ctx.settings, "player_bars_look", small_addons.PLAYER_LOOKS),
+                                           self._save_small)
+        pl.addWidget(SettingRow("Bar style", "Visual layout for your HP, MP, and TP bars.", self._pb_look))
+        self._pb_size = self._choice_combo("player_bars_size", "Player Bars preset", small_addons.BAR_SIZES,
+                                           small_addons.choice(self.ctx.settings, "player_bars_size", small_addons.BAR_SIZES),
+                                           self._save_small)
+        pl.addWidget(SettingRow("Layout preset", "Choose full or compact bar proportions.", self._pb_size))
+        self._pb_theme = QComboBox()
+        self._pb_theme.setAccessibleName("Player Bars theme")
+        self._refresh_player_theme_combo()
+        self._pb_theme.currentIndexChanged.connect(
+            lambda _i: self._save_small("player_bars_theme", self._pb_theme.currentData()))
+        pl.addWidget(SettingRow("Theme", "Follow the app default or pick a theme (classic looks keep their own colors).", self._pb_theme))
+        self._pb_font = self._font_combo("player_bars_font", "Player Bars font", self._save_small)
+        pl.addWidget(SettingRow("Font", "Follow the app default or pick a font for your bars.", self._pb_font))
+
+        self._pet_look = self._choice_combo("pet_bars_look", "Pet look", small_addons.PET_LOOKS,
+                                            small_addons.choice(self.ctx.settings, "pet_bars_look", small_addons.PET_LOOKS),
+                                            self._save_small)
+        pl.addWidget(SettingRow("Pet bar style", "Appearance of the pet bar when a pet is active.", self._pet_look))
+        self._pet_size = self._choice_combo("pet_bars_size", "Pet size", small_addons.PET_SIZES,
+                                            small_addons.choice(self.ctx.settings, "pet_bars_size", small_addons.PET_SIZES),
+                                            self._save_small)
+        pl.addWidget(SettingRow("Pet bar size", "Match player bars or pick a separate size.", self._pet_size))
+        self._pet_details = self._choice_combo(
+            "pet_bars_details", "Pet job line",
+            {"saved": "Use previous setting", "show": "Show", "hide": "Hide"},
+            small_addons.choice(self.ctx.settings, "pet_bars_details", {"saved", "show", "hide"}),
+            self._save_small)
+        pl.addWidget(SettingRow("Pet job line", "Show or hide extra pet info below the pet bar.", self._pet_details))
+        self._pet_down = QCheckBox()
+        self._pet_down.setChecked(self.ctx.settings.get("pet_bars_down") is True)
+        self._pet_down.toggled.connect(lambda on: self._save_small("pet_bars_down", on))
+        pl.addWidget(SettingRow("Open pet bar below", "Places the pet bar beneath your bars (classic looks always open below).", self._pet_down))
+
+        p_chars = PerCharacterRow(self.ctx, "nexus.player_bars")
+        self._nexus_char_rows.append(p_chars)
+        pl.addWidget(p_chars)
+
+        self._pb_preview = PlayerBarsPreview()
+        self._pb_stage = LiveOverlayStage(self._pb_preview, on_place_in_layout=self._open_layout)
+        pb_bar.set_split_body(p_left, self._pb_stage)
+        self._nexus_bars["player_bars"] = pb_bar
+        lay.addWidget(pb_bar)
+
+        # 6. Party Bars
+        party_on = self.ctx.settings.get("party_bars") is True
+        party_bar = AddonBar(
+            "Party Bars",
+            "Displays party TP and sub-target health on the party list or in a compact panel.",
+            kind_label="Overlay", kind_tone="accent",
+            checked=party_on,
+            on_check=lambda on: (self._save_small("party_bars", on), party_bar.set_running_state(on)),
+            on_reload=self._reload_nexus,
+        )
+        pt_left = QWidget()
+        pt_left.setStyleSheet("background: transparent;")
+        ptl = QVBoxLayout(pt_left)
+        ptl.setContentsMargins(0, 0, 0, 0)
+        ptl.setSpacing(0)
+        self._party_size_slider, pt_size_box = self._size_slider("party_bars_size", 70, 150, 100, self._save_small)
+        ptl.addWidget(SettingRow("Overlay size", "Scales the party panel and text size in game.", pt_size_box))
+        self._party_look = self._choice_combo("party_bars_look", "Party Bars look", small_addons.PARTY_LOOKS,
+                                              small_addons.choice(self.ctx.settings, "party_bars_look", small_addons.PARTY_LOOKS, "game"),
+                                              self._save_small)
+        ptl.addWidget(SettingRow("Panel style", "Attach to the game party list or draw a separate panel.", self._party_look))
+        self._party_theme = self._theme_combo("party_bars_theme", "Party panel theme", self._save_small)
+        ptl.addWidget(SettingRow("Theme", "Follow the app default or pick a custom theme.", self._party_theme))
+        self._party_font = self._font_combo("party_bars_font", "Party panel font", self._save_small)
+        ptl.addWidget(SettingRow("Font", "Follow the app default or pick a custom font.", self._party_font))
+
+        pt_chars = PerCharacterRow(self.ctx, "nexus.party_bars")
+        self._nexus_char_rows.append(pt_chars)
+        ptl.addWidget(pt_chars)
+
+        self._party_preview = PartyBarsPreview()
+        self._party_stage = LiveOverlayStage(self._party_preview, on_place_in_layout=self._open_layout)
+        party_bar.set_split_body(pt_left, self._party_stage)
+        self._nexus_bars["party_bars"] = party_bar
+        lay.addWidget(party_bar)
+
+        # 7. G13 Overlay
+        g13_on = self.ctx.settings.get("g13_overlay") is True
+        g13_bar = AddonBar(
+            "G13 Overlay",
+            "On-screen keycap overlay for your Logitech G13 banks and action types.",
+            kind_label="Overlay", kind_tone="accent",
+            checked=g13_on,
+            on_check=lambda on: (self._save_small("g13_overlay", on), g13_bar.set_running_state(on)),
+            on_reload=self._reload_nexus,
+        )
+        g_left = QWidget()
+        g_left.setStyleSheet("background: transparent;")
+        gl = QVBoxLayout(g_left)
+        gl.setContentsMargins(0, 0, 0, 0)
+        gl.setSpacing(0)
+        self._g13_size_slider, g_size_box = self._size_slider("g13_overlay_size", 70, 150, 100, self._save_small)
+        gl.addWidget(SettingRow("Overlay size", "Scales the G13 keycap grid in game.", g_size_box))
+        self._g13_look = self._choice_combo("g13_overlay_look", "G13 overlay look", small_addons.G13_LOOKS,
+                                            small_addons.choice(self.ctx.settings, "g13_overlay_look", small_addons.G13_LOOKS, "keycaps"),
+                                            self._save_small)
+        gl.addWidget(SettingRow("Style", "Draw 3D keycaps or a flat compact grid.", self._g13_look))
+        self._g13_theme = self._theme_combo("g13_overlay_theme", "G13 overlay theme", self._save_small)
+        gl.addWidget(SettingRow("Theme", "Follow the app default or pick a custom theme.", self._g13_theme))
+        self._g13_font = self._font_combo("g13_overlay_font", "G13 overlay font", self._save_small)
+        gl.addWidget(SettingRow("Font", "Follow the app default or pick a custom font.", self._g13_font))
+        self._g13_stripes = QCheckBox()
+        self._g13_stripes.setChecked(self.ctx.settings.get("g13_overlay_stripes") is not False)
+        self._g13_stripes.toggled.connect(lambda on: self._save_small("g13_overlay_stripes", on))
+        gl.addWidget(SettingRow("Show colors by action type", "Adds color stripes for WS, Spell, JA, Mode, and Item keys.", self._g13_stripes))
+
+        g_chars = PerCharacterRow(self.ctx, "nexus.g13_overlay")
+        self._nexus_char_rows.append(g_chars)
+        gl.addWidget(g_chars)
+
+        self._g13_preview = G13Preview()
+        self._g13_stage = LiveOverlayStage(self._g13_preview, on_place_in_layout=self._open_layout)
+        g13_bar.set_split_body(g_left, self._g13_stage)
+        self._nexus_bars["g13_overlay"] = g13_bar
+        lay.addWidget(g13_bar)
+
+        # 8. In-Game Tools (AzureSets by job, Auto-Accept Invites, Find items in chat)
+        tools_on = any(self.ctx.settings.get(k) is True for k in ("azure_by_job", "accept_invites", "find_in_chat"))
+        tools_bar = AddonBar(
+            "In-Game Tools",
+            "Auto-load AzureSets on BLU, accept invites from trusted players, and search inventory in chat.",
+            kind_label="Tool", kind_tone="gold",
+            checked=tools_on,
+            on_check=self._toggle_tools_bar,
+            on_reload=self._reload_nexus,
+        )
+        self._azure_cb = QCheckBox()
+        self._azure_cb.setChecked(self.ctx.settings.get("azure_by_job") is True)
+        self._azure_cb.toggled.connect(lambda on: self._save_small("azure_by_job", on))
+        tools_bar.drawer_layout.addWidget(SettingRow(
+            "AzureSets only when needed",
+            "Loads AzureSets automatically when Blue Mage is your main job or subjob.",
+            self._azure_cb,
+        ))
+        self._invites_cb = QCheckBox()
+        self._invites_cb.setChecked(self.ctx.settings.get("accept_invites") is True)
+        self._invites_cb.toggled.connect(lambda on: self._save_small("accept_invites", on))
+        tools_bar.drawer_layout.addWidget(SettingRow(
+            "Accept invites from trusted names",
+            "Only the names listed below can invite you automatically while solo.",
+            self._invites_cb,
+        ))
+        self.invite_names = QLineEdit(self.ctx.settings.get("invite_names") or "")
+        self.invite_names.setAccessibleName("Names allowed to invite you")
+        self.invite_names.setPlaceholderText("Character names, separated by commas")
+        self.invite_names.setMaxLength(680)
+        self.invite_names.setMinimumWidth(240)
+        self.invite_names.editingFinished.connect(
+            lambda: self._save_small("invite_names", self.invite_names.text()))
+        tools_bar.drawer_layout.addWidget(SettingRow(
+            "Allowed invite names",
+            "Separate multiple character names with commas.",
+            self.invite_names,
+        ))
+        self._find_cb = QCheckBox()
+        self._find_cb.setChecked(self.ctx.settings.get("find_in_chat") is True)
+        self._find_cb.toggled.connect(lambda on: self._save_small("find_in_chat", on))
+        tools_bar.drawer_layout.addWidget(SettingRow(
+            "Find items in chat",
+            "Type //vn find and part of an item name to search all characters' bags.",
+            self._find_cb,
+        ))
+        tools_chars = PerCharacterRow(self.ctx, "nexus.in_game_tools")
+        self._nexus_char_rows.append(tools_chars)
+        tools_bar.drawer_layout.addWidget(tools_chars)
+        self._nexus_bars["in_game_tools"] = tools_bar
+        lay.addWidget(tools_bar)
+
+        lay.addStretch(1)
+        scroll.setWidget(container)
+
+        # Compatibility namespace for tests and callers inspecting overlay controls
+        self.overlay_controls = SimpleNamespace(
+            theme_buttons=self.defaults_strip.theme_buttons,
+            enabled=target_bar.checkbox,
+            quiet=self._quiet_cb,
+            everyone=self._everyone_cb,
+            hide_in_menus=self._hide_menus_cb,
+            skillchain=sc_bar.checkbox,
+            override=self._target_theme,
+            skillchain_override=self._sc_theme,
+            burst_glow=self._burst_glow,
+            burst_motion=self._burst_motion,
+            burst_glow_size=self._burst_glow_size,
+            burst_sound=self._burst_sound,
+            go_sound=self._go_sound,
+            skillchain_size=self._sc_size_slider,
+            text_size=self.defaults_strip.text_size,
+            see_through=self.defaults_strip.see_through,
+            key=self.defaults_strip.key,
+            preview=self._target_preview,
+        )
+        self._refresh_all_previews()
+        return scroll
+
+    def _toggle_burst_bar(self, on: bool) -> None:
+        style = self._last_burst_style if on else "off"
+        blocked = self._burst_glow.blockSignals(True)
+        self._burst_glow.setCurrentIndex(max(0, self._burst_glow.findData(style)))
+        self._burst_glow.blockSignals(blocked)
+        self._save_overlay("burst_glow", style)
+        self._nexus_bars["burst_glow"].set_running_state(on)
+
+    def _on_burst_look_changed(self, key: str, value: str) -> None:
+        if value != "off":
+            self._last_burst_style = value
+        bar = self._nexus_bars["burst_glow"]
+        blocked = bar.checkbox.blockSignals(True)
+        bar.checkbox.setChecked(value != "off")
+        bar.checkbox.blockSignals(blocked)
+        bar.set_running_state(value != "off")
+        self._save_overlay(key, value)
+
+    def _toggle_tools_bar(self, on: bool) -> None:
+        if not on:
+            for cb, key in ((self._azure_cb, "azure_by_job"), (self._invites_cb, "accept_invites"), (self._find_cb, "find_in_chat")):
+                cb.setChecked(False)
+                self._save_small(key, False)
+        elif not any(self.ctx.settings.get(k) is True for k in ("azure_by_job", "accept_invites", "find_in_chat")):
+            self._find_cb.setChecked(True)
+            self._save_small("find_in_chat", True)
+        self._nexus_bars["in_game_tools"].set_running_state(on)
+
+    def _refresh_player_theme_combo(self) -> None:
+        look = self.ctx.settings.get("player_bars_look")
+        combo = self._pb_theme
+        blocked = combo.blockSignals(True)
+        combo.clear()
+        combo.addItem("Classic looks keep their own colors" if look in small_addons.CLASSIC_LOOKS
+                      else "Follow app default", "global")
+        if look not in small_addons.CLASSIC_LOOKS:
+            for key, t in overlay_look.themes().items():
+                combo.addItem(t["name"], key)
+            if look == "framed":
+                for key, label in small_addons.BAR_MATERIALS.items():
+                    combo.addItem(label, key)
+        combo.setCurrentIndex(max(0, combo.findData(self.ctx.settings.get("player_bars_theme") or "global")))
+        combo.setEnabled(look not in small_addons.CLASSIC_LOOKS)
+        combo.blockSignals(blocked)
+
+    def _refresh_all_previews(self) -> None:
+        values = overlay_look.read(self.ctx.settings)
+        burst = overlay_look.burst_options(self.ctx.settings)
+        see = values["overlay_see_through"]
+
+        # Keep target size slider synced with defaults text_size
+        if self._target_size_slider.value() != values["overlay_text_size"]:
+            b = self._target_size_slider.blockSignals(True)
+            self._target_size_slider.setValue(values["overlay_text_size"])
+            self._target_size_slider.blockSignals(b)
+
+        # Target bar
+        t_look = self._effective_theme("enemy_overlay_theme")
+        t_font = self._effective_font("enemy_overlay_font")
+        self._target_preview.show_level = values["enemy_quiet_check"]
+        self._target_preview.set_style(t_look, values["overlay_text_size"], see, t_font)
+        self._target_stage.meta_pill.setText(f"{values['overlay_text_size']}% · {t_look['name']}")
+
+        # Skillchain box
+        sc_look = self._effective_theme("skillchain_overlay_theme")
+        sc_font = self._effective_font("skillchain_overlay_font")
+        self._sc_preview.set_style(sc_look, values["skillchain_box_size"], see, sc_font)
+        self._sc_stage.meta_pill.setText(f"{values['skillchain_box_size']}% · {sc_look['name']}")
+
+        # Burst glow
+        self._burst_preview.set_burst(burst["burst_glow"], burst["burst_glow_size"], burst["burst_motion"],
+                                      self.ctx.settings.get("overlay_font") or OVERLAY_FONTS[0])
+        self._burst_stage.meta_pill.setText(
+            "Off" if burst["burst_glow"] == "off" else f"{burst['burst_glow_size'].title()} · {burst['burst_glow'].title()}"
+        )
+
+        # Info line
+        i_look = self._effective_theme("info_theme")
+        i_font = self._effective_font("info_font")
+        i_size = self._info_size_slider.value()
+        self._info_preview.set_info(
+            i_look, small_addons.info_look(self.ctx.settings.get("info_look")),
+            self.ctx.settings.get("info_zone_time") is True,
+            self.ctx.settings.get("info_speed") is True,
+            self.ctx.settings.get("info_distance") is True,
+            i_size, see, i_font,
+        )
+        self._info_stage.meta_pill.setText(f"{i_size}% · {i_look['name']}")
+
+        # Player bars
+        p_look = self._effective_theme("player_bars_theme")
+        p_font = self._effective_font("player_bars_font")
+        p_size = self._pb_scale_slider.value()
+        self._pb_preview.set_style(p_look, p_size, see, p_font)
+        self._pb_stage.meta_pill.setText(f"{p_size}% · {p_look['name']}")
+
+        # Party bars
+        pt_look = self._effective_theme("party_bars_theme")
+        pt_font = self._effective_font("party_bars_font")
+        pt_size = self._party_size_slider.value()
+        self._party_preview.set_style(pt_look, pt_size, see, pt_font)
+        self._party_stage.meta_pill.setText(f"{pt_size}% · {pt_look['name']}")
+
+        # G13 overlay
+        g_look = self._effective_theme("g13_overlay_theme")
+        g_font = self._effective_font("g13_overlay_font")
+        g_size = self._g13_size_slider.value()
+        self._g13_preview.g13_look = small_addons.choice(self.ctx.settings, "g13_overlay_look", small_addons.G13_LOOKS, "keycaps")
+        self._g13_preview.stripes = self.ctx.settings.get("g13_overlay_stripes") is not False
+        self._g13_preview.set_style(g_look, g_size, see, g_font)
+        self._g13_stage.meta_pill.setText(f"{g_size}% · {g_look['name']}")
+
+        self.defaults_strip.refresh_summary()
+
+    # --- Tab 1: Windower Addons ---------------------------------------------
+
+    def _build_windower_view(self) -> QWidget:
         self.kind = QComboBox()
         self.kind.addItems(["Addons and plugins", "Addons", "Plugins"])
         self.autoload_only = QCheckBox("Starts with game")
-        self.toolbar = widgets.SearchToolbar("Search addons…")
-        self.updates = {}
+        self.toolbar = widgets.SearchToolbar("Search Windower addons and plugins…")
         self.scan_btn = widgets.button("Scan for updates", "primary", self._scan_updates,
                                        tooltip="Compares each addon with its source on GitHub")
         self.update_all_btn = widgets.button("Update all", on_click=self._update_all)
         self.update_all_btn.hide()
         self.toolbar.add(self.kind, self.autoload_only, widgets.button("Rescan folder", "ghost", self.refresh),
                          self.update_all_btn, self.scan_btn)
+
+        # Collapsible bars for Windower addons with editable settings (P17, P24)
+        self.editable_header = widgets.label("Editable Windower Addons", "SectionTitle")
+        self.editable_scroll = QScrollArea()
+        self.editable_scroll.setFrameShape(QFrame.NoFrame)
+        self.editable_scroll.setWidgetResizable(True)
+        self.editable_scroll.setStyleSheet("QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }")
+        self.editable_container = QWidget()
+        self.editable_layout = QVBoxLayout(self.editable_container)
+        self.editable_layout.setContentsMargins(0, 0, 4, 4)
+        self.editable_layout.setSpacing(8)
+        self.editable_scroll.setWidget(self.editable_container)
+        self.editable_scroll.setMaximumHeight(320)
 
         self.table = DataTable([
             Column("Name", "name", 220, tone=lambda r: theme.ACCENT if r["name"] == windower.ADDON_NAME else None),
@@ -64,7 +736,7 @@ class AddonsPage(Page):
                    tone=lambda r: None if r.get("description") else theme.FAINT),
             Column("Folder", "folder", stretch=True, tone=lambda _r: theme.FAINT),
         ], sort_column=0, name="addons")
-        self.toolbar.text_changed.connect(self.table.proxy.set_needle)
+        self.toolbar.text_changed.connect(self._on_search_changed)
         self.kind.currentTextChanged.connect(self._apply_filters)
         self.autoload_only.toggled.connect(self._apply_filters)
         self.table.selectionModel().selectionChanged.connect(self._update_buttons)
@@ -75,105 +747,164 @@ class AddonsPage(Page):
         self.choose_btn = widgets.button("Choose Windower folder", "primary", self._choose_windower)
         self.empty = widgets.EmptyState("Windower folder not found",
                                         "Point the app at the folder that contains windower.exe.", self.choose_btn)
-        self.stack = QStackedWidget()
-        self.stack.addWidget(self.table)
-        self.stack.addWidget(self.empty)
+
+        # Selected non-editable/table addon per-character strip (P24 covers every addon)
+        self.selected_char_card = QFrame()
+        self.selected_char_card.setObjectName("Card")
+        sc_lay = QVBoxLayout(self.selected_char_card)
+        sc_lay.setContentsMargins(14, 8, 14, 10)
+        sc_lay.setSpacing(4)
+        self.selected_char_title = widgets.label("", "Caption")
+        sc_lay.addWidget(self.selected_char_title)
+        self.selected_char_host = QVBoxLayout()
+        self.selected_char_host.setContentsMargins(0, 0, 0, 0)
+        sc_lay.addLayout(self.selected_char_host)
+        self.selected_char_row = None
+        self.selected_char_card.hide()
 
         self.autoload_btn = widgets.button("Start with game", on_click=self._toggle_autoload)
         self.load_btn = widgets.button("Load", on_click=lambda: self._live("load"))
         self.unload_btn = widgets.button("Unload", on_click=lambda: self._live("unload"))
         self.reload_btn = widgets.button("Reload", on_click=lambda: self._live("reload"))
-        self.settings_btn = widgets.button("Edit settings", on_click=self._open_settings)
         self.update_btn = widgets.button("Update", on_click=self._update_selected)
         self.update_btn.hide()
         self.count = widgets.label("", "Caption")
-        self.hint = widgets.label("Startup is configured, not live loaded state. Double-click an addon to edit its settings. "
-                                  "Load, Unload and Reload need the game "
-                                  "running with the Nexus addon loaded.", "Caption")
+        self.hint = widgets.label(
+            "Startup is configured, not live loaded state. Click any editable addon bar above to change its settings. "
+            "Load, Unload and Reload need the game running with the Nexus addon loaded.", "Caption", wrap=True)
 
-        self.gearinfo = self._build_gearinfo_card()
-        installed = QWidget()
-        il = QVBoxLayout(installed)
-        il.setContentsMargins(0, 0, 0, 0)
-        il.setSpacing(14)
-        il.addWidget(self.gearinfo)
-        il.addWidget(self.toolbar)
-        il.addWidget(self.stack, 1)
-        il.addLayout(widgets.hbox(self.count, None, self.update_btn, self.load_btn, self.unload_btn, self.reload_btn,
-                                  self.autoload_btn, self.settings_btn))
-        il.addWidget(self.hint)
+        content = QWidget()
+        cl = QVBoxLayout(content)
+        cl.setContentsMargins(0, 0, 0, 0)
+        cl.setSpacing(10)
+        cl.addWidget(self.toolbar)
+        cl.addWidget(self.editable_header)
+        cl.addWidget(self.editable_scroll)
+        cl.addWidget(self.table, 1)
+        cl.addWidget(self.selected_char_card)
+        cl.addLayout(widgets.hbox(self.count, None, self.update_btn, self.load_btn, self.unload_btn, self.reload_btn,
+                                  self.autoload_btn))
+        cl.addWidget(self.hint)
 
-        self.tabs = QTabBar()
-        self.tabs.setExpanding(False)
-        self.tabs.setDrawBase(False)
-        self.tabs.addTab("Installed")
-        self.tabs.addTab("My Addons")
-        self.views = QStackedWidget()
-        self.views.addWidget(installed)
-        self.my_addons = MyAddonsView(self)
-        self.views.addWidget(self.my_addons)
-        self.tabs.currentChanged.connect(self._switch_view)
-        self.layout_.addLayout(widgets.hbox(self.tabs, None))
-        self.layout_.addWidget(self.views, 1)
-        ctx.windower_changed.connect(lambda _p: self.refresh())
-        ctx.bridge.connection_changed.connect(lambda _c: (self._update_buttons(), self._refresh_gearinfo()))
-        self.refresh()
+        self.stack = QStackedWidget()
+        self.stack.addWidget(content)
+        self.stack.addWidget(self.empty)
+        return self.stack
 
-    # --- GearInfo card ------------------------------------------------------
-    def _build_gearinfo_card(self) -> QFrame:
-        card = QFrame()
-        card.setObjectName("Card")
-        row = QHBoxLayout(card)
-        row.setContentsMargins(16, 12, 16, 12)
-        text = QVBoxLayout()
-        text.setSpacing(2)
-        self.gi_title = widgets.label("GearInfo", "SectionTitle")
-        self.gi_detail = widgets.label("", "Caption", wrap=True)
-        text.addWidget(self.gi_title)
-        text.addWidget(self.gi_detail)
-        self.gi_pill = widgets.pill("")
-        row.addWidget(self.gi_pill)
-        row.addLayout(text, 1)
-        row.addWidget(widgets.button("Edit settings", on_click=self._gearinfo_settings))
-        self.gi_reload = widgets.button("Reload in game", on_click=lambda: self._gearinfo_live("reload"))
-        row.addWidget(self.gi_reload)
-        return card
-
-    def _gearinfo_row(self):
-        return next((r for r in self.table.model_.rows if r["name"].lower() == "gearinfo"), None)
-
-    def _refresh_gearinfo(self) -> None:
-        row = self._gearinfo_row()
-        self.gearinfo.setVisible(row is not None)
-        if row is None:
-            return
-        patched = False
+    def _gearinfo_patched(self, row: dict) -> bool:
+        if row["name"].lower() != "gearinfo":
+            return False
         try:
             with open(os.path.join(row["folder"], "Buff_Processing.lua"), encoding="utf-8", errors="ignore") as f:
-                patched = "apply_unknown_haste_buffs" in f.read()
+                return "apply_unknown_haste_buffs" in f.read()
         except OSError:
-            pass
-        self.gi_pill.setText("Haste fix on" if patched else "Original")
-        widgets.set_tone(self.gi_pill, "success" if patched else "")
-        self.gi_detail.setText(
-            "In-game overlay for haste, Dual Wield and stats. Buffs it can't match to a caster now count: "
-            "Haste as Haste II, Marches and Geo-Haste using the bard and geomancer bonuses under "
-            "'Assume' in Edit settings." if patched else
-            "In-game overlay for haste, Dual Wield and stats. This copy doesn't have the haste fix.")
-        self.gi_reload.setEnabled(self.ctx.bridge.connected)
-        self.gi_reload.setToolTip("" if self.ctx.bridge.connected else "Needs the game running with the Nexus addon")
+            return False
 
-    def _gearinfo_settings(self) -> None:
-        row = self._gearinfo_row()
-        if row and AddonSettingsDialog(self, self.ctx, row).exec():
-            if self.ctx.bridge.connected:
-                self.status("Saved GearInfo settings and reloaded it.")
+    def _rebuild_windower_bars(self, rows: list[dict]) -> None:
+        while self.editable_layout.count():
+            item = self.editable_layout.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self._windower_bars.clear()
+
+        editable = [r for r in rows if r.get("kind") == "addons" and r.get("settings_file")]
+        # Put GearInfo first if installed, then alphabetical
+        editable.sort(key=lambda r: (0 if r["name"].lower() == "gearinfo" else 1, r["name"].lower()))
+
+        self.editable_header.setVisible(bool(editable))
+        self.editable_scroll.setVisible(bool(editable))
+
+        for row in editable:
+            name = row["name"]
+            desc = row.get("description") or "Windower addon with editable settings."
+            extra = None
+            if name.lower() == "gearinfo":
+                patched = self._gearinfo_patched(row)
+                extra = ("Haste fix on", "success") if patched else ("Original", "")
+                if patched:
+                    desc = ("In-game overlay for haste, Dual Wield and stats. Unmatched Haste, Marches, and "
+                            "Geo-Haste count using your assumed bard/geomancer bonuses below.")
+
+            bar = AddonBar(
+                name,
+                desc,
+                kind_label="Windower",
+                kind_tone="gold",
+                checked=bool(row.get("autoload")),
+                extra_pill=extra,
+                on_reload=lambda _c=False, n=name: self._reload_windower_addon(n),
+            )
+            bar.set_running_state(bool(row.get("autoload")), "Starts with game" if row.get("autoload") else "Off")
+            bar.set_reload_enabled(self.ctx.bridge.connected)
+
+            # Startup checkbox respects managed sources
+            managed = [s for s in row.get("autoload_sources", []) if s != "scripts/init.txt"]
+            replacement = self._overlay_replacement(row) and row["autoload"]
+            partial = replacement and name.lower() in addon_replacements.PARTIAL
+            if partial:
+                bar.checkbox.setEnabled(False)
+                bar.checkbox.setToolTip("The Nexus tool covers part of what this addon does.")
+            elif managed and not replacement:
+                bar.checkbox.setEnabled(False)
+                bar.checkbox.setToolTip("Managed by " + ", ".join(managed) + "; edit that source instead.")
             else:
-                self.action_status("Saved GearInfo settings. Reload GearInfo in game to apply.")
+                bar.checkbox.setToolTip("Edits scripts/init.txt (a backup is kept)")
+                bar.checkbox.toggled.connect(lambda _on, r=row: self._toggle_autoload_for(r))
 
-    def _gearinfo_live(self, action: str) -> None:
-        self.ctx.bridge.addon(action, "GearInfo")
-        self.status("Reloading GearInfo in game.")
+            # Lazily build inline XML settings editor when expanded so refresh stays fast
+            char_row = PerCharacterRow(self.ctx, f"windower.{name.lower()}")
+            loaded = {"done": False}
+
+            def _on_expand(is_open, b=bar, r=row, cr=char_row, state=loaded):
+                if is_open and not state["done"]:
+                    state["done"] = True
+                    editor = AddonSettingsEditorWidget(self.ctx, r, b.drawer, embedded=True)
+                    editor.saved.connect(self._on_inline_settings_saved)
+                    b.drawer_layout.addWidget(editor)
+                    b.drawer_layout.addWidget(cr)
+
+            bar.toggled_expanded.connect(_on_expand)
+            self.editable_layout.addWidget(bar)
+            self._windower_bars[name.lower()] = (row, bar, char_row)
+
+        self.editable_layout.addStretch(1)
+
+    def _on_inline_settings_saved(self, message: str) -> None:
+        if self.ctx.bridge.connected:
+            self.status(message)
+        else:
+            self.action_status(message)
+
+    def _reload_windower_addon(self, name: str) -> None:
+        self.ctx.bridge.addon("reload", name)
+        self.status(f"Reloading {name} in game.")
+
+    def _on_connection_changed(self) -> None:
+        live = self.ctx.bridge.connected
+        for bar in self._nexus_bars.values():
+            bar.set_reload_enabled(live)
+        for _row, bar, _cr in self._windower_bars.values():
+            bar.set_reload_enabled(live)
+        self._update_buttons()
+
+    def _on_search_changed(self, text: str) -> None:
+        self.table.proxy.set_needle(text)
+        self._filter_windower_bars()
+
+    def _filter_windower_bars(self) -> None:
+        needle = self.toolbar.search.text().lower().strip()
+        kind = {"Addons": "addons", "Plugins": "plugins"}.get(self.kind.currentText())
+        only_auto = self.autoload_only.isChecked()
+        any_visible = False
+        for row, bar, _cr in self._windower_bars.values():
+            ok_kind = not kind or row["kind"] == kind
+            ok_auto = not only_auto or bool(row["autoload"])
+            ok_text = not needle or needle in row["name"].lower() or needle in (row.get("description") or "").lower()
+            vis = ok_kind and ok_auto and ok_text
+            bar.setVisible(vis)
+            any_visible = any_visible or vis
+        self.editable_header.setVisible(any_visible)
+        self.editable_scroll.setVisible(any_visible)
 
     def refresh(self) -> None:
         wd = self.ctx.windower_dir
@@ -187,17 +918,19 @@ class AddonsPage(Page):
             if replacement:
                 r["description"] = f"Nexus does this now: {replacement}"
         self.table.set_rows(rows)
+        self._rebuild_windower_bars(rows)
         self._apply_filters()
-        self._refresh_gearinfo()
+        self._on_connection_changed()
+        for cr in self._nexus_char_rows:
+            cr.refresh()
+        self.tabs.setTabText(0, f"Nexus Addons ({len(self._nexus_bars)})")
+        self.tabs.setTabText(1, f"Windower Addons ({len(rows)})")
 
     def on_shown(self) -> None:
         self.refresh()
-        self.my_addons.refresh()
 
     def _switch_view(self, index: int) -> None:
         self.views.setCurrentIndex(index)
-        if index == 1:
-            self.my_addons.refresh()
 
     def edit_settings_for(self, row: dict) -> None:
         if row.get("settings_file") and AddonSettingsDialog(self, self.ctx, row).exec():
@@ -213,6 +946,7 @@ class AddonsPage(Page):
         kind = {"Addons": "addons", "Plugins": "plugins"}.get(self.kind.currentText())
         only_auto = self.autoload_only.isChecked()
         self.table.proxy.set_predicate(lambda r: (not kind or r["kind"] == kind) and (not only_auto or r["autoload"]))
+        self._filter_windower_bars()
         rows = self.table.model_.rows
         self.count.setText(f"{sum(1 for r in rows if r['kind'] == 'addons')} addons · "
                            f"{sum(1 for r in rows if r['kind'] == 'plugins')} plugins · "
@@ -239,7 +973,8 @@ class AddonsPage(Page):
             self.autoload_btn.setEnabled(False)
             self.autoload_btn.setText("Keep addon for its other features")
             self.autoload_btn.setToolTip("The Nexus tool covers part of what this addon does.")
-            return self._update_details(row)
+            self._update_details(row)
+            return
 
         self.autoload_btn.setEnabled(is_addon and (replacement or not managed))
         self.autoload_btn.setText("Don't start with game" if is_addon and row["autoload"] else "Start with game")
@@ -250,12 +985,23 @@ class AddonsPage(Page):
         self._update_details(row)
 
     def _update_details(self, row) -> None:
-        self.settings_btn.setEnabled(bool(row) and bool(row["settings_file"]))
         result = self.updates.get(row["name"]) if row else None
         self.update_btn.setVisible(bool(result) and result["status"] == "update_available")
+        # Show per-character checkboxes for the selected Windower addon/plugin too (P24)
+        while self.selected_char_host.count():
+            item = self.selected_char_host.takeAt(0)
+            if item.widget():
+                item.widget().deleteLater()
+        self.selected_char_row = None
+        if row:
+            self.selected_char_title.setText(f"Per-character loading — {row['name']}")
+            self.selected_char_row = PerCharacterRow(self.ctx, f"windower.{row['name'].lower()}")
+            self.selected_char_host.addWidget(self.selected_char_row)
+            self.selected_char_card.show()
+        else:
+            self.selected_char_card.hide()
 
-    def _toggle_autoload(self) -> None:
-        row = self.table.selected_row()
+    def _toggle_autoload_for(self, row: dict) -> None:
         if not row or row["kind"] != "addons":
             return
         try:
@@ -272,11 +1018,13 @@ class AddonsPage(Page):
         hidden = 0
         layouts = getattr(self.ctx, "layouts", None)
         if row["autoload"] and layouts is not None:
-            # Off at startup means off on every job too, or a saved layout would load it again (I41).
             hidden = layouts.stop_showing(row["name"])
         extra = f" Saved layouts no longer load it ({hidden})." if hidden else ""
         self.status(f"{row['name']} will {'not ' if row['autoload'] else ''}start with the game.{extra}")
         self.refresh()
+
+    def _toggle_autoload(self) -> None:
+        self._toggle_autoload_for(self.table.selected_row())
 
     def _live(self, action: str) -> None:
         row = self.table.selected_row()
@@ -291,7 +1039,11 @@ class AddonsPage(Page):
     def _open_settings(self) -> None:
         row = self.table.selected_row()
         if row and row["settings_file"]:
-            self.edit_settings_for(row)
+            entry = self._windower_bars.get(row["name"].lower())
+            if entry:
+                entry[1].set_expanded(True)
+            else:
+                self.edit_settings_for(row)
 
     # --- updates ------------------------------------------------------------
     def _sources(self) -> dict:
@@ -330,7 +1082,7 @@ class AddonsPage(Page):
         self.status(f"Checking {len(addons)} addons against GitHub…")
         job = _Scan(addons, self._sources())
         job.signals.done.connect(self._scan_done)
-        self._scan_job = job  # keep the signals object alive until it fires
+        self._scan_job = job
         QThreadPool.globalInstance().start(job)
 
     def _refresh_update_count(self) -> list:
@@ -374,7 +1126,7 @@ class AddonsPage(Page):
                 done.append(name)
                 if self.ctx.bridge.connected:
                     self.ctx.bridge.addon("reload", name)
-            except Exception as e:  # keep going; report what didn't update
+            except Exception as e:
                 failed.append(f"{name} ({e})")
         self.refresh()
         self._refresh_update_count()
@@ -436,7 +1188,6 @@ class AddonsPage(Page):
             action.setEnabled(self.autoload_btn.isEnabled())
             action.setToolTip(self.autoload_btn.toolTip())
         if row["settings_file"]:
-            menu.addAction("Edit settings", self._open_settings)
             menu.addAction("Open settings file", lambda: self.ctx.open_path(row["settings_file"]))
         menu.addAction("Open folder", lambda: self.ctx.open_path(row["folder"]))
         if row["kind"] == "addons":

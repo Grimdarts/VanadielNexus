@@ -2,11 +2,11 @@
 value (switch, number, text, color), then save (with a backup) and optionally reload it in game."""
 import os
 
-from PySide6.QtCore import Qt, QTimer
+from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QIcon, QPixmap
 from PySide6.QtWidgets import (
     QCheckBox, QColorDialog, QComboBox, QDialog, QDoubleSpinBox, QLineEdit, QPushButton, QSpinBox, QTreeWidget,
-    QTreeWidgetItem, QVBoxLayout,
+    QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ..core import addon_settings as xs
@@ -20,21 +20,23 @@ def pretty(tag: str) -> str:
     return t.replace("_", " ").strip().capitalize() if not t.isdigit() else f"#{t}"
 
 
-class AddonSettingsDialog(QDialog):
-    def __init__(self, parent, ctx, addon: dict):
+class AddonSettingsEditorWidget(QWidget):
+    """Inline tree editor for a Windower addon's XML settings file (backs up before every save)."""
+
+    saved = Signal(str)
+
+    def __init__(self, ctx, addon: dict, parent=None, *, embedded: bool = False):
         super().__init__(parent)
         self.ctx = ctx
         self.addon = addon
+        self.embedded = embedded
         self.treasury = addon["name"].lower() == "treasury"
         self.file = None
         self.editors = []  # (element, read_fn)
-        self.setWindowTitle(f"{addon['name']} settings")
-        self.resize(760, 640)
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(20, 16, 20, 16)
-        lay.setSpacing(10)
-        lay.addWidget(widgets.label(f"{addon['name']} settings", "SectionTitle"))
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(8)
         self.note = widgets.label("", "Caption", wrap=True)
         lay.addWidget(self.note)
 
@@ -52,21 +54,24 @@ class AddonSettingsDialog(QDialog):
         self.tree = QTreeWidget()
         self.tree.setColumnCount(2)
         self.tree.setHeaderLabels(["Setting", "Value"])
-        self.tree.setColumnWidth(0, 340)
+        self.tree.setColumnWidth(0, 280 if embedded else 340)
         self.tree.setAlternatingRowColors(True)
         self.tree.setUniformRowHeights(True)
-        self.tree.setStyleSheet("QTreeView::item { height: 34px; }")
+        self.tree.setStyleSheet("QTreeView::item { height: 32px; }")
+        if embedded:
+            self.tree.setMinimumHeight(220)
+            self.tree.setMaximumHeight(340)
         lay.addWidget(self.tree, 1)
 
         live = ctx.bridge.connected
-        self.save_btn = widgets.button("Save and reload in game" if live and not self.treasury else "Save",
+        self.save_btn = widgets.button("Save and reload in game" if live and not self.treasury else "Save settings",
                                        "primary", self._save)
-        if self.treasury:
-            lay.addWidget(widgets.button("Edit Treasury lists…", "ghost", self._treasury_lists),
-                          alignment=Qt.AlignLeft)
-        lay.addLayout(widgets.hbox(
-            widgets.button("Open file", "ghost", lambda: self.file and ctx.open_path(self.file.path)),
-            None, widgets.button("Cancel", on_click=self.reject), self.save_btn))
+        self.open_btn = widgets.button("Open file", "ghost", lambda: self.file and ctx.open_path(self.file.path))
+        self.treasury_btn = widgets.button("Edit Treasury lists…", "ghost", self._treasury_lists)
+        self.treasury_btn.setVisible(self.treasury)
+        if embedded:
+            lay.addLayout(widgets.hbox(self.open_btn, self.treasury_btn, None, self.save_btn))
+
         if self.files:
             start = self._preferred_index()
             self.file_combo.setCurrentIndex(start)
@@ -85,11 +90,6 @@ class AddonSettingsDialog(QDialog):
                     return i
         return 0
 
-    def showEvent(self, event):
-        theme.dark_title_bar(self)
-        super().showEvent(event)
-
-    # --- building the tree ------------------------------------------------
     def _load(self, index: int) -> None:
         self.tree.clear()
         self.editors = []
@@ -207,14 +207,20 @@ class AddonSettingsDialog(QDialog):
             visit(self.tree.topLevelItem(i))
 
     def _treasury_lists(self) -> None:
-        self.reject()
-        open_treasury_editor(self.parentWidget(), self.ctx)
+        open_treasury_editor(self.window(), self.ctx)
 
-    # --- saving -----------------------------------------------------------
     def _write(self) -> None:
         for el, read in self.editors:
             el.text = read()
         self.file.save()
+
+    def _finish_save(self, reloaded: bool) -> None:
+        self.save_btn.setEnabled(True)
+        name = self.addon["name"]
+        if reloaded:
+            self.saved.emit(f"Saved {name} settings and reloaded it in game.")
+        else:
+            self.saved.emit(f"Saved {name} settings. Reload it in game to apply.")
 
     def _save(self) -> None:
         if not self.file:
@@ -224,7 +230,52 @@ class AddonSettingsDialog(QDialog):
             # Unload first so the addon can't save its old values over ours, then load the new file
             self.ctx.bridge.addon("unload", name)
             self.save_btn.setEnabled(False)
-            QTimer.singleShot(800, lambda: (self._write(), self.ctx.bridge.addon("load", name), self.accept()))
+            QTimer.singleShot(800, lambda: (self._write(), self.ctx.bridge.addon("load", name), self._finish_save(True)))
         else:
             self._write()
-            self.accept()
+            self._finish_save(False)
+
+
+class AddonSettingsDialog(QDialog):
+    def __init__(self, parent, ctx, addon: dict):
+        super().__init__(parent)
+        self.ctx = ctx
+        self.addon = addon
+        self.setWindowTitle(f"{addon['name']} settings")
+        self.resize(760, 640)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 16, 20, 16)
+        lay.setSpacing(10)
+        lay.addWidget(widgets.label(f"{addon['name']} settings", "SectionTitle"))
+        self.editor = AddonSettingsEditorWidget(ctx, addon, self, embedded=False)
+        self.editor.saved.connect(lambda _msg: self.accept())
+        lay.addWidget(self.editor, 1)
+
+        if self.editor.treasury:
+            lay.addWidget(self.editor.treasury_btn, alignment=Qt.AlignLeft)
+        lay.addLayout(widgets.hbox(
+            self.editor.open_btn,
+            None, widgets.button("Cancel", on_click=self.reject), self.editor.save_btn))
+
+        # Backwards-compatible attribute aliases
+        self.tree = self.editor.tree
+        self.file_combo = self.editor.file_combo
+        self.files = self.editor.files
+        self.note = self.editor.note
+        self.save_btn = self.editor.save_btn
+
+    @property
+    def file(self):
+        return self.editor.file
+
+    @property
+    def editors(self):
+        return self.editor.editors
+
+    def _save(self) -> None:
+        self.editor._save()
+
+    def showEvent(self, event):
+        theme.dark_title_bar(self)
+        super().showEvent(event)

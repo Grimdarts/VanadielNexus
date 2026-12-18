@@ -13,13 +13,12 @@ from vanadiel_nexus.ui.pages.settings import SettingsPage
 
 
 def test_overlay_settings_default_save_and_send(ctx, qtbot):
-    page = SettingsPage(ctx)
+    page = AddonsPage(ctx)
     qtbot.addWidget(page)
     ui = page.overlay_controls
     assert len(ui.theme_buttons.buttons()) == 9
     assert not ui.enabled.isChecked()
     assert ui.quiet.isChecked()
-    assert ui.skillchain.text() == "Skillchain box"
     assert not ui.skillchain.isChecked()
     seen = ctx.bridge.out = []
     ctx.bridge._send_port = lambda msg, port: seen.append((msg, port))
@@ -58,7 +57,7 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
 
 
 def test_burst_controls_save_and_send_only_to_supported_sessions(ctx, qtbot):
-    page = SettingsPage(ctx)
+    page = AddonsPage(ctx)
     qtbot.addWidget(page)
     ui = page.overlay_controls
     assert ui.burst_glow.currentData() == "veil"
