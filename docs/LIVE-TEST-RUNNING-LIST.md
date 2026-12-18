@@ -34,10 +34,10 @@ None yet.
 | # | What | Notes |
 |---|---|---|
 | S40 | Page-by-page deep dive with the owner: formatting, layout, wording | One or two pages per update, Hotkeys first, then World Map. **The owner's notes (started 2026-12-17):** Hub `Projects/Vana'diel Nexus/VN Page Review Notes (S40).md`; Claude numbers them P1, P2, … and copies them here |
-| S41 | Next rune hard to find on /RUN (Add action… hides it unless Job says the main job) | With S40 |
-| S42 | Everything the G13 list offers is also on Hotkeys | App part first, addon actions second |
-| S43 | Add action… and other text-only buttons don't look pressable | With S40 |
-| S48 | G13 controls: subjob actions hidden under "SMN (all subjobs)" scope | With S40-S42 |
+| S41 | Next rune hard to find on /RUN (Add action… hides it unless Job says the main job) | This update (owner, 2026-12-18): Vesper build 3 |
+| S42 | Everything the G13 list offers is also on Hotkeys | This update (owner, 2026-12-18): Vesper build 3 |
+| S43 | Add action… and other text-only buttons don't look pressable | This update (owner, 2026-12-18): Vesper build 3 |
+| S48 | G13 controls: subjob actions hidden under "SMN (all subjobs)" scope | This update (owner, 2026-12-18): Vesper build 3 |
 | S39 | One wording style for labels across the app | With S40 |
 
 ### S40 page review notes, numbered (the owner's first pass + answers, 2026-12-17)
@@ -60,7 +60,7 @@ Nova = build/code-heavy, Gemini = research. Screenshots: Hub `Page Review Screen
 | P11 | Guide Upgrades | Drop-downs go below the search bar, in the order Character, Job, Type of set, Set | S | Claude | Built 2026-12-17 (Claude), owner to check |
 | P12 | Guide Upgrades | Set drop-down names cut off or unclear (`Sets Description.png`) | S | Claude | List widened (Claude) + short names (Nova f610ade), owner to check |
 | P13 | Guide Upgrades | Sources show internal research notes (SHA-256, "observed-copy assertion", "Exact-ID public base card"); replace with short, plain descriptions (`Source Description.png`) | M | Nova | Built 2026-12-17 (Nova f610ade), owner to check |
-| P14 | Skillchain Calculator | Sequence reads left to right, not top to bottom | S-M | Vesper | Design ready (Vesper) |
+| P14 | Skillchain Calculator | Sequence reads left to right, not top to bottom | S-M | Vesper | This update (owner, 2026-12-18): Vesper build 3 |
 | P15 | World Map | Zone-by-zone and map-by-map check | Session | The owner + Claude | Its own session |
 | P16 | Addons | Rename the page `Addons & Plugins` | S | Claude | Built 2026-12-17 (Claude), owner to check |
 | P17 | Addons | Card per addon (`Addons title bar.jpg`): checkbox left of the name, description underneath, `Reload in game` kept, `Edit settings` button gone; clicking the bar opens the settings below, clicking again closes them; all closed by default; every setting has a one-line description. Windower addons with editable settings get the same card. Takes in S47 | L | Vesper design + build | Built 2026-12-17 (Vesper 45e9a28), owner to check |
