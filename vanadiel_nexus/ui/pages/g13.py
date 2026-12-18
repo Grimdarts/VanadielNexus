@@ -7,16 +7,17 @@ from PySide6.QtCore import QEvent, QPoint, QRect, QSize, Qt, QTimer
 from PySide6.QtGui import QColor, QFontMetrics, QKeySequence, QPainter, QShortcut
 from PySide6.QtWidgets import (
     QButtonGroup, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFrame, QRadioButton, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox,
-    QInputDialog, QPushButton, QScrollArea, QSizePolicy, QSplitter, QStyle, QTreeWidget, QTreeWidgetItem,
-    QVBoxLayout, QWidget,
+    QInputDialog, QPushButton, QScrollArea, QSizePolicy, QSlider, QSplitter, QStackedWidget, QStyle, QTabBar,
+    QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
 from ...core import (controls_edit, framework_read, framework_writer, g13_actions, g13_keys, lgs_profile,
-                     settings_edit)
+                     overlay_look, settings_edit, small_addons, windower)
 from ...core.framework_edit import Refusal
 from ...core.framework_writer import WriteFailed, WriterRefused
 from ...core.jobs import ALL_FFXI_JOBS
 from .. import theme, widgets
+from ..addon_bar import OVERLAY_FONTS, G13Preview, LiveOverlayStage, SettingRow
 from .base import Page
 
 # Decision CLAUDE-20261122-03: single switch for Send multibox controls (hidden by default for this release).
@@ -40,6 +41,32 @@ _G13_ROWS = (
     (None, 15, 16, 17, 18, 19, None),
     (None, None, 20, 21, 22, None, None),
 )
+_ACTION_TYPE_COLORS = {
+    'ws': theme.GOLD,
+    'spell': theme.ACCENT,
+    'ja': theme.SUCCESS,
+    'mode': '#A78BFA',
+    'item': theme.WARNING,
+}
+
+
+def _action_kind(entry: dict | None, lgs_text: str | None = None) -> str:
+    """Classify a G13 key entry into its action-type stripe color bucket (P23/S49)."""
+    if entry and not entry.get('remove'):
+        cmd = str(entry.get('command') or '').strip().lower()
+        if cmd == 'ws':
+            return 'ws'
+        if cmd == 'ma':
+            return 'spell'
+        if cmd in ('ja', 'pet'):
+            return 'ja'
+        if cmd in ('mode', 'cycle', 'gs') or cmd.startswith('ps.'):
+            return 'mode'
+        if cmd in ('item', 'addon', 'input'):
+            return 'item'
+    if lgs_text is not None:
+        return 'item'
+    return ''
 
 _PAGE_QSS = f"""
 #G13Lcd {{
@@ -384,6 +411,7 @@ class GKeyButton(QPushButton):
         self.key_number = key_number
         self.row_index = row_index
         self.col_index = col_index
+        self._action_kind = ''
         self.setObjectName('G13Key')
         self.setCursor(Qt.PointingHandCursor)
         self.setMinimumSize(48, 76)
@@ -438,7 +466,9 @@ class GKeyButton(QPushButton):
         badge: str = '',
         badge_tone: str = '',
         empty: bool = False,
+        action_kind: str = '',
     ) -> None:
+        self._action_kind = '' if (empty or removed) else action_kind
         self.action_label.setText(text)
         self.action_label.setProperty('empty', 'true' if empty else 'false')
         self.origin_label.setText(origin_text)
@@ -454,6 +484,17 @@ class GKeyButton(QPushButton):
             _repolish(w)
         self.action_label.update()
         self.origin_label.update()
+        self.update()
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        stripe = _ACTION_TYPE_COLORS.get(self._action_kind)
+        if stripe:
+            p = QPainter(self)
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(Qt.NoPen)
+            p.setBrush(QColor(stripe))
+            p.drawRoundedRect(QRect(3, 1, max(0, self.width() - 6), 3), 1, 1)
 
 
 class _LegacyLayerProxy:
@@ -802,9 +843,11 @@ class G13Page(Page):
 
         legend = _FlowContainer(spacing=10)
         for color, caption in (
-            (theme.ACCENT, 'Selected'),
-            (theme.GOLD, 'Staged'),
-            (theme.WARNING, 'Unavailable on job'),
+            (theme.GOLD, 'Weapon Skill'),
+            (theme.ACCENT, 'Spell'),
+            (theme.SUCCESS, 'Job Ability'),
+            ('#A78BFA', 'GearSwap Mode'),
+            (theme.WARNING, 'Item / Addon'),
             (theme.DANGER, 'Blocked override'),
         ):
             swatch = QFrame()
@@ -830,12 +873,33 @@ class G13Page(Page):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.setSpacing(0)
 
+        tab_header = QWidget()
+        tab_header.setStyleSheet(f'border-bottom: 1px solid {theme.BORDER}; background: transparent;')
+        th_lay = QHBoxLayout(tab_header)
+        th_lay.setContentsMargins(12, 8, 12, 8)
+        th_lay.setSpacing(8)
+        self.right_tabs = QTabBar()
+        self.right_tabs.setExpanding(False)
+        self.right_tabs.setDrawBase(False)
+        self.right_tabs.addTab('Key Editor')
+        self.right_tabs.addTab('In-Game Overlay')
+        self.overlay_status_pill = widgets.pill('Overlay Off', '', clickable=True)
+        self.overlay_status_pill.setToolTip('Open In-Game G13 Overlay settings')
+        self.overlay_status_pill.clicked.connect(self.show_overlay_tab)
+        th_lay.addWidget(self.right_tabs)
+        th_lay.addStretch(1)
+        th_lay.addWidget(self.overlay_status_pill)
+        outer.addWidget(tab_header)
+
+        self.right_stack = QStackedWidget()
+        outer.addWidget(self.right_stack, 1)
+
         self.inspector_scroll = QScrollArea()
         self.inspector_scroll.setWidgetResizable(True)
         self.inspector_scroll.setFrameShape(QFrame.NoFrame)
         self.inspector_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.inspector_scroll.setStyleSheet('QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }')
-        outer.addWidget(self.inspector_scroll, 1)
+        self.right_stack.addWidget(self.inspector_scroll)
 
         self._inspector_body = _InspectorBody()
         cl = QVBoxLayout(self._inspector_body)
@@ -1029,7 +1093,280 @@ class G13Page(Page):
         dbl.addWidget(self.action_detail_desc)
         cl.addWidget(self.action_detail_box)
 
+        self.overlay_scroll = self._build_overlay_pane()
+        self.right_stack.addWidget(self.overlay_scroll)
+        self.right_tabs.currentChanged.connect(self.right_stack.setCurrentIndex)
+        self._sync_overlay_controls_from_settings()
+        self._refresh_overlay_preview()
+
         return card
+
+    def _build_overlay_pane(self) -> QScrollArea:
+        """P23: Dedicated In-Game G13 Overlay settings & live unclipped preview panel."""
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setStyleSheet('QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }')
+
+        body = QWidget()
+        body.setMinimumWidth(0)
+        lay = QVBoxLayout(body)
+        lay.setContentsMargins(14, 12, 14, 14)
+        lay.setSpacing(10)
+
+        self.overlay_enabled_cb = QCheckBox('Show overlay')
+        self.overlay_enabled_cb.toggled.connect(lambda on: self._save_overlay_setting('g13_overlay', on))
+        lay.addWidget(widgets.label('In-Game G13 Overlay', 'SectionTitle'))
+        sub = widgets.label('All G13 overlay settings live here; drag position in Layout.', 'Caption', wrap=True)
+        sub.setStyleSheet(f'color: {theme.MUTED}; background: transparent;')
+        lay.addWidget(sub)
+        lay.addWidget(self.overlay_enabled_cb)
+
+        self.overlay_preview = G13Preview()
+        self.overlay_stage = LiveOverlayStage(
+            self.overlay_preview,
+            title='Live Preview',
+            on_place_in_layout=self._open_layout,
+        )
+        self.overlay_stage.setMinimumWidth(0)
+        lay.addWidget(self.overlay_stage)
+
+        # Size slider (70% to 150%)
+        size_host = QWidget()
+        size_host.setStyleSheet('background: transparent;')
+        self.overlay_size_slider = QSlider(Qt.Horizontal)
+        self.overlay_size_slider.setAccessibleName('G13 overlay size')
+        self.overlay_size_slider.setRange(70, 150)
+        self.overlay_size_slider.setMinimumWidth(90)
+        self.overlay_size_readout = widgets.label('100%', 'Caption')
+        self.overlay_size_readout.setFixedWidth(44)
+        self.overlay_size_readout.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.overlay_size_slider.valueChanged.connect(self._on_overlay_size_changed)
+        size_lay = QHBoxLayout(size_host)
+        size_lay.setContentsMargins(0, 0, 0, 0)
+        size_lay.setSpacing(6)
+        size_lay.addWidget(self.overlay_size_slider, 1)
+        size_lay.addWidget(self.overlay_size_readout)
+        lay.addWidget(SettingRow(
+            'Overlay size',
+            'Scales the in-game keypad and header cleanly with no clipped title.',
+            size_host,
+        ))
+
+        # Style combo
+        self.overlay_look_combo = QComboBox()
+        self.overlay_look_combo.setAccessibleName('G13 overlay style')
+        for val, text in small_addons.G13_LOOKS.items():
+            self.overlay_look_combo.addItem(text, val)
+        self.overlay_look_combo.currentIndexChanged.connect(
+            lambda _i: self._save_overlay_setting('g13_overlay_look', self.overlay_look_combo.currentData()))
+        lay.addWidget(SettingRow(
+            'Style',
+            'Draw 3D keycaps or a compact flat tile grid.',
+            self.overlay_look_combo,
+        ))
+
+        # Theme combo
+        self.overlay_theme_combo = QComboBox()
+        self.overlay_theme_combo.setAccessibleName('G13 overlay theme')
+        self.overlay_theme_combo.addItem('Follow app default', 'global')
+        for tkey, look in overlay_look.themes().items():
+            self.overlay_theme_combo.addItem(look['name'], tkey)
+        self.overlay_theme_combo.currentIndexChanged.connect(
+            lambda _i: self._save_overlay_setting('g13_overlay_theme', self.overlay_theme_combo.currentData()))
+        lay.addWidget(SettingRow(
+            'Theme',
+            'Follow the app default or pick a custom look for the G13 overlay.',
+            self.overlay_theme_combo,
+        ))
+
+        # Font combo
+        self.overlay_font_combo = QComboBox()
+        self.overlay_font_combo.setAccessibleName('G13 overlay font')
+        self.overlay_font_combo.addItem('Follow app default', 'global')
+        for fname in OVERLAY_FONTS:
+            self.overlay_font_combo.addItem(fname, fname)
+        self.overlay_font_combo.currentIndexChanged.connect(
+            lambda _i: self._save_overlay_setting('g13_overlay_font', self.overlay_font_combo.currentData()))
+        lay.addWidget(SettingRow(
+            'Font',
+            'Follow the app default or pick a font for keycap labels.',
+            self.overlay_font_combo,
+        ))
+
+        # Color keys by action type
+        self.overlay_stripes_cb = QCheckBox()
+        self.overlay_stripes_cb.setAccessibleName('Color keys by action type')
+        self.overlay_stripes_cb.toggled.connect(
+            lambda on: self._save_overlay_setting('g13_overlay_stripes', on))
+        lay.addWidget(SettingRow(
+            'Color keys by action type',
+            'Top color bar distinguishes WS, Spells, JAs, Modes, and Items.',
+            self.overlay_stripes_cb,
+        ))
+
+        # Show recast countdowns
+        self.overlay_recasts_cb = QCheckBox()
+        self.overlay_recasts_cb.setAccessibleName('Show recast countdowns')
+        self.overlay_recasts_cb.toggled.connect(
+            lambda on: self._save_overlay_setting('g13_overlay_recasts', on))
+        lay.addWidget(SettingRow(
+            'Show recast countdowns',
+            'Displays live remaining timers on cooling-down abilities and spells.',
+            self.overlay_recasts_cb,
+        ))
+
+        # See-through slider (0% to 60%)
+        see_host = QWidget()
+        see_host.setStyleSheet('background: transparent;')
+        self.overlay_see_through_slider = QSlider(Qt.Horizontal)
+        self.overlay_see_through_slider.setAccessibleName('G13 overlay see-through')
+        self.overlay_see_through_slider.setRange(0, 60)
+        self.overlay_see_through_slider.setMinimumWidth(90)
+        self.overlay_see_through_readout = widgets.label('0%', 'Caption')
+        self.overlay_see_through_readout.setFixedWidth(44)
+        self.overlay_see_through_readout.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.overlay_see_through_slider.valueChanged.connect(self._on_overlay_see_through_changed)
+        see_lay = QHBoxLayout(see_host)
+        see_lay.setContentsMargins(0, 0, 0, 0)
+        see_lay.setSpacing(6)
+        see_lay.addWidget(self.overlay_see_through_slider, 1)
+        see_lay.addWidget(self.overlay_see_through_readout)
+        lay.addWidget(SettingRow(
+            'See-through',
+            'Adjusts overlay background opacity over the game screen.',
+            see_host,
+            divider=False,
+        ))
+
+        for ov_combo in (self.overlay_look_combo, self.overlay_theme_combo, self.overlay_font_combo):
+            ov_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            ov_combo.setMinimumContentsLength(10)
+            ov_combo.setMaximumWidth(175)
+
+        self.overlay_reload_btn = widgets.button('Reload in game', on_click=self._reload_nexus_overlay)
+        self._sync_overlay_reload_btn()
+        lay.addLayout(widgets.hbox(None, self.overlay_reload_btn))
+        lay.addStretch(1)
+        scroll.setWidget(body)
+        return scroll
+
+    def show_overlay_tab(self) -> None:
+        self.right_tabs.setCurrentIndex(1)
+
+    def show_key_editor_tab(self) -> None:
+        self.right_tabs.setCurrentIndex(0)
+
+    def on_shown(self) -> None:
+        self._sync_overlay_controls_from_settings()
+        self._refresh_overlay_preview()
+
+    def _open_layout(self) -> None:
+        win = self.window()
+        if hasattr(win, 'show_page'):
+            win.show_page('layout')
+
+    def _reload_nexus_overlay(self) -> None:
+        self.ctx.bridge.addon('reload', windower.ADDON_NAME)
+        self.status('Reloading VanadielNexus in game.')
+
+    def _sync_overlay_reload_btn(self) -> None:
+        if not hasattr(self, 'overlay_reload_btn'):
+            return
+        live = bool(getattr(self.ctx.bridge, 'connected', False))
+        self.overlay_reload_btn.setEnabled(live)
+        self.overlay_reload_btn.setToolTip('' if live else 'Needs the game running with the Nexus addon loaded')
+
+    def _sync_overlay_controls_from_settings(self) -> None:
+        s = self.ctx.settings
+        values = overlay_look.read(s)
+
+        on = s.get('g13_overlay') is True
+        b = self.overlay_enabled_cb.blockSignals(True)
+        self.overlay_enabled_cb.setChecked(on)
+        self.overlay_enabled_cb.blockSignals(b)
+
+        raw_size = s.get('g13_overlay_size')
+        size_val = max(70, min(150, int(raw_size) if isinstance(raw_size, (int, float)) else 100))
+        b = self.overlay_size_slider.blockSignals(True)
+        self.overlay_size_slider.setValue(size_val)
+        self.overlay_size_slider.blockSignals(b)
+        self.overlay_size_readout.setText(f'{size_val}%')
+
+        look_val = small_addons.choice(s, 'g13_overlay_look', small_addons.G13_LOOKS, 'keycaps')
+        b = self.overlay_look_combo.blockSignals(True)
+        self.overlay_look_combo.setCurrentIndex(max(0, self.overlay_look_combo.findData(look_val)))
+        self.overlay_look_combo.blockSignals(b)
+
+        theme_val = s.get('g13_overlay_theme') or 'global'
+        b = self.overlay_theme_combo.blockSignals(True)
+        self.overlay_theme_combo.setCurrentIndex(max(0, self.overlay_theme_combo.findData(theme_val)))
+        self.overlay_theme_combo.blockSignals(b)
+
+        font_val = s.get('g13_overlay_font') or 'global'
+        b = self.overlay_font_combo.blockSignals(True)
+        self.overlay_font_combo.setCurrentIndex(max(0, self.overlay_font_combo.findData(font_val)))
+        self.overlay_font_combo.blockSignals(b)
+
+        stripes = s.get('g13_overlay_stripes') is not False
+        b = self.overlay_stripes_cb.blockSignals(True)
+        self.overlay_stripes_cb.setChecked(stripes)
+        self.overlay_stripes_cb.blockSignals(b)
+
+        recasts = s.get('g13_overlay_recasts') is not False
+        b = self.overlay_recasts_cb.blockSignals(True)
+        self.overlay_recasts_cb.setChecked(recasts)
+        self.overlay_recasts_cb.blockSignals(b)
+
+        raw_see = s.get('g13_overlay_see_through')
+        see_val = max(0, min(60, int(raw_see) if isinstance(raw_see, (int, float)) else values['overlay_see_through']))
+        b = self.overlay_see_through_slider.blockSignals(True)
+        self.overlay_see_through_slider.setValue(see_val)
+        self.overlay_see_through_slider.blockSignals(b)
+        self.overlay_see_through_readout.setText(f'{see_val}%')
+
+    def _on_overlay_size_changed(self, value: int) -> None:
+        self.overlay_size_readout.setText(f'{value}%')
+        self._save_overlay_setting('g13_overlay_size', int(value))
+
+    def _on_overlay_see_through_changed(self, value: int) -> None:
+        self.overlay_see_through_readout.setText(f'{value}%')
+        self._save_overlay_setting('g13_overlay_see_through', int(value))
+
+    def _save_overlay_setting(self, key: str, value) -> None:
+        self.ctx.settings.set(key, value)
+        if hasattr(self.ctx, 'sync_small_addons'):
+            self.ctx.sync_small_addons()
+        if key in ('g13_overlay_size', 'g13_overlay_look') and hasattr(self.ctx, 'layouts') and self.ctx.layouts is not None:
+            self.ctx.layouts.changed.emit()
+        self._refresh_overlay_preview()
+
+    def _refresh_overlay_preview(self) -> None:
+        if not hasattr(self, 'overlay_preview'):
+            return
+        s = self.ctx.settings
+        values = overlay_look.read(s)
+        themes = overlay_look.themes()
+        on = s.get('g13_overlay') is True
+        self.overlay_status_pill.setText('Overlay ON' if on else 'Overlay Off')
+        widgets.set_tone(self.overlay_status_pill, 'success' if on else '')
+
+        tkey = s.get('g13_overlay_theme') or 'global'
+        if tkey == 'global' or tkey not in themes:
+            tkey = values['overlay_theme']
+        look = themes.get(tkey, themes['nexus'])
+
+        fkey = s.get('g13_overlay_font') or 'global'
+        font_name = (s.get('overlay_font') or OVERLAY_FONTS[0]) if fkey == 'global' else fkey
+
+        size_pct = self.overlay_size_slider.value()
+        see_pct = self.overlay_see_through_slider.value()
+        self.overlay_preview.g13_look = small_addons.choice(s, 'g13_overlay_look', small_addons.G13_LOOKS, 'keycaps')
+        self.overlay_preview.stripes = s.get('g13_overlay_stripes') is not False
+        self.overlay_preview.show_recasts = s.get('g13_overlay_recasts') is not False
+        self.overlay_preview.set_style(look, size_pct, see_pct, font_name)
+        self.overlay_stage.meta_pill.setText(f'{size_pct}% · {look["name"]}')
 
     def _wire_signals(self) -> None:
         self.profile_combo.currentIndexChanged.connect(self._on_profile_changed)
@@ -1046,6 +1383,7 @@ class G13Page(Page):
         self.ctx.job_changed.connect(self._on_ctx_job_changed)
         self.ctx.inventory_changed.connect(self._refresh_unpack_actions)
         self.ctx.bridge.state_received.connect(self._on_game_state)
+        self.ctx.bridge.connection_changed.connect(lambda _c: self._sync_overlay_reload_btn())
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self._on_escape)
 
     def eventFilter(self, obj, ev) -> bool:
@@ -1403,6 +1741,7 @@ class G13Page(Page):
 
         if legacy is not None:
             keys_list = (legacy.get('keys') or {}).get(self._bank, [])
+            preview_keys = {}
             for k, btn in self.key_buttons.items():
                 raw_lbl = str(keys_list[k - 1]) if k - 1 < len(keys_list) else '—'
                 is_empty = raw_lbl in ('--', '—', '')
@@ -1413,8 +1752,15 @@ class G13Page(Page):
                     selected=(self._selected_key == k),
                     empty=is_empty,
                 )
+                if not is_empty:
+                    preview_keys[k] = (raw_lbl, '')
+            if hasattr(self, 'overlay_preview'):
+                who = str(legacy.get('character') or char or 'Preview')
+                job_txt = str(legacy.get('job') or main)
+                self.overlay_preview.set_board_context(self._bank_label(self._bank), f'{who} · {job_txt}', preview_keys)
             return
 
+        preview_keys = {}
         for k, btn in self.key_buttons.items():
             res = controls_edit.resolve_controls_key(eff, main, sub, self._bank, k)
             is_ctrl_staged = any(
@@ -1435,7 +1781,9 @@ class G13Page(Page):
                         staged=is_staged,
                         badge='●' if is_staged else '⌨',
                         badge_tone='gold' if is_staged else 'accent',
+                        action_kind=_action_kind(None, lgs_text),
                     )
+                    preview_keys[k] = (lgs_lbl, _action_kind(None, lgs_text))
                     continue
                 btn.set_display(
                     text='—',
@@ -1498,6 +1846,7 @@ class G13Page(Page):
                 origin_text = res.origin_label
             badge = '●' if is_staged else ('!' if not ok else ('→' if target_char else ''))
             badge_tone = 'gold' if is_staged else ('warning' if not ok else ('accent' if target_char else ''))
+            kind = _action_kind(entry)
 
             btn.set_display(
                 text=str(label),
@@ -1508,7 +1857,14 @@ class G13Page(Page):
                 unavailable=not ok,
                 badge=badge,
                 badge_tone=badge_tone,
+                action_kind=kind,
             )
+            preview_keys[k] = (str(label), kind)
+
+        if hasattr(self, 'overlay_preview'):
+            who = char or ((getattr(self.ctx.bridge, 'state', {}) or {}).get('player_name') or 'Preview')
+            job_txt = f'{main}/{sub}' if sub else main
+            self.overlay_preview.set_board_context(self._bank_label(self._bank), f'{who} · {job_txt}', preview_keys)
 
     def _sync_picked_value_ui(self, entry: dict | None, char: str) -> None:
         is_picked = bool(

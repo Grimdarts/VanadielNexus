@@ -211,3 +211,49 @@ def test_turning_off_startup_hides_the_addon_in_every_saved_layout(ctx, win):
     assert all(ctx.layouts.store.get("Alice", job)["shown"]["PetTP"] is False for job in ("Default", "SMN", "BLU"))
     assert overlays.LayoutStore(ctx.data_dir).get("Alice", "SMN")["shown"]["PetTP"] is False  # saved to disk
     assert ctx.layouts.stop_showing("PetTP") == 0
+
+
+def test_p22_layout_separates_nexus_overlays_and_is_position_only(ctx, win, qtbot):
+    """P22: Layout only places overlays in game, with a separate Nexus Overlays section."""
+    from PySide6.QtCore import Qt
+    from PySide6.QtWidgets import QSlider
+    from vanadiel_nexus.ui.pages.layout import COORDS_ROLE, LayoutPage
+
+    os.makedirs(os.path.join(win, "addons", "VanadielNexus"), exist_ok=True)
+    ctx.layouts.refresh()
+    page = LayoutPage(ctx)
+    qtbot.addWidget(page)
+    page.show()
+    page.on_shown()
+
+    # Separate Nexus Overlays and Windower Addons sections with count badges
+    nexus_ids = [page.nexus_list.item(i).data(Qt.UserRole) for i in range(page.nexus_list.count())]
+    windower_ids = [page.windower_list.item(i).data(Qt.UserRole) for i in range(page.windower_list.count())]
+    assert {"nexus.target", "nexus.skillchain", "nexus.info", "nexus.player", "nexus.party", "nexus.g13"} <= set(nexus_ids)
+    assert {"PetTP", "xivbar", "XIVPetBar"} <= set(windower_ids)
+    assert set(nexus_ids).isdisjoint(set(windower_ids))
+    assert page.nexus_count_badge.text() == str(len(nexus_ids))
+    assert page.windower_count_badge.text() == str(len(windower_ids))
+
+    # Nexus boxes get distinct Nexus styling; Windower boxes do not
+    assert page.scene.boxes["nexus.target"].is_nexus is True
+    assert page.scene.boxes["PetTP"].is_nexus is False
+
+    # Position-only: no appearance sliders, no toggle checkboxes on Nexus rows
+    assert not page.findChildren(QSlider)
+    assert "Position only" in page.position_note.text()
+    for i in range(page.nexus_list.count()):
+        assert not (page.nexus_list.item(i).flags() & Qt.ItemIsUserCheckable)
+
+    # Selecting a Nexus row selects its canvas box, clears Windower selection, and shows live coordinates
+    page.windower_list.setCurrentRow(0)
+    page.nexus_list.setCurrentRow(0)
+    assert page.windower_list.currentRow() == -1
+    first_nexus_id = page.nexus_list.item(0).data(Qt.UserRole)
+    assert page.scene.boxes[first_nexus_id].isSelected()
+
+    # Moving the box updates the row's live coordinate text and X/Y spinboxes
+    page.scene.boxes[first_nexus_id].setPos(690, 54)
+    assert page.x_spin.value() == 690
+    assert page.y_spin.value() == 54
+    assert page.nexus_list.item(0).data(COORDS_ROLE) == "690, 54"

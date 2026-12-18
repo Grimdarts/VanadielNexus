@@ -155,3 +155,36 @@ def test_p24_per_character_checkboxes_cover_nexus_and_windower(ctx, qtbot):
     assert page.selected_char_row is not None
     page.selected_char_row.checkboxes["Smalls"].setChecked(False)
     assert store.enabled("windower.anchor", "Smalls") is False
+
+
+def test_p23_g13_overlay_settings_moved_off_addons_keeping_per_character_row(ctx, qtbot):
+    """P23: G13 overlay settings live on G13 Controls; Addons & Plugins keeps only the bar + per-character row."""
+    from PySide6.QtWidgets import QComboBox, QSlider
+    from vanadiel_nexus.ui.addon_bar import PerCharacterRow
+
+    store = _StandInAddonCharStore(("Smalls", "Tiny"))
+    ctx.addon_chars = store
+    page = AddonsPage(ctx)
+    qtbot.addWidget(page)
+
+    assert not hasattr(page, "_g13_size_slider")
+    assert not hasattr(page, "_g13_preview")
+
+    g13_bar = page._nexus_bars["g13_overlay"]
+    assert not g13_bar.is_expanded()
+    g13_bar.toggle()
+    assert not g13_bar.findChildren(QSlider)
+    assert not g13_bar.findChildren(QComboBox)
+    assert page.g13_open_controls_btn.text() == "Open G13 Controls ↗"
+
+    char_rows = g13_bar.findChildren(PerCharacterRow)
+    assert len(char_rows) == 1
+    assert char_rows[0].addon_key == "nexus.g13_overlay"
+    char_rows[0].checkboxes["Tiny"].setChecked(False)
+    assert store.enabled("nexus.g13_overlay", "Tiny") is False
+
+    # Toggling g13_overlay from G13 Controls stays in sync when Addons refreshes
+    ctx.settings.set("g13_overlay", True)
+    page.refresh()
+    assert g13_bar.checkbox.isChecked() is True
+    assert g13_bar.status_pill.text() == "Running"

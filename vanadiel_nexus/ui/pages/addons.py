@@ -11,7 +11,7 @@ from PySide6.QtWidgets import (
 from ...core import addon_info, addon_replacements, addon_updates, overlay_look, small_addons, windower
 from .. import theme, widgets
 from ..addon_bar import (
-    OVERLAY_FONTS, AddonBar, BurstGlowPreview, G13Preview, InfoLinePreview, LiveOverlayStage,
+    OVERLAY_FONTS, AddonBar, BurstGlowPreview, InfoLinePreview, LiveOverlayStage,
     PartyBarsPreview, PerCharacterRow, PlayerBarsPreview, SettingRow, SharedOverlayDefaultsStrip,
     SkillchainPreview, TargetPreview,
 )
@@ -169,6 +169,14 @@ class AddonsPage(Page):
         win = self.window()
         if hasattr(win, "show_page"):
             win.show_page("layout")
+
+    def _open_g13_overlay(self) -> None:
+        win = self.window()
+        if hasattr(win, "show_page"):
+            win.show_page("g13")
+            g13_page = next((p for p in getattr(win, "pages", ()) if getattr(p, "key", "") == "g13"), None)
+            if g13_page is not None and hasattr(g13_page, "show_overlay_tab"):
+                g13_page.show_overlay_tab()
 
     # --- Tab 0: Nexus Addons ------------------------------------------------
 
@@ -463,43 +471,25 @@ class AddonsPage(Page):
         self._nexus_bars["party_bars"] = party_bar
         lay.addWidget(party_bar)
 
-        # 7. G13 Overlay
+        # 7. G13 Overlay (P23: overlay settings live on G13 Controls; keep per-character row here)
         g13_on = self.ctx.settings.get("g13_overlay") is True
         g13_bar = AddonBar(
             "G13 Overlay",
-            "On-screen keycap overlay for your Logitech G13 banks and action types.",
+            "On-screen keycap overlay for your Logitech G13 banks and action types. Settings live on G13 Controls.",
             kind_label="Overlay", kind_tone="accent",
             checked=g13_on,
             on_check=lambda on: (self._save_small("g13_overlay", on), g13_bar.set_running_state(on)),
             on_reload=self._reload_nexus,
         )
-        g_left = QWidget()
-        g_left.setStyleSheet("background: transparent;")
-        gl = QVBoxLayout(g_left)
-        gl.setContentsMargins(0, 0, 0, 0)
-        gl.setSpacing(0)
-        self._g13_size_slider, g_size_box = self._size_slider("g13_overlay_size", 70, 150, 100, self._save_small)
-        gl.addWidget(SettingRow("Overlay size", "Scales the G13 keycap grid in game.", g_size_box))
-        self._g13_look = self._choice_combo("g13_overlay_look", "G13 overlay look", small_addons.G13_LOOKS,
-                                            small_addons.choice(self.ctx.settings, "g13_overlay_look", small_addons.G13_LOOKS, "keycaps"),
-                                            self._save_small)
-        gl.addWidget(SettingRow("Style", "Draw 3D keycaps or a flat compact grid.", self._g13_look))
-        self._g13_theme = self._theme_combo("g13_overlay_theme", "G13 overlay theme", self._save_small)
-        gl.addWidget(SettingRow("Theme", "Follow the app default or pick a custom theme.", self._g13_theme))
-        self._g13_font = self._font_combo("g13_overlay_font", "G13 overlay font", self._save_small)
-        gl.addWidget(SettingRow("Font", "Follow the app default or pick a custom font.", self._g13_font))
-        self._g13_stripes = QCheckBox()
-        self._g13_stripes.setChecked(self.ctx.settings.get("g13_overlay_stripes") is not False)
-        self._g13_stripes.toggled.connect(lambda on: self._save_small("g13_overlay_stripes", on))
-        gl.addWidget(SettingRow("Show colors by action type", "Adds color stripes for WS, Spell, JA, Mode, and Item keys.", self._g13_stripes))
-
+        self.g13_open_controls_btn = widgets.button("Open G13 Controls ↗", on_click=self._open_g13_overlay)
+        g13_bar.drawer_layout.addWidget(SettingRow(
+            "In-game G13 overlay settings",
+            "Size, theme, style, recasts, and live preview live on the G13 Controls page.",
+            self.g13_open_controls_btn,
+        ))
         g_chars = PerCharacterRow(self.ctx, "nexus.g13_overlay")
         self._nexus_char_rows.append(g_chars)
-        gl.addWidget(g_chars)
-
-        self._g13_preview = G13Preview()
-        self._g13_stage = LiveOverlayStage(self._g13_preview, on_place_in_layout=self._open_layout)
-        g13_bar.set_split_body(g_left, self._g13_stage)
+        g13_bar.drawer_layout.addWidget(g_chars)
         self._nexus_bars["g13_overlay"] = g13_bar
         lay.addWidget(g13_bar)
 
@@ -685,14 +675,14 @@ class AddonsPage(Page):
         self._party_preview.set_style(pt_look, pt_size, see, pt_font)
         self._party_stage.meta_pill.setText(f"{pt_size}% · {pt_look['name']}")
 
-        # G13 overlay
-        g_look = self._effective_theme("g13_overlay_theme")
-        g_font = self._effective_font("g13_overlay_font")
-        g_size = self._g13_size_slider.value()
-        self._g13_preview.g13_look = small_addons.choice(self.ctx.settings, "g13_overlay_look", small_addons.G13_LOOKS, "keycaps")
-        self._g13_preview.stripes = self.ctx.settings.get("g13_overlay_stripes") is not False
-        self._g13_preview.set_style(g_look, g_size, see, g_font)
-        self._g13_stage.meta_pill.setText(f"{g_size}% · {g_look['name']}")
+        # Sync G13 overlay on/off state in case it was toggled on G13 Controls
+        g13_bar = self._nexus_bars.get("g13_overlay")
+        if g13_bar is not None:
+            g13_on = self.ctx.settings.get("g13_overlay") is True
+            b = g13_bar.checkbox.blockSignals(True)
+            g13_bar.checkbox.setChecked(g13_on)
+            g13_bar.checkbox.blockSignals(b)
+            g13_bar.set_running_state(g13_on)
 
         self.defaults_strip.refresh_summary()
 
@@ -923,6 +913,7 @@ class AddonsPage(Page):
         self._on_connection_changed()
         for cr in self._nexus_char_rows:
             cr.refresh()
+        self._refresh_all_previews()
         self.tabs.setTabText(0, f"Nexus Addons ({len(self._nexus_bars)})")
         self.tabs.setTabText(1, f"Windower Addons ({len(rows)})")
 
