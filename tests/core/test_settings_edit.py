@@ -16,10 +16,10 @@ TIER1 = ROOT / 'gearswap' / 'tests' / 'fixtures' / 'tier1'
 E = se.SettingsEdit
 ALL_FEATURES = {'elemental_belt', 'kiting', 'lockstyle', 'lugra', 'macros', 'moonshade', 'no_swap_gear', 'received',
                 'sleep_wakeup', 'th', 'town_idle', 'transport_lock'}
-# Framework 1.2.0 (contract v1.4): the 12 Tier 1 IDs above, 10 more shared IDs and the 22 lowercase job IDs.
-FEATURES_120 = ALL_FEATURES | {'aftermath', 'ammo_tp_guard', 'ammo_warning', 'cp', 'dw_receiver', 'enchantment',
-                               'macro_maps', 'required_gear', 'skillchain_observer', 'utsu_guard', 'weakness',
-                               'unpack', 'warp_spells'} | {
+# The bundled manifest declares capabilities for shared features and individual jobs.
+BUNDLED_FEATURES = ALL_FEATURES | {
+    'aftermath', 'ammo_tp_guard', 'ammo_warning', 'cp', 'dw_receiver', 'enchantment', 'hotkey_addon_ops',
+    'macro_maps', 'required_gear', 'skillchain_observer', 'utsu_guard', 'weakness', 'unpack', 'warp_spells',
     'war', 'mnk', 'whm', 'blm', 'rdm', 'thf', 'pld', 'drk', 'bst', 'brd', 'rng', 'sam', 'nin', 'drg', 'smn', 'blu',
     'cor', 'pup', 'dnc', 'sch', 'geo', 'run'}
 
@@ -227,14 +227,14 @@ def test_reader_normalizes_feature_shapes_and_the_manifest_gate():
     assert response['features']['moonshade']['tp_bonus'] == {}
     assert response['jobs']['THF']['features']['no_swap_gear']['items'] == []
     manifest = (ROOT / 'gearswap' / 'PlayerSystem' / 'manifest.lua').read_bytes()
-    assert framework_read.manifest_features(manifest) == FEATURES_120 and len(FEATURES_120) == 47
+    assert framework_read.manifest_features(manifest) == BUNDLED_FEATURES
     older = re.sub(rb'features = \{.*?\},', b'', manifest, count=1, flags=re.S)
     assert framework_read.manifest_features(older) == set()
 
 
 def test_installed_features_reads_the_installed_manifest(tmp_path):
     windower, _app, _profile = install(tmp_path)
-    assert framework_read.installed_features(str(windower)) == FEATURES_120
+    assert framework_read.installed_features(str(windower)) == BUNDLED_FEATURES
     assert framework_read.installed_features(str(tmp_path / 'nowhere')) == set()
 
 

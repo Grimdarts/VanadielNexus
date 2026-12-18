@@ -1,6 +1,6 @@
 return {
     schema = 1, kind = 'framework_manifest',
-    framework_version = '1.2.39', reads_schema = {1},
+    framework_version = '1.2.40', reads_schema = {1},
     features = {
         'aftermath',
         'ammo_tp_guard',
@@ -35,6 +35,7 @@ return {
         'war',
         'whm',
         'elemental_belt',
+        'hotkey_addon_ops',
         'kiting',
         'lockstyle',
         'lugra',
@@ -85,7 +86,7 @@ return {
         ['core/eligibility.lua'] = 'abd8a6b498dd908655a8fa28638bbfa731b466967c64e7a2b1c8422958b7a042',
         ['core/lifecycle.lua'] = '6b34fffe022cc4f9526e3a4c0217429964127b4af9704e3cb3dcac2da4ba530a',
         ['core/live_state.lua'] = '181cba391a7fd785057d32b6bb614bbf1b82c4ab525a6ea835cada593eb119b6',
-        ['core/managed_data.lua'] = '0570e53cbf937a5ceaf3c62ea35cc17a6bd4bd2ffb3e0686c5f1a0faaee5829b',
+        ['core/managed_data.lua'] = '6d92cbd4cc31b2f46d03dab965def25d2a88696fed2825ffdc461833a1c16a35',
         ['core/reactions.lua'] = '1aff708004183575ecfb3c0ac86f742eaea4ce87ee17d2ed4622cd251332164a',
         ['core/routing.lua'] = '9a8f61a61959ea486117b4b936469ab634dbda90531004eed378f30eab7c54de',
         ['core/tier1.lua'] = '85e23e13fb9abc8f3adc15ba3ef2345c730130d57f44cdecffd9148b778dc040',
@@ -114,7 +115,7 @@ return {
         ['jobs/THF.lua'] = 'af0720159377724f783be6e483d5f522e19c0997c76c8584cc26ae7968f53627',
         ['jobs/WAR.lua'] = 'e0e9777e964f9e675deb036a8d54776dc040cb4e44959ac1bdf61593560b6c00',
         ['jobs/WHM.lua'] = '190db7571b967aa84380f9aa6da8df169d07ae34d6592020adcb8c8bfca47dc3',
-        ['modules/controls.lua'] = '060f1790e9725f94d74eb21a1a8be03d9af2857f8b6fef1e344b70f5a4f68fc4',
+        ['modules/controls.lua'] = '5b75993bb6d3ad4819efdc76c46ac2ecd173f6db827a86cbbaf7cb59b0c91bba',
         ['modules/g13_overlay.lua'] = '19c171c8adad19504d21bf65afca5d7ae3a51aea8169dc344e42829677be8ae3',
         ['modules/g13_view.lua'] = '31495b000e16c18fd1f9cad8a6237e9345f6c0bfb83df19d0be229084fb4b3fb',
         ['modules/hotkeys.lua'] = 'd5176378f2cebb8cea5ffd3fb8b032c19506423ab031014884f861d9f094a58e',

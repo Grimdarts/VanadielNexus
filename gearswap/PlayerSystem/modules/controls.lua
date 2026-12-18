@@ -504,6 +504,12 @@ function M.new(env,routing,services,notify,addon_operation,inform)
     end
 
     function controller.supports_hotkey(candidate,action)
+        if action.command=='addon' then
+            if action.target_character~=nil then return false,'Addon actions are local only.' end
+            -- Check load state at keypress so loading an addon later needs no rebind.
+            if not addon_operation(action.args) then return false,'Unknown or malformed addon operation.' end
+            return true
+        end
         if not action.command:find('.',1,true) then return true end
         local player=windower.ffxi.get_player() or {}
         local ok,reason=routing.supports_command(candidate,action.command,action.args,player.main_job,player.sub_job)

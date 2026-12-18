@@ -4951,6 +4951,42 @@ def test_profile_hotkeys_bind_overrides_and_release_owned_chords(create_host, ex
     assert set(list(host[b'sent'].values())[len(owned):]) == {b'unbind ' + k for k in owned}
 
 
+def test_profile_addon_hotkeys_validate_and_dispatch_locally(create_host, lua):
+    host = create_host()
+    host[b'sources'][b'Hotkeys.lua'] = b"""
+        return {schema=1, kind='hotkeys', shared={
+            ['^%a']={command='addon',args={'azuresets.load','Melee_2'}},
+            ['^%h']={command='addon',args={'homepoint.warp',"Southern San d'Oria [S] 1"}},
+            ['^%c']={command='addon',args={'checkparam.self'}},
+            ['^%b']={command='addon',args={'lua c checkparam'}},
+            ['^%d']={command='addon',args={'checkparam.self'},target_character='@all'},
+            ['^%e']={command='addon',args={'homepoint.warp','Port Jeuno 1;parse reset'}},
+        }, jobs={}}
+    """
+    env = host[b'env']
+    loaded = lua.table_from({b'azuresets': True, b'homepoints': True, b'checkparam': False})
+    env[b'windower'][b'addon_loaded'] = lua.eval(
+        b'function(loaded) return function(name) return loaded[name] end end')(loaded)
+    env[b'get_sets']()
+    sent = host[b'sent']
+    assert set(sent.values()) == {b'bind %s gs c ps hotkey %s' % (k, k)
+                                  for k in (b'^%a', b'^%h', b'^%c')}
+    for reason in (b'unknown or malformed addon operation', b'addon actions are local only',
+                   b'contains a ; or " character'):
+        assert any(reason in message for message in host[b'messages'].values())
+
+    press = env[b'self_command']
+    press(b'ps hotkey ^%c')
+    assert len(sent) == 3
+    assert b'checkparam addon is not loaded' in host[b'messages'][len(host[b'messages'])]
+    loaded[b'checkparam'] = True
+    for key in (b'^%c', b'^%a', b'^%h'):
+        press(b'ps hotkey ' + key)
+    assert list(sent.values())[3:] == [
+        b'lua c checkparam', b'lua c azuresets set Melee_2', b"lua c homepoints warp Southern San d'Oria [S] 1",
+    ]
+
+
 def test_profile_item_hotkey_reports_missing_item(create_host, lua):
     host = create_host()
     host[b'sources'][b'Hotkeys.lua'] = (
