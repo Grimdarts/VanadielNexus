@@ -2,12 +2,12 @@
 
 from itertools import islice
 
-from PySide6.QtCore import QRectF, QSize, Qt
-from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPen
+from PySide6.QtCore import QPointF, QRectF, QSize, Qt
+from PySide6.QtGui import QBrush, QColor, QFont, QFontMetrics, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout, QHeaderView,
-    QLineEdit, QListWidget, QListWidgetItem, QSpinBox, QStyle, QStyledItemDelegate, QTabWidget, QTreeWidget,
-    QTreeWidgetItem, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QCompleter, QDialog, QDialogButtonBox, QFormLayout, QFrame, QHBoxLayout,
+    QLabel, QLineEdit, QListWidget, QListWidgetItem, QScrollArea, QSizePolicy, QSpinBox, QTabWidget,
+    QVBoxLayout, QWidget,
 )
 
 from ...core import item_res, skillchain_actions
@@ -52,8 +52,8 @@ _SKILLCHAIN_COLORS = {
 }
 
 _SKILLCHAIN_TIERS = {
-    'Radiance': 'Lv. 4 Ultimate',
-    'Umbra': 'Lv. 4 Ultimate',
+    'Radiance': 'Lv. 4',
+    'Umbra': 'Lv. 4',
     'Light': 'Lv. 3',
     'Double Light': 'Lv. 3',
     'Darkness': 'Lv. 3',
@@ -63,76 +63,246 @@ _SKILLCHAIN_TIERS = {
     'Distortion': 'Lv. 2',
     'Gravitation': 'Lv. 2',
 }
+_TIER_RANK = {'Lv. 4': 0, 'Lv. 3': 1, 'Lv. 2': 2, 'Lv. 1': 3}
 
-_ROW_KIND_ROLE = Qt.UserRole + 10
 _OUTCOME_BURSTS = {
     name: ChainStep(None, name).burst_elements  # type: ignore[arg-type]
     for name in skillchain_outcomes()
 }
 
 
-class _PillDelegate(QStyledItemDelegate):
-    """Paints color-coded Skillchain badges (col 2) and Magic Burst element pills (col 3)."""
+def _rgba(hex_color: str, alpha: float) -> str:
+    c = QColor(hex_color)
+    return f'rgba({c.red()}, {c.green()}, {c.blue()}, {alpha:.2f})'
 
-    def sizeHint(self, option, index):
-        base = super().sizeHint(option, index)
-        kind = index.data(_ROW_KIND_ROLE)
-        height = 36 if kind == 'group' else 32
-        return QSize(base.width(), max(base.height(), height))
 
-    def paint(self, painter: QPainter, option, index):
-        col = index.column()
-        text = (index.data(Qt.DisplayRole) or '').strip()
-        kind = index.data(_ROW_KIND_ROLE)
-        if col not in (2, 3) or not text:
-            super().paint(painter, option, index)
-            return
+def _make_pill(text: str, hex_color: str, *, bold: bool = True, compact: bool = False) -> QLabel:
+    lbl = QLabel(text)
+    lbl.setTextFormat(Qt.PlainText)
+    lbl.setAlignment(Qt.AlignCenter)
+    lbl.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+    pad = '2px 7px' if compact else '2px 10px'
+    radius = '6px' if compact else '10px'
+    weight = 600 if bold else 500
+    lbl.setStyleSheet(
+        f'QLabel {{ color: {hex_color}; background: {_rgba(hex_color, 0.14)}; '
+        f'border: 1px solid {_rgba(hex_color, 0.52)}; border-radius: {radius}; '
+        f'padding: {pad}; font-size: 12px; font-weight: {weight}; }}'
+    )
+    return lbl
 
-        # Let Qt paint row background / hover / selection cleanly without drawing raw text underneath.
-        opt = type(option)(option)
-        self.initStyleOption(opt, index)
-        opt.text = ''
-        style = opt.widget.style() if opt.widget else None
-        if style:
-            style.drawControl(QStyle.CE_ItemViewItem, opt, painter, opt.widget)
 
-        painter.save()
-        painter.setRenderHint(QPainter.Antialiasing, True)
-        font = QFont(opt.font)
-        font.setPointSizeF(max(8.5, font.pointSizeF() - 0.5))
-        font.setWeight(QFont.DemiBold if (col == 2 and text != 'Opener' and kind != 'group') else QFont.Medium)
-        painter.setFont(font)
-        fm = QFontMetrics(font)
+class _ArrowLine(QWidget):
+    """Compact horizontal arrow drawn cleanly with QPainter."""
 
-        if col == 2:
-            tokens = [(text, _SKILLCHAIN_COLORS.get(text, theme.MUTED))]
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setMinimumSize(46, 14)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+    def sizeHint(self) -> QSize:
+        return QSize(54, 14)
+
+    def paintEvent(self, _event) -> None:
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing, True)
+        y = self.height() / 2.0
+        left = 2.0
+        right = float(self.width() - 3)
+        color = QColor(theme.MUTED)
+        p.setPen(QPen(color, 1.5))
+        p.drawLine(QPointF(left, y), QPointF(right - 5.0, y))
+        head = QPolygonF([
+            QPointF(right, y),
+            QPointF(right - 6.0, y - 4.0),
+            QPointF(right - 6.0, y + 4.0),
+        ])
+        p.setPen(Qt.NoPen)
+        p.setBrush(QBrush(color))
+        p.drawPolygon(head)
+
+
+class _ArrowConnector(QWidget):
+    """Intermediate skillchain pill stacked over a left-to-right arrow."""
+
+    def __init__(self, result_name: str, parent=None):
+        super().__init__(parent)
+        self.result_name = result_name
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(2, 0, 2, 0)
+        lay.setSpacing(3)
+        lay.setAlignment(Qt.AlignCenter)
+        color = _SKILLCHAIN_COLORS.get(result_name, theme.MUTED)
+        self.pill = _make_pill(result_name, color)
+        self.arrow = _ArrowLine()
+        lay.addWidget(self.pill, 0, Qt.AlignHCenter)
+        lay.addWidget(self.arrow)
+        self.setMinimumWidth(66)
+        self.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Preferred)
+
+
+class _StepCard(QFrame):
+    """One action card in a horizontal skillchain lane."""
+
+    def __init__(self, step_num: int, step: ChainStep, job_abbr: str = '', parent=None):
+        super().__init__(parent)
+        self.step_num = step_num
+        self.step = step
+        self.setObjectName('SkillchainStepCard')
+        self.setStyleSheet(
+            f'QFrame#SkillchainStepCard {{ background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; '
+            f'border-radius: 8px; }}'
+        )
+        self.setMinimumWidth(132)
+        self.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Fixed)
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(10, 7, 10, 7)
+        lay.setSpacing(2)
+
+        top = QHBoxLayout()
+        top.setContentsMargins(0, 0, 0, 0)
+        top.setSpacing(8)
+        self.meta_label = widgets.label(f'Step {step_num} · {step.action.member}', 'Caption')
+        self.meta_label.setTextFormat(Qt.PlainText)
+        self.meta_label.setStyleSheet(f'color: {theme.MUTED}; background: transparent;')
+        top.addWidget(self.meta_label)
+        top.addStretch(1)
+        if job_abbr:
+            self.job_label = widgets.label(job_abbr, 'Caption')
+            self.job_label.setTextFormat(Qt.PlainText)
+            self.job_label.setStyleSheet(f'color: {theme.FAINT}; font-weight: 600; background: transparent;')
+            top.addWidget(self.job_label)
         else:
-            tokens = [(part.strip(), _ELEMENT_COLORS.get(part.strip(), theme.MUTED))
-                      for part in text.split(',') if part.strip()]
+            self.job_label = None
+        lay.addLayout(top)
 
-        x = float(opt.rect.left() + 8)
-        pill_h = min(22.0, float(opt.rect.height() - 8))
-        y = opt.rect.top() + (opt.rect.height() - pill_h) / 2.0
-        right_limit = float(opt.rect.right() - 6)
+        action_text = step.action.name
+        if step.action.kind != 'Weapon skill':
+            action_text = f'{action_text} ({step.action.kind})'
+        self.action_label = QLabel(action_text)
+        self.action_label.setTextFormat(Qt.PlainText)
+        self.action_label.setStyleSheet(f'color: {theme.TEXT}; font-weight: 600; background: transparent;')
+        lay.addWidget(self.action_label)
 
-        for label_text, hex_color in tokens:
-            w = float(fm.horizontalAdvance(label_text) + 18)
-            if x + w > right_limit and x > opt.rect.left() + 8:
-                break
-            rect = QRectF(x, y, min(w, right_limit - x), pill_h)
-            color = QColor(hex_color)
-            bg = QColor(color)
-            bg.setAlpha(36 if label_text != 'Opener' else 22)
-            border = QColor(color)
-            border.setAlpha(130 if label_text != 'Opener' else 75)
-            painter.setPen(QPen(border, 1.0))
-            painter.setBrush(QBrush(bg))
-            painter.drawRoundedRect(rect, 9.0, 9.0)
-            painter.setPen(color)
-            painter.drawText(rect, Qt.AlignCenter, label_text)
-            x += w + 6.0
 
-        painter.restore()
+class _RouteLane(QFrame):
+    """One complete skillchain route laid out left to right: steps → connectors | outcome + bursts."""
+
+    def __init__(self, route: tuple[ChainStep, ...], job_by_member: dict[str, str], parent=None):
+        super().__init__(parent)
+        self.route = route
+        self.step_cards: list[_StepCard] = []
+        self.connectors: list[_ArrowConnector] = []
+        self.setObjectName('SkillchainRouteLane')
+        self.setStyleSheet(
+            f'QFrame#SkillchainRouteLane {{ background: #0E1528; border: 1px solid #1C2640; border-radius: 8px; }}'
+        )
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(10, 8, 10, 8)
+        row.setSpacing(8)
+
+        # Left-to-right step sequence: Step 1 -> (SC) -> Step 2 -> (SC) -> Step 3 ...
+        for idx, step in enumerate(route):
+            if idx > 0 and step.result:
+                conn = _ArrowConnector(step.result)
+                self.connectors.append(conn)
+                row.addWidget(conn, 0, Qt.AlignVCenter)
+            card = _StepCard(idx + 1, step, job_by_member.get(step.action.member, ''))
+            self.step_cards.append(card)
+            row.addWidget(card, 0, Qt.AlignVCenter)
+
+        row.addStretch(1)
+
+        # Subtle vertical divider separating the chain from the final outcome + Magic Burst pills
+        divider = QFrame()
+        divider.setFixedWidth(1)
+        divider.setStyleSheet(f'background: {theme.BORDER}; border: none;')
+        row.addWidget(divider)
+
+        # Right-hand outcome + Magic Burst elements column
+        final_step = route[-1]
+        outcome = final_step.result or ''
+        tier = _SKILLCHAIN_TIERS.get(outcome, 'Lv. 1')
+        outcome_color = _SKILLCHAIN_COLORS.get(outcome, theme.TEXT)
+
+        outcome_col = QVBoxLayout()
+        outcome_col.setContentsMargins(4, 0, 0, 0)
+        outcome_col.setSpacing(5)
+        outcome_col.setAlignment(Qt.AlignVCenter | Qt.AlignRight)
+
+        self.outcome_pill = _make_pill(f'{outcome} ({tier})' if outcome else 'Opener', outcome_color)
+        outcome_col.addWidget(self.outcome_pill, 0, Qt.AlignRight)
+
+        burst_row = QHBoxLayout()
+        burst_row.setContentsMargins(0, 0, 0, 0)
+        burst_row.setSpacing(4)
+        burst_row.addStretch(1)
+        self.burst_pills: list[QLabel] = []
+        for element in final_step.burst_elements:
+            epill = _make_pill(element, _ELEMENT_COLORS.get(element, theme.MUTED), bold=False, compact=True)
+            self.burst_pills.append(epill)
+            burst_row.addWidget(epill)
+        outcome_col.addLayout(burst_row)
+        row.addLayout(outcome_col)
+
+
+class _OutcomeGroupCard(QFrame):
+    """Collapsible outcome card (e.g. Radiance · Lv. 4) holding left-to-right route lanes."""
+
+    def __init__(self, outcome: str, tier: str, count_label: str, burst_elements: tuple[str, ...],
+                 routes: list[tuple[ChainStep, ...]], job_by_member: dict[str, str],
+                 *, expanded: bool = True, parent=None):
+        super().__init__(parent)
+        self.outcome = outcome
+        self.tier = tier
+        self.burst_elements = burst_elements
+        self.lanes: list[_RouteLane] = []
+        self._expanded = expanded
+        self.setObjectName('Card')
+
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(14, 12, 14, 12)
+        outer.setSpacing(10)
+
+        header = QHBoxLayout()
+        header.setContentsMargins(0, 0, 0, 0)
+        header.setSpacing(10)
+        self.outcome_badge = _make_pill(f'{outcome} · {tier}', _SKILLCHAIN_COLORS.get(outcome, theme.TEXT))
+        header.addWidget(self.outcome_badge)
+
+        burst_text = ', '.join(burst_elements)
+        meta = f'{count_label} found · Magic Burst: {burst_text}' if burst_text else f'{count_label} found'
+        self.summary_label = widgets.label(meta, 'Caption', wrap=True)
+        header.addWidget(self.summary_label, 1)
+
+        self.toggle_btn = widgets.button('Collapse ▾' if expanded else 'Expand ▸', on_click=self.toggle)
+        header.addWidget(self.toggle_btn)
+        outer.addLayout(header)
+
+        self.routes_box = QWidget()
+        routes_lay = QVBoxLayout(self.routes_box)
+        routes_lay.setContentsMargins(0, 0, 0, 0)
+        routes_lay.setSpacing(8)
+        for route in routes:
+            lane = _RouteLane(route, job_by_member)
+            self.lanes.append(lane)
+            routes_lay.addWidget(lane)
+        self.routes_box.setVisible(expanded)
+        outer.addWidget(self.routes_box)
+
+    def is_expanded(self) -> bool:
+        return self._expanded
+
+    def set_expanded(self, expanded: bool) -> None:
+        self._expanded = bool(expanded)
+        self.routes_box.setVisible(self._expanded)
+        self.toggle_btn.setText('Collapse ▾' if self._expanded else 'Expand ▸')
+
+    def toggle(self) -> None:
+        self.set_expanded(not self._expanded)
 
 
 class _MemberDialog(QDialog):
@@ -457,8 +627,11 @@ class SkillchainsPage(QWidget):
         # --- Route Controls Bar ---
         controls_panel = QFrame()
         controls_panel.setObjectName('Panel')
-        toolbar = QHBoxLayout(controls_panel)
-        toolbar.setContentsMargins(16, 10, 16, 10)
+        controls_box = QVBoxLayout(controls_panel)
+        controls_box.setContentsMargins(16, 10, 16, 10)
+        controls_box.setSpacing(6)
+        toolbar = QHBoxLayout()
+        toolbar.setContentsMargins(0, 0, 0, 0)
         toolbar.setSpacing(12)
         self.goal = QComboBox()
         self.goal.setMinimumWidth(190)
@@ -476,17 +649,23 @@ class SkillchainsPage(QWidget):
         toolbar.addWidget(widgets.label('Target', 'Caption'))
         toolbar.addWidget(self.goal)
         toolbar.addSpacing(8)
-        toolbar.addWidget(widgets.label('Maximum actions', 'Caption'))
+        toolbar.addWidget(widgets.label('Max steps', 'Caption'))
         toolbar.addWidget(self.steps)
         toolbar.addStretch()
         self.search_button = widgets.button('Find routes', 'primary', self._search)
         toolbar.addWidget(self.search_button)
+        controls_box.addLayout(toolbar)
+        self.direction_hint = widgets.label(
+            'Sequence reads left to right: Opener → Intermediate skillchain → Closer → Magic Burst elements.',
+            'Caption', wrap=True,
+        )
+        controls_box.addWidget(self.direction_hint)
         layout.addWidget(controls_panel)
 
-        # --- Results Header & Tree ---
+        # --- Results Header & Left-to-Right Lanes ---
         self.notice = widgets.label('', 'Caption', wrap=True)
-        self.expand_routes_btn = widgets.button('Expand all', 'ghost', lambda: self.results.expandAll())
-        self.collapse_routes_btn = widgets.button('Collapse all', 'ghost', lambda: self.results.collapseAll())
+        self.expand_routes_btn = widgets.button('Expand all', 'ghost', lambda: self._set_all_expanded(True))
+        self.collapse_routes_btn = widgets.button('Collapse all', 'ghost', lambda: self._set_all_expanded(False))
         results_bar = QHBoxLayout()
         results_bar.setSpacing(8)
         results_bar.addWidget(self.notice, 1)
@@ -494,20 +673,18 @@ class SkillchainsPage(QWidget):
         results_bar.addWidget(self.collapse_routes_btn)
         layout.addLayout(results_bar)
 
-        self.results = QTreeWidget()
-        self.results.setHeaderLabels(['Route', 'Player and action', 'Skillchain', 'Magic burst'])
-        self.results.setAlternatingRowColors(True)
-        self.results.setIndentation(20)
-        self.results.setAnimated(True)
-        self.results.setUniformRowHeights(False)
-        self.results.setItemDelegate(_PillDelegate(self.results))
-        hdr = self.results.header()
-        hdr.setSectionResizeMode(QHeaderView.Interactive)
-        hdr.setStretchLastSection(True)
-        self.results.setColumnWidth(0, 220)
-        self.results.setColumnWidth(1, 340)
-        self.results.setColumnWidth(2, 150)
-        layout.addWidget(self.results, 1)
+        self.outcome_cards: list[_OutcomeGroupCard] = []
+        self.results_host = QWidget()
+        self.results_layout = QVBoxLayout(self.results_host)
+        self.results_layout.setContentsMargins(0, 0, 4, 0)
+        self.results_layout.setSpacing(10)
+        self.results_layout.addStretch(1)
+        self.results_scroll = QScrollArea()
+        self.results_scroll.setWidget(self.results_host)
+        self.results_scroll.setWidgetResizable(True)
+        self.results_scroll.setFrameShape(QFrame.NoFrame)
+        self.results_scroll.setStyleSheet('QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }')
+        layout.addWidget(self.results_scroll, 1)
 
         ctx.windower_changed.connect(self._set_windower)
         self._update_buttons()
@@ -588,10 +765,28 @@ class SkillchainsPage(QWidget):
             self._update_buttons()
             self._clear_results()
 
+    def _set_all_expanded(self, expanded: bool) -> None:
+        for card in self.outcome_cards:
+            card.set_expanded(expanded)
+
     def _clear_results(self):
-        self.results.clear()
+        while self.results_layout.count() > 1:
+            item = self.results_layout.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.hide()
+                w.deleteLater()
+        self.outcome_cards.clear()
+        self.expand_routes_btn.setEnabled(False)
+        self.collapse_routes_btn.setEnabled(False)
         self.notice.setText('Add a party member to start.' if not self.members else
                             'Routes assume players can meet TP and timing requirements.')
+
+    def _member_jobs(self) -> dict[str, str]:
+        if not self.jobs and self._windower_dir:
+            self.jobs = item_res.jobs(self._windower_dir)
+        by_id = {job_id: abbr for abbr, (job_id, _name) in self.jobs.items() if job_id}
+        return {m.name: by_id.get(m.job_id, '') for m in self.members}
 
     def _search(self):
         self._clear_results()
@@ -607,11 +802,11 @@ class SkillchainsPage(QWidget):
         if target in ('Radiance', 'Umbra') and not any(action.aeonic_aftermath for action in actions):
             self.notice.setText('Choose active Aeonic aftermath and a weaponskill for that weapon.')
             return
-        outcomes = (target,) if target else skillchain_outcomes()
+        outcomes = (target,) if target else tuple(
+            sorted(skillchain_outcomes(), key=lambda o: _TIER_RANK.get(_SKILLCHAIN_TIERS.get(o, 'Lv. 1'), 3))
+        )
         capped = False
-        bold_font = QFont(self.results.font())
-        bold_font.setWeight(QFont.DemiBold)
-        muted_brush = QBrush(QColor(theme.MUTED))
+        job_by_member = self._member_jobs()
         for outcome in outcomes:
             matching = skillchain_routes(actions, max_steps=self.steps.value(), target=outcome, shortest_first=True)
             routes = list(islice(matching, _MAX_ROUTES_PER_OUTCOME + 1))
@@ -623,42 +818,18 @@ class SkillchainsPage(QWidget):
             route_word = 'route' if len(shown) == 1 and not has_more else 'routes'
             count_label = f'{len(shown)}+ {route_word}' if has_more else f'{len(shown)} {route_word}'
             tier = _SKILLCHAIN_TIERS.get(outcome, 'Lv. 1')
-            burst_text = ', '.join(_OUTCOME_BURSTS.get(outcome, ()))
+            burst_elements = _OUTCOME_BURSTS.get(outcome, ())
 
-            group = QTreeWidgetItem(self.results, [outcome, f'{count_label} · {tier}', outcome, burst_text])
-            group.setFont(0, bold_font)
-            group.setForeground(0, QBrush(QColor(_SKILLCHAIN_COLORS.get(outcome, theme.TEXT))))
-            group.setForeground(1, muted_brush)
-            for col in range(4):
-                group.setData(col, _ROW_KIND_ROLE, 'group')
-
-            for index, route in enumerate(shown, 1):
-                flow = ' → '.join(step.action.name for step in route)
-                final_step = route[-1]
-                entry = QTreeWidgetItem(group, [
-                    f'Route {index} · {len(route)} actions',
-                    flow,
-                    final_step.result or '',
-                    ', '.join(final_step.burst_elements),
-                ])
-                entry.setFont(0, bold_font)
-                for col in range(4):
-                    entry.setData(col, _ROW_KIND_ROLE, 'route')
-                for number, step in enumerate(route, 1):
-                    label = f'{step.action.member} · {step.action.name}'
-                    if step.action.kind != 'Weapon skill':
-                        label += f' ({step.action.kind})'
-                    step_item = QTreeWidgetItem(entry, [
-                        f'Step {number}', label,
-                        step.result or 'Opener', ', '.join(step.burst_elements),
-                    ])
-                    step_item.setForeground(0, muted_brush)
-                    for col in range(4):
-                        step_item.setData(col, _ROW_KIND_ROLE, 'step')
-            group.setExpanded(target is not None)
-            if target:
-                group.child(0).setExpanded(True)
-        if not self.results.topLevelItemCount():
+            expanded = target is not None or len(self.outcome_cards) < 2
+            card = _OutcomeGroupCard(
+                outcome, tier, count_label, burst_elements, shown, job_by_member, expanded=expanded,
+            )
+            self.outcome_cards.append(card)
+            self.results_layout.insertWidget(self.results_layout.count() - 1, card)
+        has_results = bool(self.outcome_cards)
+        self.expand_routes_btn.setEnabled(has_results)
+        self.collapse_routes_btn.setEnabled(has_results)
+        if not has_results:
             self.notice.setText('No routes found. Try a higher action limit or check the selected actions and charges.')
         elif capped:
             self.notice.setText(f'Showing the first {_MAX_ROUTES_PER_OUTCOME} routes per result, shortest first.')

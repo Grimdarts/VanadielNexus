@@ -386,3 +386,32 @@ def test_save_names_an_unknown_key_and_never_adds_a_skipped_one(installed):
 
     refusal = hp.plan_hotkeys_save(profile, doc, reader=new_warning, **kw)
     assert isinstance(refusal, Refusal) and "wouldn't accept" in refusal.reason and 'f9: nope' in refusal.reason
+
+
+def test_s42_g13_framework_actions_validate_and_describe_plainly():
+    """S42: Every G13 framework command supported by Hotkeys.lua validates cleanly and has plain wording."""
+    samples = [
+        (hp.HotkeyEntry('ps.enchant', ('Warp Cudgel',)), 'Use Warp Cudgel', 'Items & rings'),
+        (hp.HotkeyEntry('ps.step', ('Quickstep',)), 'Quickstep (DNC)', 'Spells & abilities'),
+        (hp.HotkeyEntry('ps.qd', ('Fire',)), 'Fire Shot (COR)', 'Spells & abilities'),
+        (hp.HotkeyEntry('ps.ready', ('Physical',)), 'Ready: Physical (BST)', 'Spells & abilities'),
+        (hp.HotkeyEntry('ps.pact', ('Flaming Crush',)), 'Flaming Crush (SMN)', 'Spells & abilities'),
+        (hp.HotkeyEntry('ps.ninjutsu', ('shadows',)), 'Utsusemi (NIN)', 'Spells & abilities'),
+        (hp.HotkeyEntry('run.rune.use', ('Ignis',)), 'Use Ignis rune', 'Spells & abilities'),
+        (hp.HotkeyEntry('run.rune.select', ('Gelus',)), 'Select Gelus rune', 'Spells & abilities'),
+        (hp.HotkeyEntry('ps.mode', ('Weapon',)), 'Switch weapon style', 'Gear & modes'),
+        (hp.HotkeyEntry('ps.mode', ('Weapon', 'Sword')), 'Weapon style: Sword', 'Gear & modes'),
+        (hp.HotkeyEntry('follow', ('Smalls',)), 'Follow Smalls', 'Overlay & tools'),
+    ]
+    for entry, expected_name, expected_cat in samples:
+        assert hp.validate_entry(entry) == '', f'Rejected valid entry {entry}'
+        info = hp.describe(entry)
+        assert info.name == expected_name
+        assert info.category == expected_cat
+        assert info.description and info.description != 'A gear framework command.'
+
+    # Invalid follow character name is rejected cleanly
+    assert hp.validate_entry(hp.HotkeyEntry('follow', ('x',))) != ''
+    assert hp.validate_entry(hp.HotkeyEntry('follow', ('Bad Name!',))) != ''
+    # Addon ops still require framework Hotkeys.lua support and are rejected by validate_entry
+    assert hp.validate_entry(hp.HotkeyEntry('addon', ('checkparam.self',))) != ''

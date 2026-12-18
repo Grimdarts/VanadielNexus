@@ -203,18 +203,22 @@ class Cell(QWidget):
         pad = 8 * s
         content = frame.adjusted(pad, pad, -pad, -pad)
 
-        # Icon tile, doubling as the slot label until slice 2 adds icons.
+        # Icon tile: real EquipViewer icon when loaded, else plain slot-label badge (P27).
         label = SLOT_LABELS.get(data.slot, data.slot).upper()
         label_font = self._font(12, QFont.Medium)
         label_metrics = QFontMetrics(label_font)
         tile_h = 32 * s
-        tile_w = max(32 * s, label_metrics.horizontalAdvance(label) + 12 * s)
+        has_icon = data.icon is not None and not data.icon.isNull()
+        tile_w = tile_h if has_icon else max(32 * s, label_metrics.horizontalAdvance(label) + 12 * s)
         tile = QRectF(content.left(), content.top(), tile_w, tile_h)
         painter.setPen(Qt.NoPen)
         painter.setBrush(QColor(theme.SURFACE_2))
         painter.drawRoundedRect(tile, 6 * s, 6 * s)
-        if data.icon is not None:
-            painter.drawPixmap(tile.toRect(), data.icon)
+        if has_icon:
+            pm = data.icon
+            ix = round(tile.left() + (tile.width() - pm.width()) / 2)
+            iy = round(tile.top() + (tile.height() - pm.height()) / 2)
+            painter.drawPixmap(ix, iy, pm)
         else:
             painter.setFont(label_font)
             painter.setPen(QColor(theme.FAINT))

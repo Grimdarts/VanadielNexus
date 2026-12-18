@@ -598,6 +598,13 @@ def rune_cycle_available(windower_dir: str, main_job: str | None, sub_job: str =
     return 'run' in framework_read.installed_features(windower_dir, min_version=min_version)
 
 
+def rune_hotkey_available(windower_dir: str, main_job: str | None = '', _sub_job: str = '') -> bool:
+    """S41: Hotkeys only picks a main job (or All jobs), so /RUN players need rune actions without guessing the filter."""
+    main = (main_job or '').strip().upper()
+    min_version = (1, 2, 25) if main == 'RUN' else (1, 2, 33)
+    return 'run' in framework_read.installed_features(windower_dir, min_version=min_version)
+
+
 def _mode_words(mode: str) -> str:
     return re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', str(mode))
 
@@ -855,6 +862,134 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
     return ActionCategory(id='cat:gs', title='GearSwap Controls', subgroups=tuple(subgroups))
 
 
+def _build_subjob_category(
+    windower_dir: str,
+    *,
+    main_job: str,
+    sub_job: str,
+    main_level: int,
+    sub_level: int | None,
+    main_active: list[tuple[str, int, int, bool]],
+    rules: dict,
+    features: frozenset,
+) -> ActionCategory | None:
+    """S48/S41: Under `<MAIN> (all subjobs)` scope, group subjob-only actions cleanly so they stand apart from main job."""
+    job_ids = rules.get('job_ids', {})
+    main = (main_job or '').strip().upper()
+    sub = (sub_job or '').strip().upper()
+    if not sub or sub == main or sub not in job_ids:
+        return None
+    eff_sub = max(1, int(sub_level if sub_level is not None else max(1, (main_level or 99) // 2)))
+    sub_active = [(sub, job_ids[sub], eff_sub, False)]
+    badge = f'/{sub}'
+    subgroups: list[ActionSubgroup] = []
+
+    # 1. Subjob GearSwap specials (e.g. /RUN Next Rune & Runes, /SCH Arts, /DNC Steps)
+    if sub == 'DNC' and one_shot_available('ps.step', sub_active, features):
+        for sg in _one_shot_subgroups(sub_active, features):
+            subgroups.append(ActionSubgroup(id=f'sub:{sg.id}', title=f'Steps (/{sub})', items=sg.items, badge=badge))
+    if sub == 'RUN':
+        rune_items = [
+            _spec('run.rune.apply', (), 'Use Rune', 'Use Selected Rune (/RUN)',
+                  'Applies the elemental rune you currently have queued.', 'run.rune.apply',
+                  extra_search='rune run subjob'),
+        ]
+        if rune_cycle_available(windower_dir, main, sub):
+            rune_items.append(
+                _spec('run.rune.cycle', (), 'Next Rune', RUNE_CYCLE_TITLE, RUNE_CYCLE_TIP,
+                      'run.rune.cycle', extra_search='rune run select next subjob')
+            )
+        rune_items.extend(
+            _spec('run.rune.use', (rune,), rune, f'{rune} Rune (/RUN)',
+                  f'Uses the {rune} elemental rune ({_RUNE_ELEMENTS[rune]}) directly.', 'run.rune.use',
+                  extra_search='rune run subjob')
+            for rune in _RUNES
+        )
+        rune_items.extend(
+            _spec('run.rune.select', (rune,), f'Pick {rune}'[:_MODE_LABEL_MAX], f'Select {rune} (/RUN)',
+                  f'Selects the {rune} rune ({_RUNE_ELEMENTS[rune]}) for "Use Rune" without using it.',
+                  'run.rune.select', extra_search='rune run select subjob')
+            for rune in _RUNES
+        )
+        subgroups.append(ActionSubgroup(id='sub:gs:rune', title='Runes (/RUN)', items=tuple(rune_items), badge=badge))
+    if sub == 'SCH':
+        subgroups.append(ActionSubgroup(
+            id='sub:gs:scholar',
+            title='Scholar Arts (/SCH)',
+            badge=badge,
+            items=(
+                _spec('ps.scholar', ('light',), 'Light Arts', 'Switch to Light Arts (/SCH)',
+                      'Switches to Light Arts for white magic and healing.', 'ps.scholar',
+                      extra_search='sch subjob'),
+                _spec('ps.scholar', ('dark',), 'Dark Arts', 'Switch to Dark Arts (/SCH)',
+                      'Switches to Dark Arts for black magic and enfeebling.', 'ps.scholar',
+                      extra_search='sch subjob'),
+            ),
+        ))
+
+    # 2. Subjob-only Spells
+    by_school: dict[str, list[ActionSpec]] = {}
+    for spell in load_spells(windower_dir):
+        req_sub = _spell_requirement_text(spell, sub_active)
+        if not req_sub or _spell_requirement_text(spell, main_active):
+            continue
+        tgt = default_target_for_row('ma', spell.targets)
+        by_school.setdefault(spell.spell_type, []).append(
+            _spec('ma', (spell.name,), spell.name, spell.name, f'{req_sub} · Default {tgt}', '/ma',
+                  default_target=tgt, supports_target=True, extra_search=f'{spell.spell_type} {sub} subjob')
+        )
+    for raw_type, label in _SPELL_SCHOOL_ORDER:
+        if by_school.get(raw_type):
+            subgroups.append(ActionSubgroup(
+                id=f'sub:sp:{raw_type}', title=f'Spells · {label}', items=tuple(by_school[raw_type]), badge=badge,
+            ))
+
+    # 3. Subjob-only Job Abilities
+    by_ja_group: dict[str, list[ActionSpec]] = {}
+    for ab in load_job_abilities(windower_dir):
+        rule = _ability_rule(ab, rules)
+        if not rule:
+            continue
+        elig_sub = _ability_eligible(rule, sub_active)
+        if not elig_sub or _ability_eligible(rule, main_active):
+            continue
+        cmd = 'pet' if ab.prefix == '/pet' else 'ja'
+        tgt = default_target_for_row(cmd, ab.targets)
+        group = rule[3]
+        by_ja_group.setdefault(group, []).append(
+            _spec(cmd, (ab.name,), ab.name, ab.name, f'{elig_sub} · Default {tgt}', f'/{cmd}',
+                  default_target=tgt, supports_target=True, extra_search=f'{group} {sub} subjob')
+        )
+    for group in _JA_GROUP_ORDER:
+        if by_ja_group.get(group):
+            subgroups.append(ActionSubgroup(
+                id=f'sub:ja:{group}', title=f'Job Abilities · {group}', items=tuple(by_ja_group[group]), badge=badge,
+            ))
+
+    # 4. Subjob-only Weapon Skills
+    skill_names = rules.get('skill_names', {})
+    by_ws_skill: dict[str, list[ActionSpec]] = {}
+    for ws in load_weapon_skills(windower_dir):
+        if not _ws_eligible(ws, sub_active, rules) or _ws_eligible(ws, main_active, rules):
+            continue
+        sname = skill_names.get(str(ws.skill), f'Skill {ws.skill}')
+        excl = rules.get('ws_exclusive_jobs', {}).get(ws.name)
+        excl_note = f' ({",".join(excl)} exclusive)' if excl else ''
+        by_ws_skill.setdefault(sname, []).append(
+            _spec('ws', (ws.name,), ws.name, ws.name, f'{sname} Weapon Skill ({sub} subjob){excl_note} · Default <t>',
+                  '/ws', default_target='<t>', supports_target=True, extra_search=f'{sname} {sub} subjob')
+        )
+    for sname in skill_names.values():
+        if by_ws_skill.get(sname):
+            subgroups.append(ActionSubgroup(
+                id=f'sub:ws:{sname}', title=f'Weapon Skills · {sname}', items=tuple(by_ws_skill[sname]), badge=badge,
+            ))
+
+    if not subgroups:
+        return None
+    return ActionCategory(id='cat:subjob', title=f'Subjob (/{sub})', subgroups=tuple(subgroups))
+
+
 def build_action_tree(
     windower_dir: str,
     *,
@@ -986,6 +1121,20 @@ def build_action_tree(
         )
         if ws_subs:
             categories.append(ActionCategory(id='cat:ws', title='Weapon Skills', subgroups=ws_subs))
+
+        if scope == 'all' and sub_job:
+            sub_cat = _build_subjob_category(
+                windower_dir,
+                main_job=main_job,
+                sub_job=sub_job,
+                main_level=main_level,
+                sub_level=sub_level,
+                main_active=active,
+                rules=rules,
+                features=features,
+            )
+            if sub_cat is not None:
+                categories.append(sub_cat)
 
     # 5. Items
     by_item_grp: dict[str, list[ActionSpec]] = {}

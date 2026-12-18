@@ -27,7 +27,7 @@ def fill_colour(button):
     return image.pixelColor(0, middle).name(), image.pixelColor(4, middle).name()
 
 
-@pytest.mark.parametrize('kind', ['primary', 'danger-fill', None])
+@pytest.mark.parametrize('kind', ['primary', 'danger-fill', 'ghost', None])
 def test_focused_button_looks_different_from_unfocused(qtbot, themed, kind):
     host, layout, widgets = themed
     focused = widgets.button('Copy slot line', kind) if kind else widgets.button('Copy slot line')
@@ -42,6 +42,22 @@ def test_focused_button_looks_different_from_unfocused(qtbot, themed, kind):
     focused.setFocus()
     qtbot.waitUntil(focused.hasFocus, timeout=2000)
     assert fill_colour(focused) != before
+
+
+def test_ghost_button_looks_pressable_against_background(qtbot, themed):
+    """S43: text-only (ghost) buttons share a visible button surface and border across the app."""
+    from vanadiel_nexus.ui import theme
+
+    host, layout, widgets = themed
+    host.setObjectName('Content')
+    btn = widgets.button('Add action…', 'ghost')
+    layout.addWidget(btn)
+    host.show()
+    qtbot.wait(20)
+    edge, interior = fill_colour(btn)
+    assert edge != theme.BG.lower()
+    assert interior != theme.BG.lower()
+    assert edge != interior
 
 
 def test_tooltips_wake_up_in_under_half_a_second(qtbot, themed):

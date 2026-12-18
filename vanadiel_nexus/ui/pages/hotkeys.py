@@ -300,24 +300,44 @@ class GameRow(QFrame):
 
 
 # Zero-argument Add action shortcuts: command -> (title, tip, available(windower, job, sub_job)).
+# S41: rune shortcuts use `rune_hotkey_available` so /RUN players find them regardless of the Job filter.
 NO_ARG_SHORTCUTS = {
     'ps.siphon': (g13_actions.SIPHON_TITLE, g13_actions.SIPHON_TIP,
                   lambda windower, job, _sub: g13_actions.siphon_available(windower, job)),
     'ps.maneuver': (g13_actions.MANEUVER_TITLE, g13_actions.MANEUVER_TIP,
                     lambda windower, job, _sub: g13_actions.maneuver_available(windower, job)),
-    'run.rune.cycle': (g13_actions.RUNE_CYCLE_TITLE, g13_actions.RUNE_CYCLE_TIP, g13_actions.rune_cycle_available),
-    'run.rune.apply': (g13_actions.RUNE_APPLY_TITLE, g13_actions.RUNE_APPLY_TIP, g13_actions.rune_cycle_available),
+    'run.rune.cycle': (g13_actions.RUNE_CYCLE_TITLE, g13_actions.RUNE_CYCLE_TIP, g13_actions.rune_hotkey_available),
+    'run.rune.apply': (g13_actions.RUNE_APPLY_TITLE, g13_actions.RUNE_APPLY_TIP, g13_actions.rune_hotkey_available),
 }
+
+_EXTRA_KIND_GROUPS = (
+    ('extra:rune', 'Rune (use / select)', frozenset({'run.rune.use', 'run.rune.select', 'ps.rune'})),
+    ('extra:mode', 'Job mode', frozenset({'ps.mode'})),
+    ('extra:enchant', 'Enchanted item', frozenset({'ps.enchant'})),
+    ('extra:step', 'Dancer step (DNC)', frozenset({'ps.step'})),
+    ('extra:qd', 'Quick Draw (COR)', frozenset({'ps.qd'})),
+    ('extra:ready', 'Ready move (BST)', frozenset({'ps.ready'})),
+    ('extra:pact', 'Blood Pact shortcut (SMN)', frozenset({'ps.pact'})),
+    ('extra:ninjutsu', 'Ninjutsu shortcut (NIN)', frozenset({'ps.ninjutsu'})),
+)
 
 
 class AddActionDialog(QDialog):
-    """Add action…: pick what kind of action, its name from the game's list, and who it's used on."""
+    """Add action…: pick what kind of action, its name or choice, and who it's used on."""
 
-    def __init__(self, parent, catalog, job: str = '', *, sub_job: str = '', unpack_items=None, windower_dir: str = ''):
+    def __init__(self, parent, catalog, job: str = '', *, sub_job: str = '', unpack_items=None, windower_dir: str = '',
+                 extra_actions=(), character_name: str = ''):
         super().__init__(parent)
         self.setWindowTitle("Add action")
         self.catalog = catalog
         self.result_action = None
+        self._character_name = character_name
+        self._extra_by_kind: dict[str, list[hc.GameAction]] = {}
+        for kind_key, _label, commands in _EXTRA_KIND_GROUPS:
+            items = [a for a in (extra_actions or ()) if a.command in commands]
+            if items:
+                self._extra_by_kind[kind_key] = items
+
         self.kind = QComboBox()
         for command, word in hc.KINDS:
             self.kind.addItem(word, command)
@@ -327,12 +347,18 @@ class AddActionDialog(QDialog):
         for command, (title, _tip, available) in NO_ARG_SHORTCUTS.items():
             if available(windower_dir, job, sub_job):
                 self.kind.addItem(title, command)
+        for kind_key, label, _commands in _EXTRA_KIND_GROUPS:
+            if kind_key in self._extra_by_kind:
+                self.kind.addItem(label, kind_key)
+        self.kind.addItem("Follow character", "follow")
+
         self.name = QLineEdit()
         self.name.setPlaceholderText("Start typing a name…")
         self.completer = QCompleter([], self)
         self.completer.setCaseSensitivity(Qt.CaseInsensitive)
         self.completer.setFilterMode(Qt.MatchContains)
         self.name.setCompleter(self.completer)
+        self.choice = QComboBox()
         self.target = QComboBox()
         self.target.addItem("The usual target", "")
         for t in hc.TARGET_CHOICES:
@@ -347,6 +373,7 @@ class AddActionDialog(QDialog):
         self.rune_cycle_tip = self.tips['run.rune.cycle']
         form = self.form = QFormLayout()
         form.addRow("Kind", self.kind)
+        form.addRow("Action", self.choice)
         form.addRow("Name", self.name)
         form.addRow("Use it on", self.target)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
@@ -354,8 +381,8 @@ class AddActionDialog(QDialog):
         buttons.accepted.connect(self._accept)
         buttons.rejected.connect(self.reject)
         lay = QVBoxLayout(self)
-        intro = ("Add any spell, job ability, weapon skill, pet command or item, then press the key you want "
-                 "for it.")
+        intro = ("Add any spell, job ability, weapon skill, pet command, item, or framework shortcut, then press the "
+                 "key you want for it.")
         if job:
             intro += f" The list has every job's actions; {job} may not have them all."
         lay.addWidget(widgets.label(intro, "Caption", wrap=True))
@@ -371,11 +398,23 @@ class AddActionDialog(QDialog):
     def _kind_changed(self, *_args) -> None:
         command = self.kind.currentData()
         unpack = command == "ps.unpack"
+        follow = command == "follow"
         no_args = command in NO_ARG_SHORTCUTS
-        names = list(self.unpack_items) if unpack else hc.names_for(self.catalog, command)
+        is_extra = command in self._extra_by_kind
+        if is_extra:
+            self.choice.clear()
+            for action in self._extra_by_kind[command]:
+                self.choice.addItem(action.name, action)
+        names = (list(self.unpack_items) if unpack else
+                 ([self._character_name] if follow and self._character_name else []) if follow else
+                 [] if (no_args or is_extra) else hc.names_for(self.catalog, command))
         self.completer.setModel(QStringListModel(names, self.completer))
-        self.form.setRowVisible(self.name, not no_args)
-        self.form.setRowVisible(self.target, not (unpack or no_args))
+        self.form.setRowVisible(self.choice, is_extra)
+        self.form.setRowVisible(self.name, not (no_args or is_extra))
+        self.form.setRowVisible(self.target, not (unpack or follow or no_args or is_extra))
+        self.name.setPlaceholderText("Character name (3–15 letters)…" if follow else "Start typing a name…")
+        if follow and not self.name.text().strip() and self._character_name:
+            self.name.setText(self._character_name)
         for tip_command, tip in self.tips.items():
             tip.setVisible(tip_command == command)
         self.name.setToolTip(g13_actions.unpack_description("pouch, quiver, or toolbag") if unpack else "")
@@ -388,8 +427,18 @@ class AddActionDialog(QDialog):
         command, name = self.kind.currentData(), self.name.text().strip()
         if command in NO_ARG_SHORTCUTS:
             return hc.GameAction(command, NO_ARG_SHORTCUTS[command][0], ''), ''
+        if command in self._extra_by_kind:
+            action = self.choice.currentData()
+            if action is None:
+                return None, "Choose an action."
+            problem = hp.validate_entry(action.entry())
+            return (action, '') if not problem else (None, problem)
         if not name:
-            return None, "Type a name."
+            return None, "Type a character name." if command == 'follow' else "Type a name."
+        if command == 'follow':
+            found = hc.GameAction('follow', f'Follow {name}', '', frozenset(), '', (name,), 'Party')
+            problem = hp.validate_entry(found.entry())
+            return (found, '') if not problem else (None, problem)
         if command == 'ps.unpack':
             canonical = next((item for item in self.unpack_items if item.casefold() == name.casefold()), name)
             found = hc.GameAction(command, canonical, '')
@@ -454,7 +503,7 @@ class HotkeysPage(Page):
         saved_kb = self.ctx.settings.get(_SETTING_KEYBOARD) or kl.DEFAULT_LAYOUT
         self.keyboard_combo.setCurrentIndex(max(0, self.keyboard_combo.findData(saved_kb)))
         self.keyboard_combo.currentIndexChanged.connect(self._keyboard_picked)
-        self.add_action_btn = widgets.button("Add action…", "ghost", self.open_add_action)
+        self.add_action_btn = widgets.button("Add action…", on_click=self.open_add_action)
         self.profile_label = widgets.label("Profile", "Caption")
         self.profile_picker = QWidget()
         self.profile_picker.setLayout(widgets.hbox(self.profile_label, self.profile_combo))
@@ -641,6 +690,7 @@ class HotkeysPage(Page):
         same = self._profile is not None and self._profile.profile_id == pid
         dirty = same and self.has_unsaved_changes()
         self._profile = next((p for p in self._profiles if p.profile_id == pid), None)
+        self._profile_meta_cache = None
         self._file_problem = ''
         doc = hp.HotkeysDoc()
         if self._profile:
@@ -940,7 +990,72 @@ class HotkeysPage(Page):
         self.my_footer.setVisible(my_shown)
         self._game_timer.start()
 
-    # ---- My actions and the game's list (H5) -------------------------------------------------------------------
+    # ---- My actions and the game's list (H5 + S41/S42) ---------------------------------------------------------
+    def _profile_meta(self) -> tuple[dict, tuple]:
+        """Lazily read mode_order and enchantment.allowed_items for the active profile (cached per profile)."""
+        cached = getattr(self, '_profile_meta_cache', None)
+        if cached is not None:
+            return cached
+        mode_orders, enchant_items = {}, ()
+        prof = self._profile
+        if prof is not None:
+            try:
+                expected = {'profile_id': prof.profile_id, 'character': prof.character, 'server': prof.server}
+                result = self._reader(prof.profile_dir, expected) or {}
+                resp = result.get('response') or {}
+                if resp.get('ok'):
+                    mode_orders = {job: dict((data or {}).get('mode_order') or {})
+                                   for job, data in (resp.get('jobs') or {}).items()}
+                    allowed = ((resp.get('features') or {}).get('enchantment') or {}).get('allowed_items') or ()
+                    names, items_map = [], None
+                    for entry in allowed:
+                        if isinstance(entry, str):
+                            names.append(entry)
+                            continue
+                        if items_map is None:
+                            try:
+                                from ...core import item_res
+                                items_map = item_res.items(self.ctx.windower_dir) or {}
+                            except (OSError, ValueError):
+                                items_map = {}
+                        item = items_map.get(entry)
+                        if item is not None and getattr(item, 'en', ''):
+                            names.append(item.en)
+                    enchant_items = tuple(dict.fromkeys(names))
+            except Exception:
+                pass
+        self._profile_meta_cache = (mode_orders, enchant_items)
+        return mode_orders, enchant_items
+
+    def _extra_framework_actions(self) -> tuple:
+        windower = self.ctx.windower_dir or ''
+        features = framework_read.installed_features(windower)
+        char = self._profile.character if self._profile else ''
+        job = self.job()
+        mode_orders, enchant_items = self._profile_meta()
+        if job:
+            mode_order = mode_orders.get(job.upper())
+        else:
+            merged: dict[str, list] = {}
+            for job_modes in mode_orders.values():
+                for mode, values in (job_modes or {}).items():
+                    bucket = merged.setdefault(mode, [])
+                    for v in values or ():
+                        if v not in bucket:
+                            bucket.append(v)
+            mode_order = merged
+        unpack_items = (g13_actions.unpack_item_names(windower, self.ctx.character_inventory(char))
+                        if 'unpack' in features else ())
+        return hc.framework_hotkey_actions(
+            windower,
+            features=features,
+            mode_order=mode_order,
+            enchant_items=enchant_items,
+            unpack_items=unpack_items,
+            character_name=char,
+            main_job=job,
+        )
+
     def catalog(self) -> tuple:
         try:
             return hc.game_actions(self.ctx.windower_dir or '')
@@ -948,13 +1063,16 @@ class HotkeysPage(Page):
             return ()
 
     def _fill_game_results(self) -> None:
-        """Search hits from the game's spells, abilities, weapon skills and items, under the action rows."""
+        """Search hits from the game's spells, abilities, weapon skills, items, and framework shortcuts."""
         for row in self._game_rows:
             _drop(row)
         self._game_rows = []
         needle = self.search.text().strip()
-        hits = (hc.search(self.catalog(), needle, self.job(), GAME_RESULTS_LIMIT)
-                if len(needle) >= 2 and self.editable() and self.views.currentIndex() == 0 else [])
+        if len(needle) >= 2 and self.editable() and self.views.currentIndex() == 0:
+            pool = self._extra_framework_actions() + self.catalog()
+            hits = hc.search(pool, needle, self.job(), GAME_RESULTS_LIMIT)
+        else:
+            hits = []
         listed = {r.action.id for r in self._rows}
         for hit in hits:
             row = GameRow(self, hit, in_list=hc.as_hotkey_action(hit).id in listed)
@@ -1032,8 +1150,10 @@ class HotkeysPage(Page):
         unpack_items = (g13_actions.unpack_item_names(windower, self.ctx.character_inventory(char))
                         if 'unpack' in framework_read.installed_features(windower) else None)
         job = self.job()
+        extra = self._extra_framework_actions()
         dialog = AddActionDialog(self, self.catalog(), job, sub_job=self._live_sub_job(job),
-                                 unpack_items=unpack_items, windower_dir=windower)
+                                 unpack_items=unpack_items, windower_dir=windower,
+                                 extra_actions=extra, character_name=char)
         theme.dark_title_bar(dialog)
         if dialog.exec() == QDialog.Accepted and dialog.result_action:
             found, target = dialog.result_action

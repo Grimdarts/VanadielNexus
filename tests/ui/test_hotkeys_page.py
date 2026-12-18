@@ -576,15 +576,57 @@ def test_add_action_rune_shortcuts_gate_run_main_and_subjob(game, qtbot, monkeyp
     assert all(action.command != command for action in page._my_actions())
     installed_version = (1, 2, 32)
     assert picker().kind.findData(command) == -1
+    # S41: on 1.2.33+ (/RUN supported), rune shortcuts appear without guessing the Job filter or needing live state.
     installed_version = (1, 2, 33)
     assert picker().kind.findData(command) >= 0
     assert any(action.command == command for action in page._my_actions())
     live.sub = 'NIN'
-    assert picker().kind.findData(command) == -1
+    assert picker().kind.findData(command) >= 0
     live.sub, live.fresh = 'RUN', False
-    assert picker().kind.findData(command) == -1
+    assert picker().kind.findData(command) >= 0
     page.job_combo.setCurrentIndex(page.job_combo.findData(''))
-    assert picker().kind.findData(command) == -1
+    assert picker().kind.findData(command) >= 0
+
+
+def test_s42_hotkeys_offers_g13_framework_actions_in_dialog_and_search(game, qtbot, monkeypatch):
+    """S41/S42: Hotkeys Add action… and search offer G13 framework shortcuts supported by Hotkeys.lua."""
+    page, _ctx, _pd = game
+    monkeypatch.setattr(
+        page_mod.framework_read,
+        'installed_features',
+        lambda _w, *, min_version=(): {'run', 'dnc', 'cor', 'bst', 'smn', 'nin', 'enchantment', 'unpack'},
+    )
+    page._profile_meta_cache = (
+        {'RDM': {'Weapon': ['Sword', 'Club'], 'SpellMode': ['Normal', 'Burst']}},
+        ('Warp Cudgel',),
+    )
+
+    # Search finds Next rune, Dancer step, Quick Draw, Follow, Job mode, and Enchanted item
+    for query, expected_cmd in (
+        ('next rune', 'run.rune.cycle'),
+        ('quickstep', 'ps.step'),
+        ('fire shot', 'ps.qd'),
+        ('weapon style', 'ps.mode'),
+        ('warp cudgel', 'ps.enchant'),
+        ('follow testchar', 'follow'),
+    ):
+        page.search.setText(query)
+        page._fill_game_results()
+        assert any(row.action.command == expected_cmd for row in page._game_rows), f'{query!r} missing {expected_cmd}'
+
+    # AddActionDialog offers every G13 framework kind supported by Hotkeys.lua and produces valid entries
+    extra = page._extra_framework_actions()
+    dialog = page_mod.AddActionDialog(page, page.catalog(), '', windower_dir=page.ctx.windower_dir,
+                                      extra_actions=extra, character_name='Testchar')
+    qtbot.addWidget(dialog)
+    for kind_key in ('run.rune.cycle', 'run.rune.apply', 'extra:rune', 'extra:mode', 'extra:enchant',
+                     'extra:step', 'extra:qd', 'extra:ready', 'extra:ninjutsu', 'follow'):
+        idx = dialog.kind.findData(kind_key)
+        assert idx >= 0, f'Missing kind {kind_key}'
+        dialog.kind.setCurrentIndex(idx)
+        found, target = dialog.picked()
+        assert found is not None, f'Kind {kind_key} failed picked(): {target}'
+        assert hp.validate_entry(found.entry(target)) == ''
 
 
 # ---- H6: unapplied changes are never lost silently ---------------------------------------------------------------

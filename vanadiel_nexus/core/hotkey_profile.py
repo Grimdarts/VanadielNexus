@@ -541,6 +541,12 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
         return HotkeyAction(ident, 'Gear & modes', command, args, f'Switch {word} gear',
                             f'Steps to your next {word} set.', order=40)
     if command == 'ps.mode':
+        if first.casefold() == 'weapon':
+            if len(args) > 1:
+                return HotkeyAction(ident, 'Gear & modes', command, args, f'Weapon style: {args[1]}',
+                                    f'Sets your weapon style to {args[1]}.', order=40)
+            return HotkeyAction(ident, 'Gear & modes', command, args, 'Switch weapon style',
+                                'Cycles your weapon style. Your weapon sets cycle separately.', order=40)
         if len(args) > 1:
             return HotkeyAction(ident, 'Gear & modes', command, args, f'{first} mode: {args[1]}',
                                 f'Sets your {first} mode to {args[1]}.', order=40)
@@ -551,6 +557,10 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
                             f'Switches to your {first} weapon set.', order=40)
     if command == 'ps.ring':
         return HotkeyAction(ident, 'Items & rings', command, args, f'Use {first}', _RING_TEXT, order=40)
+    if command == 'ps.enchant':
+        return HotkeyAction(ident, 'Items & rings', command, args, f'Use {first}',
+                            f'Equips {first}, waits until it can be used, uses it once and puts your gear back.',
+                            order=40)
     if command == 'ps.unpack':
         return HotkeyAction(ident, 'Items & rings', command, args, f'Unpack {first}',
                             unpack_description(first), order=40)
@@ -562,6 +572,74 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
         return HotkeyAction(ident, 'Spells & abilities', command, args, RUNE_CYCLE_TITLE, RUNE_CYCLE_TIP, order=40)
     if command == 'run.rune.apply':
         return HotkeyAction(ident, 'Spells & abilities', command, args, RUNE_APPLY_TITLE, RUNE_APPLY_TIP, order=41)
+    if command == 'run.rune.use':
+        return HotkeyAction(ident, 'Spells & abilities', command, args, f'Use {first} rune',
+                            f'Uses the {first} elemental rune directly.', order=42)
+    if command == 'run.rune.select':
+        return HotkeyAction(ident, 'Spells & abilities', command, args, f'Select {first} rune',
+                            f'Selects the {first} rune for "Use selected rune" without using it.', order=43)
+    if command == 'ps.rune':
+        low = first.casefold()
+        if low == 'apply':
+            return HotkeyAction(ident, 'Spells & abilities', command, args, RUNE_APPLY_TITLE, RUNE_APPLY_TIP, order=41)
+        if low.startswith('use '):
+            rune = first[4:].strip()
+            return HotkeyAction(ident, 'Spells & abilities', command, args, f'Use {rune} rune',
+                                f'Uses the {rune} elemental rune directly.', order=42)
+        if low.startswith('select '):
+            rune = first[7:].strip()
+            return HotkeyAction(ident, 'Spells & abilities', command, args, f'Select {rune} rune',
+                                f'Selects the {rune} rune without using it.', order=43)
+        return HotkeyAction(ident, 'Spells & abilities', command, args, f'Rune: {first}',
+                            f'Runs the rune shortcut ({first}).', order=42)
+    if command == 'ps.step':
+        low = first.casefold()
+        if low == 'main':
+            return HotkeyAction(ident, 'Spells & abilities', command, args, 'Main Step (DNC)',
+                                'Uses your Main Step (MainStep mode) on your target.', order=42)
+        if low == 'alt':
+            return HotkeyAction(ident, 'Spells & abilities', command, args, 'Alt Step (DNC)',
+                                'Uses your Alt Step (AltStep mode) on your target.', order=42)
+        return HotkeyAction(ident, 'Spells & abilities', command, args, f'{first} (DNC)',
+                            f'Uses {first} on your target.', order=42)
+    if command == 'ps.qd':
+        low = first.casefold()
+        if low == 'main':
+            return HotkeyAction(ident, 'Spells & abilities', command, args, 'Main Quick Draw (COR)',
+                                'Uses your main Quick Draw element (MainQD mode) on your target.', order=42)
+        if low == 'alt':
+            return HotkeyAction(ident, 'Spells & abilities', command, args, 'Alt Quick Draw (COR)',
+                                'Uses your alternate Quick Draw element (AltQD mode) on your target.', order=42)
+        return HotkeyAction(ident, 'Spells & abilities', command, args, f'{first} Shot (COR)',
+                            f'Uses {first} Shot on your target.', order=42)
+    if command == 'ps.ready':
+        ready_labels = {
+            'physical': ('Physical', 'physical'), 'multihit': ('Multi-hit', 'multi-hit'),
+            'magic': ('Magic', 'magic damage'), 'debuff': ('Magic Acc.', 'magic accuracy (debuff)'),
+            'physicaldebuff': ('Phys Debuff', 'physical debuff'), 'support': ('Support', 'support'),
+        }
+        if first.casefold() in ready_labels:
+            label, words = ready_labels[first.casefold()]
+            return HotkeyAction(ident, 'Spells & abilities', command, args, f'Ready: {label} (BST)',
+                                f"Uses your pet's first ready {words} move.", order=42)
+        return HotkeyAction(ident, 'Spells & abilities', command, args, f'Ready move {first} (BST)',
+                            f"Uses the move in place {first} of your pet's Ready menu.", order=42)
+    if command == 'ps.pact':
+        return HotkeyAction(ident, 'Spells & abilities', command, args, f'{first} (SMN)',
+                            f'Uses {first} if your avatar can, once its recast and your MP allow.', order=42)
+    if command == 'ps.ninjutsu':
+        low = first.casefold()
+        if low == 'selected':
+            return HotkeyAction(ident, 'Spells & abilities', command, args, 'Selected Elemental Ninjutsu (NIN)',
+                                'Casts the best ready tier of the element in your Elemental mode.', order=42)
+        if low == 'shadows':
+            return HotkeyAction(ident, 'Spells & abilities', command, args, 'Utsusemi (NIN)',
+                                'Casts the best ready Utsusemi you know.', order=42)
+        return HotkeyAction(ident, 'Spells & abilities', command, args, f'{first} (NIN)',
+                            f'Casts the best ready {first} you know.', order=42)
+    if command == 'follow':
+        return HotkeyAction(ident, 'Overlay & tools', command, args, f'Follow {first}',
+                            f'Makes this character follow {first}.', order=40)
     text = ' '.join((command, *args)).strip()
     return HotkeyAction(ident, 'Spells & abilities', command, args, text, 'A gear framework command.', order=90)
 
@@ -577,7 +655,7 @@ def builtin_actions_for(job: str = '', sub_job: str = '') -> list[HotkeyAction]:
 _UNSAFE_ARG_RE = re.compile(r'[;"\x00-\x1f\x7f]')
 _GAME_COMMANDS = {'ma', 'ja', 'ws', 'item', 'pet'}
 _PS_ARITY = dict(controls_edit._PS_COMMAND_ARITY)
-_PS_ARITY.update({'ps.ring': (1, 1), 'ps.overlay': (0, 0)})
+_PS_ARITY.update({'ps.ring': (1, 1), 'ps.overlay': (0, 0), 'follow': (1, 1)})
 _CHARACTER_RE = re.compile(r'^[A-Za-z]{3,15}$')
 
 
@@ -606,6 +684,8 @@ def validate_entry(entry: HotkeyEntry) -> str:
             return 'Only Warp Ring and the three Dimensional Rings can go on a ring hotkey.'
         if command == 'ps.unpack' and not unpack_item_valid(args[0]):
             return 'Enter a valid pouch, quiver, or toolbag name.'
+        if command == 'follow' and not _CHARACTER_RE.match(args[0]):
+            return 'Enter a valid character name (3 to 15 letters).'
         return ''
     return 'The gear framework doesn\'t know that action.'
 
