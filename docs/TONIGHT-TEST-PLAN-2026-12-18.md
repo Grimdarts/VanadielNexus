@@ -6,7 +6,7 @@ or say what's wrong. Problems go in the "Found" list at the bottom. Agents fix t
 Test app: `C:\Users\Jason\Games\VN-app\VanadielNexus.exe` (its own `VN-app\data`). **Close the desktop Nexus first**:
 both apps use the same ports.
 
-Versions in this update: addon **1.18.20**, GearSwap framework **1.2.39**.
+Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 
 ## Part A: app pages (about 45 min, game not needed)
 
@@ -25,13 +25,13 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.39**.
 - [ ] A13 Settings has only app settings now (P20)
 - [ ] A14 Layout only places overlays, with a Nexus Overlays section (P22)
 - [ ] A15 G13 Controls: overlay settings + live preview (P23); subjob actions show under "SMN (all subjobs)" (S48); next rune easy to find on RUN (S41)
-- [ ] A16 Hotkeys: every action the G13 list offers can be added (S42)
+- [ ] A16 Hotkeys: every action the G13 list offers can be added (S42), including addon commands (Parse reset, Treasury lot all, Home Point warp...)
 - [ ] A17 "Add action…" and other text buttons look like buttons (S43)
 
 ## Part B: install (about 10 min)
 
 - [ ] B1 Setup → Install the Nexus addon (1.18.20). In each client: `//lua reload vanadielnexus`
-- [ ] B2 Settings → GearSwap framework → Update to 1.2.39 (old one is backed up automatically). In each client: `//gs reload`
+- [ ] B2 Settings → GearSwap framework → Update to 1.2.40 (old one is backed up automatically). In each client: `//gs reload`
 
 ## Part C: in game with Smalls and Tiny (about 1 hour)
 
@@ -44,6 +44,9 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.39**.
 - [ ] C4 G13 on for Smalls, off for Tiny: Tiny's overlay is gone, stays gone after a job change or `//gs reload`; back on restores it
 - [ ] C5 Size 70% and back, see-through both ends, a different font and back to the app default: overlay redraws in place
   (the recast countdown switch does nothing yet, that's a later job)
+
+**Hotkeys addon commands**
+- [ ] C5b Put an addon command on a Hotkey (e.g. Parse reset or Treasury pass all), Apply, `//gs reload`, press it: the addon does it
 
 **Enemy bar**
 - [ ] C6 Before changing anything: target a mob. Same as before (panel, box, green→gold→red) but with sharp XI-View icons
