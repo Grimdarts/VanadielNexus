@@ -417,3 +417,60 @@ def test_lc5_pinned_popup_survives_page_refreshes_and_hover_one_does_not(qtbot, 
     details.show(table, table._row_at(table.model().index(0, 0)), transient=True)
     table.set_rows([{'name': 'Nirvana'}])
     assert not details.card.isVisible()
+
+
+def test_p1_item_card_2x2_stat_grid_set_bonus_and_inventory_popup(qtbot, env):
+    from vanadiel_nexus.ui.equipment_details import group_item_stats
+
+    desc = (
+        'DEF:157 HP+87 MP+91 STR+34 DEX+34\n'
+        'Accuracy+64 Attack+64 Haste+3%\n'
+        'Magic Accuracy+64 "Magic Atk. Bonus"+54\n'
+        '"Refresh"+4 Damage taken -14%\n'
+        'Set: Increases Accuracy,\n'
+        'Ranged Accuracy, and Magic Accuracy'
+    )
+    groups = group_item_stats(desc)
+    assert any(k == 'DEF' and v == '157' for k, v in groups['base'])
+    assert any(k == 'Accuracy' and v == '+64' for k, v in groups['combat'])
+    assert any('Magic' in k for k, _v in groups['magic'])
+    assert any('Refresh' in k or 'Damage taken' in k for k, _v in groups['utility'])
+    assert groups['set_bonus'] == ['Set: Increases Accuracy, Ranged Accuracy, and Magic Accuracy']
+
+    ctx, service, host = env
+    card = ItemCard(host, service)
+    qtbot.addWidget(card)
+    btn = QPushButton('Open', host)
+    btn.show()
+    card.present({'item_id': 27488, 'name': 'Turms Leggings +1',
+                  'observed': {'item_id': 27488, 'bag': 'Wardrobe 4'}}, btn)
+    assert card.left_col.stat_grid_wrap.isVisible()
+    assert 'base' in card.left_col.stat_cards
+    assert 'combat' in card.left_col.stat_cards
+    assert card.left_col.icon_box.isVisible()
+    assert card.left_col.icon_box.text() == 'FEET'
+
+
+def test_p1_inventory_page_wires_item_popup(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setenv('VN_DATA_DIR', str(tmp_path))
+    (tmp_path / 'settings.json').write_text('{"setup_dismissed": true}')
+    from tests.conftest import register_for_disposal
+    from vanadiel_nexus import __version__
+    from vanadiel_nexus.ui.context import AppContext
+    from vanadiel_nexus.ui.pages.inventory import InventoryPage
+
+    ctx = register_for_disposal(AppContext(__version__))
+    ctx.inventory_snapshot = {
+        'Smalls': [
+            {'item_id': 27488, 'name': 'Turms Leggings +1', 'bag': 'Wardrobe 2', 'count': 1, 'augments': ''},
+        ]
+    }
+    page = InventoryPage(ctx)
+    qtbot.addWidget(page)
+    assert hasattr(page, 'item_details')
+    page.table.selectRow(0)
+    payload = page._item_payload(page.table, page.table.selected_row())
+    assert payload is not None
+    assert payload['name'] == 'Turms Leggings +1'
+    assert payload['observed']['bag'] == 'Wardrobe 2'
+

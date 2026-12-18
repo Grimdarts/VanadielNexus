@@ -209,6 +209,7 @@ def test_hotkey_conflict_chip_filters_to_one_key(window, qtbot):
 
 def test_addon_update_results_show_in_table(window):
     page = next(p for p in window.pages if p.key == "addons")
+    page.tabs.setCurrentIndex(1)
     rows = [r for r in page.table.model_.rows if r["kind"] == "addons"]
     assert [row["name"] for row in rows] == ["Demo"]
     name = rows[0]["name"]

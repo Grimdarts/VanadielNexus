@@ -7,13 +7,11 @@ from PySide6.QtWidgets import (
     QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
-from ...core import framework_install, framework_setup, hd_maps, itemizer, overlay_look, paths, small_addons
+from ...core import framework_install, framework_setup, hd_maps, itemizer, paths
 from ...core.wiki import SITES
 from .. import widgets
 from ..framework_setup import InstallDialog
 from ..item_links import default_site
-from ..overlay_look import OverlayControls
-from ..treasury_editor import open_treasury_editor
 from .base import Page
 
 SUCCESS = "#34D399"
@@ -51,92 +49,6 @@ class SettingsPage(Page):
         self.setup_label = widgets.label("")
         g.addWidget(self.setup_label, 1, 1)
         g.addWidget(widgets.button("Open checklist", on_click=self._open_setup), 1, 2)
-
-        self.overlay_frame, g = _section("Overlay look")
-        self.overlay_controls = OverlayControls(ctx)
-        g.addWidget(self.overlay_controls, 0, 0, 1, 3)
-
-        self.game_tools_frame, g = _section("In-game tools")
-        self._small_switch(g, 0, "azure_by_job", "AzureSets only when needed",
-                           "Loads AzureSets when Blue Mage is your main job or subjob.")
-        self._small_switch(g, 3, "accept_invites", "Accept invites from",
-                           "Only these names can invite you while you play solo. Separate names with commas.")
-        self.invite_names = QLineEdit(ctx.settings.get("invite_names") or "")
-        self.invite_names.setAccessibleName("Names allowed to invite you")
-        self.invite_names.setPlaceholderText("Character names")
-        self.invite_names.setMaxLength(680)
-        self.invite_names.editingFinished.connect(
-            lambda: self._save_small_tool("invite_names", self.invite_names.text()))
-        g.addWidget(self.invite_names, 5, 0, 1, 3)
-        self._small_switch(g, 6, "find_in_chat", "Find items in chat",
-                           "Type //vn find and part of an item name. Nexus must be open.")
-        self.info_line_frame, g = _section("Info line")
-        self._small_switch(g, 0, "info_line", "Show the info line",
-                           "Pick what to show and drag the Info line box in Layout.")
-        for row, key, label, hint in ((2, "info_zone_time", "Time in zone", ""),
-                                      (3, "info_speed", "Movement speed", ""),
-                                      (4, "info_distance", "Distance to target",
-                                       "Also shows how far above or below the target is, "
-                                       "and your pet's distance when it's out.")):
-            self._small_switch(g, row, key, label, hint)
-        self.info_theme = self.overlay_controls.theme_override(
-            g, 6, "Info line theme", "info_theme", {"info_theme": ctx.settings.get("info_theme") or "global"},
-            save=self._save_small_tool)
-        self.info_look = self._look_choice(
-            g, 7, "Info line look", "info_look", small_addons.INFO_LOOKS,
-            small_addons.info_look(ctx.settings.get("info_look")), self._save_small_tool)
-
-        self.player_bars_frame, g = _section("Player Bars")
-        self._small_switch(g, 0, "player_bars", "Show Player Bars",
-                           "See your HP, MP and TP, plus your pet when it is out.")
-        for row, label, key, options in (
-            (1, "Player Bars look", "player_bars_look", small_addons.PLAYER_LOOKS),
-            (3, "Player Bars size", "player_bars_size", small_addons.BAR_SIZES),
-            (4, "Pet look", "pet_bars_look", small_addons.PET_LOOKS),
-            (5, "Pet size", "pet_bars_size", small_addons.PET_SIZES),
-            (6, "Pet job line", "pet_bars_details", {"saved": "Use previous setting", "show": "Show", "hide": "Hide"}),
-        ):
-            self._look_choice(g, row, label, key, options, small_addons.choice(ctx.settings, key, options),
-                              self._save_small_tool)
-        self.player_theme = QComboBox()
-        self.player_theme.setAccessibleName("Player Bars theme")
-        g.addWidget(widgets.label("Player Bars theme"), 2, 0)
-        g.addWidget(self.player_theme, 2, 1, 1, 2)
-        self.set_player_themes()
-        self.player_theme.currentIndexChanged.connect(
-            lambda _index: self._save_small_tool("player_bars_theme", self.player_theme.currentData()))
-        self._small_switch(g, 7, "pet_bars_down", "Open the pet bar below",
-                           "Classic pet bars always open below.")
-
-        self.party_bars_frame, g = _section("Party Bars")
-        self._small_switch(g, 0, "party_bars", "Show Party Bars",
-                           "See party TP and target health on the game list or in a separate panel.")
-        self._look_choice(g, 1, "Party Bars look", "party_bars_look", small_addons.PARTY_LOOKS,
-                          small_addons.choice(ctx.settings, "party_bars_look", small_addons.PARTY_LOOKS, "game"),
-                          self._save_small_tool)
-        self.overlay_controls.theme_override(
-            g, 2, "Party panel theme", "party_bars_theme",
-            {"party_bars_theme": ctx.settings.get("party_bars_theme") or "global"}, save=self._save_small_tool)
-
-        self.g13_overlay_frame, g = _section("G13 overlay")
-        self._small_switch(g, 0, "g13_overlay", "Show the G13 overlay",
-                           "Needs G13 Controls on: G13 Controls page, Turn Controls on. Then Alt+F12 shows or hides it. "
-                           "Your saved always-on or pop-up choice still applies.")
-        self._look_choice(g, 1, "G13 overlay look", "g13_overlay_look", small_addons.G13_LOOKS,
-                          small_addons.choice(ctx.settings, "g13_overlay_look", small_addons.G13_LOOKS, "keycaps"),
-                          self._save_small_tool)
-        self.overlay_controls.theme_override(
-            g, 2, "G13 overlay theme", "g13_overlay_theme",
-            {"g13_overlay_theme": ctx.settings.get("g13_overlay_theme") or "global"}, save=self._save_small_tool)
-        stripes = QCheckBox("Show colors by action type")
-        stripes.setChecked(ctx.settings.get("g13_overlay_stripes") is not False)
-        stripes.toggled.connect(lambda on: self._save_small_tool("g13_overlay_stripes", on))
-        g.addWidget(stripes, 3, 0, 1, 3)
-
-        self.treasury_frame, g = _section("Treasury")
-        g.addWidget(widgets.label("Edit the lists Treasury uses to pass, lot and drop items.",
-                                  "Caption", wrap=True), 0, 0, 1, 3)
-        g.addWidget(widgets.button("Edit Treasury lists…", on_click=self._edit_treasury), 1, 0, 1, 3, Qt.AlignLeft)
 
         field_frame, g = _section("Field items")
         self.field_items = QCheckBox("Use items from Satchel, Sack and Case")
@@ -257,70 +169,13 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, self.overlay_frame, self.game_tools_frame, self.info_line_frame, self.player_bars_frame, self.party_bars_frame, self.g13_overlay_frame, self.treasury_frame, map_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)
         self.layout_.addWidget(scroll)
         ctx.windower_changed.connect(self._field_items_folder_changed)
         self.on_shown()
-
-    def _edit_treasury(self) -> None:
-        open_treasury_editor(self, self.ctx)
-
-    def set_player_themes(self):
-        settings = self.ctx.settings
-        look = settings.get("player_bars_look")
-        combo = self.player_theme
-        blocked = combo.blockSignals(True)
-        combo.clear()
-        combo.addItem("Classic looks keep their own colors" if look in small_addons.CLASSIC_LOOKS
-                      else "Use the main theme", "global")
-        if look not in small_addons.CLASSIC_LOOKS:
-            for key, theme in overlay_look.themes().items():
-                combo.addItem(theme["name"], key)
-            if look == "framed":
-                for key, label in small_addons.BAR_MATERIALS.items():
-                    combo.addItem(label, key)
-        combo.setCurrentIndex(max(0, combo.findData(settings.get("player_bars_theme") or "global")))
-        combo.setEnabled(look not in small_addons.CLASSIC_LOOKS)
-        combo.blockSignals(blocked)
-
-    def _look_choice(self, grid, row, label, key, choices, current, save):
-        combo = QComboBox()
-        combo.setAccessibleName(label)
-        for value, name in choices.items():
-            combo.addItem(name, value)
-        combo.setCurrentIndex(combo.findData(current))
-        combo.currentIndexChanged.connect(lambda _index: save(key, combo.currentData()))
-        grid.addWidget(widgets.label(label), row, 0)
-        grid.addWidget(combo, row, 1, 1, 2)
-        return combo
-
-    def _save_small_tool(self, key, value):
-        self.ctx.settings.set(key, value)
-        if key == "player_bars_look":
-            self.set_player_themes()
-        sync = getattr(self.ctx, "sync_small_addons", None)
-        if sync is not None:
-            sync()
-
-    def _small_switch(self, grid, row, key, title, hint=None):
-        switch = QCheckBox(title)
-        switch.setChecked(self.ctx.settings.get(key) is True)
-        switch.toggled.connect(lambda value: self._save_small_tool(key, value))
-        if not hint:
-            grid.addWidget(switch, row, 0, 1, 3)
-            return
-        # The hint lives in the switch's own cell, so a control placed on the next row can't draw over it.
-        box = QWidget()
-        box.setObjectName(f"switch_{key}")
-        column = QVBoxLayout(box)
-        column.setContentsMargins(0, 0, 0, 0)
-        column.setSpacing(4)
-        column.addWidget(switch)
-        column.addWidget(widgets.label(hint, "Caption", wrap=True))
-        grid.addWidget(box, row, 0, 1, 3)
 
     def _field_items_folder_changed(self, *_args) -> None:
         self.itemizer_next_step.hide()
