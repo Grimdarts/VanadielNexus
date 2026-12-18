@@ -7,7 +7,7 @@ import re
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QMenu, QPushButton,
+    QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QPushButton,
     QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
 )
 
@@ -253,6 +253,96 @@ def _format_description_html(text: str) -> str:
     return '<br>'.join(rendered)
 
 
+_BASE_STAT_RE = re.compile(
+    r'^(?:DEF|DMG|Delay|HP|MP|STR|DEX|VIT|AGI|INT|MND|CHR|All\s+Stats)$',
+    re.IGNORECASE,
+)
+_MAGIC_KEY_RE = re.compile(
+    r'(?:magic|mab|mdb|fast\s*cast|cure|enfeeb|enhanc|elemental|dark\s+magic|divine|healing|'
+    r'singing|string|wind\s+instrument|ninjutsu|summoning|blue\s+magic|geomancy|handbell|'
+    r'spell\s+interrupt|conserve\s+mp|blood\s+pact|avatar|automaton|pet\s*:|wyvern|int\b|mnd\b)',
+    re.IGNORECASE,
+)
+_COMBAT_KEY_RE = re.compile(
+    r'(?:accuracy|attack|ranged|evasion|haste|double\s+attack|triple\s+attack|quadruple\s+attack|'
+    r'critical|store\s+tp|weapon\s+skill|dual\s+wield|subtle\s+blow|skill\b|parrying|guard|shield|'
+    r'martial\s+arts|kick|snapshot|rapid\s+shot|zanshin|follow-up|counter|daken|savagery|'
+    r'tp\s+bonus|occ\.\s*attacks|da\b|ta\b|qa\b|stp\b|wsd\b)',
+    re.IGNORECASE,
+)
+# Tokenizes inline FFXI stat pairs like "DEF:157 HP+87 MP+91 STR+34" or '"Magic Atk. Bonus"+54'
+_STAT_PAIR_RE = re.compile(
+    r'(?:"([^"]+)"|([A-Za-z][A-Za-z0-9.\'\-/ ]*?))\s*(?:(:)\s*(\d+(?:\.\d+)?%?)|([+\-−]\d+(?:\.\d+)?%?))'
+)
+
+
+def _classify_stat(label: str) -> str:
+    clean = label.strip().strip('"')
+    if _BASE_STAT_RE.match(clean):
+        return 'base'
+    if _MAGIC_KEY_RE.search(clean):
+        return 'magic'
+    if _COMBAT_KEY_RE.search(clean):
+        return 'combat'
+    return 'utility'
+
+
+def group_item_stats(readable_text: str) -> dict:
+    """Group FFXI item description lines into 4 Look-A buckets (base/combat/magic/utility) + set_bonus."""
+    groups = {'base': [], 'combat': [], 'magic': [], 'utility': [], 'set_bonus': []}
+    if not readable_text or not readable_text.strip():
+        return groups
+    in_set_bonus = False
+    for raw_line in readable_text.splitlines():
+        line = raw_line.strip()
+        if not line:
+            in_set_bonus = False
+            continue
+        if line.lower().startswith('set:'):
+            groups['set_bonus'].append(line)
+            in_set_bonus = True
+            continue
+        matches = list(_STAT_PAIR_RE.finditer(line))
+        if in_set_bonus and not matches:
+            groups['set_bonus'][-1] = f"{groups['set_bonus'][-1]} {line}"
+            continue
+        in_set_bonus = False
+        if matches and matches[0].start() == 0:
+            last_end = 0
+            for m in matches:
+                if m.start() > last_end:
+                    gap = line[last_end:m.start()].strip(' ,;·')
+                    if gap:
+                        groups[_classify_stat(gap)].append((gap, ''))
+                name = (m.group(1) or m.group(2) or '').strip()
+                val = m.group(4) if m.group(3) else (m.group(5) or '')
+                if name:
+                    groups[_classify_stat(name)].append((name, val))
+                last_end = m.end()
+            tail = line[last_end:].strip(' ,;·')
+            if tail:
+                groups[_classify_stat(tail)].append((tail, ''))
+        else:
+            groups[_classify_stat(line)].append((line, ''))
+    return groups
+
+
+def _slot_badge_text(item) -> str:
+    if not item:
+        return 'ITEM'
+    label = (item_res.slot_label(item) or '').strip().lower()
+    mapping = {
+        'main': 'MAIN', 'sub': 'SUB', 'range': 'RNG', 'ranged': 'RNG', 'ammo': 'AMMO',
+        'head': 'HEAD', 'body': 'BODY', 'hands': 'HANDS', 'legs': 'LEGS', 'feet': 'FEET',
+        'neck': 'NECK', 'waist': 'WAIST', 'ear': 'EAR', 'ear1': 'EAR', 'ear2': 'EAR',
+        'ring': 'RING', 'ring1': 'RING', 'ring2': 'RING', 'back': 'BACK',
+    }
+    for key, badge in mapping.items():
+        if key in label:
+            return badge
+    return label[:5].upper() if label else 'ITEM'
+
+
 class EquipmentService(QObject):
     changed = Signal()
 
@@ -414,11 +504,21 @@ class _ItemColumn(QFrame):
         self.banner_wrap.hide()
         root.addWidget(self.banner_wrap)
 
-        # Zone 1: Header (fixed)
+        # Zone 1: Header (fixed) with plain slot icon placeholder (P1; equipviewer icons arrive in P6)
         self.header_frame = QFrame()
         self.header_frame.setObjectName('ItemCardHeader')
-        header_lay = QVBoxLayout(self.header_frame)
-        header_lay.setContentsMargins(14, 10, 14, 10)
+        header_outer = QHBoxLayout(self.header_frame)
+        header_outer.setContentsMargins(14, 10, 14, 10)
+        header_outer.setSpacing(10)
+
+        self.icon_box = QLabel('ITEM')
+        self.icon_box.setObjectName('ItemCardIcon')
+        self.icon_box.setAlignment(Qt.AlignCenter)
+        self.icon_box.setFixedSize(44, 44)
+        header_outer.addWidget(self.icon_box, 0, Qt.AlignTop)
+
+        header_lay = QVBoxLayout()
+        header_lay.setContentsMargins(0, 0, 0, 0)
         header_lay.setSpacing(6)
 
         self.title_row = QHBoxLayout()
@@ -439,6 +539,7 @@ class _ItemColumn(QFrame):
         self.meta.setTextFormat(Qt.PlainText)
         self.meta.setWordWrap(True)
         header_lay.addWidget(self.meta)
+        header_outer.addLayout(header_lay, 1)
         root.addWidget(self.header_frame)
 
         # Scrollable Body: Zones 2–4
@@ -451,7 +552,34 @@ class _ItemColumn(QFrame):
         body.setContentsMargins(14, 10, 14, 12)
         body.setSpacing(10)
 
-        # Zone 2: Base stats
+        # Zone 2: Look A 2x2 stat grid (Base / Combat / Magic / Utility) + gold Set Bonus strip
+        self.stat_grid_wrap = QWidget()
+        self.stat_grid = QGridLayout(self.stat_grid_wrap)
+        self.stat_grid.setContentsMargins(0, 0, 0, 0)
+        self.stat_grid.setHorizontalSpacing(10)
+        self.stat_grid.setVerticalSpacing(10)
+        self.stat_grid.setColumnStretch(0, 1)
+        self.stat_grid.setColumnStretch(1, 1)
+        self.stat_cards: dict[str, QFrame] = {}
+        self.stat_grid_wrap.hide()
+        body.addWidget(self.stat_grid_wrap)
+
+        self.set_bonus_box = QFrame()
+        self.set_bonus_box.setObjectName('ItemCardSetBonus')
+        sb_lay = QVBoxLayout(self.set_bonus_box)
+        sb_lay.setContentsMargins(10, 8, 10, 8)
+        sb_lay.setSpacing(3)
+        self.set_bonus_title = QLabel('SET BONUS')
+        self.set_bonus_title.setTextFormat(Qt.PlainText)
+        self.set_bonus_body = QLabel('')
+        self.set_bonus_body.setTextFormat(Qt.PlainText)
+        self.set_bonus_body.setWordWrap(True)
+        sb_lay.addWidget(self.set_bonus_title)
+        sb_lay.addWidget(self.set_bonus_body)
+        self.set_bonus_box.hide()
+        body.addWidget(self.set_bonus_box)
+
+        # Fallback text label for empty/loading/error states
         self.text = QLabel('')
         self.text.setWordWrap(True)
         self.text.setTextInteractionFlags(Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard)
@@ -556,8 +684,18 @@ class _ItemColumn(QFrame):
         fs14 = theme.text_px(14, scale)
         fs16 = theme.text_px(16, scale)
         self.name.setStyleSheet(f'font-size: {fs16}px; font-weight: 600; color: {theme.TEXT};')
+        self.icon_box.setStyleSheet(
+            f'#ItemCardIcon {{ background: #0E1528; border: 1px solid {theme.BORDER}; border-radius: 8px; '
+            f'color: {theme.MUTED}; font-size: {fs12}px; font-weight: 600; }}'
+        )
         self.meta.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED};')
         self.text.setStyleSheet(f'font-size: {fs14}px; color: {theme.TEXT};')
+        self.set_bonus_box.setStyleSheet(
+            f'#ItemCardSetBonus {{ background: rgba(224, 176, 74, 0.08); border: 1px solid rgba(224, 176, 74, 0.42); '
+            f'border-radius: 8px; }}'
+        )
+        self.set_bonus_title.setStyleSheet(f'font-size: {fs12}px; font-weight: 700; color: {theme.GOLD}; letter-spacing: 0.6px;')
+        self.set_bonus_body.setStyleSheet(f'font-size: {fs13}px; color: {theme.TEXT};')
         self.aug_box.setStyleSheet(
             f'#ItemCardAugments {{ background: {theme.SURFACE_2}; border: 1px solid {theme.BORDER}; '
             f'border-left: 3px solid {theme.GOLD}; border-radius: 6px; }}'
@@ -689,20 +827,125 @@ class _ItemColumn(QFrame):
     def active_augments(self):
         return self._active_augments
 
+    def _clear_stat_grid(self):
+        while self.stat_grid.count():
+            item = self.stat_grid.takeAt(0)
+            if item.widget() is not None:
+                w = item.widget()
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
+        self.stat_cards.clear()
+
+    def _populate_stat_grid(self, readable: str, scale: float) -> bool:
+        self._clear_stat_grid()
+        groups = group_item_stats(readable)
+        categories = [
+            ('base', 'BASE', theme.ACCENT),
+            ('combat', 'COMBAT', theme.GOLD),
+            ('magic', 'MAGIC', '#A78BFA'),
+            ('utility', 'UTILITY', theme.SUCCESS),
+        ]
+        active = [(k, title, col, groups[k]) for k, title, col in categories if groups[k]]
+        has_set = bool(groups['set_bonus'])
+        if not active and not has_set:
+            self.stat_grid_wrap.hide()
+            self.set_bonus_box.hide()
+            return False
+
+        fs12 = theme.text_px(12, scale)
+        fs13 = theme.text_px(13, scale)
+        for idx, (key, title, accent_color, entries) in enumerate(active):
+            card = QFrame()
+            card.setObjectName(f'StatCard_{key}')
+            card.setStyleSheet(
+                f'QFrame#StatCard_{key} {{ background: #0E1528; border: 1px solid {theme.BORDER}; border-radius: 8px; }}'
+            )
+            cl = QVBoxLayout(card)
+            cl.setContentsMargins(10, 8, 10, 8)
+            cl.setSpacing(5)
+            hdr = QLabel(title)
+            hdr.setTextFormat(Qt.PlainText)
+            hdr.setStyleSheet(f'font-size: {fs12}px; font-weight: 700; color: {accent_color}; letter-spacing: 0.6px; background: transparent;')
+            cl.addWidget(hdr)
+
+            # Compact 2-pair grid for Base when there are 4+ short stats (matches Look A)
+            if key == 'base' and len(entries) >= 4 and all(v for _k, v in entries):
+                grid = QGridLayout()
+                grid.setContentsMargins(0, 0, 0, 0)
+                grid.setHorizontalSpacing(10)
+                grid.setVerticalSpacing(3)
+                for e_idx, (sname, sval) in enumerate(entries):
+                    r, pair_col = divmod(e_idx, 2)
+                    c0 = pair_col * 2
+                    nl = QLabel(sname)
+                    nl.setTextFormat(Qt.PlainText)
+                    nl.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED}; background: transparent;')
+                    vl = QLabel(sval)
+                    vl.setTextFormat(Qt.PlainText)
+                    vl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                    vl.setStyleSheet(f'font-size: {fs13}px; font-weight: 600; color: {theme.TEXT}; background: transparent;')
+                    grid.addWidget(nl, r, c0)
+                    grid.addWidget(vl, r, c0 + 1)
+                grid.setColumnStretch(0, 1)
+                grid.setColumnStretch(2, 1)
+                cl.addLayout(grid)
+            else:
+                for sname, sval in entries:
+                    if sval:
+                        row = QHBoxLayout()
+                        row.setContentsMargins(0, 0, 0, 0)
+                        row.setSpacing(8)
+                        nl = QLabel(sname)
+                        nl.setTextFormat(Qt.PlainText)
+                        nl.setWordWrap(True)
+                        nl.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED}; background: transparent;')
+                        vl = QLabel(sval)
+                        vl.setTextFormat(Qt.PlainText)
+                        vl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+                        vl.setStyleSheet(f'font-size: {fs13}px; font-weight: 600; color: {theme.TEXT}; background: transparent;')
+                        row.addWidget(nl, 1)
+                        row.addWidget(vl, 0)
+                        cl.addLayout(row)
+                    else:
+                        nl = QLabel(sname)
+                        nl.setTextFormat(Qt.PlainText)
+                        nl.setWordWrap(True)
+                        nl.setStyleSheet(f'font-size: {fs12}px; color: {theme.TEXT}; background: transparent;')
+                        cl.addWidget(nl)
+            cl.addStretch(1)
+            row_idx, col_idx = divmod(idx, 2)
+            span = 2 if (len(active) == 1) else 1
+            self.stat_grid.addWidget(card, row_idx, col_idx, 1, span)
+            self.stat_cards[key] = card
+
+        self.stat_grid_wrap.setVisible(bool(active))
+        if has_set:
+            self.set_bonus_body.setText('\n'.join(groups['set_bonus']))
+            self.set_bonus_box.show()
+        else:
+            self.set_bonus_box.hide()
+        return True
+
     def render(self):
         scale = text_scale(self.ctx)
         self.apply_scale(scale)
         payload = self._payload
         self._clear_tags()
         self._clear_notes()
+        self._clear_stat_grid()
+        self.stat_grid_wrap.hide()
+        self.set_bonus_box.hide()
         self.retry_btn.hide()
         if not payload:
             self._resolved_id = None
             self._active_augments = ()
             self._plain_stats = ''
+            self.icon_box.hide()
             self.name.setText('')
             self.meta.setText('')
             self.text.setText('')
+            self.text.show()
             self.aug_box.hide()
             self.own_frame.hide()
             self.wiki.set_row(None)
@@ -711,10 +954,12 @@ class _ItemColumn(QFrame):
         if payload.get('empty_slot'):
             self._resolved_id = None
             self._active_augments = ()
+            self.icon_box.hide()
             msg = payload.get('empty_message') or 'Nothing in this slot'
             self.name.setText(msg)
             self.tags_wrap.hide()
             self.meta.hide()
+            self.text.show()
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText('This slot has no piece equipped in the current set.')
             self.text.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.MUTED};')
@@ -737,6 +982,8 @@ class _ItemColumn(QFrame):
 
         display_name = item.en if item else (payload.get('name') or 'Unknown item')
         self.name.setText(display_name)
+        self.icon_box.setText(_slot_badge_text(item))
+        self.icon_box.show()
 
         # Tags & Meta
         has_tags = False
@@ -772,31 +1019,39 @@ class _ItemColumn(QFrame):
             self.meta.hide()
         self.tags_wrap.setVisible(has_tags)
 
-        # Zone 2: Base stats
+        # Zone 2: Base stats (2x2 stat grid when parsed, fallback to text label otherwise)
         description = service.source.descriptions.get(item_id) if (service.source and item_id is not None) else None
         if description:
             readable = item_text.readable(description)
             self._plain_stats = readable
-            self.text.setTextFormat(Qt.RichText)
-            self.text.setText(_format_description_html(readable))
-            self.text.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px; color: {theme.TEXT};')
+            if self._populate_stat_grid(readable, scale):
+                self.text.hide()
+            else:
+                self.text.show()
+                self.text.setTextFormat(Qt.RichText)
+                self.text.setText(_format_description_html(readable))
+                self.text.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px; color: {theme.TEXT};')
         elif service.preparation.loading:
+            self.text.show()
             self._plain_stats = 'Loading item stats…'
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText(self._plain_stats)
             self.text.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px; color: {theme.MUTED};')
         elif service.error:
+            self.text.show()
             self._plain_stats = "Item descriptions aren't available — check your Windower folder in Settings."
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText(self._plain_stats)
             self.text.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.WARNING};')
             self.retry_btn.show()
         elif service.source and item is None:
+            self.text.show()
             self._plain_stats = 'Not found in game item data — check the spelling in your GearSwap file.'
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText(self._plain_stats)
             self.text.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.DANGER};')
         else:
+            self.text.show()
             self._plain_stats = 'No item description available.'
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText(self._plain_stats)
@@ -1150,10 +1405,10 @@ class ItemCard(QDialog):
             self.cols_layout.setDirection(QHBoxLayout.TopToBottom if stacked else QHBoxLayout.LeftToRight)
             self.divider.setFixedWidth(available.width() if stacked else 1)
             self.divider.setFixedHeight(1 if stacked else 16777215)
-            target_w = min(740, max(560, round(680 * scale))) if not stacked else min(420, max(320, available.width() - 24))
+            target_w = min(860, max(620, round(780 * scale))) if not stacked else min(510, max(360, available.width() - 24))
         else:
             self.cols_layout.setDirection(QHBoxLayout.LeftToRight)
-            target_w = min(420, max(340, round(380 * scale)))
+            target_w = min(560, max(460, round(510 * scale)))
         target_w = min(target_w, max(280, available.width() - 16))
         max_h = min(540, max(220, available.height() - 48))
 

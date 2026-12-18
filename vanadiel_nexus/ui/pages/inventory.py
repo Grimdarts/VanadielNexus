@@ -13,6 +13,7 @@ from ...core.inventory import ITEM_CATEGORIES, consolidate_inventory_items
 from ...core.jsonfile import write_json
 from ...core.planned_moves import BAG_IDS, BAGS, Move, owner_key
 from .. import theme, widgets
+from ..equipment_details import TableItemDetails
 from ..item_links import add_open_actions, open_item
 from ..widgets import Column, DataTable
 from .base import Page
@@ -147,7 +148,9 @@ class InventoryPage(Page):
         self.move_actions.setLayout(widgets.hbox(
             self.destination, self.move_amount_label, self.move_amount, self.queue_moves))
         self.item_actions = QWidget()
+        self.item_details_btn = widgets.button("Item details", on_click=lambda: self.item_details.show(self.table))
         self.item_actions.setLayout(widgets.hbox(
+            self.item_details_btn,
             widgets.button("Add to wishlist", on_click=self._to_wishlist),
             widgets.button("Open wiki ↗", "ghost", self._open_wiki),
         ))
@@ -168,10 +171,30 @@ class InventoryPage(Page):
         self.tabs.addTab(self.planned, "Planned moves")
         self.layout_.addWidget(self.tabs, 1)
 
+        self.item_details = TableItemDetails(self, ctx, (self.table,), payload_builder=self._item_payload)
         self.runner.changed.connect(self._refresh_move_views)
         ctx.inventory_changed.connect(self.refresh)
         ctx.db_changed.connect(self.refresh)
         self.refresh()
+
+    def _item_payload(self, _table, row):
+        if not row or not row.get("name"):
+            return None
+        name = str(row["name"]).strip()
+        char = self.character.currentText()
+        raw = self._raw if char in ("", "All characters") else [r for r in self._raw if r.get("character") == char]
+        matches = [r for r in raw if str(r.get("name") or "").strip().casefold() == name.casefold()]
+        aug = str(row.get("augments") or "").strip()
+        preferred = next((r for r in matches if str(r.get("augments") or "").strip() == aug),
+                         matches[0] if matches else None)
+        item_id = (preferred or {}).get("item_id") or row.get("item_id")
+        return {
+            "item_id": item_id,
+            "name": name,
+            "observed": preferred,
+            "observations": matches,
+            "snapshot_available": bool(self._raw),
+        }
 
     def refresh(self) -> None:
         raw = self.ctx.all_inventory()
@@ -403,6 +426,7 @@ class InventoryPage(Page):
         if self.table.selected_row() is None:
             return
         menu = QMenu(self)
+        menu.addAction("Item details (Alt+I)", lambda: self.item_details.show(self.table))
         menu.addAction("Add to wishlist", self._to_wishlist)
         add_open_actions(menu, self.ctx, self.table.selected_row())
         menu.exec(self.table.viewport().mapToGlobal(pos))
