@@ -452,59 +452,159 @@ class PartyBarsPreview(_BasePreview):
 
 
 class G13Preview(_BasePreview):
+    """Live preview of the in-game G13 overlay: unclipped header + staggered G1–G22 mini keycaps."""
+
+    ACTION_COLORS = {
+        "ws": "#E0B04A",
+        "spell": "#22D3EE",
+        "ja": "#34D399",
+        "mode": "#A78BFA",
+        "item": "#F59E0B",
+    }
+    _DEMO_KEYS = {
+        1: ("Dimid.", "ws", ""),
+        2: ("Resol.", "ws", ""),
+        3: ("Flash", "spell", "14s"),
+        4: ("Foil", "spell", ""),
+        5: ("Vallat.", "ja", "1:42"),
+        6: ("Pflug", "ja", ""),
+        7: ("Rune+", "mode", ""),
+        8: ("Provoke", "ja", "8s"),
+        9: ("Crusade", "spell", ""),
+        10: ("Phalanx", "spell", ""),
+        11: ("Temper", "spell", ""),
+        12: ("Battuta", "ja", ""),
+        13: ("Liement", "ja", ""),
+        14: ("DT", "mode", ""),
+        15: ("Swdplay", "ja", ""),
+        16: ("1 for All", "ja", ""),
+        17: ("Refresh", "spell", ""),
+        18: ("Panacea", "item", ""),
+        19: ("WpnSet", "mode", ""),
+        20: ("Remedy", "item", ""),
+        21: ("Holy W.", "item", ""),
+        22: ("Idle", "mode", ""),
+    }
+    _ROWS = (
+        (1, 2, 3, 4, 5, 6, 7),
+        (8, 9, 10, 11, 12, 13, 14),
+        (None, 15, 16, 17, 18, 19, None),
+        (None, None, 20, 21, 22, None, None),
+    )
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.g13_look = "keycaps"
         self.stripes = True
-        self.setFixedHeight(124)
+        self.show_recasts = True
+        self.bank_title = "M1 · Combat"
+        self.character_title = "Smalls · RUN/WAR"
+        self.key_entries: dict[int, tuple[str, str]] = {}
+        self.setMinimumSize(180, 176)
+        self.setFixedHeight(192)
+
+    def set_board_context(self, bank_title: str, character_title: str,
+                          key_entries: dict[int, tuple[str, str]] | None = None) -> None:
+        self.bank_title = bank_title or "M1"
+        self.character_title = character_title or ""
+        self.key_entries = dict(key_entries or {})
+        self.update()
 
     def paintEvent(self, _event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         t = self.look
-        scale = self.size_pct / 100.0
-        w = min(self.width() - 16, max(190, round(250 * scale)))
-        h = min(self.height() - 10, max(78, round(92 * scale)))
-        box = QRectF((self.width() - w) / 2, (self.height() - h) / 2, w, h)
+        scale = max(0.70, min(1.50, self.size_pct / 100.0))
+        # Clamp outer HUD dimensions cleanly inside the preview stage so header and keys never clip.
+        hud_w = min(self.width() - 10, max(172, round(360 * min(scale, 1.25))))
+        hud_h = min(self.height() - 10, max(136, round(162 * min(scale, 1.16))))
+        box = QRectF((self.width() - hud_w) / 2, (self.height() - hud_h) / 2, hud_w, hud_h)
 
-        p.setPen(QPen(_theme_color(t, "edge"), 1))
+        p.setPen(QPen(_theme_color(t, "edge"), 1.5))
         p.setBrush(_theme_color(t, "panel", self.see_through))
         p.drawRoundedRect(box, 8, 8)
 
-        hdr = QRectF(box.left() + 4, box.top() + 4, box.width() - 8, 22)
+        # Unclipped header bar with bank name on the left and character/job on the right
+        hdr_h = max(24, min(32, round(26 * scale)))
+        hdr = QRectF(box.left() + 4, box.top() + 4, box.width() - 8, hdr_h)
         p.setPen(Qt.NoPen)
         p.setBrush(_theme_color(t, "header", self.see_through))
         p.drawRoundedRect(hdr, 5, 5)
+
         font = QFont(self.font_family)
-        font.setPixelSize(max(9, round(10 * scale)))
+        font.setPixelSize(max(10, min(13, round(11 * scale))))
         font.setBold(True)
         p.setFont(font)
-        p.setPen(_theme_color(t, "text"))
-        p.drawText(hdr.adjusted(6, 0, -6, 0), Qt.AlignVCenter | Qt.AlignLeft, "M1 · Smalls RDM/SCH")
+        fm = p.fontMetrics()
+        right_txt = self.character_title
+        right_w = fm.horizontalAdvance(right_txt) + 8 if right_txt else 0
+        left_avail = max(40, int(hdr.width() - 16 - right_w))
+        left_txt = fm.elidedText(self.bank_title, Qt.ElideRight, left_avail)
+        p.setPen(QColor("#0F5D73" if t["light"] else theme.ACCENT))
+        p.drawText(hdr.adjusted(8, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, left_txt)
+        if right_txt:
+            p.setPen(QColor("#8A5A00" if t["light"] else theme.GOLD))
+            p.drawText(hdr.adjusted(8, 0, -8, 0), Qt.AlignVCenter | Qt.AlignRight, right_txt)
 
-        keys = [("Savage", "#E0B04A"), ("Cure IV", "#22D3EE"), ("Haste II", "#22D3EE"),
-                ("Composure", "#34D399"), ("DT Mode", "#A78BFA"), ("Remedy", "#F59E0B")]
-        cols, rows = 3, 2
-        gap = 5
-        kw = (box.width() - 16 - gap * (cols - 1)) / cols
-        kh = (box.height() - 34 - gap * (rows - 1)) / rows
-        font.setBold(False)
-        font.setPixelSize(max(8, round(9 * scale)))
-        p.setFont(font)
-        for idx, (lbl, stripe) in enumerate(keys):
-            r, c = divmod(idx, cols)
-            kx = box.left() + 8 + c * (kw + gap)
-            ky = hdr.bottom() + 5 + r * (kh + gap)
-            kr = QRectF(kx, ky, kw, kh)
-            p.setPen(QPen(_theme_color(t, "edge"), 1))
-            p.setBrush(_theme_color(t, "track"))
-            p.drawRoundedRect(kr, 4 if self.g13_look == "keycaps" else 2, 4 if self.g13_look == "keycaps" else 2)
-            if self.stripes:
-                p.setPen(Qt.NoPen)
-                p.setBrush(QColor(stripe))
-                p.drawRoundedRect(QRectF(kr.left() + 1, kr.top() + 1, kr.width() - 2, 3), 1, 1)
-            p.setPen(_theme_color(t, "text"))
-            p.drawText(kr.adjusted(2, 3, -2, 0), Qt.AlignCenter, lbl)
+        # Staggered G1-G22 mini key grid
+        pad_x, pad_y, gap = 7, 5, 3
+        grid_top = hdr.bottom() + pad_y
+        grid_w = box.width() - pad_x * 2
+        grid_h = box.bottom() - grid_top - pad_y
+        kw = (grid_w - gap * 6) / 7.0
+        kh = (grid_h - gap * 3) / 4.0
+        radius = 4 if self.g13_look == "keycaps" else 2
+        has_real = any(lbl and lbl != "—" for lbl, _k in self.key_entries.values())
+
+        num_font = QFont(self.font_family)
+        num_font.setPixelSize(max(7, min(9, round(8 * scale))))
+        num_font.setBold(True)
+        lbl_font = QFont(self.font_family)
+        lbl_font.setPixelSize(max(8, min(10, round(9 * scale))))
+        lbl_font.setBold(False)
+
+        for r_idx, row_keys in enumerate(self._ROWS):
+            for c_idx, key_num in enumerate(row_keys):
+                if key_num is None:
+                    continue
+                kx = box.left() + pad_x + c_idx * (kw + gap)
+                ky = grid_top + r_idx * (kh + gap)
+                kr = QRectF(kx, ky, kw, kh)
+
+                if has_real:
+                    raw_lbl, kind = self.key_entries.get(key_num, ("", ""))
+                    cd = self._DEMO_KEYS[key_num][2] if (self.show_recasts and raw_lbl and raw_lbl != "—") else ""
+                    lbl = "" if raw_lbl == "—" else raw_lbl
+                else:
+                    lbl, kind, demo_cd = self._DEMO_KEYS[key_num]
+                    cd = demo_cd if self.show_recasts else ""
+
+                bg_col = QColor(245, 158, 11, 38) if cd else _theme_color(t, "track")
+                p.setPen(QPen(_theme_color(t, "edge"), 1))
+                p.setBrush(bg_col)
+                p.drawRoundedRect(kr, radius, radius)
+
+                if self.stripes and kind in self.ACTION_COLORS:
+                    p.setPen(Qt.NoPen)
+                    p.setBrush(QColor(self.ACTION_COLORS[kind]))
+                    p.drawRoundedRect(QRectF(kr.left() + 1, kr.top() + 1, kr.width() - 2, 2.5), 1, 1)
+
+                # Top mini row: G# and optional recast timer
+                p.setFont(num_font)
+                top_r = QRectF(kr.left() + 3, kr.top() + 3, kr.width() - 6, kh * 0.42)
+                p.setPen(_theme_color(t, "muted"))
+                p.drawText(top_r, Qt.AlignTop | Qt.AlignLeft, f"G{key_num}")
+                if cd:
+                    p.setPen(QColor(theme.WARNING))
+                    p.drawText(top_r, Qt.AlignTop | Qt.AlignRight, cd)
+
+                # Bottom mini row: action name
+                if lbl:
+                    p.setFont(lbl_font)
+                    bot_r = QRectF(kr.left() + 3, kr.top() + kh * 0.44, kr.width() - 6, kh * 0.52)
+                    elided = p.fontMetrics().elidedText(lbl, Qt.ElideRight, max(8, int(bot_r.width())))
+                    p.setPen(_theme_color(t, "text"))
+                    p.drawText(bot_r, Qt.AlignVCenter | Qt.AlignLeft, elided)
 
 
 class LiveOverlayStage(QFrame):
@@ -546,10 +646,10 @@ class LiveOverlayStage(QFrame):
         lay.addWidget(viewport)
 
         if on_place_in_layout is not None:
-            foot = widgets.label("Position is set on the Layout page.", "Caption")
+            foot = widgets.label("Position is set on the Layout page.", "Caption", wrap=True)
             foot.setStyleSheet(f"color: {theme.MUTED}; background: transparent;")
             place_btn = widgets.button("Place in Layout ↗", on_click=on_place_in_layout)
-            lay.addLayout(widgets.hbox(foot, None, place_btn))
+            lay.addLayout(widgets.hbox(foot, place_btn, spacing=8))
 
 
 # --- Collapsible AddonBar ---------------------------------------------------

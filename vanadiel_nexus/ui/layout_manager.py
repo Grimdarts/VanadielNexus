@@ -91,7 +91,9 @@ class LayoutManager(QObject):
         if "nexus.g13" in screen.sizes:
             _, size = self._g13_layout(self.character())
             flat = self.ctx.settings.get("g13_overlay_look") == "flat"
-            g13_scale = overlay_look.read(self.ctx.settings)["overlay_text_size"] / 100 * size / 7
+            raw_size = self.ctx.settings.get("g13_overlay_size")
+            size_pct = int(raw_size) if isinstance(raw_size, (int, float)) else overlay_look.read(self.ctx.settings)["overlay_text_size"]
+            g13_scale = max(70, min(150, size_pct)) / 100 * size / 7
             screen.sizes["nexus.g13"] = (
                 int((526 if flat else 568) * g13_scale),
                 int((208 if flat else 240) * g13_scale),

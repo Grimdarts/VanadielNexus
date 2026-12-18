@@ -754,3 +754,67 @@ def test_controls_start_on_is_hidden_for_a_framework_that_does_not_read_it(g13_e
     monkeypatch.setattr(controls_edit, 'page_names_supported', lambda _w: False)
     page.refresh()
     assert not page.startup_check.isVisibleTo(page)
+
+
+def test_p23_g13_overlay_settings_and_live_preview_live_on_g13_controls(g13_env):
+    """P23: G13 overlay settings (including size) and live unclipped preview live on G13 Controls."""
+    page, ctx, _profile_dir, _windower = g13_env
+
+    # Tabbed right pane: Key Editor default, In-Game Overlay second; status pill jumps to overlay tab
+    assert [page.right_tabs.tabText(i) for i in range(page.right_tabs.count())] == ['Key Editor', 'In-Game Overlay']
+    assert page.right_tabs.currentIndex() == 0
+    assert page.overlay_status_pill.text() == 'Overlay Off'
+
+    page.overlay_status_pill.click()
+    assert page.right_tabs.currentIndex() == 1
+    assert page.right_stack.currentWidget() is page.overlay_scroll
+
+    # Show overlay toggle saves to settings and updates status pill
+    page.overlay_enabled_cb.setChecked(True)
+    assert ctx.settings.get('g13_overlay') is True
+    assert page.overlay_status_pill.text() == 'Overlay ON'
+
+    # Size, style, theme, font, stripes, recasts, and see-through all save and update live preview
+    page.overlay_size_slider.setValue(125)
+    assert ctx.settings.get('g13_overlay_size') == 125
+    assert page.overlay_size_readout.text() == '125%'
+    assert page.overlay_preview.size_pct == 125
+    assert '125%' in page.overlay_stage.meta_pill.text()
+
+    page.overlay_look_combo.setCurrentIndex(page.overlay_look_combo.findData('flat'))
+    assert ctx.settings.get('g13_overlay_look') == 'flat'
+    assert page.overlay_preview.g13_look == 'flat'
+
+    page.overlay_theme_combo.setCurrentIndex(page.overlay_theme_combo.findData('crimson'))
+    assert ctx.settings.get('g13_overlay_theme') == 'crimson'
+    assert page.overlay_preview.look['id'] == 'crimson'
+    assert 'Crimson' in page.overlay_stage.meta_pill.text()
+
+    page.overlay_font_combo.setCurrentIndex(page.overlay_font_combo.findData('Consolas'))
+    assert ctx.settings.get('g13_overlay_font') == 'Consolas'
+    assert page.overlay_preview.font_family == 'Consolas'
+
+    page.overlay_stripes_cb.setChecked(False)
+    assert ctx.settings.get('g13_overlay_stripes') is False
+    assert page.overlay_preview.stripes is False
+
+    page.overlay_recasts_cb.setChecked(False)
+    assert ctx.settings.get('g13_overlay_recasts') is False
+    assert page.overlay_preview.show_recasts is False
+
+    page.overlay_see_through_slider.setValue(25)
+    assert ctx.settings.get('g13_overlay_see_through') == 25
+    assert page.overlay_preview.see_through == 25
+
+    # Action-type color stripes classify assigned keys and sync to the live overlay preview
+    page.show_key_editor_tab()
+    page.main_job_combo.setCurrentText('RDM')
+    page.select_bank('M1')
+    page.select_key(1)
+    cure_leaf = _find_leaf(page.action_tree, 'Cure IV')
+    assert cure_leaf is not None
+    page._on_tree_item_clicked(cure_leaf, 0)
+    assert page.key_buttons[1]._action_kind == 'spell'
+    assert page.overlay_preview.key_entries[1] == ('Cure IV', 'spell')
+    assert 'M1' in page.overlay_preview.bank_title
+    assert 'RDM' in page.overlay_preview.character_title
