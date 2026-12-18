@@ -1,15 +1,18 @@
-"""Layout: arrange every addon window on a picture of the game screen, one layout per job.
+"""Layout: position-only overlay placement on a picture of the game screen, one layout per job.
 
-    ┌ Job [SMN ▾] [Copy from ▾] ☑ Switch with my job ............ [Show in game] [Save] ┐
-    │ ┌────────── game screen (drag boxes) ──────────┐  Overlays (☑ shown on this job)  │
-    │ │  ┌Parse┐            ┌EnemyHUD┐               │  X [   ] Y [   ]                 │
-    │ └──────────────────────────────────────────────┘                                 │
+    ┌ Job [SMN ▾] [Copy from ▾] ☑ Switch with my job ............ [Arrange in game] [Save] ┐
+    │ ┌────────── game screen (drag boxes) ──────────┐  NEXUS OVERLAYS               (6)   │
+    │ │  ┌Enemy target bar┐    ┌Info line┐           │   Enemy target bar       690, 54    │
+    │ │  ┌Party Bars┐          ┌GearInfo┐            │  WINDOWER ADDONS             (14)   │
+    │ │                                              │   ☑ GearInfo            1440, 690   │
+    │ └──────── [Capture current] [Background…] ─────┘  X [   ] Y [   ]                    │
 """
-from PySide6.QtCore import QRectF, Qt, Signal, QObject
+from PySide6.QtCore import QRect, QRectF, QSize, Qt, Signal, QObject
 from PySide6.QtGui import QBrush, QColor, QFont, QPainter, QPen, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFileDialog, QGraphicsItem, QGraphicsRectItem, QGraphicsScene, QGraphicsSimpleTextItem,
-    QGraphicsView, QListWidget, QListWidgetItem, QMessageBox, QSpinBox, QSplitter, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFileDialog, QFrame, QGraphicsItem, QGraphicsRectItem, QGraphicsScene,
+    QGraphicsSimpleTextItem, QGraphicsView, QHBoxLayout, QListWidget, QListWidgetItem, QMessageBox,
+    QSizePolicy, QSpinBox, QStyle, QStyledItemDelegate, QStyleOptionViewItem, QVBoxLayout, QWidget,
 )
 
 from ...core import overlays
@@ -19,43 +22,161 @@ from .base import Page
 
 JOBS = [j for j in ALL_FFXI_JOBS if j != "All"]
 SNAP = 8
+COORDS_ROLE = Qt.UserRole + 1
+GRID_STEP = 96
+
+_LAYOUT_QSS = f"""
+QListWidget#LayoutList {{
+    background: transparent;
+    border: none;
+    outline: none;
+}}
+QListWidget#LayoutList::item {{
+    padding: 5px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    color: {theme.TEXT};
+}}
+QListWidget#LayoutList::item:hover {{
+    background: {theme.SURFACE_2};
+}}
+QListWidget#LayoutList::item:selected {{
+    background: rgba(34, 211, 238, 0.12);
+    border: 1px solid rgba(34, 211, 238, 0.45);
+    color: {theme.ACCENT};
+}}
+QFrame#LayoutDivider {{
+    background: {theme.BORDER};
+    max-height: 1px;
+}}
+"""
+
+
+def is_nexus_overlay(ov) -> bool:
+    """True when an overlay belongs to Vana'diel Nexus rather than a third-party Windower addon."""
+    return bool(ov and (ov.id.startswith("nexus.") or ov.addon.lower() == "vanadielnexus"))
 
 
 class _Relay(QObject):
     moved = Signal(str)
 
 
-class OverlayBox(QGraphicsRectItem):
-    """A draggable stand-in for one addon window; its scene position is the window's top-left."""
+class _OverlayRowDelegate(QStyledItemDelegate):
+    """Paints a layout list row with its overlay name on the left and tabular X, Y coordinates on the right."""
 
-    def __init__(self, oid: str, label: str, w: float, h: float, relay: _Relay):
+    def paint(self, painter: QPainter, option: QStyleOptionViewItem, index) -> None:
+        coords = index.data(COORDS_ROLE) or ""
+        opt = QStyleOptionViewItem(option)
+        self.initStyleOption(opt, index)
+        widget = opt.widget
+        style = widget.style() if widget else None
+        if not coords or style is None:
+            super().paint(painter, option, index)
+            return
+
+        fm = opt.fontMetrics
+        coord_w = fm.horizontalAdvance(coords) + 12
+        full_text = opt.text
+        opt.text = ""
+        style.drawControl(QStyle.CE_ItemViewItem, opt, painter, widget)
+
+        text_rect = style.subElementRect(QStyle.SE_ItemViewItemText, opt, widget)
+        left_rect = QRect(text_rect.left(), text_rect.top(),
+                          max(20, text_rect.width() - coord_w), text_rect.height())
+        coord_rect = QRect(left_rect.right() + 4, text_rect.top(),
+                           max(0, text_rect.right() - left_rect.right() - 4), text_rect.height())
+
+        selected = bool(opt.state & QStyle.State_Selected)
+        unchecked = index.data(Qt.CheckStateRole) == Qt.Unchecked
+        painter.save()
+        painter.setFont(opt.font)
+        if selected:
+            name_color = QColor(theme.ACCENT)
+            coord_color = QColor(theme.ACCENT)
+        elif unchecked:
+            name_color = QColor(theme.MUTED)
+            coord_color = QColor(theme.FAINT)
+        else:
+            name_color = QColor(theme.TEXT)
+            coord_color = QColor(theme.FAINT)
+
+        painter.setPen(name_color)
+        elided = fm.elidedText(full_text, Qt.ElideRight, left_rect.width())
+        painter.drawText(left_rect, Qt.AlignLeft | Qt.AlignVCenter, elided)
+
+        painter.setPen(coord_color)
+        painter.drawText(coord_rect, Qt.AlignRight | Qt.AlignVCenter, coords)
+        painter.restore()
+
+    def sizeHint(self, option: QStyleOptionViewItem, index) -> QSize:
+        hint = super().sizeHint(option, index)
+        return QSize(hint.width(), max(hint.height(), option.fontMetrics.height() + 12))
+
+
+class OverlayBox(QGraphicsRectItem):
+    """A draggable stand-in for one overlay window; its scene position is the window's top-left."""
+
+    def __init__(self, oid: str, label: str, w: float, h: float, relay: _Relay, is_nexus: bool = False):
         super().__init__(0, 0, w, h)
-        self.oid, self.relay = oid, relay
+        self.oid, self.label, self.relay, self.is_nexus = oid, label, relay, bool(is_nexus)
         self.setFlags(QGraphicsItem.ItemIsMovable | QGraphicsItem.ItemIsSelectable
                       | QGraphicsItem.ItemSendsGeometryChanges)
         self.text = QGraphicsSimpleTextItem(label, self)
         self.text.setBrush(QBrush(QColor(theme.TEXT)))
         font = QFont(theme.UI_FONT)
         font.setPixelSize(12)
+        font.setWeight(QFont.DemiBold)
         self.text.setFont(font)
-        self.text.setPos(4, 2)
+        self.text.setPos(6, 4)
         # The screen picture is scaled down to fit; keep the names readable at any zoom.
         self.text.setFlag(QGraphicsItem.ItemIgnoresTransformations)
         self.shown = True
         self.restyle()
 
     def restyle(self) -> None:
-        color = QColor(theme.ACCENT if self.isSelected() else theme.MUTED)
-        fill = QColor(theme.ACCENT)
-        fill.setAlpha(60 if self.isSelected() else 34)
-        if not self.shown:
-            color, fill = QColor(theme.FAINT), QColor(0, 0, 0, 0)
-        pen = QPen(color, 2 if self.isSelected() else 1)
+        selected = self.isSelected()
+        if self.is_nexus:
+            if not self.shown:
+                color = QColor(theme.ACCENT)
+                color.setAlpha(110)
+                fill = QColor(0, 0, 0, 0)
+                width, style = 1, Qt.DashLine
+                text_color = QColor(theme.FAINT)
+            elif selected:
+                color = QColor(theme.ACCENT)
+                fill = QColor(34, 211, 238, 72)
+                width, style = 2, Qt.SolidLine
+                text_color = QColor(theme.TEXT)
+            else:
+                color = QColor(theme.ACCENT)
+                fill = QColor(34, 211, 238, 41)
+                width, style = 1.5, Qt.SolidLine
+                text_color = QColor(theme.TEXT)
+            self.text.setText(self.label if self.shown else f"{self.label} (off)")
+        else:
+            if not self.shown:
+                color = QColor("#3A4763")
+                fill = QColor(0, 0, 0, 0)
+                width, style = 1, Qt.DashLine
+                text_color = QColor(theme.FAINT)
+            elif selected:
+                color = QColor(theme.ACCENT)
+                fill = QColor(34, 211, 238, 56)
+                width, style = 2, Qt.SolidLine
+                text_color = QColor(theme.TEXT)
+            else:
+                color = QColor("#5B6B8A")
+                fill = QColor(154, 166, 191, 31)
+                width, style = 1, Qt.SolidLine
+                text_color = QColor(theme.MUTED)
+            self.text.setText(self.label if self.shown else f"{self.label} (off)")
+        pen = QPen(color, width)
         pen.setCosmetic(True)
-        pen.setStyle(Qt.SolidLine if self.shown else Qt.DashLine)
+        pen.setStyle(style)
         self.setPen(pen)
         self.setBrush(QBrush(fill))
-        self.text.setBrush(QBrush(QColor(theme.TEXT if self.shown else theme.FAINT)))
+        self.text.setBrush(QBrush(text_color))
+        self.setZValue(3 if selected else (1 if self.is_nexus else (0 if self.shown else -1)))
 
     def itemChange(self, change, value):
         if change == QGraphicsItem.ItemSelectedHasChanged:
@@ -87,13 +208,20 @@ class ScreenScene(QGraphicsScene):
             self.background.setOpacity(0.55)
         else:
             self.background = None
-        frame = QPen(QColor(theme.BORDER), 2)
+        frame = QPen(QColor("#2D3C5C"), 1.5)
         frame.setCosmetic(True)
-        self.screen_rect = self.addRect(0, 0, w, h, frame, QBrush(QColor("#0E1528") if pix.isNull() else Qt.NoBrush))
+        self.screen_rect = self.addRect(0, 0, w, h, frame, QBrush(QColor("#090E1B") if pix.isNull() else Qt.NoBrush))
         for z, item in enumerate((self.background, self.screen_rect)):
             if item is not None:
                 item.setZValue(-10 + z)
-        center = QPen(QColor(theme.BORDER), 1, Qt.DotLine)
+        if pix.isNull():
+            grid_pen = QPen(QColor(38, 50, 77, 72), 1)
+            grid_pen.setCosmetic(True)
+            for gx in range(GRID_STEP, int(w), GRID_STEP):
+                self.addLine(gx, 0, gx, h, grid_pen).setZValue(-8)
+            for gy in range(GRID_STEP, int(h), GRID_STEP):
+                self.addLine(0, gy, w, gy, grid_pen).setZValue(-8)
+        center = QPen(QColor(154, 166, 191, 56), 1, Qt.DashLine)
         center.setCosmetic(True)
         self.addLine(w / 2, 0, w / 2, h, center).setZValue(-5)
         self.addLine(0, h / 2, w, h / 2, center).setZValue(-5)
@@ -119,7 +247,7 @@ class ScreenView(QGraphicsView):
         self.setRenderHint(QPainter.Antialiasing)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setBackgroundBrush(QBrush(QColor(theme.BG)))
+        self.setBackgroundBrush(QBrush(QColor("#090E1B")))
         self.setFrameShape(QGraphicsView.NoFrame)
         self.setMinimumSize(420, 260)
 
@@ -137,6 +265,29 @@ class ScreenView(QGraphicsView):
         super().keyPressEvent(event)
 
 
+def _swatch(color: str) -> QFrame:
+    box = QFrame()
+    box.setFixedSize(10, 10)
+    box.setStyleSheet(f"background: {color}; border-radius: 2px;")
+    return box
+
+
+def _divider() -> QFrame:
+    line = QFrame()
+    line.setObjectName("LayoutDivider")
+    line.setFixedHeight(1)
+    return line
+
+
+def _section_header(title: str, color: str, badge_tone: str = "") -> tuple[QHBoxLayout, QWidget]:
+    lbl = widgets.label(title)
+    lbl.setStyleSheet(
+        f"color: {color}; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; background: transparent;"
+    )
+    badge = widgets.pill("0", badge_tone)
+    return widgets.hbox(lbl, None, badge, spacing=8), badge
+
+
 class LayoutPage(Page):
     title = "Layout"
     key = "layout"
@@ -148,6 +299,7 @@ class LayoutPage(Page):
         self.layout = {"positions": {}, "shown": {}}
         self.dirty = False
         self._syncing = False
+        self.setStyleSheet(_LAYOUT_QSS)
 
         self.job_combo = QComboBox()
         self.job_combo.addItems([overlays.DEFAULT] + JOBS)
@@ -167,44 +319,135 @@ class LayoutPage(Page):
             widgets.label("Job", "Caption"), self.job_combo, self.copy_combo, self.switch, self.uses_default,
             None, self.game_btn, self.save_btn))
 
+        # Left card: position-only canvas + legend + capture/background actions
+        self.canvas_card = QFrame()
+        self.canvas_card.setObjectName("Card")
+        cv = QVBoxLayout(self.canvas_card)
+        cv.setContentsMargins(14, 12, 14, 12)
+        cv.setSpacing(10)
+
+        self.position_note = widgets.label(
+            "Position only — drag boxes or nudge with arrow keys (Shift = 10 px). Look & size live on Addons & Plugins.",
+            "Caption", wrap=True,
+        )
+        self.position_note.setStyleSheet(f"color: {theme.MUTED}; background: transparent;")
+        nexus_leg = widgets.label("Nexus overlays", "Caption")
+        nexus_leg.setStyleSheet(f"color: {theme.ACCENT}; background: transparent;")
+        win_leg = widgets.label("Windower addons", "Caption")
+        win_leg.setStyleSheet(f"color: {theme.MUTED}; background: transparent;")
+        legend = QWidget()
+        legend.setStyleSheet("background: transparent;")
+        legend.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        leg_lay = QHBoxLayout(legend)
+        leg_lay.setContentsMargins(0, 0, 0, 0)
+        leg_lay.setSpacing(6)
+        leg_lay.addWidget(_swatch(theme.ACCENT))
+        leg_lay.addWidget(nexus_leg)
+        leg_lay.addSpacing(8)
+        leg_lay.addWidget(_swatch("#5B6B8A"))
+        leg_lay.addWidget(win_leg)
+
+        top_bar = QHBoxLayout()
+        top_bar.setContentsMargins(0, 0, 0, 0)
+        top_bar.setSpacing(12)
+        top_bar.addWidget(self.position_note, 1)
+        top_bar.addWidget(legend, 0, Qt.AlignRight | Qt.AlignVCenter)
+        cv.addLayout(top_bar)
+
         self.relay = _Relay()
         self.relay.moved.connect(self._box_moved)
         self.scene = ScreenScene()
         self.scene.selectionChanged.connect(self._selection_changed)
         self.view = ScreenView(self.scene)
+        cv.addWidget(self.view, 1)
 
-        side = QWidget()
-        sv = QVBoxLayout(side)
-        sv.setContentsMargins(0, 0, 0, 0)
-        sv.addWidget(widgets.label("Windows · tick = shown on this job", "Caption"))
-        self.list = QListWidget()
-        self.list.itemChanged.connect(self._shown_toggled)
-        self.list.currentItemChanged.connect(self._list_selected)
-        sv.addWidget(self.list, 1)
+        self.hint = widgets.label(
+            "Boxes show estimated window sizes and snap to edges, center lines, and neighboring boxes.",
+            "Caption", wrap=True,
+        )
+        self.hint.setStyleSheet(f"color: {theme.FAINT}; background: transparent;")
+        self.capture_btn = widgets.button(
+            "Capture current", on_click=self.capture,
+            tooltip="Use where your windows are right now (e.g. after dragging them in game)",
+        )
+        self.background_btn = widgets.button(
+            "Background…", on_click=self.pick_background,
+            tooltip="Show one of your FFXI screenshots behind the boxes",
+        )
+        foot = QHBoxLayout()
+        foot.setContentsMargins(0, 0, 0, 0)
+        foot.setSpacing(8)
+        foot.addWidget(self.hint, 1)
+        foot.addWidget(self.capture_btn)
+        foot.addWidget(self.background_btn)
+        cv.addLayout(foot)
+
+        # Right card: separate NEXUS OVERLAYS and WINDOWER ADDONS sections + X/Y coordinate bar
+        self.side_card = QFrame()
+        self.side_card.setObjectName("Card")
+        self.side_card.setMinimumWidth(260)
+        sv = QVBoxLayout(self.side_card)
+        sv.setContentsMargins(14, 12, 14, 12)
+        sv.setSpacing(8)
+
+        nexus_head, self.nexus_count_badge = _section_header("NEXUS OVERLAYS", theme.ACCENT, "accent")
+        sv.addLayout(nexus_head)
+        sv.addWidget(_divider())
+        self.nexus_list = QListWidget()
+        self.nexus_list.setObjectName("LayoutList")
+        self.nexus_list.setItemDelegate(_OverlayRowDelegate(self.nexus_list))
+        self.nexus_list.setUniformItemSizes(True)
+        self.nexus_list.currentItemChanged.connect(
+            lambda cur, _prev: self._list_selected(cur, self.nexus_list))
+        self.nexus_empty = widgets.label("No Nexus overlays found.", "Caption", wrap=True)
+        self.nexus_empty.setStyleSheet(f"color: {theme.FAINT}; background: transparent;")
+        self.nexus_empty.hide()
+        sv.addWidget(self.nexus_list, 2)
+        sv.addWidget(self.nexus_empty)
+
+        win_head, self.windower_count_badge = _section_header("WINDOWER ADDONS", theme.MUTED)
+        sv.addSpacing(4)
+        sv.addLayout(win_head)
+        sv.addWidget(_divider())
+        self.windower_list = QListWidget()
+        self.windower_list.setObjectName("LayoutList")
+        self.windower_list.setItemDelegate(_OverlayRowDelegate(self.windower_list))
+        self.windower_list.setUniformItemSizes(True)
+        self.windower_list.itemChanged.connect(self._shown_toggled)
+        self.windower_list.currentItemChanged.connect(
+            lambda cur, _prev: self._list_selected(cur, self.windower_list))
+        self.windower_empty = widgets.label("No Windower addon windows found.", "Caption", wrap=True)
+        self.windower_empty.setStyleSheet(f"color: {theme.FAINT}; background: transparent;")
+        self.windower_empty.hide()
+        sv.addWidget(self.windower_list, 3)
+        sv.addWidget(self.windower_empty)
+
+        # Compatibility alias for any caller inspecting the Windower list
+        self.list = self.windower_list
+
+        sv.addWidget(_divider())
         self.x_spin, self.y_spin = QSpinBox(), QSpinBox()
         for s in (self.x_spin, self.y_spin):
             s.setRange(-8000, 8000)
+            s.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             s.valueChanged.connect(self._spin_changed)
-        sv.addLayout(widgets.hbox(widgets.label("X"), self.x_spin, widgets.label("Y"), self.y_spin))
+        x_lbl = widgets.label("X", "Caption")
+        y_lbl = widgets.label("Y", "Caption")
+        sv.addLayout(widgets.hbox(x_lbl, self.x_spin, y_lbl, self.y_spin, spacing=6))
         self.size_note = widgets.label("", "Caption", wrap=True)
+        self.size_note.setStyleSheet(f"color: {theme.FAINT}; background: transparent;")
         sv.addWidget(self.size_note)
-        sv.addLayout(widgets.hbox(
-            widgets.button("Capture current", on_click=self.capture,
-                           tooltip="Use where your windows are right now (e.g. after dragging them in game)"),
-            widgets.button("Background…", on_click=self.pick_background,
-                           tooltip="Show one of your FFXI screenshots behind the boxes"), None))
         self.reset_btn = widgets.button("Use Default for this job", "ghost", self.use_default)
         sv.addWidget(self.reset_btn)
 
         split = widgets.Splitter(Qt.Horizontal)
-        split.addWidget(self.view)
-        split.addWidget(side)
+        split.setChildrenCollapsible(False)
+        split.addWidget(self.canvas_card)
+        split.addWidget(self.side_card)
         split.setStretchFactor(0, 1)
-        split.setSizes([760, 300])
+        split.setStretchFactor(1, 0)
+        split.setSizes([760, 310])
         self.layout_.addWidget(split, 1)
-        self.hint = widgets.label("Drag a box, or select it and use the arrow keys (Shift = 10 px). "
-                                  "Boxes are close estimates of each window's size.", "Caption", wrap=True)
-        self.layout_.addWidget(self.hint)
 
         self.mgr.changed.connect(self._external_change)
         self.mgr.message.connect(self.status)
@@ -258,6 +501,14 @@ class LayoutPage(Page):
         self._build()
         self.dirty = False
 
+    def _format_coords(self, oid: str, shown: bool) -> str:
+        if not shown:
+            return "—"
+        raw = self.layout["positions"].get(oid)
+        if not raw or len(raw) < 2:
+            return "—"
+        return f"{int(round(raw[0]))}, {int(round(raw[1]))}"
+
     def _build(self) -> None:
         self._syncing = True
         self.scr = self.mgr.screen()
@@ -265,33 +516,73 @@ class LayoutPage(Page):
         self.scene.clear()
         self.scene.boxes = {}
         self.scene.set_screen(w, h, self.ctx.settings.get("layout_background") or "")
-        self.list.clear()
+        self.nexus_list.clear()
+        self.windower_list.clear()
         positions = self.layout["positions"]
         for ov in self.mgr.overlays():
             raw = positions.get(ov.id)
             if raw is None:
                 continue
+            nexus = is_nexus_overlay(ov)
             bw, bh = self.scr.sizes[ov.id]
-            box = OverlayBox(ov.id, ov.label, bw, bh, self.relay)
-            box.shown = self.layout["shown"].get(ov.addon, True)
+            box = OverlayBox(ov.id, ov.label, bw, bh, self.relay, is_nexus=nexus)
+            box.shown = True if nexus else self.layout["shown"].get(ov.addon, True)
             box.restyle()
             box.setPos(*self.scr.to_screen(ov.id, raw, positions))
             self.scene.addItem(box)
             self.scene.boxes[ov.id] = box
+
             item = QListWidgetItem(ov.label + ("  (found automatically)" if ov.discovered else ""))
             item.setData(Qt.UserRole, ov.id)
-            if self.mgr.toggleable(ov.addon):
-                item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
-                item.setCheckState(Qt.Checked if box.shown else Qt.Unchecked)
-            self.list.addItem(item)
+            item.setData(COORDS_ROLE, self._format_coords(ov.id, box.shown))
+            if nexus:
+                item.setFlags(item.flags() & ~Qt.ItemIsUserCheckable)
+                self.nexus_list.addItem(item)
+            else:
+                if self.mgr.toggleable(ov.addon):
+                    item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+                    item.setCheckState(Qt.Checked if box.shown else Qt.Unchecked)
+                else:
+                    item.setFlags(item.flags() & ~Qt.ItemIsUserCheckable)
+                self.windower_list.addItem(item)
+
+        n_count = self.nexus_list.count()
+        w_count = self.windower_list.count()
+        self.nexus_count_badge.setText(str(n_count))
+        self.windower_count_badge.setText(str(w_count))
+        self.nexus_list.setVisible(n_count > 0)
+        self.nexus_empty.setVisible(n_count == 0)
+        self.windower_list.setVisible(w_count > 0)
+        self.windower_empty.setVisible(w_count == 0)
+
         self.view.fitInView(self.scene.sceneRect(), Qt.KeepAspectRatio)
         if not self.scene.boxes:
             self.size_note.setText("No addon windows found. Check your Windower folder in Settings.")
+        else:
+            self.size_note.setText("")
         self._syncing = False
 
     # --- editing ----------------------------------------------------------------------------
     def _overlay(self, oid: str):
         return self.scr.by_id.get(oid)
+
+    def _find_list_item(self, oid: str) -> tuple[QListWidget | None, QListWidgetItem | None]:
+        for lw in (self.nexus_list, self.windower_list):
+            for i in range(lw.count()):
+                item = lw.item(i)
+                if item.data(Qt.UserRole) == oid:
+                    return lw, item
+        return None, None
+
+    def _update_row_coords(self, oid: str) -> None:
+        lw, item = self._find_list_item(oid)
+        if item is None:
+            return
+        box = self.scene.boxes.get(oid)
+        shown = box.shown if box is not None else True
+        item.setData(COORDS_ROLE, self._format_coords(oid, shown))
+        if lw is not None:
+            lw.viewport().update()
 
     def _box_moved(self, oid: str) -> None:
         if self._syncing:
@@ -300,10 +591,12 @@ class LayoutPage(Page):
         positions = self.layout["positions"]
         positions[oid] = self.scr.from_screen(oid, (box.pos().x(), box.pos().y()), positions)
         self._syncing = True
+        self._update_row_coords(oid)
         for other_id, other in self.scene.boxes.items():  # e.g. the pet bar rides along under xivbar
             ov = self._overlay(other_id)
             if ov and ov.follows == oid and other_id in positions:
                 other.setPos(*self.scr.to_screen(other_id, positions[other_id], positions))
+                self._update_row_coords(other_id)
         self._syncing = False
         self.dirty = True
         if self.scene.selectedItems() and self.scene.selectedItems()[0] is box:
@@ -314,16 +607,29 @@ class LayoutPage(Page):
         if not sel:
             return
         oid = sel[0].oid
-        for i in range(self.list.count()):
-            if self.list.item(i).data(Qt.UserRole) == oid:
-                self.list.blockSignals(True)
-                self.list.setCurrentRow(i)
-                self.list.blockSignals(False)
+        for lw in (self.nexus_list, self.windower_list):
+            lw.blockSignals(True)
+            matched = -1
+            for i in range(lw.count()):
+                if lw.item(i).data(Qt.UserRole) == oid:
+                    matched = i
+                    break
+            if matched >= 0:
+                lw.setCurrentRow(matched)
+            else:
+                lw.clearSelection()
+                lw.setCurrentRow(-1)
+            lw.blockSignals(False)
         self._show_spins(oid)
 
-    def _list_selected(self, item, _prev=None) -> None:
+    def _list_selected(self, item, source_list: QListWidget | None = None) -> None:
         if item is None:
             return
+        other_list = self.windower_list if source_list is self.nexus_list else self.nexus_list
+        other_list.blockSignals(True)
+        other_list.clearSelection()
+        other_list.setCurrentRow(-1)
+        other_list.blockSignals(False)
         oid = item.data(Qt.UserRole)
         box = self.scene.boxes.get(oid)
         if box:
@@ -363,11 +669,13 @@ class LayoutPage(Page):
         if self._syncing:
             return
         ov = self._overlay(item.data(Qt.UserRole))
+        if ov is None or is_nexus_overlay(ov):
+            return
         on = item.checkState() == Qt.Checked
         self.layout["shown"][ov.addon] = on
         self._syncing = True
-        for i in range(self.list.count()):  # every window of the same addon follows
-            other = self.list.item(i)
+        for i in range(self.windower_list.count()):  # every window of the same addon follows
+            other = self.windower_list.item(i)
             other_ov = self._overlay(other.data(Qt.UserRole))
             if other_ov and other_ov.addon == ov.addon:
                 other.setCheckState(Qt.Checked if on else Qt.Unchecked)
@@ -375,6 +683,8 @@ class LayoutPage(Page):
                 if box:
                     box.shown = on
                     box.restyle()
+                other.setData(COORDS_ROLE, self._format_coords(other_ov.id, on))
+        self.windower_list.viewport().update()
         self._syncing = False
         self.dirty = True
 
