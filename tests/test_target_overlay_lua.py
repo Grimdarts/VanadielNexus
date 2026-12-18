@@ -179,9 +179,11 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
     assert g.announced[1] == "nexus_overlay enemy_target_bar on"
     # Every small addon and bar switched on, with the longest name list, exactly as the app sends it.
     settings = {key: True for key in (*small_addons.FLAGS, "player_bars", "party_bars", "g13_overlay")}
+    settings.update(g13_overlay_size=70, g13_overlay_see_through=60, g13_overlay_font="Segoe UI Variable")
     settings["invite_names"] = ",".join(a + b + "x" * 14 for a in "abcde" for b in "abcdefgh")
     tools = small_addons.wire_values(settings, overlay_look.themes())
     assert len(small_addons.invite_names(settings["invite_names"])) == 40
+    assert tools.endswith("|g13font,Segoe UI Variable|g13,1,keycaps,nexus,1,70,60")
     g.queued = f"SMALL_ADDONS|{session}|{nonce}|{tools}"
     lua.execute("t=t+1; events['prerender']()")
     assert (data / "small-addons.txt").read_text().strip() == tools

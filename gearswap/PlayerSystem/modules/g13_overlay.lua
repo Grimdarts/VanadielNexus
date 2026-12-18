@@ -25,17 +25,20 @@ local function load_layout(path)
 end
 
 local function configuration(path)
-    local on,look,theme,stripes,scale,see=(read(path,2048) or ''):match(
+    local line=read(path,2048) or ''
+    local on,look,theme,stripes,scale,see=line:match(
         '|g13,([01]),(%a+),([%w_]+),([01]),(%d+),(%d+)%s*$')
     if on~='1' then return end
+    local font=line:match('|g13font,(%a[%w %-]*)|g13,')
+    if not font or #font>32 then font='Segoe UI' end
     return {look=look=='flat' and 'flat' or 'keycaps',theme=theme,stripes=stripes=='1',
-        scale=math.max(80,math.min(150,tonumber(scale)))/100,
-        see=math.max(0,math.min(60,tonumber(see)))}
+        scale=math.max(70,math.min(150,tonumber(scale)))/100,
+        see=math.max(0,math.min(60,tonumber(see))),font=font}
 end
 
 function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggle,root,view)
     local overlay={}
-    local layer,activity_layer,probe,themes
+    local layer,activity_layer,probe,probe_font,themes
     local x,y,size,mode,mode_path,layout_path,shared_path,settings_path
     local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read,enabled,box
     local sub,idle,engaged,th,kiting,config,key,layout_key,clean_screen,layout_active
@@ -83,7 +86,8 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         end
         layer=pieces.new(root,images,env.texts)
         activity_layer=pieces.new(root,images,env.texts)
-        probe=env.texts.new('',{text={font='Segoe UI'},bg={visible=false}})
+        probe_font=config.font
+        probe=env.texts.new('',{text={font=probe_font},bg={visible=false}})
         probe:bold(true)
         return true
     end
@@ -115,7 +119,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         local saved_mode=load_mode(mode_path)
         if saved_mode and saved_mode~=mode then set_mode(saved_mode) end
         local new=configuration(settings_path)
-        local new_key=new and table.concat({new.look,new.theme,tostring(new.stripes),new.scale,new.see},'|')
+        local new_key=new and table.concat({new.look,new.theme,tostring(new.stripes),new.scale,new.see,new.font},'|')
         if new_key~=key then frame,key=nil,new_key end
         config=new
         if config then
@@ -235,6 +239,10 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
                 local fade=math.min(opacity,255)/255
                 config.mode=mode
                 if redraw or not view.same_page(frame,state) then
+                    if probe_font~=config.font then
+                        probe:font(config.font)
+                        probe_font=config.font
+                    end
                     local width,height=view.draw(layer,config,size,x,y,theme,fade,binding.job,identity.sub,
                         routing.modes,state,kite,measure)
                     box={x=x,y=y,w=width,h=height}
