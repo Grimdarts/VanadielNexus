@@ -127,7 +127,7 @@ def create_host(lua, sources, tmp_path):
     data = tmp_path / 'data'
     shutil.copytree(PAYLOAD, data / 'PlayerSystem')
 
-    def create(use_windows=False, overlay_folder=None, job=b'RDM', job_id=5):
+    def create(use_windows=False, overlay_folder=None, job=b'RDM', job_id=5, character=b'Fictionalred'):
         if use_windows:
             profile = data / 'PlayerProfiles' / 'rdm_slice1'
             (profile / '.live').mkdir(parents=True, exist_ok=True)
@@ -135,8 +135,11 @@ def create_host(lua, sources, tmp_path):
                 target = profile / filename.decode()
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(source)
-        return lua.execute(HOST, tmp_path.as_posix().encode(), lua.table_from(sources),
-                           use_windows, overlay_folder, job, job_id)
+        profile_sources = sources
+        if character != b'Fictionalred':
+            profile_sources = {**sources, b'Profile.lua': sources[b'Profile.lua'].replace(b'Fictionalred', character)}
+        return lua.execute(HOST.replace(b'Fictionalred', character), tmp_path.as_posix().encode(),
+                           lua.table_from(profile_sources), use_windows, overlay_folder, job, job_id)
 
     return create
 
@@ -3487,7 +3490,9 @@ def overlay_host(lua, sources, tmp_path, create_host):
                         live.opacity=self.opacity
                     else live.activity=self.draws end
                 end
-                function layer:hide() if self.main then live.shown=false end end
+                function layer:hide()
+                    if self.main then live.shown=false else live.activity_hidden=true end
+                end
                 function layer:destroy() if self.main then live.destroyed=true end end
                 return setmetatable(layer,{__index=function() return function() end end})
             end}
@@ -3513,10 +3518,13 @@ def overlay_host(lua, sources, tmp_path, create_host):
         host.events.prerender.fn()
     end''')
 
-    def make(controls_source=None):
+    def make(controls_source=None, *, character=b'Fictionalred', nexus_installed=False):
         if controls_source is not None:
             sources[b'Controls.lua'] = controls_source
-        host = create_host(overlay_folder=tmp_path.as_posix().encode())
+        host = create_host(overlay_folder=tmp_path.as_posix().encode(), character=character)
+        if nexus_installed:
+            host[b'env'][b'windower'][b'file_exists'] = lua.eval(
+                b"function(path) return path:match('/VanadielNexus%.lua$') ~= nil end")
         setup(host)
         assert host[b'session'][b'state'] == b'ready'
         return host, host[b'overlay']
@@ -3692,6 +3700,108 @@ def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, 
     advance_overlay(host, 2)
     assert text[b'shown']
     assert (text[b'x'], text[b'y'], text[b'w']) == (85, 280, 1136)
+
+
+def test_overlay_follows_its_character_and_recovers_the_gate_after_reload(overlay_host, tmp_path):
+    from tests.test_inventory_lua import _load_addon
+    from tests.test_layout_lua import run_prerender
+
+    challenge = 'a' * 32
+
+    def make_client(character, port):
+        addon = _load_addon(port)
+        addon.globals().character = character
+        addon.execute('''
+            local get_player = windower.ffxi.get_player
+            windower.ffxi.get_player = function()
+                local player = get_player()
+                player.name = character
+                return player
+            end
+            commands = {}
+            windower.send_command = function(line) commands[#commands+1]=line end
+            events.load()
+        ''')
+        session = json.loads(addon.globals().sent[1])['session_id']
+        run_prerender(addon, f'SCAN|{challenge}|{session}')
+        host, text = overlay_host(character=character.encode(), nexus_installed=True)
+        return addon, session, host, text
+
+    def set_choice(addon, session, character, on):
+        run_prerender(addon, f'ADDON_CHARACTERS|{session}|{challenge}|{character}|g13_overlay,{int(on)}')
+
+    def apply_signal(host, addon, choice):
+        assert addon.globals().commands[len(addon.globals().commands)] == f'nexus_overlay g13_overlay {choice}'
+        fire(host, b'unhandled command', b'nexus_overlay', b'g13_overlay', choice.encode())
+
+    def answer_query(host, addon, choice):
+        query, = host[b'sent'].values()
+        assert query == b'nexus_overlay g13_overlay query'
+        assert addon.globals().events['unhandled command'](*query.decode().split())
+        apply_signal(host, addon, choice)
+
+    prefs = tmp_path / 'data' / 'small-addons.txt'
+    shared = prefs.read_bytes()
+    tiny_layout = tmp_path / 'g13-overlay-123-tiny.layout'
+    tiny_layout.write_bytes(b'100 200 14\n')
+    tiny_mode = tmp_path / 'g13-overlay-123-tiny.cfg'
+
+    smalls_addon, smalls_session, smalls, smalls_text = make_client('Smalls', 50123)
+    tiny_addon, tiny_session, tiny, tiny_text = make_client('Tiny', 50124)
+    set_choice(smalls_addon, smalls_session, 'smalls', True)
+    set_choice(tiny_addon, tiny_session, 'tiny', False)
+    assert not smalls_text[b'shown'] and not tiny_text[b'shown']
+    answer_query(smalls, smalls_addon, 'on')
+    answer_query(tiny, tiny_addon, 'off')
+    advance_overlay(smalls, 1)
+    advance_overlay(tiny, 1)
+    assert smalls_text[b'shown'] and not tiny_text[b'shown']
+
+    previous_signals = len(tiny_addon.globals().commands)
+    set_choice(tiny_addon, tiny_session, 'tiny', False)
+    assert len(tiny_addon.globals().commands) == previous_signals
+
+    tiny[b'env'][b'file_unload']()
+    tiny, tiny_text = overlay_host(character=b'Tiny', nexus_installed=True)
+    assert not tiny_text[b'shown']
+    answer_query(tiny, tiny_addon, 'off')
+    advance_overlay(tiny, 1)
+    alt_f12(tiny)
+    assert not tiny_text[b'shown']
+    assert not tiny[b'events'][b'mouse'][b'fn'](1, 110, 210, 0, False)
+
+    set_choice(tiny_addon, tiny_session, 'tiny', True)
+    apply_signal(tiny, tiny_addon, 'on')
+    advance_overlay(tiny, 2)
+    assert tiny_text[b'shown']
+    assert (tiny_text[b'x'], tiny_text[b'y'], tiny_text[b'w']) == (100, 200, 1136)
+    tiny[b'env'][b'self_command'](b'nova overlay popup')
+    alt_f12(tiny)
+    advance_overlay(tiny, 2.1)
+    assert tiny_text[b'shown']
+
+    mouse = tiny[b'events'][b'mouse'][b'fn']
+    assert mouse(1, 110, 210, 0, False)
+    assert mouse(0, 140, 260, 0, False)
+    set_choice(tiny_addon, tiny_session, 'tiny', False)
+    apply_signal(tiny, tiny_addon, 'off')
+    assert not mouse(1, 110, 210, 0, False)
+    advance_overlay(tiny, 3)
+    assert not tiny_text[b'shown'] and tiny_text[b'activity_hidden']
+    assert tiny_layout.read_bytes() == b'130 250 14\n'
+    assert tiny_mode.read_bytes() == b'overlay=popup\n'
+
+    set_choice(tiny_addon, tiny_session, 'tiny', True)
+    apply_signal(tiny, tiny_addon, 'on')
+    advance_overlay(tiny, 4)
+    assert not tiny_text[b'shown']
+    alt_f12(tiny)
+    advance_overlay(tiny, 4.1)
+    assert tiny_text[b'shown'] and smalls_text[b'shown']
+    assert (tiny_text[b'x'], tiny_text[b'y'], tiny_text[b'w']) == (130, 250, 1136)
+    assert prefs.read_bytes() == shared
+    tiny[b'env'][b'file_unload']()
+    smalls[b'env'][b'file_unload']()
 
 
 def _tier_settings(features='', jobs=''):
