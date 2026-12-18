@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.18'
+_addon.version = '1.18.19'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -498,7 +498,9 @@ local function build_and_send_state(include_bags, scan_token)
         end
     end
     if listen_port and bridge_challenge ~= '' then
-        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 4 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
+        payload = payload:sub(1, -3)
+            .. (small_addons and ',"g13_overlay_font":true' or '')
+            .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 4 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -1540,7 +1542,7 @@ windower.register_event('prerender', function()
         elseif (action == 'SMALL_ADDONS' or action == 'INVENTORY_FIND_RESULT') and small_addons then
             if parts[2] == session_id and bridge_challenge ~= '' and parts[3] == bridge_challenge
                 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
-                if action == 'SMALL_ADDONS' and #msg <= 1200 and #parts >= 12 and #parts <= 16 then
+                if action == 'SMALL_ADDONS' and #msg <= 1200 and #parts >= 12 and #parts <= 17 then
                     local was_enabled = small_addons.settings.azure
                     small_addons:configure(table.concat(parts, '|', 4))
                     if character_addons_wire then

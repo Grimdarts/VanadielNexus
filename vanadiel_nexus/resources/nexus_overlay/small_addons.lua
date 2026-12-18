@@ -22,6 +22,12 @@ local function decode(line)
     if g13_base then
         if not g13:match('^g13,[01],%a+,[%w_]+,[01],%d+,%d+$') then return end
         line = g13_base
+        -- Keep the G13 section last for older frameworks reading the saved line.
+        local base, font = line:match('^(.*)|g13font,(%a[%w %-]*)$')
+        if base then
+            if #font > 32 then return end
+            line = base
+        end
     end
     local party_base, party_line = line:match('^(.*)|(party,[^|]+)$')
     local party = {enabled=false, look='game', theme='global'}
@@ -69,7 +75,8 @@ function Tools:configure(line)
     if not settings then return end
     local previous_player = self.saved and self.saved:match('(|player,[^|]+)')
     local previous_party = self.saved and self.saved:match('(|party,[^|]+)')
-    local previous_g13 = self.saved and self.saved:match('(|g13,[^|]+)$')
+    local previous_g13 = self.saved and (self.saved:match('(|g13font,[^|]+|g13,[^|]+)$')
+        or self.saved:match('(|g13,[^|]+)$'))
     if not has_look then line = line .. '|' .. self.settings.look end
     if previous_player and not line:find('|player,', 1, true) and not line:find('|party,', 1, true) then
         line = line .. previous_player

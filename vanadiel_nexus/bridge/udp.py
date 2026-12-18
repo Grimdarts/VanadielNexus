@@ -673,7 +673,11 @@ class GameBridge(QObject):
         protocol = session.state.get("small_addons_protocol")
         if values is None or protocol not in (1, 2, 3, 4, 5):
             return
-        values = "|".join(values.split("|")[:protocol + 8])
+        parts = values.split("|")
+        with_font = protocol == 5 and session.state.get("g13_overlay_font") is True
+        if not with_font:
+            parts = [part for part in parts if not part.startswith("g13font,")]
+        values = "|".join(parts[:protocol + 8 + int(with_font)])
         if getattr(session, "small_addons_sent", None) == values:
             return
         self._send_port(f"SMALL_ADDONS|{session.session_id}|{session._session_challenge}|{values}", session.port)

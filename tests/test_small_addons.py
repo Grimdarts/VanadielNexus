@@ -7,9 +7,21 @@ from vanadiel_nexus.core.setup_check import install_addon
 
 
 def test_off_defaults_and_exact_name_wire():
-    assert wire_values({}, {}) == "0|0|0|0|0|0|0|global|-|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global|g13,0,keycaps,nexus,1,100,0"
+    assert wire_values({}, {}) == "0|0|0|0|0|0|0|global|-|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global|g13font,Segoe UI|g13,0,keycaps,nexus,1,100,0"
     assert wire_values({"accept_invites": True, "invite_names": "Dawn, DAWN Night bad|name"}, {}) == (
-        "0|1|0|0|0|0|0|global|dawn,night|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global|g13,0,keycaps,nexus,1,100,0")
+        "0|1|0|0|0|0|0|global|dawn,night|boxes|player,0,saved,saved,saved,saved,global,0,saved|party,0,game,global|g13font,Segoe UI|g13,0,keycaps,nexus,1,100,0")
+
+
+def test_g13_appearance_overrides_shared_defaults_without_sending_recasts():
+    shared = {"g13_overlay": True, "overlay_text_size": 120,
+              "overlay_see_through": 30, "overlay_font": "Trebuchet MS"}
+    assert wire_values(shared, {}).endswith("|g13font,Trebuchet MS|g13,1,keycaps,nexus,1,120,30")
+    settings = dict(shared, g13_overlay_size=70, g13_overlay_see_through=0, g13_overlay_font="Cascadia Code")
+    wire = wire_values(settings, {})
+    assert wire.endswith("|g13font,Cascadia Code|g13,1,keycaps,nexus,1,70,0")
+    assert wire == wire_values(dict(settings, g13_overlay_recasts=False), {})
+    invalid = dict(shared, g13_overlay_size=True, g13_overlay_see_through="0", g13_overlay_font="Segoe UI|extra")
+    assert wire_values(invalid, {}).endswith("|g13font,Segoe UI|g13,1,keycaps,nexus,1,120,30")
 
 
 def test_saved_search_rolls_up_each_bag_and_caps_chat():
@@ -170,6 +182,14 @@ def test_app_only_sends_settings_to_supported_addons():
                             session_id="new", _session_challenge="test")
     GameBridge._send_small_addons(bridge, newer)
     assert sent[-1] == ("SMALL_ADDONS|new|test|0|1|0|0|0|0|0|global|dawn|strip", 5053)
+
+    bridge._small_addons = wire_values({"g13_overlay": True, "g13_overlay_font": "Cascadia Code"}, {})
+    newer.state["small_addons_protocol"] = 5
+    GameBridge._send_small_addons(bridge, newer)
+    assert sent[-1][0].endswith("|party,0,game,global|g13,1,keycaps,nexus,1,100,0")
+    newer.state["g13_overlay_font"] = True
+    GameBridge._send_small_addons(bridge, newer)
+    assert sent[-1][0].endswith("|party,0,game,global|g13font,Cascadia Code|g13,1,keycaps,nexus,1,100,0")
 
 
 def test_info_look_switches_live_and_survives_restart(lua):

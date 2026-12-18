@@ -4,6 +4,8 @@ import shutil
 
 import pytest
 
+from vanadiel_nexus.core.small_addons import wire_values
+
 
 ROOT = Path(__file__).resolve().parents[1]
 MODULES = ROOT / "gearswap/PlayerSystem/modules"
@@ -19,6 +21,7 @@ def offline(tmp_path):
     shared.mkdir()
     shutil.copyfile(OVERLAY / "pieces.lua", shared / "pieces.lua")
     shutil.copyfile(OVERLAY / "themes.json", shared / "themes.json")
+    lua.globals().tools_path = (OVERLAY / "small_addons.lua").as_posix()
     prefs = data / "small-addons.txt"
     lua.globals().root = shared.as_posix() + "/"
     lua.globals().profile = tmp_path.as_posix()
@@ -28,14 +31,18 @@ def offline(tmp_path):
         now, reads, made, destroyed, events, panel_x, panel_y=0,0,0,0,{}
         state={enabled=true,page='M1',activity=0,labels={
             [1]={label='Elemental Siphon',category='utility',available=true}}}
-        local nodes={}
-        local function node()
+        local function node(value, settings)
             made=made+1
-            local self={value=''}
+            local self={value='',face=settings and settings.text.font}
+            if settings and made==1 then probe=self end
+            if made==2 then panel_image=self end
             function self:text(value) self.value=value end
+            function self:font(face) self.face=face end
+            function self:alpha(alpha) self.opacity=alpha end
             function self:extents() return #self.value*5,11 end
             function self:show()
-                if self.value=='Nexus' then panel_x,panel_y=self.x,self.y end
+                if self.value=='Nexus' then panel_x,panel_y,header=self.x,self.y,self end
+                if self.value:match('^Last:') then activity_text=self end
             end
             function self:pos(x,y) self.x,self.y=x,y end
             function self:destroy() destroyed=destroyed+1 end
@@ -61,6 +68,9 @@ def offline(tmp_path):
             function() return now end,function(message) error(message) end,profile,function() return false end,
             root,View)
         identity={sub='WHM'}
+        windower={dir_exists=function() return true end}
+        Tools=assert(loadfile(tools_path))()
+        tools=Tools.new(profile..'/',function() return now end)
     """)
     return lua, prefs
 
@@ -121,3 +131,24 @@ def test_drag_saves_the_spot_and_tells_nexus(offline, tmp_path):
         overlay.stop()
     """)
     assert (tmp_path / "g13-overlay-1-dawn.layout").read_text() == "300 425 7\n"
+
+
+def test_appearance_settings_redraw_running_overlay_and_accept_legacy_file(offline):
+    lua, prefs = offline
+    prefs.write_text(config())
+    lua.execute("overlay.start(identity); assert(panel_x==33 and header.face=='Segoe UI')")
+    opaque = lua.eval("panel_image.opacity")
+    wire = wire_values({"g13_overlay": True, "g13_overlay_size": 70,
+                        "g13_overlay_see_through": 60, "g13_overlay_font": "Cascadia Code"}, {})
+    lua.globals().wire = wire
+    lua.execute("""
+        tools:configure(wire)
+        assert(Tools.new(profile..'/',function() return now end).saved==wire)
+        now=1; overlay.tick(identity)
+        assert(header.x==27)
+        assert(header.face=='Cascadia Code' and activity_text.face=='Cascadia Code' and probe.face=='Cascadia Code')
+    """)
+    assert prefs.read_text() == wire + "\n"
+    assert lua.eval("panel_image.opacity") == int(opaque * 0.4)
+    prefs.write_text(config())
+    lua.execute("now=2; overlay.tick(identity); assert(header.x==33 and header.face=='Segoe UI' and probe.face=='Segoe UI')")

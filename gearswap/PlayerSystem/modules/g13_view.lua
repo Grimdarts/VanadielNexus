@@ -48,13 +48,17 @@ end
 
 function View.draw(layer, config, size, x, y, theme, opacity, job, sub, modes, state, kite, measure)
     local flat=config.look=='flat'
+    local style={font=config.font}
+    local function text(px,py,value,pixels,color,bold,width,align_right,stroke)
+        layer:text(px,py,value,pixels,color,bold,width,align_right,stroke,style)
+    end
     local s,kw,kh,w,h=View.metrics(config.look,size,config.scale)
     local gap=4*s
     layer:begin(theme,s,config.see,opacity)
     layer:panel(x,y,w*s,h*s)
     layer:header(x+gap,y+gap,(w-8)*s,24*s)
-    layer:text(x+10*s,y+8*s,'Nexus',11,theme.edge,true,50*s)
-    layer:text(x+61*s,y+8*s,job..'/'..(sub or '--'),11,theme.text,true,70*s)
+    text(x+10*s,y+8*s,'Nexus',11,theme.edge,true,50*s)
+    text(x+61*s,y+8*s,job..'/'..(sub or '--'),11,theme.text,true,70*s)
     local bank_x=x+137*s
     for i=1,3 do
         local bank='M'..i
@@ -62,14 +66,14 @@ function View.draw(layer, config, size, x, y, theme, opacity, job, sub, modes, s
         local label=active and state.page_name and state.page_name~='' and bank..' '..clean(state.page_name) or bank
         local bank_w=active and 109 or 26
         layer:pill(bank_x,y+7*s,bank_w*s,18*s,active and theme.edge or theme.panel)
-        layer:text(bank_x+4*s,y+8*s,label,10,active and theme.panel or theme.muted,true,(bank_w-8)*s,
+        text(bank_x+4*s,y+8*s,label,10,active and theme.panel or theme.muted,true,(bank_w-8)*s,
             false,active and theme.edge or nil)
         bank_x=bank_x+(bank_w+4)*s
     end
     local modes_label='Idle '..modes.Idle..'   TP '..modes.Engaged
     if kite then modes_label=modes_label..'   Kite' end
     if modes.TH and modes.TH~='None' and modes.TH~='Off' then modes_label=modes_label..'   TH '..modes.TH end
-    layer:text(x+(w-10)*s,y+8*s,modes_label,10,theme.muted,true, (w-322)*s,true)
+    text(x+(w-10)*s,y+8*s,modes_label,10,theme.muted,true, (w-322)*s,true)
 
     local n=0
     for row,count in ipairs(rows) do
@@ -86,7 +90,7 @@ function View.draw(layer, config, size, x, y, theme, opacity, job, sub, modes, s
                 layer:image(cx+5*s,cy+s,(kw-10)*s,2*s,
                     (colors[slot.category] or colors.utility)[theme.light and 2 or 1],255)
             end
-            layer:text(cx+5*s,cy+3*s,'G'..n,9,theme.muted,true)
+            text(cx+5*s,cy+3*s,'G'..n,9,theme.muted,true)
             if slot then
                 local width=(kw-10)*s
                 local font=flat and 9 or 10
@@ -96,14 +100,14 @@ function View.draw(layer, config, size, x, y, theme, opacity, job, sub, modes, s
                     first,second=View.wrap(slot.label,width,function(text) return measure(text,font*s) end)
                 end
                 local ink=slot.available and theme.text or theme.muted
-                layer:text(cx+5*s,cy+14*s,first,font,ink,true,width)
-                if second then layer:text(cx+5*s,cy+(flat and 23 or 26)*s,second,font,ink,true,width) end
+                text(cx+5*s,cy+14*s,first,font,ink,true,width)
+                if second then text(cx+5*s,cy+(flat and 23 or 26)*s,second,font,ink,true,width) end
             end
         end
     end
     local footer=y+(h-21)*s
     layer:header(x+gap,footer,(w-8)*s,17*s)
-    layer:text(x+(w-10)*s,footer+1*s,config.mode=='popup' and 'Alt+F12 to pin' or 'Alt+F12 to hide',
+    text(x+(w-10)*s,footer+1*s,config.mode=='popup' and 'Alt+F12 to pin' or 'Alt+F12 to hide',
         10,theme.muted,false,127*s,true)
     layer:finish()
     return w*s,h*s
@@ -124,7 +128,8 @@ function View.activity(layer,config,size,x,y,theme,opacity,state)
             key=key-count
         end
     end
-    layer:text(x+10*s,y+(h-20)*s,'Last: '..clean(state.last or '--'),10,theme.muted,false,(w-150)*s)
+    layer:text(x+10*s,y+(h-20)*s,'Last: '..clean(state.last or '--'),10,theme.muted,false,(w-150)*s,
+        nil,nil,{font=config.font})
     layer:finish()
 end
 

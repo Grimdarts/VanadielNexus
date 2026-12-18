@@ -64,13 +64,22 @@ def wire_values(settings, themes):
                       choice(settings, "party_bars_look", PARTY_LOOKS, "game"),
                       choice(settings, "party_bars_theme", themes, "global")))
     values = overlay_look.read(settings)
+    size = settings.get("g13_overlay_size")
+    see = settings.get("g13_overlay_see_through")
+    size = max(70, min(150, size)) if type(size) is int else values["overlay_text_size"]
+    see = max(0, min(60, see)) if type(see) is int else values["overlay_see_through"]
+    font = settings.get("g13_overlay_font")
+    if font in (None, "", "global"):
+        font = settings.get("overlay_font")
+    if not isinstance(font, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9 -]{0,31}", font):
+        font = "Segoe UI"
     g13 = ",".join(("g13", str(int(settings.get("g13_overlay") is True)),
                     choice(settings, "g13_overlay_look", G13_LOOKS, "keycaps"),
                     choice(settings, "g13_overlay_theme", themes, values["overlay_theme"]),
                     str(int(settings.get("g13_overlay_stripes") is not False)),
-                    str(values["overlay_text_size"]), str(values["overlay_see_through"])))
+                    str(size), str(see)))
     return "|".join((*flags, theme, names, info_look(settings.get("info_look")),
-                     player_values(settings, themes), party, g13))
+                     player_values(settings, themes), party, f"g13font,{font}", g13))
 
 
 def search(snapshot, updated, query, now, *, limit=8):
