@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 
 from PySide6.QtCore import QEvent, QObject, QPoint, QRect, QSize, Qt, QTimer, Signal
-from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QShortcut
+from PySide6.QtGui import QCursor, QGuiApplication, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QComboBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel, QMenu, QPushButton,
     QScrollArea, QSizePolicy, QToolButton, QVBoxLayout, QWidget,
@@ -16,7 +16,7 @@ from ..core.equipment_analysis import name_index
 from ..core.equipment_matching import identity
 from ..core.guide_catalog import JOBS
 from ..core.wiki import SITES
-from . import item_links, theme, widgets
+from . import item_icons as ui_item_icons, item_links, theme, widgets
 from .equipment_preparation import EquipmentPreparation
 
 ALL_JOBS_MASK = 0x7FFFFE  # bits 1..22 = all 22 FFXI jobs
@@ -405,6 +405,7 @@ class EquipmentService(QObject):
         self.names = {}
         self.bags = ()
         self.cache.clear()
+        ui_item_icons.clear_cache()
         self.error = 'Equipment source changed; refresh item data'
         self._attempted_root = None
         self.preparation.cancel()
@@ -941,6 +942,7 @@ class _ItemColumn(QFrame):
             self._resolved_id = None
             self._active_augments = ()
             self._plain_stats = ''
+            self.icon_box.setPixmap(QPixmap())
             self.icon_box.hide()
             self.name.setText('')
             self.meta.setText('')
@@ -954,6 +956,7 @@ class _ItemColumn(QFrame):
         if payload.get('empty_slot'):
             self._resolved_id = None
             self._active_augments = ()
+            self.icon_box.setPixmap(QPixmap())
             self.icon_box.hide()
             msg = payload.get('empty_message') or 'Nothing in this slot'
             self.name.setText(msg)
@@ -982,7 +985,14 @@ class _ItemColumn(QFrame):
 
         display_name = item.en if item else (payload.get('name') or 'Unknown item')
         self.name.setText(display_name)
-        self.icon_box.setText(_slot_badge_text(item))
+        windower_dir = getattr(self.ctx, 'windower_dir', '') or ''
+        pm = ui_item_icons.item_pixmap(windower_dir, item_id, 40)
+        if pm is not None:
+            self.icon_box.setText('')
+            self.icon_box.setPixmap(pm)
+        else:
+            self.icon_box.setPixmap(QPixmap())
+            self.icon_box.setText(_slot_badge_text(item))
         self.icon_box.show()
 
         # Tags & Meta

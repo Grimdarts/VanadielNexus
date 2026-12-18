@@ -66,8 +66,10 @@ QPushButton:disabled {{ color: {FAINT}; border-color: {SURFACE_2}; }}
 QPushButton[kind="primary"] {{ background: {ACCENT}; color: {BG}; border-color: {ACCENT}; font-weight: 600; }}
 QPushButton[kind="primary"]:hover {{ background: {ACCENT_STRONG}; border-color: {ACCENT_STRONG}; }}
 QPushButton[kind="primary"]:disabled {{ background: {SURFACE_2}; color: {FAINT}; border-color: {BORDER}; }}
-QPushButton[kind="ghost"] {{ background: transparent; border-color: transparent; color: {MUTED}; }}
-QPushButton[kind="ghost"]:hover {{ background: {SURFACE_2}; color: {TEXT}; }}
+QPushButton[kind="ghost"] {{ background: #151E34; border: 1px solid {BORDER}; color: #C5D0E4; }}
+QPushButton[kind="ghost"]:hover {{ background: #1E2A46; border-color: #3A4A70; color: {TEXT}; }}
+QPushButton[kind="ghost"]:pressed {{ background: {SURFACE}; border-color: {BORDER}; color: {TEXT}; }}
+QPushButton[kind="ghost"]:disabled {{ background: transparent; border-color: rgba(38, 50, 77, 0.55); color: {FAINT}; }}
 QPushButton[kind="danger"] {{ color: {DANGER}; }}
 QPushButton[ownArrow="true"]::menu-indicator {{ image: none; width: 0px; }}
 QPushButton[kind="danger-fill"] {{ background: {DANGER}; color: {BG}; border-color: {DANGER}; font-weight: 600; }}

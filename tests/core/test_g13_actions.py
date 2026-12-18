@@ -107,11 +107,16 @@ def test_next_rune_catalog_gates_run_main_and_subjob(tmp_path, monkeypatch):
 
     path.write_bytes(bundled)
     assert actions('RDM', 'WAR', 'sub') == []
-    assert actions('RDM', 'RUN', 'all') == []
     assert actions('RUN', scope='shared') == []
-    for choices in (actions(), actions('RDM', 'RUN', 'sub')):
+    # S41/S48: RDM/RUN shows Next Rune under both 'all' (grouped in Subjob (/RUN)) and 'sub' scopes.
+    for choices in (actions(), actions('RDM', 'RUN', 'all'), actions('RDM', 'RUN', 'sub')):
         action, = choices
         assert (action.args, action.title, action.description) == ((), ga.RUNE_CYCLE_TITLE, ga.RUNE_CYCLE_TIP)
+
+    rdm_run_all = ga.build_action_tree(str(tmp_path), main_job='RDM', sub_job='RUN', scope='all')
+    sub_cat = next(c for c in rdm_run_all if c.id == 'cat:subjob')
+    assert sub_cat.title == 'Subjob (/RUN)'
+    assert any(item.command == 'run.rune.cycle' for sg in sub_cat.subgroups for item in sg.items)
 
 
 EXPECTED_1_0_11_OPS = {
@@ -265,6 +270,27 @@ def test_smn_whm_excludes_main_only_whm_and_wyvern_breaths(tmp_path):
     assert 'Afflatus Solace' not in jas['Job Abilities']
     assert jas['Blood Pacts: Rage'] == ['Flaming Crush']
     assert 'Healing Breath' not in jas['Blood Pacts: Rage']
+
+
+def test_s48_all_subjobs_scope_shows_subjob_actions_grouped_apart(tmp_path):
+    """S48: under 'SMN (all subjobs)' scope with sub WHM, subjob actions show grouped under Subjob (/WHM)."""
+    wdir = _write_fake_res(tmp_path / 'Windower4')
+    tree = ga.build_action_tree(wdir, main_job='SMN', sub_job='WHM', scope='all')
+    by_cat = _titles_by_cat(tree)
+
+    # Main SMN actions stay in the main categories without mixing in WHM-only abilities
+    assert by_cat['cat:ja']['Blood Pacts: Rage'] == ['Flaming Crush']
+    assert 'Divine Seal' not in str(by_cat['cat:ja'])
+
+    # Subjob WHM actions appear grouped under Subjob (/WHM), still excluding WHM main-only abilities
+    sub_cat = next(c for c in tree if c.id == 'cat:subjob')
+    assert sub_cat.title == 'Subjob (/WHM)'
+    assert all(sg.badge == '/WHM' for sg in sub_cat.subgroups)
+    sub_groups = by_cat['cat:subjob']
+    assert set(sub_groups['Spells · White Magic']) == {'Cure IV', 'Flash'}
+    assert 'Cure V' not in sub_groups['Spells · White Magic']
+    assert 'Divine Seal' in sub_groups['Job Abilities · Job Abilities']
+    assert 'Benediction' not in sub_groups['Job Abilities · Job Abilities']
 
 
 def test_shared_scope_hides_job_specific_categories_and_specials(tmp_path):

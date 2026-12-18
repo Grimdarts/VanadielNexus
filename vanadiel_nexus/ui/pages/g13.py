@@ -1647,7 +1647,8 @@ class G13Page(Page):
             self.scope_hint.show()
         elif scope == 'all' and sub:
             self.scope_hint_label.setText(
-                f'{main} actions only · switch Save scope to {main}/{sub} for /{sub}.'
+                f'Showing {main} and /{sub} actions (grouped under Subjob (/{sub})). '
+                f'Switch Save scope to {main}/{sub} to keep a key for /{sub} only.'
             )
             self.scope_hint.show()
         else:

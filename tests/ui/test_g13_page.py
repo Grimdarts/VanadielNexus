@@ -201,15 +201,18 @@ def test_staggered_g13_geometry_collapsed_tree_and_no_undeclared_addons(g13_env)
 def test_job_filtering_and_shared_scope(g13_env):
     page, _ctx, _profile_dir, _windower = g13_env
 
-    # Default 'all' scope on RUN/WAR: shows RUN actions (Phalanx), hides WAR subjob actions (Provoke)
+    # S48: Default 'all' scope on RUN/WAR shows RUN main actions AND WAR subjob actions grouped under Subjob (/WAR)
     page.main_job_combo.setCurrentText('RUN')
     page.sub_job_combo.setCurrentIndex(page.sub_job_combo.findData('WAR'))
     assert page._scope() == 'all'
     assert _find_leaf(page.action_tree, 'Phalanx') is not None
-    assert _find_leaf(page.action_tree, 'Provoke') is None
+    provoke = _find_leaf(page.action_tree, 'Provoke')
+    assert provoke is not None
+    assert provoke.parent().parent().text(0) == 'Subjob (/WAR)'
     assert _find_leaf(page.action_tree, 'Utsusemi: Ichi') is None
     assert page.scope_hint.isVisibleTo(page) is True
     assert 'RUN/WAR' in page.scope_hint_label.text()
+    assert 'Subjob (/WAR)' in page.scope_hint_label.text()
 
     # Switch to RUN/WAR ('sub') scope: Provoke appears alongside Phalanx
     page.scope_combo.setCurrentIndex(page.scope_combo.findData('sub'))

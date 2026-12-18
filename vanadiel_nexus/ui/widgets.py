@@ -278,11 +278,12 @@ class EmptyState(QWidget):
 class Column:
     """key: dict key or callable(row) -> value. tone: callable(row) -> color hex for the text."""
 
-    def __init__(self, title, key, width=None, align=Qt.AlignLeft, tone=None, stretch=False, tooltip=None, fit=None, fit_contents=False):
+    def __init__(self, title, key, width=None, align=Qt.AlignLeft, tone=None, stretch=False, tooltip=None, fit=None, fit_contents=False, icon=None):
         """fit: sample text the column is always wide enough to show in full at the current text size."""
         self.title, self.key, self.width, self.align = title, key, width, align
         self.tone, self.stretch, self.tooltip, self.fit = tone, stretch, tooltip, fit
         self.fit_contents = fit_contents
+        self.icon = icon
 
     def value(self, row):
         v = self.key(row) if callable(self.key) else row.get(self.key, "")
@@ -320,6 +321,8 @@ class DictTableModel(QAbstractTableModel):
         if role == Qt.ForegroundRole and col.tone:
             color = col.tone(row)
             return QColor(color) if color else None
+        if role == Qt.DecorationRole and col.icon:
+            return col.icon(row)
         if role == Qt.ToolTipRole:
             return col.tooltip(row) if col.tooltip else str(col.value(row)) or None
         return None

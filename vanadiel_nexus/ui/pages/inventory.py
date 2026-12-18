@@ -3,16 +3,17 @@ import csv
 import os
 import time
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QSize, Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFileDialog, QMenu, QSpinBox, QStackedWidget, QTabWidget, QVBoxLayout, QWidget,
 )
 
+from ...core import item_res
 from ...core.database import new_id
 from ...core.inventory import ITEM_CATEGORIES, consolidate_inventory_items
 from ...core.jsonfile import write_json
 from ...core.planned_moves import BAG_IDS, BAGS, Move, owner_key
-from .. import theme, widgets
+from .. import item_icons as ui_item_icons, theme, widgets
 from ..equipment_details import TableItemDetails
 from ..item_links import add_open_actions, open_item
 from ..widgets import Column, DataTable
@@ -85,7 +86,8 @@ class InventoryPage(Page):
         self.move_owner = None
         self.tracked = {}
         self.table = DataTable([
-            Column("Item", "name", 230, tone=lambda r: theme.WARNING if r.get("scattered") else None),
+            Column("Item", "name", 230, tone=lambda r: theme.WARNING if r.get("scattered") else None,
+                   icon=self._row_icon),
             Column("Tracked", lambda r: self.tracked.get(r["name"].lower(), ""), 110,
                    tone=lambda r: theme.GOLD if r["name"].lower() in self.tracked else None),
             Column("Count", "total_count", 80, Qt.AlignRight),
@@ -93,6 +95,7 @@ class InventoryPage(Page):
             Column("Where", "locations_str", 320),
             Column("Augments", "augments", stretch=True),
         ], sort_column=0, name="inventory")
+        self.table.setIconSize(QSize(24, 24))
         self.toolbar.text_changed.connect(self.table.proxy.set_needle)
         for w in (self.category, self.character):
             w.currentTextChanged.connect(self._apply_filters)
@@ -111,11 +114,12 @@ class InventoryPage(Page):
         self.count = widgets.label("", "Caption")
 
         self.move_table = DataTable([
-            Column("Item", "name", 230),
+            Column("Item", "name", 230, icon=self._row_icon),
             Column("Count", "count", 70, Qt.AlignRight),
             Column("From bag", lambda row: BAGS[BAG_IDS[row["bag"]]], 144),
             Column("Augments", "augments", stretch=True),
         ], sort_column=0)
+        self.move_table.setIconSize(QSize(24, 24))
         self.move_table.model_ = MoveCopyModel(self.move_table.model_.columns)
         self.move_table.proxy.setSourceModel(self.move_table.model_)
         self.toolbar.text_changed.connect(self.move_table.proxy.set_needle)
@@ -176,6 +180,21 @@ class InventoryPage(Page):
         ctx.inventory_changed.connect(self.refresh)
         ctx.db_changed.connect(self.refresh)
         self.refresh()
+
+    def _row_icon(self, row):
+        windower_dir = self.ctx.windower_dir or ""
+        if not windower_dir:
+            return None
+        item_id = row.get("item_id")
+        if type(item_id) is not int:
+            name = str(row.get("name") or "").strip()
+            if not name:
+                return None
+            ids = item_res.by_name(windower_dir).get(name.casefold(), ())
+            if not ids:
+                return None
+            item_id = ids[-1]
+        return ui_item_icons.item_icon(windower_dir, item_id, size=24)
 
     def _item_payload(self, _table, row):
         if not row or not row.get("name"):

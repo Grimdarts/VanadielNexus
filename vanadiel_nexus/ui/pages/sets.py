@@ -33,7 +33,7 @@ from ...core import (controls_edit, framework_edit, framework_read, framework_wr
 from ...core.equipment_analysis import Selection, declared_selection, observations
 from ...core.swap_session import CopyRef, SwapRefused, SwapSession
 from ...core.jobs import ALL_FFXI_JOBS
-from .. import framework_dialogs, framework_recovery, guide_fill, keys, theme, weapon_set_dialogs, widgets
+from .. import framework_dialogs, framework_recovery, guide_fill, item_icons as ui_item_icons, keys, theme, weapon_set_dialogs, widgets
 from ..equip_grid import SLOT_LABELS, CellData, EquipGrid, describe
 from ..item_links import add_open_actions
 from ..equipment_analyzer import EquipmentAnalyzer
@@ -1712,15 +1712,52 @@ class SetsPage(Page):
                                             request_no=controls_edit.next_request_no(),
                                             sub_id=controls_edit.sub_job_id(live.sub), revision=revision)
 
+    def _slot_icon_id(self, name: str, status=None, swap=None) -> int | None:
+        """Resolve an item_id for a single visible Sets grid slot (no disk scan of off-screen sets)."""
+        if swap is not None:
+            pin = getattr(swap, 'pin', None)
+            if pin is not None and type(getattr(pin, 'item_id', None)) is int:
+                return pin.item_id
+        elif status is not None:
+            row = getattr(status, 'row', None)
+            if isinstance(row, dict) and type(row.get('item_id')) is int:
+                return row['item_id']
+        if not name:
+            return None
+        windower = self._windower()
+        if not windower:
+            return None
+        ids = item_res.by_name(windower).get(name.casefold(), ())
+        if not ids:
+            return None
+        if len(ids) == 1:
+            return ids[0]
+        items = item_res.items(windower)
+        return max(ids, key=lambda i: (getattr(items.get(i), 'item_level', 0),
+                                       getattr(items.get(i), 'level', 0), i))
+
     def _draw_cells(self) -> None:
-        """The current set's slot cards with its staged swaps laid over them (DT4, D13)."""
+        """The current set's slot cards with its staged swaps and on-screen item icons laid over them (DT4, D13, P27)."""
         path, cells = self._base_cells
         if path != self.current_path:
             return
+        view = self.view_by_path.get(path)
+        statuses = view.statuses if view is not None else {}
         session = self.sessions.get(self._session_key(path)) if self.read is not None else None
         swaps = session.swaps if session else {}
-        self.grid.set_cells({slot: staged_cell(cell, swaps[slot]) if slot in swaps else cell
-                             for slot, cell in cells.items()})
+        windower = self._windower()
+        icon_px = max(16, round(32 * self._scale()))
+        drawn = {}
+        for slot, base_cell in cells.items():
+            swap = swaps.get(slot)
+            cell = staged_cell(base_cell, swap) if swap is not None else base_cell
+            if windower and (swap is not None or cell.state not in ('empty', 'not_set')):
+                item_id = self._slot_icon_id(cell.name, statuses.get(slot), swap)
+                cell.icon = ui_item_icons.item_pixmap(windower, item_id, icon_px)
+            else:
+                cell.icon = None
+            drawn[slot] = cell
+        self.grid.set_cells(drawn)
 
     def _tally_removed_swap(self) -> None:
         """A chip's ✕ in Compare swaps removed one swap; the tally has already redrawn itself."""

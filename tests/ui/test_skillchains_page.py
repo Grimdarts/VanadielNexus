@@ -59,21 +59,37 @@ def test_skillchains_page_shows_flow_summary_and_color_tokens(qtbot, tmp_path):
 
     page.steps.setValue(2)
     page._search()
-    assert page.results.topLevelItemCount() >= 1
-    light_group = next(
-        page.results.topLevelItem(i)
-        for i in range(page.results.topLevelItemCount())
-        if page.results.topLevelItem(i).text(0) == 'Light'
-    )
-    assert 'Lv. 3' in light_group.text(1)
-    assert light_group.text(2) == 'Light'
-    assert light_group.text(3) == 'Fire, Wind, Lightning, Light'
+    assert len(page.outcome_cards) >= 1
+    light_card = next(c for c in page.outcome_cards if c.outcome == 'Light')
+    assert light_card.tier == 'Lv. 3'
+    assert 'Lv. 3' in light_card.outcome_badge.text()
+    assert 'Fire, Wind, Lightning, Light' in light_card.summary_label.text()
+    assert light_card.is_expanded()
 
-    first_route = light_group.child(0)
-    assert ' → ' in first_route.text(1)
-    assert first_route.text(2) == 'Light'
-    assert first_route.child(0).text(0) == 'Step 1'
-    assert first_route.child(0).text(2) == 'Opener'
+    lane = light_card.lanes[0]
+    assert len(lane.step_cards) == 2
+    assert len(lane.connectors) == 1
+    assert lane.connectors[0].result_name == 'Light'
+    assert 'Step 1' in lane.step_cards[0].meta_label.text()
+    assert 'Step 2' in lane.step_cards[1].meta_label.text()
+    assert lane.outcome_pill.text() == 'Light (Lv. 3)'
+    assert [p.text() for p in lane.burst_pills] == ['Fire', 'Wind', 'Lightning', 'Light']
+
+    # P14: sequence reads strictly left to right on screen (Step 1 -> connector -> Step 2 -> outcome)
+    page.resize(1280, 800)
+    qtbot.wait(30)
+    x_step1 = lane.step_cards[0].geometry().x()
+    x_conn = lane.connectors[0].geometry().x()
+    x_step2 = lane.step_cards[1].geometry().x()
+    x_out = lane.outcome_pill.geometry().x()
+    assert x_step1 < x_conn < x_step2 < x_out
+
+    # Collapse / Expand all controls toggle every outcome card cleanly
+    page.collapse_routes_btn.click()
+    assert not light_card.is_expanded()
+    page.expand_routes_btn.click()
+    assert light_card.is_expanded()
+
     assert 'Light' in _SKILLCHAIN_COLORS
     for element in ('Fire', 'Ice', 'Wind', 'Earth', 'Lightning', 'Water', 'Light', 'Dark'):
         assert element in _ELEMENT_COLORS
