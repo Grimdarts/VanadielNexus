@@ -48,7 +48,6 @@ def make_client(home, name, port):
         package.loaded.socket.gettime = function() return now end
 
         loaded, commands = {parse=true, treasury=true}, {}
-        windower.addon_loaded = function(addon) return loaded[addon] == true end
         windower.file_exists = function(path)
             local file = io.open(path, 'r')
             if file then file:close(); return true end
@@ -73,13 +72,14 @@ def test_login_and_live_changes_apply_only_to_the_target_character(qtbot, tmp_pa
     home = tmp_path / "addons/VanadielNexus"
     data = home / "data"
     data.mkdir()
-    addon = home.parent / "gearinfo"
-    addon.mkdir()
-    (addon / "gearinfo.lua").write_text("-- installed", encoding="utf-8")
+    for name in ("gearinfo", "treasury"):
+        addon = home.parent / name
+        addon.mkdir()
+        (addon / f"{name}.lua").write_text("-- installed", encoding="utf-8")
     parent = QObject()
     parent.settings = Settings(str(tmp_path))
     for name, on in (("GearInfo", True), ("parse", False), ("Treasury", True),
-                     ("missing", True), ("info_line", False)):
+                     ("missing", True), ("absent", False), ("info_line", False)):
         addon_characters.set_enabled(parent.settings, name, "Tiny", on)
     bridge = GameBridge(parent, listen_port=0)
     sent = []
@@ -97,12 +97,12 @@ def test_login_and_live_changes_apply_only_to_the_target_character(qtbot, tmp_pa
         run_prerender(lua)
         return messages
 
-    def login(lua, port):
-        lua.execute("events.load()")
+    def login(lua, port, event="load"):
+        lua.execute(f"events.{event}()")
         for packet in lua.globals().sent.values():
             bridge._handle_payload(json.loads(packet))
         lua.execute("sent={}")
-        assert deliver(lua, port)[0].startswith("SCAN|")
+        assert any(message.startswith("SCAN|") for message in deliver(lua, port))
         for packet in lua.globals().sent.values():
             bridge._handle_payload(json.loads(packet))
         lua.execute("sent={}")
@@ -115,14 +115,21 @@ def test_login_and_live_changes_apply_only_to_the_target_character(qtbot, tmp_pa
         assert smalls.eval("count_visible()") > 0
 
         tiny = make_client(home, "Tiny", 50124)
-        assert any(message.startswith("ADDON_CHARACTERS|") for message in login(tiny, 50124))
-        assert sorted(tiny.globals().commands.values()) == ["lua load gearinfo", "lua unload parse"]
+        sent_at_login = login(tiny, 50124)
+        assert tiny.eval("windower.addon_loaded == nil")
+        assert sorted(tiny.globals().commands.values()) == [
+            "lua load gearinfo", "lua load treasury", "lua unload absent", "lua unload parse",
+        ]
+        assert tiny.eval("loaded.gearinfo and loaded.treasury and not loaded.parse and not loaded.absent")
         assert tiny.eval("count_visible()") == 0
         assert (data / "small-addons.txt").read_text().strip() == tools
 
         assert bridge.set_active(bridge.find_session("Tiny").session_id)
         deliver(tiny, 50124)
-        assert tiny.eval("#commands") == 2
+        assert tiny.eval("#commands") == 4
+        choices = next(message for message in sent_at_login if message.startswith("ADDON_CHARACTERS|"))
+        run_prerender(tiny, choices)
+        assert tiny.eval("#commands") == 4
         assert tiny.eval("count_visible()") == 0
         assert bridge.set_active(bridge.find_session("Smalls").session_id)
 
@@ -131,7 +138,7 @@ def test_login_and_live_changes_apply_only_to_the_target_character(qtbot, tmp_pa
         qtbot.waitUntil(lambda: bool(sent))
         assert {target for _, target in sent} == {50124}
         deliver(tiny, 50124)
-        assert tiny.eval("commands[3]") == "lua unload gearinfo"
+        assert tiny.eval("commands[5]") == "lua unload gearinfo"
         assert tiny.eval("count_visible()") > 0
 
         addon_characters.set_enabled(parent.settings, "info_line", "Tiny", False)
@@ -141,11 +148,17 @@ def test_login_and_live_changes_apply_only_to_the_target_character(qtbot, tmp_pa
         assert smalls.eval("count_visible()") > 0
         assert (data / "small-addons.txt").read_text().strip() == tools
 
-        # A fresh login reads the same shared overlay look and receives Tiny's saved choice again.
-        relog = make_client(home, "Tiny", 50125)
-        assert any(message.startswith("ADDON_CHARACTERS|") for message in login(relog, 50125))
-        assert list(relog.globals().commands.values()) == ["lua unload parse"]
-        assert relog.eval("count_visible()") == 0
+        # The same Lua addon stays loaded while Windower logs out and logs back in.
+        tiny.execute("events.logout()")
+        for packet in tiny.globals().sent.values():
+            bridge._handle_payload(json.loads(packet))
+        sent.clear()
+        tiny.execute("sent={}; commands={}")
+        assert any(message.startswith("ADDON_CHARACTERS|") for message in login(tiny, 50124, "login"))
+        assert sorted(tiny.globals().commands.values()) == [
+            "lua load treasury", "lua unload absent", "lua unload gearinfo", "lua unload parse",
+        ]
+        assert tiny.eval("count_visible()") == 0
         assert bridge.state["player_name"] == "Smalls"
     finally:
         dispose_qobject(parent)

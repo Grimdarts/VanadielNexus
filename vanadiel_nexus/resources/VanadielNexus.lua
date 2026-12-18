@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.16'
+_addon.version = '1.18.17'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -378,7 +378,10 @@ end
 
 -- Nonce combines independent per-load VM/socket identity and high-resolution
 -- clocks; it is an ordering namespace, not a security credential.
-local session_id = string.format('%.6f-%.6f-%s-%s', socket.gettime(), os.clock(), tostring({}), tostring(udp_out))
+local function new_session_id()
+    return string.format('%.6f-%.6f-%s-%s', socket.gettime(), os.clock(), tostring({}), tostring(udp_out))
+end
+local session_id = new_session_id()
 local update_sequence = 0
 local last_move_id = 0
 local move_needs_scan = false
@@ -690,6 +693,7 @@ local last_chat_move_id = 0
 local field_bags = {[5]='Satchel', [6]='Sack', [7]='Case'}
 local field_enabled, field_put_back = true, true
 local character_addons, character_addons_wire = {}, nil
+local addon_commands = {}
 local field_dir = windower.addon_path and windower.addon_path .. 'data/'
 local field_path = field_dir and field_dir .. 'field-items.txt'
 local field_saved
@@ -1339,15 +1343,16 @@ local function apply_addon_characters(msg, parts)
         character_addons, character_addons_wire = choices, values
         apply_character_features(small_addons and small_addons.settings.azure)
     end
-    if not windower.addon_loaded then return end
+    -- LuaCore does not expose the loaded addons. Track only our own commands.
     for name, on in pairs(choices) do
-        if not nexus_features[name] then
-            local loaded = windower.addon_loaded(name)
-            if loaded and not on then
+        if not nexus_features[name] and addon_commands[name] ~= on then
+            if not on then
                 windower.send_command('lua unload ' .. name)
-            elseif not loaded and on and windower.addon_path and windower.file_exists and
+                addon_commands[name] = false
+            elseif windower.addon_path and windower.file_exists and
                 windower.file_exists(windower.addon_path .. '../' .. name .. '/' .. name .. '.lua') then
                 windower.send_command('lua load ' .. name)
+                addon_commands[name] = true
             end
         end
     end
@@ -1384,6 +1389,7 @@ windower.register_event('unload', function()
 end)
 
 windower.register_event('logout', function()
+    addon_commands = {}
     if character_addons_wire then
         character_addons, character_addons_wire = {}, nil
         apply_character_features(small_addons and small_addons.settings.azure)
@@ -1399,6 +1405,8 @@ windower.register_event('logout', function()
         move_finish(move_job, move_job.pending and 'uncertain_session' or 'stopped', message)
     end
     send_presence('GOODBYE')
+    -- The app retires the old ID on GOODBYE, even when LuaCore stays loaded.
+    session_id = new_session_id()
     bridge_challenge = ''
 end)
 
