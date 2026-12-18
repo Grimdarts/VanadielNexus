@@ -345,7 +345,7 @@ def test_app_message_to_addon_draw_and_reload(
         bridge._handle_datagram(packet.encode())
     wire = {message.split("|")[0]: message for message, port in messages if port == 5555}
     assert bridge.state["burst_look_protocol"] == 2
-    assert len(wire["OVERLAY_LOOK"].split("|")) == 15
+    assert len(wire["OVERLAY_LOOK"].split("|")) == 18
     burst_values = f"astral|0|{wire_sounds}|large"
     assert wire["BURST_LOOK"].endswith(f"|{burst_values}")
     assert len(wire["BURST_LOOK"].encode()) <= 256

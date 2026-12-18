@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.19'
+_addon.version = '1.18.20'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -500,7 +500,7 @@ local function build_and_send_state(include_bags, scan_token)
     if listen_port and bridge_challenge ~= '' then
         payload = payload:sub(1, -3)
             .. (small_addons and ',"g13_overlay_font":true' or '')
-            .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 4 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
+            .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 5 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -1522,7 +1522,7 @@ windower.register_event('prerender', function()
         elseif action == 'ADDON_CHARACTERS' then
             apply_addon_characters(msg, parts)
         elseif action == 'OVERLAY_LOOK' and overlay then
-            if (#parts == 12 or #parts == 14 or #parts == 15) and parts[2] == session_id and bridge_challenge ~= ''
+            if (#parts == 12 or #parts == 14 or #parts == 15 or #parts == 18) and parts[2] == session_id and bridge_challenge ~= ''
                 and parts[3] == bridge_challenge and #msg <= 256
                 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
                 overlay:configure({unpack(parts, 4)})

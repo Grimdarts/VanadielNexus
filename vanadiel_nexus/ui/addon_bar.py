@@ -171,54 +171,144 @@ class _BasePreview(QWidget):
 
 
 class TargetPreview(_BasePreview):
+    _CLASSIC_THEMES = {
+        "ffxi": {
+            "panel": "1C233E", "edge": "7086B2", "text": "F5F8FF", "muted": "C4D0E6",
+            "track": "3A4266", "alpha": 224, "light": False, "hp": "#68DE7C", "red": "#F25C62",
+            "frame": "#C7AF72",
+        },
+        "ffxiv": {
+            "panel": "1F1913", "edge": "C69E5C", "text": "FFF8E8", "muted": "DAC8A4",
+            "track": "3E3226", "alpha": 228, "light": False, "hp": "#8AD63A", "red": "#EC4C54",
+            "frame": "#DEAE6B",
+        },
+        "ffxiv-legacy": {
+            "panel": "1A1E26", "edge": "A6AEBA", "text": "F2F6FC", "muted": "C0C8D4",
+            "track": "32363E", "alpha": 226, "light": False, "hp": "#68DE7C", "red": "#F25C62",
+            "frame": "#C8C9BE",
+        },
+    }
+
     def __init__(self, parent=None):
         super().__init__(parent)
         self.show_level = True
-        self.setFixedHeight(124)
+        self.enemy_look = "panel"
+        self.show_box = True
+        self.always_red = False
+        self.material_mark = 0
+        self.setFixedHeight(138)
+
+    def set_target(
+        self,
+        look: dict,
+        size_pct: int = 100,
+        see_through: int = 0,
+        font_family: str = "Segoe UI",
+        *,
+        enemy_look: str = "panel",
+        show_box: bool = True,
+        always_red: bool = False,
+        material_mark: int = 0,
+    ):
+        self.enemy_look = enemy_look or "panel"
+        self.show_box = bool(show_box)
+        self.always_red = bool(always_red)
+        self.material_mark = int(material_mark or 0)
+        self.set_style(look, size_pct, see_through, font_family)
 
     def paintEvent(self, _event):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        t = self.look
+        classic = self._CLASSIC_THEMES.get(self.enemy_look)
+        t = classic or self.look
+        framed = self.enemy_look == "framed"
         scale = self.size_pct / 100.0
-        w = min(self.width() - 16, max(160, round(240 * scale)))
-        h = min(self.height() - 12, max(64, round(74 * scale)))
+        w = min(self.width() - 16, max(172, round(248 * scale)))
+        h = min(self.height() - 10, max(82, round(92 * scale)))
         box = QRectF((self.width() - w) / 2, (self.height() - h) / 2, w, h)
+        edge_col = _theme_color(t, "edge")
 
-        p.setPen(QPen(_theme_color(t, "edge"), 1))
-        p.setBrush(_theme_color(t, "panel", self.see_through))
-        p.drawRoundedRect(box, 8, 8)
+        if self.show_box:
+            p.setPen(QPen(edge_col, 1))
+            p.setBrush(_theme_color(t, "panel", self.see_through))
+            p.drawRoundedRect(box, 8, 8)
+            if self.enemy_look == "panel":
+                hdr = QRectF(box.left() + 4, box.top() + 4, box.width() - 8, max(22, round(24 * scale)))
+                p.setPen(Qt.NoPen)
+                p.setBrush(_theme_color(t, "header", self.see_through))
+                p.drawRoundedRect(hdr, 5, 5)
+            elif framed:
+                p.setPen(QPen(edge_col, 1))
+                p.drawLine(round(box.left() + 8), round(box.top() + 2), round(box.right() - 8), round(box.top() + 2))
+                if self.material_mark:
+                    p.setPen(Qt.NoPen)
+                    p.setBrush(edge_col)
+                    for dx in (8, w - 13):
+                        p.drawEllipse(QRectF(box.left() + dx, box.top() + 4, 5, 5))
 
-        hdr = QRectF(box.left() + 4, box.top() + 4, box.width() - 8, max(22, round(26 * scale)))
-        p.setPen(Qt.NoPen)
-        p.setBrush(_theme_color(t, "header", self.see_through))
-        p.drawRoundedRect(hdr, 5, 5)
-
+        hdr = QRectF(box.left() + 4, box.top() + 4, box.width() - 8, max(22, round(24 * scale)))
         font = QFont(self.font_family)
         font.setPixelSize(max(10, round(13 * scale)))
         font.setBold(True)
         p.setFont(font)
         p.setPen(QColor("#7E1920" if t["light"] else "#FFABA7"))
-        p.drawText(hdr.adjusted(8, 0, -40, 0), Qt.AlignVCenter | Qt.AlignLeft, "Apex Bat")
+        p.drawText(hdr.adjusted(8, 0, -44, 0), Qt.AlignVCenter | Qt.AlignLeft, "Apex Bat")
         p.setPen(_theme_color(t, "text"))
         p.drawText(hdr.adjusted(8, 0, -8, 0), Qt.AlignVCenter | Qt.AlignRight, "62%")
 
-        bar_y = hdr.bottom() + max(6, round(8 * scale))
-        bar_h = max(6, round(8 * scale))
-        bar_w = box.width() - 20
-        p.setPen(Qt.NoPen)
-        p.setBrush(_theme_color(t, "track"))
-        p.drawRoundedRect(QRectF(box.left() + 10, bar_y, bar_w, bar_h), 4, 4)
-        p.setBrush(QColor("#1F763A" if t["light"] else "#62D279"))
-        p.drawRoundedRect(QRectF(box.left() + 10, bar_y, bar_w * 0.62, bar_h), 4, 4)
+        if not self.show_box and framed:
+            hair_y = round(hdr.bottom() + 2)
+            inset = 16 if self.material_mark else 10
+            p.setPen(QPen(edge_col, 1))
+            p.drawLine(round(box.left() + inset), hair_y, round(box.right() - inset), hair_y)
+            if self.material_mark:
+                p.setPen(Qt.NoPen)
+                p.setBrush(edge_col)
+                p.drawEllipse(QRectF(box.left() + 9, hair_y - 2.5, 5, 5))
+                p.drawEllipse(QRectF(box.right() - 14, hair_y - 2.5, 5, 5))
 
+        bar_y = hdr.bottom() + max(6, round(7 * scale))
+        bar_h = max(7, round((10 if classic else 8) * scale))
+        bar_w = box.width() - 20
+        bar_rect = QRectF(box.left() + 10, bar_y, bar_w, bar_h)
+        if classic:
+            p.setPen(QPen(QColor(classic["frame"]), 1.2))
+            p.setBrush(_theme_color(t, "track"))
+            p.drawRoundedRect(bar_rect, bar_h / 2 if self.enemy_look == "ffxiv" else 2,
+                              bar_h / 2 if self.enemy_look == "ffxiv" else 2)
+            hp_col = QColor(classic["red"] if self.always_red else classic["hp"])
+            p.setPen(Qt.NoPen)
+            p.setBrush(hp_col)
+            p.drawRoundedRect(QRectF(bar_rect.left() + 2, bar_rect.top() + 1.5,
+                                     (bar_w - 4) * 0.62, bar_h - 3), 2, 2)
+        else:
+            p.setPen(QPen(_theme_color(t, "outline"), 1) if not self.show_box else Qt.NoPen)
+            p.setBrush(_theme_color(t, "track"))
+            p.drawRoundedRect(bar_rect, 4, 4)
+            if self.always_red:
+                hp_col = QColor("#A42C30" if t["light"] else "#F96C70")
+            else:
+                hp_col = QColor("#1F763A" if t["light"] else "#62D279")
+            p.setPen(Qt.NoPen)
+            p.setBrush(hp_col)
+            p.drawRoundedRect(QRectF(bar_rect.left(), bar_rect.top(), bar_w * 0.62, bar_h), 4, 4)
+
+        foot_y = bar_y + bar_h + 4
         font.setBold(False)
-        font.setPixelSize(max(9, round(11 * scale)))
+        font.setPixelSize(max(9, round(10 * scale)))
         p.setFont(font)
         p.setPen(_theme_color(t, "muted"))
         foot = "Lv.129 · 1A4" if self.show_level else "1A4"
-        p.drawText(QRectF(box.left() + 10, bar_y + bar_h + 2, bar_w, box.bottom() - (bar_y + bar_h + 4)),
-                   Qt.AlignVCenter | Qt.AlignLeft, foot)
+        p.drawText(QRectF(box.left() + 10, foot_y, bar_w * 0.52, 16), Qt.AlignVCenter | Qt.AlignLeft, foot)
+
+        # Mini preview of 24x24-style dark-backed 1px-rimmed status tiles
+        tile_sz = max(12, round(15 * min(scale, 1.15)))
+        ix = box.right() - 10 - tile_sz * 3 - 8
+        for idx, rim_col in enumerate(("#62D279", "#62D279", "#F96C70")):
+            tr = QRectF(ix + idx * (tile_sz + 4), foot_y, tile_sz, tile_sz)
+            p.setPen(QPen(QColor(rim_col), 1))
+            p.setBrush(QColor(10, 14, 22, 220))
+            p.drawRoundedRect(tr, 3, 3)
 
 
 class SkillchainPreview(_BasePreview):

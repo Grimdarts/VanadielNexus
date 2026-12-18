@@ -36,7 +36,7 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     ui.key.setCurrentIndex(ui.key.findText("F12"))
     assert seen[-1] == (prefix + "1|1|crimson|parchment|125|30|88", port)
     saved = Settings(ctx.data_dir)
-    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88|0|global|1|0|100"
+    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88|0|global|1|0|100|panel|1|0"
     seen.clear()
     ui.skillchain.click()
     ui.skillchain_override.setCurrentIndex(ui.skillchain_override.findData("frost"))
@@ -156,3 +156,66 @@ def test_setup_picks_up_missing_overlay_files_without_touching_data(tmp_path):
     assert setup_check.install_addon(str(tmp_path))
     assert saved.read_bytes() == b"saved settings"
     assert not setup_check.install_addon(str(tmp_path))
+
+
+def test_enemy_bar_looks_box_and_always_red_ui_and_wire(ctx, qtbot):
+    page = AddonsPage(ctx)
+    qtbot.addWidget(page)
+    ui = page.overlay_controls
+
+    # Untouched install defaults: Current panel, Box ON, colour-shift HP (always-red OFF).
+    assert ui.enemy_look.currentData() == "panel"
+    assert ui.enemy_box.isChecked() is True
+    assert ui.enemy_always_red.isChecked() is False
+    assert ui.preview.enemy_look == "panel"
+    assert ui.preview.show_box is True
+    assert ui.preview.always_red is False
+
+    # Switching looks never changes the "Show box behind enemy bar" setting.
+    ui.enemy_box.setChecked(False)
+    for look_key in ("ffxi", "ffxiv", "ffxiv-legacy", "framed", "same", "panel"):
+        ui.enemy_look.setCurrentIndex(ui.enemy_look.findData(look_key))
+        assert ui.enemy_box.isChecked() is False
+        assert ctx.settings.get("enemy_overlay_box") is False
+    ui.enemy_box.setChecked(True)
+    for look_key in ("ffxi", "framed", "panel"):
+        ui.enemy_look.setCurrentIndex(ui.enemy_look.findData(look_key))
+        assert ui.enemy_box.isChecked() is True
+
+    # Classic looks disable the theme override; Framed exposes the 3 material themes.
+    ui.enemy_look.setCurrentIndex(ui.enemy_look.findData("ffxiv"))
+    assert not ui.override.isEnabled()
+    assert ui.preview.enemy_look == "ffxiv"
+
+    ui.enemy_look.setCurrentIndex(ui.enemy_look.findData("framed"))
+    assert ui.override.isEnabled()
+    for mat in ("crystal", "brass", "runestone"):
+        assert ui.override.findData(mat) >= 0
+    ui.override.setCurrentIndex(ui.override.findData("brass"))
+    ui.enemy_box.setChecked(False)
+    ui.enemy_always_red.setChecked(True)
+    assert ui.preview.enemy_look == "framed"
+    assert ui.preview.material_mark == 2
+    assert ui.preview.show_box is False
+    assert ui.preview.always_red is True
+
+    # Protocol v4 receives 12 fields with material safely mapped to global; v5 receives all 15 fields.
+    seen = ctx.bridge.out = []
+    ctx.bridge._send_port = lambda msg, port: seen.append((msg, port))
+    n4 = join(ctx.bridge, "v4-box", "Smalls", 50011)
+    ctx.bridge._handle_payload(update("v4-box", 3, "Smalls", 50011, n4, overlay_protocol=4))
+    n5 = join(ctx.bridge, "v5-box", "Tiny", 50012)
+    ctx.bridge._handle_payload(update("v5-box", 3, "Tiny", 50012, n5, overlay_protocol=5))
+    v4_msg = next(m for m, p in seen if p == 50011 and m.startswith("OVERLAY_LOOK|"))
+    v5_msg = next(m for m, p in seen if p == 50012 and m.startswith("OVERLAY_LOOK|"))
+    assert v4_msg.split("|")[3:] == ["0", "1", "nexus", "global", "100", "0", "0", "0", "global", "1", "0", "100"]
+    assert v5_msg.split("|")[3:] == [
+        "0", "1", "nexus", "brass", "100", "0", "0", "0", "global", "1", "0", "100", "framed", "0", "1"
+    ]
+
+    # "Same as Player bar" resolves against player_bars_look.
+    ui.enemy_look.setCurrentIndex(ui.enemy_look.findData("same"))
+    page._pb_look.setCurrentIndex(page._pb_look.findData("ffxi"))
+    assert overlay_look.resolve_enemy_look(ctx.settings) == "ffxi"
+    assert ui.preview.enemy_look == "ffxi"
+    assert not ui.override.isEnabled()

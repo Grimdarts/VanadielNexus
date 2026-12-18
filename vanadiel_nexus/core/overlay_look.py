@@ -4,6 +4,38 @@ from functools import lru_cache
 
 from .paths import resource_path
 
+ENEMY_LOOKS = {
+    "panel": "Current panel",
+    "same": "Same as Player bar",
+    "framed": "Framed",
+    "ffxi": "Classic FFXI",
+    "ffxiv": "Classic FFXIV",
+    "ffxiv-legacy": "Classic FFXIV-Legacy",
+}
+ENEMY_CLASSIC_LOOKS = frozenset({"ffxi", "ffxiv", "ffxiv-legacy"})
+BAR_MATERIALS = {
+    "crystal": "Aether Crystal",
+    "brass": "Forged Brass",
+    "runestone": "Carved Runestone",
+}
+MATERIAL_THEMES = {
+    "crystal": {
+        "id": "crystal", "name": "Aether Crystal", "mark": 1,
+        "panel": "172436", "header": "243D57", "edge": "88E9FF", "text": "EFFAFF",
+        "muted": "B5E1ED", "outline": "09101C", "track": "354867", "alpha": 241, "light": False,
+    },
+    "brass": {
+        "id": "brass", "name": "Forged Brass", "mark": 2,
+        "panel": "292420", "header": "40362B", "edge": "D1A765", "text": "FFF1D7",
+        "muted": "E2C393", "outline": "15100B", "track": "514235", "alpha": 247, "light": False,
+    },
+    "runestone": {
+        "id": "runestone", "name": "Carved Runestone", "mark": 3,
+        "panel": "14302D", "header": "29433F", "edge": "86C6A8", "text": "E8FFF2",
+        "muted": "B8D9C9", "outline": "081B17", "track": "365751", "alpha": 247, "light": False,
+    },
+}
+
 DEFAULTS = {
     "enemy_target_bar": False,
     "enemy_quiet_check": True,
@@ -17,6 +49,9 @@ DEFAULTS = {
     "target_bar_everyone": True,
     "target_bar_hide_in_menus": False,
     "skillchain_box_size": 100,
+    "enemy_overlay_look": "panel",
+    "enemy_overlay_box": True,
+    "enemy_hp_always_red": False,
 }
 
 BURST_LOOKS = {"veil": "Ember Veil (lightest)", "lattice": "Crystal Lattice",
@@ -49,15 +84,29 @@ def read(settings) -> dict:
             values[key] = default
     if values["overlay_theme"] not in themes():
         values["overlay_theme"] = "nexus"
-    for key in ("enemy_overlay_theme", "skillchain_overlay_theme"):
-        if values[key] not in themes():
-            values[key] = "global"
+    if values["enemy_overlay_theme"] not in themes() and values["enemy_overlay_theme"] not in BAR_MATERIALS:
+        values["enemy_overlay_theme"] = "global"
+    if values["skillchain_overlay_theme"] not in themes():
+        values["skillchain_overlay_theme"] = "global"
+    if values["enemy_overlay_look"] not in ENEMY_LOOKS:
+        values["enemy_overlay_look"] = "panel"
     if values["overlay_clean_key"] not in KEYS.values():
         values["overlay_clean_key"] = 0
     values["overlay_text_size"] = max(80, min(150, values["overlay_text_size"]))
     values["skillchain_box_size"] = max(50, min(150, values["skillchain_box_size"]))
     values["overlay_see_through"] = max(0, min(60, values["overlay_see_through"]))
     return values
+
+
+def resolve_enemy_look(settings) -> str:
+    """Concrete enemy bar look: resolves 'same' against the Player bar look."""
+    look = read(settings)["enemy_overlay_look"]
+    if look != "same":
+        return look
+    player_look = settings.get("player_bars_look")
+    if player_look in ("framed", "ffxi", "ffxiv", "ffxiv-legacy"):
+        return player_look
+    return "framed"
 
 
 def wire_values(settings) -> str:

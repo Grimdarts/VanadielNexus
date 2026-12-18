@@ -3,7 +3,17 @@ local Overlay = {}
 Overlay.__index = Overlay
 local burst_looks = {veil=true, lattice=true, astral=true, off=true}
 local burst_sizes = {small=.70, normal=1, large=1.42}
+local enemy_looks = {panel=true, same=true, framed=true, ffxi=true, ffxiv=true, ['ffxiv-legacy']=true}
 local mages = {BLM=true, SCH=true, GEO=true, RDM=true, SMN=true, BLU=true, WHM=true}
+
+local bar_materials = {
+    crystal={name='Aether Crystal', mark=1, panel='172436', header='243D57', edge='88E9FF', text='EFFAFF',
+        muted='B5E1ED', outline='09101C', track='354867', alpha=241},
+    brass={name='Forged Brass', mark=2, panel='292420', header='40362B', edge='D1A765', text='FFF1D7',
+        muted='E2C393', outline='15100B', track='514235', alpha=247},
+    runestone={name='Carved Runestone', mark=3, panel='14302D', header='29433F', edge='86C6A8', text='E8FFF2',
+        muted='B8D9C9', outline='081B17', track='365751', alpha=247},
+}
 
 local function read_line(path)
     local file = io.open(path, 'r')
@@ -26,8 +36,10 @@ local function integer(value, low, high)
 end
 
 function Overlay:decode(parts)
-    if (#parts ~= 7 and #parts ~= 9 and #parts ~= 11 and #parts ~= 12) or not integer(parts[1], 0, 1) or not integer(parts[2], 0, 1)
-        or not self.themes[parts[3]] or (parts[4] ~= 'global' and not self.themes[parts[4]])
+    if (#parts ~= 7 and #parts ~= 9 and #parts ~= 11 and #parts ~= 12 and #parts ~= 15)
+        or not integer(parts[1], 0, 1) or not integer(parts[2], 0, 1)
+        or not self.themes[parts[3]]
+        or (parts[4] ~= 'global' and not self.themes[parts[4]] and not self.bar_materials[parts[4]])
         or not integer(parts[5], 80, 150) or not integer(parts[6], 0, 60) then return end
     local key = integer(parts[7], 0, 255)
     if not key or (key ~= 0 and not self.keys[key]) then return end
@@ -35,16 +47,41 @@ function Overlay:decode(parts)
     if #parts >= 9 and (not integer(parts[8], 0, 1)
         or (skillchain_theme ~= 'global' and not self.themes[skillchain_theme])) then return end
     if #parts >= 11 and (not integer(parts[10], 0, 1) or not integer(parts[11], 0, 1)) then return end
-    if #parts == 12 and not integer(parts[12], 50, 150) then return end
-    return {skillchain_size = (tonumber(parts[12]) or 100) / 100, everyone = parts[10] ~= '0', hide_in_menus = parts[11] == '1', skillchain = parts[8] == '1', skillchain_theme = skillchain_theme, enabled = parts[1] == '1', check = parts[2] == '1', theme = parts[3], override = parts[4],
-        scale = tonumber(parts[5]) / 100, see_through = tonumber(parts[6]), key = key}
+    if #parts >= 12 and not integer(parts[12], 50, 150) then return end
+    if #parts == 15 and (not enemy_looks[parts[13]] or not integer(parts[14], 0, 1)
+        or not integer(parts[15], 0, 1)) then return end
+    return {
+        skillchain_size = (tonumber(parts[12]) or 100) / 100,
+        everyone = parts[10] ~= '0',
+        hide_in_menus = parts[11] == '1',
+        skillchain = parts[8] == '1',
+        skillchain_theme = skillchain_theme,
+        enabled = parts[1] == '1',
+        check = parts[2] == '1',
+        theme = parts[3],
+        override = parts[4],
+        scale = tonumber(parts[5]) / 100,
+        see_through = tonumber(parts[6]),
+        key = key,
+        enemy_look = parts[13] or 'panel',
+        boxes = {enemy = parts[14] ~= '0'},
+        enemy_always_red = parts[15] == '1',
+    }
 end
 
 function Overlay.new(path, resources, clock)
     local self = setmetatable({root = path .. 'nexus_overlay/', data = path .. 'data/',
-        ffxi = windower.ffxi, clock = clock, res = resources, themes = {}, keys = {}, next_frame = 0,
+        ffxi = windower.ffxi, clock = clock, res = resources, themes = {}, bar_materials = {}, keys = {}, next_frame = 0,
         positions = {}, boxes = {}}, Overlay)
     self.pieces = assert(loadfile(self.root .. 'pieces.lua'))()
+    for key, material in pairs(bar_materials) do
+        local tokens = {}
+        for field, value in pairs(material) do
+            tokens[field] = field == 'name' and value
+                or (type(value) == 'string' and self.pieces.color(value) or value)
+        end
+        self.bar_materials[key] = tokens
+    end
     local file = assert(io.open(self.root .. 'themes.json', 'r'))
     local palette = file:read('*a')
     file:close()
@@ -270,20 +307,25 @@ function Overlay:load_icons()
     if self.icon_paths then return end
     local dir = self.data .. 'overlay-icons/'
     self.icon_dir, self.icon_paths = dir, {}
-    if windower.file_exists(dir .. 'ready.txt') then return end
     local extractor = assert(loadfile(self.root .. 'status_icons.lua'))()
-    local dat = extractor.find_dat()
+    local dat = extractor.find_dat(self.root .. '../../')
+    local stamp = dat and extractor.fingerprint(dat)
+    local ready = read_line(dir .. 'ready.txt')
+    if stamp and ready == stamp then return end
+    if not dat and (ready or windower.file_exists and windower.file_exists(dir .. 'ready.txt')) then return end
     if dat then
         if not windower.dir_exists(self.data) then windower.create_dir(self.data) end
         if not windower.dir_exists(dir) then windower.create_dir(dir) end
         local count = extractor.extract(dat, dir)
         if count and count > 0 then
             local marker = io.open(dir .. 'ready.txt', 'w')
-            if marker then marker:write('1\n'); marker:close() end
+            if marker then marker:write((stamp or '1') .. '\n'); marker:close() end
             return
         end
     end
-    windower.add_to_chat(167, '[Nexus] Could not read status icons from your game folder.')
+    if windower.add_to_chat then
+        windower.add_to_chat(167, '[Nexus] Could not read status icons from your game folder.')
+    end
 end
 
 function Overlay:icon(id)
@@ -435,37 +477,46 @@ function Overlay:frame_info(player, now, settings)
     self:track('info', self.info_screen, x, y, width, height)
 end
 
-local bar_materials = {
-    crystal={name='Aether Crystal', mark=1, panel='172436', header='243D57', edge='88E9FF', text='EFFAFF',
-        muted='B5E1ED', outline='09101C', track='354867', alpha=241},
-    brass={name='Forged Brass', mark=2, panel='292420', header='40362B', edge='D1A765', text='FFF1D7',
-        muted='E2C393', outline='15100B', track='514235', alpha=247},
-    runestone={name='Carved Runestone', mark=3, panel='14302D', header='29433F', edge='86C6A8', text='E8FFF2',
-        muted='B8D9C9', outline='081B17', track='365751', alpha=247},
-}
+function Overlay:ensure_player_profile(player)
+    if self.player_profile and self.player_profile.name == player.name then return self.player_profile end
+    self.player_import = self.player_import or assert(loadfile(self.root .. 'player_settings.lua'))()
+    local addons = self.root .. '../../'
+    local ok_xml, xml_lib = pcall(require, 'xml')
+    if ok_xml and xml_lib then
+        self.player_profile = self.player_import.load(self.data, addons, player.name,
+            xml_lib, windower.dir_exists, function(path)
+                if not windower.dir_exists(path) then windower.create_dir(path) end
+            end)
+    else
+        self.player_profile = {look = 'framed'}
+    end
+    self.player_profile.name = player.name
+    return self.player_profile
+end
+
+function Overlay:resolve_enemy_look(player)
+    local look = self.settings.enemy_look or 'panel'
+    if look ~= 'same' then return look end
+    local bars = self.small_addons and self.small_addons.settings.player
+    local p_look = bars and bars.look or 'saved'
+    if p_look == 'saved' then
+        local profile = player and self:ensure_player_profile(player)
+        p_look = profile and profile.look or 'framed'
+    end
+    if p_look == 'ffxi' or p_look == 'ffxiv' or p_look == 'ffxiv-legacy' or p_look == 'framed' then
+        return p_look
+    end
+    return 'framed'
+end
 
 function Overlay:frame_player(player, now, settings)
     if not self.player_view then
         self.player_view = assert(loadfile(self.root .. 'player_view.lua'))()
-        self.player_import = assert(loadfile(self.root .. 'player_settings.lua'))()
+        self.player_import = self.player_import or assert(loadfile(self.root .. 'player_settings.lua'))()
         self.player_state_type = assert(loadfile(self.root .. 'player_state.lua'))()
-        self.bar_materials = {}
-        for key, material in pairs(bar_materials) do
-            local tokens = {}
-            for field, value in pairs(material) do
-                tokens[field] = field == 'name' and value
-                    or (type(value) == 'string' and self.pieces.color(value) or value)
-            end
-            self.bar_materials[key] = tokens
-        end
     end
-    if not self.player_profile or self.player_profile.name ~= player.name then
-        local addons = self.root .. '../../'
-        self.player_profile = self.player_import.load(self.data, addons, player.name,
-            require('xml'), windower.dir_exists, function(path)
-                if not windower.dir_exists(path) then windower.create_dir(path) end
-            end)
-        self.player_profile.name = player.name
+    if not self.player_profile or self.player_profile.name ~= player.name or not self.player_state then
+        self:ensure_player_profile(player)
         self.player_state = self.player_state_type.new(self.ffxi)
     end
     local legacy, view = self.player_profile, self.player_view
@@ -638,10 +689,14 @@ function Overlay:frame_target(player, info, now)
     if enemy then level, victim, cast, buffs, debuffs = self.state:read(target, pets) end
     local size = math.max(1, self.settings.scale)
     local x, y = self:position('target', player, now, self.view.width * size, 85 + 3 * math.floor(22 * size), 110)
-    local theme = self.themes[self.settings.override] or self.themes[self.settings.theme]
-    local width, height = self.view.draw(self.screen, {x = x, y = y, theme = theme, scale = self.settings.scale,
-        see_through = self.settings.see_through, target = target, claim = self.State.claim(target, members), enemy = enemy,
-        level = level, victim = victim, player_id = player.id, cast = cast, now = now,
+    local look = self:resolve_enemy_look(player)
+    local material = look == 'framed' and self.bar_materials[self.settings.override] or nil
+    local theme = material or self.themes[self.settings.override] or self.themes[self.settings.theme]
+    local width, height = self.view.draw(self.screen, {x = x, y = y, theme = theme, material = material,
+        look = look, box = self.settings.boxes.enemy, always_red = self.settings.enemy_always_red,
+        scale = self.settings.scale, see_through = self.settings.see_through, target = target,
+        claim = self.State.claim(target, members), enemy = enemy, level = level, victim = victim,
+        player_id = player.id, cast = cast, now = now,
         trail = self.drop_from and hp + (self.drop_from - hp) * fade or hp, fade = math.floor(fade * 165),
         buffs = buffs, debuffs = debuffs, icon = function(id) return self:icon(id) end})
     self:track('target', self.screen, x, y, width, height)

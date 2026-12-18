@@ -218,4 +218,7 @@ class OverlayControls(QWidget):
         theme = values["enemy_overlay_theme"]
         if theme == "global":
             theme = values["overlay_theme"]
-        self.preview.set_look(overlay_look.themes()[theme], values["overlay_text_size"], values["overlay_see_through"])
+        look = (overlay_look.themes().get(theme)
+                or overlay_look.MATERIAL_THEMES.get(theme)
+                or overlay_look.themes()[values["overlay_theme"]])
+        self.preview.set_look(look, values["overlay_text_size"], values["overlay_see_through"])

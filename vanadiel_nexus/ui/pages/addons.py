@@ -149,6 +149,8 @@ class AddonsPage(Page):
 
     def _save_overlay(self, key: str, value) -> None:
         self.ctx.settings.set(key, value)
+        if key == "enemy_overlay_look":
+            self._refresh_enemy_theme_combo()
         if hasattr(self.ctx, "sync_overlay_look"):
             self.ctx.sync_overlay_look()
         self._refresh_all_previews()
@@ -157,6 +159,7 @@ class AddonsPage(Page):
         self.ctx.settings.set(key, value)
         if key == "player_bars_look":
             self._refresh_player_theme_combo()
+            self._refresh_enemy_theme_combo()
         if hasattr(self.ctx, "sync_small_addons"):
             self.ctx.sync_small_addons()
         self._refresh_all_previews()
@@ -218,10 +221,39 @@ class AddonsPage(Page):
         self._target_size_slider, t_size_box = self._size_slider(
             "overlay_text_size", 80, 150, values["overlay_text_size"], self._save_overlay)
         tl.addWidget(SettingRow("Overlay size", "Scales the target bar width, height, and text in game.", t_size_box))
-        self._target_theme = self._theme_combo("enemy_overlay_theme", "Target bar theme", self._save_overlay)
-        tl.addWidget(SettingRow("Theme", "Follow the app default or pick a look just for this bar.", self._target_theme))
+        self._target_look = self._choice_combo(
+            "enemy_overlay_look", "Target bar style", overlay_look.ENEMY_LOOKS,
+            values["enemy_overlay_look"], self._save_overlay,
+        )
+        tl.addWidget(SettingRow("Bar style", "Visual family for the enemy bar (or follow your Player bar).", self._target_look))
+        self._target_theme = QComboBox()
+        self._target_theme.setAccessibleName("Target bar theme")
+        self._refresh_enemy_theme_combo()
+        self._target_theme.currentIndexChanged.connect(
+            lambda _i: self._save_overlay("enemy_overlay_theme", self._target_theme.currentData()))
+        tl.addWidget(SettingRow("Theme", "Follow the app default, pick a theme, or pick a material for Framed.", self._target_theme))
         self._target_font = self._font_combo("enemy_overlay_font", "Target bar font", self._save_overlay)
         tl.addWidget(SettingRow("Font", "Follow the app default or pick a font just for this bar.", self._target_font))
+
+        self._target_box_cb = QCheckBox()
+        self._target_box_cb.setAccessibleName("Show box behind enemy bar")
+        self._target_box_cb.setChecked(values["enemy_overlay_box"])
+        self._target_box_cb.toggled.connect(lambda on: self._save_overlay("enemy_overlay_box", on))
+        tl.addWidget(SettingRow(
+            "Show box behind enemy bar",
+            "Turn off to place the text, bars, and status icons straight on the game view.",
+            self._target_box_cb,
+        ))
+
+        self._target_always_red_cb = QCheckBox()
+        self._target_always_red_cb.setAccessibleName("Enemy bar health always red")
+        self._target_always_red_cb.setChecked(values["enemy_hp_always_red"])
+        self._target_always_red_cb.toggled.connect(lambda on: self._save_overlay("enemy_hp_always_red", on))
+        tl.addWidget(SettingRow(
+            "Enemy bar health always red",
+            "Keep the enemy HP fill solid red at any health instead of shifting green → gold → crimson.",
+            self._target_always_red_cb,
+        ))
 
         self._quiet_cb = QCheckBox()
         self._quiet_cb.setChecked(values["enemy_quiet_check"])
@@ -557,6 +589,9 @@ class AddonsPage(Page):
             hide_in_menus=self._hide_menus_cb,
             skillchain=sc_bar.checkbox,
             override=self._target_theme,
+            enemy_look=self._target_look,
+            enemy_box=self._target_box_cb,
+            enemy_always_red=self._target_always_red_cb,
             skillchain_override=self._sc_theme,
             burst_glow=self._burst_glow,
             burst_motion=self._burst_motion,
@@ -600,6 +635,24 @@ class AddonsPage(Page):
             self._save_small("find_in_chat", True)
         self._nexus_bars["in_game_tools"].set_running_state(on)
 
+    def _refresh_enemy_theme_combo(self) -> None:
+        resolved = overlay_look.resolve_enemy_look(self.ctx.settings)
+        is_classic = resolved in overlay_look.ENEMY_CLASSIC_LOOKS
+        combo = self._target_theme
+        blocked = combo.blockSignals(True)
+        combo.clear()
+        combo.addItem("Own classic colors" if is_classic else "Follow app default", "global")
+        if not is_classic:
+            for key, t in overlay_look.themes().items():
+                combo.addItem(t["name"], key)
+            if resolved == "framed":
+                for key, label in overlay_look.BAR_MATERIALS.items():
+                    combo.addItem(label, key)
+        current = self.ctx.settings.get("enemy_overlay_theme") or "global"
+        combo.setCurrentIndex(max(0, combo.findData(current)))
+        combo.setEnabled(not is_classic)
+        combo.blockSignals(blocked)
+
     def _refresh_player_theme_combo(self) -> None:
         look = self.ctx.settings.get("player_bars_look")
         combo = self._pb_theme
@@ -629,11 +682,29 @@ class AddonsPage(Page):
             self._target_size_slider.blockSignals(b)
 
         # Target bar
-        t_look = self._effective_theme("enemy_overlay_theme")
+        resolved_look = overlay_look.resolve_enemy_look(self.ctx.settings)
+        raw_theme = values["enemy_overlay_theme"]
+        material = overlay_look.MATERIAL_THEMES.get(raw_theme) if resolved_look == "framed" else None
+        t_look = material or self._effective_theme("enemy_overlay_theme")
         t_font = self._effective_font("enemy_overlay_font")
         self._target_preview.show_level = values["enemy_quiet_check"]
-        self._target_preview.set_style(t_look, values["overlay_text_size"], see, t_font)
-        self._target_stage.meta_pill.setText(f"{values['overlay_text_size']}% · {t_look['name']}")
+        self._target_preview.set_target(
+            t_look,
+            values["overlay_text_size"],
+            see,
+            t_font,
+            enemy_look=resolved_look,
+            show_box=values["enemy_overlay_box"],
+            always_red=values["enemy_hp_always_red"],
+            material_mark=material["mark"] if material else 0,
+        )
+        if resolved_look in overlay_look.ENEMY_CLASSIC_LOOKS:
+            meta_name = overlay_look.ENEMY_LOOKS[resolved_look]
+        elif resolved_look == "framed":
+            meta_name = f"Framed · {t_look['name']}"
+        else:
+            meta_name = t_look["name"]
+        self._target_stage.meta_pill.setText(f"{values['overlay_text_size']}% · {meta_name}")
 
         # Skillchain box
         sc_look = self._effective_theme("skillchain_overlay_theme")
