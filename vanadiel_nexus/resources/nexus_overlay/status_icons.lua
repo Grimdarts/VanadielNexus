@@ -10,8 +10,6 @@ palette. Game icons use alpha 0..0x80 (doubled here).
 PNGs are written uncompressed (stored deflate block), which needs no zlib.
 --]]
 
-local bit = require('bit')
-
 local status_icons = {}
 
 local ENTRY = 0x1800
@@ -21,21 +19,28 @@ local SIZE = 32
 local ROW = SIZE * 4
 
 local byte, char, sub = string.byte, string.char, string.sub
-local band, bxor, rshift, bnot = bit.band, bit.bxor, bit.rshift, bit.bnot
+local band, bxor, rshift, bnot
+local crc_table
+
+local function ensure_crc()
+    if crc_table then return end
+    local bit = require('bit')
+    band, bxor, rshift, bnot = bit.band, bit.bxor, bit.rshift, bit.bnot
+    crc_table = {}
+    for n = 0, 255 do
+        local c = n
+        for _ = 1, 8 do
+            c = band(c, 1) == 1 and bxor(0xEDB88320, rshift(c, 1)) or rshift(c, 1)
+        end
+        crc_table[n] = c
+    end
+end
 
 local function u16(s, at) local a, b = byte(s, at + 1, at + 2) return a + b * 0x100 end
 local function u32(s, at) return u16(s, at) + u16(s, at + 2) * 0x10000 end
 
-local crc_table = {}
-for n = 0, 255 do
-    local c = n
-    for _ = 1, 8 do
-        c = band(c, 1) == 1 and bxor(0xEDB88320, rshift(c, 1)) or rshift(c, 1)
-    end
-    crc_table[n] = c
-end
-
 local function crc32(s)
+    ensure_crc()
     local c = 0xFFFFFFFF
     for i = 1, #s do
         c = bxor(crc_table[band(bxor(c, byte(s, i)), 0xFF)], rshift(c, 8))
@@ -53,6 +58,7 @@ local function adler32(s)
 end
 
 local function be32(n)
+    ensure_crc()
     return char(band(rshift(n, 24), 0xFF), band(rshift(n, 16), 0xFF), band(rshift(n, 8), 0xFF), band(n, 0xFF))
 end
 
@@ -111,11 +117,111 @@ local function exists(file)
     return f ~= nil
 end
 
-function status_icons.find_dat()
-    local root = windower.ffxi_path
+local function clean_path(path)
+    local norm = path:gsub('\\', '/'):gsub('/+$', '')
+    local parts = {}
+    local prefix = ''
+    local rest = norm
+    local drive, after = norm:match('^([A-Za-z]:)(/.*)$')
+    if drive then
+        prefix, rest = drive, after
+    elseif norm:sub(1, 1) == '/' then
+        prefix = '/'
+    end
+    for seg in rest:gmatch('[^/]+') do
+        if seg == '..' then
+            if #parts > 0 and parts[#parts] ~= '..' then
+                table.remove(parts)
+            elseif prefix == '' then
+                parts[#parts + 1] = seg
+            end
+        elseif seg ~= '.' then
+            parts[#parts + 1] = seg
+        end
+    end
+    if prefix == '/' then
+        return '/' .. table.concat(parts, '/')
+    elseif prefix ~= '' then
+        return prefix .. '/' .. table.concat(parts, '/')
+    end
+    return table.concat(parts, '/')
+end
+
+local function trim(s)
+    return (s:gsub('^%s+', ''):gsub('%s+$', ''))
+end
+
+-- Reads XIPivot's data/settings.xml and returns the <overlays> list in configured order.
+function status_icons.xipivot_overlays(xml_path)
+    local f = io.open(xml_path, 'rb')
+    if not f then return {} end
+    local raw = f:read(65536)
+    f:close()
+    if type(raw) ~= 'string' or raw == '' then return {} end
+    local lower = raw:lower()
+    local g_start, g_end = lower:find('<global>', 1, true)
+    local scope = raw
+    if g_start then
+        local close_start = lower:find('</global>', g_end + 1, true)
+        if close_start then scope = raw:sub(g_end + 1, close_start - 1) end
+    end
+    local s_lower = scope:lower()
+    local o_start, o_end = s_lower:find('<overlays>', 1, true)
+    if not o_start then return {} end
+    local o_close = s_lower:find('</overlays>', o_end + 1, true)
+    if not o_close then return {} end
+    local list_text = scope:sub(o_end + 1, o_close - 1)
+    local overlays = {}
+    for entry in list_text:gmatch('[^,]+') do
+        local name = trim(entry)
+        if name ~= '' and not name:find('[/\\]') and not name:find('..', 1, true) then
+            overlays[#overlays + 1] = name
+        end
+    end
+    return overlays
+end
+
+local function default_addons_root()
+    if type(windower) ~= 'table' then return nil end
+    if type(windower.addon_path) == 'string' and windower.addon_path ~= '' then
+        return clean_path(windower.addon_path .. '/..')
+    end
+    if type(windower.windower_path) == 'string' and windower.windower_path ~= '' then
+        return clean_path(windower.windower_path .. '/addons')
+    end
+end
+
+function status_icons.find_dat(addons_root)
+    local addons = type(addons_root) == 'string' and addons_root ~= '' and clean_path(addons_root) or default_addons_root()
+    if addons then
+        local pivot = addons .. '/XIPivot'
+        local overlays = status_icons.xipivot_overlays(pivot .. '/data/settings.xml')
+        for _, overlay in ipairs(overlays) do
+            local candidate = pivot .. '/data/DATs/' .. overlay .. '/ROM/119/57.DAT'
+            if exists(candidate) then return candidate end
+        end
+    end
+    local root = type(windower) == 'table' and windower.ffxi_path or nil
     if type(root) ~= 'string' or root == '' then return nil end
-    local dat = root:gsub('\\', '/'):gsub('/$', '')..'/ROM/119/57.DAT'
+    local dat = clean_path(root) .. '/ROM/119/57.DAT'
     if exists(dat) then return dat end
+end
+
+-- Lightweight cache fingerprint for a DAT file: normalized path + byte size + sampled content hash.
+function status_icons.fingerprint(dat)
+    if type(dat) ~= 'string' or dat == '' then return nil end
+    local f = io.open(dat, 'rb')
+    if not f then return nil end
+    local size = f:seek('end') or 0
+    local chunks = {}
+    local offsets = {0, math.floor(size / 2), math.max(0, size - 4096)}
+    for _, pos in ipairs(offsets) do
+        f:seek('set', pos)
+        chunks[#chunks + 1] = f:read(4096) or ''
+    end
+    f:close()
+    local hash = adler32(table.concat(chunks))
+    return string.format('v2|%s|%d|%u', clean_path(dat):lower(), size, hash)
 end
 
 -- Writes <out_dir><id>.png for every icon in the DAT; returns the count, or nil and an error

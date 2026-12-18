@@ -136,15 +136,17 @@ function Pieces:pill(x, y, w, h, rgb, alpha)
     self:rounded(x, y, w, h, rgb, alpha or 255, 'cap', 4)
 end
 
-function Pieces:bar(x, y, w, h, fill, color, trail, fade)
+function Pieces:bar(x, y, w, h, fill, color, trail, fade, rim)
+    if rim then self:pill(x - 1, y - 1, w + 2, h + 2, self.theme.outline, 220) end
     self:pill(x, y, w, h, self.theme.track, math.max(125, self.alpha))
     self:pill(x, y, w * (trail or 0), h, self.theme.muted, fade or 0)
     self:pill(x, y, w * fill, h, color)
 end
 
 function Pieces:icon_tile(x, y, size, tint, path)
-    self:pill(x, y, size, size, tint)
-    self:image(x + 2, y + 2, size - 4, size - 4, {255, 255, 255}, 255, path)
+    self:image(x, y, size, size, {10, 14, 22}, 220, self.art .. 'icon_well.png')
+    self:image(x + 1, y + 1, size - 2, size - 2, {255, 255, 255}, 255, path)
+    self:image(x, y, size, size, tint, 235, self.art .. 'icon_rim.png')
 end
 
 local function shorten(value, length)
