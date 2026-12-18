@@ -12,6 +12,7 @@ The addon sends state on load, job change, zone change and scan; 1.7.0 adds a he
 and a goodbye on unload/logout, so a multibox session that goes quiet for SESSION_TIMEOUT is dropped.
 """
 import json
+import re
 import secrets
 import time
 
@@ -27,6 +28,8 @@ MAX_RETIRED = 64
 
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtNetwork import QAbstractSocket, QHostAddress, QUdpSocket
+
+from ..core import addon_characters
 
 LISTEN_PORT = 5017
 SEND_PORT = 5018
@@ -70,6 +73,7 @@ class _Session:
         self.overlay_look_sent = None
         self.burst_look_sent = None
         self.small_addons_sent = None
+        self.addon_characters_sent = None
         self.port = port
         self.last_seen = now
         self.key = None
@@ -118,6 +122,11 @@ class GameBridge(QObject):
         self._sweep.setInterval(5000)
         self._sweep.timeout.connect(self._expire_stale)
         self._sweep.start()
+        self._addon_settings = getattr(parent, "settings", None)
+        if self._addon_settings is not None:
+            self._addon_poll = QTimer(self, interval=250)
+            self._addon_poll.timeout.connect(self._apply_addon_characters)
+            self._addon_poll.start()
 
     def _read(self) -> None:
         while self._sock.hasPendingDatagrams():
@@ -299,6 +308,7 @@ class GameBridge(QObject):
             self._retire(session)
         else:
             session.last_seen = time.monotonic()
+            self._send_addon_characters(session, refresh=True)
 
     # ---- shared --------------------------------------------------------------------------------
 
@@ -500,6 +510,7 @@ class GameBridge(QObject):
                           or (previous.get("main_job"), previous.get("sub_job"))
                           != (state.get("main_job"), state.get("sub_job")))
         session.key = key
+        self._send_addon_characters(session)
         self._send_field_items_settings(session)
         self._send_overlay_look(session)
         self._send_burst_look(session)
@@ -537,6 +548,7 @@ class GameBridge(QObject):
         if session is None or not session.state:
             return False
         if session_id != self._active_id:
+            self._send_addon_characters(session, refresh=True)
             self._activate(session)
             self.sessions_changed.emit()
         return True
@@ -666,6 +678,25 @@ class GameBridge(QObject):
             return
         self._send_port(f"SMALL_ADDONS|{session.session_id}|{session._session_challenge}|{values}", session.port)
         session.small_addons_sent = values
+
+    def _apply_addon_characters(self) -> None:
+        for session in self._sessions.values():
+            self._send_addon_characters(session)
+
+    def _send_addon_characters(self, session, *, refresh=False) -> None:
+        if self._addon_settings is None or session.state.get("addon_characters_protocol") != 1:
+            return
+        character = session.key[0]
+        choices = addon_characters.session_choices(self._addon_settings, character)
+        fields = [f"{name},{int(on)}" for name, on in sorted(choices.items())
+                  if re.fullmatch(r"[a-z0-9_][a-z0-9_.-]*", name) and name != "vanadielnexus"]
+        values = (character, *fields)
+        if values == session.addon_characters_sent and (not refresh or not fields):
+            return
+        if fields or session.addon_characters_sent:
+            header = ("ADDON_CHARACTERS", session.session_id, session._session_challenge)
+            self._send_port("|".join((*header, *values)), session.port)
+        session.addon_characters_sent = values
 
     def inventory_find_reply(self, session, request_id, lines) -> None:
         parts = [line[:180].encode("utf-8", "replace").hex() for line in lines[:9]]

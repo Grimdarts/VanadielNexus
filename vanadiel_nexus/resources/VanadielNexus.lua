@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.15'
+_addon.version = '1.18.16'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -495,7 +495,7 @@ local function build_and_send_state(include_bags, scan_token)
         end
     end
     if listen_port and bridge_challenge ~= '' then
-        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 4 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
+        payload = payload:sub(1, -3) .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 4 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -689,6 +689,7 @@ local move_results, move_result_order = {}, {}
 local last_chat_move_id = 0
 local field_bags = {[5]='Satchel', [6]='Sack', [7]='Case'}
 local field_enabled, field_put_back = true, true
+local character_addons, character_addons_wire = {}, nil
 local field_dir = windower.addon_path and windower.addon_path .. 'data/'
 local field_path = field_dir and field_dir .. 'field-items.txt'
 local field_saved
@@ -1002,7 +1003,7 @@ local function field_item(name, item)
 end
 
 windower.register_event('outgoing text', function(original, modified, blocked)
-    if blocked or not original or modified == '' or not field_enabled or not inventory_ready then return end
+    if blocked or not original or modified == '' or not field_enabled or character_addons.field_items_enabled == false or not inventory_ready then return end
     if move_job and move_job.field and move_job.replay == original then
         move_job.replay = nil
         return
@@ -1264,6 +1265,94 @@ if overlay then
     end)
 end
 
+local nexus_features = {
+    enemy_target_bar=true, skillchain_box=true, burst_glow=true,
+    info_line=true, player_bars=true, party_bars=true, g13_overlay=true,
+    azure_by_job=true, accept_invites=true, find_in_chat=true, field_items_enabled=true,
+}
+
+local function wire_parts(line)
+    local parts = {}
+    for part in line:gmatch('[^|]+') do parts[#parts + 1] = part end
+    return parts
+end
+
+local function apply_character_features(was_azure)
+    if overlay then
+        local parts = wire_parts(overlay.saved or '0|1|nexus|global|100|0|0')
+        -- The configure methods own teardown. Treat the masked values as already saved
+        -- for this call so only the shared defaults ever reach the shared files.
+        local saved = overlay.saved
+        if character_addons.enemy_target_bar == false then parts[1] = '0' end
+        if character_addons.skillchain_box == false and parts[8] then parts[8] = '0' end
+        overlay.saved = table.concat(parts, '|')
+        overlay:configure(parts)
+        overlay.saved = saved
+
+        local burst_saved = overlay.burst_saved
+        local burst = wire_parts(burst_saved or 'veil|1|0|0|normal')
+        if character_addons.burst_glow == false then
+            burst = {'off', burst[2], '0', '0', burst[5] or 'normal'}
+        end
+        overlay.burst_saved = table.concat(burst, '|')
+        overlay:configure_burst(unpack(burst))
+        overlay.burst_saved = burst_saved
+    end
+    if small_addons then
+        local saved = small_addons.saved
+        local parts = wire_parts(saved or '0|0|0|0|0|0|0|global|-|boxes')
+        if not parts[10] or parts[10]:find(',', 1, true) then
+            table.insert(parts, 10, small_addons.settings.look)
+        end
+        if character_addons.azure_by_job == false or character_addons.azuresets ~= nil then parts[1] = '0' end
+        if character_addons.accept_invites == false then parts[2] = '0' end
+        if character_addons.find_in_chat == false then parts[3] = '0' end
+        if character_addons.info_line == false then parts[4] = '0' end
+        for i = 11, #parts do
+            if character_addons.player_bars == false then parts[i] = parts[i]:gsub('^player,1,', 'player,0,') end
+            if character_addons.party_bars == false then parts[i] = parts[i]:gsub('^party,1,', 'party,0,') end
+        end
+        local effective = table.concat(parts, '|')
+        small_addons.saved = effective
+        small_addons:configure(effective)
+        small_addons.saved = saved
+        if not was_azure and small_addons.settings.azure then
+            small_addons.last_job = nil
+            small_addons:job_event(2)
+        end
+    end
+end
+
+local function apply_addon_characters(msg, parts)
+    if #parts < 4 or parts[2] ~= session_id or bridge_challenge == '' or parts[3] ~= bridge_challenge
+        or msg:find('||', 1, true) or msg:sub(-1) == '|' then return end
+    local player = windower.ffxi.get_player()
+    if not player or not player.name or player.name:lower() ~= parts[4] then return end
+    local choices = {}
+    for i = 5, #parts do
+        local name, on = parts[i]:match('^([a-z0-9_][a-z0-9_.%-]*),([01])$')
+        if not name or name == 'vanadielnexus' then return end
+        choices[name] = on == '1'
+    end
+    local values = table.concat(parts, '|', 4)
+    if values ~= character_addons_wire then
+        character_addons, character_addons_wire = choices, values
+        apply_character_features(small_addons and small_addons.settings.azure)
+    end
+    if not windower.addon_loaded then return end
+    for name, on in pairs(choices) do
+        if not nexus_features[name] then
+            local loaded = windower.addon_loaded(name)
+            if loaded and not on then
+                windower.send_command('lua unload ' .. name)
+            elseif not loaded and on and windower.addon_path and windower.file_exists and
+                windower.file_exists(windower.addon_path .. '../' .. name .. '/' .. name .. '.lua') then
+                windower.send_command('lua load ' .. name)
+            end
+        end
+    end
+end
+
 -- F10 hotkey is intentionally NOT bound so F8-F12 and modifiers stay free for GearSwap.
 windower.register_event('load', function()
     if overlay then
@@ -1295,6 +1384,10 @@ windower.register_event('unload', function()
 end)
 
 windower.register_event('logout', function()
+    if character_addons_wire then
+        character_addons, character_addons_wire = {}, nil
+        apply_character_features(small_addons and small_addons.settings.azure)
+    end
     if small_addons then small_addons:reset() end
     if overlay then overlay:reset() end
     inventory_ready = false
@@ -1382,10 +1475,7 @@ windower.register_event('prerender', function()
     for _ = 1, 32 do
         local msg = udp_in:receive()
         if not msg then break end
-        local parts = {}
-        for part in string.gmatch(msg, '([^|]+)') do
-            table.insert(parts, part)
-        end
+        local parts = wire_parts(msg)
         local action = parts[1]
         if action == 'SCAN' then
             if not parts[2] then
@@ -1403,17 +1493,25 @@ windower.register_event('prerender', function()
                 -- never adoption of a nonce meant for another Lua instance.
                 build_and_send_state(false)
             end
+        elseif action == 'ADDON_CHARACTERS' then
+            apply_addon_characters(msg, parts)
         elseif action == 'OVERLAY_LOOK' and overlay then
             if (#parts == 12 or #parts == 14 or #parts == 15) and parts[2] == session_id and bridge_challenge ~= ''
                 and parts[3] == bridge_challenge and #msg <= 256
                 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
                 overlay:configure({unpack(parts, 4)})
+                if character_addons_wire then
+                    apply_character_features(small_addons and small_addons.settings.azure)
+                end
             end
         elseif action == 'BURST_LOOK' and overlay then
             if (#parts == 6 or #parts == 8) and parts[2] == session_id and bridge_challenge ~= ''
                 and parts[3] == bridge_challenge and #msg <= 256
                 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
                 overlay:configure_burst(unpack(parts, 4))
+                if character_addons_wire then
+                    apply_character_features(small_addons and small_addons.settings.azure)
+                end
             end
         elseif (action == 'SMALL_ADDONS' or action == 'INVENTORY_FIND_RESULT') and small_addons then
             if parts[2] == session_id and bridge_challenge ~= '' and parts[3] == bridge_challenge
@@ -1421,7 +1519,9 @@ windower.register_event('prerender', function()
                 if action == 'SMALL_ADDONS' and #msg <= 1200 and #parts >= 12 and #parts <= 16 then
                     local was_enabled = small_addons.settings.azure
                     small_addons:configure(table.concat(parts, '|', 4))
-                    if not was_enabled and small_addons.settings.azure then
+                    if character_addons_wire then
+                        apply_character_features(was_enabled)
+                    elseif not was_enabled and small_addons.settings.azure then
                         small_addons.last_job = nil
                         small_addons:job_event(2)
                     end
