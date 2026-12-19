@@ -311,7 +311,7 @@ NO_ARG_SHORTCUTS = {
 }
 
 _EXTRA_KIND_GROUPS = (
-    ('extra:rune', 'Rune (use / select)', frozenset({'run.rune.use', 'run.rune.select', 'ps.rune'})),
+    ('extra:rune', 'Use or select a specific rune', frozenset({'run.rune.use', 'run.rune.select', 'ps.rune'})),
     ('extra:mode', 'Job mode', frozenset({'ps.mode'})),
     ('extra:enchant', 'Enchanted item', frozenset({'ps.enchant'})),
     ('extra:step', 'Dancer step (DNC)', frozenset({'ps.step'})),
@@ -341,6 +341,9 @@ class AddActionDialog(QDialog):
         self._extra_by_kind: dict[str, list[hc.GameAction]] = {}
         for kind_key, _label, commands in _EXTRA_KIND_GROUPS:
             items = [a for a in (extra_actions or ()) if a.command in commands]
+            if kind_key == 'extra:rune':
+                # "Use selected rune" has its own entry (owner 2026-12-18, A16): don't list it twice.
+                items = [a for a in items if not (a.command == 'ps.rune' and tuple(a.args[:1]) == ('apply',))]
             if items:
                 self._extra_by_kind[kind_key] = items
         addon_actions = [action for action in extra_actions or () if action.command == 'addon']

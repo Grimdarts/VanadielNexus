@@ -824,6 +824,12 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
                                        items=tuple(unpack_spec(name) for name in unpack_items) + (unpack_spec(),)))
     active_codes = {code for code, _jid, _lvl, _m in active}
     one_shots = _one_shot_subgroups(active, features, pacts)
+    if rune_cycle:
+        # Owner 2026-12-18 (A15): Next rune sat alone under Job Specials; keep every rune pick in one group.
+        cycle = _spec('run.rune.cycle', (), 'Next Rune', RUNE_CYCLE_TITLE, RUNE_CYCLE_TIP,
+                      'run.rune.cycle', extra_search='rune run select')
+        one_shots = [ActionSubgroup(sg.id, sg.title, sg.items[:1] + (cycle,) + sg.items[1:], sg.badge)
+                     if sg.id == 'gs:rune' else sg for sg in one_shots]
     subgroups.extend(one_shots)
     if siphon:
         subgroups.append(ActionSubgroup(id='gs:siphon', title='Elemental Siphon (SMN)', items=(
@@ -843,7 +849,7 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
                                             'Applies the elemental rune you currently have queued.',
                                             'run.rune.apply'),)),
             *((_spec('run.rune.cycle', (), 'Next Rune', RUNE_CYCLE_TITLE, RUNE_CYCLE_TIP,
-                     'run.rune.cycle', extra_search='rune run select'),) if rune_cycle else ()),
+                     'run.rune.cycle', extra_search='rune run select'),) if rune_cycle and not has_ps_rune else ()),
             *(() if has_ps_rune else (
                 _spec('run.rune.use', (rune,), rune, f'{rune} Rune (RUN)',
                       f'Uses the {rune} elemental rune directly.', 'run.rune.use')
@@ -1084,6 +1090,14 @@ def build_action_tree(
                     extra_search=group,
                 )
             )
+        if by_ja_group.get('Runes & Wards'):
+            # Owner 2026-12-18 (A15): players look for rune picking under Runes & Wards, so it leads that group
+            # too: Use Selected Rune, Next rune and the Select entries (the GearSwap "use now" ones stay put).
+            picks = [spec for sub in categories[0].subgroups if sub.id in ('gs:rune', 'gs:specials')
+                     for spec in sub.items
+                     if spec.command in ('run.rune.cycle', 'run.rune.apply')
+                     or (spec.command == 'ps.rune' and spec.args and not spec.args[0].startswith('use '))]
+            by_ja_group['Runes & Wards'] = picks + by_ja_group['Runes & Wards']
         ja_subs = tuple(
             ActionSubgroup(id=f'ja:{group}', title=group, items=tuple(by_ja_group[group]))
             for group in _JA_GROUP_ORDER

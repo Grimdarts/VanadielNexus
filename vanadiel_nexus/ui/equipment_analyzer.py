@@ -18,7 +18,7 @@ HOW_TO = ('Click a slot, pick a piece and choose Swap in. What you gain and lose
           'is saved.')
 READING = 'Reading item descriptions…'
 BEFORE_SWAPS = 'This set before swaps'
-COUNTED, CONDITIONAL, UNREAD = 'Counted changes', 'Only under conditions (not counted)', "Couldn't read"
+COUNTED, CONDITIONAL, UNREAD = 'Counted Changes', 'Only Under Conditions (Not Counted)', "Couldn't Read"
 NOT_A_STAT = 'Not a counted stat'
 DUAL_WIELD_JOBS = ('NIN', 'DNC')
 # Bonuses no single slot owns (D42): rule id -> (name shown, item IDs whose membership changes it).
@@ -32,9 +32,9 @@ UNSURE_TIP = "Some text on these items couldn't be read, so this may not be the 
 
 def unread_note(count: int) -> str:
     if count == 1:
-        return "1 line couldn't be read, so these totals may be missing its effect. See \"Couldn't read\" below."
+        return "1 line couldn't be read, so these totals may be missing its effect. See \"Couldn't Read\" below."
     return (f"{count} lines couldn't be read, so these totals may be missing their effects. "
-            "See \"Couldn't read\" below.")
+            "See \"Couldn't Read\" below.")
 
 
 def touches_no_stat(unresolved) -> bool:
@@ -182,7 +182,7 @@ class EquipmentAnalyzer(QWidget):
             self.table.setColumnWidth(column, 96)
         self.table.setAccessibleName('Stat totals and what the staged swaps change')
         self.table.setWordWrap(True)
-        layout.addWidget(self.table)
+        layout.addWidget(self.table, 1)   # the stat list takes the spare height (owner 2026-12-18, F11)
         self.unread_note = widgets.label('', 'Caption', wrap=True)
         self.unread_note.setTextFormat(Qt.PlainText)
         self.unread_note.setAccessibleName("Lines that couldn't be read")

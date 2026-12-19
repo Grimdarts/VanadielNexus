@@ -995,3 +995,17 @@ def test_keyboard_divider_is_remembered(env, qtbot):
     page.splitter._memory_restored = False
     page.splitter.restore_divider()
     assert abs(page.splitter.sizes()[1] - saved) <= 1
+
+
+def test_specific_rune_picker_is_named_plainly_and_skips_use_selected(env, qtbot):
+    """Owner 2026-12-18 (A16): "Rune (use / select)" read like "Use selected rune" and listed it a second time."""
+    page, _ctx, _profile_dir = env
+    gc = page_mod.hc
+    extra = (gc.GameAction('ps.rune', 'Use selected rune', '', args=('apply',)),
+             gc.GameAction('ps.rune', 'Use Ignis rune', '', args=('use Ignis',)),
+             gc.GameAction('ps.rune', 'Select Ignis rune', '', args=('select Ignis',)))
+    dialog = page_mod.AddActionDialog(page, page.catalog(), 'RUN', extra_actions=extra)
+    qtbot.addWidget(dialog)
+    index = dialog.kind.findData('extra:rune')
+    assert dialog.kind.itemText(index) == 'Use or select a specific rune'
+    assert [a.args for a in dialog._extra_by_kind['extra:rune']] == [('use Ignis',), ('select Ignis',)]

@@ -515,7 +515,7 @@ class SetsPage(Page):
         self.grid_compare_layout.setContentsMargins(0, 0, 0, 0)
         self.grid_compare_layout.setSpacing(14)
         self.grid_compare_layout.addWidget(self.grid, 0, Qt.AlignTop | Qt.AlignLeft)
-        cl.addWidget(self.grid_compare_box)
+        cl.addWidget(self.grid_compare_box, 1)
         cl.addSpacing(8)
         cl.addWidget(self.attention_title)
         for _ in range(4):
@@ -528,7 +528,7 @@ class SetsPage(Page):
         self._analyzer = None
         self.equipment_tabs = None
         self._centre_layout = cl
-        cl.addStretch(1)
+        cl.addStretch(1)   # the last item; dropped once Compare Swaps fills the space (see analyzer)
         self.centre_scroll = QScrollArea()
         self.centre_scroll.setWidgetResizable(True)
         self.centre_scroll.setFrameShape(QFrame.NoFrame)
@@ -823,20 +823,32 @@ class SetsPage(Page):
             self._analyzer.attach_grid(self.grid)
             self._analyzer.swaps_changed.connect(self._tally_removed_swap)
             self._analyzer.published.connect(self._update_footer)
-            index =self._centre_layout.indexOf(self.attention_title)
-            attention_page = QWidget()
-            layout = QVBoxLayout(attention_page)
-            layout.setContentsMargins(0, 8, 0, 0)
-            layout.setSpacing(4)
+            # Owner 2026-12-18 (F10): no tabs. Needs Attention is a short list, so it sits under the gear grid;
+            # Compare Swaps has the side (or the space below, when narrow) to itself and is always showing.
+            grid_column = QWidget()
+            column = QVBoxLayout(grid_column)
+            column.setContentsMargins(0, 0, 0, 0)
+            column.setSpacing(4)
+            self.grid_compare_layout.removeWidget(self.grid)
+            column.addWidget(self.grid, 0, Qt.AlignTop | Qt.AlignLeft)
+            column.addSpacing(8)
             for widget in (self.attention_title, *self.attention_rows, self.more_label):
                 self._centre_layout.removeWidget(widget)
-                layout.addWidget(widget)
-            # The tab is as tall as Compare swaps; keep the list compact at the top.
-            layout.addStretch(1)
-            self.equipment_tabs = QTabWidget()
-            self.equipment_tabs.addTab(attention_page, 'Needs attention')
-            self.equipment_tabs.addTab(self._analyzer, 'Compare swaps')
-            self.grid_compare_layout.addWidget(self.equipment_tabs, 1)
+                column.addWidget(widget)
+            column.addStretch(1)
+            self.grid_compare_layout.insertWidget(0, grid_column, 0, Qt.AlignTop | Qt.AlignLeft)
+            compare = QWidget()
+            compare_layout = QVBoxLayout(compare)
+            compare_layout.setContentsMargins(0, 0, 0, 0)
+            compare_layout.setSpacing(6)
+            self.compare_title = widgets.label('Compare Swaps', 'SectionTitle')
+            compare_layout.addWidget(self.compare_title)
+            compare_layout.addWidget(self._analyzer, 1)
+            self.equipment_tabs = compare   # kept as a name: what show_compare_swaps brings forward
+            self.grid_compare_layout.addWidget(compare, 1)
+            tail = self._centre_layout.itemAt(self._centre_layout.count() - 1)
+            if tail is not None and tail.spacerItem() is not None:
+                self._centre_layout.takeAt(self._centre_layout.count() - 1)
             self._update_grid_compare_direction()
         return self._analyzer
 
@@ -1781,7 +1793,7 @@ class SetsPage(Page):
     def show_compare_swaps(self) -> None:
         """Bring the Compare swaps tab to the front (D4: it comes forward when a swap is staged)."""
         self.analyzer
-        self.equipment_tabs.setCurrentWidget(self._analyzer)
+        self.centre_scroll.ensureWidgetVisible(self.compare_title)
 
     def discard_sessions(self) -> None:
         self.sessions.clear()
@@ -2514,7 +2526,7 @@ class SetsPage(Page):
 
         attention = [(slot, status) for slot, status in view.statuses.items() if status.kind in set_manager.ATTENTION]
         if attention:
-            self.attention_title.setText(f'Needs attention · {len(attention)}')
+            self.attention_title.setText(f'Needs Attention · {len(attention)}')
         else:
             self.attention_title.setText('Nothing in this set needs attention.')
         # Inside the tab the title says either way; before the tabs exist an empty set shows nothing.

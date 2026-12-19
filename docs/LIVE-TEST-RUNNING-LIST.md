@@ -103,6 +103,11 @@ Some pages need their own discussion before building (the owner's note); P15 for
 | # | What | Notes |
 |---|---|---|
 | S54 | Item icons for gear the player has never equipped (JSE upgrade targets, guide pieces): the app pulls the icon from the game's own item files, the way EquipViewer's `icon_extractor.lua` does, and caches it in app data | Found 2026-12-18 (F3). Medium; not this update |
+| S55 | Skillchain Calculator: show longer chains. Today "Maximum actions" (2-6) exists, but results are shortest first and capped at 12 per result, so 2-step routes fill the list. Add a length choice: "Exactly N steps" / longest first | Owner 2026-12-18 (A9). Small-medium; engine already searches exact lengths. Next update |
+| S56 | Skillchain Calculator: "Everyone takes part" switch so only routes where every party member does at least one step are shown | Owner 2026-12-18 (A9). Small-medium; pairs with SC3. Next update |
+| S57 | Skillchain Calculator: one player doing several steps (e.g. steps 1, 3 and 6). The engine already allows repeats; make it visible on each route, plus a per-member "most steps" limit | Owner 2026-12-18 (A9). Medium; needs TP/timing wording. Next update |
+| S58 | Hotkeys Add action: every G13 group as a Kind (Typed Text / chat prefixes, each addon's actions, the GearSwap Modes / Locks / Protections groups), so Hotkeys truly matches G13 (S42 follow-up) | Owner 2026-12-18 (F8). Medium; Nova. Next update |
+| S59 | G13 Controls: fill the empty area under the G-key grid (ideas: the picked key's action details and quick edit, the M-bank's other pages side by side, the live overlay preview) | Owner 2026-12-18 (F9). Design first (Vesper), next update |
 | S53 | Overlay announce on request: another addon can ask which Nexus overlays are showing and the addon announces again (today it announces only on load, setting change and unload) | **Update after 2.11.0, on its own** (owner, 2026-12-18). Small; release it bundled in a normal patch with other fixes, generic note. Plan in the Hub (Next Update Review / design talks) |
 | SC3 | Skillchains party from the page: owned weapons, skill levels, Close with covers everyone | Slice 3 |
 | SC4 | Plans in game: Use in game, plan strip, Off plan | Slice 4 |

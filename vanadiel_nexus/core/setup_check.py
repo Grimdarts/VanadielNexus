@@ -1,5 +1,6 @@
 """The Setup checklist shown from the top bar: what a new player still needs to do."""
 import os
+import re
 from pathlib import Path
 
 from . import windower
@@ -32,19 +33,25 @@ def run_checks(windower_dir: str) -> list:
         "fix": "choose_windower",
     }]
 
+    want = _addon_version(bundled_addon_lua()) or "the latest"
     lua_path = windower.addon_lua_path(windower_dir) if found else ""
     installed = found and os.path.isfile(lua_path)
     current = False
+    have = ""
     if installed:
         with open(lua_path, "r", encoding="utf-8", errors="ignore") as f:
-            current = f.read() == bundled_addon_lua()
+            text = f.read()
+        current = text == bundled_addon_lua()
+        have = _addon_version(text)
         current = current and all(_same_file(source, Path(lua_path).parent / name)
                                   for source, name in _overlay_files())
     steps.append({
         "id": "addon",
         "label": "Nexus addon installed and up to date",
-        "detail": ("Installed." if current else "An older version is installed.") if installed
-        else "Lets the app see your character, job and inventory.",
+        # Owner 2026-12-18 (B1): say which versions, so the player knows what Install changes.
+        "detail": (f"Installed ({want})." if current
+                   else f"Version {have or 'unknown'} is installed; this app installs {want}.") if installed
+        else f"Lets the app see your character, job and inventory. Installs version {want}.",
         "ok": current,
         "fix": "install_addon",
     })
@@ -59,6 +66,12 @@ def run_checks(windower_dir: str) -> list:
         "fix": "enable_autoload",
     })
     return steps
+
+
+def _addon_version(lua_text: str) -> str:
+    """The `_addon.version` an addon file declares, or ""."""
+    match = re.search(r"_addon\.version\s*=\s*['\"]([^'\"]+)['\"]", lua_text or "")
+    return match.group(1) if match else ""
 
 
 def install_addon(windower_dir: str) -> bool:

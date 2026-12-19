@@ -816,12 +816,12 @@ def test_tab_and_button_labels_have_no_stray_shortcut_marker(qtbot, setup):
     ctx, fake = setup
     fix_read(ctx, fake)
     page = make_page(qtbot, ctx)
-    page.analyzer  # builds the equipment tabs
-    labels = [page.equipment_tabs.tabText(i) for i in range(page.equipment_tabs.count())]
-    labels += [b.text() for b in page.findChildren(QAbstractButton)]
+    page.analyzer  # builds Compare Swaps beside the grid
+    labels = [b.text() for b in page.findChildren(QAbstractButton)]
     assert labels and not [text for text in labels if re.search(r'&(?!&)', text.replace('&&', ''))]
-    assert 'Needs attention' in labels
-    assert [page.equipment_tabs.tabText(i) for i in range(page.equipment_tabs.count())] ==         ['Needs attention', 'Compare swaps']    # D5 (was "Equipment analysis")
+    # Owner 2026-12-18 (F10): no tabs; Compare Swaps has its own heading, Needs Attention sits under the grid.
+    assert page.compare_title.text() == 'Compare Swaps'
+    assert page.attention_title.parentWidget() is page.grid.parentWidget()
 
 
 def test_needs_attention_tab_is_a_compact_list(qtbot, setup):
@@ -845,7 +845,7 @@ def test_needs_attention_tab_says_so_when_nothing_needs_attention(qtbot, setup):
     page = make_page(qtbot, ctx)
     page.analyzer
     page._select_path('sets.Idle.Standard')  # its only piece is owned
-    assert page.attention_title.isVisibleTo(page.equipment_tabs)
+    assert page.attention_title.isVisibleTo(page.grid.parentWidget())
     assert page.attention_title.text() == 'Nothing in this set needs attention.'
 
 
@@ -961,7 +961,7 @@ def test_compare_swaps_shows_staged_swaps_and_its_chip_removes_one(qtbot, setup)
     stage(page, IDLE)
     assert list(page.analyzer.chips) == ['head']         # shown even while item data is unavailable
     page.show_compare_swaps()
-    assert page.equipment_tabs.tabText(page.equipment_tabs.currentIndex()) == 'Compare swaps'
+    assert page.analyzer.isVisibleTo(page)
     page.analyzer.chips['head'][1].click()               # ✕
     assert page.staged_in(IDLE) == 0 and page.analyzer.chips == {}
     assert page._items[IDLE].icon(0).isNull()            # the tree's cyan dot goes with it
@@ -1092,7 +1092,7 @@ def test_selecting_a_candidate_only_previews_and_swap_in_stages_it(qtbot, setup,
     page.swap_btn.click()
     assert page.staged_in(IDLE) == 1
     assert page.analyzer.chips['head'][0].text() == 'Head: Hashishin Kavuk +2 → Hashishin Kavuk +3'
-    assert page.equipment_tabs.tabText(page.equipment_tabs.currentIndex()) == 'Compare swaps'
+    assert page.analyzer.isVisibleTo(page)
     assert page.swap_btn.text() == 'Replace staged swap' and page.staged_line.text() == 'Staged: Hashishin Kavuk +3'
     assert not page.remove_swap_btn.isHidden()
     pin = page.session_for(IDLE).swaps['head'].pin

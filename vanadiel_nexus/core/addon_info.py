@@ -46,10 +46,20 @@ def _from_readme(folder: str, name: str) -> str:
         return ""
     try:
         with open(os.path.join(folder, readme), "r", encoding="utf-8", errors="ignore") as f:
-            for raw in f:
+            lines = f.read().splitlines()
+            for i, raw in enumerate(lines):
                 line = raw.strip().lstrip("#").strip()
                 if len(line) < 25 or _SKIP_START.match(line) or line.lower().startswith(name.lower()):
                     continue
+                # A README often wraps its sentence: read on to the end of the paragraph.
+                for more in lines[i + 1:]:
+                    more = more.strip()
+                    if not more or more.startswith(("#", "-", "*", "|", "```")):
+                        break
+                    line += " " + more
+                # README markdown reads as code on a card: keep a link's words, drop its address and ** / ` marks.
+                line = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", line)
+                line = re.sub(r"\*\*|__|`", "", line)
                 sentence = re.split(r"(?<=[.!])\s", line, maxsplit=1)[0]
                 return sentence if len(sentence) <= 140 else sentence[:137].rstrip() + "…"
     except OSError:
