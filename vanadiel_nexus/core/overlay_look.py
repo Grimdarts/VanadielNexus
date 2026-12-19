@@ -6,7 +6,7 @@ from functools import lru_cache
 from .paths import resource_path
 
 ENEMY_LOOKS = {
-    "panel": "Current panel",
+    "panel": "Original Nexus bar",   # F26: was "Current panel"
     "same": "Same as Player bar",
     "framed": "Framed",
     "ffxi": "Classic FFXI",

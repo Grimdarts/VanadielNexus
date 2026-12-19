@@ -226,7 +226,9 @@ class AddonsPage(Page):
             "enemy_overlay_look", "Target bar style", overlay_look.ENEMY_LOOKS,
             values["enemy_overlay_look"], self._save_overlay,
         )
-        tl.addWidget(SettingRow("Bar style", "Visual family for the enemy bar (or follow your Player bar).", self._target_look))
+        tl.addWidget(SettingRow("Bar style", "Visual family for the enemy bar (or follow your Player bar). "
+                                 "The Aether Crystal, Forged Brass and Carved Runestone materials need Framed.",
+                                 self._target_look))
         self._target_theme = QComboBox()
         self._target_theme.setAccessibleName("Target bar theme")
         self._refresh_enemy_theme_combo()
@@ -639,9 +641,16 @@ class AddonsPage(Page):
     def _refresh_enemy_theme_combo(self) -> None:
         resolved = overlay_look.resolve_enemy_look(self.ctx.settings)
         is_classic = resolved in overlay_look.ENEMY_CLASSIC_LOOKS
+        # F25: "Same as Player bar" takes the Player bar's colours too, so the theme is locked like a classic look.
+        follows = overlay_look.read(self.ctx.settings)["enemy_overlay_look"] == "same"
         combo = self._target_theme
         blocked = combo.blockSignals(True)
         combo.clear()
+        if follows:
+            combo.addItem("Follows Player bar", "global")
+            combo.setEnabled(False)
+            combo.blockSignals(blocked)
+            return
         combo.addItem("Own classic colors" if is_classic else "Follow app default", "global")
         if not is_classic:
             for key, t in overlay_look.themes().items():
@@ -685,9 +694,11 @@ class AddonsPage(Page):
 
         # Target bar
         resolved_look = overlay_look.resolve_enemy_look(self.ctx.settings)
-        raw_theme = values["enemy_overlay_theme"]
+        theme_key = ("player_bars_theme" if values["enemy_overlay_look"] == "same"
+                     else "enemy_overlay_theme")   # F25: the preview matches the game
+        raw_theme = self.ctx.settings.get(theme_key) or "global"
         material = overlay_look.MATERIAL_THEMES.get(raw_theme) if resolved_look == "framed" else None
-        t_look = material or self._effective_theme("enemy_overlay_theme")
+        t_look = material or self._effective_theme(theme_key)
         t_font = self._effective_font("enemy_overlay_font")
         self._target_preview.show_level = values["enemy_quiet_check"]
         self._target_preview.set_target(

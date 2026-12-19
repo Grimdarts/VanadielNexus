@@ -193,3 +193,21 @@ def test_p23_g13_overlay_settings_moved_off_addons_keeping_per_character_row(ctx
     page.refresh()
     assert g13_bar.checkbox.isChecked() is True
     assert g13_bar.status_pill.text() == "Running"
+
+
+def test_same_as_player_bar_locks_the_enemy_theme_and_previews_the_player_colours(ctx, qtbot):
+    """F25: with "Same as Player bar" the game uses the Player bar's theme, so the app shows that too."""
+    ctx.settings.set("player_bars_look", "framed")
+    ctx.settings.set("player_bars_theme", "brass")
+    ctx.settings.set("enemy_overlay_theme", "runestone")
+    page = AddonsPage(ctx)
+    qtbot.addWidget(page)
+    page._target_look.setCurrentIndex(page._target_look.findData("same"))
+    assert not page._target_theme.isEnabled()
+    assert page._target_theme.currentText() == "Follows Player bar"
+    assert page._target_preview.look["id"] == "brass"
+
+    page._target_look.setCurrentIndex(page._target_look.findData("framed"))
+    assert page._target_theme.isEnabled()
+    assert page._target_theme.currentData() == "runestone"
+    assert page._target_preview.look["id"] == "runestone"

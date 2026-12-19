@@ -50,10 +50,10 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 
 **Enemy bar**
 - [x] C6 (pass 12-19: green→gold→red, sharp icons; owner likes the HP fall-off) Before changing anything: target a mob. Same as before (panel, box, green→gold→red) but with sharp XI-View icons
-- [ ] C7 Flip through every look, including the 3 materials. Matches the Player bar
-- [ ] C8 Box off: stays off in every look; readable in a dark zone and a bright one
+- [x] C7 (pass 12-19 after F25, F26) Flip through every look, including the 3 materials. Matches the Player bar
+- [x] C8 (pass 12-19) Box off: stays off in every look; readable in a dark zone and a bright one
 - [x] C9 (pass 12-19) Always red on: solid red on a healthy mob; off again: colour shift returns
-- [ ] C10 Multibox feel: no stutter with buffs and debuffs up
+- [ ] C10 (moved to Blunt after release, during endgame play: Tiny can't reach a mob that lives long enough) Multibox feel: no stutter with buffs and debuffs up
 
 ## Found (fix round)
 
@@ -80,9 +80,16 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 | F19 | C5b | An addon action on a Hotkey (Home Point warp, Face Mob, Parse reset) does nothing, silently, when that addon isn't loaded on the character; Windower can't tell GearSwap what's loaded | Next update | S63 |
 | F20 | C5b | Windower addon character boxes all start ticked, even for an addon that doesn't start with the game and isn't loaded on anyone | Claude | Yes: with no saved choice a box shows the addon's startup state (off unless it starts with the game) |
 | F21 | C6-C9 | Enemy bar "Overlay size" and Shared Defaults "Default overlay text size" are the same setting; moving one moved the other's slider but its % stayed at the old number | Claude | Yes: the % follows the slider |
-| F22 | C6-C9 | Fonts reach only the live previews, not the game: the enemy bar font, the Shared Defaults font, and the Skillchain box, Info line, Player Bars and Party font choices are never sent to the game (only the G13 font is) | Claude | Yes (owner: make them work in 2.11.0): new OVERLAY_FONTS message, addon 1.18.22 draws each overlay in its font; Shared Defaults font is the "Follow app default" |
+| F22 | C6-C9 | Fonts reach only the live previews, not the game: the enemy bar font, the Shared Defaults font, and the Skillchain box, Info line, Player Bars and Party font choices are never sent to the game (only the G13 font is) | Claude | Yes (owner: make them work in 2.11.0): new OVERLAY_FONTS message, addon 1.18.22 draws each overlay in its font; Shared Defaults font is the "Follow app default". Owner checked in game 12-19: fonts work |
 | F23 | C8 | See-through changes nothing with Box off: it only fades the box behind the bar, so with no box there is nothing to fade. Could grey it out while Box is off | Next update | S65 |
 | F24 | C6-C9 | Owner wants the enemy HP bar's length adjustable on its own (longer or shorter) | Next update | S64 |
+| F25 | C7 | Enemy bar on "Same as Player bar": the theme list still let you pick (e.g. Carved Runestone) and the preview showed it, but the game uses the Player bar's theme | Claude | Yes: theme list locked to "Follows Player bar", preview shows the Player bar's colours |
+| F26 | C7 | "Current panel" and "Framed" read like the same thing; only Framed offers the 3 materials | Claude | Yes (owner): "Current panel" renamed "Original Nexus bar"; Bar style hint says the materials need Framed. Merging the two: next update if wanted |
+| F27 | C7 | Framed enemy bar: the default Segoe UI text sits a little low, over the line (Box off) | Claude | Yes: with Box off the top row rides 3 px higher and Framed's line 2 px lower; addon 1.18.23 |
+
+**Quick re-checks 12-19 (owner): all pass.** TheBrain tab shows Smalls and Tiny; Sets (F10/F11) "looks amazing";
+G13 Runes & Wards leads with Use Selected Rune / Next rune (F6); Hotkeys "Use or select a specific rune" (F7).
+Left before release: F27 name line in game after addon 1.18.23.
 
 ## Release (after the retest)
 

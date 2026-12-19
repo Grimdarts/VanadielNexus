@@ -169,7 +169,7 @@ function View.draw(view, data)
             end
         end
     elseif framed then
-        local hair_y = y + line + math.floor(6 * s)
+        local hair_y = y + line + math.floor(8 * s)   -- F27: clear of the name's baseline
         local inset = material and (12 * s) or 0
         local hair_w = math.max(1, inner - 2 * inset)
         view:image(left + inset, hair_y + math.max(1, math.floor(s)), hair_w, math.max(1, math.floor(s)), theme.outline, 140)
@@ -179,11 +179,13 @@ function View.draw(view, data)
         end
     end
 
-    view:text(left, y + math.floor(5 * s), display_name, 14, name_color, true, width * 0.53, false, nil, text_style)
-    view:text(left + width * 0.55, y + math.floor(7 * s),
+    -- F27: with no box, Framed's line sits under the name, so the top row rides a little higher.
+    local lift = (framed and not box) and math.floor(3 * s) or 0
+    view:text(left, y + math.floor(5 * s) - lift, display_name, 14, name_color, true, width * 0.53, false, nil, text_style)
+    view:text(left + width * 0.55, y + math.floor(7 * s) - lift,
         data.enemy and string.format('%s   %03X', data.level and ('Lv.' .. data.level) or 'Lv. ?', t.index) or '',
         11, theme.muted, false, width * 0.28, false, nil, text_style)
-    view:text(right, y + math.floor(5 * s), hp .. '%', 13, low and warn or theme.text, true, nil, true, nil, text_style)
+    view:text(right, y + math.floor(5 * s) - lift, hp .. '%', 13, low and warn or theme.text, true, nil, true, nil, text_style)
 
     local hp_key = (data.always_red or hp <= 25) and 'red' or hp <= 50 and 'yellow' or 'green'
     if classic then

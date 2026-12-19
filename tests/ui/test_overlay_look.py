@@ -163,7 +163,7 @@ def test_enemy_bar_looks_box_and_always_red_ui_and_wire(ctx, qtbot):
     qtbot.addWidget(page)
     ui = page.overlay_controls
 
-    # Untouched install defaults: Current panel, Box ON, colour-shift HP (always-red OFF).
+    # Untouched install defaults: Original Nexus bar, Box ON, colour-shift HP (always-red OFF).
     assert ui.enemy_look.currentData() == "panel"
     assert ui.enemy_box.isChecked() is True
     assert ui.enemy_always_red.isChecked() is False
