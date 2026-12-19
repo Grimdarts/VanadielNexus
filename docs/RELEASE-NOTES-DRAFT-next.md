@@ -1,6 +1,6 @@
 # Vana'diel Nexus 2.11.0 — draft (for the owner to read before release)
 
-2.10.0 shipped 2026-12-16; its notes are in `docs/archive/`. Addon 1.18.21, GearSwap framework 1.2.40.
+2.10.0 shipped 2026-12-16; its notes are in `docs/archive/`. Addon 1.18.22, GearSwap framework 1.2.40.
 Fill in anything tonight's test changes before release.
 
 ## Turn addons on or off for each character
@@ -9,6 +9,11 @@ Fill in anything tonight's test changes before release.
 longer has to load everything the first one runs. Choices are saved and come back when you log in again.
 Ticking or unticking a box loads or unloads the addon on that character right away; the boxes replace the old
 Load and Unload buttons, and **Reload** reloads the addon on every online character that has it ticked.
+
+## Pick a font for each overlay
+
+Every Nexus overlay's font choice now shows in game, not only in the preview: Enemy Target Bar, Skillchain box,
+Info line, Player Bars and Party panel. "Follow app default" uses the font in **Shared Overlay Defaults**.
 
 ## Enemy bar: new looks
 

@@ -73,6 +73,7 @@ class _Session:
         self.overlay_look_sent = None
         self.burst_look_sent = None
         self.small_addons_sent = None
+        self.overlay_fonts_sent = None
         self.addon_characters_sent = None
         self.port = port
         self.last_seen = now
@@ -515,6 +516,7 @@ class GameBridge(QObject):
         self._send_overlay_look(session)
         self._send_burst_look(session)
         self._send_small_addons(session)
+        self._send_overlay_fonts(session)
         if self._active_id is None or self._active_id not in self._sessions:
             self._active_id = session.session_id
             roster_changed = True
@@ -665,6 +667,21 @@ class GameBridge(QObject):
             return
         self._send_port(f"BURST_LOOK|{session.session_id}|{session._session_challenge}|{values}", session.port)
         session.burst_look_sent = values
+
+    def configure_overlay_fonts(self, values: str) -> None:
+        """values: target|skillchain|info|player|party font names (F22)."""
+        self._overlay_fonts = values
+        for session in self._sessions.values():
+            self._send_overlay_fonts(session)
+
+    def _send_overlay_fonts(self, session) -> None:
+        values = getattr(self, "_overlay_fonts", None)
+        if values is None or session.state.get("overlay_fonts_protocol") != 1:
+            return
+        if getattr(session, "overlay_fonts_sent", None) == values:
+            return
+        self._send_port(f"OVERLAY_FONTS|{session.session_id}|{session._session_challenge}|{values}", session.port)
+        session.overlay_fonts_sent = values
 
     def configure_small_addons(self, values: str) -> None:
         self._small_addons = values

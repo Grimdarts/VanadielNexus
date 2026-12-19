@@ -3,8 +3,9 @@
 _KEY = "addon_characters"
 
 
-def enabled(settings, addon: str, character: str) -> bool:
-    return characters_for(settings, addon).get(character.casefold(), True)
+def enabled(settings, addon: str, character: str, default: bool = True) -> bool:
+    """A saved choice, else `default` (a Windower addon's default is whether it starts with the game)."""
+    return characters_for(settings, addon).get(character.casefold(), default)
 
 
 def set_enabled(settings, addon: str, character: str, on: bool) -> None:
@@ -44,8 +45,8 @@ class Store:
         name = addon_key.split(".", 1)[1] if addon_key.startswith(("nexus.", "windower.")) else addon_key
         return _GROUPS.get(name, (name,))
 
-    def enabled(self, addon_key: str, character: str) -> bool:
-        return all(enabled(self.settings, name, character) for name in self._names(addon_key))
+    def enabled(self, addon_key: str, character: str, default: bool = True) -> bool:
+        return all(enabled(self.settings, name, character, default) for name in self._names(addon_key))
 
     def set_enabled(self, addon_key: str, character: str, on: bool) -> None:
         for name in self._names(addon_key):

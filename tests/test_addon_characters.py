@@ -187,3 +187,14 @@ def test_addons_page_store_maps_page_names_to_saved_choices(tmp_path):
     assert store.enabled("nexus.in_game_tools", "tiny") is False
     assert store.enabled("nexus.enemy_target_bar", "Tiny") is True
     assert store.characters_for("windower.gearinfo") == ["Tiny"]
+
+
+def test_a_windower_addon_that_does_not_start_with_the_game_defaults_off(tmp_path):
+    """F20: with no saved choice, the box shows the addon's startup state."""
+    settings = Settings(str(tmp_path))
+    store = addon_characters.Store(settings)
+    assert not store.enabled("windower.homepoints", "Tiny", False)
+    assert store.enabled("windower.homepoints", "Tiny", True)
+    store.set_enabled("windower.homepoints", "Tiny", True)
+    assert store.enabled("windower.homepoints", "Tiny", False)
+    assert not store.enabled("windower.homepoints", "Smalls", False)

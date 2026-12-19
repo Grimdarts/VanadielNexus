@@ -87,6 +87,8 @@ class AppContext(QObject):
 
     def sync_small_addons(self) -> None:
         self.bridge.configure_small_addons(small_addons.wire_values(self.settings, overlay_look.themes()))
+        if hasattr(self.bridge, "configure_overlay_fonts"):
+            self.bridge.configure_overlay_fonts(overlay_look.font_wire_values(self.settings))
 
     def _inventory_find(self, session, request_id, query) -> None:
         if self.settings.get("find_in_chat") is True:

@@ -175,6 +175,21 @@ function Overlay:make_chain_box(mage)
         self.chain_screen = self.pieces.new(self.root, require('images'), require('texts'))
         self.chain_screen:reserve(176, 56)   -- enough for a burst with ten weapon skills
     end
+    self.chain_screen.font_override = self:font_override('skillchain')
+end
+
+-- The owner's font per overlay (F22). Segoe UI is the default, so it leaves a look's own font alone.
+function Overlay:set_fonts(fonts)
+    self.fonts = fonts
+    for kind, screen in pairs{target = self.screen, skillchain = self.chain_screen, info = self.info_screen,
+            player = self.player_screen, party = self.party_screen} do
+        screen.font_override = self:font_override(kind)
+    end
+end
+
+function Overlay:font_override(kind)
+    local font = self.fonts and self.fonts[kind]
+    if font and font ~= 'Segoe UI' then return font end
 end
 
 function Overlay:configure_burst(look, motion, burst, go, size)
@@ -469,6 +484,7 @@ end
 function Overlay:frame_info(player, now, settings)
     self.info_view = self.info_view or assert(loadfile(self.root .. 'info_view.lua'))()
     self.info_screen = self.info_screen or self.pieces.new(self.root, require('images'), require('texts'))
+    self.info_screen.font_override = self:font_override('info')
     local cells = self.info_view.read(self.ffxi, settings, now - self.zone_started)
     local width, height = self.info_view.size(cells, settings.look, self.settings.scale)
     local x, y = self:position('info', player, now, width, height, 510)
@@ -543,6 +559,7 @@ function Overlay:frame_player(player, now, settings)
     local x,y = self:position('player',player,now,width*s,height*s,default_y,default_x,
         down and 0 or offset,down and not is_classic and offset or 0)
     self.player_screen = self.player_screen or self.pieces.new(self.root,require('images'),require('texts'))
+    self.player_screen.font_override = self:font_override('player')
     local layer = self.player_screen
     local left, top, right, bottom = x, y, x + width*s, y + height*s
     layer:begin(theme,scale,self.settings.see_through)
@@ -567,6 +584,7 @@ function Overlay:frame_party(player, info, now, settings)
     local view = self.party_view or assert(loadfile(self.root .. 'party_view.lua'))()
     self.party_view = view
     self.party_screen = self.party_screen or self.pieces.new(self.root,require('images'),require('texts'))
+    self.party_screen.font_override = self:font_override('party')
     local layer, scale = self.party_screen, self.settings.scale
     local game_list = settings.look == 'game'
     local data = view.read(self.ffxi,info.zone,game_list,game_list or not self.settings.enabled,
@@ -666,6 +684,7 @@ function Overlay:frame_target(player, info, now)
         return
     end
     if not self.screen then self.screen = self.pieces.new(self.root, require('images'), require('texts')) end
+    self.screen.font_override = self:font_override('target')
     self:load_icons()
     if enemy and self.settings.check and target.hpp > 0 and not info.chat_open then
         self.state:check(target, function(mob)

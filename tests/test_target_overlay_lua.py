@@ -165,6 +165,7 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
     """)
     _, state = decode_sent(lua)
     assert state["overlay_protocol"] == 5
+    assert state["overlay_fonts_protocol"] == 1
 
     def configure(challenge, value):
         g.queued = f"OVERLAY_LOOK|{session}|{challenge}|{value}"
@@ -187,6 +188,10 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
     g.queued = f"SMALL_ADDONS|{session}|{nonce}|{tools}"
     lua.execute("t=t+1; events['prerender']()")
     assert (data / "small-addons.txt").read_text().strip() == tools
+    # F22: the per-overlay fonts arrive, a bad name is refused, and nothing complains in chat.
+    for fonts in ("Georgia|Consolas|Segoe UI|Cascadia Code|Calibri", "Georgia|bad;font|a|b|c"):
+        g.queued = f"OVERLAY_FONTS|{session}|{nonce}|{fonts}"
+        lua.execute("t=t+1; events['prerender']()")
     lua.execute("sent={}; events['addon command']('moved', 'g13', '40', '60')")
     assert (data / "g13-position-Smalls.lua").read_text() == "return {x=40, y=60}\n"
     assert any('"LAYOUT_DRAGGED"' in m and '"nexus.g13":[40,60]' in m for m in lua.globals().sent.values())

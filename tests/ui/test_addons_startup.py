@@ -119,3 +119,22 @@ def test_addons_have_no_load_unload_buttons_and_reload_follows_the_boxes(page):
     page._reload_selected()
     assert sent == [("Tiny", "ADDON|reload|XIPivot")]
     assert statuses == ["Reloading XIPivot on Tiny."]
+
+
+def test_boxes_for_an_addon_off_at_startup_start_unticked(page, qtbot):
+    from vanadiel_nexus.core.addon_characters import Store
+    from vanadiel_nexus.ui import addon_bar
+
+    page.ctx.addon_chars = Store(page.ctx.settings)
+    original = addon_bar.known_characters
+    addon_bar.known_characters = lambda ctx, key: ["Smalls", "Tiny"]
+    try:
+        page.ctx.addon_chars.set_enabled("windower.homepoints", "Tiny", True)
+        row = addon_bar.PerCharacterRow(page.ctx, "windower.homepoints", default_on=False)
+        qtbot.addWidget(row)
+        assert {n: b.isChecked() for n, b in row.checkboxes.items()} == {"Smalls": False, "Tiny": True}
+        row = addon_bar.PerCharacterRow(page.ctx, "windower.xipivot", default_on=True)
+        qtbot.addWidget(row)
+        assert all(b.isChecked() for b in row.checkboxes.values())
+    finally:
+        addon_bar.known_characters = original

@@ -1,5 +1,6 @@
 """Shared theme data and the values accepted by the addon."""
 import json
+import re
 from functools import lru_cache
 
 from .paths import resource_path
@@ -113,6 +114,24 @@ def wire_values(settings) -> str:
     values = read(settings)
     return "|".join(str(int(value)) if isinstance(value, bool) else str(value)
                     for value in values.values())
+
+
+# Each overlay's own font setting, in the order the addon's OVERLAY_FONTS message carries them (F22).
+FONT_SETTINGS = (("target", "enemy_overlay_font"), ("skillchain", "skillchain_overlay_font"),
+                 ("info", "info_font"), ("player", "player_bars_font"), ("party", "party_bars_font"))
+
+
+def _font_name(value) -> str | None:
+    if (isinstance(value, str) and value != "global"
+            and re.fullmatch(r"[A-Za-z][A-Za-z0-9 -]{0,31}", value)):
+        return value
+    return None
+
+
+def font_wire_values(settings) -> str:
+    """One font per overlay; "Follow app default" uses the Shared Defaults font."""
+    default = _font_name(settings.get("overlay_font")) or "Segoe UI"
+    return "|".join(_font_name(settings.get(key)) or default for _kind, key in FONT_SETTINGS)
 
 
 def burst_options(settings) -> dict:

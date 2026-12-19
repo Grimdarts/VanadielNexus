@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.21'
+_addon.version = '1.18.22'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -500,6 +500,7 @@ local function build_and_send_state(include_bags, scan_token)
     if listen_port and bridge_challenge ~= '' then
         payload = payload:sub(1, -3)
             .. (small_addons and ',"g13_overlay_font":true' or '')
+            .. (overlay and ',"overlay_fonts_protocol":1' or '')
             .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 5 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
@@ -1529,6 +1530,18 @@ windower.register_event('prerender', function()
                 if character_addons_wire then
                     apply_character_features(small_addons and small_addons.settings.azure)
                 end
+            end
+        elseif action == 'OVERLAY_FONTS' and overlay then
+            -- F22: target|skillchain|info|player|party font names chosen in the app.
+            if #parts == 8 and parts[2] == session_id and bridge_challenge ~= ''
+                and parts[3] == bridge_challenge and #msg <= 256 then
+                local fonts, kinds = {}, {'target', 'skillchain', 'info', 'player', 'party'}
+                for i, kind in ipairs(kinds) do
+                    local font = parts[i + 3]
+                    if #font > 32 or not font:match('^%a[%w %-]*$') then fonts = nil; break end
+                    fonts[kind] = font
+                end
+                if fonts then overlay:set_fonts(fonts) end
             end
         elseif action == 'BURST_LOOK' and overlay then
             if (#parts == 6 or #parts == 8) and parts[2] == session_id and bridge_challenge ~= ''

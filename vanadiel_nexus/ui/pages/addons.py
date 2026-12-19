@@ -131,6 +131,7 @@ class AddonsPage(Page):
             save_fn(key, v)
 
         slider.valueChanged.connect(on_change)
+        slider.readout = readout   # kept in step when another control moves the same setting (F21)
         lay = QHBoxLayout(host)
         lay.setContentsMargins(0, 0, 0, 0)
         lay.setSpacing(8)
@@ -680,6 +681,7 @@ class AddonsPage(Page):
             b = self._target_size_slider.blockSignals(True)
             self._target_size_slider.setValue(values["overlay_text_size"])
             self._target_size_slider.blockSignals(b)
+        self._target_size_slider.readout.setText(f"{values['overlay_text_size']}%")
 
         # Target bar
         resolved_look = overlay_look.resolve_enemy_look(self.ctx.settings)
@@ -929,7 +931,8 @@ class AddonsPage(Page):
                 bar.checkbox.toggled.connect(lambda _on, r=row: self._toggle_autoload_for(r))
 
             # Lazily build inline XML settings editor when expanded so refresh stays fast
-            char_row = PerCharacterRow(self.ctx, f"windower.{name.lower()}")
+            char_row = PerCharacterRow(self.ctx, f"windower.{name.lower()}",
+                                       default_on=bool(row.get("autoload")))
             loaded = {"done": False}
 
             def _on_expand(is_open, b=bar, r=row, cr=char_row, state=loaded):
@@ -962,8 +965,11 @@ class AddonsPage(Page):
             return
         store = getattr(self.ctx, "addon_chars", None)
         key = f"windower.{name.lower()}"
+        row = next((r for r in self.table.model_.rows
+                    if r["kind"] == "addons" and r["name"].lower() == name.lower()), None)
+        default = bool(row and row.get("autoload"))
         sent = [s["character"] for s in sessions
-                if (store is None or store.enabled(key, s["character"]))
+                if (store is None or store.enabled(key, s["character"], default))
                 and bridge.send_to(s["character"], s["server"], f"ADDON|reload|{name}")]
         self.status(f"Reloading {name} on {', '.join(sent)}." if sent
                     else f"{name} isn't ticked for any character that's online.")
@@ -1093,7 +1099,8 @@ class AddonsPage(Page):
         self.selected_char_row = None
         if row and row.get("kind") != "plugins":  # plugins can't be loaded per character
             self.selected_char_title.setText(f"Per-character loading — {row['name']}")
-            self.selected_char_row = PerCharacterRow(self.ctx, f"windower.{row['name'].lower()}")
+            self.selected_char_row = PerCharacterRow(self.ctx, f"windower.{row['name'].lower()}",
+                                                     default_on=bool(row.get("autoload")))
             self.selected_char_host.addWidget(self.selected_char_row)
             self.selected_char_card.show()
         else:

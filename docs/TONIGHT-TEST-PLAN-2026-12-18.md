@@ -36,23 +36,23 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 ## Part C: in game with Smalls and Tiny (about 1 hour)
 
 **Addons per character (P24, the must-have)**
-- [ ] C1 (retest after F15) Turn a running Windower addon off for Tiny: Tiny unloads it, Smalls keeps it. Back on: loads once. Pass 12-18: Player Bars and Enemy Target Bar unticked for Tiny in each addon's settings; both gone on Tiny, no message (owner prefers it silent). See F13
-- [ ] C2 (retest after F15) Leave it alone for a minute: no repeated load/unload messages. Pass 12-19: Parse ticked for Tiny loaded on Tiny only; unticked, it unloaded on Tiny; nothing on Smalls. Owner asked for a Loaded column and a details panel: S60 (F14)
-- [ ] C3 Relog Tiny: the saved choice comes back
+- [x] C1 (retest after F15: pass 12-19, pill on Smalls, Tiny's box loaded/unloaded Parse on Tiny only, no buttons, no messages) Turn a running Windower addon off for Tiny: Tiny unloads it, Smalls keeps it. Back on: loads once. Pass 12-18: Player Bars and Enemy Target Bar unticked for Tiny in each addon's settings; both gone on Tiny, no message (owner prefers it silent). See F13
+- [x] C2 (retest after F15: pass 12-19) Leave it alone for a minute: no repeated load/unload messages. Pass 12-19: Parse ticked for Tiny loaded on Tiny only; unticked, it unloaded on Tiny; nothing on Smalls. Owner asked for a Loaded column and a details panel: S60 (F14)
+- [x] C3 Relog Tiny: the saved choice comes back. Pass 12-19 (Parse back on Tiny only)
 
 **G13 overlay**
-- [ ] C4 G13 on for Smalls, off for Tiny: Tiny's overlay is gone, stays gone after a job change or `//gs reload`; back on restores it
-- [ ] C5 Size 70% and back, see-through both ends, a different font and back to the app default: overlay redraws in place
+- [x] C4 G13 on for Smalls, off for Tiny: Tiny's overlay is gone, stays gone after a job change or `//gs reload`; back on restores it. Pass 12-19
+- [x] C5 (pass 12-19 apart from F17, F18; owner: both next update) Size 70% and back, see-through both ends, a different font and back to the app default: overlay redraws in place
   (the recast countdown switch does nothing yet, that's a later job)
 
 **Hotkeys addon commands**
-- [ ] C5b Put an addon command on a Hotkey (e.g. Parse reset or Treasury pass all), Apply, `//gs reload`, press it: the addon does it
+- [x] C5b (pass 12-19 once HomePoints was ticked for Tiny: Ctrl+K and Ctrl+O warp; see F19, F20) Put an addon command on a Hotkey (e.g. Parse reset or Treasury pass all), Apply, `//gs reload`, press it: the addon does it
 
 **Enemy bar**
-- [ ] C6 Before changing anything: target a mob. Same as before (panel, box, green→gold→red) but with sharp XI-View icons
+- [x] C6 (pass 12-19: green→gold→red, sharp icons; owner likes the HP fall-off) Before changing anything: target a mob. Same as before (panel, box, green→gold→red) but with sharp XI-View icons
 - [ ] C7 Flip through every look, including the 3 materials. Matches the Player bar
 - [ ] C8 Box off: stays off in every look; readable in a dark zone and a bright one
-- [ ] C9 Always red on: solid red on a healthy mob; off again: colour shift returns
+- [x] C9 (pass 12-19) Always red on: solid red on a healthy mob; off again: colour shift returns
 - [ ] C10 Multibox feel: no stutter with buffs and debuffs up
 
 ## Found (fix round)
@@ -75,6 +75,14 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 | F14 | C2 | Can't see who has an addon loaded without opening each one. Owner: right-side details panel like Sets, a live Loaded column with character names | Next update+ (design) | S60 |
 | F15 | C1-C2 retest | Two controls fight. The Load / Unload / Reload buttons act at once on the character picked in the top pill and ignore the boxes; each box loads or unloads at once on its own character and is saved. The Nexus addon only remembers what it loaded itself, so after a button (or a typed //lua) its memory is wrong: Tiny ticked but Parse not loaded, and the next click on Tiny's box gave a 'parse not found' before it worked | Claude | Yes (owner: boxes only): Load/Unload gone for addons (kept for plugins, which have no boxes); Reload goes to every online character whose box is ticked; addon 1.18.21 remembers the app's own load/unload |
 | F16 | C1-C2 retest | Editable Windower Addons (open settings) squeezed into a 320 px strip above the addon table, so open settings hide behind the table | Claude | Yes: a remembered divider between the editable addons and the table; drag it to give either more room |
+| F17 | C5 | G13 overlay at 70%: header text cut short ("RDM/...", "M...", the page name in the M1 pill). The header uses fixed widths that are shrunk with the size, but small fonts don't shrink as much as the boxes | Next update | S62 |
+| F18 | C5 | G13 overlay has no Box off like the other overlays; owner wants the keys floating with no panel behind | Next update | S61 |
+| F19 | C5b | An addon action on a Hotkey (Home Point warp, Face Mob, Parse reset) does nothing, silently, when that addon isn't loaded on the character; Windower can't tell GearSwap what's loaded | Next update | S63 |
+| F20 | C5b | Windower addon character boxes all start ticked, even for an addon that doesn't start with the game and isn't loaded on anyone | Claude | Yes: with no saved choice a box shows the addon's startup state (off unless it starts with the game) |
+| F21 | C6-C9 | Enemy bar "Overlay size" and Shared Defaults "Default overlay text size" are the same setting; moving one moved the other's slider but its % stayed at the old number | Claude | Yes: the % follows the slider |
+| F22 | C6-C9 | Fonts reach only the live previews, not the game: the enemy bar font, the Shared Defaults font, and the Skillchain box, Info line, Player Bars and Party font choices are never sent to the game (only the G13 font is) | Claude | Yes (owner: make them work in 2.11.0): new OVERLAY_FONTS message, addon 1.18.22 draws each overlay in its font; Shared Defaults font is the "Follow app default" |
+| F23 | C8 | See-through changes nothing with Box off: it only fades the box behind the bar, so with no box there is nothing to fade. Could grey it out while Box is off | Next update | S65 |
+| F24 | C6-C9 | Owner wants the enemy HP bar's length adjustable on its own (longer or shorter) | Next update | S64 |
 
 ## Release (after the retest)
 

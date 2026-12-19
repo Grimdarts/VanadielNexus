@@ -161,7 +161,8 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     local node = self:node('text')
     local object = node.object
     local pixels = math.floor(size * self.scale + 0.5)
-    local font, italic = style and style.font or 'Segoe UI', style and style.italic == true or false
+    -- The owner's font choice for this overlay wins over a look's own font (F22).
+    local font, italic = self.font_override or style and style.font or 'Segoe UI', style and style.italic == true or false
     bold = bold == true
     if node.value ~= value or node.pixels ~= pixels or node.bold ~= bold or node.font ~= font
         or node.italic ~= italic or node.max_width ~= max_width then

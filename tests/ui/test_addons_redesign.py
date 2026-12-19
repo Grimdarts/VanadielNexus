@@ -18,8 +18,8 @@ class _StandInAddonCharStore:
     def characters_for(self, _addon_key: str) -> list[str]:
         return list(self._chars)
 
-    def enabled(self, addon_key: str, character: str) -> bool:
-        return self._state.get((addon_key, character), True)
+    def enabled(self, addon_key: str, character: str, default: bool = True) -> bool:
+        return self._state.get((addon_key, character), default)
 
     def set_enabled(self, addon_key: str, character: str, on: bool) -> None:
         self._state[(addon_key, character)] = bool(on)
@@ -146,6 +146,10 @@ def test_p24_per_character_checkboxes_cover_nexus_and_windower(ctx, qtbot):
     _row, gi_bar, gi_char_row = page._windower_bars["gearinfo"]
     gi_bar.toggle()
     assert set(gi_char_row.checkboxes.keys()) == {"Smalls", "Tiny"}
+    # F20: GearInfo doesn't start with the game here, so nobody's box starts ticked.
+    assert not any(b.isChecked() for b in gi_char_row.checkboxes.values())
+    gi_char_row.checkboxes["Tiny"].setChecked(True)
+    assert store.enabled("windower.gearinfo", "Tiny") is True
     gi_char_row.checkboxes["Tiny"].setChecked(False)
     assert store.enabled("windower.gearinfo", "Tiny") is False
 
@@ -153,8 +157,9 @@ def test_p24_per_character_checkboxes_cover_nexus_and_windower(ctx, qtbot):
     anchor_row = next(r for r in page.table.model_.rows if r["name"] == "Anchor")
     page.table.select_row(anchor_row)
     assert page.selected_char_row is not None
-    page.selected_char_row.checkboxes["Smalls"].setChecked(False)
-    assert store.enabled("windower.anchor", "Smalls") is False
+    assert not page.selected_char_row.checkboxes["Smalls"].isChecked()   # F20: not a startup addon
+    page.selected_char_row.checkboxes["Smalls"].setChecked(True)
+    assert store.enabled("windower.anchor", "Smalls") is True
 
 
 def test_p23_g13_overlay_settings_moved_off_addons_keeping_per_character_row(ctx, qtbot):

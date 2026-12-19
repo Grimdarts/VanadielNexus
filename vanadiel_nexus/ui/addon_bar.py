@@ -80,10 +80,13 @@ class PerCharacterRow(QWidget):
 
     changed = Signal(str, str, bool)  # addon_key, character, enabled
 
-    def __init__(self, ctx, addon_key: str, parent=None):
+    def __init__(self, ctx, addon_key: str, parent=None, default_on: bool = True):
         super().__init__(parent)
         self.ctx = ctx
         self.addon_key = addon_key
+        # With no saved choice a box shows what really happens: a Windower addon that doesn't start
+        # with the game isn't loaded on anyone (F20).
+        self.default_on = default_on
         self.checkboxes: dict[str, QCheckBox] = {}
         self._fallback_state: dict[str, bool] = {}
 
@@ -126,9 +129,9 @@ class PerCharacterRow(QWidget):
             cb = QCheckBox(char)
             cb.setStyleSheet("background: transparent;")
             if store is not None and hasattr(store, "enabled"):
-                checked = bool(store.enabled(self.addon_key, char))
+                checked = bool(store.enabled(self.addon_key, char, self.default_on))
             else:
-                checked = self._fallback_state.get(char, True)
+                checked = self._fallback_state.get(char, self.default_on)
             cb.setChecked(checked)
             cb.toggled.connect(lambda on, c=char: self._on_toggled(c, on))
             self._flow.addWidget(cb)
