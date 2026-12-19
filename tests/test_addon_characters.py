@@ -141,6 +141,18 @@ def test_login_and_live_changes_apply_only_to_the_target_character(qtbot, tmp_pa
         assert tiny.eval("commands[5]") == "lua unload gearinfo"
         assert tiny.eval("count_visible()") > 0
 
+        # F15: an app-sent unload updates the memory, so unticking the box after it sends nothing twice.
+        run_prerender(tiny, "ADDON|unload|Treasury")
+        assert tiny.eval("commands[6]") == "lua unload Treasury"
+        addon_characters.set_enabled(parent.settings, "Treasury", "Tiny", False)
+        qtbot.waitUntil(lambda: bool(sent))
+        deliver(tiny, 50124)
+        assert tiny.eval("#commands") == 6
+        addon_characters.set_enabled(parent.settings, "Treasury", "Tiny", True)
+        qtbot.waitUntil(lambda: bool(sent))
+        deliver(tiny, 50124)
+        assert tiny.eval("commands[7]") == "lua load treasury"
+
         addon_characters.set_enabled(parent.settings, "info_line", "Tiny", False)
         qtbot.waitUntil(lambda: bool(sent))
         deliver(tiny, 50124)

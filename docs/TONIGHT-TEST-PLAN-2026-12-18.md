@@ -36,8 +36,8 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 ## Part C: in game with Smalls and Tiny (about 1 hour)
 
 **Addons per character (P24, the must-have)**
-- [ ] C1 Turn a running Windower addon off for Tiny: Tiny unloads it, Smalls keeps it. Back on: loads once
-- [ ] C2 Leave it alone for a minute: no repeated load/unload messages
+- [ ] C1 (retest after F15) Turn a running Windower addon off for Tiny: Tiny unloads it, Smalls keeps it. Back on: loads once. Pass 12-18: Player Bars and Enemy Target Bar unticked for Tiny in each addon's settings; both gone on Tiny, no message (owner prefers it silent). See F13
+- [ ] C2 (retest after F15) Leave it alone for a minute: no repeated load/unload messages. Pass 12-19: Parse ticked for Tiny loaded on Tiny only; unticked, it unloaded on Tiny; nothing on Smalls. Owner asked for a Loaded column and a details panel: S60 (F14)
 - [ ] C3 Relog Tiny: the saved choice comes back
 
 **G13 overlay**
@@ -71,6 +71,10 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 | F10 | A17 | Sets: Needs Attention / Compare Swaps tabs. Owner: Compare Swaps first and always showing, Needs Attention under the gear grid, title case | Claude | Yes: no tabs; "Compare Swaps" heading; Needs Attention under the grid; "Counted Changes" etc. in title case; not committed yet |
 | F11 | A17 | Compare Swaps stat list only 8 rows tall with empty space below | Claude | Yes: the stat list fills to the bottom of the page; not committed yet |
 | F12 | B1 | Setup's addon step gave no version numbers before installing | Claude | Yes: "Version X is installed; this app installs Y." / "Installed (Y)."; not committed yet |
+| F13 | C1 | The per-character choice is the character boxes at the bottom of each addon's settings, not the character pill at the top of the page; no chat message on/off | - | Not a bug: owner fine with it and prefers no message |
+| F14 | C2 | Can't see who has an addon loaded without opening each one. Owner: right-side details panel like Sets, a live Loaded column with character names | Next update+ (design) | S60 |
+| F15 | C1-C2 retest | Two controls fight. The Load / Unload / Reload buttons act at once on the character picked in the top pill and ignore the boxes; each box loads or unloads at once on its own character and is saved. The Nexus addon only remembers what it loaded itself, so after a button (or a typed //lua) its memory is wrong: Tiny ticked but Parse not loaded, and the next click on Tiny's box gave a 'parse not found' before it worked | Claude | Yes (owner: boxes only): Load/Unload gone for addons (kept for plugins, which have no boxes); Reload goes to every online character whose box is ticked; addon 1.18.21 remembers the app's own load/unload |
+| F16 | C1-C2 retest | Editable Windower Addons (open settings) squeezed into a 320 px strip above the addon table, so open settings hide behind the table | Claude | Yes: a remembered divider between the editable addons and the table; drag it to give either more room |
 
 ## Release (after the retest)
 

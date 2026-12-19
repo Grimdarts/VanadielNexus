@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.20'
+_addon.version = '1.18.21'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -1359,7 +1359,7 @@ local function apply_addon_characters(msg, parts)
         apply_character_features(small_addons and small_addons.settings.azure)
         if g13_changed then announce_g13_choice() end
     end
-    -- LuaCore does not expose the loaded addons. Track only our own commands.
+    -- LuaCore does not expose the loaded addons. Track only our own commands (ADDON ones too, F15).
     for name, on in pairs(choices) do
         if not nexus_features[name] and addon_commands[name] ~= on then
             if not on then
@@ -1570,6 +1570,10 @@ windower.register_event('prerender', function()
             windower.send_command(parts[2])
         elseif action == 'ADDON' and parts[2] and parts[3] then
             windower.send_command('lua ' .. parts[2] .. ' ' .. parts[3])
+            -- Keep the per-character memory true when the app loads or unloads an addon directly.
+            if parts[2] == 'load' or parts[2] == 'unload' then
+                addon_commands[parts[3]:lower()] = parts[2] == 'load'
+            end
         elseif action == 'CMD' and parts[2] then
             windower.send_command(parts[2])
         elseif action == 'LAYOUT_BEGIN' then

@@ -782,7 +782,7 @@ class AddonsPage(Page):
         self.editable_layout.setContentsMargins(0, 0, 4, 4)
         self.editable_layout.setSpacing(8)
         self.editable_scroll.setWidget(self.editable_container)
-        self.editable_scroll.setMaximumHeight(320)
+        self.editable_scroll.setMinimumHeight(80)
 
         self.table = DataTable([
             Column("Name", "name", 220, tone=lambda r: theme.ACCENT if r["name"] == windower.ADDON_NAME else None),
@@ -826,22 +826,37 @@ class AddonsPage(Page):
         self.autoload_btn = widgets.button("Start with game", on_click=self._toggle_autoload)
         self.load_btn = widgets.button("Load", on_click=lambda: self._live("load"))
         self.unload_btn = widgets.button("Unload", on_click=lambda: self._live("unload"))
-        self.reload_btn = widgets.button("Reload", on_click=lambda: self._live("reload"))
+        self.reload_btn = widgets.button("Reload", on_click=self._reload_selected)
         self.update_btn = widgets.button("Update", on_click=self._update_selected)
         self.update_btn.hide()
         self.count = widgets.label("", "Caption")
         self.hint = widgets.label(
             "Startup is configured, not live loaded state. Click any editable addon bar above to change its settings. "
-            "Load, Unload and Reload need the game running with the Nexus addon loaded.", "Caption", wrap=True)
+            "Who has an addon loaded is set by its character boxes; Reload reloads it on every ticked character "
+            "that is online.", "Caption", wrap=True)
 
         content = QWidget()
         cl = QVBoxLayout(content)
         cl.setContentsMargins(0, 0, 0, 0)
         cl.setSpacing(10)
         cl.addWidget(self.toolbar)
-        cl.addWidget(self.editable_header)
-        cl.addWidget(self.editable_scroll)
-        cl.addWidget(self.table, 1)
+        # F16: the editable addons and the table share a remembered divider, so an open addon's
+        # settings are never squeezed behind the table.
+        editable_host = QWidget()
+        el = QVBoxLayout(editable_host)
+        el.setContentsMargins(0, 0, 0, 0)
+        el.setSpacing(6)
+        el.addWidget(self.editable_header)
+        el.addWidget(self.editable_scroll, 1)
+        self.editable_host = editable_host
+        self.windower_split = widgets.Splitter(Qt.Vertical)
+        self.windower_split.setChildrenCollapsible(False)
+        self.windower_split.addWidget(editable_host)
+        self.windower_split.addWidget(self.table)
+        self.windower_split.setStretchFactor(0, 1)
+        self.windower_split.setStretchFactor(1, 1)
+        self.windower_split.remember(self.ctx.settings, "addons_windower")
+        cl.addWidget(self.windower_split, 1)
         cl.addWidget(self.selected_char_card)
         cl.addLayout(widgets.hbox(self.count, None, self.update_btn, self.load_btn, self.unload_btn, self.reload_btn,
                                   self.autoload_btn))
@@ -874,6 +889,7 @@ class AddonsPage(Page):
 
         self.editable_header.setVisible(bool(editable))
         self.editable_scroll.setVisible(bool(editable))
+        self.editable_host.setVisible(bool(editable))
 
         for row in editable:
             name = row["name"]
@@ -937,8 +953,25 @@ class AddonsPage(Page):
             self.action_status(message)
 
     def _reload_windower_addon(self, name: str) -> None:
-        self.ctx.bridge.addon("reload", name)
-        self.status(f"Reloading {name} in game.")
+        """Reload on every online character whose box is ticked (the boxes are the one control, F15)."""
+        bridge = self.ctx.bridge
+        sessions = bridge.sessions() if hasattr(bridge, "sessions") else []
+        if not sessions:  # an addon older than multibox: only the one game window
+            bridge.addon("reload", name)
+            self.status(f"Reloading {name} in game.")
+            return
+        store = getattr(self.ctx, "addon_chars", None)
+        key = f"windower.{name.lower()}"
+        sent = [s["character"] for s in sessions
+                if (store is None or store.enabled(key, s["character"]))
+                and bridge.send_to(s["character"], s["server"], f"ADDON|reload|{name}")]
+        self.status(f"Reloading {name} on {', '.join(sent)}." if sent
+                    else f"{name} isn't ticked for any character that's online.")
+
+    def _reload_selected(self) -> None:
+        row = self.table.selected_row()
+        if row and row["kind"] == "addons":
+            self._reload_windower_addon(row["name"])
 
     def _on_connection_changed(self) -> None:
         live = self.ctx.bridge.connected
@@ -1023,8 +1056,11 @@ class AddonsPage(Page):
     def _update_buttons(self, *_args) -> None:
         row = self.table.selected_row()
         live = self.ctx.bridge.connected
+        # Addons: the character boxes are the one load/unload control (F15). Plugins have no boxes.
+        plugin = bool(row) and row["kind"] == "plugins"
         for b in (self.load_btn, self.unload_btn):
-            b.setEnabled(bool(row) and live)
+            b.setVisible(plugin)
+            b.setEnabled(plugin and live)
             b.setToolTip("" if live else "Needs the game running with the Nexus addon loaded")
         self.reload_btn.setEnabled(bool(row) and live and row["kind"] == "addons")
         is_addon = bool(row) and row["kind"] == "addons"
@@ -1187,7 +1223,7 @@ class AddonsPage(Page):
                 self.updates[name] = {**self.updates[name], "status": "up_to_date", "changed": []}
                 done.append(name)
                 if self.ctx.bridge.connected:
-                    self.ctx.bridge.addon("reload", name)
+                    self._reload_windower_addon(name)
             except Exception as e:
                 failed.append(f"{name} ({e})")
         self.refresh()

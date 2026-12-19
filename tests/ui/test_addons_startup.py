@@ -99,3 +99,23 @@ def test_toggle_handles_new_external_source_without_claiming_success(page, monke
     page.table.select_row(row)
     assert row["autoload"] is True
     assert not page.autoload_btn.isEnabled()
+
+
+def test_addons_have_no_load_unload_buttons_and_reload_follows_the_boxes(page):
+    """F15: the character boxes are the one load/unload control; Reload goes to ticked online characters."""
+    from vanadiel_nexus.core.addon_characters import Store
+
+    row = next(r for r in page.table.model_.rows if r["name"] == "XIPivot")
+    page.table.select_row(row)
+    assert page.load_btn.isHidden() and page.unload_btn.isHidden()
+
+    page.ctx.addon_chars = Store(page.ctx.settings)
+    page.ctx.addon_chars.set_enabled("windower.xipivot", "Smalls", False)
+    sent, statuses = [], []
+    page.ctx.bridge.sessions = lambda: [dict(character="Smalls", server=1), dict(character="Tiny", server=1)]
+    page.ctx.bridge.send_to = lambda c, s, m: sent.append((c, m)) or True
+    page.ctx.bridge.addon = lambda *a: sent.append(("active", a))
+    page.status = statuses.append
+    page._reload_selected()
+    assert sent == [("Tiny", "ADDON|reload|XIPivot")]
+    assert statuses == ["Reloading XIPivot on Tiny."]
