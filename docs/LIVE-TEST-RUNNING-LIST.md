@@ -13,7 +13,6 @@ No date set. Work starts on `next/2.13`, cut from the 2.12.0 release.
 
 | # | What | Notes |
 |---|---|---|
-| S79 | Player's guide refresh: text and every screenshot (`docs/USER-GUIDE.md`, `docs/guide/`, README) for 2.12 | Owner 2026-12-22. The app itself doesn't need it |
 | S82 | Bag readout: Inventory first, then the order of the game's View House menu; more layout options | Owner 2026-12-26 |
 | S83 | Layout page: more refinement | Owner 2026-12-26, "that's not for now" |
 | S67 | Nexus overlay settings review: the design talk with the owner, card by card | The audit and the broken settings were done in 2.12 |

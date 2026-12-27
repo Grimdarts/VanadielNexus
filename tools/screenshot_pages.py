@@ -43,6 +43,7 @@ def _stage_demo(tmp):
     public_items = resources.read_text(encoding="utf-8").removesuffix("}\n")
     _, demo_items = (fixture / "items.lua").read_text(encoding="utf-8").split("return {\n", 1)
     resources.write_text(public_items + demo_items, encoding="utf-8")
+    shutil.copyfile(fixture / "item_descriptions.lua", windower / "res" / "item_descriptions.lua")
     for name in ("ffxi_database.json", "inventory_snapshot.json"):
         shutil.copyfile(fixture / name, tmp / name)
     os.environ["APPDATA"] = str(tmp / "appdata")  # GearSwap also looks for job files here

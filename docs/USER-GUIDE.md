@@ -5,8 +5,11 @@ second monitor or alt-tab to it. It tracks the gear you own and the gear you're 
 sets, counts upgrade materials across every bag and character, and manages your Windower addons, their
 settings, their on-screen positions and your key binds.
 
-It is an ordinary window, not an in-game overlay. A small Windower addon (also called VanadielNexus) tells
-the app what your character is carrying; everything else happens on your PC.
+It can also draw overlays in the game: party bars, an enemy bar, a skillchain box, a damage board, stats, bag space
+and loot pop-ups. **Every overlay is off until you turn it on**, and each one can be on or off per character. A small
+Windower addon (also called VanadielNexus) draws them and tells the app what your character is carrying.
+
+This guide is for version 2.12.
 
 **Contents**
 
@@ -14,12 +17,13 @@ the app what your character is carrying; everything else happens on your PC.
 2. [Install and first run](#install-and-first-run)
 3. [Finding your way around](#finding-your-way-around)
 4. [Your tracker starts empty](#your-tracker-starts-empty)
-5. [Pages](#pages): [JSE & PREMA](#jse--prema) · [Inventory](#inventory) · [Wishlist](#wishlist) · [Sets](#sets) ·
-   [Guide Upgrades](#guide-upgrades) · [Skillchain Calculator](#skillchain-calculator) · [World Map](#world-map) ·
-   [Addons](#addons) · [Layout](#layout) · [Hotkeys](#hotkeys) · [G13 Controls](#g13-controls) ·
+5. [Pages](#pages): [JSE & PREMA](#jse--prema) · [Inventory](#inventory) · [Wishlist & Goals](#wishlist--goals) · [Sets](#sets) ·
+   [Guide Upgrades](#guide-upgrades) · [Skillchain Calculator](#skillchain-calculator) ·
+   [Combat Parser](#combat-parser) · [World Map](#world-map) · [Addons & Plugins](#addons--plugins)
+   ([in-game overlays](#the-in-game-overlays)) · [Layout](#layout) · [Hotkeys](#hotkeys) · [G13 Controls](#g13-controls) ·
    [Settings](#settings)
 6. [The GearSwap framework](#the-gearswap-framework): [Fill from Guide](#fill-a-set-from-a-guide) ·
-   [Auto-Build](#auto-build-every-set-for-a-job) · [Weapons are never written](#weapons-are-never-written)
+   [Auto-Build](#auto-build-every-set-for-a-job) · [Weapons](#weapons-from-the-guides) · [Weapon Sets](#weapon-sets)
 7. [In-game commands](#in-game-commands)
 8. [Your data and backups](#your-data-and-backups)
 9. [Updates](#updates)
@@ -74,17 +78,24 @@ reopen the checklist.
 
 ## Finding your way around
 
-- **Sidebar** (left): one entry per page, in this order: JSE & PREMA, Inventory, Wishlist, Sets, Guide Upgrades,
-  Skillchain Calculator, World Map, Addons, Layout, Hotkeys, G13 Controls, Settings. When the window is narrower
+- **Sidebar** (left): one entry per page, in this order: JSE & PREMA, Inventory, Wishlist & Goals, Sets,
+  Guide Upgrades, Skillchain Calculator, Combat Parser, World Map, Addons & Plugins, Layout, Hotkeys, G13 Controls,
+  Settings. When the window is narrower
   than about 1100 pixels, the sidebar shrinks to icons. Hover an icon to see its name.
 - **Dividers** between panels can be dragged; the app remembers where you leave them.
-- **Dropdowns and number boxes** only change with the mouse wheel after you click them, so scrolling a page never
+- **Dropdowns, sliders and number boxes** only change with the mouse wheel after you click them, so scrolling a page never
   changes a setting by accident.
 - **Top bar** (right): the game connection, unfinished setup, and an update notice when a new version is out.
+- **Character pills, for multiboxers:** with more than one character logged in, each has a pill at the top of the app.
+  Click one to switch to that character. Drag the pills into any order. Right-click one and choose **Mark as main** to
+  give it a star and keep it first.
+- **Closing the window** keeps Nexus running by the clock, so your overlays, the parser and your hotkeys keep working.
+  Click its icon to open the window again, or right-click it and pick **Quit** to close it. You can turn this off in
+  **Settings → Closing the window**.
 - **Status line** (bottom): short confirmations, such as "Added Null Shawl to your wishlist."
 - **Tables**: click a column header to sort. Drag the dividers between headers to resize columns; the app
   remembers the widths. Type in the search box above a table to filter it.
-- **Right-click** an item on JSE & PREMA, Wishlist, Inventory, Sets or Guide Upgrades to open it on BG-Wiki, FFXIAH
+- **Right-click** an item on JSE & PREMA, Wishlist & Goals, Inventory, Sets or Guide Upgrades to open it on BG-Wiki, FFXIAH
   or FFXIclopedia.
 - **Text too small?** Settings → Appearance → **Text size** goes up to 130%.
 - **Item details**: rest the mouse on an item on JSE & PREMA, Guide Upgrades or Sets and its details open right beside it, in
@@ -98,8 +109,8 @@ reopen the checklist.
 
 ## Your tracker starts empty
 
-A new install has no gear, goals or wishlist items: the JSE & PREMA and Wishlist pages fill up as you add your own.
-Inventory, Sets, Addons and Hotkeys fill themselves from your game and Windower files as soon as setup is
+A new install has no gear, goals or wishlist items: the Weapons tab and Wishlist & Goals fill up as you add your own.
+Your job armor, Inventory, Sets, Addons & Plugins and Hotkeys fill themselves from your game and Windower files as soon as setup is
 done. (The screenshots in this guide come from a made-up character.)
 
 ---
@@ -114,13 +125,13 @@ Your long-term gear progress, in two tabs. Your own goals are on **Wishlist & Go
 
 | Tab | What it tracks |
 |-----|----------------|
-| **JSE armor** | Artifact, Relic and Empyrean pieces for every job, read from your last inventory scan: the best tier you own of each piece (older pieces from before reforging show as **Old**), which bag it is in, and the next upgrade. Pick a job in the job menu to see a progress card for each set ("2 / 5 at +3") with the next piece to work on. Fully upgraded pieces show in gold. |
-| **Weapons** | Relic, Mythic, Empyrean, Aeonic, Ergon and Prime weapons: stage, progress %, and the next step. The three furthest from done show as cards. |
+| **JSE Armor & Accessories** | Artifact, Relic and Empyrean pieces for every job, read from your last inventory scan: the best tier you own of each piece (older pieces from before reforging show as **Old**), which bag it is in, and the next upgrade. Pick a job in the job menu to see a progress card for each set ("2 / 5 at +3") with the next piece to work on. Fully upgraded pieces show in gold. With a job picked, cards at the top track that job's **necklace** and **Sortie earring**: the one you own, its rank when it can be read, and what the next one needs. |
+| **Weapons (PREMA)** | Relic, Mythic, Empyrean, Aeonic, Ergon and Prime weapons: stage, progress %, and the next step. The three furthest from done show as cards. |
 | **Goals** (on Wishlist & Goals) | Anything you can count: Alexandrite toward a mythic, NMs cleared, points earned. Each goal has a current and target number. Pinned goals show as cards at the top. |
 
 **Upgrade steps for armour.** Click a JSE piece and the **Upgrade guide** panel shows its next step: what to do, where and who to see, what you need first, any extra costs, other routes, and the materials counted from your bags. Click a material to see which character and bag hold it, or open it on a wiki. **Guide page ↗** opens the BG-Wiki page the step comes from. A yellow line marks steps that are not fully confirmed yet, so check the guide page before you go. **Edit** on an armour piece is for your own notes, which show under **Your notes**.
 
-**Adding things.** On **Weapons** and **Goals**, click the **Add** button. Double-click a row, or click
+**Adding things.** On **Weapons (PREMA)** and **Goals**, click the **Add** button. Double-click a row, or click
 **Edit**, to change it.
 
 **Materials checklists.** Any weapon or goal can list the materials it still needs. Type one per
@@ -159,12 +170,13 @@ case and the recycle bin) and your storage slips, for every character you've log
 - Filter by category or character with the menus. The search box also matches augments and bag names.
 - Double-click an item to open it on your default wiki. Right-click for **Add to wishlist** and the other
   sites.
+- Items show their in-game icon when you have the EquipViewer addon, because the pictures come from its folder.
 - The line under the table shows how fresh the data is, for example "updated from the game 12 min ago".
 
 **Storage slips.** Items stored on slips are listed as if they were in a bag named after the slip, such as
 "Storage Slip 07", so you can find them.
 
-**Import CSV.** Each row can be `Character,Bag,Item,Count[,Augments]` or `Item,Count[,Character,Bag]`.
+**Export CSV** saves your items as a spreadsheet file. **Import CSV** reads one. Each row can be `Character,Bag,Item,Count[,Augments]` or `Item,Count[,Character,Bag]`.
 Importing the same file again replaces its rows. A character who has logged in with the addon always uses
 the live data instead of an imported file.
 
@@ -182,9 +194,10 @@ or untick **Put leftovers back** to keep the rest in Inventory. If you see the I
 turn off Itemizer’s AutoItems from the same section. If Itemizer is running at the time, type
 `//lua reload itemizer` in game so it picks up the change.
 
-### Wishlist
+### Wishlist & Goals
 
-Gear you want, where it comes from and what it costs.
+Two tabs. **Wishlist** is gear you want, where it comes from and what it costs. **Goals** is anything you count
+toward, described under [JSE & PREMA](#jse--prema).
 
 ![Wishlist page](guide/wishlist.png)
 
@@ -244,18 +257,26 @@ the slot comes from a shared table or a `set_combine` and the fix belongs elsewh
 with **Open job file**, save, and type `//gs reload` in game.
 
 **Swap and compare.** In a slot's panel, pick a replacement and click **Swap in**. The swap is only staged:
-nothing is saved yet. Stage as many as you like, across slots and sets. The bar under the grid counts them;
+nothing is saved yet. Stage as many as you like, across slots and sets. The bar at the bottom counts them;
 **Undo** (Ctrl+Z) takes back the last one and **Discard staged swaps** clears a set.
 
-- The **Compare swaps** tab shows the set's stat totals now and with your swaps, and every stat you gain and
+- **Compare Swaps**, beside the grid (or under it in a narrow window), shows the set's stat totals now and with your swaps, and every stat you gain and
   lose. It counts the gear only: no caps, buffs or food. **How stats were counted** explains each number.
 - **Plan with gear you don't own** lists every item that fits the slot, so you can see what a piece you're
   chasing would change. Planned pieces can be compared but not saved.
 - **Review changes…** lists every staged swap. For a file you wrote yourself, **Copy** gives you each line to
   paste (or **Copy full set**). For a Nexus profile, **Apply…** saves one slot after showing you the change, and
-  keeps a backup. Then type `//gs reload` in game.
+  **Apply all** saves every change at once. Both keep a backup. Then type `//gs reload` in game.
 
-Staged swaps stay with their job while you look at other pages.
+Staged swaps stay with their job while you look at other pages. **Needs Attention**, under the grid, lists the slots
+with a problem.
+
+**Take a piece out of a set** (Nexus profiles only). Click the slot and choose **Remove from set…**. **Leave the slot
+alone** makes the set stop changing that slot. **Take the piece off** makes the set unequip it.
+
+**Your own modes** (Nexus profiles only, framework 1.4.0 and later). **+ Add mode** on a group heading adds a mode of
+your own, such as another idle or TP mode. It starts empty and uses the base set until you give it gear. **Remove from
+cycle…** hides a mode you added and keeps its gear, and **Restore to cycle** brings it back.
 
 **Fill from Guides ▾** (Nexus profiles only) fills sets from the gear guides: see
 [Fill a set from a guide](#fill-a-set-from-a-guide) and [Auto-Build](#auto-build-every-set-for-a-job).
@@ -271,6 +292,8 @@ Ownership comes from your last inventory snapshot. If something you just bought 
 Recommended gear sets for **all 22 jobs** (522 sets), compared with what one of your characters
 owns. Use it to see what you already have for a set and what you still need.
 
+![Guide Upgrades page](guide/guides.png)
+
 1. **Pick a set.** Choose the job, what the set is for (Idle, TP, a weapon skill, Precast, Healing…), then the
    set. If a set comes in more than one version, small **Version** buttons appear under the picker.
 2. **Pick your character.** The list compares the set against that character's last inventory scan. Each
@@ -278,14 +301,17 @@ owns. Use it to see what you already have for a set and what you still need.
 
    | Row says | Meaning |
    |----------|---------|
-   | **Ready in snapshot** | You own the right piece, in a bag GearSwap can equip from. |
-   | **Owned · check bag** | You own it, but it's stored somewhere GearSwap can't equip from (Mog Safe, Satchel…). |
+   | **Ready** | You own the right piece, in a bag GearSwap can equip from. |
+   | **Owned · in another wardrobe** | You own it, in a different wardrobe from the one your target names. |
+   | **Owned · not in a wardrobe** | You own it, but it's stored somewhere GearSwap can't equip from (Mog Safe, Satchel…). |
+   | **Upgrade (have +2)** | You own a lower tier of the same piece. |
    | **Upgrade / verify** | You own the base item, but not with the augments, rank or path the set asks for, or you'd need a second copy (two of the same ring, for example). |
    | **Missing** | This character doesn't have it. |
    | **Unverified** | No inventory scan for this character yet. Type `//vn scan` in game. |
 
-3. **Sources ↗** opens the pages the set was built from.
-4. **Track this revision** saves the set as one of your targets. **Edit selected target…** lets you set
+3. **Open equipment set ↗** and **Open job guide ↗** open the pages the set was built from. **Compare in Sets** takes the
+   selected piece to the Sets page, and **Add to Wishlist** saves it for later.
+4. **Track this set** saves the set as one of your targets. **Set augment target…** lets you set
    your own augment requirement or the bag you keep a piece in, for one slot. Your changes are kept only
    when you click Save.
 5. **When a guide set is corrected later,** your saved target shows an amber notice. Nothing changes until
@@ -299,17 +325,28 @@ mean its augments are done. This page never changes your GearSwap files itself.
 
 ### Skillchain Calculator
 
-**Preview.** Plans skillchains for a party of one to six players.
+Plans skillchains for a party of one to six players.
+
+![Skillchain Calculator page](guide/skillchains.png)
 
 1. **Add member** for each player: a name, job and level, then their main-hand and ranged weapons (type to
    find one). On **Weapon skills**, tick the ones they have. For SCH, BLU, SMN, BST and PUP, the **Spells and
    pets** tab adds chain spells or pet moves: Scholar uses Immanence charges, Blue Mage one Chain Affinity spell
    (more with Azure Lore), Summoner one avatar's pact (more with Astral Conduit), Beastmaster one pet's Ready
-   charges, Puppetmaster the moves your frame and head allow.
-2. Set **Maximum actions**, including the opener.
-3. **Explore all results** lists every skillchain the party can reach, grouped by result. Or pick a target
-   skillchain to see the shortest ways to reach it. Each route lists who acts, with what, the skillchain each
-   step makes and the magic burst elements.
+   charges, Puppetmaster the moves your frame and head allow. **Most steps** limits how often one player acts.
+2. Choose what to look for:
+   - **Target**: **Explore all results**, or one skillchain you want to reach.
+   - **Steps**: how long the chain can be, counting the opener.
+   - **Magic Burst**: only chains that burst one element.
+   - **Opens** and **Closes**: who starts and who finishes.
+   - **Everyone takes part**: only routes that use every player.
+   - **No back-to-back turns**: nobody acts twice in a row. **Rest 1 step** or **Rest 2 steps** sets the wait between turns.
+3. Click **Find routes**. Results are grouped by skillchain, strongest first, and each route reads left to right: who
+   acts, with what, the skillchain it makes, and the elements to burst at the end. **Sort** changes the order of the
+   routes.
+4. **Copy** puts a route on your clipboard as one line for party chat.
+
+The page remembers your party and settings. **Save party…** keeps a party by name, and **Saved parties** brings it back.
 
 Prime and Aeonic weapon skills are recognised from your exact weapon. For Radiance or Umbra, choose the Aeonic
 aftermath level that will already be up before the opener. Tick **Plan for Sortie** to include Sortie-only
@@ -317,11 +354,36 @@ weapon skills.
 
 The calculator can't see which weapon skills, spells or pet moves a player has unlocked, so each player confirms
 their own. It assumes the party can make the timing and has the TP, and it doesn't plan aftermath gained during
-the chain. Nothing is saved or sent to the game.
+the chain. Nothing is sent to the game.
+
+### Combat Parser
+
+Who did how much damage, with what, while you fight.
+
+![Combat Parser page](guide/parser.png)
+
+1. Turn on **Combat Parser** in **Addons & Plugins → Nexus Addons**. That also shows the damage board in game.
+2. Choose which character counts in **Parsing on**. Only one does the counting, so your other characters aren't slowed
+   down. **Auto** uses the first one online.
+3. Fight. The clock stops by itself between fights and starts again on the next hit. **Pause** and **Reset** are here
+   and on the in-game board.
+
+The cards at the top show the whole group: damage per second, total damage, the top player, and skillchains and
+bursts, with a chart over time. Click a player for three tabs of detail: **Abilities & Sources**, **Multi-Hit & Acc**
+and **Defense**.
+
+- **Export** copies a Discord summary, one line for game chat, a CSV spreadsheet or the full data as JSON.
+- **Send to Party / LS** posts one summary line to party or linkshell. Nothing is posted unless you click it (or type
+  the command).
+- **Board Settings ↗** opens the in-game board's size, style and docking.
+
+If you already use Scoreboard or Parse, you only need one of them. The Nexus parser does the same job.
 
 ### World Map
 
 Every zone in one picture, grouped by region and era, with the connections between them.
+
+![World Map page](guide/map.png)
 
 - **Find a route:** pick where you are in **From:**, then click where you're going (or type it in the search
   box). The route is drawn in gold and its steps are listed beside the map. With the game connected, the map
@@ -330,6 +392,7 @@ Every zone in one picture, grouped by region and era, with the connections betwe
   with the useful ones first: **NMs** (where notorious monsters pop), the zone **Map** with gates, ??? spots and
   exits, then **Elementals**, gathering spots and **Fishing**. Zones with several floors have a tab per floor.
   Scroll to zoom and drag to move around.
+- **Default map:** tick it on any tab, and that zone opens on that tab next time.
 - The pictures come from FFXIclopedia. Each one is downloaded the first time you open it and kept on your PC,
   so it opens instantly after that and works offline. If one won't load, the window says why and links to it
   on FFXIclopedia.
@@ -339,33 +402,133 @@ Every zone in one picture, grouped by region and era, with the connections betwe
 - **Arrange Layout** lets you drag zone boxes around; **Open in Browser ↗** opens the map as a page in your web
   browser.
 
-The optional Remapster packs add HD tabs to about 150 zones. Maps that mark NMs or enemy areas
-still open first. See [Settings](#settings) to add the packs. Some zones, including many battlefields
+The optional Remapster packs add HD tabs to about 150 zones. In those zones the HD maps open first. See [Settings](#settings) to add the packs. Some zones, including many battlefields
 and instanced areas, still have no zone map.
 
-### Addons
+### Addons & Plugins
 
-Everything in your Windower `addons` and `plugins` folders, in one table.
+Everything that runs in game, in three tabs: **Nexus Addons** (the app's own overlays and tools), **Windower Addons**
+(everything in your Windower `addons` and `plugins` folders) and **Treasury**.
 
-![Addons page](guide/addons.png)
+![Addons & Plugins page](guide/addons.png)
 
-**Installed tab**
+#### Turning an overlay on
 
-- **Starts with game** and **Startup source** show where each addon gets loaded from (usually
-  `scripts/init.txt`). This is your startup configuration; the app can't see which addons are running right
-  now.
-- **Start with game** / **Don't start with game** edits `scripts/init.txt` (with a backup). Plugins are set in
-  the Windower launcher profile instead.
-- **Load**, **Unload** and **Reload** send the command to the game. They need the game running with the
-  VanadielNexus addon loaded.
-- **Edit settings** (or double-click an addon) opens its settings file as a list of switches, numbers, text
-  and colours, instead of raw XML. A backup is saved before every change. **Save and reload in game** applies
-  the change right away. Addons that keep one settings file per character let you pick which file to edit.
-  Most addons create their settings file the first time they run, so load an addon once before editing it.
+1. On **Nexus Addons**, tick the box on the left of its card.
+2. Click the card to open its settings. **Live Overlay Preview** shows how it will look as you change things.
+3. Under **Load on these characters**, untick any character that doesn't need it.
+4. **Place in Layout ↗** goes to the [Layout](#layout) page, where you choose its spot on screen.
+
+If you used another addon for the same job, Nexus stops loading that addon while its own version is on.
+
+**Settings that work the same everywhere**
+
+- **Overlay size**: 100% means the same on every overlay, and each has its own size. Click the number beside the slider
+  to type an exact size.
+- **Theme** and **Font**: **Follow app default** uses the choice in **Shared Overlay Defaults** at the top of the tab.
+  Pick another one to give that overlay its own look.
+- **Show box behind…** and **See-through**: take the box away, or let the game show through it.
+- **Shared Overlay Defaults** also sets every overlay to one size, and the **Clean screen key**. Press that key in game
+  to hide all Nexus overlays, and again to bring them back.
+- **Hide while a game menu is open** is on the stats, bag and loot cards. The game counts being in a fight as a menu, so
+  this hides them in fights too.
+
+#### The in-game overlays
+
+| Card | What it shows |
+|------|---------------|
+| **Enemy Target Bar** | Your target's name, level and HP, with its buffs and debuffs. Several looks, or **Same as Player bar**. |
+| **Skillchain Box** | Opens when a weapon skill lands and lists your weapon skills that continue the chain, with the time left. |
+| **Burst Glow** | On a mage job, the burst elements glow around the Skillchain Box while you can magic burst. It is ticked to start with, but shows nothing until the Skillchain Box is on. |
+| **Info Line** | Time in zone, movement speed, and distance and height to your target. Any reading can be split off and placed on its own. |
+| **Player Bars** | Your HP, MP and TP, and your pet's bars. |
+| **Party Bars** | Your party's HP, MP and TP. See [Party Bars](#party-bars). |
+| **G13 Overlay** | Your G13 keys. Its settings are on [G13 Controls](#g13-controls). |
+| **Combat Parser** | A damage board. See [Combat Parser](#combat-parser). |
+| **Job Status Panel** | Your GearSwap modes, with anything changed from normal highlighted, plus job details such as ninja tools and shadows. Needs the [GearSwap framework](#the-gearswap-framework). |
+| **Stats Overlay** | Your live stats. See [Stats Overlay](#stats-overlay). |
+| **Bag Readout** | Space left in each bag, and your gil. See [Bag Readout](#bag-readout). |
+| **Loot Pop-ups** | What dropped and who got it. See [Loot Pop-ups](#loot-pop-ups). |
+| **In-Game Tools** | Three helpers, not an overlay. See [In-Game Tools](#in-game-tools). |
+
+**Debuff timers on the enemy bar** count down each debuff's basic duration. They don't know about gear or merits that
+make it last longer. A debuff whose length can't be known, such as Gravity or Bind, shows no number.
+
+#### Party Bars
+
+![Party Bars settings](guide/party-bars.png)
+
+- **Stacked** and **Wide** sit over the game's own party list when **Snap to the game's party list** is ticked. Untick it
+  to place them anywhere. **Numbers only** leaves the game's list as it is and adds TP numbers.
+- **Style** changes the look: Nexus Glass, Game Match, Aether Crystal, Forged Brass, Carved Runestone, Vana'diel
+  Tactician or No Box.
+- **Show casting** shows what each member is casting. **Job icons** puts a job headpiece beside each name. **Buffs** adds
+  a row of buff icons for your own party.
+- A member in another zone shows the zone's name. A member who is `/anon` shows a diamond instead of a job icon, because
+  the game hides their job.
+
+#### Stats Overlay
+
+![Stats Overlay settings](guide/stats-overlay.png)
+
+- In **Grid Layout Editor**, pick a job, set the columns and rows, then drag stats into the cells or click one to add it.
+  Each job keeps its own grid, unless you tick **One layout for all jobs**.
+- **Style** and **Labels** change how the cells look. You can also pick the colors, including the one for a stat that has
+  reached its cap.
+- A number marked `~` is an estimate. `~partial` means a buff's exact strength isn't known, so the real number may differ.
+- **Saved players** keeps the buff gear of Geomancers, Bards and Corsairs you play with, such as an Idris, so their buffs
+  are counted properly.
+
+#### Bag Readout
+
+![Bag Readout settings](guide/bag-readout.png)
+
+Pick the bags to show, a row or a column, and how the counts read. Bags are green, then orange, then red as they
+fill. **Turn orange / red at free slots** sets when.
+
+#### Loot Pop-ups
+
+![Loot Pop-ups settings](guide/loot-popups.png)
+
+- Each drop appears as a small box. **Click the item to cast lots**, or click **Pass**. **Nothing is lotted without your
+  click.**
+- The boxes show who holds the high lot and who won.
+- **Pool items stay for** sets how long a box stays up. Pointing at it keeps it there. `//vn loot` brings back
+  everything still in the pool.
+- Untick **Crystals and clusters**, **Gil** or **Items you get** to see fewer boxes.
+
+#### The damage board
+
+![Combat Parser board settings](guide/parser-board.png)
+
+Choose **Small**, **Medium** or **Detailed**. **Dock to screen edge** tucks the board into a side of the screen with a
+small tab. Click the tab to open it, or type `//vn dock parser`. **Open after a fight** opens it for you.
+
+#### In-Game Tools
+
+- **AzureSets only when needed** loads the AzureSets addon when Blue Mage is your main or sub job, and unloads it on
+  other jobs.
+- **Accept invites from trusted names** accepts party invites for you, only from the names you list and only while you
+  are solo.
+- **Find items in chat** lets you type `//vn find <part of a name>` to see where matching items are, on all your
+  characters.
+
+#### Windower Addons
+
+- Each row shows the addon, which characters have it loaded, and what it does. A green dot means it was confirmed loaded or
+  loaded by Nexus. An open circle means it starts with the game.
+- Click an addon to open its details. Tick or untick a character to load or unload it there right away. Nexus
+  remembers your choice for the next login. **Reload ticked** reloads it on every ticked character.
+- The app can't see `//lua load` or `//lua unload` commands you type yourself. **Re-apply boxes** makes the game match
+  your ticked boxes again.
+- **Start with game** adds the addon to `scripts/init.txt` (with a backup). Plugins are set in the Windower launcher
+  profile instead.
+- **Settings (XML)** shows the addon's settings as switches, numbers, text and colors, and saves a backup before every
+  change. Most addons create their settings file the first time they run, so load an addon once before editing it.
+- **Commands** lists the addon's in-game commands, each with a **Copy** button.
 
 **Keeping addons up to date.** Click **Scan for updates**. The app compares each addon's files with its
-source on GitHub: for official addons, the same Windower source the launcher installs. Addons with changes
-show **Update** in the Updates column. **Update** or **Update all** then:
+source on GitHub: for official addons, the same Windower source the launcher installs. **Update** or **Update all** then:
 
 1. zips each addon folder into your `data\backups` folder,
 2. replaces only the files that changed,
@@ -375,19 +538,20 @@ Reload updated addons in game afterwards, or restart the game. For an addon that
 it, choose **Set update source…**, and paste its GitHub link (`https://github.com/owner/repo`, or
 `owner/repo/folder` when the addon lives in a subfolder).
 
-**My Addons tab**
+#### Treasury
 
-For writing your own addons. Your working copies live in `Documents\VanadielNexus\MyAddons` (change it
-with **Change folder…**).
+If you use Windower's Treasury addon, this tab edits its **Pass**, **Lot** and **Drop** lists, for everyone or for one
+character. Search for an item, select it and click **Add selected**. Nothing changes until you click **Review
+changes…** and save. Then click **Reload Treasury**. Be careful with **Drop**: Treasury also passes on every Drop item in
+the treasure pool, even with its AutoDrop off.
 
-- **New addon…** creates a ready-to-run addon from a template.
-- **Install / update** copies your files into Windower. **Install and reload in game** also reloads it.
-- Installing never touches the installed addon's `data` folder, so its saved settings survive.
+These lists do nothing without the Treasury addon, and Loot Pop-ups don't need it.
 
 ### Layout
 
-Arrange the windows that addons draw on the game screen (Parse, Skillchains, EnemyHUD, Debuffed, distance,
-xivbar, and about 20 others) and give each job its own arrangement.
+Choose where each overlay sits on the game screen, and give each job its own arrangement. The list has two parts:
+**Nexus Overlays** (the app's own) and **Windower Addons** (other addons with windows, such as Debuffed, distance and
+xivbar). This page sets positions only. Size and looks are on [Addons & Plugins](#addons--plugins).
 
 - **Job** chooses which layout you're editing. A job without its own layout uses **Default** until you save
   one.
@@ -398,7 +562,7 @@ xivbar, and about 20 others) and give each job its own arrangement.
 - **Switch with my job**: when ticked, your windows move to that job's layout whenever you change job in
   game.
 - **Copy from…** starts this job's layout from another job's.
-- **Capture current** (under the window list) takes the positions your windows have right now. **Use it
+- **Capture current** takes the positions your windows have right now. **Use it
   after dragging windows in game**, then click Save. Otherwise the app doesn't know about those moves yet
   and puts its own saved positions back the next time you save or change job.
 - **Background…** puts one of your own FFXI screenshots behind the boxes to line things up against.
@@ -419,7 +583,8 @@ frame you can move:
 | Hold the **right** mouse button, then drag with the left | Move a frame with the mouse (left-drag on its own walks your character) |
 
 The app has to be open for in-game arranging. Log in once with the addon loaded before using layouts, so
-the app knows whose layout it's saving.
+the app knows whose layout it's saving. If you play several characters, pick the one you're arranging in Nexus first.
+Party Bars snapped to the game's party list stay on that list, so they aren't placed here.
 
 ### Hotkeys
 
@@ -454,6 +619,8 @@ wait while it is open.
   (your job's first). **Add as hotkey** puts one under **My actions** and waits for a key. **Add action…** does the
   same by name. Actions you add stay on this profile even if you skip setting a key; **Remove** takes off one that
   has no key.
+- **Other addons:** job modes, runes, steps, Quick Draw, Ready moves, Blood Pacts and addon commands (such as a Home Point
+  warp) can go on a key too. An addon command only works on a character that has that addon loaded.
 - **The keyboard** at the bottom shows your keys in colour, keys the game or Windower use dimmed, and clashes in
   amber. **Ctrl**, **Alt**, **Shift** and **Win** above it switch what it shows. Pick your keyboard's size (full
   size down to 60%) at the top right, and drag the bar above it to make it bigger or smaller.
@@ -501,6 +668,10 @@ a warning. Job files GearSwap never loads are hidden until you tick **Show files
 job. It works with characters set up with the [GearSwap framework](#the-gearswap-framework). Without one, you
 can still open the page and plan a layout, but nothing is saved.
 
+![G13 Controls page](guide/g13.png)
+
+The panel on the right has two tabs: **Assign Action**, for choosing what a key does, and **In-Game Overlay**.
+
 **One-time setup:**
 
 1. Your Logitech Gaming Software profile for FFXI sends `g13_m1g1` to `g13_m3g22` for the G-keys (the page
@@ -530,8 +701,11 @@ If your character has no `Controls.lua` yet, click **Create Controls.lua** to st
    Controls**, **Addons** and **Typed Text**. Under **Addons**, actions such as **Load BLU Set** (AzureSets) or
    **Warp to Home Point** (Homepoints) are picked from your saved spell sets and destinations; tick
    **Installed addons only** to hide addons you don't have.
-5. Optionally change the **Keycap label** or the **In-game target**, then **Update key**. **Clear scope** removes
-   the key from that scope, and **Disable here** leaves the key empty for that job even if Shared has one.
+5. Optionally change the **Keycap label** or the **In-game target**, then **Update key**. **Clear** removes
+   the key from that scope, and **Disable** leaves the key empty for that job even if Shared has one.
+
+Picking a weapon skill also shows which of your other weapon skills on the G13 it chains with, and who goes first. If
+your job or level can't use an action, the page tells you. **Copy**, **Paste** and **Swap…** move actions between keys.
 
 You can also assign these shortcuts under **GearSwap Controls**.
 
@@ -555,6 +729,11 @@ You can also assign these shortcuts under **GearSwap Controls**.
 - **Controls start on** remembers whether the G-keys are on when you log in or change job. If one job has its own
   setting, the page says so, and **Use the every-job setting** clears it.
 
+**In-Game Overlay:** tick **Show overlay** to see your keys in game, colored by action type, with recast countdowns.
+Choose **Keycaps** or the flat tile grid, and its size, theme and font. The box behind it can be turned off. It needs
+Controls on, and **Alt+F12** shows or hides it. It can also tuck into a screen edge: click its tab or type
+`//vn dock g13`.
+
 Changed keys show a gold dot until you save. **Save & Apply** backs up `Controls.lua` and updates your running
 game straight away, without a `//gs reload`, keeping your modes and locks. **Revert staged** throws the changes
 away. If the game is closed or you're on another job, the save waits on disk and the page tells you when it
@@ -565,11 +744,18 @@ Software was open, restart it from the system tray afterwards.
 
 ### Settings
 
+![Settings page](guide/settings.png)
+
 - **Game**: your Windower folder (**Change…** to pick another) and a link back to the Setup checklist.
+- **Field items**: use medicines, food and tools straight from your Satchel, Sack or Case. See
+  [Moving items and using items from your bags](#moving-items-and-using-items-from-your-bags).
 - **GearSwap framework**: whether it's installed and up to date, **Update**, and **Set up a character…**. See
   [The GearSwap framework](#the-gearswap-framework).
-- **Appearance**: text size, the wiki site that double-click and the Open wiki buttons use, and whether item
+- **Appearance**: the app's theme (Nexus, Vana'diel, Gunmetal, Crimson, Emerald, Amethyst, Midnight, Parchment or Frost).
+  **Keep app and default overlay theme in sync** gives your overlays the same theme. An overlay with its own theme keeps
+  it. Also text size, the wiki site that double-click and the Open wiki buttons use, and whether item
   popups open on hover (**Show item popups on hover**).
+- **Closing the window**: whether Nexus keeps running by the clock when you close it. On to start with.
 - **World Map**: download **Map Pack 1 (Wiki)** and **Map Pack 2 (Wiki)** from the
   [Remapster downloads page](https://remapster.com/downloads/). In **Settings → World Map → HD map pack**,
   click **Browse…** and select both ZIP files as downloaded. The app reads them where they are,
@@ -825,15 +1011,22 @@ Type these in the FFXI chat line.
 |---------|------|
 | `//vn scan` | Scan all bags and storage slips and send them to the app now. |
 | `//vn layout` | Open the in-game layout frames (see [Layout](#layout)). `//vn layout save` or `//vn layout cancel` closes them. |
-| `//vn` | Show the command list. |
+| `//vn find <part of a name>` | List where matching items are, on all your characters. Needs **Find items in chat** and the app open. |
+| `//vn parse start`, `pause` or `reset` | Control the Combat Parser. |
+| `//vn parse report p` (or `l`, `l2`) | Post one summary line to party, linkshell 1 or linkshell 2. |
+| `//vn loot` | Bring back the pop-ups for items still in the pool. `on`, `off`, `toggle` and `reset` also work. |
+| `//vn stats` and `//vn bags` | Show or hide the Stats Overlay or Bag Readout. `on`, `off` and `reset` also work. |
+| `//vn dock parser` and `//vn dock g13` | Open or tuck a docked overlay. |
+| `//vn` | Check the addon is loaded. |
 | `//lua load vanadielnexus` | Load the addon (first time, or if it isn't in your startup). |
 | `//lua reload vanadielnexus` | Reload it, for example after the app installed a newer copy. |
 | `//gs reload` | Load GearSwap changes the app saved (after Fill, Auto-Build or Apply). |
 | `//exec nexus-g13.txt` | Load the G13 keys the app wrote, without restarting Windower. |
 | `//gs c ps controls on` / `off` | Turn G13 Controls on or off. |
+| `//gs c ps panel on` / `off` | Show or hide the Job Status Panel. `toggle` and `reset` also work. |
 
-`//nexus` and `//vanadielnexus` work in place of `//vn`. The addon binds **no** keys, so your F-keys stay
-free for GearSwap.
+`//nexus` and `//vanadielnexus` work in place of `//vn`. The addon binds **no** keys unless you choose a
+**Clean screen key**, so your F-keys stay free for GearSwap.
 
 ## Your data and backups
 
@@ -841,14 +1034,16 @@ Everything stays on your PC, in the `data` folder next to the exe (Settings → 
 
 | File | Holds |
 |------|-------|
-| `ffxi_database.json` | Your Gear tracker, goals and wishlist |
+| `ffxi_database.json` | Your weapons, goals and wishlist |
 | `inventory_snapshot.json` | The last scan of each character's bags |
-| `settings.json` | Windower folder, window position, column widths, choices you've made on each page |
+| `settings.json` | Windower folder, window position, overlay settings, choices you've made on each page |
+| `skillchain_parties.json` | Your saved skillchain parties |
+| `gear_workspace.json` | Guide sets you track |
 | `layouts.json` | Your addon layouts per character and job |
 | `backups\` | Zips of addon folders taken before each addon update |
 
 **When the app replaces one of these JSON files** it keeps the previous copy beside it as `.bak`, and it can load
-a readable backup when the main file is damaged. Settings tells you when the Gear tracker database was recovered.
+a readable backup when the main file is damaged. Settings tells you when that file was recovered.
 
 **Windower files the app changes** (`init.txt`, addon settings, GearSwap files when you change a bind) get a
 timestamped backup beside them first, named like `init.txt.20261104-213000.bak`. The first copy for that time has
@@ -863,12 +1058,13 @@ update.
 
 **Moving to a new PC:** copy the whole folder (exe and `data`) across.
 
-**Several characters:** log in once on each with the addon loaded. Each character's bags are kept
+**Several characters:** log in once on each with the addon loaded. Turn overlays on or off for each one in
+**Addons & Plugins**, and use the character pills at the top of the app to switch between them. Each character's bags are kept
 separately, and the Inventory, Sets and Guide Upgrades pages let you pick between them. Material counts
 on JSE & PREMA and Wishlist add up all of them.
 
-**Network use:** the app only goes online to check GitHub for app updates (at startup) and addon updates
-(when you click Scan for updates). The game link is local to your PC (UDP ports 5017 and 5018 on
+**Network use:** the app goes online to check GitHub for app updates (at startup) and addon updates (when you click
+Scan for updates), and to download a zone map the first time you open it. The game link is local to your PC (UDP ports 5017 and 5018 on
 `127.0.0.1`).
 
 ## Updates
@@ -881,13 +1077,15 @@ use Settings → **Check for updates**.
 **The Windower addon.** Some releases include a newer VanadielNexus addon. When yours is older, the top bar
 shows **Setup 2 of 3**. Open it, click **Install**, then type `//lua reload vanadielnexus` in game.
 
+Update it on every PC you play on, and reload it in each game window.
+
 **The GearSwap framework.** When an update includes a newer framework, Settings → GearSwap framework shows
 **Update available**. See [Updating the framework](#updating-the-framework).
 
 ## Troubleshooting
 
 **The top bar still says "Game not connected".**
-- Check the addon is loaded: type `//vn` in game. You should see the command list. If not, run
+- Check the addon is loaded: type `//vn` in game. You should see a line from the addon. If not, run
   `//lua load vanadielnexus`.
 - Open the Setup checklist (top bar or Settings) and make sure all three steps say Done.
 - If the status line says *Another program is using port 5017*, something else on your PC holds that port.
@@ -913,8 +1111,23 @@ matches the in-game name. **Unknown item** means the name matches nothing in the
 Windower), and that `//gs c ps controls on` says Controls are on. If the page listed other files that set G13
 keys, keep only one of them.
 
-**Load, Unload or Reload does nothing.** Those buttons need the game running with the addon loaded. The
-app can't tell which addons are currently running, only which ones start with the game.
+**An overlay doesn't show in game.** Check these in order:
+- Its card is ticked in **Addons & Plugins → Nexus Addons**, and so is your character under **Load on these characters**.
+- The Nexus addon is up to date (Setup checklist), and you typed `//lua reload vanadielnexus` after updating.
+- You haven't pressed your **Clean screen key**. Press it again.
+- **Hide while a game menu is open** is off, if it disappears in menus or fights.
+
+**An overlay is off the screen or in a bad spot.** Move it on the [Layout](#layout) page. For stats, bags and loot you
+can also type `//vn stats reset`, `//vn bags reset` or `//vn loot reset`.
+
+**An addon isn't loaded where I ticked it.** The game has to be running with the Nexus addon loaded. If you loaded or
+unloaded it by hand, click **Re-apply boxes** in its details.
+
+**The parser shows nothing.** Check **Parsing on** names a character who is in the fight, and that the parser isn't
+paused.
+
+**Nexus is still running after I closed it.** It stays by the clock on purpose. Right-click its icon and pick **Quit**, or
+turn this off in **Settings → Closing the window**.
 
 **My layout didn't move an addon.** Only addons in the Layout list can be positioned. Make sure the
 addon's settings file exists (load the addon once), then save the layout again.
@@ -929,67 +1142,36 @@ you did, what you expected, and what happened instead, and include a screenshot 
 
 ## Known issues and what's next
 
-**Known issues:**
+**Known limits:**
 
+- **Enemy bar:** debuff timers use the basic duration. Gear, merits and job points that make a debuff last longer aren't
+  counted.
+- **Stats Overlay:** some buffs can't be read exactly, so those numbers are marked as estimates.
+- **Party Bars:** buffs show for your own party only, and an `/anon` member's job can't be shown.
+- **Hide while a game menu is open** also hides that overlay in fights, because the game counts a fight as a menu.
 - **Layout:** windows you drag in game aren't picked up automatically. Use **Capture current** or
   `//vn layout`. The boxes are close estimates of each window's size, and the real windows move when you
   save, not while you drag a box.
 - **Sets:** long set names are shortened in the middle of the set list. Hover a set, or drag the divider to
   widen the list, to see the full name.
 - **Auto-Build** only fills slots the gear guides name. Slots where you use your own picks start empty.
-- **World Map:** some zones (mostly battlefields, Dynamis and instanced areas) have no zone map yet, and a few
-  maps may be the wrong one. Sortie's **Map & Objectives** shows a grid and links, not floor maps yet.
+- **World Map:** some zones (mostly battlefields and instanced areas) have no zone map yet, and a few maps may be the
+  wrong one. Sortie's **Map & Objectives** shows a grid and links, not floor maps yet.
 
-**Fixed since 2.3.0:**
+**What changed in each version** is on the [releases page](https://github.com/Grimdarts/VanadielNexus/releases).
 
-- **Update window:** the full release notes show as formatted text that scrolls, with **Update now** and **Later**.
-- **Sets:** **New set…** uses checkboxes with Select all / Clear all, and fits narrow windows and large text.
-- **Mouse wheel:** over a dropdown you haven't clicked, the wheel scrolls the page and leaves the dropdown alone.
-- **JSE & PREMA:** Artifact and Relic armor go to +4; Empyrean stays at +3.
-- **Sets:** a job set up by Nexus whose install record is missing says so plainly instead of showing a Lua error.
-- **In-game G13 picture:** dragging it could freeze the game. Fixed, and it now remembers where you put it.
-- **Framework:** on /NIN or /DNC your Engaged set goes on under the DW set, and your Idle set under the Town set
-  (before, only the DW or Town pieces went on).
-- **Framework:** the CP mantle comes off when CP mode goes off; a mantle you put on by hand stays.
-- **Framework:** one bad hotkey is skipped with a note instead of stopping your whole profile from loading.
-- **Inventory:** a half-finished scan can no longer replace your full saved inventory.
-
-**Fixed in 2.3.0:**
-
-- **Wishlist → Add item:** picking a different suggestion now changes the **Slot** to the new item's slot.
-- **Sets:** the selection in **Owned replacements** stays picked when you switch to another page and back.
-- **Sets:** the ↑ upgrade badge no longer suggests a copy that another slot in the same set already uses.
-- **Sets:** the tabs read **Needs attention** and **Compare swaps**, with no stray underline.
-- **Sets:** the highlight stays on group headings when you move with the arrow keys; **Reload files** picks up
-  new jobs.
-- **Keyboard focus:** every button shows a clear outline when focused, the cyan ones too.
-- **Setup badge:** it clears by itself after you update the addon, without a restart.
-- **Guides:** set names show abbreviations in capitals (DT, JA, SIRD).
-- **Previews** no longer show raw augment codes.
-- **Inventory:** Empyrean upgrade materials are listed as materials, not gear.
-- **Framework 1.2.1:** Scholar Klimaform and weather gear swap in on live nukes; the Ninja low-tools warning counts
-  Shikanofuda; the G13 **Warp to Home Point** key works; Job Point Gift spells work at level 99; lockstyle comes
-  back after a subjob change; a missing optional set no longer prints a red chat line.
-
-**Planned next:**
-
-- A cleaner, more visual Skillchain Calculator results view, then live skillchains in game.
-- World Map endgame pass: Sortie floor maps, and missing or wrong Dynamis and Abyssea maps.
-- **G13 screen:** the G13's screen shows your status, timers and the Vana'diel clock for every job, and the in-game
-  picture of your G13 keys shows full spell names, with cooldowns.
-- More weapon routes in the GearSwap framework, starting with Summoner.
-- Plainer Guide Upgrades: bigger, labelled text areas; no internal IDs; the 4×4 gear grid instead of the list.
-- Layout picks up windows you move in game, shows a live preview, and uses true window sizes.
+**Ideas for later:** Sortie floor maps, more weapon routes in the GearSwap framework, and Layout picking up windows
+you move in game.
 
 Found something else? Open an issue on [GitHub](https://github.com/Grimdarts/VanadielNexus/issues).
 
 ## Uninstalling
 
-1. In game, `//lua unload vanadielnexus`. On the app's Addons page, select **VanadielNexus** and click
-   **Don't start with game** (or delete the `lua load VanadielNexus` line from `Windower4\scripts\init.txt`).
+1. In game, `//lua unload vanadielnexus`. Delete the `lua load VanadielNexus` line from `Windower4\scripts\init.txt`.
+   Then right-click the Nexus icon by the clock and pick **Quit**.
 2. Delete the `Windower4\addons\VanadielNexus` folder.
 3. Delete the app's folder (the exe and `data`). If the app ever used `%APPDATA%\VanadielNexus`, delete that
-   too, along with `Documents\VanadielNexus` if you made your own addons and no longer want them.
+   too.
 4. Jobs set up with the GearSwap framework need its files in `GearSwap\data`. Leave them if you still want
    those sets.
 
