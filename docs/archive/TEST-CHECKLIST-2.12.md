@@ -1,3 +1,5 @@
+> Archived 2026-12-27, when 2.12.0 was released. Rows still unticked were not confirmed in game; see S85 in `docs/LIVE-TEST-RUNNING-LIST.md`.
+
 # 2.12 test checklist
 
 The one list to test from. It replaces `TEST-PLAN-2.12.md` and the "waiting on a test" rows of the running list; both old
