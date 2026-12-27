@@ -61,7 +61,8 @@ function View.read(ffxi, zone, classic, show_target, jobs, extras, player, setti
         end
     end
     local target = show_target and (ffxi.get_mob_by_target('st') or ffxi.get_mob_by_target('t')) or nil
-    return {members=members,count=count,pet=pet ~= nil and pet ~= false,target=target and target.hpp ~= nil
+    local allies = (tonumber(party.party2_count) or 0) + (tonumber(party.party3_count) or 0) > 0
+    return {members=members,count=count,allies=allies,pet=pet ~= nil and pet ~= false,target=target and target.hpp ~= nil
         and {name=target.name,hpp=target.hpp} or nil}
 end
 
@@ -133,12 +134,14 @@ function View.game_draw(view, data, width, height, theme, scale, screen)
         view:text(m.target_x, m.target_base_y - m.row_h * data.count, data.target.hpp .. '%', 9,
             {115,166,213}, true, nil, true, nil, base_style)
     end
-    for _, member in ipairs(data.members) do
+    view:pad('text', 1)
+    for i, member in ipairs(data.members) do
         if member.tp ~= nil then
             local x, y = View.game_anchors(member.group, member.slot, data.count, m.ui_w, m.ui_h)
             view:text(x, y, tostring(member.tp), member.group == 1 and 8 or 7,
                 member.tp >= 1000 and {0,255,0} or {255,255,255}, true, nil, false, nil, tp_style)
         end
+        view:pad('text', 1 + i)
     end
     view.scale = prev_scale
 end
@@ -177,6 +180,12 @@ function View.panel_geometry(data, design, scale, jobs, widths)
         name_x=name_x, wide=wide, overhang=jobs and not wide and math.floor(8*scale) or 0}
 end
 
+-- Whether a free panel lies over any part of the game's own party list, the target line above it, or the alliance lists.
+function View.over_game_list(data, x, y, w, h, sw, sh)
+    local top = data.allies and sh-392 or sh-72-20*(data.count-1)
+    return x < sw and x+w > sw-163 and y < sh and y+h > top
+end
+
 local function frame(view,x,y,w,h,color,alpha)
     view:image(x,y,w,1,color,alpha)
     view:image(x,y+h-1,w,1,color,alpha)
@@ -190,7 +199,8 @@ local pet_plate = {left=240, top=39, bottom=24}
 local function shell(view,data,x,y,geo,design,s,sw,sh)
     local theme, style = view.theme, design.style
     if style ~= 'nobox' then
-        if design.snap then view:image(x,y,geo.w,geo.h,theme.panel,255) end
+        if geo.solid then view:image(x,y,geo.w,geo.h,theme.panel,255) end
+        view:pad('image',1)
         local radius = style=='glass' and 5 or 2
         view:rounded(x,y,geo.w,geo.h,theme.panel,view.alpha,'panel',radius)
         view:rounded(x,y,geo.w,geo.h,theme.edge,math.min(255,view.alpha+25),'edge',radius,true)
@@ -276,6 +286,10 @@ local function tp_marks(view,x,y,s,tp,shape,accent)
     end
 end
 
+-- Every member uses the same number of pieces whatever their state, so one change never moves the others.
+local row_images, helmet_images, mark_images, cast_images = 30, 3, 4, 3
+View.panel_images = 25+6*(row_images+mark_images)
+
 function View.panel_draw(view,data,x,y,geo,design,s,widths,sw,sh)
     shell(view,data,x,y,geo,design,s,sw,sh)
     local theme, style = view.theme, design.style
@@ -294,6 +308,7 @@ function View.panel_draw(view,data,x,y,geo,design,s,widths,sw,sh)
     end
     for _, member in ipairs(data.members) do
         local top, right = y+math.floor((11+20*member.slot)*s), x+geo.w
+        local first, words = view.used.image, view.used.text
         local low = member.hpp and not member.dead and member.hpp <= 25
         local hp = low and danger or member.hpp and member.hpp <= 50
             and (theme.light and {153,92,18} or {249,202,88})
@@ -307,6 +322,7 @@ function View.panel_draw(view,data,x,y,geo,design,s,widths,sw,sh)
                 frame(view,x+2,top,geo.w-4,math.floor(20*s),member.targeted and theme.edge or violet,255)
             end
         end
+        view:pad('image',first+5)
         if member.slot == 0 then
             if geo.wide then
                 view:image(x+3*s,top+4*s,3*s,12*s,gold,255)
@@ -315,6 +331,7 @@ function View.panel_draw(view,data,x,y,geo,design,s,widths,sw,sh)
                 view:image(x+offset*s,top+13*s,4*s,4*s,gold,255,view.art..'party_leader.png')
             end
         end
+        view:pad('image',first+6)
         local name = member.name or 'Party member'
         -- Segoe UI's descenders extend half a UI pixel farther than the HP digits.
         local measured = view:text(x+geo.name_x*s,top+(geo.wide and 3 or -4)*s,name,geo.wide and 8 or 7,
@@ -340,6 +357,8 @@ function View.panel_draw(view,data,x,y,geo,design,s,widths,sw,sh)
                 view:text(hp_right,top+(geo.wide and -1 or -3)*s,(low and '! ' or '')..value,7,
                     low and danger or theme.text,true,nil,true,nil,measure)
             end
+            view:pad('image',first+18)
+            view:pad('text',words+2)
             if member.mpp then
                 local mp_x = geo.wide and right-82*s or x+71*s
                 local mp_right = geo.wide and right-44*s or right-6*s
@@ -350,6 +369,8 @@ function View.panel_draw(view,data,x,y,geo,design,s,widths,sw,sh)
                 view:text(mp_right,top+(geo.wide and -1 or 7)*s,value,7,
                     theme.text,true,nil,true,nil,measure)
             end
+            view:pad('image',first+21)
+            view:pad('text',words+3)
             if member.tp then
                 local tp = member.tp
                 local tx, ty = geo.wide and right-33*s or x+44*s, top+12*s
@@ -363,11 +384,14 @@ function View.panel_draw(view,data,x,y,geo,design,s,widths,sw,sh)
                         (geo.wide and 10 or 7)*s,'tp',fill,rim)
                     ink = tp >= 2000 and dark_ink or tp_ink
                 end
+                view:pad('image',first+23)
                 tp_marks(view,tx,ty,s,tp,design.tp_symbol,tp_accent)
                 local tp_text = style=='nobox' and tp<1000 and centered_x_outline or centered_x
                 view:text(cx,cy,tostring(tp),6,ink,true,nil,nil,nil,tp_text)
             end
         end
+        view:pad('image',first+row_images)
+        view:pad('text',words+4)
     end
 end
 
@@ -540,7 +564,13 @@ function View.panel_extras(view,data,x,y,geo,design,s,sw,settings,job_path,icon,
         local top = row_top(member)
         local jx, jy = geo.wide and x+8*s or left, top+2*s
         local jobs = settings and settings.jobs
-        if jobs then helmet(member,jx,jy) end
+        local first, words = view.used.image, view.used.text
+        if jobs then
+            helmet(member,jx,jy)
+            first = first+helmet_images
+            view:pad('image',first)
+            view:pad('text',words+1)
+        end
         local both = member.targeted and member.subtargeted
         local aw = math.floor((both and 7 or 14)*s)
         if member.targeted then
@@ -550,12 +580,14 @@ function View.panel_extras(view,data,x,y,geo,design,s,sw,settings,job_path,icon,
                 view:image(jx,jy,size,size,theme.edge,255,view.art..'party_target_frame.png')
             end
         end
+        view:pad('image',first+2)
         if member.subtargeted then
             view:image(arrow+(both and 0 or 1)*s,top+3*s,aw,14*s,white,255,view.art..'ptr_sub.png')
             if jobs or design.style=='nobox' then
                 view:image(jx,jy,size,size,violet,255,view.art..'party_sub_frame.png')
             end
         end
+        view:pad('image',first+mark_images)
     end
     if not design.casting and not (settings and settings.buffs) then return end
     local left_edge = design.snap and design.chat2 and math.max(0,sw-View.chat2_room(sw)) or 0
@@ -563,15 +595,25 @@ function View.panel_extras(view,data,x,y,geo,design,s,sw,settings,job_path,icon,
     local attach = arrow-4*s
     local starts = {}
     for i,member in ipairs(data.members) do
+        local first, words = view.used.image, view.used.text
         -- Chat Window 2 clips buffs, while the casting badge can use space up to the screen edge.
         starts[i] = member.cast and draw_cast(view,member.cast,math.min(attach,sw),0,row_top(member),s) or attach
+        if design.casting then
+            view:pad('image',first+cast_images)
+            view:pad('text',words+1)
+        end
     end
     if settings and settings.buffs then
+        local most = settings.max
+        if design.snap then most = math.max(0,math.min(most,math.floor((attach-left_edge)/(math.floor(14*s)+2)))) end
         for i,member in ipairs(data.members) do
+            local first, words = view.used.image, view.used.text
             local on_left = design.snap or member.cast or settings.side=='left'
                 or (settings.side=='auto' and attach >= sw-right)
             panel_buffs(view,member,on_left and starts[i] or right,on_left and left_edge or sw,
                 row_top(member)+3*s,math.floor(14*s),settings.max,on_left,icon,harmful)
+            view:pad('image',first+2*most+2)
+            view:pad('text',words+1)
         end
     end
 end

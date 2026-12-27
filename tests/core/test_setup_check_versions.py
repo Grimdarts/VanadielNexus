@@ -8,7 +8,7 @@ def _addon_step(root):
 
 
 def test_setup_step_names_both_versions(tmp_path, monkeypatch):
-    assert "_addon.version = '1.24.9'" in setup_check.bundled_addon_lua()
+    assert "_addon.version = '1.24.10'" in setup_check.bundled_addon_lua()
     (tmp_path / "windower.exe").write_bytes(b"")
     monkeypatch.setattr(setup_check, "bundled_addon_lua", lambda: "_addon.version = '1.21.0'\n")
     lua = tmp_path / "addons" / windower.ADDON_NAME / f"{windower.ADDON_NAME}.lua"

@@ -434,3 +434,79 @@ def test_a_member_elsewhere_shows_the_real_zone_name(lua):
             assert(limit.room>=110*limit.s and limit.x-limit.room>=frame.x)
         end
     """)
+
+
+def test_a_target_change_moves_no_other_piece_onto_a_new_picture(lua):
+    """Reloading a picture shows as a blink, so only a piece that really changed may load one."""
+    lua.execute("""
+        local swaps, destroyed = 0, 0
+        local plain=primitive
+        primitive=function(kind)
+            local obj=plain(kind)
+            local path, destroy=obj.path, obj.destroy
+            obj.path=function(self,...) if self.visible then swaps=swaps+1 end return path(self,...) end
+            obj.destroy=function(self) destroyed=destroyed+1; return destroy(self) end
+            return obj
+        end
+        party={party1_count=6}
+        for i=0,5 do
+            party['p'..i]={name='Member'..i,zone=17,hpp=90,hp=1500,mpp=60,mp=700,tp=1200+i*300,
+                mob={id=10+i,main_job=i+1}}
+        end
+        player.buffs={2,13,33,40,41}
+        o:configure_party_extras('1','1','32','auto')
+        for _,layout in ipairs{'stacked','wide','numbers'} do
+            for _,style in ipairs{'glass','match','crystal','brass','rune','tactician','nobox'} do
+                for _,snap in ipairs{'1','0'} do
+                    for _,casting in ipairs{'1','0'} do
+                        target,subtarget=nil,nil
+                        o:configure_party_bars(layout,style,snap,casting,'1')
+                        settle()
+                        swaps,destroyed=0,0
+                        for _,id in ipairs{11,14,99,10,15} do
+                            target={id=id,hpp=80,name='x'}; settle()
+                            subtarget={id=12,hpp=90}; settle()
+                            subtarget=target; settle()
+                            subtarget=nil; settle()
+                        end
+                        target=nil; settle()
+                        party.p2.hpp=15; settle()
+                        party.p2.hpp=90; settle()
+                        assert(swaps==0,layout..' '..style..' reloaded '..swaps)
+                        assert(destroyed==0)
+                    end
+                end
+            end
+        end
+    """)
+
+
+def test_free_panel_turns_solid_only_over_the_games_party_list(lua):
+    lua.execute("""
+        local spot={350,200}
+        o.position=function() return spot[1],spot[2] end
+        local function alpha_at(x,y)
+            spot={x,y}; settle()
+            return o.party_screen.alpha
+        end
+        for _,layout in ipairs{'stacked','wide'} do
+            o:configure_party_bars(layout,'glass','0','0','1')
+            local clear=alpha_at(350,200)
+            assert(clear<255)
+            assert(alpha_at(1650,1000)==255)       -- over the list
+            local frame=o.party_screen.party_frame
+            local solid=false
+            for _,obj in ipairs(objects) do
+                if obj.visible and obj.last_alpha and obj.last_alpha[1]==255 and obj.last_pos[1]==frame.x
+                    and obj.last_pos[2]==frame.y and obj.last_size[1]==frame.w and obj.last_size[2]==frame.h then
+                    solid=true
+                end
+            end
+            assert(solid,'nothing solid behind the panel')
+            assert(alpha_at(1650,700)==clear)      -- above a party of one
+            party.party2_count=6
+            assert(alpha_at(1650,700)==255)        -- over an alliance list
+            party.party2_count=nil
+            assert(alpha_at(350,200)==clear)
+        end
+    """)

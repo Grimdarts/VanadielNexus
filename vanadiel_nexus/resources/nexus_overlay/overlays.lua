@@ -1032,7 +1032,6 @@ function Overlay:frame_party(player, info, now, settings)
     local pinned = native or design.snap
     local scale = design.snap and 1 or view.extras_scale(native and 'game' or 'panel',self.party_scale or self.settings.scale)
     local font = design.snap and 'Segoe UI' or self:font_override('party')
-    local see = design.snap and 0 or self.settings.see_through
     local extras = self:party_options()
     if extras then self.party_roster = self.party_roster or self:new_party_roster() end
     local casts = design.casting and self.party_casts or nil
@@ -1072,21 +1071,25 @@ function Overlay:frame_party(player, info, now, settings)
             x = math.min(x,math.max(0,sw-geo.w))
             y = math.floor(y)
         end
+        -- See-through over the game's own party list makes both hard to read.
+        geo.solid = pinned or view.over_game_list(data,x-geo.overhang,y,geo.w+geo.overhang,geo.h,sw,sh)
     end
+    local solid = geo and geo.solid or false
+    local see = solid and 0 or self.settings.see_through
     local w,h = geo and geo.w, geo and geo.h
     if layer.count > 0 and not layer.restless and (pinned or (layer.catcher and layer.catcher.cell_w))
         and prev and prev.x == x and prev.y == y and prev.sw == sw and prev.sh == sh
         and prev.w == w and prev.h == h and prev.player == player.name and prev.design == design
-        and prev.scale == scale and prev.see == see and prev.theme == theme and prev.font == font
+        and prev.scale == scale and prev.see == see and prev.solid == solid and prev.theme == theme and prev.font == font
         and prev.extras == extras and view.same_rows(prev.data,data) then
         if casts then view.update_progress(layer,now) end
         return
     end
     layer.font_override = font
     layer:begin(theme,scale,see)
-    if design.snap then layer.alpha = 255 end
+    if solid then layer.alpha = 255 end
     if layer.reserve and (not prev or prev.design ~= design or prev.extras ~= extras) then
-        local images, texts = native and 0 or 184, native and 19 or 28
+        local images, texts = native and 0 or view.panel_images, native and 19 or 28
         if extras and extras.jobs then
             images = images + (native and (next(extras.headpieces or {}) and 288 or 18) or 18)
             texts = texts + (native and 18 or 6)
@@ -1138,7 +1141,7 @@ function Overlay:frame_party(player, info, now, settings)
     end
     layer:finish()
     layer.party_frame = {data=data,x=x,y=y,w=w,h=h,sw=sw,sh=sh,player=player.name,design=design,
-        scale=scale,see=see,theme=theme,font=font,extras=extras,widths=widths}
+        scale=scale,see=see,solid=solid,theme=theme,font=font,extras=extras,widths=widths}
 end
 
 function Overlay:frame_skillchain(player, now, menu_open)

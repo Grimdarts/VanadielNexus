@@ -74,6 +74,16 @@ function Pieces:reserve(images, texts)
     end
 end
 
+-- Skip ahead, out of sight, to a fixed slot. A part that comes and goes, such as a target frame, then doesn't
+-- push every later piece onto another picture, which has to load again and shows as a blink.
+function Pieces:pad(kind, slot)
+    while self.used[kind] < slot do
+        local node = self:node(kind)
+        if node.shown ~= false then node.shown = false; node.object:hide() end
+        if not node.settled then node.value = nil end
+    end
+end
+
 -- Only tell Windower about what changed.
 local function put(node, what, a, b, c)
     local old = node.set[what]

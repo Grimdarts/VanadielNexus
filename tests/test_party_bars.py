@@ -15,7 +15,7 @@ def lua():
         Overlay = assert(loadfile(root .. 'overlays.lua'))()
         calls={}
         layer=setmetatable({alpha=238,count=0},{__index=function(_,key)
-            return function(_,...) calls[#calls+1]={key,...} end
+            return function(_,...) if key~='pad' then calls[#calls+1]={key,...} end end
         end})
         theme={text={},muted={},track={},panel={},header={},edge={},outline={}}
         party={party1_count=1,p0={name='Dawn',zone=17,tp=1120,mpp=62,hpp=85}}
@@ -72,7 +72,7 @@ def test_game_list_rows_align_for_party_sizes_1_to_6_across_resolutions_and_scal
                         __index = function(self, key)
                             return function(s, ...)
                                 if key == 'text' then seen_scales[#seen_scales + 1] = s.scale end
-                                calls[#calls + 1] = {key, ...}
+                                if key ~= 'pad' then calls[#calls + 1] = {key, ...} end
                             end
                         end
                     })
