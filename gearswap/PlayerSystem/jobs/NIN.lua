@@ -211,4 +211,42 @@ function M.status_overlays(phase,ctx,add)
     end
 end
 
+local tools={{1179,'Shihei'},{2972,'Shikanofuda'},{2973,'Chonofuda'},{2971,'Inoshishinofuda'}}
+local toolbags={[5314]=true,[5868]=true,[5869]=true,[5867]=true}
+local function count_tools(get_items)
+    local counts={bags=0}
+    for _,tool in ipairs(tools) do counts[tool[1]]=0 end
+    if not get_items then return counts end
+    for _,item in pairs(get_items(0) or {}) do
+        if type(item)=='table' and counts[item.id] then
+            counts[item.id]=counts[item.id]+(item.count or 0)
+        end
+    end
+    for _,bag in ipairs{5,6,7} do
+        for _,item in pairs(get_items(bag) or {}) do
+            if type(item)=='table' and toolbags[item.id] then counts.bags=counts.bags+(item.count or 0) end
+        end
+    end
+    return counts
+end
+
+function M.status_lines(ctx)
+    local counts=ctx.count_inventory(count_tools)
+    local threshold=ctx.settings.features.nin.tool_warning
+    local rows={}
+    for _,tool in ipairs(tools) do
+        local value=counts and counts[tool[1]]
+        local tone=value and (value==0 and 'bad' or value<=threshold and 'warn') or 'normal'
+        rows[#rows+1]={label=tool[2],value=value or '--',tone=tone}
+    end
+    local buffs=ctx.buffs
+    local shadows=(buffs[446] or buffs['copy image (4+)']) and '4+'
+        or (buffs[445] or buffs['copy image (3)']) and 3
+        or (buffs[444] or buffs['copy image (2)']) and 2
+        or (buffs[66] or buffs['copy image']) and 1 or 0
+    rows[#rows+1]={label='Spare toolbags',value=counts and counts.bags or '--',tone='normal'}
+    rows[#rows+1]={label='Shadows',value=shadows,tone='normal'}
+    return rows
+end
+
 return M

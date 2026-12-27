@@ -451,13 +451,13 @@ class _WikiControl(QWidget):
         fs = theme.text_px(13, scale)
         style = (
             f'QPushButton {{ background: transparent; border: 1px solid transparent; border-radius: 6px; '
-            f'color: {theme.ACCENT}; font-size: {fs}px; font-weight: 600; padding: 3px 6px; }}'
-            f'QPushButton:hover {{ background: rgba(34, 211, 238, 0.10); }}'
-            f'QPushButton:focus {{ border-color: {theme.ACCENT}; }}'
+            f'color: @ACCENT@; font-size: {fs}px; font-weight: 600; padding: 3px 6px; }}'
+            f'QPushButton:hover {{ background: @ACCENT:0.10@; }}'
+            f'QPushButton:focus {{ border-color: @ACCENT@; }}'
             f'QPushButton::menu-indicator {{ image: none; width: 0px; }}'
         )
-        self.link_btn.setStyleSheet(style)
-        self.menu_btn.setStyleSheet(style)
+        theme.set_style(self.link_btn, style)
+        theme.set_style(self.menu_btn, style)
 
     def set_row(self, row: dict | None):
         self._row = dict(row or {})
@@ -684,34 +684,34 @@ class _ItemColumn(QFrame):
         fs13 = theme.text_px(13, scale)
         fs14 = theme.text_px(14, scale)
         fs16 = theme.text_px(16, scale)
-        self.name.setStyleSheet(f'font-size: {fs16}px; font-weight: 600; color: {theme.TEXT};')
-        self.icon_box.setStyleSheet(
-            f'#ItemCardIcon {{ background: #0E1528; border: 1px solid {theme.BORDER}; border-radius: 8px; '
-            f'color: {theme.MUTED}; font-size: {fs12}px; font-weight: 600; }}'
+        theme.set_style(self.name, f'font-size: {fs16}px; font-weight: 600; color: @TEXT@;')
+        theme.set_style(self.icon_box,
+            f'#ItemCardIcon {{ background: @INSET_BG@; border: 1px solid @BORDER@; border-radius: 8px; '
+            f'color: @MUTED@; font-size: {fs12}px; font-weight: 600; }}'
         )
-        self.meta.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED};')
-        self.text.setStyleSheet(f'font-size: {fs14}px; color: {theme.TEXT};')
-        self.set_bonus_box.setStyleSheet(
-            f'#ItemCardSetBonus {{ background: rgba(224, 176, 74, 0.08); border: 1px solid rgba(224, 176, 74, 0.42); '
+        theme.set_style(self.meta, f'font-size: {fs12}px; color: @MUTED@;')
+        theme.set_style(self.text, f'font-size: {fs14}px; color: @TEXT@;')
+        theme.set_style(self.set_bonus_box,
+            f'#ItemCardSetBonus {{ background: @GOLD:0.08@; border: 1px solid @GOLD:0.42@; '
             f'border-radius: 8px; }}'
         )
-        self.set_bonus_title.setStyleSheet(f'font-size: {fs12}px; font-weight: 700; color: {theme.GOLD}; letter-spacing: 0.6px;')
-        self.set_bonus_body.setStyleSheet(f'font-size: {fs13}px; color: {theme.TEXT};')
-        self.aug_box.setStyleSheet(
-            f'#ItemCardAugments {{ background: {theme.SURFACE_2}; border: 1px solid {theme.BORDER}; '
-            f'border-left: 3px solid {theme.GOLD}; border-radius: 6px; }}'
+        theme.set_style(self.set_bonus_title, f'font-size: {fs12}px; font-weight: 700; color: @GOLD@; letter-spacing: 0.6px;')
+        theme.set_style(self.set_bonus_body, f'font-size: {fs13}px; color: @TEXT@;')
+        theme.set_style(self.aug_box,
+            f'#ItemCardAugments {{ background: @SURFACE_2@; border: 1px solid @BORDER@; '
+            f'border-left: 3px solid @GOLD@; border-radius: 6px; }}'
         )
-        self.aug_title.setStyleSheet(f'font-size: {fs12}px; font-weight: 600; color: {theme.GOLD};')
-        self.aug_body.setStyleSheet(f'font-size: {fs14}px; color: {theme.TEXT};')
-        self.own_frame.setStyleSheet(f'#ItemCardOwnership {{ border-top: 1px solid {theme.BORDER}; }}')
-        self.own_label.setStyleSheet(f'font-size: {fs13}px; font-weight: 500; color: {theme.TEXT};')
-        self.copies_label.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED};')
+        theme.set_style(self.aug_title, f'font-size: {fs12}px; font-weight: 600; color: @GOLD@;')
+        theme.set_style(self.aug_body, f'font-size: {fs14}px; color: @TEXT@;')
+        theme.set_style(self.own_frame, f'#ItemCardOwnership {{ border-top: 1px solid @BORDER@; }}')
+        theme.set_style(self.own_label, f'font-size: {fs13}px; font-weight: 500; color: @TEXT@;')
+        theme.set_style(self.copies_label, f'font-size: {fs12}px; color: @MUTED@;')
         self.copies.setStyleSheet(f'font-size: {fs13}px;')
-        self.copies_switch.setStyleSheet(
-            f'QToolButton {{ background: {theme.SURFACE_2}; border: 1px solid {theme.BORDER}; border-radius: 6px; '
-            f'color: {theme.ACCENT}; font-size: {fs13}px; padding: 4px 9px; }} '
-            f'QToolButton:hover {{ border-color: {theme.ACCENT}; }}')
-        self.header_frame.setStyleSheet(f'#ItemCardHeader {{ border-bottom: 1px solid {theme.BORDER}; }}')
+        theme.set_style(self.copies_switch,
+            f'QToolButton {{ background: @SURFACE_2@; border: 1px solid @BORDER@; border-radius: 6px; '
+            f'color: @ACCENT@; font-size: {fs13}px; padding: 4px 9px; }} '
+            f'QToolButton:hover {{ border-color: @ACCENT@; }}')
+        theme.set_style(self.header_frame, f'#ItemCardHeader {{ border-bottom: 1px solid @BORDER@; }}')
         self.wiki.apply_scale(scale)
 
     def set_banner(self, text: str, tone: str = 'muted', *, planned: bool = False):
@@ -721,14 +721,14 @@ class _ItemColumn(QFrame):
             return
         scale = text_scale(self.ctx)
         fs12 = theme.text_px(12, scale)
-        color = {'muted': theme.MUTED, 'accent': theme.ACCENT, 'gold': theme.GOLD}.get(tone, theme.MUTED)
+        color = {'muted': '@MUTED@', 'accent': '@ACCENT@', 'gold': '@GOLD@'}.get(tone, '@MUTED@')
         self.banner.setText(text.upper())
-        self.banner.setStyleSheet(f'font-size: {fs12}px; font-weight: 700; color: {color}; letter-spacing: 1px;')
+        theme.set_style(self.banner, f'font-size: {fs12}px; font-weight: 700; color: {color}; letter-spacing: 1px;')
         self.banner_wrap.show()
         if planned:
-            self.setStyleSheet(
-                f'_ItemColumn {{ border: 1px dashed {theme.ACCENT}; border-radius: 6px; '
-                f'background: rgba(34, 211, 238, 0.03); }}'
+            theme.set_style(self,
+                f'_ItemColumn {{ border: 1px dashed @ACCENT@; border-radius: 6px; '
+                f'background: @ACCENT:0.03@; }}'
             )
         else:
             self.setStyleSheet('')
@@ -745,15 +745,15 @@ class _ItemColumn(QFrame):
     def _add_tag(self, text: str, kind: str, scale: float):
         fs12 = theme.text_px(12, scale)
         styles = {
-            'rare': f'color: {theme.GOLD}; background: rgba(224, 176, 74, 0.14); border: 1px solid rgba(224, 176, 74, 0.42);',
-            'ex': f'color: {theme.TEXT}; background: {theme.SURFACE_2}; border: 1px solid {theme.BORDER};',
-            'ilvl': f'color: {theme.TEXT}; background: {theme.SURFACE_2}; border: 1px solid {theme.BORDER};',
-            'sup': f'color: {theme.WARNING}; background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.40);',
-            'unknown': f'color: {theme.DANGER}; background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.38);',
+            'rare': f'color: @GOLD@; background: @GOLD:0.14@; border: 1px solid @GOLD:0.42@;',
+            'ex': f'color: @TEXT@; background: @SURFACE_2@; border: 1px solid @BORDER@;',
+            'ilvl': f'color: @TEXT@; background: @SURFACE_2@; border: 1px solid @BORDER@;',
+            'sup': f'color: @WARNING@; background: @WARNING:0.12@; border: 1px solid @WARNING:0.40@;',
+            'unknown': f'color: @DANGER@; background: @DANGER:0.12@; border: 1px solid @DANGER:0.38@;',
         }
         tag = QLabel(text)
         tag.setTextFormat(Qt.PlainText)
-        tag.setStyleSheet(
+        theme.set_style(tag,
             f'{styles.get(kind, styles["ex"])} border-radius: 4px; padding: 2px 7px; '
             f'font-size: {fs12}px; font-weight: 600;'
         )
@@ -771,14 +771,14 @@ class _ItemColumn(QFrame):
     def _add_note(self, text: str, tone: str, scale: float):
         fs13 = theme.text_px(13, scale)
         styles = {
-            'warning': f'color: {theme.WARNING}; background: rgba(245, 158, 11, 0.08); border: 1px solid rgba(245, 158, 11, 0.35);',
-            'danger': f'color: {theme.DANGER}; background: rgba(248, 113, 113, 0.08); border: 1px solid rgba(248, 113, 113, 0.35);',
-            'info': f'color: {theme.MUTED}; background: rgba(24, 34, 58, 0.70); border: 1px solid {theme.BORDER};',
+            'warning': f'color: @WARNING@; background: @WARNING:0.08@; border: 1px solid @WARNING:0.35@;',
+            'danger': f'color: @DANGER@; background: @DANGER:0.08@; border: 1px solid @DANGER:0.35@;',
+            'info': f'color: @MUTED@; background: @SURFACE_2:0.70@; border: 1px solid @BORDER@;',
         }
         box = QLabel(text)
         box.setTextFormat(Qt.PlainText)
         box.setWordWrap(True)
-        box.setStyleSheet(f'{styles.get(tone, styles["info"])} border-radius: 6px; padding: 6px 10px; font-size: {fs13}px;')
+        theme.set_style(box, f'{styles.get(tone, styles["info"])} border-radius: 6px; padding: 6px 10px; font-size: {fs13}px;')
         self.notes_lay.addWidget(box)
 
     def set_payload(self, payload: dict | None):
@@ -842,10 +842,10 @@ class _ItemColumn(QFrame):
         self._clear_stat_grid()
         groups = group_item_stats(readable)
         categories = [
-            ('base', 'BASE', theme.ACCENT),
-            ('combat', 'COMBAT', theme.GOLD),
-            ('magic', 'MAGIC', '#A78BFA'),
-            ('utility', 'UTILITY', theme.SUCCESS),
+            ('base', 'BASE', '@ACCENT@'),
+            ('combat', 'COMBAT', '@GOLD@'),
+            ('magic', 'MAGIC', '@MAGIC_TEXT@'),
+            ('utility', 'UTILITY', '@SUCCESS@'),
         ]
         active = [(k, title, col, groups[k]) for k, title, col in categories if groups[k]]
         has_set = bool(groups['set_bonus'])
@@ -859,15 +859,15 @@ class _ItemColumn(QFrame):
         for idx, (key, title, accent_color, entries) in enumerate(active):
             card = QFrame()
             card.setObjectName(f'StatCard_{key}')
-            card.setStyleSheet(
-                f'QFrame#StatCard_{key} {{ background: #0E1528; border: 1px solid {theme.BORDER}; border-radius: 8px; }}'
+            theme.set_style(card,
+                f'QFrame#StatCard_{key} {{ background: @INSET_BG@; border: 1px solid @BORDER@; border-radius: 8px; }}'
             )
             cl = QVBoxLayout(card)
             cl.setContentsMargins(10, 8, 10, 8)
             cl.setSpacing(5)
             hdr = QLabel(title)
             hdr.setTextFormat(Qt.PlainText)
-            hdr.setStyleSheet(f'font-size: {fs12}px; font-weight: 700; color: {accent_color}; letter-spacing: 0.6px; background: transparent;')
+            theme.set_style(hdr, f'font-size: {fs12}px; font-weight: 700; color: {accent_color}; letter-spacing: 0.6px; background: transparent;')
             cl.addWidget(hdr)
 
             # Compact 2-pair grid for Base when there are 4+ short stats (matches Look A)
@@ -881,11 +881,11 @@ class _ItemColumn(QFrame):
                     c0 = pair_col * 2
                     nl = QLabel(sname)
                     nl.setTextFormat(Qt.PlainText)
-                    nl.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED}; background: transparent;')
+                    theme.set_style(nl, f'font-size: {fs12}px; color: @MUTED@; background: transparent;')
                     vl = QLabel(sval)
                     vl.setTextFormat(Qt.PlainText)
                     vl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-                    vl.setStyleSheet(f'font-size: {fs13}px; font-weight: 600; color: {theme.TEXT}; background: transparent;')
+                    theme.set_style(vl, f'font-size: {fs13}px; font-weight: 600; color: @TEXT@; background: transparent;')
                     grid.addWidget(nl, r, c0)
                     grid.addWidget(vl, r, c0 + 1)
                 grid.setColumnStretch(0, 1)
@@ -900,11 +900,11 @@ class _ItemColumn(QFrame):
                         nl = QLabel(sname)
                         nl.setTextFormat(Qt.PlainText)
                         nl.setWordWrap(True)
-                        nl.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED}; background: transparent;')
+                        theme.set_style(nl, f'font-size: {fs12}px; color: @MUTED@; background: transparent;')
                         vl = QLabel(sval)
                         vl.setTextFormat(Qt.PlainText)
                         vl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-                        vl.setStyleSheet(f'font-size: {fs13}px; font-weight: 600; color: {theme.TEXT}; background: transparent;')
+                        theme.set_style(vl, f'font-size: {fs13}px; font-weight: 600; color: @TEXT@; background: transparent;')
                         row.addWidget(nl, 1)
                         row.addWidget(vl, 0)
                         cl.addLayout(row)
@@ -912,7 +912,7 @@ class _ItemColumn(QFrame):
                         nl = QLabel(sname)
                         nl.setTextFormat(Qt.PlainText)
                         nl.setWordWrap(True)
-                        nl.setStyleSheet(f'font-size: {fs12}px; color: {theme.TEXT}; background: transparent;')
+                        theme.set_style(nl, f'font-size: {fs12}px; color: @TEXT@; background: transparent;')
                         cl.addWidget(nl)
             cl.addStretch(1)
             row_idx, col_idx = divmod(idx, 2)
@@ -965,7 +965,7 @@ class _ItemColumn(QFrame):
             self.text.show()
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText('This slot has no piece equipped in the current set.')
-            self.text.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.MUTED};')
+            theme.set_style(self.text, f'font-size: {theme.text_px(13, scale)}px; color: @MUTED@;')
             self._plain_stats = self.text.text()
             self.aug_box.hide()
             self.own_frame.hide()
@@ -1040,32 +1040,32 @@ class _ItemColumn(QFrame):
                 self.text.show()
                 self.text.setTextFormat(Qt.RichText)
                 self.text.setText(_format_description_html(readable))
-                self.text.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px; color: {theme.TEXT};')
+                theme.set_style(self.text, f'font-size: {theme.text_px(14, scale)}px; color: @TEXT@;')
         elif service.preparation.loading:
             self.text.show()
             self._plain_stats = 'Loading item stats…'
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText(self._plain_stats)
-            self.text.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px; color: {theme.MUTED};')
+            theme.set_style(self.text, f'font-size: {theme.text_px(14, scale)}px; color: @MUTED@;')
         elif service.error:
             self.text.show()
             self._plain_stats = "Item descriptions aren't available — check your Windower folder in Settings."
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText(self._plain_stats)
-            self.text.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.WARNING};')
+            theme.set_style(self.text, f'font-size: {theme.text_px(13, scale)}px; color: @WARNING@;')
             self.retry_btn.show()
         elif service.source and item is None:
             self.text.show()
             self._plain_stats = 'Not found in game item data — check the spelling in your GearSwap file.'
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText(self._plain_stats)
-            self.text.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.DANGER};')
+            theme.set_style(self.text, f'font-size: {theme.text_px(13, scale)}px; color: @DANGER@;')
         else:
             self.text.show()
             self._plain_stats = 'No item description available.'
             self.text.setTextFormat(Qt.PlainText)
             self.text.setText(self._plain_stats)
-            self.text.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.MUTED};')
+            theme.set_style(self.text, f'font-size: {theme.text_px(13, scale)}px; color: @MUTED@;')
 
         # Zone 3: Augments / Rank / Path
         copy = self.active_copy()
@@ -1093,33 +1093,33 @@ class _ItemColumn(QFrame):
         snapshot_available = payload.get('snapshot_available', True)
         other_char = payload.get('other_character')
         if not snapshot_available and not copy:
-            self.own_dot.setStyleSheet(f'color: {theme.FAINT}; font-size: {theme.text_px(12, scale)}px;')
+            theme.set_style(self.own_dot, f'color: @FAINT@; font-size: {theme.text_px(12, scale)}px;')
             self.own_label.setText('No inventory scan yet — run //vn scan in game to check your bags.')
-            self.own_label.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.MUTED};')
+            theme.set_style(self.own_label, f'font-size: {theme.text_px(13, scale)}px; color: @MUTED@;')
         elif copy:
             bag = normalize_bag_name(copy.get('bag') or '')
             if bag and set_manager.reachable(bag):
-                self.own_dot.setStyleSheet(f'color: {theme.SUCCESS}; font-size: {theme.text_px(12, scale)}px;')
+                theme.set_style(self.own_dot, f'color: @SUCCESS@; font-size: {theme.text_px(12, scale)}px;')
                 self.own_label.setText(f'Owned · {bag}')
-                self.own_label.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; font-weight: 600; color: {theme.TEXT};')
+                theme.set_style(self.own_label, f'font-size: {theme.text_px(13, scale)}px; font-weight: 600; color: @TEXT@;')
             elif bag:
-                self.own_dot.setStyleSheet(f'color: {theme.GOLD}; font-size: {theme.text_px(12, scale)}px;')
+                theme.set_style(self.own_dot, f'color: @GOLD@; font-size: {theme.text_px(12, scale)}px;')
                 self.own_label.setText(f'Stored · {bag}')
-                self.own_label.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; font-weight: 600; color: {theme.WARNING};')
+                theme.set_style(self.own_label, f'font-size: {theme.text_px(13, scale)}px; font-weight: 600; color: @WARNING@;')
             else:
-                self.own_dot.setStyleSheet(f'color: {theme.SUCCESS}; font-size: {theme.text_px(12, scale)}px;')
+                theme.set_style(self.own_dot, f'color: @SUCCESS@; font-size: {theme.text_px(12, scale)}px;')
                 self.own_label.setText('Owned')
-                self.own_label.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; font-weight: 600; color: {theme.TEXT};')
+                theme.set_style(self.own_label, f'font-size: {theme.text_px(13, scale)}px; font-weight: 600; color: @TEXT@;')
         elif other_char:
             ch, bg = other_char
             bg_norm = normalize_bag_name(bg)
-            self.own_dot.setStyleSheet(f'color: {theme.FAINT}; font-size: {theme.text_px(12, scale)}px;')
+            theme.set_style(self.own_dot, f'color: @FAINT@; font-size: {theme.text_px(12, scale)}px;')
             self.own_label.setText(f'On {ch} · {bg_norm}' if bg_norm else f'On {ch}')
-            self.own_label.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.MUTED};')
+            theme.set_style(self.own_label, f'font-size: {theme.text_px(13, scale)}px; color: @MUTED@;')
         else:
-            self.own_dot.setStyleSheet(f'color: {theme.FAINT}; font-size: {theme.text_px(12, scale)}px;')
+            theme.set_style(self.own_dot, f'color: @FAINT@; font-size: {theme.text_px(12, scale)}px;')
             self.own_label.setText('Not owned')
-            self.own_label.setStyleSheet(f'font-size: {theme.text_px(13, scale)}px; color: {theme.MUTED};')
+            theme.set_style(self.own_label, f'font-size: {theme.text_px(13, scale)}px; color: @MUTED@;')
 
         notes = list(payload.get('notes') or ())
         if item and item.superior_level > 0:
@@ -1289,44 +1289,44 @@ class ItemCard(QDialog):
         scale = text_scale(self.ctx)
         fs12 = theme.text_px(12, scale)
         fs13 = theme.text_px(13, scale)
-        self.shell.setStyleSheet(
-            f'#ItemCardShell {{ background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 10px; }}'
+        theme.set_style(self.shell,
+            f'#ItemCardShell {{ background: @SURFACE@; border: 1px solid @BORDER@; border-radius: 10px; }}'
         )
-        self.divider.setStyleSheet(f'background: {theme.BORDER};')
-        self.delta_strip.setStyleSheet(
-            f'#ItemCardDeltas {{ background: #151E34; border-top: 1px solid {theme.BORDER}; }}'
+        theme.set_style(self.divider, f'background: @BORDER@;')
+        theme.set_style(self.delta_strip,
+            f'#ItemCardDeltas {{ background: @TABLE_STRIPE@; border-top: 1px solid @BORDER@; }}'
         )
-        self.delta_label.setStyleSheet(f'font-size: {fs12}px; font-weight: 600; color: {theme.MUTED};')
+        theme.set_style(self.delta_label, f'font-size: {fs12}px; font-weight: 600; color: @MUTED@;')
         # Neutral text color only — never red or green (DESIGN.md)
-        self.delta_values.setStyleSheet(f'font-size: {fs13}px; font-weight: 600; color: {theme.TEXT};')
-        self.blocker_strip.setStyleSheet(
-            f'background: rgba(245, 158, 11, 0.08); color: {theme.WARNING}; '
-            f'border-top: 1px solid rgba(245, 158, 11, 0.35); padding: 7px 14px; font-size: {fs13}px;'
+        theme.set_style(self.delta_values, f'font-size: {fs13}px; font-weight: 600; color: @TEXT@;')
+        theme.set_style(self.blocker_strip,
+            f'background: @WARNING:0.08@; color: @WARNING@; '
+            f'border-top: 1px solid @WARNING:0.35@; padding: 7px 14px; font-size: {fs13}px;'
         )
-        self.footer.setStyleSheet(
-            f'#ItemCardFooter {{ background: {theme.SURFACE}; border-top: 1px solid {theme.BORDER}; }}'
+        theme.set_style(self.footer,
+            f'#ItemCardFooter {{ background: @SURFACE@; border-top: 1px solid @BORDER@; }}'
         )
-        self.hint.setStyleSheet(f'font-size: {fs12}px; color: {theme.MUTED};')
+        theme.set_style(self.hint, f'font-size: {fs12}px; color: @MUTED@;')
         self.footer_wiki.apply_scale(scale)
         self._style_controls()
 
     def _style_controls(self):
         scale = text_scale(self.ctx)
         fs12 = theme.text_px(12, scale)
-        pin_border = theme.ACCENT if self.pinned else theme.BORDER
-        pin_bg = 'rgba(34, 211, 238, 0.14)' if self.pinned else 'transparent'
-        pin_color = theme.ACCENT if self.pinned else theme.MUTED
-        self.pin.setStyleSheet(
+        pin_border = '@ACCENT@' if self.pinned else '@BORDER@'
+        pin_bg = '@ACCENT:0.14@' if self.pinned else 'transparent'
+        pin_color = '@ACCENT@' if self.pinned else '@MUTED@'
+        theme.set_style(self.pin,
             f'QPushButton {{ background: {pin_bg}; border: 1px solid {pin_border}; border-radius: 6px; '
             f'color: {pin_color}; padding: 0px 8px; font-size: {fs12}px; font-weight: 600; }}'
-            f'QPushButton:hover {{ background: {theme.SURFACE_2}; color: {theme.TEXT}; }}'
-            f'QPushButton:focus {{ border-color: {theme.ACCENT}; }}'
+            f'QPushButton:hover {{ background: @SURFACE_2@; color: @TEXT@; }}'
+            f'QPushButton:focus {{ border-color: @ACCENT@; }}'
         )
-        self.close_btn.setStyleSheet(
+        theme.set_style(self.close_btn,
             f'QPushButton {{ background: transparent; border: 1px solid transparent; border-radius: 6px; '
-            f'color: {theme.MUTED}; padding: 0px; font-size: {theme.text_px(16, scale)}px; font-weight: 600; }}'
-            f'QPushButton:hover {{ background: {theme.SURFACE_2}; color: {theme.TEXT}; }}'
-            f'QPushButton:focus {{ border-color: {theme.ACCENT}; }}'
+            f'color: @MUTED@; padding: 0px; font-size: {theme.text_px(16, scale)}px; font-weight: 600; }}'
+            f'QPushButton:hover {{ background: @SURFACE_2@; color: @TEXT@; }}'
+            f'QPushButton:focus {{ border-color: @ACCENT@; }}'
         )
 
     def _set_pinned_state(self, pinned: bool):

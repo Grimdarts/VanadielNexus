@@ -30,6 +30,42 @@ This document adds what v1 deferred: the public runtime, packaging, versions, wr
 transaction and the app's read interface. Where the two disagree, this document wins for the public
 framework. v1's Mote lifecycle and SMN alias sections apply only to the owner's private SMN adapter.
 
+## Framework 1.4.0 addendum — Job Status Panel and custom modes
+
+The approved 2026-12-20 status-panel spec adds optional payload features `status_panel` and
+`custom_modes`. The reader stays on response v2 and the profile stays on schema 1.
+
+- `jobs.<JOB>.custom_modes` maps existing mode families to ordered arrays of names. Each array holds up to eight
+  active custom values. Names start with an ASCII letter, contain only ASCII letters and digits, and are 1–16
+  characters long. The framework and app check for case-insensitive clashes in the family. Built-ins keep their
+  original positions and custom choices follow them. `default_modes` can select an active custom value.
+- The reader returns `custom_modes`, `removed_custom_modes` and `custom_mode_destinations` per job. The latter
+  contains `{family, value, state, path, definition_id?}` rows with state `custom` or `removed`. A missing
+  definition ID is an empty slot. The same metadata is available as
+  `JobRead.framework.custom_mode_destinations`, with the complete cycle choices in `JobRead.framework.mode_order`.
+- Mode sets use `engaged.<Value>`, `idle.<Value>`, `precast.WS.<Value>` and `midcast.<Value>` for Engaged,
+  Idle, WS and Casting. WS and Casting prefer the more specific action variant when one has gear. Other families
+  use `utility.<Family>.<Value>` as a gear layer while the custom choice is active. Empty variants fall back to
+  the normal route. Custom choices have the same display and highlighting rules as built-ins.
+- The Settings writer exposes `plan_add_custom_mode`, `plan_remove_custom_mode`, and `plan_restore_custom_mode`
+  in `core.settings_edit`. Pass `(profile, job, family, name)` plus the usual Settings planner keywords, including
+  the installed manifest's feature set. Commit the resulting plan via `commit_settings_edit`. Mutations splice
+  the affected Settings arrays and use the normal snapshot, preview, journal and readback checks. Removing moves
+  the name to `jobs.<JOB>.removed_custom_modes`, clears its saved default if selected, and preserves the Sets
+  file. Restore appends it to the active cycle. Installed versions missing `custom_modes` in
+  `framework_read.installed_features(windower_dir)` need an update before writing these keys.
+- The bridge advertises `status_panel_protocol: 1`. It sends `panel,on,theme,size,see,box,job_lines` and
+  `panelfont,font` inside `SMALL_ADDONS` to capable clients. The panel uses settings `status_panel`,
+  `status_panel_theme`, `status_panel_size`, `status_panel_see_through`, `status_panel_box`,
+  `status_panel_job_lines` and `status_panel_font`. Use the G13 font list. The panel defaults off,
+  while Box and Show job lines default on. The character override key is `nexus.status_panel`.
+- GearSwap provides `gs c ps panel [on|off|toggle|reset]`. The command saves a local per-character preference
+  and drag position in the profile's `.live` folder. When queried on load, an explicit app character choice
+  takes precedence over the local preference, which in turn takes precedence over the shared default.
+  A running panel provides `nexus.status_panel` to the addon's in-game Layout. Both Layout and Clean Screen
+  hide it. NIN uses the optional `job.status_lines(ctx)` hook with `settings`, `buffs` and a throttled
+  `count_inventory(collector)` helper, and returns ordered `{label, value, tone}` rows.
+
 ## 1. Repository layout (owner: Nova, except where noted)
 
 | Path | Contents |

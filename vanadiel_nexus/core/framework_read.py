@@ -35,11 +35,12 @@ READ_TIMEOUT = 15.0
 # Keys whose values are arrays (v1 interface note, plus the v2 handoff); everything else that is a table is a map.
 _ARRAYS = {'diagnostics', 'path', 'bases', 'aliases', 'chain', 'augments', 'layers', 'definition_ids',
            'destinations', 'canonical_path', 'protected_ammo', 'args',
-           'settings_schema', 'values', 'stale_settings_jobs'}           # v1.4
+           'settings_schema', 'values', 'stale_settings_jobs', 'custom_mode_destinations'}
 # Maps whose keys are names the player or the reader chose (set IDs, record IDs, record field names, mode names).
 # A key in one of these is never an array marker: a set called `chain` or a mode called `values` is still a map.
 _KEYED_BY_NAME = {'definitions', 'edit_targets', 'records', 'fields', 'mode_order', 'mode_defaults',
-                  'default_modes', 'features', 'entries', 'spellset_macros', 'avatar_macros'}
+                  'default_modes', 'features', 'entries', 'spellset_macros', 'avatar_macros',
+                  'custom_modes', 'removed_custom_modes'}
 # v1.4 setting kinds (contract §7) and the list/map leaves 1.2.0 declares, used when a response has no schema.
 SETTING_KINDS = ('bool', 'int', 'num', 'enum', 'string_list', 'id_list', 'map')
 LIST_KINDS = ('string_list', 'id_list')
@@ -405,6 +406,10 @@ def normalize_response(response: dict) -> dict:
         for key in ('mode_defaults', 'default_modes'):
             if key in data and not isinstance(data[key], dict):
                 data[key] = {}
+        for key in ('custom_modes', 'removed_custom_modes'):
+            if key in data:
+                values = data[key] if isinstance(data[key], dict) else {}
+                data[key] = {family: _list_of(row) for family, row in values.items()}
         for row in data.get('destinations') or ():
             if isinstance(row, dict) and 'sparse' in row:
                 row['sparse'] = row['sparse'] is True

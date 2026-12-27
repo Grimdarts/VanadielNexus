@@ -98,9 +98,11 @@ function M.new(env,binding,host,routing,publish,controls)
         local safe,why=routing.refresh_safe(prepared)
         if not safe then reject(session,why); return false end
         session.candidate=prepared
+        if routing.configure_modes then routing.configure_modes(prepared) end
         prepared=nil
         request.state='active'
         if controls and controls.refresh then controls.refresh(session,current) end
+        if host.profile_applied then host.profile_applied(session.candidate,current) end
         write(session)
         return true
     end

@@ -443,7 +443,7 @@ function M.new(env,routing,services,notify,addon_operation,inform)
             state.page=target
             activity()
             local name=active_page_name()
-            inform('Controls page '..target..(name and (' '..name) or '')..'.')
+            inform('Controls page \30\2'..target..(name and (' '..name) or '')..'\30\1.')
         end
         return true
     end
@@ -453,7 +453,7 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         elseif mode=='off' then state.user_enabled=false
         else state.user_enabled=not state.active end
         controller.sync(session,identity)
-        inform('Controls '..(state.active and ('on ('..state.page..').') or 'off.'))
+        inform('Controls '..(state.active and ('\30\2on\30\1 (\30\2'..state.page..'\30\1).') or '\30\2off\30\1.'))
         return state.active
     end
 
@@ -580,19 +580,17 @@ function M.new(env,routing,services,notify,addon_operation,inform)
     local function overlay_category(slot)
         local command=slot.action.command
         if command=='ws' then return 'ws' end
-        local row=slot.row
-        if command=='ma' and row then
-            local res=env.gearswap and env.gearswap.res
-            local skill=res and res.skills and res.skills[row.skill]
-            local name=skill and (skill.en or skill.english) or row.skill
-            if name=='Healing Magic' then return 'heal' end
-            if name=='Enhancing Magic' then return 'buff' end
-            if name=='Enfeebling Magic' then return 'enfeeble' end
-        end
+        if command=='ma' then return 'spell' end
+        if command=='ja' then return 'ja' end
+        if command=='pet' then return 'pet' end
+        if command=='item' then return 'item' end
+        if command=='addon' or command=='follow' then return 'addon' end
+        if type(command)=='string' and command:find('.',1,true) then return 'mode' end
         return 'utility'
     end
 
-    function controller.overlay_state(poll)
+    function controller.overlay_state(poll, compact)
+        if compact then return {enabled=state.active,page=state.page,activity=state.activity} end
         if overlay_snapshot and not poll then return overlay_snapshot end
         local entries=state.table_data and state.table_data[state.page] or {}
         if overlay_snapshot then
@@ -611,10 +609,51 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         for key,slot in pairs(entries) do
             local available=slot.available
             if slot.action.command=='addon' then available=resolve_addon(slot.action)~=nil end
-            snapshot.labels[key]={label=overlay_label(slot.action),available=available,category=overlay_category(slot)}
+            snapshot.labels[key]={label=overlay_label(slot.action),available=available,
+                category=overlay_category(slot),entry=slot}
         end
         overlay_snapshot=snapshot
         return snapshot
+    end
+
+    function controller.overlay_recasts(labels)
+        local ffxi=windower.ffxi
+        local spells,abilities,pet_rows
+        local countdowns={}
+        for _,label in pairs(labels) do
+            local slot=label.entry
+            local action=slot.action
+            if not action.target_character or action.target_character=='@all' then
+                local command,row=action.command,slot.row
+                if command=='pet' then
+                    if not pet_rows then
+                        pet_rows={}
+                        local available=ffxi.get_abilities and ffxi.get_abilities()
+                        local res=env.gearswap and env.gearswap.res
+                        for _,id in ipairs(available and available.pet_commands or {}) do
+                            local pet=res and res.job_abilities and res.job_abilities[id]
+                            local name=pet and (pet.en or pet.english or pet.name)
+                            if name then pet_rows[name:lower()]=pet end
+                        end
+                    end
+                    row=pet_rows[action.args[1]:lower()] or row
+                end
+                local remaining
+                if row and command=='ma' then
+                    if not spells then spells=ffxi.get_spell_recasts and ffxi.get_spell_recasts() or {} end
+                    local value=spells[row.recast_id or row.id]
+                    -- Windower reports spell recasts in sixtieths of a second.
+                    if type(value)=='number' then remaining=value/60 end
+                elseif row and (command=='ja' or command=='pet') and row.recast_id then
+                    if not abilities then abilities=ffxi.get_ability_recasts and ffxi.get_ability_recasts() or {} end
+                    remaining=abilities[row.recast_id]
+                end
+                if type(remaining)=='number' and remaining>0 then
+                    countdowns[slot]=math.ceil(remaining)
+                end
+            end
+        end
+        return next(countdowns) and countdowns or nil
     end
 
     controller.parse_act_args=parse_act_args

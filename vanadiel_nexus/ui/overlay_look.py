@@ -1,9 +1,9 @@
 """Settings controls and live sample for Nexus overlays."""
 from PySide6.QtCore import QSize, Qt
 from PySide6.QtGui import QColor, QFont, QPainter, QPen
-from PySide6.QtWidgets import QButtonGroup, QCheckBox, QComboBox, QGridLayout, QSizePolicy, QSlider, QWidget
+from PySide6.QtWidgets import QButtonGroup, QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QSizePolicy, QSlider, QWidget
 
-from ..core import overlay_look
+from ..core import overlay_look, overlay_sizes
 from . import widgets
 
 
@@ -41,7 +41,8 @@ class TargetSample(QWidget):
         p.setBrush(color("header"))
         p.drawRoundedRect(header, 6, 6)
         font = QFont("Segoe UI")
-        font.setPixelSize(round(14 * self.text_size / 100))
+        text_scale = max(0.55, min(1.5, self.text_size / 100))
+        font.setPixelSize(round(14 * text_scale))
         font.setBold(True)
         p.setFont(font)
         title = header.adjusted(7, 0, -7, 0)
@@ -60,7 +61,7 @@ class TargetSample(QWidget):
         p.setBrush(QColor("#1F763A" if t["light"] else "#62D279"))
         p.drawRoundedRect(10, 43, round((box.width() - 19) * .62), 8, 4, 4)
         font.setBold(False)
-        font.setPixelSize(round(12 * self.text_size / 100))
+        font.setPixelSize(round(12 * text_scale))
         p.setFont(font)
         p.setPen(color("muted"))
         p.drawText(10, 73, "Lv.129   1A4")
@@ -105,6 +106,7 @@ class OverlayControls(QWidget):
         grid.addWidget(self.skillchain, 4, 0, 1, 3)
 
         self.theme_buttons = QButtonGroup(self)
+        self._theme_buttons_by_key = {}
         for index, (key, look) in enumerate(theme_data.items()):
             card = QWidget()
             card_layout = QGridLayout(card)
@@ -118,6 +120,7 @@ class OverlayControls(QWidget):
             button.setChecked(key == values["overlay_theme"])
             button.setToolTip("Use " + look["name"] + " for Nexus overlays")
             self.theme_buttons.addButton(button)
+            self._theme_buttons_by_key[key] = button
             button.clicked.connect(lambda _checked=False, key=key: self.save("overlay_theme", key))
             sample = TargetSample(look)
             sample.setCursor(Qt.PointingHandCursor)
@@ -163,21 +166,24 @@ class OverlayControls(QWidget):
         self.go_sound.toggled.connect(lambda value: self.save("go_sound", value))
         grid.addWidget(self.go_sound, 12, 2)
 
-        self.skillchain_size = self.slider(grid, 13, "Skillchain box size", "skillchain_box_size", 50, 150, values)
-        self.text_size = self.slider(grid, 14, "Overlay text size", "overlay_text_size", 80, 150, values)
-        self.see_through = self.slider(grid, 15, "See-through", "overlay_see_through", 0, 60, values)
+        self.skillchain_size = self.size_slider(grid, 13, "Skillchain box size", "skillchain")
+        self.text_size, self.apply_all_sizes_btn = self.shared_size_row(grid, 14)
+        self.see_through = self.slider(grid, 16, "See-through", "overlay_see_through", 0, 60, values)
         self.key = QComboBox()
         for label, code in overlay_look.KEYS.items():
             self.key.addItem(label, code)
         self.key.setCurrentIndex(self.key.findData(values["overlay_clean_key"]))
         self.key.currentIndexChanged.connect(lambda _index: self.save("overlay_clean_key", self.key.currentData()))
-        grid.addWidget(widgets.label("Clean screen key"), 16, 0)
-        grid.addWidget(self.key, 16, 1, 1, 2)
+        grid.addWidget(widgets.label("Clean screen key"), 17, 0)
+        grid.addWidget(self.key, 17, 1, 1, 2)
         grid.addWidget(widgets.label("Press once to hide Nexus overlays and again to bring them back.",
-                                     "Caption", wrap=True), 17, 0, 1, 3)
+                                     "Caption", wrap=True), 18, 0, 1, 3)
         self.preview = TargetSample(theme_data["nexus"])
-        grid.addWidget(widgets.label("Target bar preview", "Caption"), 18, 0, 1, 3)
-        grid.addWidget(self.preview, 19, 0, 1, 3)
+        grid.addWidget(widgets.label("Target bar preview", "Caption"), 19, 0, 1, 3)
+        grid.addWidget(self.preview, 20, 0, 1, 3)
+        sig = getattr(ctx, "overlay_theme_changed", None)
+        if sig is not None and hasattr(sig, "connect"):
+            sig.connect(self._on_overlay_theme_changed)
         self.refresh_preview()
 
     def theme_override(self, grid, row, label, setting, values, *, save=None):
@@ -190,6 +196,57 @@ class OverlayControls(QWidget):
         grid.addWidget(widgets.label(label), row, 0)
         grid.addWidget(combo, row, 1, 1, 2)
         return combo
+
+    def size_slider(self, grid, row, label, kind):
+        slider = widgets.OverlaySizeSlider()
+        slider.setAccessibleName(label)
+        slider.setValue(overlay_sizes.size(self.ctx.settings, kind))
+        value = widgets.SizeReadout(slider)
+
+        def changed(new):
+            self.save(overlay_sizes.KEYS[kind], new)
+
+        slider.valueChanged.connect(changed)
+        grid.addWidget(widgets.label(label), row, 0)
+        grid.addWidget(slider, row, 1)
+        grid.addWidget(value, row, 2)
+        return slider
+
+    def shared_size_row(self, grid, row):
+        slider = widgets.OverlaySizeSlider()
+        slider.setAccessibleName("Set every overlay to")
+        slider.setValue(overlay_sizes.DEFAULT)
+        value = widgets.SizeReadout(slider)
+
+        def apply_all():
+            target = int(slider.value())
+            for key in overlay_sizes.KEYS.values():
+                self.ctx.settings.set(key, target)
+            b = self.skillchain_size.blockSignals(True)
+            self.skillchain_size.setValue(target)
+            self.skillchain_size.blockSignals(b)
+            self.skillchain_size.readout.setText(f"{target}%")
+            self.refresh_preview()
+            self.ctx.sync_overlay_look()
+            layouts = getattr(self.ctx, "layouts", None)
+            if layouts is not None and hasattr(layouts, "changed"):
+                layouts.changed.emit()
+
+        apply_btn = widgets.button("Apply to all", on_click=apply_all)
+        apply_btn.setAccessibleName("Set every overlay to this size")
+        host = QWidget()
+        hlay = QHBoxLayout(host)
+        hlay.setContentsMargins(0, 0, 0, 0)
+        hlay.setSpacing(6)
+        hlay.addWidget(slider, 1)
+        hlay.addWidget(value)
+        hlay.addWidget(apply_btn)
+        grid.addWidget(widgets.label("Set every overlay to"), row, 0)
+        grid.addWidget(host, row, 1, 1, 2)
+        grid.addWidget(widgets.label(
+            f"{widgets.OVERLAY_SIZE_HINT} Replaces every overlay's individual size.", "Caption", wrap=True,
+        ), row + 1, 0, 1, 3)
+        return slider, apply_btn
 
     def slider(self, grid, row, label, key, lo, hi, values):
         slider = QSlider(Qt.Horizontal)
@@ -208,7 +265,20 @@ class OverlayControls(QWidget):
         grid.addWidget(value, row, 2)
         return slider
 
+    def _on_overlay_theme_changed(self, key: str) -> None:
+        button = self._theme_buttons_by_key.get(key)
+        if button is not None and not button.isChecked():
+            blocked_group = self.theme_buttons.blockSignals(True)
+            blocked_btn = button.blockSignals(True)
+            button.setChecked(True)
+            button.blockSignals(blocked_btn)
+            self.theme_buttons.blockSignals(blocked_group)
+        self.refresh_preview()
+
     def save(self, key, value):
+        if key == "overlay_theme" and hasattr(self.ctx, "set_overlay_theme"):
+            self.ctx.set_overlay_theme(value)
+            return
         self.ctx.settings.set(key, value)
         self.refresh_preview()
         self.ctx.sync_overlay_look()
@@ -221,4 +291,4 @@ class OverlayControls(QWidget):
         look = (overlay_look.themes().get(theme)
                 or overlay_look.MATERIAL_THEMES.get(theme)
                 or overlay_look.themes()[values["overlay_theme"]])
-        self.preview.set_look(look, values["overlay_text_size"], values["overlay_see_through"])
+        self.preview.set_look(look, overlay_sizes.drawn(self.ctx.settings, "target"), values["overlay_see_through"])

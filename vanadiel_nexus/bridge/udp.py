@@ -15,6 +15,7 @@ import json
 import re
 import secrets
 import time
+from types import SimpleNamespace
 
 # Hex fragments keep Lua's byte-oriented UTF-8 splitting lossless.
 MAX_DATAGRAM = 24000
@@ -29,7 +30,8 @@ MAX_RETIRED = 64
 from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtNetwork import QAbstractSocket, QHostAddress, QUdpSocket
 
-from ..core import addon_characters
+from ..core import addon_characters, bag_overlay, buff_casters, loot_popups, overlay_look, party_extras, small_addons, stats_overlay
+from ..core.parser_store import ParserStore
 
 LISTEN_PORT = 5017
 SEND_PORT = 5018
@@ -75,8 +77,12 @@ class _Session:
         self.small_addons_sent = None
         self.overlay_fonts_sent = None
         self.addon_characters_sent = None
+        self.online_order = None
         self.port = port
         self.last_seen = now
+        self.connected_at = time.time()
+        self.addon_state = {}
+        self._addon_state_seq = 0
         self.key = None
         self.state = {}
         self._highest_update_seq = 0
@@ -93,12 +99,23 @@ class GameBridge(QObject):
     layout_message = Signal(dict)
     move_message = Signal(dict)         # verified move update, independent of active character
     sessions_changed = Signal()         # roster changed: a box joined/left, the selection or a job changed
+    addon_state_changed = Signal()      # a session reported its Nexus-driven addon_commands map
     notice = Signal(str)                # one-line player-facing message
     _field_items_settings = None
     _overlay_look = None
     _burst_look = None
     _small_addons = None
+    _parser_board = None
+    _parser_board_scaled = None
+    _stats_lines = None
+    _bag_line = None
+    _buff_caster_rows = ()
+    _buff_caster_revision = 0
+    _buff_caster_setting = None
+    _parser_dock = None
+    _g13_dock = None
     inventory_find_requested = Signal(object, int, str)
+    parser_changed = Signal()
     _active_id = None                   # class default keeps legacy-only test doubles working
 
     def __init__(self, parent=None, *, listen_port=LISTEN_PORT):
@@ -106,11 +123,18 @@ class GameBridge(QObject):
         self.connected = False
         self.state = {}
         self.listening = False
+        self._legacy_connected_at = None
         self._sessions = {}             # session_id -> _Session (addon 1.7.0+)
         self._multi_challenges = {}     # session_id -> (nonce, issued, port)
         self._multi_retired = set()
         self._active_id = None
         self._full_notice_shown = False
+        self.parser_store = ParserStore()
+        self._parser_session = None
+        self._parser_generation = 1
+        self._parser_preference = "auto"
+        self._parser_chunks = self._new_parser_chunks()
+        self._next_online_order = 0
         self._sock = QUdpSocket(self)
         if self._sock.bind(QHostAddress(QHostAddress.LocalHost), listen_port):
             # A complete scan arrives as a burst while the GUI may be busy.
@@ -125,6 +149,7 @@ class GameBridge(QObject):
         self._sweep.start()
         self._addon_settings = getattr(parent, "settings", None)
         if self._addon_settings is not None:
+            self._apply_buff_casters()
             self._addon_poll = QTimer(self, interval=250)
             self._addon_poll.timeout.connect(self._apply_addon_characters)
             self._addon_poll.start()
@@ -278,6 +303,8 @@ class GameBridge(QObject):
                     self.connection_changed.emit(False)
         if len(self._sessions) < MAX_SESSIONS:
             self._full_notice_shown = False
+        if session is self._parser_session and not forever:
+            self._select_parser()
         self.sessions_changed.emit()
 
     def _expire_stale(self) -> None:
@@ -310,6 +337,12 @@ class GameBridge(QObject):
         else:
             session.last_seen = time.monotonic()
             self._send_addon_characters(session, refresh=True)
+            self._send_buff_casters(session, refresh=True)
+            self._send_party_extras(session, refresh=True)
+            self._send_party_bars(session, refresh=True)
+            self._send_info_pills(session, refresh=True)
+            if session.state.get("parser_protocol") == 1 or session.state.get("stats_overlays_protocol") == 1:
+                self._send_small_addons(session, refresh=True)
 
     # ---- shared --------------------------------------------------------------------------------
 
@@ -345,6 +378,10 @@ class GameBridge(QObject):
                 self.inventory_find_requested.emit(session, request_id, query.strip())
         elif kind in MOVE_MESSAGES:
             self._handle_move_update(payload, port)
+        elif kind == "ADDON_STATE":
+            self._handle_addon_state(payload, port)
+        elif kind == "PARSER_CHUNK":
+            self._handle_parser_chunk(payload, port)
         elif kind == "SNAPSHOT_CHUNK":
             if not _valid_order(payload):
                 return
@@ -395,7 +432,37 @@ class GameBridge(QObject):
         # Move datagrams never advance inventory ordering. Equal results can answer a status query.
         self.move_message.emit(payload)
 
-    def _chunk(self, packet: dict, holder, accept) -> None:
+    def _handle_addon_state(self, payload: dict, port: int) -> None:
+        if not _valid_order(payload):
+            return
+        session = self._sessions.get(payload["session_id"])
+        if (session is None or session.port != port
+                or payload.get("challenge") != session._session_challenge):
+            return
+        seq = payload["update_seq"]
+        if seq <= session._addon_state_seq:
+            return
+        addons = payload.get("addons")
+        if not isinstance(addons, dict) or len(addons) > 256:
+            return
+        cleaned = {}
+        for name, value in addons.items():
+            if (not isinstance(name, str) or type(value) is not bool
+                    or not re.fullmatch(r"[a-z0-9_][a-z0-9_.-]*", name)):
+                return
+            cleaned[name] = value
+        session._addon_state_seq = seq
+        session.last_seen = time.monotonic()
+        now = time.time()
+        prev = session.addon_state
+        updated = {}
+        for name, on in cleaned.items():
+            old = prev.get(name)
+            updated[name] = old if (old is not None and old[0] == on) else (on, now)
+        session.addon_state = updated
+        self.addon_state_changed.emit()
+
+    def _chunk(self, packet: dict, holder, accept, on_complete=None) -> None:
         now = time.monotonic()
         pending = getattr(holder, "_pending", {})
         holder._pending = pending
@@ -446,12 +513,16 @@ class GameBridge(QObject):
             message = json.loads(b''.join(entry["parts"][i] for i in range(total)).decode('utf-8'))
         except (ValueError, UnicodeError, RecursionError):
             return
-        if not isinstance(message, dict) or message.get("type") != "STATE_UPDATE":
+        if not isinstance(message, dict) or (message.get("session_id"), message.get("update_seq")) != scan[:2]:
+            return
+        if on_complete is not None:
+            if accept(message):
+                on_complete(message)
+            return
+        if message.get("type") != "STATE_UPDATE":
             return
         state = message.get("state")
         if not isinstance(state, dict) or state.get("snapshot_complete") is not True:
-            return
-        if (message.get("session_id"), message.get("update_seq")) != scan[:2]:
             return
         if not accept(message):
             return
@@ -493,6 +564,7 @@ class GameBridge(QObject):
         if holder is self:
             if not self.connected:
                 self.connected = True
+                self._legacy_connected_at = time.time()
                 self.connection_changed.emit(True)
             self.state_received.emit(state)
             return True
@@ -511,12 +583,20 @@ class GameBridge(QObject):
                           or (previous.get("main_job"), previous.get("sub_job"))
                           != (state.get("main_job"), state.get("sub_job")))
         session.key = key
+        if session.online_order is None:
+            self._next_online_order += 1
+            session.online_order = self._next_online_order
+        self._select_parser()
         self._send_addon_characters(session)
         self._send_field_items_settings(session)
         self._send_overlay_look(session)
         self._send_burst_look(session)
         self._send_small_addons(session)
+        self._send_buff_casters(session)
         self._send_overlay_fonts(session)
+        self._send_party_extras(session)
+        self._send_party_bars(session)
+        self._send_info_pills(session)
         if self._active_id is None or self._active_id not in self._sessions:
             self._active_id = session.session_id
             roster_changed = True
@@ -542,6 +622,32 @@ class GameBridge(QObject):
                              server=session.key[1] if session.key else None,
                              main_job=state.get("main_job") or "", sub_job=state.get("sub_job") or "",
                              active=session.session_id == self._active_id))
+        return rows
+
+    def addon_session_info(self) -> list[dict]:
+        """Online sessions with wall-clock connected_at and per-session Nexus-driven addon_state."""
+        rows = []
+        for session in self._sessions.values():
+            state = session.state
+            if not state.get("player_name"):
+                continue
+            rows.append({
+                "session_id": session.session_id,
+                "character": state["player_name"],
+                "server": session.key[1] if session.key else None,
+                "connected_at": session.connected_at,
+                "addon_state": dict(session.addon_state),
+                "active": session.session_id == self._active_id,
+            })
+        if not rows and self.connected and self.state.get("player_name"):
+            rows.append({
+                "session_id": None,
+                "character": self.state["player_name"],
+                "server": self.state.get("server"),
+                "connected_at": self._legacy_connected_at,
+                "addon_state": {},
+                "active": True,
+            })
         return rows
 
     def set_active(self, session_id: str) -> bool:
@@ -636,9 +742,9 @@ class GameBridge(QObject):
     def _send_overlay_look(self, session) -> None:
         values = self._overlay_look
         version = session.state.get("overlay_protocol")
-        if values is None or version not in (1, 2, 3, 4, 5):
+        if values is None or version not in (1, 2, 3, 4, 5, 6):
             return
-        parts = values.split("|")[:{1: 7, 2: 9, 3: 11, 4: 12, 5: 15}[version]]
+        parts = values.split("|")[:{1: 7, 2: 9, 3: 11, 4: 12, 5: 15, 6: 16}[version]]
         if version < 5 and len(parts) > 3 and parts[3] in ("crystal", "brass", "runestone"):
             parts[3] = "global"
         values = "|".join(parts)
@@ -669,49 +775,289 @@ class GameBridge(QObject):
         session.burst_look_sent = values
 
     def configure_overlay_fonts(self, values: str) -> None:
-        """values: target|skillchain|info|player|party font names (F22)."""
+        """values: target|skillchain|info|player|party[|parser] font names (F22 + parser)."""
         self._overlay_fonts = values
         for session in self._sessions.values():
             self._send_overlay_fonts(session)
 
     def _send_overlay_fonts(self, session) -> None:
         values = getattr(self, "_overlay_fonts", None)
-        if values is None or session.state.get("overlay_fonts_protocol") != 1:
+        protocol = session.state.get("overlay_fonts_protocol")
+        if values is None or protocol not in (1, 2):
             return
-        if getattr(session, "overlay_fonts_sent", None) == values:
+        wire = "|".join(values.split("|")[:{1: 5, 2: 6}[protocol]])
+        if getattr(session, "overlay_fonts_sent", None) == wire:
             return
-        self._send_port(f"OVERLAY_FONTS|{session.session_id}|{session._session_challenge}|{values}", session.port)
-        session.overlay_fonts_sent = values
+        self._send_port(f"OVERLAY_FONTS|{session.session_id}|{session._session_challenge}|{wire}", session.port)
+        session.overlay_fonts_sent = wire
 
     def configure_small_addons(self, values: str) -> None:
         self._small_addons = values
+        settings = self._addon_settings if self._addon_settings is not None else {}
+        self._apply_buff_casters()
+        themes = overlay_look.themes()
+        self._parser_board = small_addons.parser_board_values(settings, themes)
+        self._parser_board_scaled = small_addons.parser_board_values(settings, themes, with_scale=True)
+        self._stats_lines = stats_overlay.wire_lines(settings, themes)
+        self._bag_line = bag_overlay.wire_line(settings, themes)
+        self._loot_line = loot_popups.wire_line(settings, themes)
+        self._menus_line = overlay_look.menus_wire_line(settings)
+        self._parser_dock = small_addons.dock_values(settings, "parser")
+        self._g13_dock = small_addons.dock_values(settings, "g13")
+        self._parser_preference = small_addons.parser_collector(settings.get("parser_collector"))
+        self._select_parser()
         for session in self._sessions.values():
             self._send_small_addons(session)
+            self._send_party_extras(session)
+            self._send_party_bars(session)
+            self._send_info_pills(session)
 
-    def _send_small_addons(self, session) -> None:
+    def _send_info_pills(self, session, *, refresh=False) -> None:
+        if session.state.get("info_pills_protocol") != 1:
+            return
+        settings = getattr(self, "_addon_settings", None)
+        if settings is None:
+            return
+        values = small_addons.info_pills_values(settings)
+        if not refresh and getattr(session, "info_pills_sent", None) == values:
+            return
+        self._send_port(f"INFO_PILLS|{session.session_id}|{session._session_challenge}|{values}", session.port)
+        session.info_pills_sent = values
+
+    def _send_party_bars(self, session, *, refresh=False) -> None:
+        if session.state.get("party_bars_protocol") != 1:
+            return
+        settings = getattr(self, "_addon_settings", None)
+        if settings is None:
+            return
+        design = small_addons.party_bars_settings(settings)
+        values = "|".join((design["layout"], design["style"],
+                           *(str(int(design[key])) for key in ("snap", "casting", "chat2")),
+                           design["tp_symbol"]))
+        if not refresh and getattr(session, "party_bars_sent", None) == values:
+            return
+        self._send_port(f"PARTY_BARS|{session.session_id}|{session._session_challenge}|{values}", session.port)
+        session.party_bars_sent = values
+
+    def _send_party_extras(self, session, *, refresh=False) -> None:
+        if session.state.get("party_extras_protocol") != 1:
+            return
+        settings = getattr(self, "_addon_settings", None)
+        values = party_extras.wire_values(
+            settings if settings is not None else {},
+            with_headpieces=session.state.get("party_headpieces_protocol") == 1,
+        )
+        if not refresh and getattr(session, "party_extras_sent", None) == values:
+            return
+        self._send_port(f"PARTY_EXTRAS|{session.session_id}|{session._session_challenge}|{values}", session.port)
+        session.party_extras_sent = values
+
+    def _send_small_addons(self, session, *, refresh=False) -> None:
         values = self._small_addons
         protocol = session.state.get("small_addons_protocol")
         if values is None or protocol not in (1, 2, 3, 4, 5):
             return
+        if session.state.get("stats_overlays_protocol") == 1:
+            self._send_stats_overlays(session, refresh=refresh)
         parts = values.split("|")
         with_font = protocol == 5 and session.state.get("g13_overlay_font") is True
+        with_recasts = protocol == 5 and session.state.get("g13_overlay_recasts") is True
+        with_debuff_timers = protocol == 5 and session.state.get("enemy_bar_debuff_timers") is True
+        with_g13_polish = protocol == 5 and session.state.get("g13_overlay_polish") is True
+        with_panel = protocol == 5 and session.state.get("status_panel_protocol") == 1
+        if not with_panel:
+            parts = [part for part in parts if not part.startswith(("panel,", "panelfont,"))]
+        if not with_g13_polish:
+            parts = [part for part in parts if not part.startswith(("g13box,", "g13marker,"))]
+        if not with_debuff_timers:
+            parts = [part for part in parts if not part.startswith("debufftimers,")]
         if not with_font:
             parts = [part for part in parts if not part.startswith("g13font,")]
-        values = "|".join(parts[:protocol + 8 + int(with_font)])
-        if getattr(session, "small_addons_sent", None) == values:
+        if not with_recasts:
+            parts = [part for part in parts if not part.startswith("g13recasts,")]
+        parts = parts[:protocol + 8 + int(with_font) + int(with_recasts) + int(with_debuff_timers)
+                      + 2 * int(with_g13_polish) + 2 * int(with_panel)]
+        size_protocol = session.state.get("overlay_sizes_protocol")
+        if size_protocol != 2:
+            for i, part in enumerate(parts):
+                prefix = part.partition(",")[0]
+                if prefix in ("panel", "g13"):
+                    fields = part.split(",")
+                    scale = 3 if prefix == "panel" else 5
+                    fields[scale] = small_addons.legacy_overlay_scale(fields[scale])
+                    parts[i] = ",".join(fields)
+        with_dock = protocol == 5 and session.state.get("overlay_dock_protocol") == 1
+        values = "|".join(parts)
+        if session.state.get("parser_protocol") == 1:
+            collector = session.key[0] if session is self._parser_session else "-"
+            values += f"|parser,{collector},{self._parser_generation}"
+            if collector != "-" and session.state.get("parser_board_protocol") == 1 and self._parser_board is not None:
+                scaled_board = size_protocol == 2 or session.state.get("stats_overlays_protocol") == 1
+                board = self._parser_board_scaled if scaled_board else None
+                if board and size_protocol != 2:
+                    base, _, scale = board.rpartition(",")
+                    board = base + "," + small_addons.legacy_overlay_scale(scale)
+                values += f"|{board or self._parser_board}"
+                if with_dock and self._parser_dock:
+                    values += f"|{self._parser_dock}"
+        if with_dock:
+            values += f"|{self._g13_dock or 'g13dock,0'}"
+        if protocol == 5 and size_protocol in (1, 2):
+            settings = getattr(self, "_addon_settings", None)
+            values += "|" + small_addons.overlay_sizes_values(settings if settings is not None else {},
+                                                            protocol=size_protocol)
+        if not refresh and getattr(session, "small_addons_sent", None) == values:
             return
         self._send_port(f"SMALL_ADDONS|{session.session_id}|{session._session_challenge}|{values}", session.port)
         session.small_addons_sent = values
 
+    def _send_stats_overlays(self, session, *, refresh=False):
+        if session.state.get("stats_overlays_protocol") != 1 or self._stats_lines is None:
+            return
+        job = str(session.state.get("main_job", "")).upper()
+        stats = self._stats_lines.get(job, self._stats_lines["*"]).split(",")
+        bags = self._bag_line.split(",")
+        if session.state.get("overlay_sizes_protocol") != 2:
+            stats[9] = small_addons.legacy_overlay_scale(stats[9])
+            bags[9] = small_addons.legacy_overlay_scale(bags[9])
+        if self._addon_settings is not None:
+            stats[2] = str(int(addon_characters.enabled(
+                self._addon_settings, "stats_overlay", session.key[0], stats[2] == "1")))
+            bags[1] = str(int(addon_characters.enabled(
+                self._addon_settings, "bag_overlay", session.key[0], bags[1] == "1")))
+        lines = (",".join(stats), ",".join(bags))
+        if session.state.get("loot_popups_protocol") == 1:
+            loot = self._loot_line.split(",")
+            if self._addon_settings is not None:
+                loot[1] = str(int(addon_characters.enabled(
+                    self._addon_settings, "loot_popups", session.key[0], loot[1] == "1")))
+            lines += (",".join(loot),)
+        if session.state.get("overlay_menus_protocol") == 1:
+            lines += (self._menus_line,)
+        if not refresh and getattr(session, "stats_overlays_sent", None) == lines:
+            return
+        # Keep each line in its own datagram so the legacy SMALL_ADDONS limit still applies.
+        for line in lines:
+            self._send_port(f"STAT_OVERLAYS|{session.session_id}|{session._session_challenge}|{line}", session.port)
+        session.stats_overlays_sent = lines
+
+    @staticmethod
+    def _new_parser_chunks():
+        return SimpleNamespace(_highest_update_seq=0, _published_update_seq=0, _pending={})
+
+    @property
+    def parser_character(self):
+        session = self._parser_session
+        return session.state["player_name"] if session is not None else None
+
+    def _select_parser(self):
+        preference = self._parser_preference
+        selected = min((session for session in self._sessions.values()
+                        if session.online_order is not None
+                        and (preference == "auto" or session.key[0] == preference)),
+                       key=lambda session: session.online_order, default=None)
+        if selected is not None and selected.state.get("parser_protocol") != 1:
+            selected = None
+        if selected is self._parser_session:
+            return
+        self._parser_session = selected
+        self._parser_generation += 1
+        self._parser_chunks = self._new_parser_chunks()
+        self.parser_store.clear()
+        for session in self._sessions.values():
+            if session is not selected:
+                self._send_small_addons(session)
+        if selected is not None:
+            self._send_small_addons(selected)
+        self.parser_changed.emit()
+
+    def _handle_parser_chunk(self, payload, port):
+        session = self._parser_session
+        if session is None or port != session.port:
+            return
+        holder = self._parser_chunks
+
+        def accept(packet):
+            return (_valid_order(packet) and packet["session_id"] == session.session_id
+                    and packet.get("challenge") == session._session_challenge
+                    and self._order(holder, packet["update_seq"]))
+
+        def publish(message):
+            if (message.get("type") == "PARSER_SNAPSHOT"
+                    and message.get("generation") == self._parser_generation
+                    and self.parser_store.update(message.get("snapshot"))):
+                holder._published_update_seq = message["update_seq"]
+                self.parser_changed.emit()
+
+        self._chunk(payload, holder, accept, publish)
+
+    def parser_command(self, action, channel=None):
+        """Send one explicit command to the collector, independent of the viewed box."""
+        session = self._parser_session
+        if session is None:
+            return False
+        if action == "report" and channel in ("p", "l", "l2"):
+            command = f"report|{channel}"
+        elif action in ("start", "pause", "reset") and channel is None:
+            command = action
+        else:
+            return False
+        self._send_port(f"PARSER_COMMAND|{session.session_id}|{session._session_challenge}|"
+                        f"{self._parser_generation}|{command}", session.port)
+        return True
+
     def _apply_addon_characters(self) -> None:
+        self._apply_buff_casters()
         for session in self._sessions.values():
             self._send_addon_characters(session)
+
+    def _apply_buff_casters(self):
+        if self._addon_settings is None:
+            return
+        setting = self._addon_settings.get("buff_casters")
+        if setting is self._buff_caster_setting:
+            return
+        self._buff_caster_setting = setting
+        rows = buff_casters.wire_rows(self._addon_settings)
+        if rows == self._buff_caster_rows:
+            return
+        self._buff_caster_rows = rows
+        self._buff_caster_revision += 1
+        for session in self._sessions.values():
+            self._send_buff_casters(session)
+
+    def _send_buff_casters(self, session, *, refresh=False):
+        if session.state.get("buff_casters_protocol") != 1:
+            return
+        previous = getattr(session, "buff_casters_sent", None)
+        rows = self._buff_caster_rows
+        revision = self._buff_caster_revision
+        if not rows and previous is None:
+            return
+        if previous != revision:
+            session.buff_casters_clear_retries = 3
+        elif not refresh:
+            return
+        elif not rows:
+            if not session.buff_casters_clear_retries:
+                return
+            session.buff_casters_clear_retries -= 1
+        header = f"BUFF_CASTERS|{session.session_id}|{session._session_challenge}|{revision}"
+        budget = 1300 - len(header.encode("utf-8")) - len("|65535|65535|")
+        fragments = buff_casters.wire_parts(rows, budget) or ("-",)
+        if len(fragments) > 65535:
+            return
+        for index, fragment in enumerate(fragments, 1):
+            self._send_port(f"{header}|{index}|{len(fragments)}|{fragment}", session.port)
+        session.buff_casters_sent = revision
 
     def _send_addon_characters(self, session, *, refresh=False) -> None:
         if self._addon_settings is None or session.state.get("addon_characters_protocol") != 1:
             return
         character = session.key[0]
         choices = addon_characters.session_choices(self._addon_settings, character)
+        if session.state.get("status_panel_protocol") != 1:
+            choices.pop("status_panel", None)
         fields = [f"{name},{int(on)}" for name, on in sorted(choices.items())
                   if re.fullmatch(r"[a-z0-9_][a-z0-9_.-]*", name) and name != "vanadielnexus"]
         values = (character, *fields)
@@ -723,7 +1069,8 @@ class GameBridge(QObject):
         session.addon_characters_sent = values
 
     def inventory_find_reply(self, session, request_id, lines) -> None:
-        parts = [line[:180].encode("utf-8", "replace").hex() for line in lines[:9]]
+        most = 21 if session.state.get("find_max_lines") == 21 else 9   # older addons take 9 lines
+        parts = [line[:180].encode("utf-8", "replace").hex() for line in lines[:most]]
         header = f"INVENTORY_FIND_RESULT|{session.session_id}|{session._session_challenge}|{request_id}|"
         self._send_port(header + "|".join(parts), session.port)
 

@@ -200,7 +200,11 @@ def test_party_panel_takes_clicks_but_the_game_party_list_stays_clickable(bar):
     """)
     assert bar.eval("overlay:mouse(1, x, y, false)") is True
     assert bar.eval("overlay:mouse(2, x, y, false)") is True
-    bar.execute("looks.party.look = 'game'; frame(102)")
+    bar.execute("overlay:configure_party_bars('stacked','glass','1','0','1','hex'); frame(102)")
     assert bar.eval("overlay.party_screen.count") > 0
-    assert bar.eval("overlay.boxes.party") is None and not bar.eval("overlay.party_screen.catcher.object.shown")
+    assert bar.eval("overlay.boxes.party") is None and bar.eval("overlay.party_screen.catcher") is None
+    assert bar.eval("overlay:mouse(1, x, y, false)") is None
+    bar.execute("overlay:configure_party_bars('numbers','glass','0','0','1','hex'); frame(103)")
+    assert bar.eval("overlay.party_screen.count") > 0
+    assert bar.eval("overlay.boxes.party") is None and bar.eval("overlay.party_screen.catcher") is None
     assert bar.eval("overlay:mouse(1, x, y, false)") is None

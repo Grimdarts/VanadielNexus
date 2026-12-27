@@ -4,7 +4,7 @@ import re
 import subprocess
 import time
 
-from PySide6.QtCore import QObject, QUrl, Signal
+from PySide6.QtCore import QObject, Qt, QUrl, Signal
 from PySide6.QtGui import QDesktopServices
 
 from ..bridge.udp import GameBridge
@@ -24,6 +24,8 @@ class AppContext(QObject):
     job_changed = Signal(str)
     zone_changed = Signal(str)
     inventory_changed = Signal()
+    app_theme_changed = Signal(str)
+    overlay_theme_changed = Signal(str)
 
     def __init__(self, version: str):
         super().__init__()
@@ -85,6 +87,52 @@ class AppContext(QObject):
         self.bridge.configure_burst_look(overlay_look.burst_wire_values(self.settings))
         self.sync_small_addons()
 
+    def app_theme_sync_enabled(self) -> bool:
+        """Missing app_theme_sync means off (don't add defaults to core/settings.py)."""
+        return self.settings.get("app_theme_sync") is True
+
+    def set_app_theme(self, name: str, *, sync_overlay: bool = True) -> str:
+        """Switch the desktop theme live, save app_theme, and optionally sync overlay_theme."""
+        from PySide6.QtWidgets import QApplication
+        from . import theme
+
+        app = QApplication.instance()
+        if app is None:
+            resolved = name if isinstance(name, str) and name in theme.THEMES else theme.DEFAULT_THEME
+        else:
+            app.setOverrideCursor(Qt.WaitCursor)   # a few seconds once every page has been opened
+            try:
+                resolved = theme.switch(app, name)
+            finally:
+                app.restoreOverrideCursor()
+        self.settings.set("app_theme", resolved)
+        self.app_theme_changed.emit(resolved)
+        if (sync_overlay and self.app_theme_sync_enabled()
+                and resolved in overlay_look.themes()
+                and overlay_look.read(self.settings)["overlay_theme"] != resolved):
+            self.set_overlay_theme(resolved, sync_app=False)
+        return resolved
+
+    def set_overlay_theme(self, name: str, *, sync_app: bool = True) -> str:
+        """Save overlay_theme through the normal game-sync path and optionally sync app_theme."""
+        resolved = name if isinstance(name, str) and name in overlay_look.themes() else "nexus"
+        self.settings.set("overlay_theme", resolved)
+        self.sync_overlay_look()
+        self.overlay_theme_changed.emit(resolved)
+        if sync_app and self.app_theme_sync_enabled():
+            from . import theme
+            if theme.active_name() != resolved or self.settings.get("app_theme") != resolved:
+                self.set_app_theme(resolved, sync_overlay=False)
+        return resolved
+
+    def set_app_theme_sync(self, enabled: bool) -> None:
+        """Toggle sync; ticking makes the app follow overlays' current theme without touching the game."""
+        on = bool(enabled)
+        self.settings.set("app_theme_sync", on)
+        if on:
+            current_overlay = overlay_look.read(self.settings)["overlay_theme"]
+            self.set_app_theme(current_overlay, sync_overlay=False)
+
     def sync_small_addons(self) -> None:
         self.bridge.configure_small_addons(small_addons.wire_values(self.settings, overlay_look.themes()))
         if hasattr(self.bridge, "configure_overlay_fonts"):
@@ -92,8 +140,10 @@ class AppContext(QObject):
 
     def _inventory_find(self, session, request_id, query) -> None:
         if self.settings.get("find_in_chat") is True:
+            addon_lines = 21 if session.state.get("find_max_lines") == 21 else 9
+            limit = small_addons.find_result_count(self.settings.get("find_result_count"), addon_lines)
             lines = small_addons.search(self.inventory_snapshot, self.settings.get("inventory_updated") or {},
-                                        query, time.time())
+                                        query, time.time(), limit=limit)
             self.bridge.inventory_find_reply(session, request_id, lines)
 
     def set_job(self, job: str) -> None:

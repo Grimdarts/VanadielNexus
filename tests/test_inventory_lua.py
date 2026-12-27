@@ -13,11 +13,12 @@ if os.environ.get('VN_LUA_RUNTIME'):
     sys.path.insert(0, os.environ['VN_LUA_RUNTIME'])
 
 
-def _load_addon(port=None, addon_path=None):
+def _load_addon(port=None, addon_path=None, prepare=""):
     lupa = pytest.importorskip('lupa.lua51', reason='Lua harness requires lupa (VN_LUA_RUNTIME supported)')
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
     lua.execute('''
         _addon = {}; events = {}; sent = {}; reads = {}; bag_failure = false
+        coroutine.schedule = function() end
         bags = {}; for i=0,17 do bags[i] = {} end
         bags[0][1] = {id=1, count=2}
         bags[8][2] = {id=2, count=1}
@@ -45,6 +46,8 @@ def _load_addon(port=None, addon_path=None):
     lua.globals().test_listen_port = port
     lua.globals().windower.addon_path = addon_path
     lua.execute("windower.dir_exists = function() return true end")
+    if prepare:
+        lua.execute(prepare)
     lua.execute(source.read_text(encoding='utf-8'))
     return lua
 
@@ -97,6 +100,43 @@ def test_control_characters_and_utf8_roundtrip(addon):
     assert state['inventory'][0]['name'] == 'Ore\x01晶'
 
 
+def test_jse_inventory_decodes_system_four_and_preserves_earring_lines():
+    addon = _load_addon(prepare='''
+        package.preload.extdata = function()
+            return {decode = function(item)
+                if item.id == 25444 then
+                    return {augments = {'System: 1 ID: 1676 Val: 0', 'Accuracy+7',
+                        'Pet: Acc.+7, Mag. Acc.+7', 'none', '"Store TP"+3'}}
+                end
+            end}
+        end
+    ''')
+    addon.execute('''
+        local items = package.loaded.resources.items
+        for _, id in ipairs({25441, 25442, 25443, 25444, 25549}) do
+            items[id] = {en=tostring(id), category='Armor'}
+        end
+        local pad = string.rep(string.char(0), 17)
+        bags[16][1] = {id=25443, count=1, extdata=string.char(3,0x83,0,0,0x28,0x0a,0x50) .. pad}
+        bags[16][2] = {id=25441, count=1, extdata=string.char(3,0x83,0,0,0,0,0x50) .. pad}
+        bags[16][3] = {id=25442, count=1, extdata=string.char(2,0x20,0x34,0,0x50,0,0) .. pad}
+        bags[16][4] = {id=25444, count=1, extdata=string.rep(string.char(0), 24)}
+        bags[16][5] = {id=25549, count=1, extdata=bags[16][1].extdata}
+        events['load']()
+    ''')
+    _, state = decode_sent(addon)
+    rows = {row['item_id']: row for row in state['inventory']}
+    assert rows[25443]['jse_neck'] == dict(path='A', rank=20, rp_earned=650)
+    assert rows[25443]['bag'] == 'Wardrobe 8'
+    assert rows[25441]['jse_neck'] == {}
+    assert rows[25442]['jse_neck'] == {}
+    assert rows[25444]['jse_earring_augments'] == [
+        'System: 1 ID: 1676 Val: 0', 'Accuracy+7', 'Pet: Acc.+7, Mag. Acc.+7', '"Store TP"+3',
+    ]
+    assert 'jse_neck' not in rows[25549] and 'jse_earring_augments' not in rows[25549]
+    assert addon.globals().reads[16] == 1
+
+
 def activate_addon(addon, bridge):
     """Exercise the real Lua receive path and bridge-issued targeted challenge."""
     requests = []
@@ -129,6 +169,7 @@ def test_large_lua_snapshot_over_actual_loopback_udp(addon, tmp_path, qtbot):
 
 def test_lua_packets_feed_real_bridge_to_saved_snapshot(addon, tmp_path, qapp):
     from vanadiel_nexus.bridge.udp import GameBridge
+    from vanadiel_nexus.core.jse_accessories import progress
     from vanadiel_nexus.ui.context import AppContext
     from tests.test_live_inventory import Settings
     from PySide6.QtCore import QObject
@@ -143,11 +184,18 @@ def test_lua_packets_feed_real_bridge_to_saved_snapshot(addon, tmp_path, qapp):
     ctx._snapshot_path = str(tmp_path / 'snapshot.json')
     ctx.inventory_snapshot = {'Imported: old.csv': [dict(name='Ore', count=10, character='Alice')]}
     bridge.state_received.connect(ctx._on_state)
+    addon.execute('''
+        package.loaded.resources.items[25443] = {en='Dls. Torque +2', category='Armor'}
+        bags[16][3] = {id=25443, count=1, extdata=string.char(3,0x83,0,0,0x50,0,0x34) ..
+            string.rep(string.char(0), 17)}
+    ''')
     activate_addon(addon, bridge)
     for _, data in addon.globals().sent.items():
         bridge._handle_datagram(data.encode('utf-8'))
-    assert sum(row['count'] for row in ctx.all_inventory()) == 3
+    assert sum(row['count'] for row in ctx.all_inventory()) == 4
     assert json.loads((tmp_path / 'snapshot.json').read_text())['Alice'] == ctx.inventory_snapshot['Alice']
+    copy = progress('RDM', ctx.all_inventory(), 'Alice')['neck']['copies_by_tier']['+2'][0]
+    assert (copy['rank'], copy['rp_to_next'], copy['rp_to_cap']) == (13, 840, 21020)
 
 
 @pytest.mark.parametrize('bag', [
@@ -719,6 +767,141 @@ def test_leftovers_setting_off_keeps_arrival(field_addon):
     field_addon.execute('bags[0][2].count = 5; frame(1); frame(15)')
     assert len(move_calls(field_addon)) == 1
     assert field_addon.globals().bags[0][2].count == 5
+
+
+@pytest.fixture
+def shadow_addon(field_addon):
+    field_addon.execute("""
+        windower.ffxi.move_item = nil
+        local resources = package.loaded.resources.items
+        resources[1179] = {en='Shihei', category='General', stack=99}
+        resources[2972] = {en='Shikanofuda', category='General', stack=99}
+        bags[5][1] = {id=2972, count=6, status=0}
+        bags[5][3], bags[5].count = {id=1179, count=10, status=0}, 2
+    """)
+    return field_addon
+
+
+@pytest.mark.parametrize('command', ['/ma "Utsusemi: Ni" <me>', '/magic Utsusemi: Ichi <me>', '/nin "Utsusemi: San" <me>'])
+def test_utsusemi_pulls_shihei_first_and_keeps_it(shadow_addon, command):
+    # Owner, 2026-12-20: ninja tools in the Satchel were never used for shadows.
+    addon = shadow_addon
+    assert field_command(addon, command) is True
+    addon.execute('frame(.1)')
+    assert move_calls(addon) == [[5, 0, 3, 10]]
+    addon.execute("""
+        bags[5][3], bags[5].count = nil, 1
+        bags[0][2], bags[0].count = {id=1179, count=10, status=0}, 1
+        frame(.15)
+        frame(.15)
+    """)
+    assert list(addon.globals().commands.values()) == ['input ' + command]
+    assert addon.globals().replay_blocked is None
+    addon.execute('bags[0][2].count = 9; frame(1); frame(15)')
+    assert len(move_calls(addon)) == 1
+    assert addon.globals().bags[0][2].count == 9
+    assert not list(addon.globals().chat.values())
+
+
+def test_utsusemi_falls_back_to_shikanofuda(shadow_addon):
+    shadow_addon.execute('bags[5][3], bags[5].count = nil, 1')
+    assert field_command(shadow_addon, '/ma "Utsusemi: Ni" <me>') is True
+    shadow_addon.execute('frame(.1)')
+    assert move_calls(shadow_addon) == [[5, 0, 1, 6]]
+
+
+@pytest.fixture
+def toolbag_addon(shadow_addon):
+    shadow_addon.execute("""
+        local resources = package.loaded.resources.items
+        resources[5314] = {en='Toolbag (Shihe)', category='Usable', stack=12, cast_time=1}
+        resources[5868] = {en='Toolbag (Shika)', category='Usable', stack=12, cast_time=1}
+        bags[5][1], bags[5][3] = nil, nil
+        bags[5][4], bags[5][5], bags[5].count = {id=5868, count=4, status=0}, {id=5314, count=3, status=0}, 2
+    """)
+    return shadow_addon
+
+
+def test_utsusemi_opens_a_toolbag_returns_it_and_then_casts(toolbag_addon):
+    # Owner, 2026-12-20: with no loose tools, open a toolbag, put the toolbag stack back, keep the tools.
+    addon = toolbag_addon
+    command = '/ma "Utsusemi: Ni" <me>'
+    assert field_command(addon, command) is True
+    addon.execute('frame(.1)')
+    assert move_calls(addon) == [[5, 0, 5, 3]]
+    addon.execute("""
+        bags[5][5], bags[5].count = nil, 1
+        bags[0][2], bags[0].count = {id=5314, count=3, status=0}, 1
+        frame(.15)
+        frame(.15)
+    """)
+    assert list(addon.globals().commands.values()) == ['input /item "Toolbag (Shihe)" <me>']
+    assert addon.globals().replay_blocked is None
+    addon.execute("""
+        bags[0][2].count = 2
+        bags[0][3], bags[0].count = {id=1179, count=99, status=0}, 2
+        frame(.6)
+    """)
+    assert move_calls(addon)[-1] == [0, 5, 2, 2]
+    assert len(addon.globals().commands) == 1
+    addon.execute("""
+        bags[0][2], bags[0].count = nil, 1
+        bags[5][5], bags[5].count = {id=5314, count=2, status=0}, 2
+        frame(.2)
+        frame(.6)
+        frame(.2)
+        frame(2)
+    """)
+    assert list(addon.globals().commands.values())[-1] == 'input ' + command
+    assert addon.globals().replay_blocked is None
+    assert len(addon.globals().commands) == 2
+    assert addon.globals().bags[0][3].count == 99
+    assert not list(addon.globals().chat.values())
+
+
+def test_utsusemi_opens_a_carried_toolbag_without_moving_it(toolbag_addon):
+    addon = toolbag_addon
+    addon.execute('bags[0][2], bags[0].count = {id=5868, count=1, status=0}, 1')
+    assert field_command(addon, '/ma "Utsusemi: Ichi" <me>') is True
+    addon.execute('frame(.1)')
+    assert list(addon.globals().commands.values()) == ['input /item "Toolbag (Shika)" <me>']
+    addon.execute("""
+        bags[0][2] = nil
+        bags[0][3] = {id=2972, count=99, status=0}
+        frame(.2)
+        frame(2)
+    """)
+    assert not move_calls(addon)
+    assert list(addon.globals().commands.values())[-1] == 'input /ma "Utsusemi: Ichi" <me>'
+
+
+def test_toolbag_needs_two_free_slots(toolbag_addon):
+    toolbag_addon.execute('bags[0][2], bags[0].count, bags[0].max = {id=2, count=1, status=0}, 1, 2')
+    assert field_command(toolbag_addon, '/ma "Utsusemi: Ni" <me>') is True
+    assert list(toolbag_addon.globals().chat.values()) == [
+        '[VanadielNexus] Inventory is full: free two slots to use Toolbag (Shihe) from your Satchel.'
+    ]
+    toolbag_addon.execute('frame(.6)')
+    assert not move_calls(toolbag_addon)
+
+
+def test_loose_tools_win_over_a_toolbag(toolbag_addon):
+    toolbag_addon.execute('bags[6][1], bags[6].count = {id=2972, count=5, status=0}, 1')
+    assert field_command(toolbag_addon, '/ma "Utsusemi: Ni" <me>') is True
+    toolbag_addon.execute('frame(.1)')
+    assert move_calls(toolbag_addon) == [[6, 0, 1, 5]]
+
+
+@pytest.mark.parametrize('setup,command', [
+    ('bags[0][2], bags[0].count = {id=2972, count=1, status=0}, 1', '/ma "Utsusemi: Ni" <me>'),
+    ('', '/ma "Katon: Ni" <t>'),
+    ('', '/ma "Cure IV" <me>'),
+])
+def test_shadow_tools_left_alone(shadow_addon, setup, command):
+    shadow_addon.execute(setup)
+    assert field_command(shadow_addon, command) is None
+    shadow_addon.execute('frame(.6)')
+    assert not move_calls(shadow_addon)
 
 
 def test_field_timeout_returns_unused_stack(field_addon):

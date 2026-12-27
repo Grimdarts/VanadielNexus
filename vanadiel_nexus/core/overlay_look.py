@@ -3,6 +3,7 @@ import json
 import re
 from functools import lru_cache
 
+from . import overlay_sizes
 from .paths import resource_path
 
 ENEMY_LOOKS = {
@@ -53,6 +54,7 @@ DEFAULTS = {
     "enemy_overlay_look": "panel",
     "enemy_overlay_box": True,
     "enemy_hp_always_red": False,
+    "enemy_hp_bar_length": 100,
 }
 
 BURST_LOOKS = {"veil": "Ember Veil (lightest)", "lattice": "Crystal Lattice",
@@ -65,6 +67,20 @@ BURST_DEFAULTS = {
     "go_sound": False,
     "burst_glow_size": "normal",
 }
+
+# Overlays that can hide while a game menu is open, in the order the addon's "menus" line carries them.
+# The game also counts a fight as an open menu. Loot pop-ups hide unless told otherwise: they take clicks.
+MENU_DEFAULTS = {"stats_hide_in_menus": False, "bag_hide_in_menus": False, "loot_hide_in_menus": True}
+
+
+def hides_in_menus(settings, key) -> bool:
+    value = settings.get(key)
+    return value if isinstance(value, bool) else MENU_DEFAULTS[key]
+
+
+def menus_wire_line(settings) -> str:
+    return ",".join(("menus", *(str(int(hides_in_menus(settings, key))) for key in MENU_DEFAULTS)))
+
 
 # DirectInput codes used by Windower's keyboard event. Leave the key unset until picked.
 KEYS = {"None": 0, **{f"F{i}": 0x3A + i for i in range(1, 11)},
@@ -79,7 +95,8 @@ def themes() -> dict:
 
 
 def read(settings) -> dict:
-    values = {key: settings.get(key) for key in DEFAULTS}
+    values = {key: settings.get(key) if key not in ("overlay_text_size", "skillchain_box_size") else None
+              for key in DEFAULTS}
     for key, default in DEFAULTS.items():
         if type(values[key]) is not type(default):
             values[key] = default
@@ -93,9 +110,13 @@ def read(settings) -> dict:
         values["enemy_overlay_look"] = "panel"
     if values["overlay_clean_key"] not in KEYS.values():
         values["overlay_clean_key"] = 0
-    values["overlay_text_size"] = max(80, min(150, values["overlay_text_size"]))
-    values["skillchain_box_size"] = max(50, min(150, values["skillchain_box_size"]))
+    # OVERLAY_LOOK always retains the old shared/product contract.
+    shared = max(80, min(150, overlay_sizes.drawn(settings, "target")))
+    chain = int(overlay_sizes.drawn(settings, "skillchain") * 100 / shared + .5)
+    values["overlay_text_size"] = shared
+    values["skillchain_box_size"] = max(50, min(150, chain))
     values["overlay_see_through"] = max(0, min(60, values["overlay_see_through"]))
+    values["enemy_hp_bar_length"] = max(60, min(160, values["enemy_hp_bar_length"]))
     return values
 
 
@@ -116,9 +137,10 @@ def wire_values(settings) -> str:
                     for value in values.values())
 
 
-# Each overlay's own font setting, in the order the addon's OVERLAY_FONTS message carries them (F22).
+# Each overlay's own font setting, in the order the addon's OVERLAY_FONTS message carries them (F22 + parser).
 FONT_SETTINGS = (("target", "enemy_overlay_font"), ("skillchain", "skillchain_overlay_font"),
-                 ("info", "info_font"), ("player", "player_bars_font"), ("party", "party_bars_font"))
+                 ("info", "info_font"), ("player", "player_bars_font"), ("party", "party_bars_font"),
+                 ("parser", "parser_board_font"))
 
 
 def _font_name(value) -> str | None:

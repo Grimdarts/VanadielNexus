@@ -27,8 +27,12 @@ WORLD = """
         get_mob_by_index=function() return ally end,
         get_info=function() return {logged_in=true, chat_open=chat_open} end,
     }
-    res = {spells={[259]={en='Sleep',status=2,duration=60}, [143]={en='Fire',cast_time=4}},
-        buffs={[2]={},[13]={},[37]={}}, weapon_skills={[46]={en='A weapon skill'}},
+    res = {spells={[259]={en='Sleep II',status=2}, [143]={en='Fire',cast_time=4},
+        [23]={status=134,skill=35}, [24]={status=134,skill=35,overwrites={23,230}},
+        [230]={status=135,overwrites={23}}, [258]={status=11,skill=35}},
+        buffs={[2]={},[11]={},[13]={},[37]={},[134]={},[135]={},
+            [149]={},[343]={},[391]={},[392]={},[393]={}},
+        weapon_skills={[46]={en='A weapon skill'}},
         job_abilities={[46]={en='Shield Bash'},[66]={en='Jump'}},
         monster_abilities={[300]={en='Sonic Boom'}}}
 """
@@ -48,7 +52,9 @@ def state():
     lua = lupa.LuaRuntime(unpack_returned_tuples=True)
     lua.execute(WORLD)
     state_type = lua.execute((ROOT / "target_state.lua").read_text(encoding="utf-8"))
-    lua.globals().state = state_type.new(lua.globals().game, lua.globals().res, lua.eval("function() return now end"))
+    durations = lua.execute((ROOT / "debuff_durations.lua").read_text(encoding="utf-8"))
+    lua.globals().state = state_type.new(lua.globals().game, lua.globals().res,
+                                       lua.eval("function() return now end"), durations)
     lua.globals().State = state_type
     return lua
 
@@ -100,12 +106,79 @@ def test_effects_sleep_wake_job_ability_and_wear_off(state):
     assert list(read(state)[3].values()) == [37]
     assert list(read(state)[4].values()) == [13]
     state.execute("now = now + 301")
-    assert [list(row.values()) for row in read(state)[3:]] == [[], []]
+    assert [list(row.values()) for row in read(state)[3:6]] == [[], [13], []]
+
+
+def test_party_countdown_refresh_overwrite_wear_off_and_death(state):
+    state.execute("game.get_party=function() return {a10={mob=ally}} end")
+    action(state, 4, 23, 2, 5, actor="ally")
+    assert read(state)[5][134] == "1:00"
+    state.execute("now=100.9")
+    assert read(state)[5][134] == "1:00"
+    state.execute("now=101")
+    assert read(state)[5][134] == "59"
+    action(state, 4, 230, 2, 5)
+    assert list(read(state)[4].values()) == [135]
+    action(state, 4, 24, 2, 5, actor="ally")
+    assert list(read(state)[4].values()) == [134]
+    assert read(state)[5][134] == "2:00"
+    state.execute("now=103")
+    action(state, 4, 23, 2, 5)
+    action(state, 4, 24, 85, 0)
+    assert read(state)[5][134] == "1:58"
+    action(state, 4, 24, 2, 5)
+    assert read(state)[5][134] == "2:00"
+    state.execute("now=223")
+    assert list(read(state)[4].values()) == []
+    action(state, 4, 24, 2, 5)
+    state.execute(f"state:chunk(0x029, {lua_string(packet(206, 134))})")
+    assert list(read(state)[4].values()) == []
+    action(state, 4, 24, 2, 5)
+    action(state, 4, 143, 113, 0)
+    assert list(read(state)[4].values()) == []
+    action(state, 4, 24, 2, 5)
+    state.execute("mob.hpp=0")
+    assert list(read(state)[4].values()) == []
+
+
+def test_unknown_effects_and_observed_saboteur_leave_icons_without_a_number(state):
+    action(state, 4, 258, 236, 11)
+    assert list(read(state)[4].values()) == [11]
+    assert read(state)[5][11] is None
+    action(state, 6, 274, 100, 0, actor="ally", target="ally")
+    action(state, 4, 23, 2, 5, actor="ally")
+    assert read(state)[5][134] is None
+    action(state, 4, 23, 2, 5)
+    assert read(state)[5][134] == "1:00"
+    state.execute("player.buffs={454}")
+    action(state, 4, 23, 2, 5)
+    assert read(state)[5][134] is None
+    assert state.eval("select(6, state:read(mob, {}, false))") is None
+
+
+def test_step_rank_replaces_icon_and_extends_only_observed_time(state):
+    action(state, 14, 202, 520, 1)
+    assert list(read(state)[4].values()) == [391]
+    assert read(state)[5][391] == "1:00"
+    state.execute("now=110")
+    action(state, 14, 202, 520, 2, actor="ally")
+    assert list(read(state)[4].values()) == [392]
+    assert read(state)[5][392] == "1:20"
+    state.execute("state:reset()")
+    action(state, 14, 202, 520, 3)
+    assert list(read(state)[4].values()) == [393]
+    assert read(state)[5][393] is None
+    action(state, 6, 170, 320, 149)
+    assert read(state)[5][149] == "30"
+    action(state, 6, 156, 319, 343, target="player")
+    assert 343 not in read(state)[4].values()
+    action(state, 1, 0, 1, 10, extra_message=160, extra_param=343)
+    assert read(state)[5][343] == "30"
 
 
 def test_enemy_casts_and_widescan(state):
     action(state, 8, 24931, 0, 143, actor="mob", target="ally")
-    level, victim, cast, _, _ = read(state)
+    level, victim, cast, _, _, _ = read(state)
     assert level is None and victim.id == ALLY
     assert (cast.name, cast.label, cast.duration) == ("Fire", "Casting", 4)
     action(state, 4, 143, 2, 10, actor="mob", target="ally")
@@ -117,18 +190,51 @@ def test_enemy_casts_and_widescan(state):
     assert read(state)[0] == 129
 
 
-def test_quiet_check_blocks_only_pending_reply(state):
+def test_quiet_check_blocks_every_reply_but_the_players_own(state):
     response = lua_string(packet(172, 129))
-    state.execute("sent=0; send=function() sent=sent+1 end; state:check(mob, send); state:check(mob, send)")
+    chunk = f"state:chunk(0x029, {response})"
+    assert state.eval(chunk) is None               # Nexus did not ask: not ours to hide
+    state.execute("state:reset(); sent=0; send=function() sent=sent+1 end; state:check(mob, send); state:check(mob, send)")
     assert state.globals().sent == 1
     assert state.eval(f"state:chunk(0x029, {lua_string(packet(172, 129, actor=ALLY))})") is None
-    assert state.eval(f"state:chunk(0x029, {response})") is True
+    assert state.eval(chunk) is True
     assert read(state)[0] == 129
-    assert state.eval(f"state:chunk(0x029, {response})") is None
-    state.execute("state:reset(); state:check(mob, send); state:manual_check(mob.id)")
-    assert state.eval(f"state:chunk(0x029, {response})") is None
-    state.execute("state:reset(); state:check(mob, send); now = now + 6")
-    assert state.eval(f"state:chunk(0x029, {response})") is None
+    assert state.eval(chunk) is True               # another addon asked too
+    state.execute("now = now + 6")
+    assert state.eval(chunk) is True               # a late one
+    state.execute("state:manual_check(mob.id)")
+    assert state.eval(chunk) is None
+    state.execute("now = now + 6")
+    assert state.eval(chunk) is True
+    state.execute("now = now + 60")
+    assert state.eval(chunk) is None
+
+
+@pytest.mark.parametrize("message", [
+    "\\30\\3The Apex Bat\\30\\1 seems like a decent challenge.",
+    "The \\31\\158Apex Bat\\31\\121 seems to be level 129 (DC).\\nIt seems to have low evasion and defense.",
+    "The Apex Bat\\'s strength is impossible to gauge!",
+    # BattleMod colors every word of a name by itself
+    "The \\31\\208Apex\\30\\1 \\31\\208Bat\\30\\1 seems \\31\\200to\\30\\1 \\31\\200be\\30\\1 \\31\\200level\\30\\1 129 (DC).",
+    "The \\31\\208Apex\\30\\1 \\31\\208Bat\\30\\1\\'s strength is impossible to gauge!",
+])
+def test_quiet_check_hides_the_reprints_of_chat_addons(state, message):
+    response = lua_string(packet(172, 129))
+    swallow = f"state:swallow_check_text('{message}')"
+    assert state.eval(swallow) is None             # nothing checked yet
+    state.execute("send=function() end; state:check(mob, send)")
+    assert state.eval("state:swallow_check_text('Smalls: hello Apex Bat')") is None
+    assert state.eval("state:swallow_check_text('The Pugil seems to be level 5 (TW).')") is None
+    # Before the reply, after it, and twice when two addons asked
+    assert state.eval(swallow) is True
+    assert state.eval(f"state:chunk(0x029, {response})") is True
+    assert state.eval(swallow) is True
+    assert state.eval(swallow) is True
+    # The player's own /check shows, also on another enemy with the same name
+    state.execute("entities[77]={id=77, name='Apex Bat'}; state:manual_check(77)")
+    assert state.eval(swallow) is None
+    state.execute("now = now + 6")
+    assert state.eval(swallow) is True
 
 
 def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
@@ -164,8 +270,11 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
         if sent[1]:find('HEARTBEAT', 1, true) then table.remove(sent, 1) end
     """)
     _, state = decode_sent(lua)
-    assert state["overlay_protocol"] == 5
-    assert state["overlay_fonts_protocol"] == 1
+    assert state["overlay_protocol"] == 6
+    assert state["g13_overlay_recasts"] is True
+    assert state["enemy_bar_debuff_timers"] is True
+    assert state["overlay_fonts_protocol"] == 2
+    assert state["find_max_lines"] == 21
 
     def configure(challenge, value):
         g.queued = f"OVERLAY_LOOK|{session}|{challenge}|{value}"
@@ -180,14 +289,18 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
     assert g.announced[1] == "nexus_overlay enemy_target_bar on"
     # Every small addon and bar switched on, with the longest name list, exactly as the app sends it.
     settings = {key: True for key in (*small_addons.FLAGS, "player_bars", "party_bars", "g13_overlay")}
-    settings.update(g13_overlay_size=70, g13_overlay_see_through=60, g13_overlay_font="Segoe UI Variable")
+    settings.update(overlay_size_g13=78, g13_overlay_see_through=60, g13_overlay_font="Segoe UI Variable",
+                    enemy_bar_debuff_timers=False)
     settings["invite_names"] = ",".join(a + b + "x" * 14 for a in "abcde" for b in "abcdefgh")
     tools = small_addons.wire_values(settings, overlay_look.themes())
     assert len(small_addons.invite_names(settings["invite_names"])) == 40
-    assert tools.endswith("|g13font,Segoe UI Variable|g13,1,keycaps,nexus,1,70,60")
-    g.queued = f"SMALL_ADDONS|{session}|{nonce}|{tools}"
+    assert tools.endswith("|g13recasts,1|g13font,Segoe UI Variable|g13,1,keycaps,nexus,1,70,60")
+    g.queued = f"SMALL_ADDONS|{session}|{nonce}|{tools}|parser,-,1"
     lua.execute("t=t+1; events['prerender']()")
     assert (data / "small-addons.txt").read_text().strip() == tools
+    g.tools_loader = (home / "nexus_overlay" / "small_addons.lua").as_posix()
+    g.addon_home = home.as_posix() + "/"
+    assert lua.eval("assert(loadfile(tools_loader))().new(addon_home).settings.enemy_bar_debuff_timers") is False
     # F22: the per-overlay fonts arrive, a bad name is refused, and nothing complains in chat.
     for fonts in ("Georgia|Consolas|Segoe UI|Cascadia Code|Calibri", "Georgia|bad;font|a|b|c"):
         g.queued = f"OVERLAY_FONTS|{session}|{nonce}|{fonts}"
@@ -199,6 +312,13 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
     assert lua.eval("events['keyboard'](88, true, 0, false)") is True
     assert lua.eval("events['keyboard'](88, false, 0, false)") is True
     assert list(g.announced.values())[-1] == "nexus_overlay clean_screen on"
+    # S53: another addon that loaded later asks, and hears the current state again (one topic, or all).
+    lua.execute("announced={}; events['unhandled command']('nexus_overlay', 'skillchain', 'query')")
+    assert list(g.announced.values()) == ["nexus_overlay skillchain on"]
+    lua.execute("announced={}; events['unhandled command']('nexus_overlay', 'all', 'query')")
+    assert list(g.announced.values())[:3] == ["nexus_overlay enemy_target_bar on", "nexus_overlay skillchain on",
+                                              "nexus_overlay clean_screen on"]
+    assert list(g.announced.values())[3].startswith("nexus_overlay g13_overlay ")
     lua.execute("events['unload'](); announced={}")
     g.theme_json = lua.table_from(json.loads((ROOT / "themes.json").read_text(encoding="utf-8")), recursive=True)
     lua.execute((home / "VanadielNexus.lua").read_text(encoding="utf-8"))
@@ -407,6 +527,7 @@ def test_target_view_all_five_looks_box_toggle_always_red_and_icons():
             "cast": {"label": "Readying", "name": "Sonic Boom", "start": 98, "duration": 4},
             "now": 100, "trail": hpp, "fade": 0,
             "buffs": [33, 40], "debuffs": [2, 13, 19],
+            "debuff_labels": {2: "1:00", 13: "59"},
         }, recursive=True)
         opts.theme = lua.table_from(materials[material], recursive=True) if material else lua.globals().themes_raw.nexus
         opts.material = opts.theme if material else None
@@ -432,6 +553,9 @@ def test_target_view_all_five_looks_box_toggle_always_red_and_icons():
         assert buff_xs[1] - buff_xs[0] == 30
         # 36px status row height reserves 12px timer lane under each 24px tile.
         assert wells[2].set.pos[2] - wells[0].set.pos[2] == 36
+        labels = {o.set.text[1]: o for o in txts_on.values()}
+        assert labels["1:00"].set.pos[2] > wells[2].set.pos[2] + 24
+        assert labels["59"].set.pos[1] > labels["1:00"].set.pos[1]
         # Classic looks use 3-sliced cap_l / track_mid / cap_r / bar_fill textures.
         if look in ("ffxi", "ffxiv", "ffxiv-legacy"):
             files = [o.file for o in imgs_on.values() if o.file]
@@ -508,3 +632,112 @@ def test_protocol_v5_wire_persistence_and_same_as_player_look(tmp_path):
     assert ov.resolve_enemy_look(ov, lua.table_from({"name": "Smalls"})) == "ffxiv-legacy"
     ov.small_addons = lua.table_from({"settings": {"player": {"look": "open"}}}, recursive=True)
     assert ov.resolve_enemy_look(ov, lua.table_from({"name": "Smalls"})) == "framed"
+
+    # Protocol v6 (16 value fields / 19 total parts) persists enemy_hp_bar_length and rejects out-of-range values.
+    config_v6 = "1|1|nexus|brass|100|0|0|0|global|1|0|100|framed|0|1|160"
+    g.queued = f"OVERLAY_LOOK|{session}|{nonce}|{config_v6}"
+    lua.execute("t=t+1; events['prerender']()")
+    assert (data / "overlay-look.txt").read_text(encoding="utf-8").strip() == config_v6
+    for bad_len in ("59", "161", "abc"):
+        g.queued = f"OVERLAY_LOOK|{session}|{nonce}|1|1|nexus|brass|100|0|0|0|global|1|0|100|framed|0|1|{bad_len}"
+        lua.execute("t=t+1; events['prerender']()")
+        assert (data / "overlay-look.txt").read_text(encoding="utf-8").strip() == config_v6
+    g.theme_json = lua.table_from(json.loads((ROOT / "themes.json").read_text(encoding="utf-8")), recursive=True)
+    ov6 = Overlay.new(home.as_posix() + "/", lua.table(), lambda: 100.0)
+    assert ov6.settings.enemy_hp_length == pytest.approx(1.6)
+
+
+def test_target_view_hp_bar_length_60_100_160_every_look_and_f27_lift():
+    lupa = pytest.importorskip("lupa.lua51")
+    lua = lupa.LuaRuntime(unpack_returned_tuples=True)
+    lua.globals().root = ROOT.as_posix() + "/"
+    lua.globals().themes_raw = lua.table_from(
+        json.loads((ROOT / "themes.json").read_text(encoding="utf-8")), recursive=True
+    )
+    lua.execute("""
+        Pieces = assert(loadfile(root .. 'pieces.lua'))()
+        View = assert(loadfile(root .. 'target_view.lua'))()
+        for _, theme in pairs(themes_raw) do
+            for _, field in ipairs{'panel', 'header', 'edge', 'text', 'muted', 'outline', 'track'} do
+                theme[field] = Pieces.color(theme[field])
+            end
+        end
+        function render_len(look, box, hp_len)
+            local imgs, txts = {}, {}
+            local function make_obj(store)
+                local obj = {visible=false, set={}}
+                setmetatable(obj, {__index = function(self, k)
+                    if k == 'show' then return function() self.visible = true end end
+                    if k == 'hide' then return function() self.visible = false end end
+                    if k == 'destroy' then return function() self.visible = false end end
+                    if k == 'extents' then return function() return 40, 14 end end
+                    if k == 'path' then return function(_, p) self.file = p end end
+                    return function(_, a, b, c) self.set[k] = {a, b, c} end
+                end})
+                store[#store + 1] = obj
+                return obj
+            end
+            local screen = Pieces.new(root,
+                {new=function() return make_obj(imgs) end},
+                {new=function() return make_obj(txts) end})
+            local w, h = View.draw(screen, {
+                x = 20, y = 40, scale = 1.0, see_through = 0,
+                look = look, box = box, always_red = false, hp_length = hp_len,
+                theme = themes_raw.nexus,
+                target = {name = 'Apex Bat', hpp = 72, index = 0x1A4},
+                claim = 'party', enemy = true, level = 129,
+                victim = {id = 9, name = 'Tiny', hpp = 80}, player_id = 1,
+                cast = {label = 'Readying', name = 'Sonic Boom', start = 98, duration = 4},
+                now = 100, trail = 72, fade = 0,
+                buffs = {33, 40}, debuffs = {2, 13},
+                debuff_labels = {[2] = '1:00', [13] = '59'},
+                icon = function(i) return 'icons/' .. i .. '.png' end,
+            })
+            local vis_imgs, vis_txts = {}, {}
+            for _, o in ipairs(imgs) do if o.visible then vis_imgs[#vis_imgs + 1] = o end end
+            for _, o in ipairs(txts) do if o.visible then vis_txts[#vis_txts + 1] = o end end
+            return w, h, vis_imgs, vis_txts
+        end
+    """)
+
+    expected_bar_w = {0.6: 221, 1.0: 368, 1.6: 589}
+    expected_total_w = {0.6: 390, 1.0: 390, 1.6: 611}
+
+    for look in ("panel", "framed", "ffxi", "ffxiv", "ffxiv-legacy"):
+        for box in (True, False):
+            baseline_icon_pos = None
+            baseline_timer_pos = None
+            for hp_len in (0.6, 1.0, 1.6):
+                w, _h, imgs, txts = lua.globals().render_len(look, box, hp_len)
+                assert w == expected_total_w[hp_len]
+                # HP bar width matches hp_len * 368 in every look
+                if look in ("ffxi", "ffxiv", "ffxiv-legacy"):
+                    cap_l = next(o for o in imgs.values() if o.file and o.file.endswith("cap_l.png") and o.set.pos[2] == 75)
+                    cap_r = next(o for o in imgs.values() if o.file and o.file.endswith("cap_r.png") and o.set.pos[2] == 75)
+                    bar_span = (cap_r.set.pos[1] + cap_r.set.size[1]) - cap_l.set.pos[1]
+                    assert bar_span == expected_bar_w[hp_len]
+                else:
+                    # Track pill at y=75 (bars_y = 40 + 22 + 13 = 75) has left/right corners spanning hp_w
+                    track_tl = [o for o in imgs.values() if o.file and o.file.endswith("cap_tl.png") and o.set.pos[2] == 75]
+                    track_tr = [o for o in imgs.values() if o.file and o.file.endswith("cap_tr.png") and o.set.pos[2] == 75]
+                    bar_span = max((r.set.pos[1] + r.set.size[1]) - l.set.pos[1] for l, r in zip(track_tl, track_tr))
+                    assert bar_span == expected_bar_w[hp_len]
+
+                # Name line stays at y + 5 - lift; F27 lift applies cleanly for Framed with Box OFF
+                name_txt = next(o for o in txts.values() if o.set.text[1] == "Apex Bat")
+                expected_name_y = 42 if (look == "framed" and not box) else 45
+                assert name_txt.set.pos[1] == 31
+                assert name_txt.set.pos[2] == expected_name_y
+                if look == "framed" and not box:
+                    # F27 hairline at y + 22 + 8 = 70 sits cleanly between name (y=42) and HP bar (y=75)
+                    hair = [o for o in imgs.values() if o.set.pos[2] == 70 and o.set.size[2] == 1]
+                    assert hair, "Framed Box OFF hairline missing at y=70"
+
+                # Debuff icons and timer lane stay at the exact same positions across 60/100/160
+                wells = [(o.set.pos[1], o.set.pos[2]) for o in imgs.values() if o.file and o.file.endswith("icon_well.png")]
+                timers = {o.set.text[1]: (o.set.pos[1], o.set.pos[2]) for o in txts.values() if o.set.text[1] in ("1:00", "59")}
+                if baseline_icon_pos is None:
+                    baseline_icon_pos, baseline_timer_pos = wells, timers
+                else:
+                    assert wells == baseline_icon_pos
+                    assert timers == baseline_timer_pos

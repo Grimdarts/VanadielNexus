@@ -279,10 +279,10 @@ class EquipmentAnalyzer(QWidget):
         self.stat_column_cards.clear()
         self._last_grouped_entries = grouped
         categories = [
-            ('base', 'Base Stats', theme.ACCENT),
-            ('combat', 'Combat Stats', theme.GOLD),
-            ('magic', 'Magic Stats', '#A78BFA'),
-            ('utility', 'Utility Stats', theme.SUCCESS),
+            ('base', 'Base Stats', '@ACCENT@'),
+            ('combat', 'Combat Stats', '@GOLD@'),
+            ('magic', 'Magic Stats', '@MAGIC_TEXT@'),
+            ('utility', 'Utility Stats', '@SUCCESS@'),
         ]
         if not any(grouped.get(k) for k, _, _ in categories):
             self.stat_columns_wrap.hide()
@@ -291,21 +291,21 @@ class EquipmentAnalyzer(QWidget):
         for idx, (key, title, accent_color) in enumerate(categories):
             card = QFrame()
             card.setObjectName(f'CompareCol_{key}')
-            card.setStyleSheet(
-                f'QFrame#CompareCol_{key} {{ background: #0E1528; border: 1px solid {theme.BORDER}; border-radius: 8px; }}'
+            theme.set_style(card,
+                f'QFrame#CompareCol_{key} {{ background: @INSET_BG@; border: 1px solid @BORDER@; border-radius: 8px; }}'
             )
             cl = QVBoxLayout(card)
             cl.setContentsMargins(10, 8, 10, 8)
             cl.setSpacing(4)
             hdr = QLabel(title)
             hdr.setTextFormat(Qt.PlainText)
-            hdr.setStyleSheet(f'font-size: 12px; font-weight: 700; color: {accent_color}; background: transparent;')
+            theme.set_style(hdr, f'font-size: 12px; font-weight: 700; color: {accent_color}; background: transparent;')
             cl.addWidget(hdr)
             entries = grouped.get(key) or []
             if not entries:
                 empty = QLabel('—')
                 empty.setTextFormat(Qt.PlainText)
-                empty.setStyleSheet(f'font-size: 12px; color: {theme.FAINT}; background: transparent;')
+                theme.set_style(empty, f'font-size: 12px; color: @FAINT@; background: transparent;')
                 cl.addWidget(empty)
             else:
                 for label_text, val_text, chg_text, unsure in entries:
@@ -314,20 +314,20 @@ class EquipmentAnalyzer(QWidget):
                     row.setSpacing(6)
                     nl = QLabel(label_text)
                     nl.setTextFormat(Qt.PlainText)
-                    nl.setStyleSheet(f'font-size: 12px; color: {theme.MUTED}; background: transparent;')
+                    theme.set_style(nl, f'font-size: 12px; color: @MUTED@; background: transparent;')
                     vl = QLabel(val_text)
                     vl.setTextFormat(Qt.PlainText)
                     vl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-                    v_col = theme.MUTED if unsure else theme.TEXT
-                    vl.setStyleSheet(f'font-size: 12px; font-weight: 600; color: {v_col}; background: transparent;')
+                    v_col = '@MUTED@' if unsure else '@TEXT@'
+                    theme.set_style(vl, f'font-size: 12px; font-weight: 600; color: {v_col}; background: transparent;')
                     row.addWidget(nl, 1)
                     row.addWidget(vl, 0)
                     if comparing and chg_text:
                         dl = QLabel(chg_text)
                         dl.setTextFormat(Qt.PlainText)
                         dl.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
-                        d_col = theme.MUTED if unsure else theme.ACCENT if chg_text != '0' else theme.FAINT
-                        dl.setStyleSheet(f'font-size: 12px; font-weight: 600; color: {d_col}; background: transparent;')
+                        d_col = '@MUTED@' if unsure else '@ACCENT@' if chg_text != '0' else '@FAINT@'
+                        theme.set_style(dl, f'font-size: 12px; font-weight: 600; color: {d_col}; background: transparent;')
                         row.addWidget(dl, 0)
                     cl.addLayout(row)
             cl.addStretch(1)
@@ -480,18 +480,18 @@ class EquipmentAnalyzer(QWidget):
             chip.setChecked(swap.slot == self.selected_chip)
             chip.setAccessibleName('Staged swap ' + text)
             chip.setToolTip('Select to highlight the stats this swap changes.')
-            colour = theme.WARNING if swap.lost else theme.TEXT
-            chip.setStyleSheet(f'QPushButton {{ border: 1px solid {theme.BORDER}; border-radius: 10px; '
+            colour = '@WARNING@' if swap.lost else '@TEXT@'
+            theme.set_style(chip, f'QPushButton {{ border: 1px solid @BORDER@; border-radius: 10px; '
                                f'padding: 3px 10px; color: {colour}; }}'
-                               f'QPushButton:checked {{ border: 2px solid {theme.ACCENT}; }}'
-                               f'QPushButton:focus {{ border: 2px solid {theme.TEXT}; }}')
+                               f'QPushButton:checked {{ border: 2px solid @ACCENT@; }}'
+                               f'QPushButton:focus {{ border: 2px solid @TEXT@; }}')
             chip.clicked.connect(lambda _checked=False, slot=swap.slot: self.select_chip(slot))
             remove = QPushButton('✕')
             remove.setAccessibleName('Remove swap ' + text)
             remove.setToolTip('Remove this swap')
             remove.setFixedWidth(30)
-            remove.setStyleSheet(f'QPushButton {{ padding: 0; border: 1px solid {theme.BORDER}; border-radius: 10px; }}'
-                                 f'QPushButton:focus {{ border: 2px solid {theme.TEXT}; }}')
+            theme.set_style(remove, f'QPushButton {{ padding: 0; border: 1px solid @BORDER@; border-radius: 10px; }}'
+                                 f'QPushButton:focus {{ border: 2px solid @TEXT@; }}')
             remove.clicked.connect(lambda _checked=False, slot=swap.slot: self.remove_swap(slot))
             holder = QWidget()
             holder.setLayout(widgets.hbox(chip, remove, spacing=2))
@@ -725,7 +725,6 @@ class EquipmentAnalyzer(QWidget):
             self.status.setText(HOW_TO + ('\nThe Lua read was incomplete.' if self.read.partial else ''))
         counted = []
         grouped_cols: dict[str, list] = {'base': [], 'combat': [], 'magic': [], 'utility': []}
-        muted = QBrush(QColor(theme.MUTED))
         for key, a, b, delta in comparable_rows(after, now):
             if comparing:
                 # Slots neither set names are the same on both sides of a before/after of one set.
@@ -751,7 +750,7 @@ class EquipmentAnalyzer(QWidget):
                 row.setTextAlignment(column, Qt.AlignRight | Qt.AlignVCenter)
                 row.setData(column, UNSURE_ROLE, unsure)
                 if unsure:
-                    row.setForeground(column, muted)
+                    theme.set_item_color(row, 'MUTED', column=column)
                     row.setToolTip(column, UNSURE_TIP)
             touched, spanned = set(), []
             for text, amount, slots in (self._swap_lines(key, staged) if staged else ()):
@@ -791,7 +790,6 @@ class EquipmentAnalyzer(QWidget):
     def _highlight(self):
         """D21: the selected chip's rows stand out by weight, a cyan tint and cyan text (the accent, never a
         good/bad colour). I-25: bold and a 12% tint alone were too subtle to spot on the dark table."""
-        tint, clear, accent = QBrush(QColor(34, 211, 238, 64)), QBrush(), QColor(theme.ACCENT)
         for row in self.rows(COUNTED):
             for item in (row, *(row.child(i) for i in range(row.childCount()))):
                 on = bool(self.selected_chip) and self.selected_chip in (item.data(0, SLOTS_ROLE) or ())
@@ -799,8 +797,8 @@ class EquipmentAnalyzer(QWidget):
                 font.setBold(on)
                 for column in range(4):
                     item.setFont(column, font)
-                    item.setBackground(column, tint if on else clear)
-                    item.setData(column, Qt.ForegroundRole, accent if on else None)
+                    theme.set_item_color(item, 'ACCENT' if on else None, column=column)
+                    theme.set_item_color(item, 'ACCENT' if on else None, column=column, background=True, alpha=64)
 
     def highlighted(self) -> list:
         return [row.text(0) for row in self.rows(COUNTED) if row.font(0).bold()]

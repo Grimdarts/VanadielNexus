@@ -136,11 +136,11 @@ def test_unshown_sets_page_disposes_its_hidden_detail_panel(qapp, setup):
 
 
 def test_sidebar_order_matches_owners_layout():
-    """The owner, 2026-11-29: JSE, Inventory, Wishlist, Sets, Guides, Skillchains, Map, Addons, Layout, Hotkeys, G13."""
+    """The owner, 2026-11-29 + CLAUDE-20261218-01 4A: Combat Parser sits below Skillchain Calculator."""
     from vanadiel_nexus.ui.main_window import NAV
     assert [cls.__name__ for _icon, cls in NAV] == [
         "GearPage", "InventoryPage", "WishlistPage", "SetsPage", "GuidesPage", "SkillchainsPage",
-        "WorldMapPage", "AddonsPage", "LayoutPage", "HotkeysPage", "G13Page"]
+        "ParserPage", "WorldMapPage", "AddonsPage", "LayoutPage", "HotkeysPage", "G13Page"]
 
 
 def test_construction_does_no_io_and_first_show_reads_once(qtbot, setup, monkeypatch):

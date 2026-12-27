@@ -1,6 +1,7 @@
 """App settings (data/settings.json): Windower folder, window placement, text size, last page."""
 import os
 
+from . import overlay_sizes
 from .jsonfile import read_json, write_json
 
 DEFAULTS = {
@@ -25,6 +26,15 @@ class Settings:
         self._values = dict(DEFAULTS)
         if isinstance(stored, dict):
             self._values.update(stored)
+            converted = overlay_sizes.convert(stored)
+            if converted:
+                self._values.update(converted)
+                try:
+                    write_json(self.path, self._values)
+                except OSError:
+                    pass  # The converted settings still apply for this run.
+        else:
+            self._values[overlay_sizes.UNITS_KEY] = overlay_sizes.UNITS
 
     def get(self, key: str):
         return self._values.get(key, DEFAULTS.get(key))

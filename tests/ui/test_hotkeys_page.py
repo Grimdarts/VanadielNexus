@@ -5,6 +5,7 @@ from types import SimpleNamespace
 import pytest
 from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QKeyEvent
+from PySide6.QtWidgets import QLabel, QMessageBox
 
 pytest.importorskip('lupa')
 
@@ -393,7 +394,7 @@ def test_search_offers_game_actions_and_add_as_hotkey_asks_for_a_key(game, qtbot
 
 def test_adding_a_built_in_game_action_reuses_its_row(game, qtbot):
     page, _ctx, _pd = game
-    assert _search(page, qtbot, 'echo') == ['Echo Drops']
+    assert _search(page, qtbot, 'echo')[0] == 'Echo Drops'
     assert page._game_rows[0].add_btn.text() == 'Set a key'
     page._game_rows[0].add_btn.click()
     assert page._capturing is _row(page, 'Use Echo Drops')
@@ -620,13 +621,17 @@ def test_s42_hotkeys_offers_g13_framework_actions_in_dialog_and_search(game, qtb
                                       extra_actions=extra, character_name='Testchar')
     qtbot.addWidget(dialog)
     for kind_key in ('run.rune.cycle', 'run.rune.apply', 'extra:rune', 'extra:mode', 'extra:enchant',
-                     'extra:step', 'extra:qd', 'extra:ready', 'extra:ninjutsu', 'follow'):
+                     'extra:step', 'extra:qd', 'extra:ready', 'extra:ninjutsu', 'follow',
+                     'gear:Modes', 'gear:Locks & Weapons', 'gear:Protections & Reactions', 'gear:Scholar Arts'):
         idx = dialog.kind.findData(kind_key)
         assert idx >= 0, f'Missing kind {kind_key}'
         dialog.kind.setCurrentIndex(idx)
         found, target = dialog.picked()
         assert found is not None, f'Kind {kind_key} failed picked(): {target}'
         assert hp.validate_entry(found.entry(target)) == ''
+    for kind in ('Modes', 'Locks & Weapons', 'Protections & Reactions', 'Scholar Arts'):
+        assert all(hp.validate_entry(a.entry()) == '' for a in dialog._extra_by_kind[f'gear:{kind}'])
+    assert any('Chat Prefixes (Typed Text) are unavailable' in label.text() for label in dialog.findChildren(QLabel))
 
 
 def test_s42_addon_hotkeys_use_saved_values_and_apply(env, qtbot, monkeypatch):
@@ -646,13 +651,27 @@ def test_s42_addon_hotkeys_use_saved_values_and_apply(env, qtbot, monkeypatch):
     assert len({a.args[0] for a in addon_actions}) == 27
     dialog = page_mod.AddActionDialog(page, (), extra_actions=extra)
     qtbot.addWidget(dialog)
-    for kind, expected in (
-        ('extra:azuresets', ('azuresets.load', 'Melee_2')),
-        ('extra:homepoint', ('homepoint.warp', destination)),
+    for addon, expected in (
+        ('AzureSets', ('azuresets.load', 'Melee_2')),
+        ('Homepoints', ('homepoint.warp', destination)),
+        ('Treasury', ('treasury.lotall',)),
     ):
-        dialog.kind.setCurrentIndex(dialog.kind.findData(kind))
+        dialog.kind.setCurrentIndex(dialog.kind.findData(f'addon:{addon}'))
+        assert f'Needs {addon}' in dialog.choice.currentText()
         action, target = dialog.picked()
         assert action.entry(target) == hp.HotkeyEntry('addon', expected)
+        assert page_mod.hc.as_hotkey_action(action).needs == f'Needs {addon}'
+
+    home = next(a for a in addon_actions if a.args == ('homepoint.warp', destination))
+    messages = []
+    monkeypatch.setattr(QMessageBox, 'question',
+                        lambda _parent, _title, question, *_args: messages.append(question) or QMessageBox.Yes)
+    page.add_game_action(home)
+    assert messages == ['Load Homepoints on Testchar too?']
+    assert ctx.addon_chars.enabled('windower.homepoints', 'Testchar', False)
+    assert not ctx.addon_chars.enabled('windower.homepoints', 'Otherchar', False)
+    page.add_game_action(home)
+    assert len(messages) == 1
 
     page.search.setText('check gear stats')
     page._fill_game_results()
@@ -660,7 +679,7 @@ def test_s42_addon_hotkeys_use_saved_values_and_apply(env, qtbot, monkeypatch):
     monkeypatch.setattr(page, '_confirm_clash', lambda *_: True)
     monkeypatch.setattr(page, 'info', lambda title, detail: pytest.fail(f'{title}: {detail}'))
     assert page.assign(page_mod.hc.as_hotkey_action(hit), '^%7')
-    assert page.assign(page_mod.hc.as_hotkey_action(action), '^%8')
+    assert page.assign(page_mod.hc.as_hotkey_action(home), '^%8')
     page.apply()
     saved = hp.parse_hotkeys((profile_dir / 'Hotkeys.lua').read_bytes())
     assert saved.shared['^%7'].args == ('checkparam.self',)

@@ -4,7 +4,7 @@ Tests the `next/app` test build (framework 1.0.12). Nothing here is released, pu
 We go one check at a time: Claude says what each one checks, you report what you see, then we move on.
 
 - Q5 is settled (gear changes while asleep, stunned, terrified or petrified), so it isn't tested here.
-- The two-character check (a) is skipped tonight. Decision CLAUDE-20261122-03: multibox stays in the app, and Blunt
+- The two-character check (a) is skipped tonight. Decision CLAUDE-20261122-03: multibox stays in the app, and a multibox tester
   tests it after release.
 - Checks (b) to (d) use **Someonesmall · RDM** and the Nexus profile `rdm_live` you already have. RDM is a Wave 1
   job, and the 1.0.12 reader reads that profile cleanly (51 declared RDM sets).
@@ -82,7 +82,7 @@ Checks the one-button build for every mapped RDM set.
 
 ## (a) Optional: addon 1.7.0 and a second character
 
-**Skipped on 2026-11-22** (CLAUDE-20261122-03: multibox stays; Blunt tests it after release). Kept for that test.
+**Skipped on 2026-11-22** (CLAUDE-20261122-03: multibox stays; a multibox tester checks it after release). Kept for that test.
 Addon 1.7.0 goes into Windower only for this part. Put 1.6.0 back before you play on the desktop app again.
 
 1. With your OK, Claude backs up `Windower4\addons\VanadielNexus\VanadielNexus.lua` (1.6.0) to

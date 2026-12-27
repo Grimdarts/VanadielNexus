@@ -25,19 +25,19 @@ def appdata(tmp_path):
 def test_characters_come_from_server_tagged_scans(tmp_path):
     store = ServerSnapshots(str(tmp_path / 'servers.json'))
     store.record('Someonesmall', 28, [], 10.0)
-    store.record('Blunt', 28, [], 20.0)
-    store.record('Blunt', 5, [], 5.0)
-    store.set_display('Blunt', 5)
+    store.record('Altchar', 28, [], 20.0)
+    store.record('Altchar', 5, [], 5.0)
+    store.set_display('Altchar', 5)
     found = fs.characters(store)
-    assert [(c.name, c.server) for c in found] == [('Blunt', 5), ('Someonesmall', 28)]
+    assert [(c.name, c.server) for c in found] == [('Altchar', 5), ('Someonesmall', 28)]
 
 
 def test_characters_without_a_display_server_use_the_newest_scan(tmp_path):
     store = ServerSnapshots(str(tmp_path / 'servers.json'))
-    store.record('Blunt', 5, [], 5.0)
-    store.record('Blunt', 28, [], 20.0)
-    store.set_display('Blunt', None)
-    assert [(c.name, c.server) for c in fs.characters(store)] == [('Blunt', 28)]
+    store.record('Altchar', 5, [], 5.0)
+    store.record('Altchar', 28, [], 20.0)
+    store.set_display('Altchar', None)
+    assert [(c.name, c.server) for c in fs.characters(store)] == [('Altchar', 28)]
 
 
 def test_characters_with_no_store_is_empty():

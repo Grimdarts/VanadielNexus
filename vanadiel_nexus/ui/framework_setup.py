@@ -8,9 +8,8 @@ from PySide6.QtCore import QObject, QRunnable, QThreadPool, Signal
 from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QGridLayout, QVBoxLayout
 
 from ..core import framework_install, framework_setup
-from . import framework_recovery, widgets
+from . import framework_recovery, theme, widgets
 
-WARNING = "#F59E0B"
 COLUMNS = 6
 
 
@@ -70,7 +69,7 @@ class InstallDialog(QDialog):
             self.character.addItem(character.name)
         self.no_characters = widgets.label('No character scanned yet. Log in, type //vn scan in game, then open '
                                            'this again.', wrap=True)
-        self.no_characters.setStyleSheet(f'color: {WARNING};')
+        theme.set_style(self.no_characters, f'color: @WARNING@;')
         self.no_characters.setVisible(not self.characters)
         outer.addLayout(widgets.hbox(widgets.label('Character', 'Caption'), self.character, None))
         outer.addWidget(self.no_characters)
@@ -91,7 +90,7 @@ class InstallDialog(QDialog):
             'this character with starter gear files, and one small file per job. It never changes, renames or '
             'deletes a GearSwap file you wrote.', 'Caption', wrap=True))
         self.error = widgets.label('', wrap=True)
-        self.error.setStyleSheet(f'color: {WARNING};')
+        theme.set_style(self.error, f'color: @WARNING@;')
         self.error.hide()
         outer.addWidget(self.error)
 

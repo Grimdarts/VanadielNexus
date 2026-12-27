@@ -24,7 +24,7 @@ from PySide6.QtWidgets import (QCheckBox, QComboBox, QDialog, QDoubleSpinBox, QF
                                QTableWidget, QTabWidget, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget)
 
 from ..core import settings_edit
-from . import keys, widgets
+from . import keys, theme, widgets
 from .equip_grid import SLOT_LABELS
 
 # (feature path, label, gate) for the 1.1.0 switches and numbers shown, in examples/Settings.lua order.
@@ -1143,3 +1143,159 @@ class OverlayItemDialog(QDialog):
         if not 0 <= index < len(self._rows):
             return None
         return self.current(), self.slot_combo.currentData(), self._rows[index]
+
+
+CUSTOM_MODE_LIMIT = 8
+_CUSTOM_MODE_RE = re.compile(r'^[A-Za-z][A-Za-z0-9]{0,15}$')
+_CUSTOM_MODE_EXAMPLES = {
+    'Engaged': 'StoreTP2',
+    'Idle': 'Odyssey',
+    'WS': 'HighBuff2',
+    'Casting': 'QuickCast',
+}
+
+
+def validate_custom_mode_name(
+    name: str,
+    *,
+    job: str,
+    family: str,
+    family_label: str,
+    base_short: str,
+    existing_values,
+    active_custom,
+    removed_custom,
+) -> tuple[str, str]:
+    """Live validation for AddCustomModeDialog. Returns ('empty' | 'error' | 'ok', message)."""
+    active = list(active_custom or ())
+    if len(active) >= CUSTOM_MODE_LIMIT:
+        return 'error', 'This family already has 8 custom modes.'
+    if not name:
+        return 'empty', ''
+    if not _CUSTOM_MODE_RE.fullmatch(name):
+        return 'error', 'Use 1–16 letters or digits and start with a letter.'
+    folded = name.casefold()
+    for value in removed_custom or ():
+        if str(value).casefold() == folded:
+            return 'error', f'"{name}" was removed ({value}). Use Restore to put it back in the cycle.'
+    for value in existing_values or ():
+        if str(value).casefold() == folded:
+            return 'error', (
+                f'Name already in use: "{name}" clashes with existing {family_label} mode '
+                f'{value} (checked without case). Choose a different name.'
+            )
+    return 'ok', (
+        f'Ready: Adds {name} to jobs.{job}.custom_modes.{family} and opens empty slot '
+        f'{base_short}.{name}. Falls back to {base_short} until you add gear.'
+    )
+
+
+class AddCustomModeDialog(QDialog):
+    """Name a new custom mode for an existing family with live validation (no Lua writes here)."""
+
+    def __init__(
+        self,
+        character: str,
+        job: str,
+        family: str,
+        family_label: str,
+        base_short: str,
+        existing_values,
+        active_custom,
+        removed_custom,
+        parent=None,
+    ):
+        super().__init__(parent)
+        self._job = job
+        self._family = family
+        self._family_label = family_label
+        self._base_short = base_short
+        self._existing = list(existing_values or ())
+        self._active = list(active_custom or ())
+        self._removed = list(removed_custom or ())
+
+        self.setWindowTitle(f'Add {family_label} mode — {job}')
+        self.setMinimumWidth(460)
+        self.setObjectName('AddCustomModeDialog')
+        theme.set_style(self,
+            f'QDialog#AddCustomModeDialog {{ background: @SURFACE@; border: 1px solid @BORDER@; }}'
+        )
+
+        lay = QVBoxLayout(self)
+        lay.setSpacing(10)
+
+        intro = widgets.label(
+            f'Adds a new value to {character} · {job}\'s {family_label} cycle in Settings.lua '
+            f'and creates an empty {base_short}.<Name> slot here.',
+            wrap=True,
+        )
+        theme.set_style(intro, f'color: @MUTED@;')
+        lay.addWidget(intro)
+
+        lay.addWidget(widgets.label('Mode name'))
+        self.name_edit = QLineEdit()
+        self.name_edit.setAccessibleName('Mode name')
+        self.name_edit.setMaxLength(32)
+        self.name_edit.setPlaceholderText(f'e.g. {_CUSTOM_MODE_EXAMPLES.get(family, "StoreTP2")}')
+        lay.addWidget(self.name_edit)
+
+        self.feedback = widgets.label('', wrap=True)
+        self.feedback.setObjectName('CustomModeFeedback')
+        self.feedback.hide()
+        lay.addWidget(self.feedback)
+
+        self.rules_label = widgets.label(
+            f'Rules: letters and digits only, 1–16 characters, must start with a letter · '
+            f'{len(self._active)} / {CUSTOM_MODE_LIMIT} custom {family_label} modes used. '
+            'Backup of Settings.lua kept in .backups/.',
+            'Caption',
+            wrap=True,
+        )
+        lay.addWidget(self.rules_label)
+
+        self.cancel_btn = widgets.button('Cancel', 'ghost', self.reject)
+        self.add_btn = widgets.button('Add mode', 'primary', self.accept)
+        self.add_btn.setDefault(True)
+        self.add_btn.setEnabled(False)
+        lay.addLayout(widgets.hbox(None, self.cancel_btn, self.add_btn))
+
+        self.name_edit.textChanged.connect(self._validate)
+        self._validate(self.name_edit.text())
+        self.name_edit.setFocus()
+
+    def _validate(self, text: str) -> None:
+        state, message = validate_custom_mode_name(
+            text,
+            job=self._job,
+            family=self._family,
+            family_label=self._family_label,
+            base_short=self._base_short,
+            existing_values=self._existing,
+            active_custom=self._active,
+            removed_custom=self._removed,
+        )
+        self._state = state
+        self.add_btn.setEnabled(state == 'ok')
+        if state == 'error':
+            theme.set_style(self.name_edit, f'QLineEdit {{ border: 1px solid @DANGER@; }}')
+            theme.set_style(self.feedback,
+                f'QLabel#CustomModeFeedback {{ color: @DANGER@; background: @DANGER:0.10@; '
+                f'border: 1px solid @DANGER:0.35@; border-radius: 6px; padding: 8px 10px; }}'
+            )
+            self.feedback.setText(message)
+            self.feedback.show()
+        elif state == 'ok':
+            theme.set_style(self.name_edit, f'QLineEdit {{ border: 1px solid @ACCENT@; }}')
+            theme.set_style(self.feedback,
+                f'QLabel#CustomModeFeedback {{ color: @SUCCESS@; background: @SUCCESS:0.10@; '
+                f'border: 1px solid @SUCCESS:0.35@; border-radius: 6px; padding: 8px 10px; }}'
+            )
+            self.feedback.setText(message)
+            self.feedback.show()
+        else:
+            self.name_edit.setStyleSheet('')
+            self.feedback.clear()
+            self.feedback.hide()
+
+    def mode_name(self) -> str:
+        return self.name_edit.text() if getattr(self, '_state', '') == 'ok' else ''

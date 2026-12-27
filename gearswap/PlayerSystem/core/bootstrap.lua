@@ -40,18 +40,26 @@ function M.install(env,data_root,binding,services)
     local CHAT_WIDTH=96
     local function notify(message,colour)
         local line='[PlayerSystem '..binding.profile_id..'/'..binding.job..'] '..message
-        while #line>CHAT_WIDTH do
-            local cut
-            for at=CHAT_WIDTH,40,-1 do if line:byte(at)==32 then cut=at; break end end
-            if not cut then break end
-            windower.add_to_chat(colour or 123,line:sub(1,cut-1))
-            line='  '..line:sub(cut+1)
+        while true do
+            -- Colour codes take no room on screen, so only visible letters count toward the width.
+            local at,seen,open,cut,cut_open=1,0,false,nil,false
+            while at<=#line and seen<=CHAT_WIDTH do
+                if line:byte(at)==30 then open=line:byte(at+1)~=1; at=at+2
+                else
+                    seen=seen+1
+                    if line:byte(at)==32 and seen>=40 and seen<=CHAT_WIDTH then cut,cut_open=at,open end
+                    at=at+1
+                end
+            end
+            if seen<=CHAT_WIDTH or not cut then break end
+            windower.add_to_chat(colour or 123,line:sub(1,cut-1)..(cut_open and wording.PLAIN or ''))
+            line='  '..(cut_open and wording.POP or '')..line:sub(cut+1)
         end
         windower.add_to_chat(colour or 123,line)
     end
     local function inform(message) notify(message,207) end
     local routing
-    -- Mode, weapon and lock changes say what they changed in chat (Jason, 2026-12-05: the old job files did).
+    -- Mode, weapon and lock changes say what they changed in chat (owner, 2026-12-05: the old job files did).
     local function mode_snapshot()
         local modes={}
         for family,value in pairs(routing.modes or {}) do modes[family]=value end
@@ -68,24 +76,24 @@ function M.install(env,data_root,binding,services)
             local value=after.modes[family]
             if value~=before.modes[family] then inform(wording.mode_change(family,value)) end
         end
-        -- One weapon lock (Jason, 2026-12-06): a picked Weapon Set is locked on, Weapon Lock can freeze the
+        -- One weapon lock (owner, 2026-12-06): a picked Weapon Set is locked on, Weapon Lock can freeze the
         -- weapons in hand, and Default (or Weapon Lock again) hands weapons back to the sets.
         if after.weapon~=before.weapon or after.weapon_lock~=before.weapon_lock then
             if after.weapon then
                 local id=candidate and candidate.lookup({'weapons',after.weapon})
                 local items=id and wording.weapon_items(candidate.resolved.definitions[id])
-                inform('Weapon Set: '..after.weapon..(items and (' ('..items..')') or '')
+                inform('Weapon Set: '..wording.pop(after.weapon)..(items and (' ('..items..')') or '')
                     ..', locked on. Weapon Lock or the Default step unlocks it.')
             elseif after.weapon_lock then
-                inform('Weapons locked: your sets will not change the weapons you are holding until you press Weapon Lock again.')
+                inform('Weapons '..wording.pop('locked')..': your sets will not change the weapons you are holding until you press Weapon Lock again.')
             else
-                inform('Weapon Set: Default (your sets choose your weapons).')
+                inform('Weapon Set: '..wording.pop('Default')..' (your sets choose your weapons).')
             end
         end
-        if after.defense~=before.defense and after.defense then inform('Defense will use your '..wording.defense(after.defense)..'.') end
+        if after.defense~=before.defense and after.defense then inform('Defense will use your '..wording.pop(wording.defense(after.defense))..'.') end
         if after.defense_lock~=before.defense_lock then
-            inform(after.defense_lock and ('Defense locked: staying in your '..wording.defense(after.defense_lock)..' until you unlock it.')
-                or 'Defense unlocked: your normal sets are back.')
+            inform(after.defense_lock and ('Defense '..wording.pop('locked')..': staying in your '..wording.pop(wording.defense(after.defense_lock))..' until you unlock it.')
+                or 'Defense '..wording.pop('unlocked')..': your normal sets are back.')
         end
     end
     local function read_identity()
@@ -102,7 +110,33 @@ function M.install(env,data_root,binding,services)
     local inputs={'Profile.lua','Equipment.lua','Settings.lua','Hotkeys.lua','Controls.lua',
         'Sets/'..binding.job..'.lua'}
 
+    local shared_events={}
     function host.observe(event,callback)
+        if event=='mouse' or event=='unhandled command' then
+            local shared=shared_events[event]
+            if not shared then
+                shared={callbacks={}}
+                shared.id=assert(windower.raw_register_event(event,function(...)
+                    local handled
+                    for i=1,#shared.callbacks do
+                        handled=shared.callbacks[i](...) or handled
+                        if handled and event=='mouse' then return handled end
+                    end
+                    return handled
+                end),'could not register '..event)
+                shared_events[event]=shared
+            end
+            shared.callbacks[#shared.callbacks+1]=callback
+            return function()
+                for i,fn in ipairs(shared.callbacks) do
+                    if fn==callback then table.remove(shared.callbacks,i); break end
+                end
+                if #shared.callbacks==0 then
+                    windower.unregister_event(shared.id)
+                    shared_events[event]=nil
+                end
+            end
+        end
         if event=='outgoing chunk' or event=='incoming chunk' then
             local packet=event=='outgoing chunk' and 0x015 or 0x076
             local extra=event=='incoming chunk' and job.incoming_packets or nil
@@ -188,6 +222,12 @@ function M.install(env,data_root,binding,services)
     local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,inform)
     local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job,inform)
     local socket=env.gearswap.socket
+    local panel=maintained('modules/status_panel.lua').new(env,binding,job,routing,host.observe,
+        services and services.now or (socket and socket.gettime) or now,notify,
+        services and services.overlay_folder or (data_root..'/PlayerProfiles/'..binding.profile_id..'/.live'),
+        services and services.overlay_root or data_root..'/../../VanadielNexus/nexus_overlay/',
+        services and services.status_panel)
+    host.profile_applied=panel.change
     local overlay=overlay_module.new(env,binding,controls,routing,host.observe,
         services and services.now or (socket and socket.gettime) or now,notify,
         services and services.overlay_folder or (data_root..'/PlayerProfiles/'..binding.profile_id..'/.live'),
@@ -257,11 +297,13 @@ function M.install(env,data_root,binding,services)
         controls.ready(session,identity)
         refresh.ready(session,identity)
         overlay.start(identity)
+        panel.start(session.candidate,identity)
         hotkeys.sync(session.candidate,identity)
     end
     function host.stopped(session)
         hotkeys.stop()
         overlay.stop()
+        panel.stop()
         controls.stop()
         refresh.stop(session)
         reactions.reset()
@@ -766,6 +808,7 @@ function M.install(env,data_root,binding,services)
     env.buff_change=function(buff,gain,details)
         local name=(details and buff_names[details.id]) or (type(buff)=='string' and buff:lower()) or ''
         session.use(function(candidate,identity)
+            panel.change(candidate,identity)
             reactions.buff_change(name,gain)
             local id=details and details.id or buff
             if not gain then
@@ -799,6 +842,7 @@ function M.install(env,data_root,binding,services)
         session.use(function(candidate,identity)
             tier.subjob(identity.sub,candidate)
             routing.select_subjob(identity.sub)
+            panel.change(candidate,identity)
             controls.refresh(session,identity)
             refresh.tick(session,identity)
             refresh.publish(session)
@@ -851,7 +895,9 @@ function M.install(env,data_root,binding,services)
                     ..(extra and (' | '..extra) or '')..'.')
             elseif verb=='help' then
                 inform(job.options and job.options.help
-                    or 'Use gs c ps status, mode, cycle, weapon, lock, or toggle reactions.')
+                    or 'Use gs c ps status, panel, mode, cycle, weapon, lock, or toggle reactions.')
+            elseif verb=='panel' then
+                panel.command(arguments:lower())
             elseif verb=='route-status' then
                 if session.status_restore_pending then
                     session.status_restore_pending=false
@@ -964,19 +1010,21 @@ function M.install(env,data_root,binding,services)
                     if next_action then windower.send_command(next_action) else notify(reason) end
                 end
             elseif verb=='toggle' and arguments:lower()=='reactions' then
-                inform('Item reactions '..(reactions.toggle() and 'on.' or 'off.'))
+                inform('Item reactions '..wording.pop(reactions.toggle() and 'on' or 'off')..'.')
             elseif verb=='toggle' and arguments:lower()=='cp' then
                 local ok,reason=routing.supports_command(candidate,'ps.toggle',{'cp'})
                 if ok then
                     routing.modes.CP=routing.modes.CP=='On' and 'Off' or 'On'
-                    inform('CP mode '..routing.modes.CP:lower()..'.')
+                    panel.change(candidate,identity)
+                    inform('CP mode '..wording.pop(routing.modes.CP:lower())..'.')
                     if not busy(session) then restore(candidate,identity) end
                 else notify(reason) end
             elseif verb=='toggle' and arguments:lower()=='kiting' then
                 local ok,reason=routing.supports_command(candidate,'ps.toggle',{'kiting'})
                 if ok then
                     tier.kiting=not tier.kiting
-                    inform('Kiting '..(tier.kiting and 'on.' or 'off.'))
+                    panel.change(candidate,identity)
+                    inform('Kiting '..wording.pop(tier.kiting and 'on' or 'off')..'.')
                     if not busy(session) then restore(candidate,identity) end
                 else notify(reason) end
             elseif verb=='controls' or (verb=='toggle' and arguments:lower()=='controls') then
@@ -1010,7 +1058,10 @@ function M.install(env,data_root,binding,services)
                 local ok,reason=routing.command(candidate,verb=='toggle' and 'lock' or verb,
                     arguments,identity.status,session.in_action or session.in_pet_action,session.action_spell,ctx)
                 pet_hold(session)
-                if not ok then notify(reason) else announce_modes(before,candidate) end
+                if not ok then notify(reason) else
+                    announce_modes(before,candidate)
+                    panel.change(candidate,identity)
+                end
             elseif verb=='rune' and identity.sub=='RUN' and binding.job~='RUN' then
                 reactions.manual_command()
                 -- Reuse only the rune handler. The main job still owns all gear routes and observers.

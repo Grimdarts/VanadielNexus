@@ -144,13 +144,12 @@ local function draw_themed(view, meters, v, x, y, theme, s, look, compact, w, h,
 end
 
 function View.draw(view, v, x, y, theme, scale, see, look, compact, legacy, geometry, pet, material)
-    local s = math.max(1, scale)
     local w,h = View.size(look,compact,pet)
     local meters = stats(v,pet)
     if classic[look] then
-        draw_classic(view,meters,v,x,y,theme,s,look,compact,legacy,geometry,pet)
+        draw_classic(view,meters,v,x,y,theme,scale,look,compact,legacy,geometry,pet)
     else
-        draw_themed(view,meters,v,x,y,theme,s,look,compact,w,h,pet,material)
+        draw_themed(view,meters,v,x,y,theme,scale,look,compact,w,h,pet,material)
     end
 end
 

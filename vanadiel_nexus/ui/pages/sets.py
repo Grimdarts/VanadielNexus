@@ -51,6 +51,24 @@ ALIAS_ROLE = Qt.UserRole + 1
 STAGED_ROLE = Qt.UserRole + 2   # staged swap count on a set's tree row (D11)
 MISSING_ROLE = Qt.UserRole + 3  # a set with staged swaps that the latest read no longer has (D34)
 TIP_ROLE = Qt.UserRole + 4      # a set row's tooltip before the staged-swap count is added (2026-12-06)
+FAMILY_ROLE = Qt.UserRole + 5   # mode family name on a tree group header ('Engaged', 'Idle', 'WS', 'Casting')
+
+MODE_FAMILIES = (
+    ('Engaged', 'Engaged', ('engaged',)),
+    ('Idle', 'Idle', ('idle',)),
+    ('WS', 'Weapon skill', ('precast', 'WS')),
+    ('Casting', 'Casting', ('midcast',)),
+)
+MODE_FAMILY_BY_NAME = {fam: (label, prefix) for fam, label, prefix in MODE_FAMILIES}
+MODE_FAMILY_BY_LABEL = {label: (fam, prefix) for fam, label, prefix in MODE_FAMILIES}
+CUSTOM_MODES_UPDATE_MSG = 'Update the installed GearSwap framework to use custom modes.'
+
+
+def _mode_destination_path(family: str, name: str) -> tuple[str, ...]:
+    entry = MODE_FAMILY_BY_NAME.get(family)
+    if entry is not None:
+        return (*entry[1], name)
+    return ('utility', family, name)
 
 
 def _staged_dot() -> QIcon:
@@ -339,6 +357,10 @@ class SetsPage(Page):
         self._items = {}
         self._missing_items = {}
         self._missing_group = None
+        self._custom_mode_meta = {}          # set_path -> dict(family, value, state, path, definition_id)
+        self._empty_mode_destinations = {}   # set_path -> tuple(path_keys) for undeclared mode slots
+        self._empty_mode_base = {}           # set_path -> base short path e.g. 'engaged', 'idle'
+        self._family_add_buttons = {}        # family -> '+ Add mode' QPushButton on the tree header
         self.read_count = 0
         # Staged swaps per set while the app runs: a plain dict keyed (Windower folder, character, job, sub job,
         # set path), the read key plus the set path (D27/D33). Sessions on sets a re-read lacks are kept (D34).
@@ -442,6 +464,10 @@ class SetsPage(Page):
         self.shared_note = widgets.label('', 'Caption', wrap=True)
         self.shared_note.hide()
         tl.addWidget(self.shared_note)
+        self.custom_modes_update_note = widgets.label(CUSTOM_MODES_UPDATE_MSG, 'Caption', wrap=True)
+        theme.set_style(self.custom_modes_update_note, f'color: @WARNING@;')
+        self.custom_modes_update_note.hide()
+        tl.addWidget(self.custom_modes_update_note)
         self.tree = QTreeWidget()
         self.tree.setColumnCount(3)
         self.tree.setHeaderHidden(True)
@@ -474,14 +500,44 @@ class SetsPage(Page):
         cl.setContentsMargins(4, 0, 4, 0)
         cl.setSpacing(6)
         self.reading = widgets.label('', 'Caption')
-        self.reading.setStyleSheet(f'color: {theme.ACCENT};')
+        theme.set_style(self.reading, f'color: @ACCENT@;')
         self.reading.hide()
         self.verdict = QLabel()
         self.verdict.setAccessibleName('Verdict')
         self.path_label = QLabel()
         self.path_label.setTextFormat(Qt.PlainText)
         self.path_label.setWordWrap(True)
+        self.mode_state_pill = widgets.pill('', 'accent')
+        self.mode_state_pill.hide()
+        self.remove_mode_btn = widgets.button('Remove from cycle…', 'danger', self._remove_current_mode)
+        self.remove_mode_btn.hide()
+        self.path_row = QWidget()
+        self.path_row.setStyleSheet('background: transparent;')
+        prl = QHBoxLayout(self.path_row)
+        prl.setContentsMargins(0, 0, 0, 0)
+        prl.setSpacing(8)
+        prl.addWidget(self.path_label, 1)
+        prl.addWidget(self.mode_state_pill, 0, Qt.AlignVCenter)
+        prl.addWidget(self.remove_mode_btn, 0, Qt.AlignVCenter)
         self.set_caption = widgets.label('', 'Caption', wrap=True)
+        self.mode_banner = QFrame()
+        self.mode_banner.setObjectName('CustomModeBanner')
+        mbl = QHBoxLayout(self.mode_banner)
+        mbl.setContentsMargins(10, 8, 10, 8)
+        mbl.setSpacing(10)
+        self.mode_banner_label = widgets.label('', wrap=True)
+        self.mode_banner_label.setTextFormat(Qt.PlainText)
+        self.restore_mode_btn = widgets.button('Restore to cycle', 'primary', self._restore_current_mode)
+        theme.set_style(self.restore_mode_btn,
+            f'QPushButton {{ background: @ACCENT@; color: @BG@; '
+            f'border: 1px solid @ACCENT@; border-radius: 6px; padding: 6px 14px; font-weight: 600; }} '
+            f'QPushButton:hover {{ background: @ACCENT_STRONG@; border-color: @ACCENT_STRONG@; color: @BG@; }} '
+            f'QPushButton:focus {{ background: @BG@; color: @ACCENT@; border-color: @ACCENT@; }}'
+        )
+        self.restore_mode_btn.hide()
+        mbl.addWidget(self.mode_banner_label, 1)
+        mbl.addWidget(self.restore_mode_btn, 0, Qt.AlignVCenter)
+        self.mode_banner.hide()
         self.discard_btn = widgets.button('Discard staged swaps', 'ghost', self._discard_current)
         self.discard_btn.hide()
         self.strip = QFrame()
@@ -505,7 +561,7 @@ class SetsPage(Page):
         self.attention_title = QLabel()
         self.attention_rows = []
         self.more_label = widgets.label('', 'Caption')
-        for widget in (self.reading, self.verdict, self.path_label, self.set_caption, self.strip, self.details):
+        for widget in (self.reading, self.verdict, self.path_row, self.set_caption, self.mode_banner, self.strip, self.details):
             cl.addWidget(widget)
         cl.addWidget(self.discard_btn, 0, Qt.AlignLeft)
         cl.addSpacing(4)
@@ -534,17 +590,17 @@ class SetsPage(Page):
         self.centre_scroll.setFrameShape(QFrame.NoFrame)
         self.centre_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)  # everything wraps; the grid fits
         self.centre_scroll.setWidget(centre)
-        centre.setStyleSheet(f'background: {theme.BG};')
+        theme.set_style(centre, f'background: @BG@;')
 
         # Footer fixed under the centre column, outside the scroll and the tabs (DT3: D3, D18, D20)
         self.footer = QFrame()
         self.footer.setObjectName('SetsFooter')
-        self.footer.setStyleSheet(f'#SetsFooter {{ background: {theme.BG}; border-top: 1px solid {theme.BORDER}; }}')
+        theme.set_style(self.footer, f'#SetsFooter {{ background: @BG@; border-top: 1px solid @BORDER@; }}')
         fl = QHBoxLayout(self.footer)
         fl.setContentsMargins(8, 6, 8, 6)
         fl.setSpacing(8)
         self.footer_idle = widgets.label('No swaps staged')
-        self.footer_idle.setStyleSheet(f'color: {theme.MUTED};')
+        theme.set_style(self.footer_idle, f'color: @MUTED@;')
         self.footer_count = QLabel()
         self.footer_summary = _ClickLabel()
         self.footer_summary.setToolTip('Show the Compare swaps tab')
@@ -573,7 +629,7 @@ class SetsPage(Page):
         self.panel = QFrame(self.workspace)
         self.panel.hide()
         self.panel.setObjectName('SetsPanel')
-        self.panel.setStyleSheet(f'#SetsPanel {{ background: {theme.BG}; border-left: 1px solid {theme.BORDER}; }}')
+        theme.set_style(self.panel, f'#SetsPanel {{ background: @BG@; border-left: 1px solid @BORDER@; }}')
         self.panel.setMinimumWidth(PANEL_WIDTH)
         self.panel.setMaximumWidth(PANEL_WIDTH + 80)
         pl = QVBoxLayout(self.panel)
@@ -593,7 +649,7 @@ class SetsPage(Page):
         self.panel_info.setTextFormat(Qt.PlainText)
         self.panel_info.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.panel_note = widgets.label('', wrap=True)
-        self.panel_note.setStyleSheet(f'color: {theme.WARNING}; font-size: {theme.text_px(12, self._scale())}px;')
+        theme.set_style(self.panel_note, f'color: @WARNING@; font-size: {theme.text_px(12, self._scale())}px;')
         self.panel_placeholder = widgets.label('Click a slot to see what you own for it.', 'Caption', wrap=True)
         pl.addWidget(self.back_btn, 0, Qt.AlignLeft)
         pl.addWidget(self.guide_back_btn, 0, Qt.AlignLeft)
@@ -742,7 +798,7 @@ class SetsPage(Page):
         self.copy_location.setTextFormat(Qt.PlainText)
         self.copy_warning = widgets.label('', wrap=True)
         self.copy_warning.setTextFormat(Qt.PlainText)
-        self.copy_warning.setStyleSheet(f'color: {theme.WARNING};')
+        theme.set_style(self.copy_warning, f'color: @WARNING@;')
         self.copy_warning.setAccessibleName('Copy availability warning')
         self.snippet = QPlainTextEdit()
         self.snippet.setReadOnly(True)
@@ -886,33 +942,33 @@ class SetsPage(Page):
         self.panel.setMaximumWidth(self._panel_width() + 80)
         # Keep focus visible even for ghost buttons and trees whose native outline
         # is suppressed by the app theme. Scope this pass to Sets.
-        self.setStyleSheet(
-            f'QPushButton:focus {{ border: 2px solid {theme.ACCENT}; }}'
-            f'QTreeWidget:focus {{ border: 2px solid {theme.ACCENT}; }}'
+        theme.set_style(self,
+            f'QPushButton:focus {{ border: 2px solid @ACCENT@; }}'
+            f'QTreeWidget:focus {{ border: 2px solid @ACCENT@; }}'
             f'QMenu::item {{ border: 1px solid transparent; }}'
-            f'QMenu::item:selected {{ border: 1px solid {theme.ACCENT}; background: {theme.SURFACE}; '
-            f'color: {theme.ACCENT}; }}')
+            f'QMenu::item:selected {{ border: 1px solid @ACCENT@; background: @SURFACE@; '
+            f'color: @ACCENT@; }}')
         for tree in (self.tree, self.replacement_list):
-            tree.setStyleSheet(
+            theme.set_style(tree,
                 f'QTreeWidget::item:selected, QTreeWidget::branch:selected {{ '
-                f'background: rgba(34, 211, 238, 0.12); color: {theme.ACCENT}; }}')
+                f'background: @ACCENT:0.12@; color: @ACCENT@; }}')
         for label in (self.panel_info, self.panel_placeholder, self.replacement_details, self.source_help,
                       self.affected_sets, self.copy_location, self.copy_note):
-            label.setStyleSheet(f'color: {theme.TEXT}; font-size: {theme.text_px(14, scale)}px;')
-        self.panel_note.setStyleSheet(f'color: {theme.WARNING}; font-size: {theme.text_px(14, scale)}px;')
+            theme.set_style(label, f'color: @TEXT@; font-size: {theme.text_px(14, scale)}px;')
+        theme.set_style(self.panel_note, f'color: @WARNING@; font-size: {theme.text_px(14, scale)}px;')
         self.replacement_list.setColumnWidth(1, round(100 * scale))
-        self.snippet.setStyleSheet(
-            f'QPlainTextEdit {{ background: {theme.SURFACE_2}; border: 1px solid {theme.BORDER}; border-radius: 6px; '
+        theme.set_style(self.snippet,
+            f'QPlainTextEdit {{ background: @SURFACE_2@; border: 1px solid @BORDER@; border-radius: 6px; '
             f'font-family: Consolas; font-size: {theme.text_px(14, scale)}px; }}'
-            f'QPlainTextEdit:focus {{ border-color: {theme.ACCENT}; }}')
+            f'QPlainTextEdit:focus {{ border-color: @ACCENT@; }}')
         self.path_label.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px;')
         self.attention_title.setStyleSheet(f'font-size: {theme.text_px(14, scale)}px; font-weight: 600;')
         for row in self.attention_rows:
-            row.setStyleSheet(f'color: {theme.TEXT}; font-size: {theme.text_px(13, scale)}px;')
+            theme.set_style(row, f'color: @TEXT@; font-size: {theme.text_px(13, scale)}px;')
 
     def _set_verdict(self, text: str, colour: str) -> None:
         self.verdict.setText(text)
-        self.verdict.setStyleSheet(f'font-size: {theme.text_px(16, self._scale())}px; font-weight: 600; color: {colour};')
+        theme.set_style(self.verdict, f'font-size: {theme.text_px(16, self._scale())}px; font-weight: 600; color: {colour};')
 
     def _windower(self) -> str:
         return self.ctx.windower_dir or ''
@@ -1081,19 +1137,31 @@ class SetsPage(Page):
         server, _updated, _rows = self._inventory_now()
         raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
         game = set_manager.GameData.load(self._windower())
-        plan = framework_edit.plan_slot_edit(
-            self.read, self.current_path, target.slot, new_row, target=choice, owned=raw if server is not None else None,
-            game=game, install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
+        if (self.current_path in self._empty_mode_destinations
+                and (getattr(self.read.framework, 'definition_by_path', None) or {}).get(self.current_path) is None):
+            plan = framework_edit.plan_destination_fills(
+                self.read,
+                [framework_edit.DestinationFill(self._empty_mode_destinations[self.current_path],
+                                                [(target.slot, new_row)], sparse=False)],
+                owned=raw if server is not None else None, game=game,
+                install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
+        else:
+            plan = framework_edit.plan_slot_edit(
+                self.read, self.current_path, target.slot, new_row, target=choice,
+                owned=raw if server is not None else None, game=game,
+                install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
         if isinstance(plan, framework_edit.Refusal):
             self.info("Can't apply this change", plan.reason)
             return
-        label = SLOT_LABELS.get(plan.slot, plan.slot)
-        lines = [f'{short_path(plan.target_path)} · {label}', '', 'What changes:']
+        plan_slot = plan.slot or target.slot
+        plan_target = plan.target_path or self.current_path
+        label = SLOT_LABELS.get(plan_slot, plan_slot)
+        lines = [f'{short_path(plan_target)} · {label}', '', 'What changes:']
         lines += [f'• {short_path(c.path)}{" (also " + ", ".join(short_path(a) for a in c.aliases) + ")" if c.aliases else ""}'
                   f' · {SLOT_LABELS.get(c.slot, c.slot)}: {c.before} → {c.after}' for c in plan.changes]
-        where = 'Sets › ' + short_path(plan.target_path).replace('.', ' › ')
+        where = 'Sets › ' + short_path(plan_target).replace('.', ' › ')
         _reason, elig_warning = framework_read.check_item_eligibility(
-            new_row.get('name', ''), plan.slot, self.read.job,
+            new_row.get('name', ''), plan_slot, self.read.job,
             game.items, game.by_name, game.job_ids.get(self.read.job), where,
         )
         if elig_warning:
@@ -1128,7 +1196,8 @@ class SetsPage(Page):
         except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
             self.info("Couldn't apply this change", str(error))
             return
-        session.record_copy(swap.slot, plan.written_augments, swap.pin.bag_id if plan.names_bag and swap.pin else None)
+        names_bag, written_augments = plan.slot_writes.get(swap.slot, (plan.names_bag, plan.written_augments))
+        session.record_copy(swap.slot, written_augments, swap.pin.bag_id if names_bag and swap.pin else None)
         if getattr(self, 'review', None) is not None:
             self.review.accept()
         self.action_status(f'Applied {label} to {plan.file}. //gs reload in game to use it.')
@@ -1162,16 +1231,26 @@ class SetsPage(Page):
         server, _updated, _rows = self._inventory_now()
         raw = [r for r in self.ctx.inventory_snapshot.get(self.read.character) or ()]
         game = set_manager.GameData.load(self._windower())
-        plan = framework_edit.plan_set_fill(
-            self.read, self.current_path, picks, owned=raw if server is not None else None, game=game,
-            install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
+        if (self.current_path in self._empty_mode_destinations
+                and (getattr(self.read.framework, 'definition_by_path', None) or {}).get(self.current_path) is None):
+            plan = framework_edit.plan_destination_fills(
+                self.read,
+                [framework_edit.DestinationFill(self._empty_mode_destinations[self.current_path],
+                                                picks, sparse=False)],
+                owned=raw if server is not None else None, game=game,
+                install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
+        else:
+            plan = framework_edit.plan_set_fill(
+                self.read, self.current_path, picks, owned=raw if server is not None else None, game=game,
+                install_dir=self.ctx.data_dir, windower_dir=self._windower(), server=server)
         if isinstance(plan, framework_edit.Refusal):
             self.info("Can't apply these changes", plan.reason)
             return
-        lines = [f"{short_path(plan.target_path)} · {len(picks)} change{'' if len(picks) == 1 else 's'}", '', 'What changes:']
+        plan_target = plan.target_path or self.current_path
+        lines = [f"{short_path(plan_target)} · {len(picks)} change{'' if len(picks) == 1 else 's'}", '', 'What changes:']
         lines += [f'• {short_path(c.path)}{" (also " + ", ".join(short_path(a) for a in c.aliases) + ")" if c.aliases else ""}'
                   f' · {SLOT_LABELS.get(c.slot, c.slot)}: {c.before} → {c.after}' for c in plan.changes]
-        where = 'Sets › ' + short_path(plan.target_path).replace('.', ' › ')
+        where = 'Sets › ' + short_path(plan_target).replace('.', ' › ')
         for slot, new_row in picks:
             _reason, warning = framework_read.check_item_eligibility(
                 new_row.get('name', ''), slot, self.read.job, game.items, game.by_name,
@@ -1208,7 +1287,7 @@ class SetsPage(Page):
         if getattr(self, 'review', None) is not None:
             self.review.accept()
         count = f"{len(own)} change{'' if len(own) == 1 else 's'}"
-        self.action_status(f'Applied {count} to {short_path(plan.target_path)} ({files}). '
+        self.action_status(f'Applied {count} to {short_path(plan_target)} ({files}). '
                            f"//gs reload in game to use {'it' if len(own) == 1 else 'them'}.")
         self.request(force=True)
 
@@ -1538,6 +1617,183 @@ class SetsPage(Page):
         self.request(force=True)
         return True
 
+    # --- Custom modes: Add / Remove / Restore (framework 1.4.0) -------------------
+    def _custom_mode_ready(self, title: str):
+        if self._profile_unready(title):
+            return None
+        server = self.ctx.snapshot_server(self.read.character)
+        if server is None:
+            self.info(title, 'Server unknown: scan your inventory in game first (//vn scan).')
+            return None
+        features = framework_read.installed_features(self._windower())
+        if settings_edit.CUSTOM_MODES_FEATURE not in features:
+            self.info(title, CUSTOM_MODES_UPDATE_MSG)
+            return None
+        if not self._settle_journal():
+            return None
+        return self._profile_info(), server, features
+
+    def _mode_family_lists(self, family: str) -> tuple[list[str], list[str], list[str]]:
+        info = self.read.framework if self.read is not None else None
+        if info is None:
+            return [], [], []
+        existing = list((getattr(info, 'mode_order', None) or {}).get(family) or ())
+        dests = getattr(info, 'custom_mode_destinations', None) or ()
+        active = [str(r['value']) for r in dests if r.get('family') == family and r.get('state') == 'custom']
+        removed = [str(r['value']) for r in dests if r.get('family') == family and r.get('state') == 'removed']
+        return existing, active, removed
+
+    def open_add_custom_mode(self, family: str) -> bool:
+        """Add a custom mode to `family` in Settings.lua, then select its new empty slot."""
+        ready = self._custom_mode_ready('Add mode')
+        if ready is None:
+            return False
+        profile, server, features = ready
+        job = self.read.job
+        entry = MODE_FAMILY_BY_NAME.get(family)
+        family_label = entry[0] if entry is not None else family
+        base_short = '.'.join(entry[1]) if entry is not None else f'utility.{family}'
+        existing, active, removed = self._mode_family_lists(family)
+        dialog = framework_dialogs.AddCustomModeDialog(
+            profile.character, job, family, family_label, base_short, existing, active, removed, self,
+        )
+        if self._run_dialog(dialog) != QDialog.Accepted:
+            return False
+        name = dialog.mode_name()
+        if not name:
+            return False
+        plan = settings_edit.plan_add_custom_mode(
+            profile, job, family, name, install_dir=self.ctx.data_dir,
+            windower_dir=self._windower(), server=server, features=features, reader=self._settings_reader,
+        )
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't add this mode", plan.reason)
+            return False
+        dest_path = _mode_destination_path(family, name)
+        dest_short = '.'.join(dest_path)
+        lines = [
+            f'{c.label}: {c.before} → {c.after}' if c.before else f'{c.label}: {c.after}'
+            for c in plan.changes
+        ]
+        lines.append(f'Opens empty slot {dest_short}. Falls back to {base_short} until you add gear.')
+        footer = "A backup of Settings.lua is kept in the profile's .backups folder."
+        confirm = guide_fill.ConfirmFillDialog(
+            f'Add {family_label} mode {name}?',
+            'Nothing is saved until you press Add mode',
+            [(f'{len(plan.changes)} change{"" if len(plan.changes) == 1 else "s"} to Settings.lua', lines)],
+            footer, 'Add mode', self,
+        )
+        if self._run_dialog(confirm) != QDialog.Accepted:
+            return False
+        try:
+            settings_edit.commit_settings_edit(plan, self._journal_dir(), reader=self._settings_reader)
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't add this mode", str(error))
+            return False
+        self._report_gear_write(
+            f'Added {family_label} mode {name} to Settings.lua.',
+            self._apply_settings_now(profile, plan),
+        )
+        self._select_after_read = gearswap_reader.render_path(list(dest_path))
+        self.request(force=True)
+        return True
+
+    def open_remove_custom_mode(self, family: str, name: str) -> bool:
+        """Remove a custom mode from `family`'s cycle in Settings.lua (leaves its gear set intact)."""
+        ready = self._custom_mode_ready('Remove mode from cycle')
+        if ready is None:
+            return False
+        profile, server, features = ready
+        job = self.read.job
+        entry = MODE_FAMILY_BY_NAME.get(family)
+        family_label = entry[0] if entry is not None else family
+        plan = settings_edit.plan_remove_custom_mode(
+            profile, job, family, name, install_dir=self.ctx.data_dir,
+            windower_dir=self._windower(), server=server, features=features, reader=self._settings_reader,
+        )
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't remove this mode", plan.reason)
+            return False
+        lines = [
+            f'{c.label}: {c.before} → {c.after}' if c.before else f'{c.label}: {c.after}'
+            for c in plan.changes
+        ]
+        lines.append(f'Your saved gear in Sets/{job}.lua stays intact. You can Restore {name} anytime.')
+        footer = "A backup of Settings.lua is kept in the profile's .backups folder."
+        confirm = guide_fill.ConfirmFillDialog(
+            f'Remove {name} from {family_label} cycle?',
+            'Nothing is saved until you press Remove from cycle',
+            [(f'{len(plan.changes)} change{"" if len(plan.changes) == 1 else "s"} to Settings.lua', lines)],
+            footer, 'Remove from cycle', self,
+        )
+        if self._run_dialog(confirm) != QDialog.Accepted:
+            return False
+        try:
+            settings_edit.commit_settings_edit(plan, self._journal_dir(), reader=self._settings_reader)
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't remove this mode", str(error))
+            return False
+        self._report_gear_write(
+            f'Removed {name} from {family_label} cycle.',
+            self._apply_settings_now(profile, plan),
+        )
+        self._select_after_read = gearswap_reader.render_path(list(_mode_destination_path(family, name)))
+        self.request(force=True)
+        return True
+
+    def open_restore_custom_mode(self, family: str, name: str) -> bool:
+        """Restore a removed custom mode back into `family`'s cycle in Settings.lua."""
+        ready = self._custom_mode_ready('Restore mode')
+        if ready is None:
+            return False
+        profile, server, features = ready
+        job = self.read.job
+        entry = MODE_FAMILY_BY_NAME.get(family)
+        family_label = entry[0] if entry is not None else family
+        plan = settings_edit.plan_restore_custom_mode(
+            profile, job, family, name, install_dir=self.ctx.data_dir,
+            windower_dir=self._windower(), server=server, features=features, reader=self._settings_reader,
+        )
+        if isinstance(plan, framework_edit.Refusal):
+            self.info("Can't restore this mode", plan.reason)
+            return False
+        lines = [
+            f'{c.label}: {c.before} → {c.after}' if c.before else f'{c.label}: {c.after}'
+            for c in plan.changes
+        ]
+        lines.append(f'Appends {name} to the {family_label} cycle and reconnects any saved gear in Sets/{job}.lua.')
+        footer = "A backup of Settings.lua is kept in the profile's .backups folder."
+        confirm = guide_fill.ConfirmFillDialog(
+            f'Restore {name} to {family_label} cycle?',
+            'Nothing is saved until you press Restore',
+            [(f'{len(plan.changes)} change{"" if len(plan.changes) == 1 else "s"} to Settings.lua', lines)],
+            footer, 'Restore', self,
+        )
+        if self._run_dialog(confirm) != QDialog.Accepted:
+            return False
+        try:
+            settings_edit.commit_settings_edit(plan, self._journal_dir(), reader=self._settings_reader)
+        except (framework_writer.WriterRefused, framework_writer.WriteFailed) as error:
+            self.info("Couldn't restore this mode", str(error))
+            return False
+        self._report_gear_write(
+            f'Restored {name} to {family_label} cycle.',
+            self._apply_settings_now(profile, plan),
+        )
+        self._select_after_read = gearswap_reader.render_path(list(_mode_destination_path(family, name)))
+        self.request(force=True)
+        return True
+
+    def _remove_current_mode(self) -> None:
+        meta = self._custom_mode_meta.get(self.current_path)
+        if meta and meta.get('state') == 'custom':
+            self.open_remove_custom_mode(meta['family'], meta['value'])
+
+    def _restore_current_mode(self) -> None:
+        meta = self._custom_mode_meta.get(self.current_path)
+        if meta and meta.get('state') == 'removed':
+            self.open_restore_custom_mode(meta['family'], meta['value'])
+
     # --- S4: Weapon Sets (new, rename, delete) ------------------------------------
     def selected_weapon_set(self) -> str:
         """The Weapon Set name selected in the tree, or ''."""
@@ -1552,9 +1808,40 @@ class SetsPage(Page):
 
     def _tree_context_menu(self, pos) -> None:
         item = self.tree.itemAt(pos)
-        path = item.data(0, PATH_ROLE) if item is not None else ''
+        if item is None or self.read is None or self.read.framework is None:
+            return
+        family = item.data(0, FAMILY_ROLE) or ''
+        if family:
+            features = framework_read.installed_features(self._windower())
+            can_add = settings_edit.CUSTOM_MODES_FEATURE in features
+            fam_label = MODE_FAMILY_BY_NAME.get(family, (family,))[0]
+            menu = QMenu(self.tree)
+            act = menu.addAction(f'Add {fam_label} mode…', lambda: self.open_add_custom_mode(family))
+            act.setEnabled(can_add)
+            if not can_add:
+                hint = menu.addAction(CUSTOM_MODES_UPDATE_MSG)
+                hint.setEnabled(False)
+            menu.exec(self.tree.viewport().mapToGlobal(pos))
+            return
+        path = item.data(0, PATH_ROLE) or ''
+        meta = self._custom_mode_meta.get(path)
+        if meta:
+            fam_label = MODE_FAMILY_BY_NAME.get(meta['family'], (meta['family'],))[0]
+            menu = QMenu(self.tree)
+            if meta.get('state') == 'custom':
+                menu.addAction(
+                    f'Remove {meta["value"]} from {fam_label} cycle…',
+                    lambda: self.open_remove_custom_mode(meta['family'], meta['value']),
+                )
+            elif meta.get('state') == 'removed':
+                menu.addAction(
+                    f'Restore {meta["value"]} to {fam_label} cycle…',
+                    lambda: self.open_restore_custom_mode(meta['family'], meta['value']),
+                )
+            menu.exec(self.tree.viewport().mapToGlobal(pos))
+            return
         keys = set_keys(self.read, path)
-        if self.read is None or self.read.framework is None or not (len(keys) == 2 and keys[0] == 'weapons'):
+        if not (len(keys) == 2 and keys[0] == 'weapons'):
             return
         name = keys[1]
         menu = QMenu(self.tree)
@@ -1850,7 +2137,7 @@ class SetsPage(Page):
                 item.setData(0, MISSING_ROLE, True)
                 item.setData(0, STAGED_ROLE, count)
                 item.setIcon(0, _staged_dot())
-                item.setForeground(0, QColor(theme.WARNING))
+                theme.set_item_color(item, 'WARNING', column=0)
                 item.setToolTip(0, f'{path} is no longer in your Lua. Its staged swaps return if the set comes back.')
                 group.addChild(item)
                 self._missing_items[path] = item
@@ -2208,18 +2495,82 @@ class SetsPage(Page):
             return
         self.views = set_manager.build_views(self.read, self.ctx.inventory_snapshot, self._windower())
         self.view_by_path = {view.set_read.path: view for view in self.views}
+        self._custom_mode_meta = {}
+        self._empty_mode_destinations = {}
+        self._empty_mode_base = {}
+        info = self.read.framework
+        if info is not None:
+            custom_dests = getattr(info, 'custom_mode_destinations', None) or ()
+            mode_order = getattr(info, 'mode_order', None) or {}
+            for row in custom_dests:
+                path_tuple = tuple(str(p) for p in (row.get('path') or ()))
+                if not path_tuple:
+                    continue
+                set_path = gearswap_reader.render_path(list(path_tuple))
+                self._custom_mode_meta[set_path] = {
+                    'family': str(row.get('family') or ''),
+                    'value': str(row.get('value') or ''),
+                    'state': str(row.get('state') or 'custom'),
+                    'path': path_tuple,
+                    'definition_id': row.get('definition_id'),
+                }
+            declared = {
+                tuple(str(p) for p in (r.get('path') or ())): r
+                for r in (getattr(info, 'destinations', None) or ()) if r.get('path')
+            }
+            for family, label, prefix in MODE_FAMILIES:
+                base_short = '.'.join(prefix)
+                seen_vals = set()
+                ordered_vals = list(mode_order.get(family) or ())
+                ordered_vals += [
+                    str(r['value']) for r in custom_dests
+                    if r.get('family') == family and r.get('value')
+                ]
+                for val in ordered_vals:
+                    key_fold = str(val).casefold()
+                    if key_fold in seen_vals:
+                        continue
+                    seen_vals.add(key_fold)
+                    path_tuple = (*prefix, str(val))
+                    set_path = gearswap_reader.render_path(list(path_tuple))
+                    if path_tuple not in declared and set_path not in self._custom_mode_meta:
+                        continue
+                    self._empty_mode_base[set_path] = base_short
+                    if set_path not in self.view_by_path:
+                        sr = gearswap_reader.SetRead(set_path, list(path_tuple), {}, empty_in_file=False)
+                        empty_statuses = {slot: set_manager.SlotStatus('not_set') for slot in EquipGrid.SLOT_ORDER}
+                        sv = set_manager.SetView(sr, label, empty_statuses, {})
+                        self.views.append(sv)
+                        self.view_by_path[set_path] = sv
+                        self._empty_mode_destinations[set_path] = path_tuple
+            for set_path, meta in self._custom_mode_meta.items():
+                if set_path not in self.view_by_path:
+                    path_tuple = meta['path']
+                    sr = gearswap_reader.SetRead(set_path, list(path_tuple), {}, empty_in_file=False)
+                    purpose = set_manager.framework_group(path_tuple) or set_manager.UTILITY
+                    empty_statuses = {slot: set_manager.SlotStatus('not_set') for slot in EquipGrid.SLOT_ORDER}
+                    sv = set_manager.SetView(sr, purpose, empty_statuses, {})
+                    self.views.append(sv)
+                    self.view_by_path[set_path] = sv
+                    self._empty_mode_destinations[set_path] = path_tuple
+                    self._empty_mode_base[set_path] = '.'.join(path_tuple[:-1]) or 'base'
         state = set_manager.snapshot_state(self.ctx.inventory_snapshot, self.read.character)
         self._snapshot_state = state
         self._refresh_sessions()
         self.shared_note.setText(f'Uses {os.path.basename(self.read.path)}, shared with other jobs.')
         self.shared_note.setVisible(self.read.shared_file)
         self._fill_tree()
-        path = self.current_path if keep and self.current_path in self.view_by_path else ''
+        path = ''
+        if self._select_after_read and self._select_after_read in self.view_by_path:
+            path, self._select_after_read = self._select_after_read, None
+        if not path:
+            path = self.current_path if keep and self.current_path in self.view_by_path else ''
         if not path:  # first set needing attention in tree order, else the first set (design D8)
             order = {purpose: i for i, purpose in enumerate(set_manager.PURPOSE_ORDER)}
             ordered = sorted(self.views, key=lambda v: order.get(v.purpose, len(order)))
-            attention = [v for v in ordered if v.attention and not v.set_read.empty_in_file]
-            pool = attention or [v for v in ordered if not v.set_read.empty_in_file] or ordered
+            real = [v for v in ordered if v.set_read.path not in self._empty_mode_destinations]
+            attention = [v for v in real if v.attention and not v.set_read.empty_in_file]
+            pool = attention or [v for v in real if not v.set_read.empty_in_file] or real or ordered
             path = pool[0].set_read.path if pool else ''
         self._select_path(path)
         self._update_strip()
@@ -2297,10 +2648,10 @@ class SetsPage(Page):
         details = ''
         gear_warnings, hotkey_warnings = _split_read_warnings(self.read.warnings if self.read is not None else ())
         if self.read is not None and self.read.partial:
-            text, colour, tint = 'Read incomplete: some sets may be missing', theme.WARNING, 'rgba(245, 158, 11, 0.08)'
+            text, colour, tint = 'Read incomplete: some sets may be missing', '@WARNING@', '@WARNING:0.08@'
             details = f'{self.read.error}\n\n{self.read.error_details}'.strip()
         elif gear_warnings:
-            colour, tint = theme.WARNING, 'rgba(245, 158, 11, 0.08)'
+            colour, tint = '@WARNING@', '@WARNING:0.08@'
             if len(gear_warnings) == 1 and not hotkey_warnings:
                 text = f'⚠ {gear_warnings[0]}'
                 details = (gear_warnings[0] + '\n\nGearSwap in game will refuse gear this job cannot wear or equip '
@@ -2322,20 +2673,20 @@ class SetsPage(Page):
             count = len(hotkey_warnings)
             text = (f'{count} hotkey{"s" if count != 1 else ""} skipped: this version of Vana\'diel Nexus '
                     'doesn\'t know {}. Your sets are fine.'.format('them' if count != 1 else 'it'))
-            colour, tint = theme.WARNING, 'rgba(245, 158, 11, 0.08)'
+            colour, tint = '@WARNING@', '@WARNING:0.08@'
             details = ('\n'.join(hotkey_warnings) + '\n\nThe game still uses these keys if your installed '
                        'framework knows them. Updating Vana\'diel Nexus usually clears this.')
         elif self._snapshot_state == 'absent':
-            text, colour, tint = 'Log in with the Nexus addon running to see what you own', theme.FAINT, theme.SURFACE
+            text, colour, tint = 'Log in with the Nexus addon running to see what you own', '@FAINT@', '@SURFACE@'
         elif self._snapshot_state == 'empty':
-            text, colour, tint = f'No items recorded for {self.read.character}.', theme.FAINT, theme.SURFACE
+            text, colour, tint = f'No items recorded for {self.read.character}.', '@FAINT@', '@SURFACE@'
         else:
             self.strip.hide()
             self.details.hide()
             return
         self.strip_label.setText(text)
-        self.strip_label.setStyleSheet(f'color: {colour}; background: transparent;')
-        self.strip.setStyleSheet(f'background: {tint}; border-radius: 6px;')
+        theme.set_style(self.strip_label, f'color: {colour}; background: transparent;')
+        theme.set_style(self.strip, f'background: {tint}; border-radius: 6px;')
         self.strip_details_btn.setVisible(bool(details))
         self.strip_retry_btn.setVisible(bool(details))
         self.details.setPlainText(details)
@@ -2349,31 +2700,135 @@ class SetsPage(Page):
         self.details.setVisible(not self.details.isVisible())
 
     # --- tree -------------------------------------------------------------
+    def _group_for_view(self, view, info) -> str:
+        """Display group name for a SetView on a framework profile with mode_order."""
+        path = view.set_read.path
+        meta = self._custom_mode_meta.get(path)
+        if meta and meta.get('family') in MODE_FAMILY_BY_NAME:
+            return MODE_FAMILY_BY_NAME[meta['family']][0]
+        if view.purpose in (set_manager.OVERLAYS, set_manager.WEAPONS):
+            return view.purpose
+        keys = [str(k) for k in (view.set_read.keys or ())]
+        if keys[:1] == ['engaged']:
+            return 'Engaged'
+        if keys[:1] == ['idle']:
+            return 'Idle'
+        if keys[:2] == ['precast', 'WS'] or view.purpose == 'Weapon skill':
+            return 'Weapon skill'
+        casting_modes = set((getattr(info, 'mode_order', None) or {}).get('Casting') or ())
+        if keys == ['midcast'] or (len(keys) == 2 and keys[0] == 'midcast' and keys[1] in casting_modes):
+            return 'Casting'
+        return view.purpose
+
+    def _sort_key_for_group(self, view, family: str, prefix: tuple, mode_order: dict):
+        keys = tuple(str(k) for k in (view.set_read.keys or ()))
+        if keys == prefix:
+            return (0, 0, ())
+        meta = self._custom_mode_meta.get(view.set_read.path)
+        if meta and meta.get('state') == 'removed':
+            return (2, 0, (str(meta.get('value', '')).casefold(),))
+        if len(keys) == len(prefix) + 1 and keys[:len(prefix)] == prefix:
+            order_list = list(mode_order.get(family) or ())
+            rank = {str(v).casefold(): i for i, v in enumerate(order_list)}
+            val_fold = keys[-1].casefold()
+            if val_fold in rank:
+                return (1, rank[val_fold], (val_fold,))
+        return (3, 0, set_manager.list_order(view.set_read))
+
     def _fill_tree(self) -> None:
         self.tree.blockSignals(True)
         self.tree.clear()
         self._items = {}
+        self._family_add_buttons = {}
         self._missing_group, self._missing_items = None, {}  # cleared with the tree
+        info = self.read.framework if self.read is not None else None
+        mode_order = getattr(info, 'mode_order', None) or {}
+        has_mode_families = bool(info is not None and mode_order)
+        features = framework_read.installed_features(self._windower()) if has_mode_families else set()
+        can_add_custom = settings_edit.CUSTOM_MODES_FEATURE in features
+        self.custom_modes_update_note.setVisible(has_mode_families and not can_add_custom)
+
         groups = {}
         for view in self.views:
-            groups.setdefault(view.purpose, []).append(view)
+            group_name = self._group_for_view(view, info) if has_mode_families else view.purpose
+            groups.setdefault(group_name, []).append(view)
         bold = QFont(self.tree.font())
         bold.setWeight(QFont.DemiBold)
         try:
             game = set_manager.GameData.load(self._windower())
         except Exception:   # no Windower folder yet: Weapon Sets just show no subjob badge
             game = None
-        for purpose in set_manager.PURPOSE_ORDER:
-            members = groups.get(purpose)
-            if not members:
+
+        if has_mode_families:
+            family_labels = [label for fam, label, _pref in MODE_FAMILIES if fam in mode_order]
+            group_order = family_labels + [
+                p for p in set_manager.PURPOSE_ORDER if p not in ('Idle', 'Melee / TP', 'Weapon skill')
+            ]
+            # A set outside the four families (sets.midcast.Pet.Idle) keeps its old header instead of vanishing.
+            group_order += [name for name in groups if name not in group_order]
+        else:
+            group_order = list(set_manager.PURPOSE_ORDER)
+
+        for purpose in group_order:
+            members = groups.get(purpose, [])
+            fam_entry = MODE_FAMILY_BY_LABEL.get(purpose) if has_mode_families else None
+            family = fam_entry[0] if (fam_entry and fam_entry[0] in mode_order) else ''
+            if not members and not family:
                 continue
-            group = QTreeWidgetItem([f'{purpose} ({len(members)})'])
+            active_count = sum(
+                1 for v in members
+                if (self._custom_mode_meta.get(v.set_read.path) or {}).get('state') != 'removed'
+            )
+            group = QTreeWidgetItem([f'{purpose} ({active_count})'])
             group.setFont(0, bold)
             group.setFlags(Qt.ItemIsEnabled | Qt.ItemIsSelectable)  # LC-39: keep highlight on keyboard nav
             group.setData(0, PATH_ROLE, '')
+            if family:
+                group.setData(0, FAMILY_ROLE, family)
             self.tree.addTopLevelItem(group)
-            for view in sorted(members, key=lambda v: set_manager.list_order(v.set_read)):
+
+            if family:
+                group.setFirstColumnSpanned(True)
+                group.setForeground(0, QColor(Qt.transparent))   # keep group.text(0) for tests/a11y; row widget paints it
+                header_row = QWidget()
+                header_row.setStyleSheet('background: transparent;')
+                hlay = QHBoxLayout(header_row)
+                hlay.setContentsMargins(0, 1, 4, 1)
+                hlay.setSpacing(6)
+                header_lbl = QLabel(f'{purpose} ({active_count})')
+                header_lbl.setFont(bold)
+                theme.set_style(header_lbl, f'color: @TEXT@; background: transparent;')
+                add_btn = widgets.button('+ Add mode', 'ghost', lambda _c=False, fam=family: self.open_add_custom_mode(fam))
+                add_btn.setAccessibleName(f'Add {purpose} mode')
+                add_btn.setEnabled(can_add_custom)
+                add_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+                add_btn.setToolTip(
+                    f'Add a custom {purpose} mode to Settings.lua' if can_add_custom else CUSTOM_MODES_UPDATE_MSG
+                )
+                theme.set_style(add_btn,
+                    f'QPushButton {{ padding: 1px 7px; font-size: {theme.text_px(12, self._scale())}px; '
+                    f'color: {"@ACCENT@" if can_add_custom else "@FAINT@"}; '
+                    f'border: 1px solid @BORDER@; border-radius: 4px; background: @SURFACE_2@; }} '
+                    f'QPushButton:hover:enabled {{ background: @CONTROL_HOVER_BG@; border-color: @ACCENT@; }} '
+                    f'QPushButton:disabled {{ background: transparent; color: @FAINT@; }}'
+                )
+                hlay.addWidget(header_lbl, 1)
+                hlay.addWidget(add_btn, 0, Qt.AlignRight | Qt.AlignVCenter)
+                self.tree.setItemWidget(group, 0, header_row)
+                self._family_add_buttons[family] = add_btn
+
+            if family:
+                ordered_members = sorted(
+                    members,
+                    key=lambda v: self._sort_key_for_group(v, family, fam_entry[1], mode_order),
+                )
+            else:
+                ordered_members = sorted(members, key=lambda v: set_manager.list_order(v.set_read))
+
+            for view in ordered_members:
                 path = view.set_read.path
+                meta = self._custom_mode_meta.get(path)
+                is_empty_dest = path in self._empty_mode_destinations
                 text = short_path(path) + (' (empty in file)' if view.set_read.empty_in_file else '')
                 item = QTreeWidgetItem([text])
                 item.setData(0, PATH_ROLE, path)
@@ -2382,23 +2837,46 @@ class SetsPage(Page):
                 badge = set_manager.weapon_set_badge(fit)
                 if badge:
                     item.setText(0, f'{text}  ·  {badge}')
-                when = '\n'.join(part for part in (when, fit and f'Weapon Set: {fit}.') if part)
+                extra_tips = [part for part in (when, fit and f'Weapon Set: {fit}.') if part]
+                if meta and meta.get('state') == 'removed':
+                    extra_tips.append('Not in any cycle. Saved gear is kept — click to inspect or Restore.')
+                elif meta and meta.get('state') == 'custom':
+                    extra_tips.append(f'Custom {meta["family"]} mode in Settings.lua (//gs c ps cycle {meta["family"]}).')
+                if is_empty_dest:
+                    base_short = self._empty_mode_base.get(path, 'base')
+                    extra_tips.append(f'Empty slot — falls back to {base_short} until you add gear.')
                 tip = _overlay_tooltip(path)
-                tip = tip + '\n' + when if when else tip
+                if extra_tips:
+                    tip = (tip + '\n' if tip else '') + '\n'.join(extra_tips)
                 item.setData(0, TIP_ROLE, tip)
                 item.setToolTip(0, tip)
                 item.setData(0, Qt.AccessibleTextRole, path)
                 group.addChild(item)
                 self._items[path] = item
-                if view.attention:
+
+                if meta and meta.get('state') == 'removed':
+                    item.setFirstColumnSpanned(True)
+                    item.setText(0, f'{text}  ·  not in any cycle')
+                    theme.set_item_color(item, 'WARNING', column=0)
+                elif view.attention:
                     item.setText(1, f'⚠ {view.attention}')
-                    item.setForeground(1, QColor(theme.WARNING))
+                    theme.set_item_color(item, 'WARNING', column=1)
                     item.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
                     item.setToolTip(1, f'{view.attention} slots need attention')
+                elif meta and meta.get('state') == 'custom':
+                    item.setText(1, 'Custom')
+                    theme.set_item_color(item, 'ACCENT', column=1)
+                    item.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
+                elif is_empty_dest:
+                    theme.set_item_color(item, 'MUTED', column=0)
+                    item.setText(1, 'empty')
+                    theme.set_item_color(item, 'FAINT', column=1)
+                    item.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
+
                 upgrades = sum(bool(rows) for rows in view.upgrades.values())
                 if upgrades:
                     item.setText(2, f'↑ {upgrades}')
-                    item.setForeground(2, QColor(theme.GOLD))
+                    theme.set_item_color(item, 'GOLD', column=2)
                     item.setToolTip(2, f'{upgrades} slots have a higher tier owned')
                 for alias in view.set_read.aliases:
                     alias_item = QTreeWidgetItem([f'↪ {short_path(alias)}'])
@@ -2406,7 +2884,7 @@ class SetsPage(Page):
                     alias_item.setData(0, ALIAS_ROLE, alias)
                     alias_item.setToolTip(0, f'{alias} (same as {path})')
                     alias_item.setData(0, Qt.AccessibleTextRole, f'{alias}, same as {path}')
-                    alias_item.setForeground(0, self.palette().placeholderText())
+                    theme.set_item_color(alias_item, 'FAINT', column=0)
                     group.addChild(alias_item)
             group.setExpanded(True)
         self.tree.blockSignals(False)
@@ -2429,10 +2907,11 @@ class SetsPage(Page):
                 match = not needle or any(needle in str(h).casefold() for h in haystack)
                 item.setHidden(not match)
                 visible += match
-            group.setHidden(visible == 0)
+            keep_empty_family = not needle and bool(group.data(0, FAMILY_ROLE))
+            group.setHidden(visible == 0 and not keep_empty_family)
             if needle and visible:
                 group.setExpanded(True)
-            any_visible = any_visible or visible > 0
+            any_visible = any_visible or visible > 0 or keep_empty_family
         empty = bool(needle) and not any_visible
         self.no_match_label.setText(f'No set or item matches "{text.strip()}"')
         self.no_match.setVisible(empty)
@@ -2474,19 +2953,30 @@ class SetsPage(Page):
             self.grid.set_cells({})
             self.path_label.clear()
             self.set_caption.clear()
+            self.mode_state_pill.hide()
+            self.remove_mode_btn.hide()
+            self.restore_mode_btn.hide()
+            self.mode_banner.hide()
             if self.is_missing(path):
                 self._set_verdict(f"{short_path(path)} isn't in your Lua now · {self.staged_in(path)} staged",
-                                  theme.WARNING)
+                                  '@WARNING@')
                 self.set_caption.setText('Its staged swaps come back if a later read has the set again. '
                                          "They can't be copied while it's missing.")
             else:
-                self._set_verdict('', theme.TEXT)
+                self._set_verdict('', '@TEXT@')
             return
+        meta = self._custom_mode_meta.get(path)
+        is_empty_dest = path in self._empty_mode_destinations
+        base_short = self._empty_mode_base.get(path, 'base')
         set_read = view.set_read
         cells = {slot: cell_for(slot, status) for slot, status in view.statuses.items()}
         for slot in EquipGrid.SLOT_ORDER:
             if slot not in cells:
                 cells[slot] = CellData(slot, origin='Not set', tooltip=ORIGIN_HELP['Not'])
+            if is_empty_dest and cells[slot].state == 'not_set':
+                cells[slot].origin = f'Falls back to {base_short}'
+                cells[slot].tooltip = f'No piece saved here yet. GearSwap falls back to {base_short}.'
+                cells[slot].accessible_name = describe(cells[slot])
         for slot in set_read.omitted:   # framework reads only (R18): an explicit omit
             cells[slot].origin, cells[slot].tooltip = 'Left empty', ORIGIN_HELP['Left']
             cells[slot].accessible_name = describe(cells[slot])
@@ -2504,15 +2994,15 @@ class SetsPage(Page):
         self._draw_cells()
 
         if self._snapshot_state == 'absent':
-            self._set_verdict('No inventory snapshot', theme.FAINT)
+            self._set_verdict('No inventory snapshot', '@FAINT@')
         elif set_read.empty_in_file:
-            self._set_verdict('No pieces in the file', theme.FAINT)
+            self._set_verdict('No pieces in the file', '@FAINT@')
         elif view.attention:
-            self._set_verdict(f'⚠ {view.attention} need attention', theme.WARNING)
+            self._set_verdict(f'⚠ {view.attention} need attention', '@WARNING@')
         elif not view.filled:   # nothing to own yet: a starter set (LC-13, I-15)
-            self._set_verdict('No gear in this set yet', theme.FAINT)
+            self._set_verdict('No gear in this set yet', '@FAINT@')
         else:
-            self._set_verdict('✓ All pieces owned', theme.GOLD)
+            self._set_verdict('✓ All pieces owned', '@GOLD@')
         self.verdict.setAccessibleDescription(self.verdict.text())
         aliases = ', '.join(short_path(a) for a in set_read.aliases)
         self.path_label.setText(short_path(set_read.path) + (f' · also called {aliases}' if aliases else ''))
@@ -2523,6 +3013,54 @@ class SetsPage(Page):
         if set_read.empty_in_file:
             caption.append('No pieces in the file. This job may pick gear at runtime.')
         self.set_caption.setText(' · '.join(caption))
+
+        # Custom mode header pills, Remove / Restore actions, and safe-fallback / removed banner
+        if meta and meta.get('state') == 'custom':
+            self.mode_state_pill.setText('Custom mode')
+            widgets.set_tone(self.mode_state_pill, 'accent')
+            self.mode_state_pill.show()
+            self.remove_mode_btn.show()
+            self.restore_mode_btn.hide()
+        elif meta and meta.get('state') == 'removed':
+            fam_label = MODE_FAMILY_BY_NAME.get(meta['family'], (meta['family'],))[0]
+            self.mode_state_pill.setText('Not in any cycle')
+            widgets.set_tone(self.mode_state_pill, 'warning')
+            self.mode_state_pill.show()
+            self.remove_mode_btn.hide()
+            self.restore_mode_btn.setText(f'Restore to {fam_label} cycle')
+            self.restore_mode_btn.show()
+        else:
+            self.mode_state_pill.hide()
+            self.remove_mode_btn.hide()
+            self.restore_mode_btn.hide()
+
+        if meta and meta.get('state') == 'removed':
+            fam_label = MODE_FAMILY_BY_NAME.get(meta['family'], (meta['family'],))[0]
+            if view.filled:
+                msg = (f'⚠ Not in any cycle. Your saved gear below ({view.filled}/16 pieces) is still intact in '
+                       f'Sets/{self.read.job}.lua, but cycling {fam_label} in game skips {meta["value"]} until you restore it.')
+            else:
+                msg = (f'⚠ Not in any cycle. Cycling {fam_label} in game skips {meta["value"]} until you restore it.')
+            self.mode_banner_label.setText(msg)
+            theme.set_style(self.mode_banner_label, f'color: @WARNING@; background: transparent;')
+            theme.set_style(self.mode_banner,
+                'QFrame#CustomModeBanner { background: @WARNING:0.10@; '
+                'border: 1px solid @WARNING:0.35@; border-radius: 6px; }'
+            )
+            self.mode_banner.show()
+        elif is_empty_dest:
+            self.mode_banner_label.setText(
+                f'Empty set — safe fallback active. Click any slot below to equip owned gear from your inventory, '
+                f'or use Fill from Guides. Until you save pieces here, GearSwap falls back to your base {base_short} set.'
+            )
+            theme.set_style(self.mode_banner_label, f'color: @TEXT@; background: transparent;')
+            theme.set_style(self.mode_banner,
+                'QFrame#CustomModeBanner { background: @ACCENT:0.08@; '
+                'border: 1px solid @ACCENT:0.28@; border-radius: 6px; }'
+            )
+            self.mode_banner.show()
+        else:
+            self.mode_banner.hide()
 
         attention = [(slot, status) for slot, status in view.statuses.items() if status.kind in set_manager.ATTENTION]
         if attention:
@@ -2815,7 +3353,7 @@ class SetsPage(Page):
             group.setFirstColumnSpanned(True)
             group.setExpanded(not other)
             if name == 'Higher tier owned':
-                group.setForeground(0, QColor(theme.GOLD))
+                theme.set_item_color(group, 'GOLD', column=0)
             ordered = sorted(rows, key=lambda r: (-set_manager._tier(r['name'])[1] if name == 'Higher tier owned' else 0,
                                                    not set_manager.reachable(r.get('bag', '')),
                                                    r['name'].casefold(), r.get('bag', '')))
@@ -2831,7 +3369,7 @@ class SetsPage(Page):
                 location_font = QFont(self.replacement_list.font())
                 location_font.setPixelSize(theme.text_px(12, self._scale()))
                 entry.setFont(1, location_font)
-                entry.setForeground(1, QColor(theme.MUTED))
+                theme.set_item_color(entry, 'MUTED', column=1)
                 entry.setData(0, Qt.UserRole, row)
                 source = self._analyzer.service.source if self._analyzer is not None else None
                 descriptions = (source.descriptions if source is not None else getattr(game, 'descriptions', None)) or {}
@@ -2892,7 +3430,7 @@ class SetsPage(Page):
             row = {'item_id': item_id, 'name': name, 'augments': '', 'bag': '', 'count': 0,
                    'character': self.read.character, 'planned': True}
             entry = QTreeWidgetItem([name, 'Not owned'])
-            entry.setForeground(1, QColor(theme.MUTED))
+            theme.set_item_color(entry, 'MUTED', column=1)
             entry.setData(0, Qt.UserRole, row)
             entry.setToolTip(0, f'{name}\nPlanned: you don\'t own this. Counts its listed stats, no augments.')
             group.addChild(entry)
@@ -3136,7 +3674,7 @@ class SetsPage(Page):
                 used = self._used_in(row) if own else ''
                 caption = row.get('bag', '') if own else f"{row.get('character', '')} · {row.get('bag', '')}"
                 entry.setText(1, f'Used in {SLOT_LABELS[used]}' if used else caption)
-                entry.setForeground(0, QColor(theme.MUTED if used else theme.TEXT))
+                theme.set_item_color(entry, 'MUTED' if used else 'TEXT', column=0)
 
     def _swap_blocker(self, row) -> str:
         """Why this candidate can't be swapped in, in the player's words; '' when it can."""

@@ -79,7 +79,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
     local function selected_weapon(candidate)
         return state.weapon and definition(candidate,{'weapons',state.weapon})
     end
-    -- Weapon Sets and the subjob (Jason, 2026-12-06): a set whose off-hand is a weapon is a dual-wield
+    -- Weapon Sets and the subjob (owner, 2026-12-06): a set whose off-hand is a weapon is a dual-wield
     -- set and is offered only while the subjob (or main job) can dual wield. A shield, a grip or an
     -- empty off-hand fits every subjob. An optional subjobs = {...} on the set narrows it further.
     local offhand_kinds={}
@@ -231,7 +231,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
             local misfit=state.weapon_misfit(candidate,state.weapon)
             if misfit then
                 state.weapon=nil
-                inform(misfit..' Weapon Set: Default (your sets choose your weapons).')
+                inform(misfit..' Weapon Set: '..(wording and wording.pop('Default') or 'Default')..' (your sets choose your weapons).')
             end
         end
         local weapon=selected_weapon(candidate)
@@ -248,7 +248,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
             and (type(tp)~='number' or tp>rdm.enspell_tp_ceiling)
         local preserve_ready=tier2 and job_code=='BST' and spell and job.pet_action(spell)
             and state.modes.ReadyGear=='PreserveMaster' and tier2.preserve_ready(candidate,spell)
-        -- Keep the engaged weapons in a fight (Jason, 2026-12-06): on Default a spell or ability set may name its
+        -- Keep the engaged weapons in a fight (owner, 2026-12-06): on Default a spell or ability set may name its
         -- own weapon, but while engaged that swap would wipe TP, so main, sub and range stay as they are.
         -- RDM's buff_weapon_tp_ceiling setting still lets a buff or Convert weapon swap in at or under that TP.
         local rdm_low_tp_swap=rdm and spell and not preserve_buff
@@ -286,33 +286,56 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
         end
         if base then
             local family=context.mode or mode_names[base[1]] or 'Casting'
+            local casting=context.phase=='midcast' and context.spell and context.spell.action_type=='Magic'
             local variant=context.mode~=false and state.modes[family]
+            if context.mode==false and casting
+                and reader.extra_mode(job_code,'Casting',state.modes.Casting,candidate.settings,job.options) then
+                family,variant='Casting',state.modes.Casting
+            end
             local idle_default=(job.options and job.options.mode_defaults or {}).Idle or 'Normal'
             local town={'idle','Town'}
             local town_default=#base==1 and base[1]=='idle' and variant==idle_default and tier.town(candidate,context)
             if town_default and definition(candidate,town) then
-                -- The Town set holds only what changes, laid over idle (Jason, 2026-12-06: as DW over engaged).
+                -- The Town set holds only what changes, laid over idle (owner, 2026-12-06: as DW over engaged).
                 layer(base)
                 base=town
             elseif variant and variant~='Normal' then
                 local qualified=reader.copy(base)
                 qualified[#qualified+1]=variant
-                -- A mode set holds only what changes, laid over its base set (Jason, 2026-12-08: SCH
+                -- A mode set holds only what changes, laid over its base set (owner, 2026-12-08: SCH
                 -- Regen.Duration listed 5 slots and Regen V went off in fast-cast gear), as Town and DW are.
-                if definition(candidate,qualified) then
+                local extra=reader.extra_mode(job_code,family,variant,candidate.settings,job.options)
+                if extra and filled(candidate,qualified) or not extra and definition(candidate,qualified) then
                     if definition(candidate,base) then layer(base) end
                     base=qualified
+                elseif (family=='WS' or family=='Casting' and casting)
+                    and extra
+                    and (variant~='MagicBurst' or context.spell and
+                        (context.spell.skill=='Elemental Magic' or base[3]=='Magical' or base[3]=='Elemental')) then
+                    local generic=reader.mode_destination(family,variant)
+                    if filled(candidate,generic) then
+                        layer(base)
+                        base=generic
+                    end
                 end
             end
             layer(base)
             for i=2,#paths do
                 local path=paths[i]
-                -- A DW set is laid over the engaged set (Jason, 2026-12-06), and follows the same variant.
+                -- A DW set is laid over the engaged set (owner, 2026-12-06), and follows the same variant.
                 if variant and variant~='Normal' and #path==2 and path[1]=='engaged' and path[2]=='DW' then
                     local qualified={'engaged','DW',variant}
                     if definition(candidate,qualified) then path=qualified end
                 end
                 layer(path)
+            end
+        end
+        if base then
+            for _,family in ipairs(state.custom_utility or {}) do
+                local value=state.modes[family]
+                if reader.extra_mode(job_code,family,value,candidate.settings) then
+                    layer(reader.mode_destination(family,value))
+                end
             end
         end
         if not context.restore then
@@ -651,13 +674,45 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
     end
     local function choices(candidate,family)
         if family=='TH' then
-            if candidate.settings.features.th.enabled and filled(candidate,{'utility','TH'}) then return th_choices end
+            local enabled=candidate.settings.features.th.enabled and filled(candidate,{'utility','TH'})
+            local custom=candidate.settings.custom_modes and candidate.settings.custom_modes.TH
+            if custom and #custom>0 then
+                local values=enabled and reader.copy(th_choices) or {'None'}
+                for _,value in ipairs(custom) do values[#values+1]=value end
+                return values
+            end
+            if enabled then return th_choices end
             return
         end
         return order[family]
     end
 
+    function state.configure_modes(candidate)
+        order,defaults=reader.modes(job_code or '',job.options or {},candidate.settings.custom_modes)
+        state.mode_order,state.mode_defaults=order,defaults
+        state.custom_utility={}
+        starting_modes=reader.copy(defaults)
+        for family,value in pairs(candidate.settings.default_modes or {}) do starting_modes[family]=value end
+        for family in pairs(candidate.settings.custom_modes or {}) do
+            if family~='Engaged' and family~='Idle' and family~='Casting' and family~='WS' then
+                state.custom_utility[#state.custom_utility+1]=family
+            end
+        end
+        table.sort(state.custom_utility)
+        for family,values in pairs(order) do
+            if family=='TH' then values=choices(candidate,'TH') or {} end
+            local allowed={}
+            for _,value in ipairs(values) do allowed[value]=true end
+            if not allowed[state.modes[family]] then state.modes[family]=starting_modes[family] end
+            for _,modes in pairs(pairing_values) do
+                if not allowed[modes[family]] then modes[family]=nil end
+            end
+        end
+        if not choices(candidate,'TH') then state.modes.TH=nil end
+    end
+
     function state.ready(candidate)
+        state.configure_modes(candidate)
         for family,value in pairs(candidate.settings.default_modes or {}) do
             starting_modes[family]=value
             state.modes[family]=value
@@ -704,7 +759,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
             local family=labels[args:lower()]
             local available=family and choices(candidate,family)
             if args:lower()=='weapon' or args:lower()=='weapondw' then
-                -- Default first, then the Weapon Sets that fit this subjob (Jason, 2026-12-06). Win+F8 cycles
+                -- Default first, then the Weapon Sets that fit this subjob (owner, 2026-12-06). Win+F8 cycles
                 -- the single-weapon sets and Win+Shift+F8 ("weapondw") the dual-wield ones, each with Default.
                 if #weapon_names(candidate)==0 then return nil,no_weapon_sets() end
                 local want_dw=args:lower()=='weapondw'
@@ -758,7 +813,7 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
             state.weapon,state.weapon_lock=args,nil
             restore.deliberate_weapon=true
         elseif name=='lock' and args:lower()=='weapon' then
-            -- One lock (Jason, 2026-12-06): locked (a set picked or weapons frozen) -> back to Default;
+            -- One lock (owner, 2026-12-06): locked (a set picked or weapons frozen) -> back to Default;
             -- unlocked -> freeze the weapons in hand.
             if state.weapon or state.weapon_lock then state.weapon,state.weapon_lock=nil,nil
             else state.weapon_lock=true end
@@ -896,6 +951,10 @@ function M.new(env,reader,job,notify,tier,tier2,job_code,wording,inform)
             return false,'Rune commands only work when Rune Fencer is your main job or subjob.'
         elseif command=='ps.overlay' or command=='ps.help' or command=='ps.status' then
             return true
+        elseif command=='ps.panel' then
+            local value=tostring(args[1] or 'toggle'):lower()
+            if value=='on' or value=='off' or value=='toggle' or value=='reset' then return true end
+            return false,'Use gs c ps panel on|off|toggle|reset.'
         end
         return false,'"'..tostring(command)..'" is not a command this framework knows. Update the framework from Vana\'diel Nexus if the app is newer.'
     end

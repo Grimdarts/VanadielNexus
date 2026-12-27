@@ -126,8 +126,8 @@ class MapLegend(QFrame):
     def __init__(self, parent: QWidget):
         super().__init__(parent)
         self.setObjectName("MapLegend")
-        self.setStyleSheet(
-            f"#MapLegend {{ background: rgba(18, 26, 46, 235); border: 1px solid {theme.BORDER}; border-radius: 8px; }}"
+        theme.set_style(self,
+            f"#MapLegend {{ background: @SURFACE:235@; border: 1px solid @BORDER@; border-radius: 8px; }}"
             "#MapLegend QLabel { background: transparent; }"
         )
         outer = QVBoxLayout(self)
@@ -135,7 +135,7 @@ class MapLegend(QFrame):
         outer.setSpacing(4)
         header = QHBoxLayout()
         title = QLabel("Legend")
-        title.setStyleSheet(f"font-weight: 600; color: {theme.TEXT};")
+        theme.set_style(title, f"font-weight: 600; color: @TEXT@;")
         header.addWidget(title)
         header.addStretch(1)
         self.toggle_btn = widgets.button("Hide", kind="ghost", on_click=self.toggle,
@@ -181,7 +181,7 @@ class RegionBannerItem(QGraphicsRectItem):
         self.setZValue(40)
         # Box and text both stay a fixed screen size, so the name is readable at every zoom level
         self.setFlag(QGraphicsItem.ItemIgnoresTransformations, True)
-        self.setBrush(QBrush(QColor(18, 26, 46, 235)))
+        self.setBrush(QBrush(theme.tint(theme.SURFACE, 235)))
         self.setPen(QPen(QColor(theme.BORDER), 1.0))
         self.text_item = QGraphicsSimpleTextItem(name, self)
         f = QFont(theme.UI_FONT)
@@ -230,7 +230,7 @@ class RegionHaloItem(QGraphicsRectItem):
         self.page = page
         self.member_nodes: list[NodeItem] = []
         self.setZValue(-20)
-        self.setBrush(QBrush(QColor(18, 26, 46, 95)))
+        self.setBrush(QBrush(theme.tint(theme.SURFACE, 95)))
         self.setPen(QPen(QColor(theme.BORDER), 1.2, Qt.DashLine))
         self.banner = RegionBannerItem(self, region.name)
         self.update_bounds()
@@ -460,7 +460,10 @@ class NodeItem(QGraphicsObject):
         metrics = QFontMetrics(font)
         elided = metrics.elidedText(raw_label, Qt.ElideRight, int(NODE_WIDTH - 14))
 
-        text_color = QColor(theme.ACCENT) if self.is_live_zone else QColor(theme.TEXT)
+        if fill.lightness() < 128 and not theme.is_dark():
+            text_color = QColor(theme.BG)
+        else:
+            text_color = QColor(theme.ACCENT) if self.is_live_zone else QColor(theme.TEXT)
         painter.setPen(QPen(text_color))
         painter.drawText(rect.adjusted(6.0, 0.0, -6.0, 0.0), Qt.AlignCenter, elided)
         if self.has_guide:
@@ -606,10 +609,10 @@ class _RowButton(QLabel):
         self.setToolTip(tooltip)
         self.setCursor(Qt.PointingHandCursor)
         self.setFocusPolicy(Qt.StrongFocus)
-        self.setStyleSheet(
-            f"QLabel {{ background: {theme.SURFACE}; border: 1px solid {theme.BORDER}; border-radius: 6px;"
-            f" padding: 6px 10px; color: {theme.TEXT}; }}"
-            f"QLabel:hover, QLabel:focus {{ border-color: {theme.ACCENT}; }}"
+        theme.set_style(self,
+            f"QLabel {{ background: @SURFACE@; border: 1px solid @BORDER@; border-radius: 6px;"
+            f" padding: 6px 10px; color: @TEXT@; }}"
+            f"QLabel:hover, QLabel:focus {{ border-color: @ACCENT@; }}"
         )
 
     def click(self) -> None:
@@ -1029,6 +1032,24 @@ class WorldMapPage(QWidget):
             e_item.update_geometry()
 
         self.update_warp_arcs()
+
+    def _refresh_theme(self) -> None:
+        self.view.setBackgroundBrush(QBrush(QColor(theme.BG)))
+        for halo in self.halo_items.values():
+            halo.setBrush(QBrush(theme.tint(theme.SURFACE, 95)))
+            halo.setPen(QPen(QColor(theme.BORDER), 1.2, Qt.DashLine))
+            halo.banner.setBrush(QBrush(theme.tint(theme.SURFACE, 235)))
+            halo.banner.setPen(QPen(QColor(theme.BORDER), 1.0))
+            halo.banner.text_item.setBrush(QBrush(QColor(theme.MUTED)))
+        for edge in self.edge_items:
+            edge._apply_pen()
+        preview = getattr(self, "map_preview", None)
+        if preview is not None:
+            preview.setPen(QPen(QColor(theme.GOLD), 1.2))
+            preview.setBrush(QBrush(QColor(theme.SURFACE)))
+        for arc in self.warp_arc_items:
+            arc.setPen(QPen(QColor(theme.GOLD), 2.6, Qt.DashLine))
+        self.scene.update()
 
     def update_warp_arcs(self) -> None:
         for arc in self.warp_arc_items:

@@ -24,6 +24,7 @@ class AddonSettingsEditorWidget(QWidget):
     """Inline tree editor for a Windower addon's XML settings file (backs up before every save)."""
 
     saved = Signal(str)
+    treasury_lists_requested = Signal()
 
     def __init__(self, ctx, addon: dict, parent=None, *, embedded: bool = False):
         super().__init__(parent)
@@ -207,7 +208,18 @@ class AddonSettingsEditorWidget(QWidget):
             visit(self.tree.topLevelItem(i))
 
     def _treasury_lists(self) -> None:
-        open_treasury_editor(self.window(), self.ctx)
+        if self.embedded:
+            self.treasury_lists_requested.emit()
+            return
+        win = self.window()
+        parent = self.parent()
+        for host in (parent, win):
+            if host is not None and hasattr(host, "open_treasury_tab"):
+                host.open_treasury_tab()
+                if isinstance(parent, QDialog):
+                    parent.reject()
+                return
+        open_treasury_editor(win, self.ctx)
 
     def _write(self) -> None:
         for el, read in self.editors:
@@ -277,5 +289,5 @@ class AddonSettingsDialog(QDialog):
         self.editor._save()
 
     def showEvent(self, event):
-        theme.dark_title_bar(self)
+        theme.title_bar(self)
         super().showEvent(event)

@@ -77,7 +77,7 @@ class UpdateDialog(QDialog):
         QDesktopServices.openUrl(QUrl(self.page_url))
 
     def showEvent(self, event):
-        theme.dark_title_bar(self)
+        theme.title_bar(self)
         super().showEvent(event)
 
 
@@ -176,7 +176,7 @@ class DownloadDialog(QDialog):
         super().reject()
 
     def showEvent(self, event):
-        theme.dark_title_bar(self)
+        theme.title_bar(self)
         super().showEvent(event)
 
 

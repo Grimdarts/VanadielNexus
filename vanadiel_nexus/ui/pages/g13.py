@@ -11,13 +11,16 @@ from PySide6.QtWidgets import (
     QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
-from ...core import (controls_edit, framework_read, framework_writer, g13_actions, g13_keys, lgs_profile,
-                     overlay_look, settings_edit, small_addons, windower)
+from ...core import (action_addons, controls_edit, framework_read, framework_writer, g13_actions, g13_details,
+                     g13_keys, hotkey_profile, lgs_profile, overlay_look, overlay_sizes, settings_edit, small_addons, windower)
 from ...core.framework_edit import Refusal
 from ...core.framework_writer import WriteFailed, WriterRefused
 from ...core.jobs import ALL_FFXI_JOBS
 from .. import theme, widgets
-from ..addon_bar import OVERLAY_FONTS, G13Preview, LiveOverlayStage, SettingRow
+from ..addon_bar import (
+    OVERLAY_FONTS, DockSettings, G13Preview, LiveOverlayStage, SettingRow, set_see_through_enabled,
+)
+from ..dock_preview import DockPreviewWrapper
 from .base import Page
 
 # Decision CLAUDE-20261122-03: single switch for Send multibox controls (hidden by default for this release).
@@ -42,93 +45,108 @@ _G13_ROWS = (
     (None, None, 20, 21, 22, None, None),
 )
 _ACTION_TYPE_COLORS = {
-    'ws': theme.GOLD,
-    'spell': theme.ACCENT,
-    'ja': theme.SUCCESS,
-    'mode': '#A78BFA',
-    'item': theme.WARNING,
+    'ws': '#E0B04A',
+    'spell': '#22D3EE',
+    'ja': '#34D399',
+    'pet': '#FB7185',
+    'item': '#FB923C',
+    'addon': '#818CF8',
+    'mode': '#C084FC',
+}
+_ACTION_KIND_LABELS = {
+    'ws': 'Weapon Skill',
+    'spell': 'Spell',
+    'ja': 'Job Ability',
+    'pet': 'Pet',
+    'item': 'Item',
+    'addon': 'Addon',
+    'mode': 'Mode',
 }
 
 
 def _action_kind(entry: dict | None, lgs_text: str | None = None) -> str:
-    """Classify a G13 key entry into its action-type stripe color bucket (P23/S49)."""
+    """Classify a G13 key entry into its action-type color bucket (P23/S49)."""
     if entry and not entry.get('remove'):
         cmd = str(entry.get('command') or '').strip().lower()
         if cmd == 'ws':
             return 'ws'
         if cmd == 'ma':
             return 'spell'
-        if cmd in ('ja', 'pet'):
+        if cmd == 'ja':
             return 'ja'
-        if cmd in ('mode', 'cycle', 'gs') or cmd.startswith('ps.'):
-            return 'mode'
-        if cmd in ('item', 'addon', 'input'):
+        if cmd == 'pet':
+            return 'pet'
+        if cmd == 'item':
             return 'item'
+        if cmd in ('addon', 'follow', 'input'):
+            return 'addon'
+        if cmd in ('mode', 'cycle', 'gs') or '.' in cmd:
+            return 'mode'
     if lgs_text is not None:
-        return 'item'
+        return 'addon'
     return ''
 
 _PAGE_QSS = f"""
 #G13Lcd {{
-    background: #08121E;
-    border: 1px solid #1E3A5F;
+    background: @G13_HEADER_BG@;
+    border: 1px solid @G13_HEADER_BORDER@;
     border-radius: 8px;
 }}
 #G13LcdText {{
     font-family: Consolas, "Cascadia Mono", monospace;
     font-size: 12px;
-    color: #7DD3FC;
+    color: @G13_HEADER_TEXT@;
 }}
 #G13Chassis {{
-    background: #0E1528;
-    border: 1px solid {theme.BORDER};
+    background: @INSET_BG@;
+    border: 1px solid @BORDER@;
     border-radius: 10px;
 }}
 #G13Thumb {{
-    background: rgba(18, 26, 46, 0.55);
-    border: 1px dashed {theme.BORDER};
+    background: @SURFACE:0.55@;
+    border: 1px dashed @BORDER@;
     border-radius: 8px;
 }}
 #G13ThumbChip {{
-    background: {theme.SURFACE};
-    border: 1px dashed {theme.BORDER};
+    background: @SURFACE@;
+    border: 1px dashed @BORDER@;
     border-radius: 6px;
     padding: 4px 10px;
-    color: {theme.FAINT};
+    color: @FAINT@;
     font-size: 12px;
 }}
 QPushButton#G13Key {{
-    background: {theme.SURFACE_2};
-    border: 1px solid {theme.BORDER};
+    background: @SURFACE_2@;
+    border: 1px solid @BORDER@;
     border-radius: 8px;
     padding: 0px;
     text-align: left;
 }}
 QPushButton#G13Key:hover {{
-    background: #1E2A47;
-    border-color: #38496E;
+    background: @G13_KEY_HOVER_BG@;
+    border-color: @G13_KEY_HOVER_BORDER@;
 }}
 QPushButton#G13Key[selected="true"] {{
-    border: 2px solid {theme.ACCENT};
-    background: rgba(34, 211, 238, 0.10);
+    border: 2px solid @ACCENT@;
+    background: @ACCENT:0.10@;
 }}
 QPushButton#G13Key[selected="false"]:focus {{
-    border: 1px dotted {theme.ACCENT};
+    border: 1px dotted @ACCENT@;
 }}
 QPushButton#G13Key[staged="true"][selected="false"] {{
-    border: 1px solid {theme.GOLD};
+    border: 1px solid @GOLD@;
 }}
 QPushButton#G13Key[unavailable="true"][selected="false"] {{
-    border: 1px solid {theme.WARNING};
+    border: 1px solid @WARNING@;
 }}
 QPushButton#G13Key[removed="true"] {{
     border-style: dashed;
-    background: #10172A;
+    background: @G13_KEY_ALT_BG@;
 }}
 QLabel#G13KeyNum {{
     font-size: 12px;
     font-weight: 600;
-    color: {theme.MUTED};
+    color: @MUTED@;
     background: transparent;
 }}
 QLabel#G13KeyBadge {{
@@ -136,41 +154,41 @@ QLabel#G13KeyBadge {{
     font-weight: 700;
     background: transparent;
 }}
-QLabel#G13KeyBadge[badgeTone="gold"] {{ color: {theme.GOLD}; }}
-QLabel#G13KeyBadge[badgeTone="warning"] {{ color: {theme.WARNING}; }}
-QLabel#G13KeyBadge[badgeTone="accent"] {{ color: {theme.ACCENT}; }}
+QLabel#G13KeyBadge[badgeTone="gold"] {{ color: @GOLD@; }}
+QLabel#G13KeyBadge[badgeTone="warning"] {{ color: @WARNING@; }}
+QLabel#G13KeyBadge[badgeTone="accent"] {{ color: @ACCENT@; }}
 QLabel#G13KeyAction {{
     font-size: 12px;
     font-weight: 600;
-    color: {theme.TEXT};
+    color: @TEXT@;
     background: transparent;
 }}
 QLabel#G13KeyAction[empty="true"] {{
-    color: {theme.FAINT};
+    color: @FAINT@;
     font-weight: 400;
 }}
 QLabel#G13KeyOrigin {{
     font-size: 12px;
-    color: {theme.MUTED};
+    color: @MUTED@;
     background: transparent;
 }}
-QLabel#G13KeyOrigin[originTone="subjob"] {{ color: #93C5FD; }}
-QLabel#G13KeyOrigin[originTone="shared"] {{ color: {theme.FAINT}; }}
-QLabel#G13KeyOrigin[originTone="warning"] {{ color: {theme.WARNING}; }}
-QLabel#G13KeyOrigin[originTone="danger"] {{ color: {theme.DANGER}; }}
+QLabel#G13KeyOrigin[originTone="subjob"] {{ color: @SUBJOB_TEXT@; }}
+QLabel#G13KeyOrigin[originTone="shared"] {{ color: @FAINT@; }}
+QLabel#G13KeyOrigin[originTone="warning"] {{ color: @WARNING@; }}
+QLabel#G13KeyOrigin[originTone="danger"] {{ color: @DANGER@; }}
 QFrame#G13WarnBanner {{
-    background: rgba(245, 158, 11, 0.10);
-    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: @WARNING:0.10@;
+    border: 1px solid @WARNING:0.45@;
     border-radius: 8px;
 }}
 QFrame#G13InfoBanner {{
-    background: rgba(34, 211, 238, 0.08);
-    border: 1px solid rgba(34, 211, 238, 0.30);
+    background: @ACCENT:0.08@;
+    border: 1px solid @ACCENT:0.30@;
     border-radius: 8px;
 }}
 QTreeWidget#G13Tree {{
-    background: {theme.BG};
-    border: 1px solid {theme.BORDER};
+    background: @BG@;
+    border: 1px solid @BORDER@;
     border-radius: 8px;
     font-size: 13px;
 }}
@@ -179,16 +197,95 @@ QTreeWidget#G13Tree::item {{
     min-height: 17px;
 }}
 QTreeWidget#G13Tree::item:hover {{
-    background: {theme.SURFACE_2};
+    background: @SURFACE_2@;
 }}
 QTreeWidget#G13Tree::item:selected {{
-    background: rgba(34, 211, 238, 0.14);
-    color: {theme.TEXT};
+    background: @ACCENT:0.14@;
+    color: @TEXT@;
 }}
 QFrame#G13ActionDetail {{
-    background: {theme.BG};
-    border: 1px solid {theme.BORDER};
+    background: @BG@;
+    border: 1px solid @BORDER@;
     border-radius: 6px;
+}}
+QFrame#G13DetailsCard {{
+    background: @SURFACE@;
+    border: 1px solid @BORDER@;
+    border-radius: 10px;
+}}
+QFrame#G13DetailsSubCard {{
+    background: @INSET_BG@;
+    border: 1px solid @BORDER@;
+    border-radius: 8px;
+}}
+QLabel#G13CmdBox {{
+    background: @G13_HEADER_BG@;
+    border: 1px solid @G13_HEADER_BORDER@;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: Consolas, "Cascadia Mono", "Courier New", "Segoe UI", monospace;
+    font-size: 12px;
+    color: @G13_HEADER_TEXT@;
+}}
+QPushButton#G13CardAction {{
+    padding: 3px 8px;
+    min-height: 24px;
+    font-size: 12px;
+}}
+QLabel#G13DetailFieldLabel {{
+    color: @MUTED@;
+    font-size: 12px;
+    font-weight: 500;
+    background: transparent;
+}}
+QLabel#G13DetailFieldValue {{
+    color: @TEXT@;
+    font-size: 12px;
+    background: transparent;
+}}
+QPushButton#G13ScopePill {{
+    background: @SURFACE_2@;
+    border: 1px solid @BORDER@;
+    border-radius: 12px;
+    padding: 3px 10px;
+    color: @MUTED@;
+    font-size: 12px;
+    font-weight: 500;
+}}
+QPushButton#G13ScopePill:hover {{
+    border-color: @G13_KEY_HOVER_BORDER@;
+    color: @TEXT@;
+}}
+QPushButton#G13ScopePill:checked {{
+    background: @ACCENT:0.14@;
+    border: 1px solid @ACCENT@;
+    color: @ACCENT@;
+    font-weight: 600;
+}}
+QPushButton#G13AlsoLink {{
+    background: @ACCENT:0.10@;
+    border: 1px solid @ACCENT:0.35@;
+    border-radius: 5px;
+    padding: 2px 8px;
+    color: @ACCENT@;
+    font-size: 12px;
+    font-weight: 600;
+}}
+QPushButton#G13AlsoLink:hover {{
+    background: @ACCENT:0.20@;
+    border-color: @ACCENT@;
+}}
+QPushButton#G13TurnOnBtn {{
+    background: @ACCENT:0.12@;
+    border: 1px solid @ACCENT@;
+    border-radius: 5px;
+    padding: 2px 9px;
+    color: @ACCENT@;
+    font-size: 12px;
+    font-weight: 600;
+}}
+QPushButton#G13TurnOnBtn:hover {{
+    background: @ACCENT:0.24@;
 }}
 """
 
@@ -323,6 +420,14 @@ class _FlowContainer(QWidget):
         self._items.append(w)
         self.updateGeometry()
 
+    def clear(self) -> None:
+        while self._items:
+            w = self._items.pop()
+            w.hide()
+            w.setParent(None)
+            w.deleteLater()
+        self.updateGeometry()
+
     def hasHeightForWidth(self) -> bool:
         return True
 
@@ -330,10 +435,15 @@ class _FlowContainer(QWidget):
         left, top, right, bottom = self._margins
         avail = max(1, width - left - right)
         x, y, line_h = 0, 0, 0
+        any_visible = False
         for w in self._items:
-            if w.isHidden():
+            try:
+                if w.isHidden():
+                    continue
+                hint = _laid_out_size(w)
+            except RuntimeError:
                 continue
-            hint = _laid_out_size(w)
+            any_visible = True
             if x > 0 and x + hint.width() > avail:
                 x = 0
                 y += line_h + self._spacing
@@ -342,6 +452,8 @@ class _FlowContainer(QWidget):
                 w.setGeometry(QRect(QPoint(left + x, top + y), hint))
             x += hint.width() + self._spacing
             line_h = max(line_h, hint.height())
+        if not any_visible:
+            return top + bottom
         return top + y + line_h + bottom
 
     def heightForWidth(self, width: int) -> int:
@@ -354,6 +466,11 @@ class _FlowContainer(QWidget):
 
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
+
+    def relayout(self) -> None:
+        if self.width() > 0:
+            self._arrange(self.width(), move=True)
+        self.updateGeometry()
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -374,11 +491,82 @@ class _FlowContainer(QWidget):
         return res
 
 
+class _HeaderFlow(QWidget):
+    """Two-item header (left title group, right button group): one row when both fit, wraps cleanly when narrow."""
+
+    def __init__(self, left: QWidget, right: QWidget, spacing: int = 8, parent=None):
+        super().__init__(parent)
+        self._left = left
+        self._right = right
+        self._spacing = spacing
+        left.setParent(self)
+        right.setParent(self)
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+    def hasHeightForWidth(self) -> bool:
+        return True
+
+    def _arrange(self, width: int, *, move: bool) -> int:
+        if not self._left or not self._right:
+            return 0
+        try:
+            lh = _laid_out_size(self._left)
+            rh = _laid_out_size(self._right)
+        except RuntimeError:
+            return 0
+        w = max(1, width)
+        if lh.width() + self._spacing + rh.width() <= w:
+            row_h = max(lh.height(), rh.height())
+            if move:
+                self._left.setGeometry(QRect(0, (row_h - lh.height()) // 2, lh.width(), lh.height()))
+                self._right.setGeometry(QRect(w - rh.width(), (row_h - rh.height()) // 2, rh.width(), rh.height()))
+            return row_h
+        lw = min(lh.width(), w)
+        rw = min(rh.width(), w)
+        if move:
+            self._left.setGeometry(QRect(0, 0, lw, lh.height()))
+            self._right.setGeometry(QRect(0, lh.height() + 4, rw, rh.height()))
+        return lh.height() + 4 + rh.height()
+
+    def heightForWidth(self, width: int) -> int:
+        return self._arrange(width, move=False)
+
+    def sizeHint(self) -> QSize:
+        w = self.width() if self.width() > 24 else 480
+        return QSize(120, self.heightForWidth(w))
+
+    def minimumSizeHint(self) -> QSize:
+        return QSize(120, self.heightForWidth(max(120, self.width())))
+
+    def relayout(self) -> None:
+        if self.width() > 0:
+            self._arrange(self.width(), move=True)
+        self.updateGeometry()
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._arrange(self.width(), move=True)
+        self.updateGeometry()
+
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._arrange(self.width(), move=True)
+        self.updateGeometry()
+
+    def event(self, ev) -> bool:
+        res = super().event(ev)
+        if ev.type() == QEvent.LayoutRequest:
+            if self.width() > 0:
+                self._arrange(self.width(), move=True)
+            self.updateGeometry()
+        return res
+
+
 class _ActionTree(QTreeWidget):
     """QTreeWidget tall enough to display all collapsed top-level groups cleanly."""
 
     def sizeHint(self) -> QSize:
-        return QSize(200, 156)
+        return QSize(220, 260)
 
 
 class _InspectorBody(QWidget):
@@ -398,6 +586,11 @@ class _InspectorBody(QWidget):
             return QSize(super().minimumSizeHint().width(), lay.totalHeightForWidth(w))
         return super().minimumSizeHint()
 
+    def relayout(self) -> None:
+        if self.width() > 0:
+            self._arrange(self.width(), move=True)
+        self.updateGeometry()
+
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self.updateGeometry()
@@ -414,8 +607,8 @@ class GKeyButton(QPushButton):
         self._action_kind = ''
         self.setObjectName('G13Key')
         self.setCursor(Qt.PointingHandCursor)
-        self.setMinimumSize(48, 76)
-        self.setMaximumHeight(86)
+        self.setMinimumSize(44, 54)
+        self.setMaximumHeight(66)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
         self.setProperty('selected', 'false')
         self.setProperty('staged', 'false')
@@ -423,8 +616,8 @@ class GKeyButton(QPushButton):
         self.setProperty('removed', 'false')
 
         lay = QVBoxLayout(self)
-        lay.setContentsMargins(4, 4, 4, 4)
-        lay.setSpacing(2)
+        lay.setContentsMargins(4, 3, 4, 3)
+        lay.setSpacing(1)
 
         top = QHBoxLayout()
         top.setContentsMargins(0, 0, 0, 0)
@@ -550,7 +743,7 @@ class PageNameDialog(QDialog):
         self.hint = widgets.label('', 'Caption', wrap=True)
         lay.addWidget(self.hint)
         self.error = widgets.label('', 'Caption', wrap=True)
-        self.error.setStyleSheet(f'color: {theme.WARNING};')
+        theme.set_style(self.error, f'color: @WARNING@;')
         self.error.hide()
         lay.addWidget(self.error)
 
@@ -567,7 +760,7 @@ class PageNameDialog(QDialog):
         self._sync()
 
     def showEvent(self, event):
-        theme.dark_title_bar(self)
+        theme.title_bar(self)
         super().showEvent(event)
 
     def scope(self) -> str:
@@ -601,6 +794,99 @@ class PageNameDialog(QDialog):
         self.result_edit = controls_edit.PageNameEdit(self.scope(), self.main_job if self.scope() == 'all' else '',
                                                       self.bank, None)
         self.accept()
+
+
+class SwapKeyDialog(QDialog):
+    """Pick another G-key (same or another M-bank) to swap with the currently selected key."""
+
+    def __init__(self, parent, source_bank: str, source_key: int, slot_labels: dict[tuple[str, int], str]):
+        super().__init__(parent)
+        self.setWindowTitle(f'Swap {source_bank} · G{source_key}')
+        self.setMinimumWidth(360)
+        self._source = (source_bank, source_key)
+        self._slot_labels = slot_labels
+        self.target_slot: tuple[str, int] | None = None
+
+        lay = QVBoxLayout(self)
+        lay.setContentsMargins(20, 18, 20, 16)
+        lay.setSpacing(12)
+        src_lbl = slot_labels.get(self._source) or 'Empty'
+        lay.addWidget(widgets.label(f'Swap {source_bank} · G{source_key} ({src_lbl})', 'SectionTitle'))
+        lay.addWidget(widgets.label('Choose the G-key to trade places with in the current scope.', 'Caption', wrap=True))
+
+        row = QHBoxLayout()
+        row.setSpacing(8)
+        self.bank_combo = QComboBox()
+        for bank in controls_edit.PAGES:
+            self.bank_combo.addItem(bank, bank)
+        self.bank_combo.setCurrentIndex(max(0, self.bank_combo.findData(source_bank)))
+        self.key_combo = QComboBox()
+        row.addWidget(self.bank_combo, 1)
+        row.addWidget(self.key_combo, 3)
+        lay.addLayout(row)
+
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.button(QDialogButtonBox.Ok).setText('Swap keys')
+        buttons.button(QDialogButtonBox.Ok).setProperty('kind', 'primary')
+        buttons.accepted.connect(self._accept_swap)
+        buttons.rejected.connect(self.reject)
+        lay.addWidget(buttons)
+
+        self.bank_combo.currentIndexChanged.connect(self._populate_keys)
+        self._populate_keys()
+
+    def showEvent(self, event):
+        theme.title_bar(self)
+        super().showEvent(event)
+
+    def _populate_keys(self) -> None:
+        bank = str(self.bank_combo.currentData() or 'M1')
+        self.key_combo.clear()
+        for k in range(1, 23):
+            if (bank, k) == self._source:
+                continue
+            lbl = self._slot_labels.get((bank, k)) or 'Empty'
+            self.key_combo.addItem(f'G{k} — {lbl}', k)
+
+    def _accept_swap(self) -> None:
+        bank = str(self.bank_combo.currentData() or 'M1')
+        key_num = self.key_combo.currentData()
+        if isinstance(key_num, int) and (bank, key_num) != self._source:
+            self.target_slot = (bank, key_num)
+            self.accept()
+
+
+def _format_skillchain_partner(partner: g13_details.SkillchainPartner) -> str:
+    """Format one bound skillchain partner with outcome and who goes first."""
+    if partner.opens and partner.closes:
+        if partner.opens == partner.closes:
+            return f'{partner.name} — {partner.opens} (either first)'
+        return f'{partner.name} — {partner.opens} (this first) · {partner.closes} ({partner.name} first)'
+    if partner.opens:
+        return f'{partner.name} — {partner.opens} (this first)'
+    if partner.closes:
+        return f'{partner.name} — {partner.closes} ({partner.name} first)'
+    return partner.name
+
+
+def _helpful_unknown_reason(reason: str) -> bool:
+    """Only show an unknown availability reason when it names a specific requirement."""
+    text = (reason or '').strip()
+    if not text:
+        return False
+    low = text.lower()
+    if any(noise in low for noise in ('unknown', 'unavailable', 'may apply', 'another character')):
+        return False
+    return text.startswith('Requires ')
+
+
+def _availability_display(avail: g13_details.ActionAvailability) -> tuple[str, str]:
+    """Map ActionAvailability to (tone, text) where tone is '', 'warning', or 'muted'."""
+    if avail.status == 'no':
+        return ('warning', (avail.reason or 'Not usable on this job.').strip())
+    if avail.status == 'unknown' and _helpful_unknown_reason(avail.reason):
+        return ('muted', avail.reason.strip())
+    return ('', '')
 
 
 class G13Page(Page):
@@ -649,8 +935,17 @@ class G13Page(Page):
         self._last_commit_backup = ''
         self._load_error = ''
         self._lgs_save_notice = ''
+        self._profile_hotkeys: hotkey_profile.HotkeysDoc | None = None
+        self._hotkeys_stamp: tuple[int, int] | None = None
+        self._clipboard_action: tuple[str, object] | None = None
+        self._also_on_buttons: list[QPushButton] = []
+        self._last_addon_needed = ''
+        self._controls_rev = 0
+        self._partners_cache: dict[tuple, tuple[g13_details.SkillchainPartner, ...]] = {}
+        self._avail_cache: dict[tuple, g13_details.ActionAvailability] = {}
+        self._last_live_avail_sig: tuple | None = None
 
-        self.setStyleSheet(_PAGE_QSS)
+        theme.set_style(self, _PAGE_QSS)
         self._build_ui()
         self.layer = _LegacyLayerProxy(self)
         self._wire_signals()
@@ -764,8 +1059,8 @@ class G13Page(Page):
         card.setObjectName('Card')
         card.setMinimumWidth(400)
         cl = QVBoxLayout(card)
-        cl.setContentsMargins(12, 12, 12, 12)
-        cl.setSpacing(8)
+        cl.setContentsMargins(10, 8, 10, 8)
+        cl.setSpacing(6)
 
         self.bank_buttons: dict[str, QPushButton] = {}
         bank_row = _FlowContainer(spacing=6)
@@ -791,8 +1086,8 @@ class G13Page(Page):
         lcd = QFrame()
         lcd.setObjectName('G13Lcd')
         ll = QHBoxLayout(lcd)
-        ll.setContentsMargins(12, 8, 12, 8)
-        ll.setSpacing(12)
+        ll.setContentsMargins(10, 5, 10, 5)
+        ll.setSpacing(10)
         self.lcd_text = QLabel('')
         self.lcd_text.setObjectName('G13LcdText')
         self.lcd_text.setTextFormat(Qt.PlainText)
@@ -803,12 +1098,12 @@ class G13Page(Page):
         chassis = QFrame()
         chassis.setObjectName('G13Chassis')
         chl = QVBoxLayout(chassis)
-        chl.setContentsMargins(6, 8, 6, 8)
-        chl.setSpacing(8)
+        chl.setContentsMargins(6, 6, 6, 6)
+        chl.setSpacing(6)
 
         grid = QGridLayout()
         grid.setHorizontalSpacing(4)
-        grid.setVerticalSpacing(5)
+        grid.setVerticalSpacing(4)
         self.key_buttons: dict[int, GKeyButton] = {}
         for col in range(7):
             grid.setColumnStretch(col, 1)
@@ -824,9 +1119,10 @@ class G13Page(Page):
 
         thumb = QFrame()
         thumb.setObjectName('G13Thumb')
+        self.thumb_strip = thumb
         thumb_lay = QVBoxLayout(thumb)
         thumb_lay.setContentsMargins(0, 0, 0, 0)
-        tl = _FlowContainer(spacing=6, margins=(8, 6, 8, 6))
+        tl = _FlowContainer(spacing=6, margins=(8, 4, 8, 4))
         for chip_text in ('Stick', 'G23', 'G24'):
             chip = QLabel(chip_text)
             chip.setObjectName('G13ThumbChip')
@@ -835,35 +1131,366 @@ class G13Page(Page):
         thumb_lay.addWidget(tl)
         chl.addWidget(thumb)
 
-        scroll = QScrollArea()
-        scroll.setWidgetResizable(True)
-        scroll.setFrameShape(QFrame.NoFrame)
-        scroll.setStyleSheet('QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }')
-        scroll.setWidget(chassis)
-        cl.addWidget(scroll, 1)
-
-        legend = _FlowContainer(spacing=10)
-        for color, caption in (
-            (theme.GOLD, 'Weapon Skill'),
-            (theme.ACCENT, 'Spell'),
-            (theme.SUCCESS, 'Job Ability'),
-            ('#A78BFA', 'GearSwap Mode'),
-            (theme.WARNING, 'Item / Addon'),
-            (theme.DANGER, 'Blocked override'),
-        ):
-            swatch = QFrame()
-            swatch.setFixedSize(10, 10)
-            swatch.setStyleSheet(f'background: {color}; border-radius: 2px;')
-            legend.addWidget(_inline_pair(swatch, widgets.label(caption, 'Caption'), spacing=5))
-        cl.addWidget(legend)
-
+        board_body = QWidget()
+        board_body.setMinimumWidth(0)
+        board_body.setStyleSheet('background: transparent;')
+        bbl = QVBoxLayout(board_body)
+        bbl.setContentsMargins(0, 0, 0, 0)
+        bbl.setSpacing(6)
+        bbl.addWidget(chassis)
+        self.key_details_card = self._build_key_details_card()
+        bbl.addWidget(self.key_details_card)
         self.board_hint = widgets.label(
             'Your Logitech profile sends g13_m1g1 to g13_m3g22 for the G-keys. Windower needs matching keys '
             '(Set up G13 keys… at the top).',
             'Caption',
             wrap=True,
         )
-        cl.addWidget(self.board_hint)
+        bbl.addWidget(self.board_hint)
+        bbl.addStretch(1)
+
+        self.board_scroll = QScrollArea()
+        self.board_scroll.setWidgetResizable(True)
+        self.board_scroll.setFrameShape(QFrame.NoFrame)
+        self.board_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.board_scroll.setStyleSheet('QScrollArea, QScrollArea > QWidget > QWidget { background: transparent; }')
+        self.board_scroll.setWidget(board_body)
+        cl.addWidget(self.board_scroll, 1)
+
+        legend = _FlowContainer(spacing=10)
+        for color, caption in (
+            ('#E0B04A', 'Weapon Skill'),
+            ('#22D3EE', 'Spell'),
+            ('#34D399', 'Job Ability'),
+            ('#FB7185', 'Pet'),
+            ('#FB923C', 'Item'),
+            ('#818CF8', 'Addon'),
+            ('#C084FC', 'Mode'),
+            ('@DANGER@', 'Blocked override'),
+        ):
+            swatch = QFrame()
+            swatch.setFixedSize(10, 10)
+            theme.set_style(swatch, f'background: {color}; border-radius: 2px;')
+            legend.addWidget(_inline_pair(swatch, widgets.label(caption, 'Caption'), spacing=5))
+        cl.addWidget(legend)
+        return card
+
+    def _make_detail_row(self, title: str, content: QWidget) -> QWidget:
+        row = QWidget()
+        row.setStyleSheet('background: transparent;')
+        rl = QHBoxLayout(row)
+        rl.setContentsMargins(0, 1, 0, 1)
+        rl.setSpacing(8)
+        lbl = QLabel(title)
+        lbl.setObjectName('G13DetailFieldLabel')
+        lbl.setFixedWidth(74)
+        lbl.setAlignment(Qt.AlignLeft | Qt.AlignTop)
+        rl.addWidget(lbl)
+        rl.addWidget(content, 1)
+        row.hide()
+        return row
+
+    def _build_key_details_card(self) -> QFrame:
+        """S59 option 1: Picked key details & inline Quick Edit card directly under the thumb strip."""
+        card = QFrame()
+        card.setObjectName('G13DetailsCard')
+        card.setMinimumWidth(0)
+        cl = QVBoxLayout(card)
+        cl.setContentsMargins(10, 8, 10, 8)
+        cl.setSpacing(6)
+
+        # Top header: key title + kind pill + origin pill on left, Copy / Paste / Swap / Clear / Disable on right
+        self.detail_key_title = widgets.label('M1 · G1', 'SectionTitle')
+        self.detail_kind_pill = QLabel('')
+        self.detail_kind_pill.setObjectName('G13KindBadge')
+        self.detail_kind_pill.hide()
+        self.detail_origin_pill = widgets.pill('')
+        self.detail_origin_pill.hide()
+
+        self.copy_key_btn = widgets.button('Copy', on_click=self._copy_selected_key,
+                                           tooltip='Copy this key\'s action to paste onto another G-key')
+        self.paste_key_btn = widgets.button('Paste', on_click=self._paste_to_selected_key,
+                                            tooltip='Paste copied action onto the selected key')
+        self.paste_key_btn.hide()
+        self.swap_key_btn = widgets.button('Swap…', on_click=self._swap_selected_key_dialog,
+                                           tooltip='Swap this key with another G-key in the current scope')
+        self.clear_key_btn = widgets.button(
+            'Clear',
+            'danger',
+            self._clear_selected_key,
+            tooltip='Delete the entry in the selected scope, falling back to any lower scope',
+        )
+        self.block_btn = widgets.button(
+            'Disable',
+            on_click=self._block_inherited_key,
+            tooltip='Write { remove = true } in this scope so inherited Shared/Main actions stop here',
+        )
+        self.btn_flow = QWidget()
+        self.btn_flow.setStyleSheet('background: transparent;')
+        btn_row = QHBoxLayout(self.btn_flow)
+        btn_row.setContentsMargins(0, 0, 0, 0)
+        btn_row.setSpacing(4)
+        for b in (self.copy_key_btn, self.paste_key_btn, self.swap_key_btn, self.clear_key_btn, self.block_btn):
+            b.setObjectName('G13CardAction')
+            b.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+            btn_row.addWidget(b)
+
+        title_box = QWidget()
+        title_box.setStyleSheet('background: transparent;')
+        title_row = QHBoxLayout(title_box)
+        title_row.setContentsMargins(0, 0, 0, 0)
+        title_row.setSpacing(6)
+        title_row.addWidget(self.detail_key_title)
+        title_row.addWidget(self.detail_kind_pill)
+        title_row.addWidget(self.detail_origin_pill)
+        self.detail_header = _HeaderFlow(title_box, self.btn_flow, spacing=8)
+        cl.addWidget(self.detail_header)
+
+        # Warnings & higher-scope override banners
+        self.warn_banner = QFrame()
+        self.warn_banner.setObjectName('G13WarnBanner')
+        wbl = QVBoxLayout(self.warn_banner)
+        wbl.setContentsMargins(10, 6, 10, 6)
+        self.warn_label = widgets.label('', 'Caption', wrap=True)
+        theme.set_style(self.warn_label, f'color: @WARNING@;')
+        wbl.addWidget(self.warn_label)
+        self.warn_banner.hide()
+        cl.addWidget(self.warn_banner)
+
+        self.override_banner = QFrame()
+        self.override_banner.setObjectName('G13InfoBanner')
+        obl = QVBoxLayout(self.override_banner)
+        obl.setContentsMargins(10, 6, 10, 6)
+        obl.setSpacing(4)
+        self.override_label = widgets.label('', 'Caption', wrap=True)
+        self.clear_overrides_check = QCheckBox('Also clear subjob overrides for this key on Save')
+        self.clear_overrides_check.hide()
+        obl.addWidget(self.override_label)
+        obl.addWidget(self.clear_overrides_check)
+        self.override_banner.hide()
+        cl.addWidget(self.override_banner)
+
+        # Two side-by-side recessed sub-cards: Action Details (left) | Quick Edit (right)
+        columns = QHBoxLayout()
+        columns.setContentsMargins(0, 0, 0, 0)
+        columns.setSpacing(8)
+
+        # --- Left sub-card: Action Details ---
+        self.detail_left_box = QFrame()
+        self.detail_left_box.setObjectName('G13DetailsSubCard')
+        self.detail_left_box.setMinimumWidth(0)
+        dl = QVBoxLayout(self.detail_left_box)
+        dl.setContentsMargins(8, 7, 8, 7)
+        dl.setSpacing(4)
+        left_head = widgets.label('Action Details', 'Caption')
+        theme.set_style(left_head, f'color: @TEXT@; font-weight: 600; background: transparent;')
+        dl.addWidget(left_head)
+
+        self.detail_cmd_label = QLabel('')
+        self.detail_cmd_label.setObjectName('G13CmdBox')
+        self.detail_cmd_label.setTextFormat(Qt.PlainText)
+        self.detail_cmd_label.setWordWrap(True)
+        self.detail_cmd_label.setMinimumWidth(0)
+        self.detail_cmd_label.hide()
+        dl.addWidget(self.detail_cmd_label)
+
+        self.detail_avail_label = QLabel('')
+        self.detail_avail_label.setObjectName('G13DetailAvailability')
+        self.detail_avail_label.setTextFormat(Qt.PlainText)
+        self.detail_avail_label.setWordWrap(True)
+        self.detail_avail_label.hide()
+        dl.addWidget(self.detail_avail_label)
+
+        self.detail_empty_hint = widgets.label(
+            'Pick an action on the right to assign this key.',
+            'Caption',
+            wrap=True,
+        )
+        self.detail_empty_hint.hide()
+        dl.addWidget(self.detail_empty_hint)
+
+        # 1. Addon needed + Turn on button
+        addon_host = QWidget()
+        addon_host.setStyleSheet('background: transparent;')
+        ahl = QHBoxLayout(addon_host)
+        ahl.setContentsMargins(0, 0, 0, 0)
+        ahl.setSpacing(8)
+        self.detail_addon_label = QLabel('')
+        self.detail_addon_label.setObjectName('G13DetailFieldValue')
+        self.detail_addon_label.setWordWrap(True)
+        self.detail_addon_turn_on_btn = QPushButton('Turn on')
+        self.detail_addon_turn_on_btn.setObjectName('G13TurnOnBtn')
+        self.detail_addon_turn_on_btn.setCursor(Qt.PointingHandCursor)
+        self.detail_addon_turn_on_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+        self.detail_addon_turn_on_btn.clicked.connect(self._on_turn_on_addon)
+        self.detail_addon_turn_on_btn.hide()
+        ahl.addWidget(self.detail_addon_label, 1)
+        ahl.addWidget(self.detail_addon_turn_on_btn, 0, Qt.AlignVCenter)
+        self.detail_addon_row = self._make_detail_row('Addon', addon_host)
+        dl.addWidget(self.detail_addon_row)
+
+        # 2. Recast and cost (MP / TP / recast)
+        self.detail_cost_label = QLabel('')
+        self.detail_cost_label.setObjectName('G13DetailFieldValue')
+        self.detail_cost_label.setWordWrap(True)
+        self.detail_cost_row = self._make_detail_row('Cost / Recast', self.detail_cost_label)
+        dl.addWidget(self.detail_cost_row)
+
+        # 3. Skillchain properties + what it can close with
+        self.detail_sc_label = QLabel('')
+        self.detail_sc_label.setObjectName('G13DetailFieldValue')
+        theme.set_style(self.detail_sc_label, f'color: @GOLD@; font-weight: 600; background: transparent;')
+        self.detail_sc_label.setWordWrap(True)
+        self.detail_sc_row = self._make_detail_row('Skillchain', self.detail_sc_label)
+        dl.addWidget(self.detail_sc_row)
+
+        self.detail_sc_closes_label = QLabel('')
+        self.detail_sc_closes_label.setObjectName('G13DetailFieldValue')
+        theme.set_style(self.detail_sc_closes_label, f'color: @MUTED@; background: transparent;')
+        self.detail_sc_closes_label.setWordWrap(True)
+        self.detail_sc_closes_row = self._make_detail_row('Closes', self.detail_sc_closes_label)
+        dl.addWidget(self.detail_sc_closes_row)
+
+        chains_host = QWidget()
+        chains_host.setStyleSheet('background: transparent;')
+        chl = QVBoxLayout(chains_host)
+        chl.setContentsMargins(0, 0, 0, 0)
+        chl.setSpacing(2)
+        self.detail_sc_chains_label = QLabel('')
+        self.detail_sc_chains_label.setObjectName('G13DetailFieldValue')
+        self.detail_sc_chains_label.setTextFormat(Qt.PlainText)
+        self.detail_sc_chains_label.setWordWrap(True)
+        theme.set_style(self.detail_sc_chains_label, 'color: @TEXT@; background: transparent;')
+        self.detail_sc_chains_more_label = QLabel('')
+        self.detail_sc_chains_more_label.setObjectName('G13DetailFieldValue')
+        self.detail_sc_chains_more_label.setTextFormat(Qt.PlainText)
+        theme.set_style(self.detail_sc_chains_more_label, 'color: @MUTED@; background: transparent;')
+        self.detail_sc_chains_more_label.hide()
+        chl.addWidget(self.detail_sc_chains_label)
+        chl.addWidget(self.detail_sc_chains_more_label)
+        self.detail_sc_chains_row = self._make_detail_row('Chains with', chains_host)
+        dl.addWidget(self.detail_sc_chains_row)
+
+        # 4. Also on (other G-keys + keyboard hotkeys)
+        self.detail_also_on_flow = _FlowContainer(spacing=5)
+        self.detail_also_on_row = self._make_detail_row('Also on', self.detail_also_on_flow)
+        dl.addWidget(self.detail_also_on_row)
+
+        # Scope chain
+        self.detail_chain_label = QLabel('')
+        self.detail_chain_label.setObjectName('G13DetailFieldValue')
+        theme.set_style(self.detail_chain_label, f'color: @MUTED@; background: transparent;')
+        self.detail_chain_label.setWordWrap(True)
+        self.detail_chain_row = self._make_detail_row('Inheritance', self.detail_chain_label)
+        dl.addWidget(self.detail_chain_row)
+
+        dl.addStretch(1)
+
+        # --- Right sub-card: Quick Edit ---
+        self.detail_right_box = QFrame()
+        self.detail_right_box.setObjectName('G13DetailsSubCard')
+        self.detail_right_box.setMinimumWidth(0)
+        dr = QVBoxLayout(self.detail_right_box)
+        dr.setContentsMargins(8, 7, 8, 7)
+        dr.setSpacing(5)
+        right_head = widgets.label('Quick Edit', 'Caption')
+        theme.set_style(right_head, f'color: @TEXT@; font-weight: 600; background: transparent;')
+        dr.addWidget(right_head)
+
+        # Hidden backing scope_combo kept in sync with scope pills for full compatibility
+        self.scope_combo = QComboBox(self)
+        self.scope_combo.hide()
+
+        form = QGridLayout()
+        form.setHorizontalSpacing(8)
+        form.setVerticalSpacing(3)
+        form.setColumnStretch(0, 1)
+        form.setColumnStretch(1, 1)
+        self.label_input = QLineEdit()
+        self.label_input.setMaxLength(32)
+        self.label_input.setMinimumWidth(70)
+        self.label_input.setPlaceholderText('Auto from action')
+        self.target_combo = QComboBox()
+        for val, text in _TARGET_OPTIONS:
+            self.target_combo.addItem(text, val)
+        self.multibox_label = widgets.label('Character target (local or Send multibox)', 'Caption')
+        self.multibox_combo = QComboBox()
+        self.multibox_combo.setEditable(True)
+        self.multibox_combo.addItem('This character (local)', '')
+        self.multibox_combo.addItem('@others (all other boxes)', '@others')
+        self.multibox_combo.addItem('@all (this character + others)', '@all')
+        self.picked_value_label = widgets.label('Saved value', 'Caption')
+        self.picked_value_combo = QComboBox()
+        self.picked_value_combo.setEditable(False)
+        self.lgs_profile_label = widgets.label('Logitech G13 profile', 'Caption')
+        self.lgs_profile_combo = QComboBox()
+        self.lgs_profile_combo.setEditable(False)
+        for combo in (
+            self.target_combo, self.multibox_combo,
+            self.picked_value_combo, self.lgs_profile_combo,
+        ):
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(8)
+        for field_widget in (
+            self.label_input, self.target_combo,
+            self.multibox_combo, self.picked_value_combo, self.lgs_profile_combo,
+        ):
+            field_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            field_widget.setMinimumHeight(26)
+            field_widget.setMinimumWidth(70)
+        self.multibox_hint = widgets.label('Addon keys run on this character only.', 'Caption', wrap=True)
+        self.multibox_hint.hide()
+        self.lgs_hint = widgets.label(
+            'Stored in your Logitech Gaming Software profile (not Controls.lua). Types "//findall " and stops — never presses Enter.',
+            'Caption',
+            wrap=True,
+        )
+        for w in (
+            self.picked_value_label, self.picked_value_combo,
+            self.lgs_profile_label, self.lgs_profile_combo, self.lgs_hint,
+        ):
+            w.hide()
+
+        form.addWidget(widgets.label('Keycap label', 'Caption'), 0, 0)
+        form.addWidget(widgets.label('In-game target', 'Caption'), 0, 1)
+        form.addWidget(self.label_input, 1, 0)
+        form.addWidget(self.target_combo, 1, 1)
+        form.addWidget(self.multibox_label, 2, 0, 1, 2)
+        form.addWidget(self.multibox_combo, 3, 0, 1, 2)
+        form.addWidget(self.multibox_hint, 4, 0, 1, 2)
+        form.addWidget(self.picked_value_label, 5, 0, 1, 2)
+        form.addWidget(self.picked_value_combo, 6, 0, 1, 2)
+        form.addWidget(self.lgs_profile_label, 7, 0, 1, 2)
+        form.addWidget(self.lgs_profile_combo, 8, 0, 1, 2)
+        form.addWidget(self.lgs_hint, 9, 0, 1, 2)
+        dr.addLayout(form)
+
+        self.multibox_label.setVisible(self._show_multibox)
+        self.multibox_combo.setVisible(self._show_multibox)
+
+        # Scope pills + Update key button
+        self.scope_pills: dict[str, QPushButton] = {}
+        self.scope_pill_flow = _FlowContainer(spacing=6)
+        for scope_key, default_text in (('shared', 'Shared'), ('all', 'RUN'), ('sub', 'RUN/WAR')):
+            pill = QPushButton(default_text)
+            pill.setObjectName('G13ScopePill')
+            pill.setCheckable(True)
+            pill.setCursor(Qt.PointingHandCursor)
+            pill.clicked.connect(lambda _c=False, s=scope_key: self._select_scope(s))
+            self.scope_pills[scope_key] = pill
+            self.scope_pill_flow.addWidget(pill)
+        self.update_meta_btn = widgets.button(
+            'Update key',
+            on_click=self._apply_metadata_to_key,
+            tooltip='Apply edited keycap label, target, and multibox character to this key',
+        )
+        self.scope_pill_flow.addWidget(self.update_meta_btn)
+        dr.addWidget(self.scope_pill_flow)
+        dr.addStretch(1)
+
+        columns.addWidget(self.detail_left_box, 11)
+        columns.addWidget(self.detail_right_box, 10)
+        cl.addLayout(columns)
         return card
 
     def _build_inspector_pane(self) -> QWidget:
@@ -875,14 +1502,14 @@ class G13Page(Page):
         outer.setSpacing(0)
 
         tab_header = QWidget()
-        tab_header.setStyleSheet(f'border-bottom: 1px solid {theme.BORDER}; background: transparent;')
+        theme.set_style(tab_header, f'border-bottom: 1px solid @BORDER@; background: transparent;')
         th_lay = QHBoxLayout(tab_header)
         th_lay.setContentsMargins(12, 8, 12, 8)
         th_lay.setSpacing(8)
         self.right_tabs = QTabBar()
         self.right_tabs.setExpanding(False)
         self.right_tabs.setDrawBase(False)
-        self.right_tabs.addTab('Key Editor')
+        self.right_tabs.addTab('Assign Action')
         self.right_tabs.addTab('In-Game Overlay')
         self.overlay_status_pill = widgets.pill('Overlay Off', '', clickable=True)
         self.overlay_status_pill.setToolTip('Open In-Game G13 Overlay settings')
@@ -905,12 +1532,12 @@ class G13Page(Page):
         self._inspector_body = _InspectorBody()
         cl = QVBoxLayout(self._inspector_body)
         cl.setContentsMargins(12, 8, 12, 8)
-        cl.setSpacing(4)
+        cl.setSpacing(6)
         self.inspector_scroll.setWidget(self._inspector_body)
         self.inspector_scroll.viewport().installEventFilter(self)
 
-        self.drawer_title = widgets.label('M1 · G1', 'SectionTitle')
-        self.drawer_sub = widgets.label('Select a key on the left to inspect or assign an action.', 'Caption', wrap=True)
+        self.drawer_title = widgets.label('Assign to M1 · G1', 'SectionTitle')
+        self.drawer_sub = widgets.label('Click any action below to assign to the selected key.', 'Caption', wrap=True)
         self.deselect_btn = widgets.button('Esc', 'ghost', lambda: self.select_key(None), tooltip='Deselect key (Esc)')
         self.deselect_btn.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         head_text = QVBoxLayout()
@@ -923,123 +1550,6 @@ class G13Page(Page):
         head_row.addLayout(head_text, 1)
         head_row.addWidget(self.deselect_btn, 0, Qt.AlignTop)
         cl.addLayout(head_row)
-
-        self.warn_banner = QFrame()
-        self.warn_banner.setObjectName('G13WarnBanner')
-        wbl = QVBoxLayout(self.warn_banner)
-        wbl.setContentsMargins(10, 6, 10, 6)
-        self.warn_label = widgets.label('', 'Caption', wrap=True)
-        self.warn_label.setStyleSheet(f'color: {theme.WARNING};')
-        wbl.addWidget(self.warn_label)
-        self.warn_banner.hide()
-        cl.addWidget(self.warn_banner)
-
-        self.override_banner = QFrame()
-        self.override_banner.setObjectName('G13InfoBanner')
-        obl = QVBoxLayout(self.override_banner)
-        obl.setContentsMargins(10, 6, 10, 6)
-        obl.setSpacing(4)
-        self.override_label = widgets.label('', 'Caption', wrap=True)
-        self.clear_overrides_check = QCheckBox('Also clear subjob overrides for this key on Save')
-        self.clear_overrides_check.hide()
-        obl.addWidget(self.override_label)
-        obl.addWidget(self.clear_overrides_check)
-        self.override_banner.hide()
-        cl.addWidget(self.override_banner)
-
-        form = QGridLayout()
-        form.setHorizontalSpacing(8)
-        form.setVerticalSpacing(2)
-        form.setColumnStretch(0, 1)
-        form.setColumnStretch(1, 1)
-        self.scope_combo = QComboBox()
-        self.label_input = QLineEdit()
-        self.label_input.setMaxLength(32)
-        self.label_input.setMinimumWidth(70)
-        self.label_input.setPlaceholderText('Auto from action')
-        self.target_combo = QComboBox()
-        for val, text in _TARGET_OPTIONS:
-            self.target_combo.addItem(text, val)
-        self.multibox_label = widgets.label('Character target (local or Send multibox)', 'Caption')
-        self.multibox_combo = QComboBox()
-        self.multibox_combo.setEditable(True)
-        self.multibox_combo.addItem('This character (local)', '')
-        self.multibox_combo.addItem('@others (all other boxes)', '@others')
-        self.multibox_combo.addItem('@all (this character + others)', '@all')
-        self.picked_value_label = widgets.label('Saved value', 'Caption')
-        self.picked_value_combo = QComboBox()
-        self.picked_value_combo.setEditable(False)
-        self.lgs_profile_label = widgets.label('Logitech G13 profile', 'Caption')
-        self.lgs_profile_combo = QComboBox()
-        self.lgs_profile_combo.setEditable(False)
-        for combo in (
-            self.scope_combo, self.target_combo, self.multibox_combo,
-            self.picked_value_combo, self.lgs_profile_combo,
-        ):
-            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
-            combo.setMinimumContentsLength(8)
-        for field_widget in (
-            self.scope_combo, self.label_input, self.target_combo,
-            self.multibox_combo, self.picked_value_combo, self.lgs_profile_combo,
-        ):
-            field_widget.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-            field_widget.setMinimumHeight(26)
-            field_widget.setMinimumWidth(70)
-        self.multibox_hint = widgets.label('Addon keys run on this character only.', 'Caption', wrap=True)
-        self.multibox_hint.hide()
-        self.lgs_hint = widgets.label(
-            'Stored in your Logitech Gaming Software profile (not Controls.lua). Types "//findall " and stops — never presses Enter.',
-            'Caption',
-            wrap=True,
-        )
-        for w in (
-            self.picked_value_label, self.picked_value_combo,
-            self.lgs_profile_label, self.lgs_profile_combo, self.lgs_hint,
-        ):
-            w.hide()
-
-        form.addWidget(widgets.label('Save scope', 'Caption'), 0, 0, 1, 2)
-        form.addWidget(self.scope_combo, 1, 0, 1, 2)
-        form.addWidget(widgets.label('Keycap label', 'Caption'), 2, 0)
-        form.addWidget(widgets.label('In-game target', 'Caption'), 2, 1)
-        form.addWidget(self.label_input, 3, 0)
-        form.addWidget(self.target_combo, 3, 1)
-        form.addWidget(self.multibox_label, 4, 0, 1, 2)
-        form.addWidget(self.multibox_combo, 5, 0, 1, 2)
-        form.addWidget(self.multibox_hint, 6, 0, 1, 2)
-        form.addWidget(self.picked_value_label, 7, 0, 1, 2)
-        form.addWidget(self.picked_value_combo, 8, 0, 1, 2)
-        form.addWidget(self.lgs_profile_label, 9, 0, 1, 2)
-        form.addWidget(self.lgs_profile_combo, 10, 0, 1, 2)
-        form.addWidget(self.lgs_hint, 11, 0, 1, 2)
-        cl.addLayout(form)
-
-        self.multibox_label.setVisible(self._show_multibox)
-        self.multibox_combo.setVisible(self._show_multibox)
-
-        self.update_meta_btn = widgets.button(
-            'Update key',
-            on_click=self._apply_metadata_to_key,
-            tooltip='Apply edited keycap label, target, and multibox character to this key',
-        )
-        self.clear_key_btn = widgets.button(
-            'Clear scope',
-            'danger',
-            self._clear_selected_key,
-            tooltip='Delete the entry in the selected scope, falling back to any lower scope',
-        )
-        self.block_btn = widgets.button(
-            'Disable here',
-            on_click=self._block_inherited_key,
-            tooltip='Write { remove = true } in this scope so inherited Shared/Main actions stop here',
-        )
-        self.btn_flow = _FlowContainer(spacing=6)
-        self.btn_flow.addWidget(self.update_meta_btn)
-        self.btn_flow.addWidget(self.clear_key_btn)
-        self.btn_flow.addWidget(self.block_btn)
-        cl.addWidget(self.btn_flow)
-
-        cl.addWidget(widgets.label('Assign Action', 'SectionTitle'))
 
         self.search_input = QLineEdit()
         self.search_input.setMinimumHeight(28)
@@ -1067,7 +1577,7 @@ class G13Page(Page):
 
         self.action_tree = _ActionTree()
         self.action_tree.setObjectName('G13Tree')
-        self.action_tree.setMinimumHeight(152)
+        self.action_tree.setMinimumHeight(180)
         self.action_tree.setColumnCount(2)
         self.action_tree.setHeaderHidden(True)
         self.action_tree.setAlternatingRowColors(False)
@@ -1081,10 +1591,10 @@ class G13Page(Page):
         self.action_detail_box = QFrame()
         self.action_detail_box.setObjectName('G13ActionDetail')
         dbl = QVBoxLayout(self.action_detail_box)
-        dbl.setContentsMargins(10, 4, 10, 4)
+        dbl.setContentsMargins(10, 5, 10, 5)
         dbl.setSpacing(2)
         self.action_detail_title = widgets.label('Action details', 'Caption', wrap=True)
-        self.action_detail_title.setStyleSheet(f'color: {theme.TEXT}; font-weight: 600;')
+        theme.set_style(self.action_detail_title, f'color: @TEXT@; font-weight: 600;')
         self.action_detail_desc = widgets.label(
             'Pick an action above to see what it does and assign it to the selected key.',
             'Caption',
@@ -1120,29 +1630,29 @@ class G13Page(Page):
         self.overlay_enabled_cb.toggled.connect(lambda on: self._save_overlay_setting('g13_overlay', on))
         lay.addWidget(widgets.label('In-Game G13 Overlay', 'SectionTitle'))
         sub = widgets.label('All G13 overlay settings live here; drag position in Layout.', 'Caption', wrap=True)
-        sub.setStyleSheet(f'color: {theme.MUTED}; background: transparent;')
+        theme.set_style(sub, f'color: @MUTED@; background: transparent;')
         lay.addWidget(sub)
         lay.addWidget(self.overlay_enabled_cb)
 
         self.overlay_preview = G13Preview()
+        self.overlay_dock_wrap = DockPreviewWrapper(
+            self.overlay_preview, label='G13', default_edge='bottom', show_status_dot=False,
+        )
         self.overlay_stage = LiveOverlayStage(
-            self.overlay_preview,
+            self.overlay_dock_wrap,
             title='Live Preview',
             on_place_in_layout=self._open_layout,
         )
         self.overlay_stage.setMinimumWidth(0)
         lay.addWidget(self.overlay_stage)
 
-        # Size slider (70% to 150%)
+        # Size slider (60% to 350%)
         size_host = QWidget()
         size_host.setStyleSheet('background: transparent;')
-        self.overlay_size_slider = QSlider(Qt.Horizontal)
+        self.overlay_size_slider = widgets.OverlaySizeSlider()
         self.overlay_size_slider.setAccessibleName('G13 overlay size')
-        self.overlay_size_slider.setRange(70, 150)
         self.overlay_size_slider.setMinimumWidth(90)
-        self.overlay_size_readout = widgets.label('100%', 'Caption')
-        self.overlay_size_readout.setFixedWidth(44)
-        self.overlay_size_readout.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.overlay_size_readout = widgets.SizeReadout(self.overlay_size_slider)
         self.overlay_size_slider.valueChanged.connect(self._on_overlay_size_changed)
         size_lay = QHBoxLayout(size_host)
         size_lay.setContentsMargins(0, 0, 0, 0)
@@ -1151,7 +1661,7 @@ class G13Page(Page):
         size_lay.addWidget(self.overlay_size_readout)
         lay.addWidget(SettingRow(
             'Overlay size',
-            'Scales the in-game keypad and header cleanly with no clipped title.',
+            widgets.OVERLAY_SIZE_HINT,
             size_host,
         ))
 
@@ -1203,8 +1713,21 @@ class G13Page(Page):
             lambda on: self._save_overlay_setting('g13_overlay_stripes', on))
         lay.addWidget(SettingRow(
             'Color keys by action type',
-            'Top color bar distinguishes WS, Spells, JAs, Modes, and Items.',
+            'Marks WS, Spells, JAs, Pet, Items, Addons, and Modes with distinct colours.',
             self.overlay_stripes_cb,
+        ))
+
+        # Action colour marker (top stripe with faint tint, or left stripe)
+        self.overlay_marker_combo = QComboBox()
+        self.overlay_marker_combo.setAccessibleName('Action colour marker')
+        self.overlay_marker_combo.addItem('Top stripe', 'top')
+        self.overlay_marker_combo.addItem('Left stripe', 'left')
+        self.overlay_marker_combo.currentIndexChanged.connect(
+            lambda _i: self._save_overlay_setting('g13_overlay_marker', self.overlay_marker_combo.currentData()))
+        lay.addWidget(SettingRow(
+            'Action colour marker',
+            'Top stripe with faint tint (default) or a vertical stripe along the left edge.',
+            self.overlay_marker_combo,
         ))
 
         # Show recast countdowns
@@ -1216,6 +1739,17 @@ class G13Page(Page):
             'Show recast countdowns',
             'Displays live remaining timers on cooling-down abilities and spells.',
             self.overlay_recasts_cb,
+        ))
+
+        # Show box behind G13 overlay
+        self.overlay_box_cb = QCheckBox()
+        self.overlay_box_cb.setAccessibleName('Show box behind G13 overlay')
+        self.overlay_box_cb.toggled.connect(
+            lambda on: self._save_overlay_setting('g13_overlay_box', on))
+        lay.addWidget(SettingRow(
+            'Show box behind G13 overlay',
+            'Turn off so the header and keycaps float over the game like the enemy bar.',
+            self.overlay_box_cb,
         ))
 
         # See-through slider (0% to 60%)
@@ -1234,18 +1768,22 @@ class G13Page(Page):
         see_lay.setSpacing(6)
         see_lay.addWidget(self.overlay_see_through_slider, 1)
         see_lay.addWidget(self.overlay_see_through_readout)
-        lay.addWidget(SettingRow(
+        self.overlay_see_through_row = SettingRow(
             'See-through',
             'Adjusts overlay background opacity over the game screen.',
             see_host,
             divider=False,
-        ))
+        )
+        lay.addWidget(self.overlay_see_through_row)
 
-        for ov_combo in (self.overlay_look_combo, self.overlay_theme_combo, self.overlay_font_combo):
+        for ov_combo in (self.overlay_look_combo, self.overlay_theme_combo,
+                         self.overlay_font_combo, self.overlay_marker_combo):
             ov_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
             ov_combo.setMinimumContentsLength(10)
             ov_combo.setMaximumWidth(175)
 
+        self.overlay_dock_settings = DockSettings(self.ctx.settings, 'g13', self._save_overlay_setting)
+        lay.addWidget(self.overlay_dock_settings)
         self.overlay_reload_btn = widgets.button('Reload in game', on_click=self._reload_nexus_overlay)
         self._sync_overlay_reload_btn()
         lay.addLayout(widgets.hbox(None, self.overlay_reload_btn))
@@ -1256,12 +1794,17 @@ class G13Page(Page):
     def show_overlay_tab(self) -> None:
         self.right_tabs.setCurrentIndex(1)
 
+    def show_assign_tab(self) -> None:
+        self.right_tabs.setCurrentIndex(0)
+
     def show_key_editor_tab(self) -> None:
         self.right_tabs.setCurrentIndex(0)
 
     def on_shown(self) -> None:
         self._sync_overlay_controls_from_settings()
         self._refresh_overlay_preview()
+        if self._load_profile_hotkeys(force=False):
+            self._render_inspector()
 
     def _open_layout(self) -> None:
         win = self.window()
@@ -1281,6 +1824,7 @@ class G13Page(Page):
 
     def _sync_overlay_controls_from_settings(self) -> None:
         s = self.ctx.settings
+        self.overlay_dock_settings.refresh()
         values = overlay_look.read(s)
 
         on = s.get('g13_overlay') is True
@@ -1288,8 +1832,7 @@ class G13Page(Page):
         self.overlay_enabled_cb.setChecked(on)
         self.overlay_enabled_cb.blockSignals(b)
 
-        raw_size = s.get('g13_overlay_size')
-        size_val = max(70, min(150, int(raw_size) if isinstance(raw_size, (int, float)) else 100))
+        size_val = overlay_sizes.size(s, 'g13')
         b = self.overlay_size_slider.blockSignals(True)
         self.overlay_size_slider.setValue(size_val)
         self.overlay_size_slider.blockSignals(b)
@@ -1315,10 +1858,22 @@ class G13Page(Page):
         self.overlay_stripes_cb.setChecked(stripes)
         self.overlay_stripes_cb.blockSignals(b)
 
+        marker_val = s.get('g13_overlay_marker')
+        marker_val = marker_val if marker_val in ('top', 'left') else 'top'
+        b = self.overlay_marker_combo.blockSignals(True)
+        self.overlay_marker_combo.setCurrentIndex(max(0, self.overlay_marker_combo.findData(marker_val)))
+        self.overlay_marker_combo.blockSignals(b)
+        self.overlay_marker_combo.setEnabled(stripes)
+
         recasts = s.get('g13_overlay_recasts') is not False
         b = self.overlay_recasts_cb.blockSignals(True)
         self.overlay_recasts_cb.setChecked(recasts)
         self.overlay_recasts_cb.blockSignals(b)
+
+        show_box = s.get('g13_overlay_box') is not False
+        b = self.overlay_box_cb.blockSignals(True)
+        self.overlay_box_cb.setChecked(show_box)
+        self.overlay_box_cb.blockSignals(b)
 
         raw_see = s.get('g13_overlay_see_through')
         see_val = max(0, min(60, int(raw_see) if isinstance(raw_see, (int, float)) else values['overlay_see_through']))
@@ -1326,10 +1881,16 @@ class G13Page(Page):
         self.overlay_see_through_slider.setValue(see_val)
         self.overlay_see_through_slider.blockSignals(b)
         self.overlay_see_through_readout.setText(f'{see_val}%')
+        set_see_through_enabled(
+            self.overlay_see_through_slider,
+            show_box,
+            row=self.overlay_see_through_row,
+            readout=self.overlay_see_through_readout,
+        )
 
     def _on_overlay_size_changed(self, value: int) -> None:
         self.overlay_size_readout.setText(f'{value}%')
-        self._save_overlay_setting('g13_overlay_size', int(value))
+        self._save_overlay_setting(overlay_sizes.KEYS['g13'], int(value))
 
     def _on_overlay_see_through_changed(self, value: int) -> None:
         self.overlay_see_through_readout.setText(f'{value}%')
@@ -1337,9 +1898,18 @@ class G13Page(Page):
 
     def _save_overlay_setting(self, key: str, value) -> None:
         self.ctx.settings.set(key, value)
+        if key == 'g13_overlay_stripes' and hasattr(self, 'overlay_marker_combo'):
+            self.overlay_marker_combo.setEnabled(bool(value))
+        if key == 'g13_overlay_box' and hasattr(self, 'overlay_see_through_slider'):
+            set_see_through_enabled(
+                self.overlay_see_through_slider,
+                bool(value),
+                row=getattr(self, 'overlay_see_through_row', None),
+                readout=getattr(self, 'overlay_see_through_readout', None),
+            )
         if hasattr(self.ctx, 'sync_small_addons'):
             self.ctx.sync_small_addons()
-        if key in ('g13_overlay_size', 'g13_overlay_look') and hasattr(self.ctx, 'layouts') and self.ctx.layouts is not None:
+        if key in (overlay_sizes.KEYS['g13'], 'g13_overlay_look') and hasattr(self.ctx, 'layouts') and self.ctx.layouts is not None:
             self.ctx.layouts.changed.emit()
         self._refresh_overlay_preview()
 
@@ -1361,12 +1931,29 @@ class G13Page(Page):
         fkey = s.get('g13_overlay_font') or 'global'
         font_name = (s.get('overlay_font') or OVERLAY_FONTS[0]) if fkey == 'global' else fkey
 
-        size_pct = self.overlay_size_slider.value()
+        size_pct = overlay_sizes.size(s, 'g13')
+        drawn_pct = overlay_sizes.drawn(s, 'g13')
         see_pct = self.overlay_see_through_slider.value()
         self.overlay_preview.g13_look = small_addons.choice(s, 'g13_overlay_look', small_addons.G13_LOOKS, 'keycaps')
         self.overlay_preview.stripes = s.get('g13_overlay_stripes') is not False
+        self.overlay_preview.marker = 'left' if s.get('g13_overlay_marker') == 'left' else 'top'
         self.overlay_preview.show_recasts = s.get('g13_overlay_recasts') is not False
-        self.overlay_preview.set_style(look, size_pct, see_pct, font_name)
+        self.overlay_preview.show_box = s.get('g13_overlay_box') is not False
+        self.overlay_preview.set_style(look, drawn_pct, see_pct, font_name)
+        g13_bank = (self.overlay_preview.bank_title or 'M1').split('·')[0].strip() or 'M1'
+        main_job_attr = getattr(self, '_main_job', None)
+        g13_job = (main_job_attr() if callable(main_job_attr) else main_job_attr) or getattr(self.ctx, 'job', None) or 'DRG'
+        self.overlay_dock_wrap.configure_dock(
+            enabled=s.get('g13_dock') is True,
+            edge=small_addons.choice(s, 'g13_dock_edge', small_addons.DOCK_EDGES, small_addons.DOCK_DEFAULT_EDGE['g13']),
+            tab=small_addons.choice(s, 'g13_dock_tab', small_addons.DOCK_TABS, 'live'),
+            slide=small_addons.choice(s, 'g13_dock_slide', small_addons.DOCK_SLIDES, 'smooth'),
+            look=look,
+            show_box=self.overlay_preview.show_box,
+            see_through=see_pct,
+            font_family=font_name,
+            readout=f'G13 · {g13_bank} · {g13_job}',
+        )
         self.overlay_stage.meta_pill.setText(f'{size_pct}% · {look["name"]}')
 
     def _wire_signals(self) -> None:
@@ -1374,6 +1961,7 @@ class G13Page(Page):
         self.main_job_combo.currentTextChanged.connect(self._on_job_combo_changed)
         self.sub_job_combo.currentIndexChanged.connect(self._on_job_combo_changed)
         self.scope_combo.currentIndexChanged.connect(self._on_scope_changed)
+        self.label_input.returnPressed.connect(self._apply_metadata_to_key)
         self.picked_value_combo.currentIndexChanged.connect(self._on_picked_value_changed)
         self.lgs_profile_combo.currentIndexChanged.connect(self._on_lgs_profile_changed)
         self.installed_only_check.toggled.connect(self._rebuild_action_tree)
@@ -1385,6 +1973,9 @@ class G13Page(Page):
         self.ctx.inventory_changed.connect(self._refresh_unpack_actions)
         self.ctx.bridge.state_received.connect(self._on_game_state)
         self.ctx.bridge.connection_changed.connect(lambda _c: self._sync_overlay_reload_btn())
+        ov_sig = getattr(self.ctx, 'overlay_theme_changed', None)
+        if ov_sig is not None and hasattr(ov_sig, 'connect'):
+            ov_sig.connect(lambda _t: self._refresh_overlay_preview())
         QShortcut(QKeySequence(Qt.Key_Escape), self, activated=self._on_escape)
 
     def eventFilter(self, obj, ev) -> bool:
@@ -1476,7 +2067,13 @@ class G13Page(Page):
         self._last_saved_revision = ''
         self._load_active_profile()
 
+    def _invalidate_key_detail_caches(self) -> None:
+        self._controls_rev += 1
+        self._partners_cache.clear()
+        self._avail_cache.clear()
+
     def _load_active_profile(self) -> None:
+        self._invalidate_key_detail_caches()
         self._supported_addon_ops = controls_edit.installed_addon_ops_support(self.ctx.windower_dir)
         self._supported_features = framework_read.installed_features(self.ctx.windower_dir)
         self._committed_controls = {'shared': {}, 'jobs': {}}
@@ -1511,10 +2108,39 @@ class G13Page(Page):
                     diag = (resp.get('diagnostics') or [{}])[0]
                     self._load_error = str(diag.get('message') or 'Could not read Controls.lua')
 
+        self._load_profile_hotkeys(force=True)
         self._rebuild_scope_combo()
         self.installed_only_check.setVisible(bool(self._supported_addon_ops))
         self._rebuild_action_tree()
         self._render_all()
+
+    def _load_profile_hotkeys(self, *, force: bool = False) -> bool:
+        """Read the active profile's Hotkeys.lua once (no Windower scan, stat-checked on return)."""
+        prof = self._active_profile
+        if prof is None:
+            changed = self._profile_hotkeys is not None
+            self._profile_hotkeys = None
+            self._hotkeys_stamp = None
+            return changed
+        path = os.path.join(prof.profile_dir, hotkey_profile.HOTKEYS_FILE)
+        try:
+            st = os.stat(path)
+            stamp: tuple[int, int] | None = (st.st_mtime_ns, st.st_size)
+        except OSError:
+            stamp = None
+        if not force and stamp == self._hotkeys_stamp:
+            return False
+        self._hotkeys_stamp = stamp
+        if stamp is None:
+            self._profile_hotkeys = None
+            self._invalidate_key_detail_caches()
+            return True
+        try:
+            self._profile_hotkeys = hotkey_profile.read_profile_hotkeys(prof.profile_dir)
+        except (OSError, hotkey_profile.HotkeysFileError):
+            self._profile_hotkeys = None
+        self._invalidate_key_detail_caches()
+        return True
 
     def _effective_controls(self) -> dict:
         """Overlay staged edits atop `_committed_controls` without mutating `_committed_controls`."""
@@ -1571,6 +2197,27 @@ class G13Page(Page):
             self.scope_combo.setCurrentIndex(max(0, idx))
         finally:
             self._syncing_combos = False
+        self._sync_scope_pills()
+
+    def _sync_scope_pills(self) -> None:
+        if not hasattr(self, 'scope_pills'):
+            return
+        main = self._main_job()
+        sub = self._sub_job()
+        cur = self._scope()
+        self.scope_pills['shared'].setText('Shared')
+        self.scope_pills['all'].setText(main)
+        self.scope_pills['sub'].setText(f'{main}/{sub}' if sub else '')
+        self.scope_pills['sub'].setVisible(bool(sub))
+        for key, pill in self.scope_pills.items():
+            pill.setChecked(key == cur)
+        self.scope_pill_flow.updateGeometry()
+
+    def _select_scope(self, scope: str) -> None:
+        idx = self.scope_combo.findData(scope)
+        if idx >= 0:
+            self.scope_combo.setCurrentIndex(idx)
+        self._sync_scope_pills()
 
     def _effective_lgs_keys(self) -> dict[tuple[str, int], str]:
         """Overlay staged Logitech typed-text edits atop the active LGS profile's assignments."""
@@ -1673,15 +2320,19 @@ class G13Page(Page):
                 sub_item.setFlags(Qt.ItemIsEnabled)
                 sub_item.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
                 for spec in sub.items:
-                    leaf = QTreeWidgetItem(sub_item, [spec.title, spec.tag])
+                    addon = action_addons.addon_needed(spec)
+                    tag = f'Needs {addon}' if addon else spec.tag
+                    if addon and not spec.addon_installed:
+                        tag += ' · not installed'
+                    leaf = QTreeWidgetItem(sub_item, [spec.title, tag])
                     leaf.setData(0, Qt.UserRole, spec)
                     leaf.setToolTip(0, spec.description)
                     leaf.setToolTip(1, spec.description)
                     leaf.setTextAlignment(1, Qt.AlignRight | Qt.AlignVCenter)
                     if spec.addon_status == 'supported':
-                        leaf.setForeground(1, QColor(theme.SUCCESS))
+                        theme.set_item_color(leaf, 'SUCCESS', column=1)
                     elif not spec.addon_installed:
-                        leaf.setForeground(1, QColor(theme.WARNING))
+                        theme.set_item_color(leaf, 'WARNING', column=1)
 
         if query:
             self.action_tree.expandAll()
@@ -1968,8 +2619,12 @@ class G13Page(Page):
         sub = self._sub_job()
         scope = self._scope()
         char = self._active_profile.character if self._active_profile else ''
+        self._sync_scope_pills()
         self.block_btn.setEnabled(scope != 'shared' and k is not None)
         self.clear_key_btn.setEnabled(k is not None)
+        self.swap_key_btn.setEnabled(k is not None)
+        self.paste_key_btn.setVisible(self._clipboard_action is not None)
+        self.paste_key_btn.setEnabled(k is not None and self._clipboard_action is not None)
 
         self.multibox_label.setVisible(self._show_multibox)
         self.multibox_combo.setVisible(self._show_multibox)
@@ -1977,6 +2632,11 @@ class G13Page(Page):
         if k is None:
             self.drawer_title.setText('Select a key')
             self.drawer_sub.setText('Click any G1–G22 button on the left to inspect or assign an action.')
+            self.detail_key_title.setText('Select a key')
+            self.detail_kind_pill.hide()
+            self.detail_origin_pill.hide()
+            self.copy_key_btn.setEnabled(False)
+            self._clear_key_detail_rows('Click any G1–G22 button above to inspect or edit it.')
             if self._load_error:
                 self.warn_label.setText(self._load_error)
                 self.warn_banner.show()
@@ -1999,39 +2659,26 @@ class G13Page(Page):
             return
 
         alias_name = f'g13_{self._bank.lower()}g{k}'
-        self.drawer_title.setText(f'{self._bank} · G{k}')
+        self.drawer_title.setText(f'Assign to {self._bank} · G{k}')
 
         legacy_lbl = self._legacy_label_for_key(k)
         lgs_text = lgs_keys.get((self._bank, k))
         res = controls_edit.resolve_controls_key(eff, main, sub, self._bank, k)
         entry = res.entry
 
+        scope_text = 'Shared' if scope == 'shared' else (f'{main}/{sub}' if scope == 'sub' and sub else f'{main} (All subjobs)')
         if legacy_lbl is not None:
             self.drawer_sub.setText(f'Legacy live (read-only): {legacy_lbl} · alias {alias_name}')
         elif res.is_tombstone:
-            self.drawer_sub.setText(f'Explicitly disabled in {res.origin_label} (alias {alias_name})')
+            self.drawer_sub.setText(f'Disabled in {res.origin_label}. Click an action below to assign on {scope_text}.')
         elif entry is not None:
-            cmd = entry.get('command', '')
-            args_list = list(entry.get('args') or ())
-            lbl = entry.get('label') or (args_list[0] if args_list else cmd)
-            if cmd == 'addon':
-                op_id = str(args_list[0]) if args_list else ''
-                info = g13_actions.addon_operation_info(op_id)
-                if info and info.get('requires_value') and len(args_list) >= 2:
-                    cmd_line = f"{info['title']}: {args_list[1]} ({info['addon_name']})"
-                elif info:
-                    cmd_line = f"{info['title']} ({info['addon_name']})"
-                else:
-                    cmd_line = op_id or 'Addon action'
-            else:
-                args_txt = ' '.join(str(a) for a in args_list)
-                cmd_line = f'{cmd} {args_txt}'.strip()
-            self.drawer_sub.setText(f'Active: {lbl} ({cmd_line}) · from {res.origin_label} · alias {alias_name}')
+            disp_lbl = self._display_label_for_entry(entry)
+            self.drawer_sub.setText(f'Click any action below to replace {disp_lbl} on {scope_text}.')
         elif lgs_text is not None:
             prof_name = self._active_lgs_profile.name if self._active_lgs_profile else 'No Logitech profile'
             self.drawer_sub.setText(f'Logitech G13 typed text: "{lgs_text}" (no Enter) · {prof_name}')
         else:
-            self.drawer_sub.setText(f'Unassigned · alias {alias_name}')
+            self.drawer_sub.setText(f'Click any action below to assign to {self._bank} · G{k} on {scope_text}.')
 
         warn_msg = self._load_error
         if entry and not res.is_tombstone:
@@ -2077,6 +2724,9 @@ class G13Page(Page):
         has_action = bool(scoped and not scoped.get('remove'))
         self.update_meta_btn.setEnabled(has_action and not is_lgs_only)
         self.block_btn.setEnabled(scope != 'shared' and not is_lgs_only)
+        self.copy_key_btn.setEnabled(
+            (entry is not None and not res.is_tombstone) or is_lgs_only
+        )
 
         self.label_input.setEnabled(not is_lgs_only)
         self.label_input.setText(str(scoped.get('label') or '') if has_action else '')
@@ -2117,9 +2767,415 @@ class G13Page(Page):
         self.lgs_profile_combo.setVisible(show_lgs)
         self.lgs_hint.setVisible(show_lgs)
 
+        self._render_key_details(
+            eff=eff,
+            lgs_keys=lgs_keys,
+            main=main,
+            sub=sub,
+            char=char,
+            key_num=k,
+            res=res,
+            lgs_text=lgs_text,
+            legacy_lbl=legacy_lbl,
+        )
+
         self._update_action_detail()
+        self.detail_header.relayout()
         self.btn_flow.updateGeometry()
+        self.scope_pill_flow.updateGeometry()
         self._inspector_body.updateGeometry()
+
+    def _display_label_for_entry(self, entry: dict) -> str:
+        args = entry.get('args') or []
+        label = entry.get('label')
+        op_id = str(args[0]) if entry.get('command') == 'addon' and args else ''
+        if not label and entry.get('command') == 'addon' and args:
+            if op_id in g13_actions.PICKED_ADDON_OPS and len(args) >= 2:
+                label = g13_actions.default_picked_label(op_id, str(args[1]))
+            else:
+                info = g13_actions.addon_operation_info(op_id)
+                if info:
+                    label = info['label']
+        return str(label or (args[0] if args else entry.get('command', '')))
+
+    def _clear_key_detail_rows(self, empty_hint: str = '') -> None:
+        self._last_addon_needed = ''
+        self.detail_cmd_label.hide()
+        self.detail_avail_label.hide()
+        self.detail_addon_row.hide()
+        self.detail_addon_turn_on_btn.hide()
+        self.detail_cost_row.hide()
+        self.detail_sc_row.hide()
+        self.detail_sc_closes_row.hide()
+        self.detail_sc_chains_row.hide()
+        self.detail_sc_chains_more_label.hide()
+        self._also_on_buttons.clear()
+        self.detail_also_on_flow.clear()
+        self.detail_also_on_row.hide()
+        self.detail_chain_row.hide()
+        if empty_hint:
+            self.detail_empty_hint.setText(empty_hint)
+            self.detail_empty_hint.show()
+        else:
+            self.detail_empty_hint.hide()
+
+    def _live_state_for_character(self, char: str) -> dict:
+        bridge = getattr(self.ctx, 'bridge', None)
+        if bridge is None or not getattr(bridge, 'connected', False):
+            return {}
+        sessions = getattr(bridge, '_sessions', None)
+        if isinstance(sessions, dict) and sessions:
+            if char:
+                needle = char.casefold()
+                for session in sessions.values():
+                    st = getattr(session, 'state', None) or {}
+                    if str(st.get('player_name') or '').strip().casefold() == needle:
+                        return st
+                return {}
+        state = getattr(bridge, 'state', None) or {}
+        if char and str(state.get('player_name') or '').strip().casefold() != char.casefold():
+            return {}
+        return state
+
+    @staticmethod
+    def _positive_int(raw) -> int | None:
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+            return None
+        val = int(raw)
+        return val if val > 0 else None
+
+    def _live_availability_args(self, *, main: str, sub: str, char: str) -> tuple[dict, tuple]:
+        st = self._live_state_for_character(char)
+        if not st:
+            return (
+                {'main_level': None, 'sub_level': None},
+                (None, None, (), (), (), ()),
+            )
+        st_main = str(st.get('main_job') or '').strip().upper()
+        st_sub = str(st.get('sub_job') or '').strip().upper()
+        main_level = (
+            self._positive_int(st.get('main_job_lvl') if 'main_job_lvl' in st else st.get('main_job_level'))
+            if st_main == main else None
+        )
+        sub_level = (
+            self._positive_int(st.get('sub_job_lvl') if 'sub_job_lvl' in st else st.get('sub_job_level'))
+            if sub and st_main == main and st_sub == sub else None
+        )
+        kwargs: dict = {'main_level': main_level, 'sub_level': sub_level}
+        learned: tuple[int, ...] = ()
+        abilities: tuple[int, ...] = ()
+        ws_ids: tuple[int, ...] = ()
+        skills: tuple[tuple[int, int], ...] = ()
+        if st_main == main and (not sub or st_sub == sub):
+            raw_spells = st.get('learned_spell_ids')
+            if raw_spells:
+                learned = tuple(sorted(int(x) for x in raw_spells))
+                kwargs['learned_spell_ids'] = frozenset(learned)
+            raw_ja = st.get('available_ability_ids')
+            if raw_ja:
+                abilities = tuple(sorted(int(x) for x in raw_ja))
+                kwargs['available_ability_ids'] = frozenset(abilities)
+            raw_ws = st.get('available_weapon_skill_ids')
+            if raw_ws:
+                ws_ids = tuple(sorted(int(x) for x in raw_ws))
+                kwargs['available_weapon_skill_ids'] = frozenset(ws_ids)
+            raw_skills = st.get('combat_skills')
+            if isinstance(raw_skills, dict) and raw_skills:
+                combat_map = {int(k): int(v) for k, v in raw_skills.items()}
+                skills = tuple(sorted(combat_map.items()))
+                kwargs['combat_skills'] = combat_map
+        sig = (main_level, sub_level, learned, abilities, ws_ids, skills)
+        return kwargs, sig
+
+    def _cached_can_use_action(
+        self, entry: dict, *, main: str, sub: str, char: str,
+    ) -> g13_details.ActionAvailability:
+        ident = g13_details.action_identity(entry)
+        if not ident or ident[0] not in ('ma', 'ja', 'ws'):
+            return g13_details.ActionAvailability('unknown')
+        live_kwargs, live_sig = self._live_availability_args(main=main, sub=sub, char=char)
+        cache_key = (self.ctx.windower_dir or '', main, sub, char.casefold(), ident, live_sig)
+        cached = self._avail_cache.get(cache_key)
+        if cached is None:
+            cached = g13_details.can_use_action(
+                entry,
+                self.ctx.windower_dir,
+                main_job=main,
+                sub_job=sub,
+                character=char,
+                **live_kwargs,
+            )
+            self._avail_cache[cache_key] = cached
+        return cached
+
+    def _cached_skillchain_partners(
+        self, entry: dict, eff: dict, *, main: str, sub: str, char: str, key_num: int,
+    ) -> tuple[g13_details.SkillchainPartner, ...]:
+        ident = g13_details.action_identity(entry)
+        if not ident or ident[0] != 'ws':
+            return ()
+        cache_key = (
+            self._controls_rev,
+            self._hotkeys_stamp,
+            self.ctx.windower_dir or '',
+            main,
+            sub,
+            char.casefold(),
+            self._bank,
+            key_num,
+            ident,
+        )
+        cached = self._partners_cache.get(cache_key)
+        if cached is None:
+            cached = g13_details.skillchain_partners(
+                entry,
+                self.ctx.windower_dir,
+                eff,
+                main_job=main,
+                sub_job=sub,
+                hotkeys_doc=self._profile_hotkeys,
+                character=char,
+            )
+            self._partners_cache[cache_key] = cached
+        return cached
+
+    def _style_detail_kind_pill(self, color: str) -> None:
+        self._detail_kind_color = color
+        bg = '@TEXT@' if (not theme.is_dark() and not color.startswith('@')) else '@CHIP_HIGHLIGHT:0.04@'
+        theme.set_style(self.detail_kind_pill,
+            f'background: {bg}; border: 1px solid {color}; '
+            f'border-radius: 10px; padding: 2px 8px; color: {color}; font-size: 12px; font-weight: 600;'
+        )
+
+    def _refresh_theme(self) -> None:
+        color = getattr(self, '_detail_kind_color', '')
+        if color:
+            self._style_detail_kind_pill(color)
+
+    def _render_key_details(
+        self,
+        *,
+        eff: dict,
+        lgs_keys: dict[tuple[str, int], str],
+        main: str,
+        sub: str,
+        char: str,
+        key_num: int,
+        res: controls_edit.ResolvedKey,
+        lgs_text: str | None,
+        legacy_lbl: str | None,
+    ) -> None:
+        """Populate the S59 picked-key details card; omit every line that isn't known."""
+        entry = res.entry
+        self._clear_key_detail_rows()
+
+        if legacy_lbl is not None:
+            self.detail_key_title.setText(f'{self._bank} · G{key_num} — {legacy_lbl}')
+            self.detail_kind_pill.hide()
+            self.detail_origin_pill.setText('Legacy live')
+            self.detail_origin_pill.show()
+            self.detail_empty_hint.setText('Read-only legacy live label.')
+            self.detail_empty_hint.show()
+            return
+
+        if res.is_tombstone:
+            self.detail_key_title.setText(f'{self._bank} · G{key_num} — Disabled')
+            self.detail_kind_pill.hide()
+            self.detail_origin_pill.setText(f'Blocked ({res.origin_label})')
+            self.detail_origin_pill.show()
+            self.detail_empty_hint.setText('Inherited action from a lower scope is disabled on this key.')
+            self.detail_empty_hint.show()
+        elif entry is not None:
+            disp_lbl = self._display_label_for_entry(entry)
+            self.detail_key_title.setText(f'{self._bank} · G{key_num} — {disp_lbl}')
+            kind = _action_kind(entry)
+            kind_lbl = _ACTION_KIND_LABELS.get(kind, '')
+            if kind_lbl:
+                color = _ACTION_TYPE_COLORS.get(kind, '@ACCENT@')
+                self.detail_kind_pill.setText(kind_lbl)
+                self._style_detail_kind_pill(color)
+                self.detail_kind_pill.show()
+            else:
+                self.detail_kind_pill.hide()
+            origin_txt = f'{res.origin_label} (All subjobs)' if res.origin == 'job' else res.origin_label
+            self.detail_origin_pill.setText(origin_txt)
+            self.detail_origin_pill.show()
+        elif lgs_text is not None:
+            lgs_lbl = 'FindAll…' if lgs_text == g13_actions.FINDALL_TYPED_TEXT else lgs_text.strip()
+            self.detail_key_title.setText(f'{self._bank} · G{key_num} — {lgs_lbl}')
+            color = _ACTION_TYPE_COLORS['addon']
+            self.detail_kind_pill.setText('Logitech Typed Text')
+            self._style_detail_kind_pill(color)
+            self.detail_kind_pill.show()
+            self.detail_origin_pill.setText('Logitech G13')
+            self.detail_origin_pill.show()
+        else:
+            self.detail_key_title.setText(f'{self._bank} · G{key_num} — Unassigned')
+            self.detail_kind_pill.hide()
+            self.detail_origin_pill.hide()
+            self.detail_empty_hint.setText('No action assigned yet. Pick an action in Assign Action on the right.')
+            self.detail_empty_hint.show()
+            return
+
+        # Command preview
+        cmd_text = g13_details.command_preview(
+            entry if (entry and not res.is_tombstone) else None,
+            lgs_text=lgs_text if (entry is None or res.is_tombstone) else None,
+        )
+        if cmd_text:
+            self.detail_cmd_label.setText(cmd_text)
+            self.detail_cmd_label.show()
+
+        # Scope chain (shown whenever at least one scope holds an entry)
+        chain = g13_details.scope_chain(eff, main, sub, self._bank, key_num)
+        if chain:
+            parts = []
+            for sname, sdisp, is_winner in chain:
+                if is_winner:
+                    parts.append(f'<b style="color: @TEXT@;">{sname}: {sdisp}</b>')
+                else:
+                    parts.append(f'{sname}: {sdisp}')
+            theme.set_color_text(self.detail_chain_label, ' → '.join(parts))
+            self.detail_chain_row.show()
+
+        active_entry = entry if (entry is not None and not res.is_tombstone) else None
+
+        # 0. Availability check for spells, job abilities, and weapon skills (S70)
+        if active_entry is not None:
+            cmd_low = str(active_entry.get('command') or '').strip().lower()
+            if cmd_low in ('ma', 'ja', 'ws'):
+                avail = self._cached_can_use_action(active_entry, main=main, sub=sub, char=char)
+                tone, avail_text = _availability_display(avail)
+                if tone == 'warning' and avail_text:
+                    self.detail_avail_label.setText(avail_text)
+                    theme.set_style(
+                        self.detail_avail_label,
+                        'color: @WARNING@; font-weight: 600; background: transparent;',
+                    )
+                    self.detail_avail_label.show()
+                elif tone == 'muted' and avail_text:
+                    self.detail_avail_label.setText(avail_text)
+                    theme.set_style(
+                        self.detail_avail_label,
+                        'color: @MUTED@; background: transparent;',
+                    )
+                    self.detail_avail_label.show()
+
+        # 1. Addon needed & whether it's on for this character
+        if active_entry is not None:
+            addon = action_addons.addon_needed(active_entry)
+            if addon:
+                self._last_addon_needed = addon
+                if char:
+                    is_on = action_addons.addon_ticked(
+                        addon, char, store=self.ctx.addon_chars, windower_dir=self.ctx.windower_dir,
+                    )
+                    if is_on:
+                        self.detail_addon_label.setText(f'Needs {addon} · on for {char}')
+                        theme.set_style(self.detail_addon_label,
+                            f'color: @SUCCESS@; font-weight: 600; background: transparent;'
+                        )
+                        self.detail_addon_turn_on_btn.hide()
+                    else:
+                        self.detail_addon_label.setText(f'Needs {addon} · off on {char}')
+                        theme.set_style(self.detail_addon_label,
+                            f'color: @WARNING@; font-weight: 600; background: transparent;'
+                        )
+                        self.detail_addon_turn_on_btn.show()
+                else:
+                    self.detail_addon_label.setText(f'Needs {addon}')
+                    theme.set_style(self.detail_addon_label,
+                        f'color: @MUTED@; background: transparent;'
+                    )
+                    self.detail_addon_turn_on_btn.hide()
+                self.detail_addon_row.show()
+
+        # 2. Recast and cost (MP / TP / recast) where Windower's resources have them
+        if active_entry is not None:
+            cost_txt = g13_details.cost_recast_text(active_entry, self.ctx.windower_dir)
+            if cost_txt:
+                self.detail_cost_label.setText(cost_txt)
+                self.detail_cost_row.show()
+
+        # 3. Skillchain properties for weapon skills + what it can close with + bound partners (S69)
+        if active_entry is not None:
+            sc = g13_details.skillchain_details(active_entry, self.ctx.windower_dir)
+            if sc is not None:
+                self.detail_sc_label.setText(sc.properties_text)
+                self.detail_sc_row.show()
+                closes_txt = sc.closes_text()
+                if closes_txt:
+                    self.detail_sc_closes_label.setText(closes_txt)
+                    self.detail_sc_closes_row.show()
+            if str(active_entry.get('command') or '').strip().lower() == 'ws':
+                partners = self._cached_skillchain_partners(
+                    active_entry, eff, main=main, sub=sub, char=char, key_num=key_num,
+                )
+                if partners:
+                    lines = [_format_skillchain_partner(p) for p in partners[:5]]
+                    self.detail_sc_chains_label.setText('\n'.join(lines))
+                    extra = len(partners) - 5
+                    if extra > 0:
+                        self.detail_sc_chains_more_label.setText(f'+{extra} more')
+                        self.detail_sc_chains_more_label.show()
+                    else:
+                        self.detail_sc_chains_more_label.hide()
+                    self.detail_sc_chains_row.show()
+
+        # 4. Where else this action is bound (other G-keys + keyboard hotkeys for same job)
+        refs = g13_details.other_bindings(
+            eff,
+            main_job=main,
+            sub_job=sub,
+            current_bank=self._bank,
+            current_key=key_num,
+            current_entry=active_entry,
+            hotkeys_doc=self._profile_hotkeys,
+            lgs_keys=lgs_keys,
+            current_lgs_text=lgs_text if active_entry is None else None,
+        )
+        if refs:
+            for ref in refs:
+                chip = QPushButton(ref.label)
+                chip.setObjectName('G13AlsoLink')
+                chip.setCursor(Qt.PointingHandCursor)
+                chip.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
+                chip.setToolTip(
+                    f'Jump to {ref.bank} · G{ref.key}' if ref.kind == 'g13' else f'Open Hotkeys ({ref.label})'
+                )
+                chip.clicked.connect(lambda _c=False, r=ref: self._jump_to_binding(r))
+                self.detail_also_on_flow.addWidget(chip)
+                self._also_on_buttons.append(chip)
+            self.detail_also_on_row.show()
+            self.detail_also_on_flow.updateGeometry()
+
+    def _on_turn_on_addon(self) -> None:
+        addon = self._last_addon_needed
+        char = self._active_profile.character if self._active_profile else ''
+        if not addon or not char:
+            return
+        action_addons.tick_addon(addon, char, store=self.ctx.addon_chars)
+        self.status(f'Turned {addon} on for {char}.')
+        self._render_inspector()
+
+    def _jump_to_binding(self, ref: g13_details.BindingRef) -> None:
+        if ref.kind == 'g13':
+            if ref.bank in controls_edit.PAGES and ref.bank != self._bank:
+                self.select_bank(ref.bank)
+            if 1 <= ref.key <= 22:
+                self.select_key(ref.key)
+            return
+        if ref.kind == 'hotkey':
+            win = self.window()
+            if hasattr(win, 'show_page'):
+                win.show_page('hotkeys')
+            hotkeys_page = next(
+                (p for p in getattr(win, 'pages', ()) if getattr(p, 'key', '') == 'hotkeys'),
+                getattr(win, 'hotkeys_page', None),
+            )
+            if hotkeys_page is not None and hasattr(hotkeys_page, 'focus_binding') and ref.chord:
+                profile_id = self._active_profile.profile_id if self._active_profile else ''
+                hotkeys_page.focus_binding(ref.chord, profile_id=profile_id, job=self._main_job())
 
     def _scoped_entry(self, controls_map: dict, scope: str, main: str, sub: str, bank: str, key: int) -> dict | None:
         if scope == 'shared':
@@ -2144,10 +3200,10 @@ class G13Page(Page):
                 self.footer_status.setText(
                     f'{lgs_staged} Logitech key change{plural} staged · saves to {self._active_lgs_profile.name}'
                 )
-                self.footer_status.setStyleSheet(f'color: {theme.GOLD}; font-weight: 600;')
+                theme.set_style(self.footer_status, f'color: @GOLD@; font-weight: 600;')
             else:
                 self.footer_status.setText('No Logitech G13 profile XML found to save FindAll key.')
-                self.footer_status.setStyleSheet(f'color: {theme.WARNING};')
+                theme.set_style(self.footer_status, f'color: @WARNING@;')
             return
 
         if prof is None:
@@ -2174,7 +3230,7 @@ class G13Page(Page):
         if staged_count > 0:
             plural = '' if staged_count == 1 else 's'
             self.footer_status.setText(f'{staged_count} change{plural} staged · not saved yet')
-            self.footer_status.setStyleSheet(f'color: {theme.GOLD}; font-weight: 600;')
+            theme.set_style(self.footer_status, f'color: @GOLD@; font-weight: 600;')
         else:
             self.footer_status.setStyleSheet('')
             if self._lgs_save_notice:
@@ -2203,7 +3259,17 @@ class G13Page(Page):
     # ------------------------------------------------------------------
     # Live Polling & Apply Now
     # ------------------------------------------------------------------
+    def set_refresh_paused(self, paused: bool) -> None:
+        """Hidden in the tray: nobody sees the live key view, but an Apply still waiting on the game keeps polling."""
+        self._refresh_paused = paused
+        if not paused and not self._poll_timer.isActive():
+            self._poll_live_state()
+            self._poll_timer.start()
+
     def _poll_live_state(self) -> None:
+        if getattr(self, '_refresh_paused', False) and not self._pending_apply:
+            self._poll_timer.stop()
+            return
         prof = self._active_profile
         main = self._main_job()
         sub = self._sub_job()
@@ -2492,6 +3558,7 @@ class G13Page(Page):
         if self._syncing_combos:
             return
         self._manual_job_pick = True
+        self._invalidate_key_detail_caches()
         self._rebuild_scope_combo()
         self.installed_only_check.setVisible(bool(self._supported_addon_ops))
         self._rebuild_action_tree()
@@ -2500,6 +3567,7 @@ class G13Page(Page):
     def _on_scope_changed(self) -> None:
         if self._syncing_combos:
             return
+        self._sync_scope_pills()
         self._rebuild_action_tree()
         self._render_inspector()
 
@@ -2514,6 +3582,7 @@ class G13Page(Page):
             self.main_job_combo.setCurrentText(job.upper())
         finally:
             self._syncing_combos = False
+        self._invalidate_key_detail_caches()
         self._rebuild_scope_combo()
         self.installed_only_check.setVisible(bool(self._supported_addon_ops))
         self._rebuild_action_tree()
@@ -2521,6 +3590,11 @@ class G13Page(Page):
 
     def _on_game_state(self, state: dict) -> None:
         if self._manual_job_pick:
+            char = self._active_profile.character if self._active_profile else ''
+            _, sig = self._live_availability_args(main=self._main_job(), sub=self._sub_job(), char=char)
+            if sig != self._last_live_avail_sig:
+                self._last_live_avail_sig = sig
+                self._render_inspector()
             return
         main = str(state.get('main_job') or '').upper()
         sub = str(state.get('sub_job') or '').upper()
@@ -2538,10 +3612,16 @@ class G13Page(Page):
         finally:
             self._syncing_combos = False
         if changed:
+            self._invalidate_key_detail_caches()
             self._rebuild_scope_combo()
             self._rebuild_action_tree()
             self._render_all()
         else:
+            char = self._active_profile.character if self._active_profile else ''
+            _, sig = self._live_availability_args(main=self._main_job(), sub=self._sub_job(), char=char)
+            if sig != self._last_live_avail_sig:
+                self._last_live_avail_sig = sig
+                self._render_inspector()
             self._poll_live_state()
 
     def _stage_edit(self, action: dict | None) -> None:
@@ -2560,6 +3640,7 @@ class G13Page(Page):
         )
         dedupe_key = (edit.scope, edit.main_job, edit.sub_job, edit.bank, edit.key)
         self._staged_edits[dedupe_key] = edit
+        self._invalidate_key_detail_caches()
         self._render_all()
 
     def _stage_lgs_edit(self, text: str | None) -> None:
@@ -2570,6 +3651,7 @@ class G13Page(Page):
             dedupe_key = (self._scope(), self._main_job(), self._sub_job(), self._bank, self._selected_key)
             self._staged_edits.pop(dedupe_key, None)
         self._staged_lgs_edits[(self._bank, self._selected_key)] = text
+        self._invalidate_key_detail_caches()
         self._render_all()
 
     def _on_tree_current_changed(self, current: QTreeWidgetItem | None, _previous: QTreeWidgetItem | None) -> None:
@@ -2580,7 +3662,8 @@ class G13Page(Page):
         spec = target_item.data(0, Qt.UserRole) if target_item is not None else None
         if isinstance(spec, g13_actions.ActionSpec):
             self.action_detail_title.setText(spec.title)
-            self.action_detail_desc.setText(spec.description)
+            addon = action_addons.addon_needed(spec)
+            self.action_detail_desc.setText(f'Needs {addon}. {spec.description}' if addon else spec.description)
             return
 
         if self._selected_key is not None:
@@ -2694,6 +3777,16 @@ class G13Page(Page):
         }
         if spec.target_character and spec.supports_multibox and self._show_multibox:
             action['target_character'] = spec.target_character
+        addon = action_addons.addon_needed(action)
+        character = self._active_profile.character if self._active_profile else ''
+        if addon and character and not action_addons.addon_ticked(
+                addon, character, store=self.ctx.addon_chars, windower_dir=self.ctx.windower_dir):
+            message = f'Load {addon} on {character} too?'
+            if addon.casefold() not in g13_actions.installed_addons(self.ctx.windower_dir):
+                message += f'\n\nInstall {addon} in Windower before using this key.'
+            if QMessageBox.question(self, f'Needs {addon}', message,
+                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
+                action_addons.tick_addon(addon, character, store=self.ctx.addon_chars)
         self._stage_edit(action)
 
     def _apply_metadata_to_key(self) -> None:
@@ -2750,6 +3843,128 @@ class G13Page(Page):
             return
         self._stage_edit(updated)
 
+    def _copy_selected_key(self) -> None:
+        if self._selected_key is None:
+            return
+        eff = self._effective_controls()
+        res = controls_edit.resolve_controls_key(eff, self._main_job(), self._sub_job(), self._bank, self._selected_key)
+        if res.entry is not None and not res.is_tombstone:
+            copied = dict(res.entry)
+            if 'args' in copied and copied['args'] is not None:
+                copied['args'] = list(copied['args'])
+            self._clipboard_action = ('controls', copied)
+            lbl = self._display_label_for_entry(copied)
+            self.paste_key_btn.setToolTip(f'Paste {lbl} onto the selected key')
+            self.status(f'Copied {self._bank} · G{self._selected_key} ({lbl}). Pick a key and click Paste.')
+            self._render_inspector()
+            return
+        lgs_text = self._effective_lgs_keys().get((self._bank, self._selected_key))
+        if lgs_text is not None:
+            self._clipboard_action = ('lgs', lgs_text)
+            self.paste_key_btn.setToolTip(f'Paste typed text "{lgs_text}" onto the selected key')
+            self.status(f'Copied {self._bank} · G{self._selected_key}. Pick a key and click Paste.')
+            self._render_inspector()
+
+    def _paste_to_selected_key(self) -> None:
+        if self._selected_key is None or self._clipboard_action is None:
+            return
+        kind, payload = self._clipboard_action
+        if kind == 'lgs':
+            self._stage_lgs_edit(str(payload))
+            return
+        action = dict(payload)
+        if 'args' in action and action['args'] is not None:
+            action['args'] = list(action['args'])
+        res = controls_edit.validate_and_render_action(
+            action,
+            scope=self._scope(),
+            supported_addon_ops=self._supported_addon_ops,
+        )
+        if isinstance(res, Refusal):
+            self.warn_label.setText(res.reason)
+            self.warn_banner.show()
+            return
+        self._stage_edit(action)
+
+    def _swap_selected_key_dialog(self) -> None:
+        if self._selected_key is None:
+            return
+        eff = self._effective_controls()
+        lgs_keys = self._effective_lgs_keys()
+        main = self._main_job()
+        sub = self._sub_job()
+        slot_labels: dict[tuple[str, int], str] = {}
+        for bank in controls_edit.PAGES:
+            for k in range(1, 23):
+                res = controls_edit.resolve_controls_key(eff, main, sub, bank, k)
+                if res.is_tombstone:
+                    slot_labels[(bank, k)] = 'Disabled'
+                elif res.entry is not None:
+                    slot_labels[(bank, k)] = self._display_label_for_entry(res.entry)
+                elif (bank, k) in lgs_keys:
+                    txt = lgs_keys[(bank, k)]
+                    slot_labels[(bank, k)] = 'FindAll…' if txt == g13_actions.FINDALL_TYPED_TEXT else txt.strip()
+                else:
+                    slot_labels[(bank, k)] = 'Empty'
+        dlg = SwapKeyDialog(self, self._bank, self._selected_key, slot_labels)
+        if dlg.exec() != QDialog.Accepted or dlg.target_slot is None:
+            return
+        target_bank, target_key = dlg.target_slot
+        self.swap_selected_with(target_bank, target_key)
+
+    def swap_selected_with(self, target_bank: str, target_key: int) -> bool:
+        """Swap the selected key with `(target_bank, target_key)` in the current scope."""
+        if self._selected_key is None or target_bank not in controls_edit.PAGES or not 1 <= target_key <= 22:
+            return False
+        src_bank, src_key = self._bank, self._selected_key
+        if (src_bank, src_key) == (target_bank, target_key):
+            return False
+
+        eff = self._effective_controls()
+        scope = self._scope()
+        main = self._main_job()
+        sub = self._sub_job()
+
+        def _entry_for_swap(bank: str, key_num: int) -> dict | None:
+            scoped = self._scoped_entry(eff, scope, main, sub, bank, key_num)
+            if scoped is not None:
+                return dict(scoped)
+            res = controls_edit.resolve_controls_key(eff, main, sub, bank, key_num)
+            if res.entry is not None and not res.is_tombstone:
+                return dict(res.entry)
+            return None
+
+        src_entry = _entry_for_swap(src_bank, src_key)
+        dst_entry = _entry_for_swap(target_bank, target_key)
+        for cand in (src_entry, dst_entry):
+            if cand is not None and not cand.get('remove'):
+                check = controls_edit.validate_and_render_action(
+                    cand,
+                    scope=scope,
+                    supported_addon_ops=self._supported_addon_ops,
+                )
+                if isinstance(check, Refusal):
+                    self.warn_label.setText(check.reason)
+                    self.warn_banner.show()
+                    return False
+
+        self._lgs_save_notice = ''
+        for bank, key_num, new_action in ((src_bank, src_key, dst_entry), (target_bank, target_key, src_entry)):
+            if new_action is not None and 'args' in new_action and new_action['args'] is not None:
+                new_action = {**new_action, 'args': list(new_action['args'])}
+            edit = controls_edit.KeyEdit(
+                scope=scope,
+                main_job=main,
+                sub_job=sub,
+                bank=bank,
+                key=key_num,
+                action=new_action,
+            )
+            self._staged_edits[(edit.scope, edit.main_job, edit.sub_job, edit.bank, edit.key)] = edit
+        self._invalidate_key_detail_caches()
+        self._render_all()
+        return True
+
     def _clear_selected_key(self) -> None:
         if self._selected_key is None:
             return
@@ -2774,6 +3989,7 @@ class G13Page(Page):
         self._staged_page_names.clear()
         self._staged_lgs_edits.clear()
         self._lgs_save_notice = ''
+        self._invalidate_key_detail_caches()
         self._render_all()
 
     def _setup_g13_keys(self) -> None:
@@ -2857,6 +4073,7 @@ class G13Page(Page):
             self._last_commit_backup = str(commit.backup)
             self._staged_edits.clear()
             self._staged_page_names.clear()
+            self._invalidate_key_detail_caches()
             main = self._main_job()
             self._last_saved_revision = plan.revisions_after.get(main, '')
 

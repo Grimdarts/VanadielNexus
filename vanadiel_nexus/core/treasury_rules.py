@@ -106,11 +106,15 @@ class RulesFile:
         self.spans = rule_spans(self.original)
         self.scopes = {}
         self.labels = {}
+        self._auto_drop = {}
         for node in root:
             if not SCOPE.fullmatch(node.tag):
                 continue
             scope = node.tag.lower()
             self.labels[scope] = node.tag
+            for field in node:
+                if field.tag.lower() == "autodrop":
+                    self._auto_drop[scope] = (field.text or "").strip().lower() == "true"
             self.scopes[scope] = {LOOKUP[field.tag.lower()]: decode_list(field)
                                   for field in node if field.tag.lower() in LOOKUP}
         self.scopes.setdefault("global", {})
@@ -125,6 +129,10 @@ class RulesFile:
         if scope != "global":
             return self.values("global", kind)
         return ()
+
+    def auto_drop(self, scope):
+        """Whether Treasury throws Drop items away for this character. Read only."""
+        return self._auto_drop.get(scope, self._auto_drop.get("global", False))
 
     def set_values(self, scope, kind, values):
         if not SCOPE.fullmatch(scope) or scope != scope.lower() or kind not in LISTS:
@@ -243,6 +251,10 @@ class ItemNames:
         else:
             ids = {item_id for name, choices in self.by_name.items() if query in name for item_id in choices}
         return sorted({self.items[item_id].en for item_id in ids}, key=str.lower)
+
+    def unknown(self, rules):
+        """Rules that name no item, so Treasury ignores them. Empty when the item list is missing."""
+        return tuple(name for name in rules if name.lower() not in self.by_name) if self.items else ()
 
     def matches(self, rules, inventory, wishlist):
         ids = set()

@@ -646,6 +646,54 @@ def plan_settings_edits(profile, edits, *, install_dir: str, windower_dir: str, 
         return Refusal(f"That setting has a value the app can't write ({error}).")
 
 
+CUSTOM_MODES_FEATURE = 'custom_modes'
+
+
+def plan_add_custom_mode(profile, job, family, name, **kwargs):
+    return plan_settings_edits(profile, [SettingsEdit('custom_mode_add', (family,), name, job)], **kwargs)
+
+
+def plan_remove_custom_mode(profile, job, family, name, **kwargs):
+    return plan_settings_edits(profile, [SettingsEdit('custom_mode_remove', (family,), name, job)], **kwargs)
+
+
+def plan_restore_custom_mode(profile, job, family, name, **kwargs):
+    return plan_settings_edits(profile, [SettingsEdit('custom_mode_restore', (family,), name, job)], **kwargs)
+
+
+def _plan_custom_mode(edit, job_data, features):
+    if CUSTOM_MODES_FEATURE not in (features or ()):
+        return Refusal('Update the installed GearSwap framework to use custom modes.')
+    if 'custom_modes' not in job_data:
+        return Refusal('Update the app to edit custom modes.')
+    path = tuple(edit.path)
+    order = job_data.get('mode_order') or {}
+    if len(path) != 1 or path[0] not in order:
+        return Refusal('Choose an existing mode family.')
+    family = path[0]
+    name = edit.value
+    if not isinstance(name, str) or not re.fullmatch('[A-Za-z][A-Za-z0-9]{0,15}', name):
+        return Refusal('Use 1–16 letters or digits and start with a letter.')
+    active = list((job_data['custom_modes'] or {}).get(family, []))
+    removed = list((job_data.get('removed_custom_modes') or {}).get(family, []))
+    action = edit.kind.removeprefix('custom_mode_')
+    if action == 'remove':
+        if name not in active:
+            return Refusal('Choose an active custom mode.')
+        return family, active, removed, [value for value in active if value != name], [*removed, name]
+    if any(name.casefold() == value.casefold() for value in order[family]):
+        return Refusal('That name is already in this mode family.')
+    if len(active) >= 8:
+        return Refusal('This family already has 8 custom modes.')
+    if action == 'restore':
+        if name not in removed:
+            return Refusal('Choose a removed custom mode.')
+        return family, active, removed, [*active, name], [value for value in removed if value != name]
+    if any(name.casefold() == value.casefold() for value in removed):
+        return Refusal('That mode was removed. Use Restore to put it back in the cycle.')
+    return family, active, removed, [*active, name], removed
+
+
 def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, features: set = None, reader=None):
     """SettingsEditPlan, or Refusal with the player-facing reason.
 
@@ -702,6 +750,7 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
     # 1. Validate and collect what is wanted.
     feature_wants, protection_wants, no_swap_adds = {}, {}, []
     job_wants, job_feature_wants, job_macro_map_wants, mode_wants = {}, {}, {}, {}
+    custom_wants = {}
     controls_wants = {}          # {'' (shared) or JOB: True/False, or None to clear a job's own value}
     for edit in edits:
         if edit.kind == 'controls_enabled':
@@ -742,6 +791,22 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
             current = [str(i).casefold() for i in ((effective.get('no_swap_gear') or {}).get('items') or [])]
             if name.casefold() not in current and name.casefold() not in [n.casefold() for n in no_swap_adds]:
                 no_swap_adds.append(name)
+        elif edit.kind in ('custom_mode_add', 'custom_mode_remove', 'custom_mode_restore'):
+            if len(edits) != 1:
+                return Refusal('Save one custom mode change at a time.')
+            job = (edit.job or '').upper()
+            if job not in profile_jobs:
+                return Refusal(f'{job or "That job"} is not in this profile\'s jobs.')
+            job_data = jobs_before.get(job) or {}
+            result = _plan_custom_mode(edit, job_data, features)
+            if isinstance(result, Refusal):
+                return result
+            family, active, removed, next_active, next_removed = result
+            custom_wants[job] = {field: (family, after) for field, before, after in (
+                ('custom_modes', active, next_active), ('removed_custom_modes', removed, next_removed))
+                if before != after}
+            if edit.kind == 'custom_mode_remove' and (job_data.get('default_modes') or {}).get(family) == edit.value:
+                mode_wants[job] = {family: None}
         elif edit.kind in ('lockstyle', 'macros', 'job_feature', 'default_mode'):
             job = (edit.job or '').upper()
             if job not in profile_jobs:
@@ -910,7 +975,7 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
     new_jobs = {}
     job_controls = {job: value for job, value in controls_wants.items() if job}
     for job in sorted(set(job_wants) | set(job_feature_wants) | set(job_macro_map_wants)
-                      | set(mode_wants) | set(job_controls)):
+                      | set(mode_wants) | set(job_controls) | set(custom_wants)):
         wants = job_wants.get(job) or {}
         dto = jobs_targets.get(job) or {}
         job_fields, cleared = [], []
@@ -1050,6 +1115,20 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
             else:
                 job_fields.append(('features', '{' + ', '.join(f'{k} = {t}' for k, t in fields) + '}'))
 
+        for field, (family, values) in (custom_wants.get(job) or {}).items():
+            value_text = _inline(values)
+            leaf = (dto.get(field) or {}).get(family) or {}
+            if leaf.get('value_span'):
+                start, end = _replace_span(leaf['value_span'])
+                splices.append((start, end, value_text))
+            elif dto.get(field + '_table') is not None:
+                made = _insert(raw, dto[field + '_table'], [(_key_text(family), value_text)], f'jobs.{job}.{field}')
+                if isinstance(made, Refusal):
+                    return made
+                splices.extend(made)
+            else:
+                job_fields.append((field, '{' + _key_text(family) + ' = ' + value_text + '}'))
+
         # Default modes: replace, clear or insert `Mode = 'Value'`.
         modes = mode_wants.get(job) or {}
         mode_spans = dto.get('default_modes') or {}
@@ -1186,6 +1265,13 @@ def _plan(profile, edits, *, install_dir: str, windower_dir: str, server, featur
                 return Refusal(f'Could not verify {job} features.{".".join(path)}.')
             changes.append(SettingsChange(f'{job} features.{".".join(path)}',
                                           _describe_macro_map(was_map), _describe_macro_map(expected_map)))
+    for job, wants in custom_wants.items():
+        for field, (family, values) in wants.items():
+            before_modes = (jobs_before[job].get(field) or {}).get(family, [])
+            landed = ((jobs_after.get(job) or {}).get(field) or {}).get(family, [])
+            if landed != values:
+                return Refusal(f'Could not verify {job} {family} {field}.')
+            changes.append(SettingsChange(f'{job} {family} {field}', _describe(before_modes), _describe(values)))
     for job, wants in mode_wants.items():
         landed_modes = (jobs_after.get(job) or {}).get('default_modes') or {}
         was_modes = (jobs_before.get(job) or {}).get('default_modes') or {}
@@ -1234,6 +1320,8 @@ def _effective(response, features) -> dict:
                      for j, d in jobs.items()},
             'job_features': {j: (d or {}).get('features') for j, d in jobs.items()},
             'default_modes': {j: (d or {}).get('default_modes') for j, d in jobs.items()},
+            'custom_modes': {j: (d or {}).get('custom_modes') for j, d in jobs.items()},
+            'removed_custom_modes': {j: (d or {}).get('removed_custom_modes') for j, d in jobs.items()},
             'controls_enabled': {'shared': response.get('controls_enabled'),
                                  'jobs': {j: (d or {}).get('controls_enabled') for j, d in jobs.items()}}}
 
@@ -1265,7 +1353,8 @@ def commit_settings_edit(plan: SettingsEditPlan, journal_dir: str, *, reader=Non
         wanted = plan.effective_after
         return (revisions == plan.revisions_after and features == wanted.get('features')
                 and now['jobs'] == wanted.get('jobs') and now['protections'] == wanted.get('protections')
-                and all(now[key] == wanted[key] for key in ('job_features', 'default_modes', 'controls_enabled')
+                and all(now[key] == wanted[key] for key in ('job_features', 'default_modes', 'controls_enabled',
+                                                          'custom_modes', 'removed_custom_modes')
                         if key in wanted))
 
     return framework_writer.commit_bytes(

@@ -1,10 +1,12 @@
 """Gear: JSE armor by job and PREMA weapons."""
 import re
 
-from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QComboBox, QGridLayout, QMenu, QSplitter, QStackedWidget, QTabBar, QWidget
+from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtWidgets import (
+    QComboBox, QGridLayout, QMenu, QSplitter, QStackedWidget, QTabBar, QVBoxLayout, QWidget,
+)
 
-from ...core import jse_armor, jse_upgrades, materials as mats, prema_weapons
+from ...core import jse_accessories, jse_armor, jse_upgrades, materials as mats, prema_weapons
 from ...core.database import new_id
 from ...core.equipment_matching import identity
 from ...core.jobs import ALL_FFXI_JOBS
@@ -14,12 +16,17 @@ from ..item_links import add_open_actions, open_item
 from ..equipment_details import TableItemDetails
 from ..forms import Field, FormDialog
 from ..guide_panel import GuidePanel
+from ..jse_accessories_block import (
+    JseAccessoriesBlock, JseAccessoryDetailPanel, clear_icon_cache, display_item, item_icon_pixmap,
+    neck_rp_info, tier_label,
+)
 from ..widgets import Column, DataTable
 from .base import Page
 
 JOBS = [j for j in ALL_FFXI_JOBS if j != "All"]
 JSE_SETS = ["AF", "Relic", "Empyrean"]
 JSE_TIERS = ["NQ", "+1", "+2", "+3", "+4"]
+_ARMOR_ICON_SIZE = 24
 
 
 def jse_max_tier(set_name) -> str:
@@ -64,9 +71,18 @@ class GearPage(Page):
         self.tabs = QTabBar()
         self.tabs.setExpanding(False)
         self.tabs.setDrawBase(False)
-        for name in ("JSE armor", "Weapons"):
+        for name in ("JSE Armor && Accessories", "Weapons (PREMA)"):
             self.tabs.addTab(name)
         self.tabs.currentChanged.connect(self._switch)
+
+        self._picked_character = ""
+        self._last_player_name = ""
+        self._accessories = {}
+        self._accessory_inventory = []
+        self.character_combo = QComboBox()
+        self.character_combo.setAccessibleName("Character")
+        self.character_combo.setMaximumWidth(180)
+        self.character_combo.activated.connect(self._character_picked)
 
         self.job_combo = QComboBox()
         self.job_combo.addItems(["All jobs"] + JOBS)
@@ -77,7 +93,7 @@ class GearPage(Page):
         self.more_menu = QMenu(self)
         self.more.setMenu(self.more_menu)
         self.add_btn = widgets.button("Add", "primary", self._add)
-        self.toolbar.add(self.job_combo, self.more, self.add_btn)
+        self.toolbar.add(self.character_combo, self.job_combo, self.more, self.add_btn)
 
         self.cards = QWidget()
         self.cards_grid = QGridLayout(self.cards)
@@ -88,9 +104,12 @@ class GearPage(Page):
         self.jse = DataTable([
             Column("Job", "job", fit_contents=True), Column("Set", "set", fit_contents=True),
             Column("Slot", "slot", fit_contents=True),
-            Column("Item", "name", 240, tone=gold), Column("Tier", "tier", 95),
+            Column("Item", "name", 240, tone=gold, icon=lambda r: self._armor_icons.get(r.get("item_id"))),
+            Column("Tier", "tier", 95),
             Column("Where", "location", 120, fit="Wardrobe 8"), Column("Next step", lambda r: r.get("next_step") or r.get("mats") or "", stretch=True),
         ], name="gear-jse")
+        self._armor_icons = {}
+        self.jse.setIconSize(QSize(_ARMOR_ICON_SIZE, _ARMOR_ICON_SIZE))
         self.weapons = DataTable([
             Column("Weapon", "name", 160, tone=lambda r: theme.GOLD if _pct(r) >= 100 else None),
             Column("Type", "type", 100), Column("Job", "job", 90), Column("Stage", "stage", 260),
@@ -98,18 +117,37 @@ class GearPage(Page):
                    Qt.AlignRight),
             Column("Details", "detail", stretch=True),
         ], name="gear-weapons")
+        self.accessories_block = JseAccessoriesBlock()
+        self.accessories_block.accessory_selected.connect(self._accessory_selected)
+        self.accessories_block.context_requested.connect(self._accessory_context_menu)
+
+        self.jse_pane = QWidget()
+        jse_pane_lay = QVBoxLayout(self.jse_pane)
+        jse_pane_lay.setContentsMargins(0, 0, 0, 0)
+        jse_pane_lay.setSpacing(10)
+        jse_pane_lay.addWidget(self.accessories_block)
+        jse_pane_lay.addWidget(self.jse, 1)
+
         self.stack = QStackedWidget()
+        self.stack.addWidget(self.jse_pane)
+        self.stack.addWidget(self.weapons)
+
         self.guide = GuidePanel(ctx, on_edit=self._edit_materials)
+        self.accessory_panel = JseAccessoryDetailPanel(ctx)
+        self.accessory_panel.item_details_requested.connect(self._show_accessory_item_details)
+        self.detail_stack = QStackedWidget()
+        self.detail_stack.addWidget(self.guide)
+        self.detail_stack.addWidget(self.accessory_panel)
+
         self.split = widgets.Splitter(Qt.Horizontal)
         self.split.addWidget(self.stack)
-        self.split.addWidget(self.guide)
+        self.split.addWidget(self.detail_stack)
         self.split.setStretchFactor(0, 1)
-        self.split.setSizes([900, 320])
+        self.split.setSizes([900, 340])
         self.split.setChildrenCollapsible(False)
         self.split.remember(ctx.settings, 'gear')
         for t in (self.jse, self.weapons):
-            self.stack.addWidget(t)
-            t.selectionModel().selectionChanged.connect(lambda *_a: self._show_guide())
+            t.selectionModel().selectionChanged.connect(lambda *_a, table=t: self._table_selection_changed(table))
             self.toolbar.text_changed.connect(t.proxy.set_needle)
             t.row_activated.connect(lambda _row: self._edit())
             t.setContextMenuPolicy(Qt.CustomContextMenu)
@@ -121,7 +159,7 @@ class GearPage(Page):
         self.remove_btn = widgets.button("Remove", "danger", self._remove)
         self.item_details = TableItemDetails(self, ctx, (self.jse, self.weapons),
                                              payload_builder=self._item_payload)
-        self.item_details_btn = widgets.button('Item details', on_click=lambda: self.item_details.show(self._table()))
+        self.item_details_btn = widgets.button('Item details', on_click=self._show_item_details)
 
         self.layout_.addLayout(widgets.hbox(self.tabs, None))
         self.layout_.addWidget(self.cards)
@@ -138,13 +176,71 @@ class GearPage(Page):
         ctx.db_changed.connect(self.refresh)
         ctx.inventory_changed.connect(self.refresh)
         ctx.job_changed.connect(self._sync_job)
+        ctx.windower_changed.connect(self._on_windower_changed)
+        if hasattr(ctx.bridge, "state_received"):
+            ctx.bridge.state_received.connect(self._on_bridge_state)
         self._sync_job(ctx.job)
         self._switch(0)
 
     # --- data -------------------------------------------------------------
     def on_shown(self):
         self.item_details.activate()
+        self._sync_characters()
         if self._jse_character != self._character():  # e.g. a different pick on Guide Upgrades
+            self.refresh()
+
+    def _on_windower_changed(self, _path: str) -> None:
+        clear_icon_cache()
+        self._armor_icons.clear()
+        self.refresh()
+
+    def _on_bridge_state(self, state: dict) -> None:
+        player = str((state or {}).get("player_name") or "").strip()
+        if player and player.casefold() != self._last_player_name.casefold():
+            self._picked_character = ""
+            self.refresh()
+
+    def _known_characters(self) -> list[str]:
+        names = set()
+        for row in self.ctx.all_inventory():
+            name = str(row.get("character") or "").strip()
+            if name:
+                names.add(name)
+        for key in self.ctx.inventory_snapshot or {}:
+            if not key.startswith("Imported: ") and str(key).strip():
+                names.add(str(key).strip())
+        player = str(self.ctx.bridge.state.get("player_name") or "").strip()
+        if player:
+            names.add(player)
+        return sorted(names, key=str.casefold)
+
+    def _sync_characters(self) -> None:
+        player = str(self.ctx.bridge.state.get("player_name") or "").strip()
+        if player and player.casefold() != self._last_player_name.casefold():
+            self._picked_character = ""
+        self._last_player_name = player
+
+        names = self._known_characters()
+        self.character_combo.blockSignals(True)
+        self.character_combo.clear()
+        if names:
+            self.character_combo.addItems(names)
+            self.character_combo.setEnabled(True)
+            preferred = self._picked_character or player or str(self.ctx.settings.get("guide_character") or "").strip()
+            matched = next((n for n in names if preferred and n.casefold() == preferred.casefold()), names[0])
+            self.character_combo.setCurrentText(matched)
+        else:
+            self.character_combo.addItem("No character")
+            self.character_combo.setEnabled(False)
+        self.character_combo.blockSignals(False)
+
+    def _character_picked(self, _index: int) -> None:
+        if not self.character_combo.isEnabled():
+            return
+        chosen = self.character_combo.currentText().strip()
+        if chosen and chosen != "No character":
+            self._picked_character = chosen
+            self.ctx.settings.set("guide_character", chosen)
             self.refresh()
 
     @property
@@ -166,8 +262,11 @@ class GearPage(Page):
         self.refresh()
 
     def _character(self) -> str:
-        """Same order as Guide Upgrades and the Wishlist: the character logged in now, then the last one picked
-        there. '' (no character known yet) reads every character's bags."""
+        """Selected character: picker choice when characters exist, else live player / guide_character."""
+        if self.character_combo.isEnabled():
+            text = self.character_combo.currentText().strip()
+            if text and text != "No character":
+                return text
         return self.ctx.bridge.state.get("player_name", "") or self.ctx.settings.get("guide_character") or ""
 
     def _typed_rows(self):
@@ -253,15 +352,64 @@ class GearPage(Page):
         return rows
 
     def refresh(self) -> None:
+        self._sync_characters()
         job = self._job()
+        inventory = self.ctx.all_inventory()
+        self._accessory_inventory = inventory
         jse_rows = self._jse_rows(job)
         weapon_rows = self._weapon_rows(job)
         self._apply_inventory_counts(jse_rows + weapon_rows)
+        for row in jse_rows:
+            item_id = row.get("item_id")
+            if type(item_id) is int and item_id not in self._armor_icons:
+                self._armor_icons[item_id] = item_icon_pixmap(self.ctx.windower_dir, item_id, _ARMOR_ICON_SIZE)
         self.jse.set_rows(jse_rows)
         self._show_jse_source()
+        self._accessories = jse_accessories.progress(job, inventory, self._jse_character) if job else {}
+        self.accessories_block.update_data(job, self._jse_character, self._accessories, self.ctx.windower_dir)
         self.weapons.set_rows(weapon_rows)
         self._build_cards()
         self._update_footer()
+        self._sync_detail_panel()
+
+    def _table_selection_changed(self, table: DataTable) -> None:
+        if table is not self._table():
+            return
+        if table.selected_row() is not None:
+            self.accessories_block.select("")
+            self.detail_stack.setCurrentWidget(self.guide)
+            self._show_guide()
+        elif self.tabs.currentIndex() == 0 and self._accessories and self.accessories_block.selected_kind():
+            self._show_accessory_detail(self.accessories_block.selected_kind())
+        else:
+            self._show_guide()
+
+    def _accessory_selected(self, kind: str) -> None:
+        self.jse.selectionModel().blockSignals(True)
+        self.jse.clearSelection()
+        self.jse.selectionModel().blockSignals(False)
+        self._show_accessory_detail(kind)
+
+    def _show_accessory_detail(self, kind: str) -> None:
+        if self.tabs.currentIndex() != 0 or not self._accessories or kind not in self._accessories:
+            self.accessories_block.select("")
+            self.detail_stack.setCurrentWidget(self.guide)
+            self._show_guide()
+            return
+        self.accessories_block.select(kind)
+        self.accessory_panel.show_accessory(
+            self._job(), self._jse_character, kind, self._accessories.get(kind),
+            self._accessory_inventory, self.ctx.windower_dir,
+        )
+        self.detail_stack.setCurrentWidget(self.accessory_panel)
+
+    def _sync_detail_panel(self) -> None:
+        if self.tabs.currentIndex() == 0 and self._accessories and self.jse.selected_row() is None:
+            chosen = self.accessories_block.selected_kind() or "neck"
+            self._show_accessory_detail(chosen)
+            return
+        self.accessories_block.select("")
+        self.detail_stack.setCurrentWidget(self.guide)
         self._show_guide()
 
     def _show_guide(self) -> None:
@@ -327,7 +475,11 @@ class GearPage(Page):
 
     def _build_cards(self) -> None:
         while self.cards_grid.count():
-            self.cards_grid.takeAt(0).widget().deleteLater()
+            w = self.cards_grid.takeAt(0).widget()
+            if w is not None:
+                w.hide()
+                w.setParent(None)
+                w.deleteLater()
         idx, job = self.tabs.currentIndex(), self._job()
         cards = []
         if idx == 0 and job:
@@ -359,10 +511,72 @@ class GearPage(Page):
             self.more_menu.addAction(f"Open on {label} ↗", lambda key=key: self._open_wiki(key))
         self._build_cards()
         self._update_footer()
-        self._show_guide()
+        self._sync_detail_panel()
 
     def _table(self) -> DataTable:
-        return self.stack.currentWidget()
+        return self.jse if self.tabs.currentIndex() == 0 else self.weapons
+
+    def _accessory_item_payload(self, kind: str):
+        job = self._job()
+        group = self._accessories.get(kind) if job else None
+        if not group:
+            return None
+        info = display_item(job, kind, group)
+        row = {
+            "item_id": info.get("item_id"),
+            "name": info.get("name"),
+            "tier": tier_label(info.get("tier")),
+            "owned": info.get("owned", False),
+            "from_game": True,
+        }
+        payload = self._item_payload(self.jse, row)
+        if not payload:
+            return None
+        notes = []
+        copy = info.get("copy")
+        if info.get("owned") and copy is not None:
+            if kind == "neck":
+                rp = neck_rp_info(copy)
+                notes.append(("info", f"{tier_label(info['tier'])} · {rp['path_display']} · {rp['rank_display']}"))
+                notes.append(("info", rp["rp_summary"]))
+            else:
+                augs = copy.get("augment_lines")
+                notes.append(("info", f"{tier_label(info['tier'])} · " + (", ".join(augs) if augs else "Augments: unknown")))
+        else:
+            notes.append(("info", "You don't own any tier of this accessory yet."))
+        if group.get("next_step"):
+            notes.append(("info", f"Next tier: {group['next_step']['name']} ({tier_label(group['next_step']['tier'])})"))
+        payload["notes"] = notes
+        return payload
+
+    def _show_accessory_item_details(self, kind: str = "") -> None:
+        chosen = kind or self.accessories_block.selected_kind()
+        if not chosen:
+            return
+        payload = self._accessory_item_payload(chosen)
+        if not payload:
+            return
+        if self.item_details.service.source is None:
+            self.item_details.service.request()
+        card = self.accessories_block.neck_card if chosen == "neck" else self.accessories_block.earring_card
+        anchor = QRect(card.mapToGlobal(card.rect().topLeft()), card.size())
+        self.item_details.card.present(payload, card, transient=False, anchor_rect=anchor)
+
+    def _show_item_details(self) -> None:
+        if self.tabs.currentIndex() == 0 and self.detail_stack.currentWidget() is self.accessory_panel:
+            self._show_accessory_item_details()
+            return
+        self.item_details.show(self._table())
+
+    def _accessory_context_menu(self, kind: str, global_pos) -> None:
+        self._accessory_selected(kind)
+        row = self.accessory_panel.current_item_row()
+        if not row:
+            return
+        menu = QMenu(self)
+        menu.addAction("Item details", lambda: self._show_accessory_item_details(kind))
+        add_open_actions(menu, self.ctx, row)
+        menu.exec(global_pos)
 
     def _item_payload(self, table, row):
         if not row or not (row.get("item_id") or row.get("name")):
@@ -385,7 +599,7 @@ class GearPage(Page):
         snapshot = self.ctx.inventory_snapshot or {}
         real_chars = {k: v for k, v in snapshot.items() if not k.startswith("Imported: ") and isinstance(v, list)}
         snapshot_available = bool(real_chars)
-        active = self.ctx.bridge.state.get("player_name", "")
+        active = self._character()
         active_key = next((k for k in real_chars if active and k.casefold() == active.casefold()), "")
 
         copies = []
@@ -557,6 +771,11 @@ class GearPage(Page):
         self.status(f"Removed {name}.")
 
     def _open_wiki(self, site: str = "") -> None:
+        if self.tabs.currentIndex() == 0 and self.detail_stack.currentWidget() is self.accessory_panel:
+            row = self.accessory_panel.current_item_row()
+            if row:
+                open_item(self.ctx, row, site)
+                return
         open_item(self.ctx, self._table().selected_row(), site)
 
     def _context_menu(self, pos) -> None:

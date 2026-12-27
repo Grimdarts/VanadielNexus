@@ -24,7 +24,9 @@ a = Analysis(
     runtime_hooks=[],
     # Not used by the app; keeps the exe smaller and startup faster
     excludes=['tkinter', 'unittest', 'pydoc', 'PySide6.QtQml', 'PySide6.QtQuick', 'PySide6.QtPdf',
-              'PySide6.QtOpenGL', 'PySide6.QtSql', 'PySide6.QtTest', 'PySide6.QtConcurrent', 'PySide6.QtDBus'],
+              'PySide6.QtOpenGL', 'PySide6.QtSql', 'PySide6.QtTest', 'PySide6.QtConcurrent', 'PySide6.QtDBus',
+              # Pillow only turns the game's item icons into PNGs; leave out what it would pull in
+              'numpy', 'yaml', 'charset_normalizer', 'PIL._avif', 'PIL._webp', 'PIL._imagingcms'],
     noarchive=False,
     optimize=0,
 )

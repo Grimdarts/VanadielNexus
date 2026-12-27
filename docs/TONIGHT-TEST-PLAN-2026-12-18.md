@@ -3,7 +3,7 @@
 Goal: test everything, fix what we find, release tonight. Claude walks you through it one step at a time; tick each box
 or say what's wrong. Problems go in the "Found" list at the bottom. Agents fix them in one round, then a short retest.
 
-Test app: `C:\Users\Jason\Games\VN-app\VanadielNexus.exe` (its own `VN-app\data`). **Close the desktop Nexus first**:
+Test app: `%USERPROFILE%\Games\VN-app\VanadielNexus.exe` (its own `VN-app\data`). **Close the desktop Nexus first**:
 both apps use the same ports.
 
 Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
@@ -11,7 +11,7 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 ## Part A: app pages (about 45 min, game not needed)
 
 - [x] A1 Window size and position are kept after closing and reopening (P3). Passed; see F1, F2
-- [x] A2 Page and tab names in title case (P2). Passed for now, under review as pages get used: Jason flags any odd name while testing that page
+- [x] A2 Page and tab names in title case (P2). Passed for now, under review as pages get used: The owner flags any odd name while testing that page
 - [x] A3 Item popup: stats in a 2×2 grid, **real item icon** in the corner; plain badge only when there's no icon (P1, P27). Passed after F3 (owner: "looks amazing"); F2 divider memory re-checked, passes
 - [x] A4 Inventory: same popup, icons (P27). Passed
 - [x] A5 Sets: base set first, then each mode in rotation order; the order stays put (P7). Gear grid shows icons (P27). Passed
@@ -21,7 +21,7 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 - [x] A9 Skillchain Calculator reads left to right (P14). Passed; ideas S55-S57 on the running list (next update)
 - [x] A10 Addons & Plugins: name, cards with checkbox, description, click to open settings, live demo for overlays, Nexus addons tab, per-character row (P16-P20, P24). Passed (owner: "exactly what I was looking for"); see F4, F5
 - [x] A11 Enemy Target Bar card: Look list (5 looks + Same as Player bar), "Show box behind enemy bar", "Enemy bar health always red". Passed (live demo follows every option)
-- [~] A12 TheBrain: online characters only by default, pins on top (P21). Moved: the tab only shows while TheBrain is loaded, and the many-alts case is Blunt's, so Blunt checks it after release. Owner just glances in Part C that Smalls and Tiny show
+- [~] A12 Partner addon tab: online characters only by default, pins on top (P21). Moved: the tab only shows while that addon is loaded, and the many-alts case is a multibox tester's, who checks it after release. Owner just glances in Part C that Smalls and Tiny show
 - [x] A13 Settings has only app settings now (P20). Passed
 - [x] A14 Layout only places overlays, with a Nexus Overlays section (P22). Passed; divider kept (F2); owner likes the "(off)" marks
 - [x] A15 G13 Controls: overlay settings + live preview (P23); subjob actions show under "SMN (all subjobs)" (S48); next rune easy to find on RUN (S41). Passed after F6; G13 divider kept (F2)
@@ -53,14 +53,14 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 - [x] C7 (pass 12-19 after F25, F26) Flip through every look, including the 3 materials. Matches the Player bar
 - [x] C8 (pass 12-19) Box off: stays off in every look; readable in a dark zone and a bright one
 - [x] C9 (pass 12-19) Always red on: solid red on a healthy mob; off again: colour shift returns
-- [ ] C10 (moved to Blunt after release, during endgame play: Tiny can't reach a mob that lives long enough) Multibox feel: no stutter with buffs and debuffs up
+- [ ] C10 (moved to a multibox tester after release, during endgame play: Tiny can't reach a mob that lives long enough) Multibox feel: no stutter with buffs and debuffs up
 
 ## Found (fix round)
 
 | # | Step | What's wrong | Who fixes | Fixed |
 |---|---|---|---|---|
 | F1 | A1 | About 20 tiny windows flash open and shut while the app starts. 54 buttons and labels were shown before they had a parent (Addons cards' Reload button, Guide Upgrades Fill button, Hotkeys hint) | Claude | Yes (show only after placing; startup and every page: 0 stray windows) |
-| F2 | A1 | What P3 really meant: the Hotkeys divider between the action list and the keyboard resets on every start. Jason: every divider in every window must remember | Claude | Yes (`widgets.Splitter.remember`: Hotkeys, G13 Controls, Layout, Wishlist, Goals, JSE & PREMA; Sets already had its own; a test fails any new divider without memory) |
+| F2 | A1 | What P3 really meant: the Hotkeys divider between the action list and the keyboard resets on every start. The owner: every divider in every window must remember | Claude | Yes (`widgets.Splitter.remember`: Hotkeys, G13 Controls, Layout, Wishlist, Goals, JSE & PREMA; Sets already had its own; a test fails any new divider without memory) |
 | F3 | A3 | JSE and newer Sets gear (Malignance, Nyame, +3/+4) show no icon: EquipViewer's PNG pack predates them; it extracts the ones it sees in game as `<id>.bmp`, which the app ignored | Claude | Yes (BMPs read too; 10 of 10 sampled now have icons). Gear never seen in game still has none: S54 |
 | F4 | A10 | Addon card descriptions from a README showed markdown link code (XIVPetBar: `([Windower 4](https://...))`) and stopped mid-sentence where the README wrapped | Claude | Yes (links keep their words, ** and ` dropped, reads the whole paragraph); not committed yet |
 | F5 | A10 | Owner sees two addons called Player Bars. Built from his settings the page has one Player Bars card (Nexus) plus xivbar and XIVPetBar (Windower), which Player Bars replaces | - | Not a bug: it was Party Bars and Player Bars (owner) |
@@ -87,10 +87,14 @@ Versions in this update: addon **1.18.20**, GearSwap framework **1.2.40**.
 | F26 | C7 | "Current panel" and "Framed" read like the same thing; only Framed offers the 3 materials | Claude | Yes (owner): "Current panel" renamed "Original Nexus bar"; Bar style hint says the materials need Framed. Merging the two: next update if wanted |
 | F27 | C7 | Framed enemy bar: the default Segoe UI text sits a little low, over the line (Box off) | Claude | Yes: with Box off the top row rides 3 px higher and Framed's line 2 px lower; addon 1.18.23 |
 
-**Quick re-checks 12-19 (owner): all pass.** TheBrain tab shows Smalls and Tiny; Sets (F10/F11) "looks amazing";
+**Quick re-checks 12-19 (owner): all pass.** The partner addon tab shows Smalls and Tiny; Sets (F10/F11) "looks amazing";
 G13 Runes & Wards leads with Use Selected Rune / Next rune (F6); Hotkeys "Use or select a specific rune" (F7).
 Left before release: F27 name line in game after addon 1.18.23.
 
 ## Release (after the retest)
 
 Claude merges into main, builds, runs the full suite, and shows you the release notes. Release only on your word.
+
+**Released 2026-12-19 on the owner's word:** v2.11.0 (commit 66bc814, addon 1.18.23, framework 1.2.40). Main was
+fast-forwarded to next/app 4244fb3 (full suite 3928 passed, 1 skipped; GitHub Tests passed). Notes on the GitHub
+Release, archived as `docs/archive/RELEASE-NOTES-2.11.0.md`. After release: a multibox tester runs A12 and C10.

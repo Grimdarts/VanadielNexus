@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 from vanadiel_nexus.core import framework_read
 from vanadiel_nexus.core import settings_edit as se
+from vanadiel_nexus.ui import theme
 from vanadiel_nexus.ui.framework_dialogs import LABELS, RECORD_TITLES, FrameworkSettingsDialog, OverlayItemDialog
 
 FEATURES = {'town_idle': True, 'kiting': {'movement_detect': False, 'engaged': False},
@@ -218,15 +219,13 @@ def test_macro_map_table_loads_edits_validates_and_checks_130_percent(tmp_path, 
 
     # Check 130% text size on BLU: headers stay visible and wider than their text.
     dialog.job_combo.setCurrentText('BLU')
-    font = dialog.font()
-    font.setPointSizeF((font.pointSizeF() if font.pointSizeF() > 0 else 10.0) * 1.3)
-    dialog.setFont(font)
+    dialog.setStyleSheet(theme.stylesheet(1.3))
     dialog.resize(660, 620)
     qtbot.wait(20)
     header = dialog.macro_map_table.horizontalHeader()
-    fm = dialog.macro_map_table.fontMetrics()
     for col, label in enumerate(('Spell set', 'Macro book', 'Macro set')):
-        assert header.sectionSize(col) >= fm.horizontalAdvance(label), (col, label)
+        assert header.sectionSize(col) >= header.sectionSizeHint(col) > 0, (col, label)
+        assert header.sectionViewportPosition(col) + header.sectionSize(col) <= header.viewport().width(), label
 
     # Duplicate name is refused on accept() with a plain message and dialog stays open.
     dialog.add_macro_map_btn.click()

@@ -72,7 +72,7 @@ class RevisionReview(QDialog):
         layout.addWidget(buttons)
 
     def showEvent(self, event):
-        theme.dark_title_bar(self)
+        theme.title_bar(self)
         super().showEvent(event)
 
 

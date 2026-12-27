@@ -111,7 +111,7 @@ class SwapReview(QDialog):
             if problem:
                 warn = widgets.label(problem, 'Caption', wrap=True)
                 warn.setTextFormat(Qt.PlainText)
-                warn.setStyleSheet(f'color: {theme.WARNING};')
+                theme.set_style(warn, f'color: @WARNING@;')
                 rl.addWidget(warn)
             bl.addWidget(row)
             self.rows.append((target, title, copy))

@@ -57,12 +57,27 @@ TRUSTED_MANIFESTS = {
     # 1.2.34 = 1.2.33 + Ctrl+W casts Warp first on BLM main or sub (says why when it can't), and Warp II on a targeted party member (never a ring fallback then).
     # 1.2.35 = 1.2.34 + I34 teleport cooldowns read with the game's own clock start (were 5 hours early, so every ring looked ready); Warp and Warp II wait 3 seconds (Warp II says so in party chat) and a second Ctrl+W cancels; the wait is the shared setting features.warp_spells.delay (0-10, default 3).
     # 1.2.36 = 1.2.35 + I37 an Instant Warp scroll is used as the last Ctrl+W fallback (its all-zero item data read as no charges); I38 long chat lines are split so every row keeps its colour, and teleport lines print in the normal colour.
+    # 1.3.1 polishes the G13 overlay (S49): 48px two-row header, 7-category action palette, top/left marker, Box ON/OFF, and roomier keycaps.
     # 1.2.40 lets keyboard hotkeys run the registered Windower addon actions.
-    '1.2.40': '5f229e7d3bf9a9dee1e51744415e3a57f0b5b9ad1f8d2dad95c3386cbccdb3bc',
+    # 1.3.2 adds edge docking for the G13 overlay.
+    # 1.3.3 = 1.3.2 + 1.2.40 (the 2.11.0 hotkey addon actions merged into the 1.3.x line).
+    '1.4.7': '7ceca6849aba830cfb0972dec42a6bb561afc37b07ab12bf4232247b62db7808',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '39815175b8494662aa154cd05d7ffc5cf945405bfb13f3199f644a8753605a57': '1.4.6',
+    'b5e317bef9082f454aef72a47343c4c8f8f08f334c857315ed2ebcb74996d0e8': '1.4.5',
+    '0927dd0314ff0035ae4303e7e47d86c070a3c4f7a5b84554a2836444f9f01033': '1.4.4',
+    '7c98bfd16a3c96457b7ae7219ee2202d97e5baa73aea1a74ea56ec51b8d8e50b': '1.4.3',
+    'b66d7dd97c722025418d2f9d5c37e7e1cc50d5a1a093eb587496f8987d60c800': '1.4.2',
+    'b0ad53285dc1124e6201b0b1e4ca1b6ba20665475448533090ee773caba7f0c2': '1.4.1',
+    '5b82fda410bb901eb0e3b4f5d0d36c4eea05f2ce84bd1052dcde835ecdf2c7b2': '1.4.0',
+    '7470401bfbd0d65c08960be8d71362b21305a6f556cddae9c551dce67950ecf7': '1.3.3',
+    'b2a1a823c9b99dbb482eb0a079999c42f4d690b34d3ba32ed77dcae3b01e44fd': '1.3.2',
+    '5f229e7d3bf9a9dee1e51744415e3a57f0b5b9ad1f8d2dad95c3386cbccdb3bc': '1.2.40',
+    'ae6d5c5e3878636defae7a38cf770ba139678d2881201eca3c31f71f13e96d07': '1.3.1',
+    '8bd7822ed13b353fed99ca034db77af4a419534f30a9e9c8423f7df0a85a6048': '1.3.0',
     '7530fabd59be3a4374812785f728dbd112b131a94e8595f79e0542a41e41f6f6': '1.2.39',
     '6c08ad7193341394e445b895bb468a602376061469702b41335347aab21c7df8': '1.2.38',
     '1ae8cfddf9eb3280a09f150719af2c2ec1f1369f3b7a7728b4b40e2ab568537f': '1.2.37',

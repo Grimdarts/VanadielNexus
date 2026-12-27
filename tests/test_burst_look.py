@@ -332,6 +332,7 @@ def test_app_message_to_addon_draw_and_reload(
     settings = {
         "skillchain_box": True, "burst_glow": "astral", "burst_motion": False,
         "burst_sounds": True, "burst_glow_size": "large", **sound_overrides,
+        "overlay_size_target": 143, "overlay_size_skillchain": 154,   # both drawn at 100%
     }
     bridge.configure_overlay_look(overlay_look.wire_values(settings))
     bridge.configure_burst_look(overlay_look.burst_wire_values(settings))
@@ -345,7 +346,7 @@ def test_app_message_to_addon_draw_and_reload(
         bridge._handle_datagram(packet.encode())
     wire = {message.split("|")[0]: message for message, port in messages if port == 5555}
     assert bridge.state["burst_look_protocol"] == 2
-    assert len(wire["OVERLAY_LOOK"].split("|")) == 18
+    assert len(wire["OVERLAY_LOOK"].split("|")) == 19
     burst_values = f"astral|0|{wire_sounds}|large"
     assert wire["BURST_LOOK"].endswith(f"|{burst_values}")
     assert len(wire["BURST_LOOK"].encode()) <= 256

@@ -144,7 +144,7 @@ The owner's ideas, to talk through after the current round of fixes. Nothing her
   distance together).
 - **Overlays per character (owner, 2026-12-16).** Choose which Nexus overlays each logged-in character shows, so an
   alt doesn't draw its own skillchain box, burst glow or bars when nobody watches its screen. Today the on/off
-  switches are shared by every character; only box positions are saved per character. Blunt runs most of his
+  switches are shared by every character; only box positions are saved per character. A multibox tester runs most of their
   party on one PC, so this matters most for him. Talk through whether "main shows everything, alts show nothing
   unless ticked" is the right default.
 - **Character pills order (owner, 2026-12-16, polish).** The character pills at the top of the app sort by who

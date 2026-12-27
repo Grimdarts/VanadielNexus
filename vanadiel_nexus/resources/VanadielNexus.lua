@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.18.23'
+_addon.version = '1.24.9'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -99,7 +99,39 @@ local function decode_augments(item_tbl)
             end
         end
     end
-    return table.concat(parts, ', ')
+    return table.concat(parts, ', '), parts, dec
+end
+
+if overlay and small_addons then
+    local loader = loadfile(windower.addon_path .. 'nexus_overlay/stats_host.lua')
+    if loader then overlay.stats_host = loader().new(overlay, small_addons, windower, decode_augments) end
+end
+
+local function jse_neck_fields(data, tier)
+    -- Windower augment system 4. The low two bits of the little-endian
+    -- word in bytes 5-6 are the path; JSE necks only use path A.
+    if type(data) ~= 'string' or #data ~= 24 then return ',"jse_neck":{}' end
+    local kind, flags = data:byte(1, 2)
+    local low, high, rank_byte = data:byte(5, 7)
+    local rank = math.floor(rank_byte % 128 / 4)
+    if (kind ~= 2 and kind ~= 3) or flags ~= 0x83 or low % 4 ~= 0
+        or rank < 1 or rank > 15 + 5 * tier then return ',"jse_neck":{}' end
+    -- The research records +0x28 for a 10 RP Heroism Crystal and a reset
+    -- at rank-up. After removing the path bits, this is RP earned at this rank.
+    local rp_earned = math.floor((low + high * 256) / 4)
+    return string.format(',"jse_neck":{"path":"A","rank":%d,"rp_earned":%d}', rank, rp_earned)
+end
+
+local function jse_inventory_fields(item, augment_lines)
+    -- All 132 IDs are contiguous: three necks, then three earrings per job.
+    if item.id < 25417 or item.id > 25548 then return '' end
+    local slot = (item.id - 25417) % 6
+    if slot < 3 then return jse_neck_fields(item.extdata, slot) end
+    local escaped = {}
+    for _, line in ipairs(augment_lines or {}) do
+        escaped[#escaped + 1] = '"' .. json_escape(line) .. '"'
+    end
+    return ',"jse_earring_augments":[' .. table.concat(escaped, ',') .. ']'
 end
 
 local function classify_resource_item(res_item)
@@ -311,7 +343,7 @@ local function scan_all_bags()
                     if not r_item or not r_item.en or r_item.en == '' then return nil end
                     if r_item and r_item.en then
                         local iname = r_item.en
-                        local aug_str = decode_augments(itm)
+                        local aug_str, aug_lines = decode_augments(itm)
                         local icat = classify_resource_item(r_item)
                         table.insert(inv_list, {
                             name = iname,
@@ -321,6 +353,7 @@ local function scan_all_bags()
                             augments = aug_str,
                             category = icat,
                             item_id = itm.id,
+                            jse_fields = jse_inventory_fields(itm, aug_lines),
                             move_copy = bdef.id ~= 17 and move_ext(itm) or nil,
                             move_stack = bdef.id ~= 17 and r_item.stack or nil,
                             move_gear = r_item.slots and next(r_item.slots) ~= nil or false,
@@ -386,7 +419,7 @@ local update_sequence = 0
 local last_move_id = 0
 local move_needs_scan = false
 local bridge_challenge = ''
-local function send_snapshot(payload, sequence)
+local function send_snapshot(payload, sequence, kind)
     -- Stay below the UDP maximum even with the JSON envelope. Hex encoding
     -- permits splitting arbitrary UTF-8 bytes without corrupting item names.
     local chunk_bytes = 10000
@@ -398,11 +431,13 @@ local function send_snapshot(payload, sequence)
         local fragment = payload:sub(index * chunk_bytes + 1, (index + 1) * chunk_bytes)
         local hex = fragment:gsub('.', function(c) return string.format('%02x', c:byte()) end)
         local packet = string.format(
-            '{"type":"SNAPSHOT_CHUNK","session_id":"%s","challenge":"%s","update_seq":%d%s,"scan_id":"%s","scan_time":%.6f,"index":%d,"total":%d,"data":"%s"}',
-            json_escape(session_id), bridge_challenge, sequence, port_field(), scan_id, stamp, index, total, hex)
+            '{"type":"%s","session_id":"%s","challenge":"%s","update_seq":%d%s,"scan_id":"%s","scan_time":%.6f,"index":%d,"total":%d,"data":"%s"}',
+            kind or 'SNAPSHOT_CHUNK', json_escape(session_id), bridge_challenge, sequence,
+            port_field(), scan_id, stamp, index, total, hex)
         local ok, sent = pcall(function() return udp_out:sendto(packet, UDP_HOST, UDP_SEND_PORT) end)
         if not ok or not sent then return end
     end
+    return true
 end
 
 local function build_and_send_state(include_bags, scan_token)
@@ -435,10 +470,10 @@ local function build_and_send_state(include_bags, scan_token)
                     tostring(it.move_gear), tostring(it.move_equipped), tostring(it.move_bazaar), tostring(it.move_busy))
             end
             table.insert(inv_parts, string.format(
-                '{"name":"%s","count":%d,"character":"%s","bag":"%s","augments":"%s","category":"%s","item_id":%d%s}',
+                '{"name":"%s","count":%d,"character":"%s","bag":"%s","augments":"%s","category":"%s","item_id":%d%s%s}',
                 json_escape(it.name), it.count, json_escape(it.character),
                 json_escape(it.bag), json_escape(it.augments),
-                json_escape(it.category), it.item_id or 0, move_fields
+                json_escape(it.category), it.item_id or 0, move_fields, it.jse_fields or ''
             ))
         end
         inv_json = '[' .. table.concat(inv_parts, ',') .. ']'
@@ -499,9 +534,11 @@ local function build_and_send_state(include_bags, scan_token)
     end
     if listen_port and bridge_challenge ~= '' then
         payload = payload:sub(1, -3)
-            .. (small_addons and ',"g13_overlay_font":true' or '')
-            .. (overlay and ',"overlay_fonts_protocol":1' or '')
-            .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 5 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
+            .. (small_addons and ',"g13_overlay_font":true,"find_max_lines":21,"g13_overlay_recasts":true,"enemy_bar_debuff_timers":true,"g13_overlay_polish":true,"parser_protocol":1,"parser_board_protocol":1,"overlay_dock_protocol":1,"status_panel_protocol":1,"stats_overlays_protocol":1' or '')
+            .. (overlay and ',"overlay_fonts_protocol":2,"party_extras_protocol":1,"party_headpieces_protocol":1,"info_pills_protocol":1,"party_bars_protocol":1' or '')
+            .. (overlay and ',"overlay_sizes_protocol":2' or '')
+            .. (overlay and overlay.stats_host and ',"buff_casters_protocol":1,"loot_popups_protocol":1,"overlay_menus_protocol":1' or '')
+            .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"addon_state_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 6 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)
@@ -530,6 +567,273 @@ local function send_message(kind, body)
     pcall(function() udp_out:sendto(packet, UDP_HOST, UDP_SEND_PORT) end)
 end
 
+local combat = {generation=0}
+local small_addons_wire
+do
+    local last_report = -math.huge
+    local function send(encoded)
+        if bridge_challenge == '' or not listen_port then return end
+        update_sequence = update_sequence + 1
+        local packet = string.format(
+            '{"type":"PARSER_SNAPSHOT","session_id":"%s","challenge":"%s","update_seq":%d,"generation":%d,"snapshot":%s}',
+            json_escape(session_id), bridge_challenge, update_sequence, combat.generation, encoded)
+        return send_snapshot(packet, update_sequence, 'PARSER_CHUNK')
+    end
+
+    local function board_config()
+        local cfg = small_addons and small_addons.parser_board
+        if combat.collector and overlay and cfg and cfg.enabled then return cfg end
+    end
+
+    local function board_allowed()
+        if not board_config() or overlay.hidden or layout.active then return false end
+        local info = windower.ffxi.get_info()
+        return info ~= nil and info.logged_in == true and not (info.menu_open and overlay.settings.hide_in_menus)
+    end
+
+    local function ensure_board()
+        if combat.board then return combat.board end
+        if combat.board_unavailable then return end
+        local loader = loadfile(overlay.root .. 'parser_board.lua')
+        if not loader then combat.board_unavailable = true; return end
+        local board = loader().new({
+            root=overlay.root, pieces=overlay.pieces, themes=overlay.themes,
+            materials=overlay.bar_materials, clock=os.clock, resources=res,
+        })
+        board:set_position(overlay:parser_position(combat.player))
+        combat.board = board
+        return board
+    end
+
+    local function position_dock(board, dock)
+        local area = board:layout_bounds(combat.board_size, dock.scale)
+        board:set_position(dock:geometry(area.w, area.h))
+        dock:draw()
+        if dock.docked and not dock.animation and board.visible then board:hide() end
+    end
+
+    local function draw_board(force, reuse_snapshot)
+        combat.board_allowed = board_allowed()
+        if not combat.board_allowed then
+            if combat.board and combat.board.visible then combat.board:hide() end
+            if combat.dock then combat.dock:conceal() end
+            if overlay and overlay.parser_drag then overlay.parser_drag.board = nil end
+            return
+        end
+        local board = ensure_board()
+        if not board then return end
+        local cfg, settings = board_config(), overlay.settings
+        local dock = combat.dock
+        local dock_cfg = small_addons.parser_dock
+        if dock_cfg and dock_cfg.enabled and not dock and small_addons.dock_module then
+            board:hide()
+            dock = small_addons.dock_module.new({windower=windower, clock=socket.gettime, label='Parser',
+                layer=overlay.pieces.new(overlay.root, require('images'), require('texts')),
+                dir=overlay.data, path=overlay.data .. 'parser-dock-' .. combat.player.name .. '.txt'})
+            combat.dock = dock
+            windower.send_command('nexus_overlay g13_dock query')
+        elseif dock and (not dock_cfg or not dock_cfg.enabled) then
+            dock.layer:destroy()
+            combat.dock, dock = nil, nil
+            board:set_position(overlay:parser_position(combat.player))
+        end
+        if dock then
+            if dock.config and dock.config.edge ~= dock_cfg.edge then dock:conceal() end
+            dock.config = dock_cfg
+            dock:combat(combat.collector.mode)
+        end
+        local needs_snapshot = not dock or not dock.docked or dock_cfg.tab == 'live'
+        if not reuse_snapshot and needs_snapshot then
+            local now = os.clock()
+            local stale = not combat.board_snapshot or combat.board_snapshot.run_id ~= combat.collector.run_id
+                or combat.board_snapshot.mode ~= combat.collector.mode
+            if not dock and not force and not stale and combat.board_sampled and now - combat.board_sampled < 1 then return end
+            if not combat.board_sampled or now - combat.board_sampled >= 1 or stale or (force and not dock) then
+                local snapshot = combat.collector.engine:snapshot()
+                snapshot.mode, snapshot.run_id = combat.collector.mode, combat.collector.run_id
+                combat.board_snapshot, combat.board_sampled = snapshot, now
+            end
+            if dock and dock_cfg.tab == 'live' then
+                dock.readout = dock.readout_sample == combat.board_sampled and dock.readout
+                    or board:dock_readout(combat.board_snapshot)
+                dock.readout_sample = combat.board_sampled
+            end
+        end
+        local player = combat.player
+        local player_look, board_theme = nil, cfg.theme
+        if cfg.look == 'same' then
+            player_look = small_addons.settings.player.look
+            if player_look == 'saved' then player_look = overlay:ensure_player_profile(player).look end
+            board_theme = small_addons.settings.player.theme or board_theme
+        end
+        local font_override = overlay:font_override('parser')
+        local board_font = (overlay.fonts and overlay.fonts.parser) or cfg.font
+        local opts = {
+            size=cfg.size, look=cfg.look, player_look=player_look, theme=board_theme, global_theme=settings.theme,
+            font=board_font, font_override=font_override, box=cfg.box, max_rows=cfg.max_rows,
+            scale=cfg.scale and cfg.scale / 100 or settings.scale,
+            see_through=settings.see_through, collector=player.name, player_id=player.id,
+            draggable=not dock, force=force,
+        }
+        if dock then
+            dock.theme, dock.scale, dock.font = board:dock_style(opts), opts.scale, board_font
+            dock.box, dock.see, dock.other = cfg.box, settings.see_through, combat.g13_rail
+            combat.board_size = cfg.size
+            position_dock(board, dock)
+            if dock.docked or (dock.animation and board.visible) then return end
+        end
+        if board:update(combat.board_snapshot, opts) then
+            if dock then
+                position_dock(board, dock)
+            else
+                local area = board:bounds()
+                if area then board:set_position(overlay:clamp_parser_position(area.x, area.y, area)) end
+            end
+        end
+    end
+
+    function combat.toggle_dock(intent)
+        local dock = combat.dock
+        if not dock or not combat.board_allowed then return end
+        dock:combat(combat.collector.mode, true)
+        dock:toggle(intent)
+        draw_board(true)
+    end
+
+    function combat.dock_frame()
+        local dock = combat.dock
+        if not dock or not dock.hit then return end
+        if dock.drag then
+            local moved, clicked = dock:input()
+            if clicked then combat.toggle_dock()
+            elseif moved then position_dock(combat.board, dock) end
+        end
+        if dock.animation then
+            dock:step()
+            position_dock(combat.board, dock)
+        end
+    end
+
+    function combat.board_frame()
+        local board = combat.board
+        if not board or not board.visible then return end
+        local changed, confirmed = board:input(function() combat.command('reset') end, combat.command)
+        if changed and not confirmed then draw_board(true, true) end
+    end
+
+    function combat.g13_dock_rail(edge, offset, span)
+        combat.g13_rail = offset and span and {edge=edge, offset=offset, span=span} or nil
+        local dock = combat.dock
+        if dock and dock.hit then
+            dock.other = combat.g13_rail
+            position_dock(combat.board, dock)
+        end
+    end
+
+    function combat.board_visibility()
+        if board_allowed() ~= combat.board_allowed then draw_board(true) end
+    end
+
+    function combat.board_layout_item()
+        local cfg = board_config()
+        local board = cfg and ensure_board()
+        if not board then return end
+        local x, y = board:get_position()
+        if combat.dock then x, y = overlay:parser_position(combat.player) end
+        local area = board:layout_bounds(cfg.size, cfg.scale and cfg.scale / 100 or overlay.settings.scale)
+        area.x, area.y = x, y
+        area.id, area.label, area.board = 'nexus.parser', 'Combat Parser', board
+        return area
+    end
+
+    function combat.move_board(x, y, area, save)
+        local board = combat.board
+        board:set_position(overlay:clamp_parser_position(x, y, area))
+        if save then
+            local px, py = board:get_position()
+            overlay:save_spot('parser', combat.player.name, px, py)
+        else
+            draw_board(true, true)
+        end
+    end
+
+    function combat.board_settings_changed()
+        draw_board(true)
+    end
+
+    function combat.clear()
+        if combat.dock then combat.dock.layer:destroy(); combat.dock = nil end
+        if combat.board then
+            combat.board:destroy()
+            overlay.positions.parser = nil
+        end
+        combat.collector, combat.player = nil, nil
+        combat.board, combat.board_snapshot, combat.board_sampled = nil, nil, nil
+        combat.board_allowed, combat.board_unavailable = false, nil
+    end
+
+    function combat.configure(name, generation)
+        if generation <= combat.generation then return end
+        combat.generation = generation
+        local player = windower.ffxi.get_player()
+        combat.clear()
+        if name == '-' then
+            small_addons.parser_board, small_addons.parser_board_wire = nil, nil
+            small_addons:configure_parser_dock(nil)
+            return
+        end
+        if not player or not player.id or not player.name or player.name:lower() ~= name then return end
+        local loader = loadfile(windower.addon_path .. 'nexus_overlay/parser.lua')
+        if not loader then return end
+        -- The Windows CRT clock is elapsed process lifetime, independent of calendar changes.
+        local collector = loader().collector({
+            player_id=player.id, ffxi=windower.ffxi, resources=res, clock=os.clock, escape=json_escape, send=send,
+            report=function(channel, line)
+                local now = os.clock()
+                if now - last_report < 1.5 then
+                    windower.add_to_chat(207, '[Nexus] Wait a moment before sending another parse report.')
+                    return
+                end
+                last_report = now
+                windower.send_command('input /' .. channel .. ' ' .. line)
+            end,
+        })
+        combat.collector, combat.player = collector, player
+        local function tick()
+            if combat.collector ~= collector then return end
+            collector:tick()
+            draw_board(false)
+            coroutine.schedule(tick, 1)
+        end
+        tick()
+    end
+
+    function combat.command(action, channel)
+        if not combat.collector or not combat.collector:command(action, channel) then return false end
+        if action ~= 'report' then draw_board(true) end
+        return true
+    end
+
+    function combat.zone()
+        if not combat.collector then return end
+        combat.collector:zone()
+        if combat.dock then
+            combat.dock.combat_mode, combat.dock.quiet_since = combat.collector.mode, nil
+        end
+        draw_board(true)
+    end
+
+    function combat.disconnect()
+        combat.clear()
+        combat.generation = 0
+        small_addons_wire = nil
+        if small_addons then
+            small_addons.parser_board, small_addons.parser_board_wire = nil, nil
+            small_addons:configure_parser_dock(nil)
+        end
+    end
+end
+
 -- Heartbeat and goodbye let the app tell a closed box from a quiet one. They carry the current
 -- sequence without advancing it, so they never reorder state updates.
 local function send_presence(kind)
@@ -546,7 +850,7 @@ local function layout_clear()
     end
     for _, b in pairs(layout.buttons) do b:destroy() end
     if layout.hint then layout.hint:destroy() end
-    if layout.active and overlay then overlay:announce('layout', false) end
+    if layout.active then windower.send_command('nexus_overlay layout off') end
     layout.frames, layout.buttons, layout.hint, layout.active, layout.selected = {}, {}, nil, false, 0
 end
 
@@ -573,28 +877,61 @@ local function layout_select(index)
     layout.selected = index
 end
 
+local function layout_position(x, y, w, h, screen)
+    return math.max(0, math.min(x, screen.ui_x_res - w)),
+        math.max(0, math.min(y, screen.ui_y_res - h))
+end
+
 local function layout_show()
     layout_clear()
     local ok_libs, images, texts = pcall(function() return require('images'), require('texts') end)
     if not ok_libs then return end
+    local parser_item = combat.board_layout_item()
+    local info_items = {}
+    local native_info = overlay and overlay:info_layout_items(info_items)
+    local party = small_addons and small_addons.settings.party
+    local design = overlay and party and overlay:party_design(party)
+    local native_party = party and party.enabled and (design and (design.snap or design.layout == 'numbers')
+        or not design and party.look == 'game')
+    local items = {}
     for _, it in ipairs(layout.items) do
+        if it.id ~= 'nexus.parser' and it.id ~= 'nexus.status_panel' and it.id ~= 'nexus.stats'
+            and it.id ~= 'nexus.bags' and it.id ~= 'nexus.loot' and not (native_info and it.id == 'nexus.info')
+            and not (native_party and it.id == 'nexus.party') then items[#items + 1] = it end
+    end
+    for _, it in ipairs(info_items) do items[#items + 1] = it end
+    if parser_item then items[#items + 1] = parser_item end
+    if layout.panel then items[#items + 1] = layout.panel end
+    if overlay and overlay.stats_host then
+        overlay.stats_host:layout_items(items)
+        overlay.stats_host:hide()
+    end
+    local ws = windower.get_windower_settings()
+    for _, it in ipairs(items) do
+        local area = overlay and overlay:layout_area(it.id)
+        local x, y, w, h = it.x, it.y, it.w, it.h
+        if area then x, y, w, h = area.x, area.y, area.width, area.height end
+        local anchor_x, anchor_y = area and area.spot_x - x or 0, area and area.spot_y - y or 0
+        w, h = math.min(w, ws.ui_x_res), math.min(h, ws.ui_y_res)
+        x, y = layout_position(x, y, w, h, ws)
         local box = images.new({
-            pos = {x = it.x, y = it.y},
-            size = {width = it.w, height = it.h},
+            pos = {x = math.floor(x), y = math.floor(y)},
+            size = {width = math.floor(w), height = math.floor(h)},
             color = {alpha = FRAME_COLOR[1], red = FRAME_COLOR[2], green = FRAME_COLOR[3], blue = FRAME_COLOR[4]},
             draggable = true,
         })
         local label = texts.new(it.label, {
-            pos = {x = it.x + 4, y = it.y + 2},
+            pos = {x = math.floor(x) + 4, y = math.floor(y) + 2},
             text = {size = 10, font = 'Arial', stroke = {width = 1, alpha = 255}},
             bg = {alpha = 0},
             flags = {draggable = false, bold = true},
         })
         box:show()
         label:show()
-        table.insert(layout.frames, {id = it.id, box = box, label = label})
+        table.insert(layout.frames, {id = it.id, box = box, label = label, parser = it.board and it,
+            stat_item = it.stat_kind and it, info_item = it.info_box and it,
+            anchor_x = anchor_x, anchor_y = anchor_y, w = w, h = h})
     end
-    local ws = windower.get_windower_settings()
     local cx = math.floor(ws.ui_x_res / 2)
     layout.buttons.save = layout_button('Save layout', cx - 130, 40, 14, 165, 198)
     layout.buttons.cancel = layout_button('Cancel', cx + 30, 40, 38, 50, 77)
@@ -608,7 +945,8 @@ local function layout_show()
     })
     layout.hint:show()
     layout.active = true
-    if overlay then overlay:announce('layout', true) end
+    combat.board_visibility()
+    windower.send_command('nexus_overlay layout on')
     if #layout.frames > 0 then layout_select(1) end
     windower.add_to_chat(207, '[VanadielNexus] Layout mode: Tab picks a frame, arrows move it (Shift = 10 px), Enter saves, Esc cancels. '
         .. 'To drag with the mouse, hold the right button first. (//vn layout save | //vn layout cancel)')
@@ -620,7 +958,22 @@ local function layout_finish(save)
         local parts = {}
         for _, f in ipairs(layout.frames) do
             local x, y = f.box:pos()
-            table.insert(parts, string.format('"%s":[%d,%d]', json_escape(f.id), math.floor(x + 0.5), math.floor(y + 0.5)))
+            x, y = layout_position(x, y, f.w, f.h, windower.get_windower_settings())
+            x, y = math.floor(x + 0.5), math.floor(y + 0.5)
+            if f.parser then
+                if f.parser.board == combat.board and combat.board_layout_item() then
+                    combat.move_board(x, y, f.parser, true)
+                end
+            elseif f.id == 'nexus.status_panel' then
+                windower.send_command(('nexus_overlay panel_position move %d %d'):format(x,y))
+            elseif f.stat_item then
+                overlay.stats_host:move(f.stat_item.stat_kind, x, y, f.stat_item, true)
+            elseif f.info_item then
+                overlay:move_info(f.info_item, x, y)
+            else
+                table.insert(parts, string.format('"%s":[%d,%d]', json_escape(f.id),
+                    math.floor(x + f.anchor_x + 0.5), math.floor(y + f.anchor_y + 0.5)))
+            end
         end
         send_message('LAYOUT_RESULT', ',"positions":{' .. table.concat(parts, ',') .. '}')
         windower.add_to_chat(207, '[VanadielNexus] Layout sent to the app. Your addons move in a moment.')
@@ -628,11 +981,32 @@ local function layout_finish(save)
         windower.add_to_chat(207, '[VanadielNexus] Layout mode closed without saving.')
     end
     layout_clear()
+    combat.board_visibility()
 end
+
+-- A chat addon (BattleMod) can reprint the reply to the enemy bar's quiet level check after the
+-- packet was blocked; hide that one line too.
+windower.register_event('incoming text', function(original, modified, mode, modified_mode, blocked)
+    local game = overlay and overlay.stats_host and overlay.stats_host.game
+    if not blocked and game and (game:swallow_check_text(original)
+        or (modified ~= original and game:swallow_check_text(modified))) then return true end
+    if not blocked and overlay and overlay.state and overlay.state.swallow_check_text
+        and overlay.state:swallow_check_text(original) then
+        return true
+    end
+end)
 
 -- Mouse kinds: 1 left down, 2 left up. The buttons act on release; a click on a frame selects it.
 windower.register_event('mouse', function(kind, x, y, delta, blocked)
-    if not layout.active then return overlay and overlay:mouse(kind, x, y, blocked) or nil end
+    if not layout.active then
+        if overlay and overlay.stats_host and overlay.stats_host:mouse(kind, x, y, blocked) then return true end
+        if combat.dock and combat.dock:mouse(kind, x, y, blocked) then return true end
+        if combat.dock and combat.board and combat.board:mouse(kind, x, y, blocked) then return true end
+        if overlay and not combat.dock and (combat.board or overlay.parser_drag)
+            and overlay:parser_mouse(combat.board, combat.player and combat.player.name,
+                kind, x, y, blocked, combat.move_board) then return true end
+        return overlay and overlay:mouse(kind, x, y, blocked) or nil
+    end
     for name, b in pairs(layout.buttons) do
         if b:hover(x, y) then
             if kind == 2 then layout_finish(name == 'save') end
@@ -651,7 +1025,10 @@ end)
 
 -- Layout keys are kept from the game, press and release, while layout mode is open
 windower.register_event('keyboard', function(dik, pressed, flags, blocked)
-    if overlay and (not layout.active or not pressed) and overlay:key(dik, pressed, blocked) then return true end
+    if overlay and (not layout.active or not pressed) and overlay:key(dik, pressed, blocked) then
+        combat.board_visibility()
+        return true
+    end
     if dik == DIK.lshift or dik == DIK.rshift then
         layout.shift = pressed
         return
@@ -668,7 +1045,8 @@ windower.register_event('keyboard', function(dik, pressed, flags, blocked)
         if f then
             local step = layout.shift and 10 or 1
             local x, y = f.box:pos()
-            f.box:pos(x + ARROWS[dik][1] * step, y + ARROWS[dik][2] * step)
+            f.box:pos(layout_position(x + ARROWS[dik][1] * step, y + ARROWS[dik][2] * step,
+                f.w, f.h, windower.get_windower_settings()))
         end
     elseif dik == DIK.tab then
         if #layout.frames > 0 then layout_select(layout.selected % #layout.frames + 1) end
@@ -695,8 +1073,21 @@ local move_results, move_result_order = {}, {}
 local last_chat_move_id = 0
 local field_bags = {[5]='Satchel', [6]='Sack', [7]='Case'}
 local field_enabled, field_put_back = true, true
+-- An Utsusemi cast waiting for an opened toolbag's item-use animation to end.
+local pending_cast
 local character_addons, character_addons_wire = {}, nil
 local addon_commands = {}
+local function send_addon_state()
+    if bridge_challenge == '' or not listen_port then return end
+    local keys = {}
+    for name in pairs(addon_commands) do keys[#keys + 1] = name end
+    table.sort(keys)
+    local parts = {}
+    for _, name in ipairs(keys) do
+        parts[#parts + 1] = string.format('"%s":%s', json_escape(name), tostring(addon_commands[name] == true))
+    end
+    send_message('ADDON_STATE', ',"addons":{' .. table.concat(parts, ',') .. '}')
+end
 local field_dir = windower.addon_path and windower.addon_path .. 'data/'
 local field_path = field_dir and field_dir .. 'field-items.txt'
 local field_saved
@@ -866,6 +1257,7 @@ local function move_partial_message(job, reason)
 end
 
 local function stop_inventory_move(reason)
+    pending_cast = nil
     if move_job and move_job.field then
         move_job = nil
     elseif move_job then
@@ -1001,6 +1393,14 @@ end
 
 -- These gathering and lockpicking tools are classified as General in resources.
 local gathering_tools = {[605]=true, [1020]=true, [1021]=true, [1022]=true, [1023]=true}
+-- Utsusemi tools (owner, 2026-12-20): Shihei (1179) first, then Shikanofuda (2972). The game needs
+-- them in Inventory, so a stack is fetched from Satchel/Sack/Case when none is carried.
+local shadow_tools = {[1179]=1, [2972]=2}
+-- With no loose tools in those bags (owner, 2026-12-20), a toolbag is pulled and opened, the rest of the
+-- toolbag stack goes back where it came from, and the tools stay in Inventory for the next casts.
+local shadow_toolbags = {[5314]=1, [5868]=2}
+local TOOLBAG_CAST_DELAY = 2
+local ninjutsu_commands = {ma=true, magic=true, nin=true, ninjutsu=true}
 
 local function field_item(name, item)
     local resource = res.items[item.id]
@@ -1010,6 +1410,8 @@ local function field_item(name, item)
 end
 
 windower.register_event('outgoing text', function(original, modified, blocked)
+    local game = overlay and overlay.stats_host and overlay.stats_host.game
+    if not blocked and game then game:outgoing_text(original, modified) end
     if blocked or not original or modified == '' or not field_enabled or character_addons.field_items_enabled == false or not inventory_ready then return end
     if move_job and move_job.field and move_job.replay == original then
         move_job.replay = nil
@@ -1017,7 +1419,8 @@ windower.register_event('outgoing text', function(original, modified, blocked)
     end
     local command, args = original:match('^/(%a+)%s+(.+)$')
     command = command and command:lower()
-    if command ~= 'item' and command ~= 'i' then return end
+    local tools = command and ninjutsu_commands[command] and shadow_tools
+    if not tools and command ~= 'item' and command ~= 'i' then return end
     if original:find('[;\r\n]') then return end
     args = args:gsub('%s*<wait[%s%d%.]*>%s*$', '')
     local name = args:match('^"([^"]+)"%s+%S') or args:match("^'([^']+)'%s+%S")
@@ -1025,39 +1428,71 @@ windower.register_event('outgoing text', function(original, modified, blocked)
     if not name then return end
     if windower.from_shift_jis then name = windower.from_shift_jis(name) end
     name = name:lower()
+    if tools and not name:match('^utsusemi: %a+$') then return end
+    local function wanted(item)
+        if tools then return tools[item.id] ~= nil end
+        return field_item(name, item)
+    end
+    -- Shihei before Shikanofuda, then the smallest stack.
+    local function better(item, best)
+        if not best then return true end
+        if tools and tools[item.id] ~= tools[best.id] then return tools[item.id] < tools[best.id] end
+        return item.count < best.count
+    end
 
     local inventory, _, free = move_read(0, true)
     if not inventory then return end
+    local carried
     for slot, item in pairs(inventory) do
-        if type(slot) == 'number' and field_item(name, item) then return end
-    end
-
-    local best
-    for bag = 5, 7 do
-        local items = move_read(bag, true)
-        for slot, item in pairs(items or {}) do
-            if type(slot) == 'number' and field_item(name, item)
-                and (not best or item.count < best.count) and not move_available(items, bag, slot) then
-                best = {bag=bag, slot=slot, id=item.id, count=item.count, ext=move_ext(item)}
-            end
+        if type(slot) == 'number' and wanted(item) then return end
+        local rank = tools and type(slot) == 'number' and shadow_toolbags[item.id]
+        if rank and not move_available(inventory, 0, slot)
+            and (not carried or rank < shadow_toolbags[carried.id]) then
+            carried = {bag=0, slot=slot, id=item.id, count=item.count, ext=move_ext(item)}
         end
     end
+
+    local function search()
+        local best
+        for bag = 5, 7 do
+            local items = move_read(bag, true)
+            for slot, item in pairs(items or {}) do
+                if type(slot) == 'number' and wanted(item)
+                    and better(item, best) and not move_available(items, bag, slot) then
+                    best = {bag=bag, slot=slot, id=item.id, count=item.count, ext=move_ext(item)}
+                end
+            end
+        end
+        return best
+    end
+    local best = search()
+    local toolbag
+    if not best and tools then
+        tools, toolbag = shadow_toolbags, true
+        best = carried or search()
+    end
     if not best then return end
-    if move_job then
-        move_chat(move_job.field and 'Wait for your item to finish.' or 'Wait for your bag moves to finish.')
+    if move_job or pending_cast then
+        move_chat((move_job and not move_job.field) and 'Wait for your bag moves to finish.' or 'Wait for your item to finish.')
         return true
     end
     local resource = res.items[best.id]
-    if free == 0 then
-        move_chat('Inventory is full: free one slot to use ' .. resource.en .. ' from your ' .. field_bags[best.bag] .. '.')
+    -- An opened toolbag needs a free slot for its tools, and one more for the toolbag when it is pulled.
+    local needed = (toolbag and 1 or 0) + (best.bag ~= 0 and 1 or 0)
+    if free < needed then
+        move_chat('Inventory is full: free ' .. (needed == 2 and 'two slots' or 'one slot') .. ' to use '
+            .. resource.en .. (best.bag ~= 0 and ' from your ' .. field_bags[best.bag] or '') .. '.')
         return true
     end
     local character, server = move_identity()
     if not character or not move_integer(resource.stack, 1, 99) or best.count > resource.stack then return end
     move_job = {field='pull', command=original, character=character, server=server, item_id=best.id,
         source=best.bag, location=best.bag, destination=0, slot=best.slot, count=best.count,
-        arrival_count=best.count, arrival_ext=best.ext, stack=resource.stack,
+        arrival_count=best.count, arrival_ext=best.ext, stack=resource.stack, keep=tools == shadow_tools,
         via_inventory=type(windower.ffxi.move_item) ~= 'function'}
+    if toolbag then
+        move_job.command, move_job.cast = ('/item "%s" <me>'):format(resource.en), original
+    end
     next_move_poll = 0
     return true
 end)
@@ -1066,6 +1501,11 @@ local function finish_field_item(job, message)
     move_job = nil
     if message then move_chat(message) end
     if job.refresh then build_and_send_state(true) end
+    -- After an opened toolbag, Utsusemi waits out the item-use animation before it is cast.
+    if job.cast and job.used_at then
+        pending_cast = {command=job.cast, at=job.used_at + TOOLBAG_CAST_DELAY,
+            character=job.character, server=job.server}
+    end
 end
 
 local function tick_field_item(job, now)
@@ -1081,7 +1521,11 @@ local function tick_field_item(job, now)
         return finish_field_item(job, message)
     end
     if job.pending then return move_observe(job, now) end
-    if job.field == 'pull' and job.location == 0 then
+    if job.field == 'pull' and job.location == 0 and job.keep then
+        -- Ninja tools stay in Inventory, so the next Utsusemi casts at once.
+        finish_field_item(job)
+        return windower.send_command('input ' .. job.command)
+    elseif job.field == 'pull' and job.location == 0 then
         job.field, job.replay = 'use', job.command
         job.deadline = now + 12 + (resource.cast_time or 0)
         -- Use the normal text path so GearSwap can run its own item handling.
@@ -1098,7 +1542,8 @@ local function tick_field_item(job, now)
             end
             if item.status ~= 0 then return end
         end
-        if remaining == 0 or not field_put_back then return finish_field_item(job, job.failure) end
+        if remaining < job.count and not job.used_at then job.used_at = now end
+        if remaining == 0 or not field_put_back or job.source == 0 then return finish_field_item(job, job.failure) end
         if item.status ~= 0 then
             if now >= job.deadline + MOVE_TIMEOUT then
                 return finish_field_item(job, 'Could not put back ' .. name .. '. Check your Inventory.')
@@ -1116,6 +1561,14 @@ local function tick_field_item(job, now)
 end
 
 local function tick_inventory_move(now)
+    local cast = pending_cast
+    if cast and now >= cast.at then
+        pending_cast = nil
+        local character, server = move_identity()
+        if character == cast.character and server == cast.server then
+            windower.send_command('input ' .. cast.command)
+        end
+    end
     local job = move_job
     if not job or now < next_move_poll then return end
     next_move_poll = now + MOVE_POLL
@@ -1235,8 +1688,24 @@ end
 
 windower.register_event('incoming chunk', function(id, original, modified, injected, blocked)
     if injected then return end
+    local get_action
+    if id == 0x028 then
+        local parsed, action
+        get_action = function()
+            if not parsed then
+                parsed = true
+                action = windower.packets.parse_action(original)
+            end
+            return action
+        end
+        if combat.collector then
+            local event = get_action()
+            if event then combat.collector:action(event) end
+        end
+    end
+    if overlay and overlay.stats_host and overlay.stats_host:incoming(id, original, blocked, get_action) then return true end
     -- Battlemod and others hide a message once they've shown their own version. The target bar still reads it.
-    if overlay and overlay:incoming(id, original) then return true end
+    if overlay and overlay:incoming(id, original, blocked, get_action) then return true end
     if blocked then return end
     local lo, hi
     if type(original) == 'string' then lo, hi = original:byte(3, 4) end
@@ -1269,12 +1738,20 @@ if overlay then
     windower.register_event('ipc message', function(message) overlay:ipc(message) end)
     windower.register_event('outgoing chunk', function(id, original, modified, injected, blocked)
         overlay:outgoing(id, original, injected, blocked)
+        if not blocked and overlay.stats_host and overlay.stats_host.game then
+            overlay.stats_host.game:outgoing(id, original, injected)
+        end
     end)
+    for _, event in ipairs({'gain buff', 'lose buff'}) do
+        windower.register_event(event, function()
+            if overlay.stats_host then overlay.stats_host:buff_change() end
+        end)
+    end
 end
 
 local nexus_features = {
     enemy_target_bar=true, skillchain_box=true, burst_glow=true,
-    info_line=true, player_bars=true, party_bars=true, g13_overlay=true,
+    info_line=true, player_bars=true, party_bars=true, g13_overlay=true, status_panel=true,
     azure_by_job=true, accept_invites=true, find_in_chat=true, field_items_enabled=true,
 }
 
@@ -1334,9 +1811,40 @@ local function announce_g13_choice()
     windower.send_command('nexus_overlay g13_overlay ' .. (character_addons.g13_overlay == false and 'off' or 'on'))
 end
 
-windower.register_event('unhandled command', function(command, topic, value)
+local function announce_panel_choice()
+    local on = character_addons.status_panel
+    windower.send_command('nexus_overlay panel_character ' .. (on == nil and 'default' or on and 'on' or 'off'))
+end
+
+windower.register_event('unhandled command', function(command, topic, value, offset, span, height)
     if command == 'nexus_overlay' and topic == 'g13_overlay' and value == 'query' then
         announce_g13_choice()
+        return true
+    elseif command == 'nexus_overlay' and topic == 'panel_character' and value == 'query' then
+        windower.send_command('nexus_overlay layout ' .. (layout.active and 'on' or 'off'))
+        announce_panel_choice()
+        return true
+    elseif command == 'nexus_overlay' and topic == 'panel_bounds' then
+        layout.panel = nil
+        local x,y,w,h=tonumber(value),tonumber(offset),tonumber(span),tonumber(height)
+        if x and y and w and h and w>0 and h>0 and w<=1000 and h<=1000 then
+            layout.panel={id='nexus.status_panel',label='Job Status Panel',x=x,y=y,w=w,h=h}
+        end
+        return true
+    elseif command == 'nexus_overlay' and value == 'query' and (topic == 'all' or topic == 'enemy_target_bar'
+            or topic == 'skillchain' or topic == 'clean_screen') then
+        -- S53: nothing drawn by Nexus (overlays off) answers "off", so the asker draws its own.
+        if overlay then
+            overlay:announce_state(topic)
+        else
+            for _, name in ipairs(topic == 'all' and {'enemy_target_bar', 'skillchain', 'clean_screen'} or {topic}) do
+                windower.send_command('nexus_overlay ' .. name .. ' off')
+            end
+        end
+        if topic == 'all' then announce_g13_choice() end
+        return true
+    elseif command == 'nexus_overlay' and topic == 'g13_rail' then
+        combat.g13_dock_rail(value, tonumber(offset), tonumber(span))
         return true
     end
 end)
@@ -1356,23 +1864,29 @@ local function apply_addon_characters(msg, parts)
     if values ~= character_addons_wire then
         local g13_changed = not character_addons_wire
             or (character_addons.g13_overlay == false) ~= (choices.g13_overlay == false)
+        local panel_changed = character_addons.status_panel ~= choices.status_panel
         character_addons, character_addons_wire = choices, values
         apply_character_features(small_addons and small_addons.settings.azure)
         if g13_changed then announce_g13_choice() end
+        if panel_changed then announce_panel_choice() end
     end
     -- LuaCore does not expose the loaded addons. Track only our own commands (ADDON ones too, F15).
+    local changed = false
     for name, on in pairs(choices) do
         if not nexus_features[name] and addon_commands[name] ~= on then
             if not on then
                 windower.send_command('lua unload ' .. name)
                 addon_commands[name] = false
+                changed = true
             elseif windower.addon_path and windower.file_exists and
                 windower.file_exists(windower.addon_path .. '../' .. name .. '/' .. name .. '.lua') then
                 windower.send_command('lua load ' .. name)
                 addon_commands[name] = true
+                changed = true
             end
         end
     end
+    if changed then send_addon_state() end
 end
 
 -- F10 hotkey is intentionally NOT bound so F8-F12 and modifiers stay free for GearSwap.
@@ -1388,12 +1902,15 @@ windower.register_event('load', function()
 end)
 
 windower.register_event('job change', function()
+    if overlay and overlay.stats_host then overlay.stats_host:reset_context(false, true) end
     if overlay then overlay:job_change() end
     if small_addons then small_addons:job_event(2) end
     build_and_send_state(true)
 end)
 
 windower.register_event('zone change', function()
+    if overlay and overlay.stats_host then overlay.stats_host:reset_context(false) end
+    combat.zone()
     if small_addons then small_addons.invite = nil end
     if overlay then overlay:reset() end
     stop_inventory_move('Zone changed. The move stopped.')
@@ -1401,22 +1918,34 @@ windower.register_event('zone change', function()
 end)
 
 windower.register_event('unload', function()
+    if overlay and overlay.stats_host then overlay.stats_host:reset_context(true) end
+    combat.disconnect()
+    if layout.active then layout_clear() end
     if overlay then overlay:unload() end
     send_presence('GOODBYE')
 end)
 
 windower.register_event('logout', function()
+    if overlay and overlay.stats_host then overlay.stats_host:reset_context(true) end
+    combat.disconnect()
+    if layout.active then layout_clear() end
     addon_commands = {}
     if character_addons_wire then
         local g13_was_off = character_addons.g13_overlay == false
+        local panel_override = character_addons.status_panel ~= nil
         character_addons, character_addons_wire = {}, nil
         apply_character_features(small_addons and small_addons.settings.azure)
         if g13_was_off then announce_g13_choice() end
+        if panel_override then announce_panel_choice() end
     end
     if small_addons then small_addons:reset() end
-    if overlay then overlay:reset() end
+    if overlay then
+        overlay:reset()
+        overlay.party_known = nil
+    end
     inventory_ready = false
     inventory_commit_pending = false
+    pending_cast = nil
     if move_job and move_job.field then
         move_job = nil
     elseif move_job then
@@ -1448,6 +1977,31 @@ windower.register_event('addon command', function(cmd, ...)
         small_addons:find(table.concat(args, ' '):match('^%s*(.-)%s*$'), bridge_challenge, function(query, id)
             send_message('INVENTORY_FIND', string.format(',"query":"%s","request_id":%d', json_escape(query), id))
         end)
+    elseif cmd == 'parse' then
+        if combat.collector and not combat.command(args[1] and args[1]:lower(), args[2] and args[2]:lower()) then
+            windower.add_to_chat(207, '[Nexus] //vn parse start | pause | reset | report p/l/l2')
+        end
+    elseif cmd == 'loot' and overlay and overlay.stats_host then
+        local done = overlay.stats_host:command('loot', args[1] and args[1]:lower() or 'show')
+        if done == 'off' then
+            windower.add_to_chat(207, '[Nexus] Loot pop-ups are off. Turn them on with //vn loot on.')
+        elseif done == 'empty' then
+            windower.add_to_chat(207, '[Nexus] The treasure pool is empty.')
+        elseif not done then
+            windower.add_to_chat(207, '[Nexus] //vn loot [show|on|off|toggle|reset]')
+        end
+    elseif (cmd == 'stats' or cmd == 'bags') and overlay and overlay.stats_host then
+        local intent = args[1] and args[1]:lower() or 'toggle'
+        if not overlay.stats_host:command(cmd, intent) then
+            windower.add_to_chat(207, '[Nexus] //vn ' .. cmd .. ' [on|off|toggle|reset]')
+        end
+    elseif cmd == 'dock' then
+        local target = args[1] and args[1]:lower()
+        local intent = args[2] and args[2]:lower() or 'toggle'
+        if intent ~= 'toggle' and intent ~= 'open' and intent ~= 'close' then return end
+        if target == 'parser' then combat.toggle_dock(intent)
+        elseif target == 'g13' then windower.send_command('nexus_overlay g13_dock ' .. intent)
+        else windower.add_to_chat(207, '[Nexus] //vn dock parser | g13') end
     elseif cmd == 'move' then
         chat_move(args)
     elseif cmd == 'moved' and args[1] == 'g13' and overlay then   -- sent by the G13 overlay after a drag
@@ -1462,6 +2016,7 @@ windower.register_event('addon command', function(cmd, ...)
             layout_finish(false)
         else
             send_message('LAYOUT_REQUEST')
+            layout.asked = socket.gettime()
             windower.add_to_chat(207, '[VanadielNexus] Asking the app for your layout. Vana\'diel Nexus must be open.')
         end
     else
@@ -1479,10 +2034,22 @@ local last_poll = 0
 local last_heartbeat = 0
 windower.register_event('prerender', function()
     if small_addons then small_addons:tick() end
-    if overlay then overlay:frame(layout.active) end
+    if overlay then
+        overlay:frame(layout.active)
+        if overlay.stats_host then overlay.stats_host:frame(layout.active, inventory_ready) end
+    end
+    if combat.collector then
+        combat.board_visibility()
+        if combat.dock then combat.dock_frame() end
+        if combat.board then combat.board_frame() end
+    end
     if layout.active then
+        local ws = windower.get_windower_settings()
         for _, f in ipairs(layout.frames) do
             local x, y = f.box:pos()
+            local px, py = layout_position(x, y, f.w, f.h, ws)
+            if x ~= px or y ~= py then f.box:pos(px, py) end
+            x, y = px, py
             f.label:pos(x + 4, y + 2)
         end
     end
@@ -1511,19 +2078,63 @@ windower.register_event('prerender', function()
                 if bridge_challenge ~= parts[2] and move_job and not move_job.chat and not move_job.field then
                     stop_inventory_move('The app connection changed. The move stopped.')
                 end
+                if bridge_challenge ~= parts[2] then
+                    combat.disconnect()
+                    if overlay then overlay.party_casts = nil end
+                    if overlay and overlay.stats_host then overlay.stats_host:reset_buff_casters() end
+                end
                 bridge_challenge = parts[2]
                 local token = parts[4]
                 if token and (#token ~= 16 or not token:match('^%x+$')) then token = nil end
                 if build_and_send_state(true, token) then move_needs_scan = false end
+                if next(addon_commands) ~= nil then send_addon_state() end
             elseif parts[3] ~= session_id then
                 -- A bridge still targeting the prior load needs discovery,
                 -- never adoption of a nonce meant for another Lua instance.
                 build_and_send_state(false)
             end
+        elseif action == 'PARSER_COMMAND' and combat.collector then
+            if parts[2] == session_id and parts[3] == bridge_challenge and bridge_challenge ~= ''
+                and tonumber(parts[4]) == combat.generation and #msg <= 256
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|'
+                and ((#parts == 5 and parts[5] ~= 'report') or (#parts == 6 and parts[5] == 'report')) then
+                combat.command(parts[5], parts[6])
+            end
         elseif action == 'ADDON_CHARACTERS' then
             apply_addon_characters(msg, parts)
+        elseif action == 'BUFF_CASTERS' and overlay and overlay.stats_host then
+            if #parts == 7 and #msg <= 1300 and parts[2] == session_id
+                and bridge_challenge ~= '' and parts[3] == bridge_challenge
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                overlay.stats_host:receive_buff_casters(parts[4], parts[5], parts[6], parts[7])
+            end
+        elseif action == 'STAT_OVERLAYS' and small_addons then
+            if #parts == 4 and #msg <= 1300 and parts[2] == session_id
+                and bridge_challenge ~= '' and parts[3] == bridge_challenge
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                local kind, opts = small_addons:configure_stat_overlay(parts[4])
+                if kind and overlay and overlay.stats_host then overlay.stats_host:configure(kind, opts) end
+            end
+        elseif action == 'PARTY_BARS' and overlay then
+            if (#parts == 8 or #parts == 9) and #msg <= 256 and parts[2] == session_id
+                and bridge_challenge ~= '' and parts[3] == bridge_challenge
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                overlay:configure_party_bars(unpack(parts, 4))
+            end
+        elseif action == 'PARTY_EXTRAS' and overlay then
+            if (#parts == 7 or #parts == 12) and #msg <= 1300 and parts[2] == session_id
+                and bridge_challenge ~= '' and parts[3] == bridge_challenge
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                overlay:configure_party_extras(unpack(parts, 4))
+            end
+        elseif action == 'INFO_PILLS' and overlay then
+            if #parts == 6 and #msg <= 256 and parts[2] == session_id
+                and bridge_challenge ~= '' and parts[3] == bridge_challenge
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                overlay:configure_info_pills(table.concat(parts, '|', 4, 6))
+            end
         elseif action == 'OVERLAY_LOOK' and overlay then
-            if (#parts == 12 or #parts == 14 or #parts == 15 or #parts == 18) and parts[2] == session_id and bridge_challenge ~= ''
+            if (#parts == 12 or #parts == 14 or #parts == 15 or #parts == 18 or #parts == 19) and parts[2] == session_id and bridge_challenge ~= ''
                 and parts[3] == bridge_challenge and #msg <= 256
                 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
                 overlay:configure({unpack(parts, 4)})
@@ -1532,16 +2143,20 @@ windower.register_event('prerender', function()
                 end
             end
         elseif action == 'OVERLAY_FONTS' and overlay then
-            -- F22: target|skillchain|info|player|party font names chosen in the app.
-            if #parts == 8 and parts[2] == session_id and bridge_challenge ~= ''
-                and parts[3] == bridge_challenge and #msg <= 256 then
-                local fonts, kinds = {}, {'target', 'skillchain', 'info', 'player', 'party'}
-                for i, kind in ipairs(kinds) do
+            -- F22 + parser: target|skillchain|info|player|party[|parser] font names chosen in the app.
+            if (#parts == 8 or #parts == 9) and parts[2] == session_id and bridge_challenge ~= ''
+                and parts[3] == bridge_challenge and #msg <= 256
+                and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
+                local fonts, kinds = {}, {'target', 'skillchain', 'info', 'player', 'party', 'parser'}
+                for i = 1, #parts - 3 do
                     local font = parts[i + 3]
                     if #font > 32 or not font:match('^%a[%w %-]*$') then fonts = nil; break end
-                    fonts[kind] = font
+                    fonts[kinds[i]] = font
                 end
-                if fonts then overlay:set_fonts(fonts) end
+                if fonts then
+                    overlay:set_fonts(fonts)
+                    if combat.board then combat.board_settings_changed() end
+                end
             end
         elseif action == 'BURST_LOOK' and overlay then
             if (#parts == 6 or #parts == 8) and parts[2] == session_id and bridge_challenge ~= ''
@@ -1555,16 +2170,50 @@ windower.register_event('prerender', function()
         elseif (action == 'SMALL_ADDONS' or action == 'INVENTORY_FIND_RESULT') and small_addons then
             if parts[2] == session_id and bridge_challenge ~= '' and parts[3] == bridge_challenge
                 and not msg:find('||', 1, true) and msg:sub(-1) ~= '|' then
-                if action == 'SMALL_ADDONS' and #msg <= 1200 and #parts >= 12 and #parts <= 17 then
-                    local was_enabled = small_addons.settings.azure
-                    small_addons:configure(table.concat(parts, '|', 4))
-                    if character_addons_wire then
-                        apply_character_features(was_enabled)
-                    elseif not was_enabled and small_addons.settings.azure then
-                        small_addons.last_job = nil
-                        small_addons:job_event(2)
+                if action == 'SMALL_ADDONS' and #msg <= 1300 and #parts >= 12 and #parts <= 28 then
+                    local board_line, dock_line, g13_dock_line
+                    local sizes_line
+                    if parts[#parts]:match('^overlaysizes,') then sizes_line = table.remove(parts) end
+                    if parts[#parts]:match('^g13dock,') then g13_dock_line = table.remove(parts) end
+                    if parts[#parts]:match('^parserdock,') then dock_line = table.remove(parts) end
+                    if parts[#parts]:match('^parserboard,') then
+                        board_line = table.remove(parts)
                     end
-                elseif action == 'INVENTORY_FIND_RESULT' and #msg <= 8192 and #parts <= 13 then
+                    local name, generation = parts[#parts]:match('^parser,([%l%-]+),(%d+)$')
+                    if name and #generation <= 10 and (name == '-' or (#name <= 16 and name:match('^%l+$'))) then
+                        parts[#parts] = nil
+                        generation = tonumber(generation)
+                    else
+                        name = nil
+                    end
+                    local values = table.concat(parts, '|', 4)
+                    local wire_changed = #parts <= 23 and small_addons_wire ~= values
+                    if wire_changed then
+                        small_addons_wire = values
+                        local was_enabled = small_addons.settings.azure
+                        small_addons:configure(values)
+                        if character_addons_wire then
+                            apply_character_features(was_enabled)
+                        elseif not was_enabled and small_addons.settings.azure then
+                            small_addons.last_job = nil
+                            small_addons:job_event(2)
+                        end
+                    end
+                    if #parts <= 23 then
+                        small_addons:configure_g13_dock(g13_dock_line)
+                        if overlay then overlay:configure_overlay_sizes(sizes_line) end
+                    end
+                    if #parts <= 23 and name and generation >= combat.generation then
+                        local changed = board_line and small_addons:configure_parser_board(board_line)
+                        local dock_changed = small_addons:configure_parser_dock(dock_line)
+                        local follows_player = wire_changed and small_addons.parser_board and small_addons.parser_board.look == 'same'
+                        if generation > combat.generation then
+                            combat.configure(name, generation)
+                        elseif changed or dock_changed or follows_player then
+                            combat.board_settings_changed()
+                        end
+                    end
+                elseif action == 'INVENTORY_FIND_RESULT' and #msg <= 8192 and #parts <= 25 then
                     small_addons:find_result(tonumber(parts[4]), table.concat(parts, '|', 5))
                 end
             end
@@ -1586,6 +2235,7 @@ windower.register_event('prerender', function()
             -- Keep the per-character memory true when the app loads or unloads an addon directly.
             if parts[2] == 'load' or parts[2] == 'unload' then
                 addon_commands[parts[3]:lower()] = parts[2] == 'load'
+                send_addon_state()
             end
         elseif action == 'CMD' and parts[2] then
             windower.send_command(parts[2])
@@ -1597,8 +2247,15 @@ windower.register_event('prerender', function()
                 table.insert(layout.items, {id = parts[2], x = x, y = y, w = w, h = h, label = parts[7]})
             end
         elseif action == 'LAYOUT_SHOW' then
+            layout.asked = nil
             layout_show()
         end
+    end
+    if layout.asked and socket.gettime() - layout.asked > 3 then
+        layout.asked = nil
+        local player = windower.ffxi.get_player()
+        windower.add_to_chat(207, '[VanadielNexus] No layout came back. Open Vana\'diel Nexus, pick '
+            .. (player and player.name or 'this character') .. ' at the top, then try again.')
     end
     tick_inventory_move(wall)
 end)

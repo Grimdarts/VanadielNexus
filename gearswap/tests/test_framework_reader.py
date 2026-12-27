@@ -351,7 +351,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.2.40'
+    assert result[b'framework_version'] == b'1.4.7'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -1001,7 +1001,7 @@ def test_tier1_manifest_gates_new_features_and_accepts_legacy_manifest(reader):
         b'lugra', b'th', b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
         b'aftermath', b'ammo_tp_guard', b'ammo_warning', b'cp', b'dw_receiver', b'enchantment',
         b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness', b'unpack', b'macro_maps',
-        b'warp_spells', b'hotkey_addon_ops',
+        b'warp_spells', b'hotkey_addon_ops', b'custom_modes', b'status_panel',
     } | {p.stem.lower().encode() for p in (PAYLOAD / 'jobs').glob('*.lua')}
     legacy = payload[:payload.index(b'    features = {')] + payload[payload.index(b'    addon_operations = {'):]
     legacy = legacy.replace(b"'1.2.0'", b"'1.0.16'")

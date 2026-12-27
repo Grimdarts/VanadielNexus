@@ -3,15 +3,30 @@ local Pieces = {}
 Pieces.__index = Pieces
 
 local slices = {'tl', 'tr', 'bl', 'br'}
+local kinds = {'image', 'text'}
 
 function Pieces.color(hex)
     return {tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16)}
 end
 
 function Pieces.new(root, images, texts)
-    return setmetatable({art = root .. 'art/', libraries = {image = images, text = texts},
-        pools = {image = {}, text = {}}, used = {image = 0, text = 0}, count = 0, texts = texts,
-        fits = {}, fit_count = 0}, Pieces)
+    local art = root .. 'art/'
+    local corners = {}
+    for _, mask in ipairs{'panel', 'edge', 'cap'} do
+        corners[mask] = {}
+        for i, side in ipairs(slices) do corners[mask][i] = art .. mask .. '_' .. side .. '.png' end
+    end
+    return setmetatable({art = art, fill = art .. 'fill.png', corners = corners,
+        libraries = {image = images, text = texts},
+        pools = {image = {}, text = {}}, used = {image = 0, text = 0}, high = {image = 0, text = 0},
+        count = 0, texts = texts,
+        fits = {}, fit_count = 0, line_heights = {}}, Pieces)
+end
+
+function Pieces:line_height(size, bold)
+    local points = math.floor(size * self.scale + 0.5)
+    local key = table.concat({self.font_override or 'Segoe UI', points, tostring(bold)}, '\1')
+    return self.line_heights[key] or points * 96 / 72
 end
 
 function Pieces:begin(theme, scale, see_through, opacity)
@@ -39,6 +54,7 @@ end
 function Pieces:node(kind)
     local pool, index = self.pools[kind], self.used[kind] + 1
     self.used[kind], self.count = index, self.count + 1
+    if index > self.high[kind] then self.high[kind] = index end
     if not pool[index] then
         pool[index] = {kind = kind, object = self:make(kind), set = {}}
         if kind == 'image' and #self.pools.text > 0 then self.grew = true end
@@ -48,11 +64,12 @@ end
 
 -- Make pieces ahead of time, out of sight, so none have to be made at a busy moment.
 function Pieces:reserve(images, texts)
-    for kind, amount in pairs{image = images, text = texts} do
+    local amounts = {image = images, text = texts}
+    for _, kind in ipairs(kinds) do
         local pool = self.pools[kind]
-        for i = #pool + 1, amount do
+        for i = #pool + 1, amounts[kind] do
             if kind == 'image' and #self.pools.text > 0 then self.grew = true end
-            pool[i] = {kind = kind, object = self:make(kind), set = {}}
+            pool[i] = {kind = kind, object = self:make(kind), set = {}, shown = false}
         end
     end
 end
@@ -80,8 +97,8 @@ end
 
 function Pieces:image(x, y, w, h, rgb, alpha, path)
     local node = self:node('image')
-    if w < 1 or h < 1 then hide(node); return end
-    path = path or self.art .. 'fill.png'
+    if w < 1 or h < 1 then hide(node); return node end
+    path = path or self.fill
     if node.path ~= path then
         node.object:path(path)
         node.path = path
@@ -91,6 +108,11 @@ function Pieces:image(x, y, w, h, rgb, alpha, path)
     put(node, 'color', rgb[1], rgb[2], rgb[3])
     put(node, 'alpha', math.floor(alpha * self.opacity))
     show(node)
+    return node
+end
+
+function Pieces:image_width(node, width, height)
+    put(node, 'size', math.max(1, math.floor(width)), height)
 end
 
 function Pieces:rounded(x, y, w, h, rgb, alpha, mask, radius, edge)
@@ -105,10 +127,11 @@ function Pieces:rounded(x, y, w, h, rgb, alpha, mask, radius, edge)
         end
         return
     end
+    local paths = self.corners[mask]
     for i, side in ipairs(slices) do
         local cx = i % 2 == 1 and x or x + w - r
         local cy = i < 3 and y or y + h - r
-        self:image(cx, cy, r, r, rgb, alpha, self.art .. mask .. '_' .. side .. '.png')
+        self:image(cx, cy, r, r, rgb, alpha, paths and paths[i] or self.art .. mask .. '_' .. side .. '.png')
     end
     if edge then
         self:image(x + r, y, w - 2 * r, 1, rgb, alpha)
@@ -162,7 +185,8 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     local object = node.object
     local pixels = math.floor(size * self.scale + 0.5)
     -- The owner's font choice for this overlay wins over a look's own font (F22).
-    local font, italic = self.font_override or style and style.font or 'Segoe UI', style and style.italic == true or false
+    -- Symbols keep Segoe UI: Calibri and others have no arrows and show an empty box.
+    local font, italic = style and style.symbol and 'Segoe UI' or self.font_override or style and style.font or 'Segoe UI', style and style.italic == true or false
     bold = bold == true
     if node.value ~= value or node.pixels ~= pixels or node.bold ~= bold or node.font ~= font
         or node.italic ~= italic or node.max_width ~= max_width then
@@ -208,10 +232,14 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
             end
         end
     end
+    if style and style.measure_line and node.settled and node.height and node.height > 0 then
+        local key = table.concat({font, pixels, tostring(bold)}, '\1')
+        self.line_heights[key] = node.height
+    end
     local waiting = not node.settled and value ~= '' and node.tries < 12
     if waiting then self.restless = true end   -- worth another draw right away
     -- A text placed by its width stays out of sight until that is known, so it doesn't jump into place.
-    local unseen = waiting and node.same < 2 and (align_right or style and style.center)
+    local unseen = waiting and node.same < 2 and (align_right or style and (style.center or style.center_x))
     local width = value == '' and 0 or node.width or 0
     local line = style and style.stroke or stroke or self.theme.outline
     local line_alpha = style and style.stroke_alpha or 220
@@ -224,6 +252,8 @@ function Pieces:text(x, y, value, size, rgb, bold, max_width, align_right, strok
     put(node, 'alpha', unseen and 1 or math.floor((style and style.alpha or 255) * self.opacity))
     if style and style.center then
         x, y = x - width / 2, y - (node.height or size * self.scale) / 2
+    elseif style and style.center_x then
+        x = x - width / 2
     elseif align_right then
         x = x - width
     end
@@ -236,7 +266,7 @@ end
 -- almost invisible and fills the overlay, so a click on it stays out of the game world.
 function Pieces:catch_clicks(x, y, w, h)
     if not self.catcher then
-        self.catcher = {object = self.texts.new('', {
+        self.catcher = {set = {}, object = self.texts.new('', {
             pos = {x = 0, y = 0}, padding = 0, flags = {draggable = false},
             text = {font = 'Consolas', size = 11, alpha = 1},
             bg = {alpha = 1, red = 0, green = 0, blue = 0, visible = true}})}
@@ -259,8 +289,17 @@ function Pieces:catch_clicks(x, y, w, h)
             object:text(line .. ('\n' .. line):rep(rows - 1))
         end
     end
-    object:pos(math.floor(x), math.floor(y))
-    object:show()
+    put(catcher, 'pos', math.floor(x), math.floor(y))
+    show(catcher)
+end
+
+function Pieces:hide_catcher()
+    if self.catcher then hide(self.catcher) end
+end
+
+function Pieces:drop_catcher()
+    if self.catcher then self.catcher.object:destroy() end
+    self.catcher = nil
 end
 
 -- Windower draws in the order things were made. When a box needed more pictures than before, they came out
@@ -280,11 +319,13 @@ end
 
 function Pieces:finish()
     for kind, pool in pairs(self.pools) do
-        for i = self.used[kind] + 1, #pool do
+        -- Reserved objects beyond the last draw are already hidden.
+        for i = self.used[kind] + 1, self.high[kind] do
             local node = pool[i]
             hide(node)
             if not node.settled then node.value = nil end   -- measure it again once it's back on screen
         end
+        self.high[kind] = self.used[kind]
     end
     if self.grew then self:raise_texts() end
 end
@@ -292,7 +333,18 @@ end
 function Pieces:hide()
     self.count, self.used.image, self.used.text = 0, 0, 0
     self:finish()
-    if self.catcher then self.catcher.object:hide() end
+    self:hide_catcher()
+end
+
+function Pieces:translate(dx, dy)
+    if dx == 0 and dy == 0 then return end
+    for kind, pool in pairs(self.pools) do
+        for i = 1, self.used[kind] do
+            local node = pool[i]
+            local pos = node.set.pos
+            if node.shown and pos then put(node, 'pos', pos[1]+dx, pos[2]+dy) end
+        end
+    end
 end
 
 function Pieces:destroy()
@@ -301,6 +353,7 @@ function Pieces:destroy()
     end
     if self.catcher then self.catcher.object:destroy() end
     self.pools, self.count, self.catcher = {image = {}, text = {}}, 0, nil
+    self.high.image, self.high.text = 0, 0
 end
 
 return Pieces

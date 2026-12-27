@@ -104,11 +104,11 @@ class GuidePanel(QFrame):
             for m in counted:
                 line = QHBoxLayout()
                 mark = widgets.label("✓" if m["done"] else "•")
-                mark.setStyleSheet(f"color: {theme.SUCCESS if m['done'] else theme.FAINT}; font-weight: 600;")
+                theme.set_style(mark, f"color: {'@SUCCESS@' if m['done'] else '@FAINT@'}; font-weight: 600;")
                 mark.setFixedWidth(14)
                 name_l = self._material_link(m)
                 count = widgets.label(f"{min(m['have'], 9_999_999):,} / {m['need']:,}")
-                count.setStyleSheet(f"color: {theme.SUCCESS if m['done'] else theme.TEXT};")
+                theme.set_style(count, f"color: {'@SUCCESS@' if m['done'] else '@TEXT@'};")
                 line.addWidget(mark)
                 line.addWidget(name_l, 1)
                 line.addWidget(count)
@@ -150,7 +150,7 @@ class GuidePanel(QFrame):
             if stage.get("check"):
                 warn = widgets.label("Not fully confirmed yet: check the guide page before you go.", "Caption",
                                      wrap=True)
-                warn.setStyleSheet(f"color: {theme.WARNING};")
+                theme.set_style(warn, f"color: @WARNING@;")
                 self.body_lay.addWidget(warn)
             others = [f"{s['result']['name']}" + (f" · {s['where']}" if s.get("where") else "")
                       for s in row.get("alternatives") or ()]
@@ -159,9 +159,10 @@ class GuidePanel(QFrame):
 
     def _material_link(self, material: dict):
         """S14: a material is clickable like gear and Inventory items: where you have it, and its wiki pages."""
-        lab = widgets.label(f'<a href="#" style="color: {theme.ACCENT}; text-decoration: none;">'
-                            f'{html.escape(str(material["name"]))}</a>', wrap=True)
+        lab = widgets.label("", wrap=True)
         lab.setTextFormat(Qt.RichText)
+        theme.set_color_text(lab, f'<a href="#" style="color: @ACCENT@; text-decoration: none;">'
+                                  f'{html.escape(str(material["name"]))}</a>')
         lab.setTextInteractionFlags(Qt.LinksAccessibleByMouse | Qt.LinksAccessibleByKeyboard)
         lab.setCursor(Qt.PointingHandCursor)
         lab.setToolTip("Where you have it, and its wiki pages")

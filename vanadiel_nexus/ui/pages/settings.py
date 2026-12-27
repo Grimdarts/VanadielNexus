@@ -3,19 +3,18 @@ from xml.etree.ElementTree import ParseError
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QLineEdit, QMessageBox, QScrollArea,
+    QApplication, QCheckBox, QComboBox, QFileDialog, QFrame, QGridLayout, QLineEdit, QMessageBox, QScrollArea,
     QSizePolicy, QSlider, QVBoxLayout, QWidget,
 )
 
 from ...core import framework_install, framework_setup, hd_maps, itemizer, paths
 from ...core.wiki import SITES
-from .. import widgets
+from .. import theme, widgets
 from ..framework_setup import InstallDialog
 from ..item_links import default_site
+from ..theme_picker import ThemePicker
 from .base import Page
 
-SUCCESS = "#34D399"
-WARNING = "#F59E0B"
 
 
 def _section(title: str) -> tuple:
@@ -87,6 +86,18 @@ class SettingsPage(Page):
             "Caption", wrap=True), 2, 0, 1, 3)
 
         look_frame, g = _section("Appearance")
+        self.theme_picker = ThemePicker(theme.active_name())
+        self.theme_picker.theme_picked.connect(self._pick_app_theme)
+        g.addWidget(widgets.label("App theme", "Caption"), 0, 0, Qt.AlignTop)
+        g.addWidget(self.theme_picker, 0, 1, 1, 2)
+        self.theme_sync = QCheckBox("Keep app and default overlay theme in sync")
+        self.theme_sync.setChecked(ctx.settings.get("app_theme_sync") is True)
+        self.theme_sync.toggled.connect(self._toggle_theme_sync)
+        g.addWidget(self.theme_sync, 1, 1, 1, 2, Qt.AlignLeft)
+        g.addWidget(widgets.label(
+            "When on, picking a theme here also sets your Shared Overlay Default (and vice versa). "
+            "Overlays with their own custom theme or Framed material keep it.",
+            "Caption", wrap=True), 2, 1, 1, 2)
         self.scale = QSlider(Qt.Horizontal)
         self.scale.setRange(90, 130)
         self.scale.setSingleStep(5)
@@ -95,26 +106,36 @@ class SettingsPage(Page):
         self.scale_label = widgets.label(f"{self.scale.value()}%")
         self.scale.sliderReleased.connect(self._apply_scale)
         self.scale.valueChanged.connect(lambda v: self.scale_label.setText(f"{v}%"))
-        g.addWidget(widgets.label("Text size", "Caption"), 0, 0)
-        g.addWidget(self.scale, 0, 1)
-        g.addWidget(self.scale_label, 0, 2)
+        g.addWidget(widgets.label("Text size", "Caption"), 3, 0)
+        g.addWidget(self.scale, 3, 1)
+        g.addWidget(self.scale_label, 3, 2)
         self.wiki_site = QComboBox()
         for key, name in SITES:
             self.wiki_site.addItem(name, key)
         self.wiki_site.setCurrentIndex(max(0, self.wiki_site.findData(default_site(ctx))))
         self.wiki_site.currentIndexChanged.connect(
             lambda _i: ctx.settings.set("wiki_site", self.wiki_site.currentData()))
-        g.addWidget(widgets.label("Default wiki site", "Caption"), 1, 0)
-        g.addWidget(self.wiki_site, 1, 1, Qt.AlignLeft)
+        g.addWidget(widgets.label("Default wiki site", "Caption"), 4, 0)
+        g.addWidget(self.wiki_site, 4, 1, Qt.AlignLeft)
         self.hover_popups = QCheckBox("Show item popups on hover")
         hover_val = ctx.settings.get("hover_item_popups")
         self.hover_popups.setChecked(True if hover_val is None else bool(hover_val))
         self.hover_popups.toggled.connect(lambda on: ctx.settings.set("hover_item_popups", bool(on)))
-        g.addWidget(widgets.label("Item popups", "Caption"), 2, 0)
-        g.addWidget(self.hover_popups, 2, 1, 1, 2, Qt.AlignLeft)
+        g.addWidget(widgets.label("Item popups", "Caption"), 5, 0)
+        g.addWidget(self.hover_popups, 5, 1, 1, 2, Qt.AlignLeft)
         g.addWidget(widgets.label(
             "When off, item details still open from the Item details button, right-click menu, or Alt+I.",
-            "Caption", wrap=True), 3, 1, 1, 2)
+            "Caption", wrap=True), 6, 1, 1, 2)
+
+        close_frame, g = _section("Closing the window")
+        self.close_to_tray = QCheckBox("Keep Nexus running by the clock when I close the window")
+        self.close_to_tray.setChecked(ctx.settings.get("close_to_tray") is not False)
+        self.close_to_tray.toggled.connect(lambda on: ctx.settings.set("close_to_tray", bool(on)))
+        g.addWidget(self.close_to_tray, 0, 0, 1, 3)
+        g.addWidget(widgets.label(
+            "Overlays, the parser and hotkeys keep working. Click the Nexus icon by the clock to open the window "
+            "again, or right-click it and pick Quit to close Nexus. When off, closing the window quits.",
+            "Caption", wrap=True), 1, 0, 1, 3)
 
         map_frame, g = _section("World Map")
         pack_label = widgets.label("HD map pack (optional)", "Caption")
@@ -147,7 +168,7 @@ class SettingsPage(Page):
             evidence = (f"The unreadable file was kept at {ctx.db.unreadable_path}."
                         if ctx.db.unreadable_path else "")
             warn = widgets.label(reason + outcome + evidence, wrap=True)
-            warn.setStyleSheet("color: #F59E0B;")
+            theme.set_style(warn, "color: @WARNING@;")
             g.addWidget(warn, 2, 0, 1, 3)
 
         about_frame, g = _section("About")
@@ -169,12 +190,15 @@ class SettingsPage(Page):
         sections = QVBoxLayout(content)
         sections.setContentsMargins(0, 0, 0, 0)
         sections.setSpacing(self.layout_.spacing())
-        for frame in (win_frame, field_frame, gs_frame, look_frame, map_frame, data_frame, about_frame):
+        for frame in (win_frame, field_frame, gs_frame, look_frame, close_frame, map_frame, data_frame, about_frame):
             sections.addWidget(frame)
         sections.addStretch(1)
         scroll.setWidget(content)
         self.layout_.addWidget(scroll)
         ctx.windower_changed.connect(self._field_items_folder_changed)
+        sig = getattr(ctx, "app_theme_changed", None)
+        if sig is not None and hasattr(sig, "connect"):
+            sig.connect(self._on_app_theme_changed)
         self.on_shown()
 
     def _field_items_folder_changed(self, *_args) -> None:
@@ -230,8 +254,8 @@ class SettingsPage(Page):
             problem = ""
         view = framework_setup.describe_status(status)
         self.framework_label.setText(problem or view.text)
-        colour = {"success": SUCCESS, "warning": WARNING}.get("warning" if problem else view.tone, "")
-        self.framework_label.setStyleSheet(f"color: {colour};" if colour else "")
+        colour = {"success": "@SUCCESS@", "warning": "@WARNING@"}.get("warning" if problem else view.tone, "")
+        theme.set_style(self.framework_label, f"color: {colour};" if colour else "")
         self.framework_update_btn.setVisible(view.action == "update" and not problem)
         self.framework_install_btn.setEnabled(view.action == "install" and not problem)
         profiles = framework_setup.installed_profiles(self.ctx.data_dir, windower_dir) if status else []
@@ -296,6 +320,23 @@ class SettingsPage(Page):
         win = self.window()
         if hasattr(win, "open_setup"):
             win.open_setup()
+
+    def _pick_app_theme(self, name: str) -> None:
+        if hasattr(self.ctx, "set_app_theme"):
+            self.ctx.set_app_theme(name)
+        else:
+            resolved = theme.switch(QApplication.instance(), name)
+            self.ctx.settings.set("app_theme", resolved)
+            self.theme_picker.set_current(resolved)
+
+    def _toggle_theme_sync(self, enabled: bool) -> None:
+        if hasattr(self.ctx, "set_app_theme_sync"):
+            self.ctx.set_app_theme_sync(enabled)
+        else:
+            self.ctx.settings.set("app_theme_sync", bool(enabled))
+
+    def _on_app_theme_changed(self, name: str) -> None:
+        self.theme_picker.set_current(name)
 
     def _apply_scale(self) -> None:
         win = self.window()

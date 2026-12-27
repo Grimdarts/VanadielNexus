@@ -28,7 +28,7 @@ class Page(QWidget):
         ok.setProperty("kind", "danger-fill")
         box.addButton("Cancel", QMessageBox.RejectRole)
         box.show()
-        theme.dark_title_bar(box)
+        theme.title_bar(box)
         box.exec()
         return box.clickedButton() is ok
 
@@ -38,7 +38,7 @@ class Page(QWidget):
         box.setText(text)
         box.setIcon(QMessageBox.NoIcon)
         box.show()
-        theme.dark_title_bar(box)
+        theme.title_bar(box)
         box.exec()
 
     def action_status(self, text: str) -> None:

@@ -57,7 +57,7 @@ class FormDialog(QDialog):
         self._update_save_state()
 
     def showEvent(self, event):
-        theme.dark_title_bar(self)
+        theme.title_bar(self)
         super().showEvent(event)
 
     def _make_input(self, f: Field, value):

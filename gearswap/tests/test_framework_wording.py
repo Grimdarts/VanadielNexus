@@ -13,13 +13,13 @@ def _wording():
 
 def test_mode_changes_use_player_words():
     _lua, w = _wording()
-    assert w.mode_change(b'Engaged', b'Accuracy') == b'Melee gear: Accuracy.'
-    assert w.mode_change(b'Casting', b'MagicAccuracy') == b'Casting gear: Magic Accuracy.'
-    assert w.mode_change(b'Burst', b'On') == b'Magic Burst gear turned on.'
-    assert w.mode_change(b'CP', b'Off') == b'Capacity Point gear turned off.'
-    assert w.mode_change(b'DWTier', b'DW15') == b'Dual Wield level: Dual Wield 15.'
+    assert w.mode_change(b'Engaged', b'Accuracy') == b'Melee gear: \x1e\x02Accuracy\x1e\x01.'
+    assert w.mode_change(b'Casting', b'MagicAccuracy') == b'Casting gear: \x1e\x02Magic Accuracy\x1e\x01.'
+    assert w.mode_change(b'Burst', b'On') == b'Magic Burst gear turned \x1e\x02on\x1e\x01.'
+    assert w.mode_change(b'CP', b'Off') == b'Capacity Point gear turned \x1e\x02off\x1e\x01.'
+    assert w.mode_change(b'DWTier', b'DW15') == b'Dual Wield level: \x1e\x02Dual Wield 15\x1e\x01.'
     # A family or value with no entry still reads as words.
-    assert w.mode_change(b'SomeNewMode', b'AccuracyLite') == b'Some New Mode: Accuracy Lite.'
+    assert w.mode_change(b'SomeNewMode', b'AccuracyLite') == b'Some New Mode: \x1e\x02Accuracy Lite\x1e\x01.'
     assert w.defense(b'idle Defensive') == b'idle defensive set'
 
 

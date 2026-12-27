@@ -139,14 +139,26 @@ def test_terminal_chain_has_burst_only_window(game):
     (13, 546, "Burning Strike"), (11, 1943, "Slapstick"), (11, 3930, "Swooping Frenzy"),
 ])
 def test_party_pet_and_battle_target_fallback(game, category, move, name):
-    game.execute(f"enable(); finish({category}, {move}, 317, 0, pet, other)")
+    # No enemy targeted: the battle target's chain shows.
+    game.execute(f"selected=nil; enable(); finish({category}, {move}, 317, 0, pet, other)")
     data = game.globals().tick(104)
     assert data.chain.name == "Ifrit"
     assert data.chain.move == name
     game.execute("finish(3,42,185,293,ally,other)")
     assert game.globals().tick(104.1).chain.result == "Fusion"
-    game.execute("finish(3,221,185,0,ally,mob)")
+    game.execute("selected=mob; finish(3,221,185,0,ally,mob)")
     assert game.globals().tick(104.2).chain.move == "Last Stand"
+
+
+def test_targeted_enemy_ignores_chains_on_other_mobs(game):
+    # Owner, 2026-12-20: a weapon skill on another mob took over the readout.
+    tick = game.globals().tick
+    game.execute("enable(); finish(3,221,185,0,ally,other)")
+    assert tick(100) is None
+    game.execute("finish(3,42,185,0,player,mob)")
+    assert tick(100.1).chain.move == "Savage Blade"
+    game.execute("now=101; finish(3,221,185,0,ally,other)")
+    assert tick(101).chain.move == "Savage Blade"
 
 
 def test_trust_with_its_own_moves_is_named_and_can_open(game):

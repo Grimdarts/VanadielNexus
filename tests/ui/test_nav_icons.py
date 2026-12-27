@@ -16,7 +16,7 @@ def test_every_nav_page_has_an_icon():
     from vanadiel_nexus.ui import main_window, nav_icons
 
     keys = [k for k, _cls in main_window.NAV] + [main_window.SETTINGS_ICON]
-    assert len(keys) == 12
+    assert len(keys) == 13
     assert len(set(keys)) == len(keys)
     assert main_window.PANEL_ICON not in keys
     assert set(keys) | {main_window.PANEL_ICON} == set(nav_icons.ICONS)

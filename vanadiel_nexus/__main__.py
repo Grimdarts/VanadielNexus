@@ -122,7 +122,7 @@ def main() -> int:
         QFontDatabase.addApplicationFont(font_file)  # optional: falls back to Cambria if absent
 
         ctx = AppContext(__version__)
-        theme.apply(app, float(ctx.settings.get("text_scale") or 1.0))
+        theme.apply(app, float(ctx.settings.get("text_scale") or 1.0), ctx.settings.get("app_theme"))
         win = MainWindow(ctx)
     except BaseException:
         if splash is not None:
@@ -137,11 +137,10 @@ def main() -> int:
         conn = server.nextPendingConnection()
         if conn:
             conn.close()
-        win.showNormal()
-        win.raise_()
-        win.activateWindow()
+        win.bring_to_front()
 
     server.newConnection.connect(_raise)
+    win.enable_tray()
     win.show()
     if splash is not None:
         splash.finish(win)

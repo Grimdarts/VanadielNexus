@@ -1,12 +1,84 @@
 """Small building blocks shared by every page: buttons, pills, cards, toolbars and the dict-backed table."""
 from PySide6.QtCore import QAbstractTableModel, QEvent, QModelIndex, QPoint, QRect, QSize, QSortFilterProxyModel, Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QPainter
+from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
     QAbstractItemView, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel, QLayout, QLineEdit, QProgressBar,
-    QPushButton, QSplitter, QSplitterHandle, QTableView, QVBoxLayout, QWidget,
+    QPushButton, QSlider, QSplitter, QSplitterHandle, QTableView, QVBoxLayout, QWidget,
 )
 
+from ..core import overlay_sizes
 from . import theme
+
+OVERLAY_SIZE_HINT = "100% matches the game's chat text."
+
+
+class OverlaySizeSlider(QSlider):
+    """60%–350% overlay size slider: arrows step 1, Page Up/Down step 10, double-click resets to 100%."""
+
+    def __init__(self, parent=None):
+        super().__init__(Qt.Horizontal, parent)
+        self.setRange(overlay_sizes.LOWEST, overlay_sizes.HIGHEST)
+        self.setSingleStep(1)
+        self.setPageStep(10)
+        self.setValue(overlay_sizes.DEFAULT)
+        self.setFocusPolicy(Qt.StrongFocus)
+
+    def mouseDoubleClickEvent(self, event) -> None:
+        if event.button() == Qt.LeftButton and self.isEnabled():
+            self.setValue(overlay_sizes.DEFAULT)
+            event.accept()
+            return
+        super().mouseDoubleClickEvent(event)
+
+    def paintEvent(self, event) -> None:
+        lo, hi = self.minimum(), self.maximum()
+        if lo < overlay_sizes.DEFAULT < hi and self.width() > 20:
+            p = QPainter(self)
+            frac = (overlay_sizes.DEFAULT - lo) / (hi - lo)
+            tx = round(7 + frac * (self.width() - 14))
+            cy = self.height() // 2
+            p.setPen(QPen(QColor(theme.MUTED if self.isEnabled() else theme.FAINT), 1.5))
+            p.drawLine(tx, cy - 6, tx, cy + 6)
+            p.end()
+        super().paintEvent(event)
+
+
+class SizeReadout(QLineEdit):
+    """The number beside an overlay size slider: click it, type a size and press Enter (Found 23)."""
+
+    def __init__(self, slider: OverlaySizeSlider, parent=None):
+        super().__init__(parent)
+        self._slider = slider
+        self.setAccessibleName(f"{slider.accessibleName() or 'Overlay size'}, percent")
+        self.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+        self.setMaxLength(5)
+        self.setFixedSize(64, 30)
+        self.setStyleSheet("padding: 0 5px;")     # "350%" has to fit at the largest text size
+        self.setToolTip(f"Type a size from {slider.minimum()} to {slider.maximum()} and press Enter.")
+        self._show(slider.value())
+        slider.valueChanged.connect(self._show)
+        self.editingFinished.connect(self._commit)
+        slider.readout = self
+
+    def _show(self, value: int) -> None:
+        self.setText(f"{value}%")
+
+    def _commit(self) -> None:
+        typed = self.text().strip().rstrip("%").strip()
+        if typed.isascii() and typed.isdigit():
+            self._slider.setValue(max(self._slider.minimum(), min(self._slider.maximum(), int(typed))))
+        self._show(self._slider.value())
+
+    def focusInEvent(self, event) -> None:
+        super().focusInEvent(event)
+        QTimer.singleShot(0, self, self.selectAll)     # after the click has placed its cursor
+
+    def keyPressEvent(self, event) -> None:
+        if event.key() == Qt.Key_Escape:
+            self._show(self._slider.value())
+            self.selectAll()
+            return
+        super().keyPressEvent(event)
 
 
 def button(text: str, kind: str = "", on_click=None, tooltip: str = "") -> QPushButton:
@@ -215,7 +287,7 @@ class ProgressCard(QFrame):
         lay.addWidget(label(title, "Caption"))
         big = label(value, "CardValue")
         if pct >= 100:
-            big.setStyleSheet(f"color: {theme.GOLD};")
+            theme.set_style(big, f"color: @GOLD@;")
         lay.addWidget(big)
         bar = QProgressBar()
         bar.setRange(0, 100)

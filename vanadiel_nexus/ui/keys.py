@@ -3,13 +3,16 @@
 - The number-pad Enter (Qt Key_Enter, with the keypad modifier) counts as Return everywhere.
 - Enter presses the focused button, like Space. Qt only does that for buttons inside a dialog that are
   auto-default; here it works on any push or tool button, and no button is made a dialog default.
-- The wheel over a dropdown or number box you haven't clicked scrolls the page; dropdown lists scroll after
-  POPUP_ROWS rows (the theme sets combobox-popup: 0 so Qt honours that).
+- The wheel changes a dropdown, slider or number box only while it is selected (clicked or reached with Tab);
+  otherwise it scrolls the page. Scrolling anywhere else lets go of a selected dropdown or slider, so it can't change
+  as it slides under the mouse. The wheel never switches tabs. Dropdown lists scroll after POPUP_ROWS rows (the theme sets combobox-popup: 0 so Qt honours that).
 """
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QWheelEvent
 from PySide6.QtWidgets import (QAbstractButton, QAbstractScrollArea, QAbstractSpinBox, QApplication, QCheckBox,
-                               QComboBox, QRadioButton)
+                               QComboBox, QDialog, QRadioButton, QSlider, QTabBar, QWidget)
+
+from . import theme
 
 ENTER_KEYS = (Qt.Key_Return, Qt.Key_Enter)
 
@@ -19,9 +22,12 @@ def is_enter(event) -> bool:
     return event.key() in ENTER_KEYS and not (event.modifiers() & ~Qt.KeypadModifier)
 
 
+WHEEL_GUARDED = (QComboBox, QAbstractSpinBox, QSlider, QTabBar)
+
+
 def forward_unfocused_wheel(widget, event) -> bool:
-    """Send wheel input over an unfocused field to the nearest scroll area's viewport."""
-    if event.type() != QEvent.Wheel or widget.hasFocus():
+    """Send wheel input over a field to the nearest scroll area's viewport, unless the field is selected."""
+    if event.type() != QEvent.Wheel or (widget.hasFocus() and not isinstance(widget, QTabBar)):
         return False
     parent = widget.parentWidget()
     while parent is not None and not isinstance(parent, QAbstractScrollArea):
@@ -37,11 +43,19 @@ def forward_unfocused_wheel(widget, event) -> bool:
     return True
 
 
+def release_selected_field(under_mouse) -> None:
+    """The wheel turned away from the selected dropdown or slider: let go of it (owner 2026-12-21)."""
+    field = QApplication.focusWidget()
+    if (isinstance(field, (QComboBox, QSlider)) and QApplication.activePopupWidget() is None
+            and field is not under_mouse and not field.isAncestorOf(under_mouse)):
+        field.clearFocus()
+
+
 POPUP_ROWS = 16     # dropdown lists show this many rows, then scroll (owner 2026-12-07: Compare against filled the screen)
 
 
 def tame_field(widget) -> None:
-    """Dropdowns and number boxes take focus only from a click or Tab, never from the wheel.
+    """Dropdowns, sliders and number boxes take focus only from a click or Tab, never from the wheel.
 
     Qt's default WheelFocus hands a field focus when a real wheel turn reaches it, before any event filter runs,
     so forward_unfocused_wheel saw a focused field and let the wheel change it (live check G1, 2026-12-07).
@@ -54,10 +68,19 @@ def tame_field(widget) -> None:
 
 class _EnterPressesButtons(QObject):
     def eventFilter(self, obj, event):
-        if event.type() == QEvent.Polish and isinstance(obj, (QComboBox, QAbstractSpinBox)):
+        if (event.type() == QEvent.Show and isinstance(obj, QDialog) and obj.isWindow()
+                and not getattr(obj, "_theme_caption", False)):
+            theme.title_bar(obj)     # popups such as QMessageBox.question never ask for it themselves
+            return False
+        if event.type() == QEvent.Polish and isinstance(obj, QWidget) and obj.isWindow():
+            theme.style_new_window(QApplication.instance(), obj)
+            return False
+        if event.type() == QEvent.Polish and isinstance(obj, (QComboBox, QAbstractSpinBox, QSlider)):
             tame_field(obj)
             return False
-        if (event.type() == QEvent.Wheel and isinstance(obj, (QComboBox, QAbstractSpinBox))
+        if event.type() == QEvent.Wheel and isinstance(obj, QWidget):
+            release_selected_field(obj)
+        if (event.type() == QEvent.Wheel and isinstance(obj, WHEEL_GUARDED)
                 and forward_unfocused_wheel(obj, event)):
             return True
         if (event.type() == QEvent.KeyPress and isinstance(obj, QAbstractButton)

@@ -324,7 +324,7 @@ function M.resolve(doc,catalog,options)
         destinations[key]=k
         local d={node=n,path=p,bases={},slots={}}; parsed[k]=d
         if r.subjobs then
-            -- Optional on a Weapon Set: the subjobs it is offered on (Jason, 2026-12-06).
+            -- Optional on a Weapon Set: the subjobs it is offered on (owner, 2026-12-06).
             if not (#p==2 and p[1]=='weapons') then fail(r.subjobs,c..'.subjobs','subjobs is only allowed on a Weapon Set') end
             d.subjobs={}
             for _,j in ipairs(array(r.subjobs,c..'.subjobs')) do
@@ -699,7 +699,61 @@ local base_modes={
 }
 local dw_jobs={WAR=true,THF=true,NIN=true,DNC=true,RNG=true,COR=true,RDM=true,WHM=true,BLU=true,
     BRD=true,GEO=true,BST=true}
-function M.modes(job,options)
+local melee={WAR=true,MNK=true,RDM=true,THF=true,PLD=true,DRK=true,BST=true,BRD=true,SAM=true,
+    NIN=true,DRG=true,BLU=true,COR=true,PUP=true,DNC=true,RUN=true,RNG=true,WHM=true,SMN=true}
+local evasive={THF=true,NIN=true,DNC=true,MNK=true,PUP=true,PLD=true,RUN=true}
+local subtle={MNK=true,NIN=true,DNC=true,THF=true,PUP=true,SAM=true,DRG=true,BST=true}
+local mp_jobs={WHM=true,BLM=true,RDM=true,PLD=true,DRK=true,SMN=true,BLU=true,SCH=true,GEO=true,RUN=true}
+local nukers={BLM=true,RDM=true,BLU=true,SCH=true,GEO=true,NIN=true}
+local tanks={PLD=true,RUN=true,NIN=true}
+local additions={}
+local function extra_modes(job)
+    if additions[job] then return additions[job] end
+    local values={Engaged={},Idle={'Regen','Regain','MagicEvasion'},WS={'PDL','DT'},Casting={}}
+    if melee[job] then values.Engaged={'StoreTP','Hybrid','Crit'} end
+    if subtle[job] then values.Engaged[#values.Engaged+1]='SubtleBlow' end
+    if evasive[job] then values.Engaged[#values.Engaged+1]='Evasion' end
+    if mp_jobs[job] then values.Idle[#values.Idle+1]='Refresh' end
+    if nukers[job] then values.Casting[#values.Casting+1]='MagicBurst' end
+    if mp_jobs[job] then values.Casting[#values.Casting+1]='ConserveMP' end
+    if tanks[job] then values.Casting[#values.Casting+1]='SIRD' end
+    additions[job]=values
+    return values
+end
+
+local function append_modes(order,extras)
+    for family,values in pairs(extras or {}) do
+        local seen={}
+        for _,value in ipairs(order[family]) do seen[value:lower()]=true end
+        for _,value in ipairs(values) do
+            if not seen[value:lower()] then
+                order[family][#order[family]+1]=value
+                seen[value:lower()]=true
+            end
+        end
+    end
+end
+
+local mode_paths={Engaged={'engaged'},Idle={'idle'},WS={'precast','WS'},Casting={'midcast'}}
+function M.mode_destination(family,value)
+    local path=copy(mode_paths[family] or {'utility',family})
+    path[#path+1]=value
+    return path
+end
+
+function M.extra_mode(job,family,value,settings,options)
+    for _,v in ipairs(settings and settings.custom_modes and settings.custom_modes[family] or {}) do
+        if value==v then return true end
+    end
+    for _,v in ipairs(options and options.mode_order and options.mode_order[family] or {}) do
+        if v==value then return false end
+    end
+    for _,v in ipairs(extra_modes(job)[family] or {}) do
+        if value==v then return true end
+    end
+end
+
+function M.modes(job,options,custom)
     local order,defaults=copy(base_modes),{}
     order.TH=job=='THF' and {'None','Tag','Fulltime','SATA'} or {'None','Tag','Fulltime'}
     if dw_jobs[job] then order.DWTier={'Manual','Auto','DW0','DW15','DW30','DW35','DWCap'} end
@@ -708,6 +762,8 @@ function M.modes(job,options)
     for family,value in pairs(options.mode_defaults or {}) do
         if family~='TH' then defaults[family]=value end
     end
+    append_modes(order,extra_modes(job))
+    append_modes(order,custom or options.custom_modes)
     return order,defaults
 end
 
@@ -814,6 +870,32 @@ local function framework_settings(doc,job,options)
     local_schema.fields.lockstyle=lockstyle_schema
     local_schema.fields.macros=macro_schema
     local order=M.modes(job,options)
+    local custom_fields={}
+    for family in pairs(order) do custom_fields[family]={type='array',item={type='string'}} end
+    local_schema.fields.custom_modes=record(custom_fields)
+    local_schema.fields.removed_custom_modes=record(custom_fields)
+    local context='settings.jobs.'..job
+    local own=localjob and map(localjob,context) or {}
+    local function check_modes(node,limited)
+        if not node then return end
+        local custom=merge(node,record(custom_fields),{},context)
+        for family,values in pairs(custom or {}) do
+            local path=context..'.'..family
+            local seen={}
+            for _,value in ipairs(order[family]) do seen[value:lower()]=true end
+            if limited and #values>8 then fail(node,path,'at most 8 custom values') end
+            for _,value in ipairs(values) do
+                if #value>16 or not value:match('^[A-Za-z][A-Za-z0-9]*$') then
+                    fail(node,path,'custom mode names must be 1-16 letters or digits and start with a letter')
+                end
+                if seen[value:lower()] then fail(node,path,'mode name already in use: '..value) end
+                seen[value:lower()]=true
+            end
+        end
+        return custom
+    end
+    append_modes(order,check_modes(own.custom_modes,true))
+    check_modes(own.removed_custom_modes,false)
     local mode_fields={}
     for mode,values in pairs(order) do mode_fields[mode]={type='string',enum=values} end
     local_schema.fields.default_modes=record(mode_fields)
@@ -848,7 +930,8 @@ local action_arity={ma={1,2},ja={1,2},ws={1,2},item={1,2},pet={1,2},follow={1,1}
     ['ps.mode']={1,2},['ps.cycle']={1,1},['ps.toggle']={1,1},['ps.lock']={1,1},['ps.weapon']={1,1},
     ['ps.scholar']={1,1},['run.rune.use']={1,1},['run.rune.select']={1,1},['run.rune.apply']={0,0},['run.rune.cycle']={0,0},
     ['ps.enchant']={1,1},['ps.ring']={1,1},['ps.unpack']={1,1},['ps.siphon']={0,0},['ps.maneuver']={0,0},['ps.overlay']={0,0},['ps.step']={1,1},['ps.rune']={1,1},['ps.qd']={1,1},
-    ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0}}
+    ['ps.ready']={1,1},['ps.pact']={1,1},['ps.ninjutsu']={1,1},['ps.help']={0,0},['ps.status']={0,0},
+    ['ps.panel']={0,1}}
 local teleport_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,
     ['Dim. Ring (Dem)']=true,['Dim. Ring (Mea)']=true}
 
@@ -1266,6 +1349,14 @@ local function setting_targets(doc,profile)
             for mode,value in pairs(modes and modes.value or {}) do
                 dto.default_modes[mode]={value_span=value.span,entry_span=modes.entries[mode]}
             end
+            for _,field in ipairs{'custom_modes','removed_custom_modes'} do
+                local map_node=values[field]
+                dto[field..'_table']=insertion(map_node)
+                dto[field]={}
+                for family,list in pairs(map_node and map_node.value or {}) do
+                    dto[field][family]={value_span=list.span}
+                end
+            end
             local macros=values.macros
             dto.lockstyle_span=values.lockstyle and values.lockstyle.span
             dto.lockstyle_entry_span=node.entries.lockstyle
@@ -1306,11 +1397,15 @@ local universal_destinations={
 }
 
 local function project_job(candidate,config,job)
-    local order,defaults=M.modes(job,config)
+    local custom=candidate.settings.custom_modes or {}
+    local removed=candidate.settings.removed_custom_modes or {}
+    local builtins,defaults=M.modes(job,config)
+    local order=M.modes(job,config,custom)
     local schema,settings=job_features(job)
     local resolved=candidate.resolved
     local out={definitions={},aliases={},edit_targets={},layers={},destinations={},
         sets_table=insertion(resolved.definitions_node),mode_order=order,mode_defaults=defaults,
+        custom_modes=custom,removed_custom_modes=removed,custom_mode_destinations={},
         default_modes=candidate.settings.default_modes or {},settings_schema=describe(record(schema),settings,'features',job)}
     local layered_actions=config.layered_actions
     local lookup=M.path_index(resolved)
@@ -1327,6 +1422,29 @@ local function project_job(candidate,config,job)
     for _,route in ipairs(config.destinations or {}) do add_destination(route) end
     for _,route in ipairs(universal_destinations) do
         if not declared[pathkey(route.path)] then add_destination(route) end
+    end
+    local families={}
+    for family in pairs(order) do families[#families+1]=family end
+    table.sort(families)
+    local function mode_destination(family,value,state)
+        local path=M.mode_destination(family,value)
+        if not declared[pathkey(path)] then
+            local kind=family=='WS' and 'ws' or family=='Casting' and 'action'
+                or mode_paths[family] and 'status' or 'utility'
+            add_destination({path=path,family=kind,variant=value})
+        end
+        if state then
+            out.custom_mode_destinations[#out.custom_mode_destinations+1]={
+                family=family,value=value,state=state,path=path,definition_id=lookup(path)}
+        end
+    end
+    local extras=extra_modes(job)
+    for _,family in ipairs(families) do
+        for _,value in ipairs(extras[family] or {}) do
+            if M.extra_mode(job,family,value,nil,config) then mode_destination(family,value) end
+        end
+        for _,value in ipairs(custom[family] or {}) do mode_destination(family,value,'custom') end
+        for _,value in ipairs(removed[family] or {}) do mode_destination(family,value,'removed') end
     end
     local function variant(path,family)
         if not declared[pathkey(path)] then add_destination({path=path,family=family,sparse=true}) end

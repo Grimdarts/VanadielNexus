@@ -35,6 +35,8 @@ class FrameworkInfo:
     hashes: dict = field(default_factory=dict)  # relative file → sha256 of the bytes read
     destinations: list = field(default_factory=list)  # v2: declared destination rows (path, family, definition_id)
     sets_table: dict = None                     # v2: insertion target for a new definition in Sets/<JOB>.lua
+    mode_order: dict = field(default_factory=dict)
+    custom_mode_destinations: list = field(default_factory=list)
 
 
 class AdapterError(ValueError):
@@ -103,7 +105,8 @@ def to_job_read(response: dict, character: str, job: str, sub_job: str, profile_
     info = FrameworkInfo(profile_dir, response.get('profile') or {}, job, by_path, paths, provenance,
                          data.get('edit_targets') or {}, list(data.get('layers') or []),
                          response.get('catalog') or {}, dict(hashes or {}),
-                         list(data.get('destinations') or []), data.get('sets_table'))
+                         list(data.get('destinations') or []), data.get('sets_table'),
+                         data.get('mode_order') or {}, list(data.get('custom_mode_destinations') or []))
     return JobRead(character, job, sub_job, entry_path, False, files, sets=sets, framework=info,
                    warnings=warnings_from(response))
 

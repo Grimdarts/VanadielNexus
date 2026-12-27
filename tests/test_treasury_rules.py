@@ -158,3 +158,92 @@ def test_generic_treasury_settings_preserve_separate_list_review(qtbot, file, mo
     assert not edited_tags.intersection(treasury_rules.LISTS)
     dialog._save()
     assert treasury_rules.RulesFile(file).values("global", "Drop") == ("Rusty Sword",)
+
+
+def test_auto_drop_is_read_per_character_and_falls_back_to_everyone(tmp_path):
+    path = tmp_path / "settings.xml"
+    path.write_text("<settings><global><AutoDrop>false</AutoDrop></global>"
+                    "<dawn><AutoDrop>true</AutoDrop></dawn><dusk /></settings>", encoding="utf-8")
+    rules = treasury_rules.RulesFile(path)
+    assert [rules.auto_drop(scope) for scope in ("global", "dawn", "dusk", "nobody")] == [False, True, False, False]
+
+
+def test_unknown_names_are_found_only_with_an_item_list():
+    names = treasury_rules.ItemNames(ITEMS)
+    assert names.unknown(("rusty sword", "Rusty Swrod")) == ("Rusty Swrod",)
+    assert treasury_rules.ItemNames({}).unknown(("Rusty Swrod",)) == ()
+
+
+def test_editor_marks_unknown_names_blocks_typed_names_and_shows_autodrop(qtbot, tmp_path, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtTest import QTest
+    from PySide6.QtWidgets import QCheckBox
+
+    path = tmp_path / "settings.xml"
+    path.write_text(
+        "<settings>"
+        "<global><AutoDrop>false</AutoDrop><Pass>Rusty Sword,Rusty Swrod</Pass><Drop>Rusty Sword</Drop></global>"
+        "<dawn><AutoDrop>true</AutoDrop><Drop>Iron Ore</Drop></dawn>"
+        "<dusk><Drop>Iron Ore</Drop></dusk>"
+        "</settings>",
+        encoding="utf-8",
+    )
+    ctx = SimpleNamespace(
+        windower_dir=str(tmp_path),
+        inventory_snapshot={"Dawn": [], "Dusk": []},
+        all_inventory=lambda: [],
+        db=SimpleNamespace(data={"wishlist": []}),
+        bridge=SimpleNamespace(connected=False),
+    )
+    monkeypatch.setattr(item_res, "all_items", lambda _: ITEMS)
+    editor = treasury_editor.TreasuryEditor(None, ctx, path)
+    qtbot.addWidget(editor)
+
+    # Unknown name marked in Pass list and removable
+    labels = [editor.rules_list.item(i).text() for i in range(editor.rules_list.count())]
+    assert labels == ["Rusty Sword", "Rusty Swrod — no item has this name"]
+    editor.rules_list.item(1).setSelected(True)
+    QTest.mouseClick(editor.panel.remove_btn, Qt.LeftButton)
+    assert editor.rules.values("global", "Pass") == ("Rusty Sword",)
+
+    # Typing a made-up name only searches; cannot be added via Enter or Add selected
+    editor.search.setFocus()
+    QTest.keyClicks(editor.search, "MadeUpCrystal")
+    QTest.keyClick(editor.search, Qt.Key_Return)
+    assert editor.results.count() == 0
+    assert not editor.panel.add_btn.isEnabled()
+    editor._add()
+    assert editor.rules.values("global", "Pass") == ("Rusty Sword",)
+
+    # Drop list: AutoDrop readout (off, on, inherited) with no switch + pool pass note
+    editor.tabs.setCurrentIndex(2)
+    assert "AutoDrop is off for Everyone" in editor.panel.autodrop_label.text()
+    assert "passes on every Drop item" in editor.panel.drop_pool_note.text()
+    assert not editor.panel.findChildren(QCheckBox)
+
+    editor.scope.setCurrentIndex(editor.scope.findData("dawn"))
+    assert "AutoDrop is on for Dawn: Treasury throws these away" in editor.panel.autodrop_label.text()
+    assert editor.panel.autodrop_inherited_label.isHidden()
+
+    editor.scope.setCurrentIndex(editor.scope.findData("dusk"))
+    assert "AutoDrop is off for Dusk" in editor.panel.autodrop_label.text()
+    assert not editor.panel.autodrop_inherited_label.isHidden()
+
+
+def test_editor_marks_nothing_unknown_when_item_list_missing(qtbot, tmp_path, monkeypatch):
+    path = tmp_path / "settings.xml"
+    path.write_text("<settings><global><Pass>Rusty Swrod</Pass></global></settings>", encoding="utf-8")
+    ctx = SimpleNamespace(
+        windower_dir=str(tmp_path),
+        inventory_snapshot={},
+        all_inventory=lambda: [],
+        db=SimpleNamespace(data={"wishlist": []}),
+        bridge=SimpleNamespace(connected=False),
+    )
+    monkeypatch.setattr(item_res, "all_items", lambda _: {})
+    editor = treasury_editor.TreasuryEditor(None, ctx, path)
+    qtbot.addWidget(editor)
+
+    assert editor.rules_list.count() == 1
+    assert editor.rules_list.item(0).text() == "Rusty Swrod"
+    assert editor.panel.unknown_count_label.isHidden()

@@ -1,5 +1,5 @@
 """LC-47 H5: game actions for hotkeys (search, Add action…), built from Windower res files."""
-from vanadiel_nexus.core import hotkey_catalog as hc, hotkey_profile as hp, item_res
+from vanadiel_nexus.core import action_addons, addon_characters, hotkey_catalog as hc, hotkey_profile as hp, item_res
 
 from tests.core.test_g13_actions import _write_fake_res
 
@@ -73,3 +73,32 @@ def test_find_names_and_wording_match_keys_already_in_the_file(tmp_path):
 
 def test_no_windower_folder_gives_an_empty_list():
     assert hc.game_actions('') == ()
+
+
+def test_addon_requirement_uses_startup_default_and_per_character_override(tmp_path):
+    windower = tmp_path / 'Windower4'
+    scripts = windower / 'scripts'
+    scripts.mkdir(parents=True)
+    (scripts / 'init.txt').write_text('lua load homepoints\n', encoding='utf-8')
+    class Settings(dict):
+        set = dict.__setitem__
+
+    settings = Settings()
+    store = addon_characters.Store(settings)
+    action = hp.HotkeyEntry('addon', ('homepoint.warp', 'Bastok Mines 1'))
+    addon = action_addons.addon_needed(action)
+    assert addon == 'Homepoints'
+    assert action_addons.addon_needed(hp.HotkeyEntry('item', ('Echo Drops',))) is None
+    assert action_addons.addon_ticked(addon, 'Testchar', store=store, windower_dir=str(windower))
+    store.set_enabled('windower.homepoints', 'testchar', False)
+    assert not action_addons.addon_ticked(addon, 'Testchar', store=store, windower_dir=str(windower))
+    action_addons.tick_addon(addon, 'Testchar', store=store)
+    assert addon_characters.session_choices(settings, 'Testchar') == {'homepoints': True}
+    assert addon_characters.session_choices(settings, 'Otherchar') == {}
+
+
+def test_hotkey_addon_groups_only_contain_installed_framework_operations(monkeypatch, tmp_path):
+    monkeypatch.setattr(hp, 'addon_hotkeys_available', lambda _windower: True)
+    monkeypatch.setattr(hc.controls_edit, 'installed_addon_ops_support', lambda _windower: {'treasury.lotall'})
+    actions = hc.framework_hotkey_actions(str(tmp_path))
+    assert [a.entry() for a in actions if a.command == 'addon'] == [hp.HotkeyEntry('addon', ('treasury.lotall',))]

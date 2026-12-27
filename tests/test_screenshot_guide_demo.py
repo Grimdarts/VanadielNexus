@@ -39,13 +39,14 @@ def guard(event, args):
 
 sys.addaudithook(guard)
 sys.path.insert(0, str(root))
-from vanadiel_nexus.core import my_addons, windower
+from vanadiel_nexus.core import item_icon_dat, my_addons, windower
 
 def forbid_discovery(*_args):
     raise AssertionError('Screenshot tried to discover a player folder')
 
 windower.candidate_dirs = forbid_discovery
 my_addons.default_dir = forbid_discovery
+item_icon_dat._install_candidates = lambda: ()
 tools = root / 'tools'
 sys.path.insert(0, str(tools))
 import screenshot_pages

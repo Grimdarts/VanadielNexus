@@ -57,6 +57,45 @@ def test_no_scan_says_how_to_get_one(qtbot, tmp_path, monkeypatch):
     assert len(page.jse.model_.rows) == 330                  # All jobs: 22 jobs x 15 pieces
 
 
+def test_armor_item_column_uses_disk_cached_icon_without_repaint_io(qtbot, tmp_path, monkeypatch):
+    from PySide6.QtCore import Qt
+    from PySide6.QtGui import QImage
+    from vanadiel_nexus.core import item_icon_dat, item_icons
+    from vanadiel_nexus.core.jse_armor import catalog
+
+    ctx, GearPage = make_page(tmp_path, monkeypatch)
+    ctx.windower_dir = str(tmp_path / 'Windower')
+    ctx.set_job('RDM')
+    item_id = catalog()['RDM']['Empyrean']['Legs']['ids']['+2'][0]
+    ctx.inventory_snapshot = {'Aster': [
+        {'character': 'Aster', 'item_id': item_id, 'bag': 'Wardrobe', 'count': 1},
+    ]}
+    ctx.bridge.state = {'player_name': 'Aster'}
+    cache = tmp_path / 'item-icons'
+    cache.mkdir()
+    image = QImage(32, 32, QImage.Format.Format_RGB32)
+    image.fill(Qt.GlobalColor.cyan)
+    assert image.save(str(cache / f'{item_id}.bmp'))
+    monkeypatch.setattr(item_icon_dat, '_cache_dir', lambda: cache)
+    monkeypatch.setattr(item_icon_dat, '_find_install', lambda: None)
+    page = GearPage(ctx)
+    qtbot.addWidget(page)
+
+    def unexpected_io(*_args):
+        pytest.fail('a table role lookup tried to resolve an icon again')
+
+    monkeypatch.setattr(item_icons, 'icon_path', unexpected_io)
+    model = page.jse.model_
+    row = next(i for i, r in enumerate(model.rows) if r['item_id'] == item_id)
+    col = next(i for i, c in enumerate(model.columns) if c.title == 'Item')
+    index = model.index(row, col)
+    for _ in range(2):
+        icon = model.data(index, Qt.DecorationRole)
+        assert not icon.isNull() and icon.width() == 24
+    assert model.data(index, Qt.DisplayRole) == model.rows[row]['name']
+    assert model.data(model.index((row + 1) % model.rowCount(), col), Qt.DecorationRole) is None
+
+
 def test_weapons_tab_shows_owned_weapons_and_your_plans(qtbot, tmp_path, monkeypatch):
     from vanadiel_nexus.core.prema_weapons import find
     from vanadiel_nexus.ui.forms import FormDialog

@@ -27,14 +27,14 @@ _NEEDED_HEIGHT = {}   # text scale -> card height its lines need (I-38)
 
 # state -> (name colour, caption colour)
 _COLOURS = {
-    'owned': (theme.GOLD, theme.MUTED),
-    'unreachable': (theme.TEXT, theme.WARNING),
-    'missing': (theme.FAINT, theme.MUTED),
-    'other_character': (theme.FAINT, theme.MUTED),
-    'unknown': (theme.TEXT, theme.DANGER),
-    'no_snapshot': (theme.FAINT, theme.MUTED),
-    'empty': (theme.FAINT, theme.MUTED),
-    'not_set': (theme.FAINT, theme.MUTED),
+    'owned': ('GOLD', 'MUTED'),
+    'unreachable': ('TEXT', 'WARNING'),
+    'missing': ('FAINT', 'MUTED'),
+    'other_character': ('FAINT', 'MUTED'),
+    'unknown': ('TEXT', 'DANGER'),
+    'no_snapshot': ('FAINT', 'MUTED'),
+    'empty': ('FAINT', 'MUTED'),
+    'not_set': ('FAINT', 'MUTED'),
 }
 
 
@@ -241,7 +241,8 @@ class Cell(QWidget):
             painter.setBrush(QColor(theme.WARNING))
             painter.drawEllipse(QRectF(content.right() - dot, content.top() + 2 * s, dot, dot))
 
-        name_colour, caption_colour = _COLOURS.get(data.state, (theme.TEXT, theme.MUTED))
+        name_token, caption_token = _COLOURS.get(data.state, ('TEXT', 'MUTED'))
+        name_colour, caption_colour = getattr(theme, name_token), getattr(theme, caption_token)
         if data.staged:
             name_colour = theme.TEXT
         if self.dimmed:

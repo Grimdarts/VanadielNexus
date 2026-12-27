@@ -12,8 +12,8 @@ import os
 from PySide6.QtCore import QByteArray, QEvent, QObject, QRunnable, QSize, Qt, QThreadPool, QTimer, Signal
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import (
-    QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout, QMainWindow, QMessageBox, QPushButton,
-    QStackedWidget, QVBoxLayout, QWidget,
+    QApplication, QButtonGroup, QFileDialog, QFrame, QHBoxLayout, QMainWindow, QMenu, QMessageBox, QPushButton,
+    QStackedWidget, QSystemTrayIcon, QVBoxLayout, QWidget,
 )
 
 from ..core import addon_panels, paths, setup_check, updater, windower
@@ -26,6 +26,7 @@ from .pages.guides import GuidesPage
 from .pages.g13 import G13Page
 from .pages.inventory import InventoryPage
 from .pages.layout import LayoutPage
+from .pages.parser import ParserPage
 from .pages.sets import SetsPage, staged_text
 from .pages.settings import SettingsPage
 from .pages.skillchains import SkillchainsPage
@@ -35,14 +36,15 @@ from .layout_manager import LayoutManager
 from .party_roster import PartyRoster
 from .setup_dialog import SetupDialog
 
-# Sidebar order (owner, 2026-11-29): JSE, Inventory, Wishlist, Sets, Guides, ..., Hotkeys, G13, then Settings.
+# Sidebar order (owner, 2026-11-29; Combat Parser added below Skillchain Calculator per CLAUDE-20261218-01 4A).
 # Icons are keys into nav_icons.ICONS (our own line drawings, approved 2026-11-30).
 NAV = [("swords", GearPage), ("chest", InventoryPage), ("scroll", WishlistPage), ("armor", SetsPage),
-       ("bookup", GuidesPage), ("chain", SkillchainsPage), ("map", WorldMapPage), ("plug", AddonsPage),
-       ("layout", LayoutPage), ("keyh", HotkeysPage), ("g13", G13Page)]
+       ("bookup", GuidesPage), ("chain", SkillchainsPage), ("chart", ParserPage), ("map", WorldMapPage),
+       ("plug", AddonsPage), ("layout", LayoutPage), ("keyh", HotkeysPage), ("g13", G13Page)]
 SETTINGS_ICON = "gear"
 PANEL_ICON = "panel"
 COLLAPSE_BELOW = 1100
+UPDATE_CHECK_MS = 6 * 60 * 60 * 1000   # Nexus can sit in the tray for days, so launch isn't the only check
 NAV_ICON_PX = 20
 
 
@@ -68,6 +70,9 @@ class NavButton(QPushButton):
 
     def set_compact(self, compact: bool) -> None:
         self.setText("" if compact else self.title.replace("&", "&&"))
+
+    def _refresh_theme(self) -> None:
+        self._refresh_icon()
 
     def _refresh_icon(self) -> None:
         # The halo is the row background (matches #NavButton in theme.py), so the chain's gap blends in.
@@ -184,7 +189,7 @@ class MainWindow(QMainWindow):
         for w in (self.game_pill, self.setup_pill, self.update_pill):
             t.addWidget(w)
         v.addWidget(top)
-        self.party_roster = PartyRoster(ctx.bridge)
+        self.party_roster = PartyRoster(ctx.bridge, settings=ctx.settings)
         v.addWidget(self.party_roster)
         v.addWidget(self.stack, 1)
         self.status_line = widgets.label("", "Caption")
@@ -221,13 +226,90 @@ class MainWindow(QMainWindow):
         QTimer.singleShot(500, lambda: framework_recovery.settle(self, ctx.data_dir))
         if paths.IS_FROZEN:
             QTimer.singleShot(3000, self.check_for_updates)
+            self._update_timer = QTimer(self, interval=UPDATE_CHECK_MS)
+            self._update_timer.timeout.connect(lambda: self.check_for_updates())
+            self._update_timer.start()
         done, total = self.setup_summary()
         if done < total and not ctx.settings.get("setup_dismissed"):
             QTimer.singleShot(400, self.open_setup)
 
+    # --- system tray (S73) --------------------------------------------------
+    tray = None
+    _quitting = False
+
+    def enable_tray(self) -> None:
+        """Called by the real app at start. Without it (tests, the startup check, no tray) X closes for good."""
+        app = QApplication.instance()
+        if self.tray is not None or not QSystemTrayIcon.isSystemTrayAvailable():
+            return
+        self.tray = QSystemTrayIcon(QIcon(paths.resource_path("VanadielNexus.ico")), self)
+        self.tray.setToolTip("Vana'diel Nexus")
+        self._tray_menu = QMenu(self)
+        self._tray_menu.addAction("Open Vana'diel Nexus", self.bring_to_front)
+        self._tray_menu.addSeparator()
+        self._tray_menu.addAction("Quit", self.quit_app)
+        self.tray.setContextMenu(self._tray_menu)
+        self.tray.activated.connect(self._tray_clicked)
+        # Closing a side window while this one is hidden must not end the app; closeEvent quits it instead.
+        app.setQuitOnLastWindowClosed(False)
+        app.commitDataRequest.connect(self._session_ending)   # Windows is shutting down or signing out
+        self.tray.show()
+
+    def _session_ending(self, *_args) -> None:
+        self._quitting = True
+
+    def _tray_clicked(self, reason) -> None:
+        if reason in (QSystemTrayIcon.ActivationReason.Trigger, QSystemTrayIcon.ActivationReason.DoubleClick):
+            self.bring_to_front()
+
+    def bring_to_front(self) -> None:
+        self._set_refresh_paused(False)
+        self.setWindowState(self.windowState() & ~Qt.WindowMinimized)   # keeps a maximized window maximized
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
+    def quit_app(self) -> None:
+        """Really close, from the tray menu. A question about unsaved changes needs the window behind it."""
+        sets_page = self._sets_page()
+        hotkeys_page = next((page for page in self.pages if page.key == 'hotkeys'), None)
+        addons_page = next((page for page in self.pages if page.key == 'addons'), None)
+        if ((sets_page is not None and sets_page.staged_summary()[0])
+                or (hotkeys_page is not None and hotkeys_page.has_unsaved_changes())
+                or (addons_page is not None and addons_page.has_unsaved_changes())):
+            self.bring_to_front()
+        self._quitting = True
+        if not self.close():
+            self._quitting = False   # "Keep editing": the next X goes to the tray again
+
+    @staticmethod
+    def _end_app() -> None:
+        QTimer.singleShot(0, QApplication.instance().quit)
+
+    def _hide_to_tray(self) -> None:
+        self._save_geometry()
+        self.hide()
+        self._set_refresh_paused(True)
+        if not self.ctx.settings.get("tray_note_shown"):
+            self.ctx.settings.set("tray_note_shown", True)
+            self.tray.showMessage("Nexus is still running",
+                                  "Click its icon by the clock to open it, or right-click it to quit. "
+                                  "You can change this in Settings.", self.tray.icon())
+
+    def _set_refresh_paused(self, paused: bool) -> None:
+        """Only screen refreshes stop while hidden. The game link, overlays, parser and hotkeys never do."""
+        if paused:
+            self._panel_timer.stop()
+        elif not self._panel_timer.isActive():
+            self._refresh_addon_panels()
+            self._panel_timer.start()
+        for page in self.pages:
+            if hasattr(page, 'set_refresh_paused'):
+                page.set_refresh_paused(paused)
+
     # --- window behaviour -------------------------------------------------
     def showEvent(self, event):
-        theme.dark_title_bar(self)
+        theme.title_bar(self)
         super().showEvent(event)
 
     def resizeEvent(self, event):
@@ -298,6 +380,11 @@ class MainWindow(QMainWindow):
         return next((page for page in self.pages if page.key == 'sets'), None)
 
     def closeEvent(self, event):
+        if (self.tray is not None and not self._quitting and not getattr(self, '_closing_for_update', False)
+                and self.ctx.settings.get("close_to_tray") is not False):   # on by default
+            event.ignore()
+            self._hide_to_tray()
+            return
         # Staged swaps ask first (D11), except when an accepted update is closing the app (D45).
         # Every question is asked before anything is dropped, so "Keep editing" on a later one loses nothing.
         sets_page = self._sets_page()
@@ -310,6 +397,13 @@ class MainWindow(QMainWindow):
             self.show_page('hotkeys')
             event.ignore()
             return
+        addons_page = next((page for page in self.pages if page.key == 'addons'), None)
+        if (not getattr(self, '_closing_for_update', False) and addons_page is not None
+                and not addons_page.confirm_discard(discard=False)):
+            self.show_page('addons')
+            addons_page.open_treasury_tab()
+            event.ignore()
+            return
         if sets_page is not None:
             sets_page.discard_sessions()
         service = getattr(self.ctx, '_equipment_service', None)
@@ -318,6 +412,9 @@ class MainWindow(QMainWindow):
         self._panel_timer.stop()
         self._save_geometry()
         super().closeEvent(event)
+        if self.tray is not None:
+            self.tray.hide()
+            self._end_app()
 
     def _save_geometry(self) -> None:
         self.ctx.settings.set("window_geometry", bytes(self.saveGeometry().toHex()).decode())
@@ -367,7 +464,7 @@ class MainWindow(QMainWindow):
 
     def apply_text_scale(self, scale: float) -> None:
         self.ctx.settings.set("text_scale", scale)
-        QApplication.instance().setStyleSheet(theme.stylesheet(scale))
+        theme.set_text_scale(QApplication.instance(), scale)
         QTimer.singleShot(0, self._fit_sidebar)  # sizes are only right once the new style is applied
 
     # --- game, setup and Windower folder ----------------------------------
@@ -412,7 +509,15 @@ class MainWindow(QMainWindow):
             QMessageBox.warning(self, "Not a Windower folder",
                                 "That folder doesn't contain windower.exe or an addons folder.")
             return
-        self.ctx.set_windower_dir(os.path.normpath(path))
+        norm = os.path.normpath(path)
+        current = os.path.normpath(self.ctx.windower_dir) if self.ctx.windower_dir else ""
+        if os.path.normcase(norm) != os.path.normcase(current):
+            addons_page = next((page for page in self.pages if page.key == 'addons'), None)
+            if addons_page is not None and not addons_page.confirm_discard(discard=True):
+                self.show_page('addons')
+                addons_page.open_treasury_tab()
+                return
+        self.ctx.set_windower_dir(norm)
         self.show_status(f"Using Windower at {path}")
 
     # --- updates ----------------------------------------------------------
@@ -444,6 +549,12 @@ class MainWindow(QMainWindow):
         if hotkeys_page is not None and hotkeys_page.has_unsaved_changes():
             n = hotkeys_page.change_count()
             lost = (f"{n} hotkey change{'s' if n != 1 else ''} you haven't applied "
+                    f"will be discarded.")
+            staged = f"{staged} {lost}".strip()
+        addons_page = next((page for page in self.pages if page.key == 'addons'), None)
+        if addons_page is not None and addons_page.has_unsaved_changes():
+            n = addons_page.unsaved_change_count()
+            lost = (f"{n} Treasury list{'s' if n != 1 else ''} with unsaved changes "
                     f"will be discarded.")
             staged = f"{staged} {lost}".strip()
         if not update_dialog.ask(self, info, self.ctx.version, staged):

@@ -21,8 +21,8 @@ local rune_info={
 }
 local function rune_line(name)
     local info=rune_info[name]
-    if not info then return 'Selected rune: '..tostring(name)..'.' end
-    return ('Selected rune: %s (resists %s: %s).'):format(name,info.resists,info.ailments)
+    if not info then return 'Selected rune: \30\2'..tostring(name)..'\30\1.' end
+    return ('Selected rune: \30\2%s\30\1 (resists %s: %s).'):format(name,info.resists,info.ailments)
 end
 local pulse_ailments={
     3,4,5,6,7,8,9,15,20,31,

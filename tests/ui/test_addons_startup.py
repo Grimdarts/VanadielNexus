@@ -49,13 +49,12 @@ def test_managed_startup_toggle_disabled_with_origin(page, name, source):
     page.table.select_row(row)
     assert not page.autoload_btn.isEnabled()
     assert source in page.autoload_btn.toolTip()
+    # S60: 3-column table; startup source moved into the right-side details panel.
     columns = page.table.model_.columnCount()
     headers = [page.table.model_.headerData(i, Qt.Orientation.Horizontal) for i in range(columns)]
-    origin_column = headers.index("Startup source")
-    index = page.table.model_.rows.index(row)
-    assert source in page.table.model_.data(page.table.model_.index(index, origin_column))
-    assert "configured" in page.hint.text().lower()
-    assert "live" in page.hint.text().lower()
+    assert headers == ["Name", "Loaded", "What it does"]
+    assert source in page.details_panel.startup_value.text()
+    assert "Manual //lua changes aren't visible" in page.legend_bar.legend_plain_text()
     captured = []
 
     def close_menu():

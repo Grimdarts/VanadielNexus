@@ -16,3 +16,21 @@ def test_fit_buttons_keeps_every_remove_choice_readable(qtbot):
     qtbot.waitExposed(box)
     for button in buttons:
         assert button.width() >= button.fontMetrics().horizontalAdvance(button.text()) + 8, button.text()
+
+
+def test_every_popup_gets_the_theme_title_bar_once(qtbot, qapp, monkeypatch):
+    from PySide6.QtCore import QTimer
+    from PySide6.QtWidgets import QMessageBox
+    from vanadiel_nexus.ui import keys, theme
+    keys.install(qapp)
+    asked = []
+    monkeypatch.setattr(theme, "_set_caption", asked.append)
+
+    def close():
+        box = qapp.activeModalWidget()
+        assert asked == [box] and box._theme_caption
+        box.done(0)
+
+    QTimer.singleShot(50, close)
+    QMessageBox.information(None, "Framework updated", "Done")      # the static helpers never call title_bar
+    assert len(asked) == 1

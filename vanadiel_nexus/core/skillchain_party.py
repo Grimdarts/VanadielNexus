@@ -41,6 +41,7 @@ class PartyMember:
     confirmed_skill_ids: tuple[int, ...]
     aftermath: AeonicAftermath | None = None
     extra: ExtraSelection | None = None
+    max_steps: int | None = None
 
 
 class PartyCatalog:
@@ -93,6 +94,10 @@ class PartyCatalog:
         name = member.name.strip()
         if not name:
             raise ValueError('Enter a name for each party member.')
+        if member.max_steps is not None and (
+            isinstance(member.max_steps, bool) or not isinstance(member.max_steps, int) or member.max_steps < 1
+        ):
+            raise ValueError(f'{name}: most steps must be at least 1, or left blank for no limit.')
         occupied_slots = set()
         for weapon_id in member.weapon_ids:
             item = self.weapons.get(weapon_id)

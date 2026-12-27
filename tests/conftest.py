@@ -86,10 +86,11 @@ def offline_startup():
 import os
 import runpy
 from tests.conftest import _offline_bridge
-from vanadiel_nexus.core import my_addons
+from vanadiel_nexus.core import item_icon_dat, my_addons
 from vanadiel_nexus.ui import context
 
 context.GameBridge = _offline_bridge(context.GameBridge)
+item_icon_dat._install_candidates = lambda: ()
 my_addons.default_dir = lambda: os.path.join(os.environ['VN_DATA_DIR'], 'MyAddons')
 runpy.run_module('vanadiel_nexus', run_name='__main__', alter_sys=True)
 """
@@ -137,7 +138,7 @@ def _offline_app(tmp_path, tmp_path_factory, _offline_root, _child_guard_directo
         paths = os.pathsep.join((str(_child_guard_directory), str(ROOT)))
         monkeypatch.setenv("PYTHONPATH", paths, prepend=os.pathsep)
 
-    from vanadiel_nexus.core import my_addons, windower
+    from vanadiel_nexus.core import item_icon_dat, my_addons, windower
     from vanadiel_nexus.ui import context
 
     temp_root = path_key(tmp_path_factory.getbasetemp())
@@ -153,6 +154,10 @@ def _offline_app(tmp_path, tmp_path_factory, _offline_root, _child_guard_directo
 
     monkeypatch.setattr(windower, "candidate_dirs", fixture_candidates)
     monkeypatch.setattr(my_addons, "default_dir", lambda: str(offline / "my-addons"))
+    monkeypatch.setattr(item_icon_dat, "_install_candidates", lambda: ())
+    monkeypatch.setattr(item_icon_dat, "_missing", bytearray(65536 // 8))
+    item_icon_dat._find_install.cache_clear()
+    item_icon_dat._cache_dir.cache_clear()
 
     if not _ALLOW_LIVE:
         for name in ("stat", "lstat"):

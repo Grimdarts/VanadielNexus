@@ -61,11 +61,11 @@ local function percent(hp)
     return math.max(0, math.min(100, hp or 0))
 end
 
-local function icons(ids, paths)
+local function icons(ids, paths, labels)
     local row = {}
     for _, id in ipairs(ids) do
         local path = paths(id)
-        if path then row[#row + 1] = path end
+        if path then row[#row + 1] = {path = path, timer = labels and labels[id]} end
     end
     return row
 end
@@ -114,9 +114,8 @@ local function draw_classic_bar(view, look, spec, bx, by, bw, bh, fill, tint, fg
     end
 end
 
-function View.draw(view, data)
-    local t, scale = data.target, data.scale
-    local s = math.max(1, scale)
+function View.draw(view, data, host, player)
+    local t, s = data.target, data.scale
     local look = data.look or 'panel'
     local box = data.box ~= false
     local classic = classic_specs[look]
@@ -124,24 +123,36 @@ function View.draw(view, data)
     local theme = classic and classic.theme or data.theme
     local material = framed and data.material or nil
 
-    local width = math.floor(View.width * s)
+    local base_width = math.floor(View.width * s)
     local line = math.floor(22 * s)
-    local x, y = data.x, data.y
     local pad = math.floor(11 * s)
-    local left, right = x + pad, x + width - pad
-    local inner = right - left
-    local buffs = icons(data.buffs, data.icon)
-    local debuffs = icons(data.debuffs, data.icon)
+    local base_inner = base_width - 2 * pad
+    local hp_len = math.max(0.6, math.min(1.6, tonumber(data.hp_length) or 1))
+    local hp_w = math.max(1, math.floor(base_inner * hp_len + 0.5))
+    local width = math.max(base_width, hp_w + 2 * pad)
+    local status = view.target_status
+    if not status or status.buffs ~= data.buffs or status.debuffs ~= data.debuffs
+        or status.labels ~= data.debuff_labels then
+        status = {buffs = data.buffs, debuffs = data.debuffs, labels = data.debuff_labels,
+            buff_icons = icons(data.buffs, data.icon), debuff_icons = icons(data.debuffs, data.icon, data.debuff_labels)}
+        view.target_status = status
+    end
+    local buffs, debuffs = status.buff_icons, status.debuff_icons
     local tile = math.floor(24 * s)
     local icon_step = math.floor(30 * s)
     local status_height = math.floor(36 * s)
     local hp_bar_h = classic and math.floor(12 * s) or math.floor(9 * s)
     local sub_bar_h = classic and math.floor(10 * s) or math.floor(6 * s)
-    local bars_y = y + line + math.floor(13 * s)
-    local row_y = bars_y + hp_bar_h + math.floor(8 * s)
-    local height = row_y - y + math.floor(5 * s)
+    local bars_top = line + math.floor(13 * s)
+    local row_top = bars_top + hp_bar_h + math.floor(8 * s)
+    local height = row_top + math.floor(5 * s)
         + (data.victim and line or 0) + (data.cast and line or 0)
         + (#buffs > 0 and status_height or 0) + (#debuffs > 0 and status_height or 0)
+    local x, y = data.x, data.y
+    if host then x, y = host:position('target', player, data.now, width, height, 110) end
+    local left, right = x + pad, x + width - pad
+    local inner = right - left
+    local bars_y, row_y = y + bars_top, y + row_top
 
     local hp = percent(t.hpp)
     local low = framed and hp > 0 and hp <= 25
@@ -157,7 +168,7 @@ function View.draw(view, data)
         text_style = {width = 2, stroke_alpha = 245}
     end
 
-    view:begin(theme, scale, data.see_through)
+    view:begin(theme, s, data.see_through)
     if box then
         view:panel(x, y, width, height, framed and edge or nil)
         if look == 'panel' then
@@ -189,14 +200,14 @@ function View.draw(view, data)
 
     local hp_key = (data.always_red or hp <= 25) and 'red' or hp <= 50 and 'yellow' or 'green'
     if classic then
-        draw_classic_bar(view, look, classic, left, bars_y, inner, hp_bar_h,
+        draw_classic_bar(view, look, classic, left, bars_y, hp_w, hp_bar_h,
             hp / 100, classic.hp[hp_key], nil, (data.trail or hp) / 100, data.fade, box)
     else
         local health = hp_key == 'red' and red or hp_key == 'yellow' and yellow or green
-        view:bar(left, bars_y, inner, hp_bar_h, hp / 100, shade(theme, health),
+        view:bar(left, bars_y, hp_w, hp_bar_h, hp / 100, shade(theme, health),
             (data.trail or hp) / 100, data.fade, not box)
         if low then
-            local fill_px = math.floor(inner * (hp / 100))
+            local fill_px = math.floor(hp_w * (hp / 100))
             local stripe_w = math.max(1, math.floor(s))
             for stripe = 4, fill_px - 2, math.max(4, math.floor(6 * s)) do
                 view:image(left + stripe, bars_y, stripe_w, hp_bar_h, theme.outline, 135)
@@ -213,7 +224,7 @@ function View.draw(view, data)
             draw_classic_bar(view, look, classic, bar_x, row_y + math.floor(4 * s), right - bar_x, sub_bar_h,
                 percent(data.victim.hpp) / 100, classic.victim_tint, classic.victim_fg, nil, 0, box)
         else
-            view:bar(bar_x, row_y + 5 * scale, right - bar_x, sub_bar_h,
+            view:bar(bar_x, row_y + 5 * s, right - bar_x, sub_bar_h,
                 percent(data.victim.hpp) / 100, shade(theme, blue), nil, nil, not box)
         end
         row_y = row_y + line
@@ -227,24 +238,31 @@ function View.draw(view, data)
             draw_classic_bar(view, look, classic, bar_x, row_y + math.floor(4 * s), right - bar_x, sub_bar_h,
                 progress, nil, classic.cast_fg, nil, 0, box)
         else
-            view:bar(bar_x, row_y + 5 * scale, right - bar_x, sub_bar_h,
+            view:bar(bar_x, row_y + 5 * s, right - bar_x, sub_bar_h,
                 progress, shade(theme, gold), nil, nil, not box)
         end
         row_y = row_y + line
     end
-    local function status_row(label, paths, tint)
-        if #paths == 0 then return end
+    local function status_row(label, entries, tint)
+        if #entries == 0 then return end
         local start = left + math.floor(62 * s)
         view:text(left, row_y + math.floor(4 * s), label, 11, theme.muted, false, nil, false, nil, text_style)
-        for i = 1, math.min(#paths, math.floor((right - start + math.floor(6 * s)) / icon_step)) do
-            view:icon_tile(start + (i - 1) * icon_step, row_y, tile, tint, paths[i])
+        for i = 1, math.min(#entries, math.floor((right - start + math.floor(6 * s)) / icon_step)) do
+            local entry, tile_x = entries[i], start + (i - 1) * icon_step
+            view:icon_tile(tile_x, row_y, tile, tint, entry.path)
+            if entry.timer then
+                -- The existing text pool forwards changes only. No timer strings are formatted here.
+                local inset = math.floor((tile - #entry.timer * 5 * s) / 2)
+                view:text(tile_x + inset, row_y + tile + math.floor(s), entry.timer, 9,
+                    theme.text, false, nil, false, nil, text_style)
+            end
         end
         row_y = row_y + status_height
     end
     status_row('Buffs', buffs, shade(theme, green))
     status_row('Debuffs', debuffs, shade(theme, red))
     view:finish()
-    return width, height
+    return width, height, x, y
 end
 
 return View

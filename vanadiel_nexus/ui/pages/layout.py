@@ -35,18 +35,18 @@ QListWidget#LayoutList::item {{
     padding: 5px 8px;
     border-radius: 6px;
     border: 1px solid transparent;
-    color: {theme.TEXT};
+    color: @TEXT@;
 }}
 QListWidget#LayoutList::item:hover {{
-    background: {theme.SURFACE_2};
+    background: @SURFACE_2@;
 }}
 QListWidget#LayoutList::item:selected {{
-    background: rgba(34, 211, 238, 0.12);
-    border: 1px solid rgba(34, 211, 238, 0.45);
-    color: {theme.ACCENT};
+    background: @ACCENT:0.12@;
+    border: 1px solid @ACCENT:0.45@;
+    color: @ACCENT@;
 }}
 QFrame#LayoutDivider {{
-    background: {theme.BORDER};
+    background: @BORDER@;
     max-height: 1px;
 }}
 """
@@ -139,34 +139,34 @@ class OverlayBox(QGraphicsRectItem):
             if not self.shown:
                 color = QColor(theme.ACCENT)
                 color.setAlpha(110)
-                fill = QColor(0, 0, 0, 0)
+                fill = QColor(Qt.transparent)
                 width, style = 1, Qt.DashLine
                 text_color = QColor(theme.FAINT)
             elif selected:
                 color = QColor(theme.ACCENT)
-                fill = QColor(34, 211, 238, 72)
+                fill = theme.tint(theme.ACCENT, 72)
                 width, style = 2, Qt.SolidLine
                 text_color = QColor(theme.TEXT)
             else:
                 color = QColor(theme.ACCENT)
-                fill = QColor(34, 211, 238, 41)
+                fill = theme.tint(theme.ACCENT, 41)
                 width, style = 1.5, Qt.SolidLine
                 text_color = QColor(theme.TEXT)
             self.text.setText(self.label if self.shown else f"{self.label} (off)")
         else:
             if not self.shown:
-                color = QColor("#3A4763")
-                fill = QColor(0, 0, 0, 0)
+                color = QColor(theme.LAYOUT_HIDDEN_OUTLINE)
+                fill = QColor(Qt.transparent)
                 width, style = 1, Qt.DashLine
                 text_color = QColor(theme.FAINT)
             elif selected:
                 color = QColor(theme.ACCENT)
-                fill = QColor(34, 211, 238, 56)
+                fill = theme.tint(theme.ACCENT, 56)
                 width, style = 2, Qt.SolidLine
                 text_color = QColor(theme.TEXT)
             else:
-                color = QColor("#5B6B8A")
-                fill = QColor(154, 166, 191, 31)
+                color = QColor(theme.LAYOUT_OTHER_OUTLINE)
+                fill = theme.tint(theme.MUTED, 31)
                 width, style = 1, Qt.SolidLine
                 text_color = QColor(theme.MUTED)
             self.text.setText(self.label if self.shown else f"{self.label} (off)")
@@ -196,11 +196,15 @@ class ScreenScene(QGraphicsScene):
         self.boxes = {}
         self.background = None
         self.screen_rect = None
+        self.grid_lines = []
+        self.center_lines = []
 
     def set_screen(self, w: int, h: int, pixmap_path: str = "") -> None:
         for item in list(self.items()):
             if not isinstance(item, (OverlayBox, QGraphicsSimpleTextItem)):
                 self.removeItem(item)
+        self.grid_lines.clear()
+        self.center_lines.clear()
         self.setSceneRect(QRectF(0, 0, w, h))
         pix = QPixmap(pixmap_path) if pixmap_path else QPixmap()
         if not pix.isNull():
@@ -208,23 +212,42 @@ class ScreenScene(QGraphicsScene):
             self.background.setOpacity(0.55)
         else:
             self.background = None
-        frame = QPen(QColor("#2D3C5C"), 1.5)
+        frame = QPen(QColor(theme.LAYOUT_SCREEN_BORDER), 1.5)
         frame.setCosmetic(True)
-        self.screen_rect = self.addRect(0, 0, w, h, frame, QBrush(QColor("#090E1B") if pix.isNull() else Qt.NoBrush))
+        self.screen_rect = self.addRect(0, 0, w, h, frame, QBrush(QColor(theme.LAYOUT_CANVAS_BG) if pix.isNull() else Qt.NoBrush))
         for z, item in enumerate((self.background, self.screen_rect)):
             if item is not None:
                 item.setZValue(-10 + z)
         if pix.isNull():
-            grid_pen = QPen(QColor(38, 50, 77, 72), 1)
+            grid_pen = QPen(theme.tint(theme.BORDER, 72), 1)
             grid_pen.setCosmetic(True)
             for gx in range(GRID_STEP, int(w), GRID_STEP):
-                self.addLine(gx, 0, gx, h, grid_pen).setZValue(-8)
+                self.grid_lines.append(self.addLine(gx, 0, gx, h, grid_pen))
             for gy in range(GRID_STEP, int(h), GRID_STEP):
-                self.addLine(0, gy, w, gy, grid_pen).setZValue(-8)
-        center = QPen(QColor(154, 166, 191, 56), 1, Qt.DashLine)
+                self.grid_lines.append(self.addLine(0, gy, w, gy, grid_pen))
+        center = QPen(theme.tint(theme.MUTED, 56), 1, Qt.DashLine)
         center.setCosmetic(True)
-        self.addLine(w / 2, 0, w / 2, h, center).setZValue(-5)
-        self.addLine(0, h / 2, w, h / 2, center).setZValue(-5)
+        self.center_lines = [self.addLine(w / 2, 0, w / 2, h, center), self.addLine(0, h / 2, w, h / 2, center)]
+        for line in self.grid_lines:
+            line.setZValue(-8)
+        for line in self.center_lines:
+            line.setZValue(-5)
+
+    def refresh_colors(self) -> None:
+        if self.screen_rect is not None:
+            pen = self.screen_rect.pen()
+            pen.setColor(QColor(theme.LAYOUT_SCREEN_BORDER))
+            self.screen_rect.setPen(pen)
+            if self.background is None:
+                self.screen_rect.setBrush(QColor(theme.LAYOUT_CANVAS_BG))
+        for lines, color in ((self.grid_lines, theme.tint(theme.BORDER, 72)),
+                             (self.center_lines, theme.tint(theme.MUTED, 56))):
+            for line in lines:
+                pen = line.pen()
+                pen.setColor(color)
+                line.setPen(pen)
+        for box in self.boxes.values():
+            box.restyle()
 
     def snap(self, box: OverlayBox) -> None:
         """Pull a dropped box onto a nearby screen edge, the center lines or another box's edge."""
@@ -247,9 +270,13 @@ class ScreenView(QGraphicsView):
         self.setRenderHint(QPainter.Antialiasing)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.setBackgroundBrush(QBrush(QColor("#090E1B")))
+        self.setBackgroundBrush(QBrush(QColor(theme.LAYOUT_CANVAS_BG)))
         self.setFrameShape(QGraphicsView.NoFrame)
         self.setMinimumSize(420, 260)
+
+    def _refresh_theme(self) -> None:
+        self.setBackgroundBrush(QBrush(QColor(theme.LAYOUT_CANVAS_BG)))
+        self.scene().refresh_colors()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -268,7 +295,7 @@ class ScreenView(QGraphicsView):
 def _swatch(color: str) -> QFrame:
     box = QFrame()
     box.setFixedSize(10, 10)
-    box.setStyleSheet(f"background: {color}; border-radius: 2px;")
+    theme.set_style(box, f"background: {color}; border-radius: 2px;")
     return box
 
 
@@ -281,7 +308,7 @@ def _divider() -> QFrame:
 
 def _section_header(title: str, color: str, badge_tone: str = "") -> tuple[QHBoxLayout, QWidget]:
     lbl = widgets.label(title)
-    lbl.setStyleSheet(
+    theme.set_style(lbl,
         f"color: {color}; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; background: transparent;"
     )
     badge = widgets.pill("0", badge_tone)
@@ -299,7 +326,7 @@ class LayoutPage(Page):
         self.layout = {"positions": {}, "shown": {}}
         self.dirty = False
         self._syncing = False
-        self.setStyleSheet(_LAYOUT_QSS)
+        theme.set_style(self, _LAYOUT_QSS)
 
         self.job_combo = QComboBox()
         self.job_combo.addItems([overlays.DEFAULT] + JOBS)
@@ -330,21 +357,21 @@ class LayoutPage(Page):
             "Position only — drag boxes or nudge with arrow keys (Shift = 10 px). Look & size live on Addons & Plugins.",
             "Caption", wrap=True,
         )
-        self.position_note.setStyleSheet(f"color: {theme.MUTED}; background: transparent;")
+        theme.set_style(self.position_note, f"color: @MUTED@; background: transparent;")
         nexus_leg = widgets.label("Nexus overlays", "Caption")
-        nexus_leg.setStyleSheet(f"color: {theme.ACCENT}; background: transparent;")
+        theme.set_style(nexus_leg, f"color: @ACCENT@; background: transparent;")
         win_leg = widgets.label("Windower addons", "Caption")
-        win_leg.setStyleSheet(f"color: {theme.MUTED}; background: transparent;")
+        theme.set_style(win_leg, f"color: @MUTED@; background: transparent;")
         legend = QWidget()
         legend.setStyleSheet("background: transparent;")
         legend.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Fixed)
         leg_lay = QHBoxLayout(legend)
         leg_lay.setContentsMargins(0, 0, 0, 0)
         leg_lay.setSpacing(6)
-        leg_lay.addWidget(_swatch(theme.ACCENT))
+        leg_lay.addWidget(_swatch('@ACCENT@'))
         leg_lay.addWidget(nexus_leg)
         leg_lay.addSpacing(8)
-        leg_lay.addWidget(_swatch("#5B6B8A"))
+        leg_lay.addWidget(_swatch("@LAYOUT_OTHER_OUTLINE@"))
         leg_lay.addWidget(win_leg)
 
         top_bar = QHBoxLayout()
@@ -365,7 +392,7 @@ class LayoutPage(Page):
             "Boxes show estimated window sizes and snap to edges, center lines, and neighboring boxes.",
             "Caption", wrap=True,
         )
-        self.hint.setStyleSheet(f"color: {theme.FAINT}; background: transparent;")
+        theme.set_style(self.hint, f"color: @FAINT@; background: transparent;")
         self.capture_btn = widgets.button(
             "Capture current", on_click=self.capture,
             tooltip="Use where your windows are right now (e.g. after dragging them in game)",
@@ -390,7 +417,7 @@ class LayoutPage(Page):
         sv.setContentsMargins(14, 12, 14, 12)
         sv.setSpacing(8)
 
-        nexus_head, self.nexus_count_badge = _section_header("NEXUS OVERLAYS", theme.ACCENT, "accent")
+        nexus_head, self.nexus_count_badge = _section_header("NEXUS OVERLAYS", '@ACCENT@', "accent")
         sv.addLayout(nexus_head)
         sv.addWidget(_divider())
         self.nexus_list = QListWidget()
@@ -400,12 +427,12 @@ class LayoutPage(Page):
         self.nexus_list.currentItemChanged.connect(
             lambda cur, _prev: self._list_selected(cur, self.nexus_list))
         self.nexus_empty = widgets.label("No Nexus overlays found.", "Caption", wrap=True)
-        self.nexus_empty.setStyleSheet(f"color: {theme.FAINT}; background: transparent;")
+        theme.set_style(self.nexus_empty, f"color: @FAINT@; background: transparent;")
         self.nexus_empty.hide()
         sv.addWidget(self.nexus_list, 2)
         sv.addWidget(self.nexus_empty)
 
-        win_head, self.windower_count_badge = _section_header("WINDOWER ADDONS", theme.MUTED)
+        win_head, self.windower_count_badge = _section_header("WINDOWER ADDONS", '@MUTED@')
         sv.addSpacing(4)
         sv.addLayout(win_head)
         sv.addWidget(_divider())
@@ -417,7 +444,7 @@ class LayoutPage(Page):
         self.windower_list.currentItemChanged.connect(
             lambda cur, _prev: self._list_selected(cur, self.windower_list))
         self.windower_empty = widgets.label("No Windower addon windows found.", "Caption", wrap=True)
-        self.windower_empty.setStyleSheet(f"color: {theme.FAINT}; background: transparent;")
+        theme.set_style(self.windower_empty, f"color: @FAINT@; background: transparent;")
         self.windower_empty.hide()
         sv.addWidget(self.windower_list, 3)
         sv.addWidget(self.windower_empty)
@@ -435,7 +462,7 @@ class LayoutPage(Page):
         y_lbl = widgets.label("Y", "Caption")
         sv.addLayout(widgets.hbox(x_lbl, self.x_spin, y_lbl, self.y_spin, spacing=6))
         self.size_note = widgets.label("", "Caption", wrap=True)
-        self.size_note.setStyleSheet(f"color: {theme.FAINT}; background: transparent;")
+        theme.set_style(self.size_note, f"color: @FAINT@; background: transparent;")
         sv.addWidget(self.size_note)
         self.reset_btn = widgets.button("Use Default for this job", "ghost", self.use_default)
         sv.addWidget(self.reset_btn)

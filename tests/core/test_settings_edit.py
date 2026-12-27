@@ -19,6 +19,7 @@ ALL_FEATURES = {'elemental_belt', 'kiting', 'lockstyle', 'lugra', 'macros', 'moo
 # The bundled manifest declares capabilities for shared features and individual jobs.
 BUNDLED_FEATURES = ALL_FEATURES | {
     'aftermath', 'ammo_tp_guard', 'ammo_warning', 'cp', 'dw_receiver', 'enchantment', 'hotkey_addon_ops',
+    'custom_modes', 'status_panel',
     'macro_maps', 'required_gear', 'skillchain_observer', 'utsu_guard', 'weakness', 'unpack', 'warp_spells',
     'war', 'mnk', 'whm', 'blm', 'rdm', 'thf', 'pld', 'drk', 'bst', 'brd', 'rng', 'sam', 'nin', 'drg', 'smn', 'blu',
     'cor', 'pup', 'dnc', 'sch', 'geo', 'run'}

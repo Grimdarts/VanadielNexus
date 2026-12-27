@@ -447,13 +447,18 @@ def test_two_writers_stale_generation_and_locked_interleaving(tmp_path):
 
 @pytest.mark.parametrize('recovery', ['none', 'good_backup', 'both_bad'])
 def test_pinned_old_app_writes_and_recovery_preserve_workspace_bytes(tmp_path, candidate, resources, recovery):
-    # Legacy modules are unchanged from the pinned handoff. Prove that before
+    # These legacy modules are unchanged from the pinned handoff. Prove that before
     # exercising them; subprocess source hashes catch accidental future drift.
+    # Settings now converts overlay sizes, so run the old app's own copy as well as today's.
     from vanadiel_nexus.core.database import Database
     from vanadiel_nexus.core.settings import Settings
-    for module in ('database', 'settings', 'jsonfile'):
+
+    def pinned_source(relative):
+        return subprocess.run(['git', 'show', f'5657f20:{relative}'], check=True, capture_output=True).stdout
+
+    for module in ('database', 'jsonfile'):
         relative = f'vanadiel_nexus/core/{module}.py'
-        pinned = subprocess.run(['git', 'show', f'5657f20:{relative}'], check=True, capture_output=True).stdout
+        pinned = pinned_source(relative)
         assert Path(relative).read_bytes().replace(b'\r\n', b'\n') == pinned.replace(b'\r\n', b'\n')
     workspace = target_workspace(candidate, resources)
     raw = ('  ' + json.dumps(workspace, ensure_ascii=False, indent=3) + '\n').encode('utf-8')
@@ -471,7 +476,11 @@ def test_pinned_old_app_writes_and_recovery_preserve_workspace_bytes(tmp_path, c
     db = Database(str(tmp_path))
     db.data['wishlist'].append({'id': 'fictional-wish', 'name': 'Fictional item', 'job': 'RDM'})
     db.save()
-    Settings(str(tmp_path)).set('last_page', 'guides')
+    old = {'__name__': 'vanadiel_nexus.core.pinned_settings', '__package__': 'vanadiel_nexus.core'}
+    exec(compile(pinned_source('vanadiel_nexus/core/settings.py'), 'pinned settings.py', 'exec'), old)
+    old['Settings'](str(tmp_path)).set('last_page', 'guides')
+    Settings(str(tmp_path)).set('last_page', 'gear')
+    old['Settings'](str(tmp_path)).set('last_page', 'guides')
     for file, original in files.items():
         assert file.read_bytes() == original
     store = ws.WorkspaceStore(path)

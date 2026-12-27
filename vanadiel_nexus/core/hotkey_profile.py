@@ -522,7 +522,8 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
     ident = command + ':' + '/'.join(a.casefold() for a in args)
     if command == 'addon' and (op := g13_actions.addon_operation_info(first)):
         name = f"{op['title']}: {args[1]}" if len(args) == 2 else op['title']
-        return HotkeyAction(ident, 'Overlay & tools', command, args, name, op['desc'], order=50)
+        return HotkeyAction(ident, 'Overlay & tools', command, args, name, op['desc'],
+                            needs=f"Needs {op['addon_name']}", order=50)
     if command == 'item':
         return HotkeyAction(ident, 'Items & rings', command, args, f'Use {first}',
                             f'Uses {first} on {_target(args, "yourself")}.', order=50)
@@ -643,6 +644,11 @@ def describe(entry: HotkeyEntry) -> HotkeyAction:
     if command == 'follow':
         return HotkeyAction(ident, 'Overlay & tools', command, args, f'Follow {first}',
                             f'Makes this character follow {first}.', order=40)
+    if command in ('ps.toggle', 'ps.help', 'ps.status'):
+        for group in g13_actions.gearswap_common_groups({'kiting'}):
+            for spec in group.items:
+                if command == spec.command and tuple(a.casefold() for a in args) == spec.args:
+                    return HotkeyAction(ident, 'Gear & modes', command, args, spec.title, spec.description, order=40)
     text = ' '.join((command, *args)).strip()
     return HotkeyAction(ident, 'Spells & abilities', command, args, text, 'A gear framework command.', order=90)
 

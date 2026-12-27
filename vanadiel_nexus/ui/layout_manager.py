@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QObject, QTimer, Signal
 
-from ..core import addon_replacements, overlay_look, overlays, small_addons, windower
+from ..core import addon_replacements, overlay_sizes, overlays, small_addons, windower
 
 UNLOAD_SETTLE_MS = 1200
 DEFAULT_UI = (1920, 1080)
@@ -35,7 +35,9 @@ class LayoutManager(QObject):
         if self._overlays is None:
             self._overlays = overlays.find_overlays(self.ctx.windower_dir, self.character()) \
                 if self.ctx.windower_dir else []
-        return self._overlays
+        if small_addons.party_bars_settings(self.ctx.settings)["snap"]:
+            return [ov for ov in self._overlays if ov.id != "nexus.party"]
+        return list(self._overlays)
 
     def refresh(self) -> None:
         self._overlays = None
@@ -67,33 +69,36 @@ class LayoutManager(QObject):
     def screen(self) -> overlays.Screen:
         w, h = self.screen_size()
         screen = overlays.Screen(self.overlays(), self.character(), w, h)
-        look = overlay_look.read(self.ctx.settings)
-        scale = max(1, look["overlay_text_size"] / 100)
+        settings = self.ctx.settings
+
+        def scale_for(kind: str) -> float:
+            return overlay_sizes.drawn(settings, kind) / 100.0
+
         if "nexus.target" in screen.sizes:
-            screen.sizes["nexus.target"] = (int(390 * scale), 85 + 3 * int(22 * scale))
+            s = scale_for("target")
+            screen.sizes["nexus.target"] = (int(390 * s), int(151 * s))
         if "nexus.skillchain" in screen.sizes:
-            size = look["overlay_text_size"] * look["skillchain_box_size"] / 10000
-            screen.sizes["nexus.skillchain"] = (int(460 * size), int(227 * size))
+            s = scale_for("skillchain")
+            screen.sizes["nexus.skillchain"] = (int(460 * s), int(227 * s))
         if "nexus.info" in screen.sizes:
-            settings = self.ctx.settings
+            s = scale_for("info")
             readings = [settings.get(key) is True for key in small_addons.INFO_READINGS]
             width, height = small_addons.info_size(settings.get("info_look"), readings if any(readings) else (True,) * 3)
-            screen.sizes["nexus.info"] = (int(width * scale), int(height * scale))
+            screen.sizes["nexus.info"] = (int(width * s), int(height * s))
+        if "nexus.player" in screen.sizes:
+            s = scale_for("player")
+            screen.sizes["nexus.player"] = (int(472 * s), int(50 * s))
         if "nexus.party" in screen.sizes:
-            look = self.ctx.settings.get("party_bars_look")
-            if look in ("deck", "stacked"):
-                wide = look == "stacked"
-                target = self.ctx.settings.get("enemy_target_bar") is not True
-                screen.sizes["nexus.party"] = (
-                    int((376 if wide else 338) * scale),
-                    int(((48 if target else 8) + 6 * (42 if wide else 34)) * scale),
-                )
+            design = small_addons.party_bars_settings(settings)
+            if not design["snap"] and design["layout"] != "numbers":
+                s = scale_for("party")
+                wide = design["layout"] == "wide"
+                base_w = (253 if design["style"] == "tactician" else 247) if wide else 148
+                screen.sizes["nexus.party"] = (int(base_w * s), int(137 * s))
         if "nexus.g13" in screen.sizes:
             _, size = self._g13_layout(self.character())
-            flat = self.ctx.settings.get("g13_overlay_look") == "flat"
-            raw_size = self.ctx.settings.get("g13_overlay_size")
-            size_pct = int(raw_size) if isinstance(raw_size, (int, float)) else overlay_look.read(self.ctx.settings)["overlay_text_size"]
-            g13_scale = max(70, min(150, size_pct)) / 100 * size / 7
+            flat = settings.get("g13_overlay_look") == "flat"
+            g13_scale = scale_for("g13") * size / 7
             screen.sizes["nexus.g13"] = (
                 int((526 if flat else 568) * g13_scale),
                 int((208 if flat else 240) * g13_scale),
@@ -135,8 +140,8 @@ class LayoutManager(QObject):
         positions = overlays.read_all(boxes, self.character())
         if "nexus.party" not in positions and any(box.id == "nexus.party" for box in boxes):
             width, height = self.screen_size()
-            party_look = self.ctx.settings.get("party_bars_look")
-            positions["nexus.party"] = ([24, 115] if party_look in ("deck", "stacked")
+            design = small_addons.party_bars_settings(self.ctx.settings)
+            positions["nexus.party"] = ([24, 115] if design["layout"] != "numbers"
                                         else [max(0, width - 136), max(0, height - 390)])
         if "nexus.g13" not in positions and any(box.id == "nexus.g13" for box in boxes):
             positions["nexus.g13"], _ = self._g13_layout(self.character())

@@ -1,5 +1,5 @@
 """The Setup checklist: one row per step, each with a single Fix button."""
-from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QVBoxLayout
 
 from ..core import setup_check, windower
 from . import theme, widgets
@@ -29,8 +29,18 @@ class SetupDialog(QDialog):
         self.rebuild()
 
     def showEvent(self, event):
-        theme.dark_title_bar(self)
+        theme.title_bar(self)
         super().showEvent(event)
+        self._fit_height()
+
+    def _fit_height(self) -> None:
+        """Tall enough for every wrapped line; the nested row layouts cut off a step's second line."""
+        self.lay.activate()
+        for label in self.findChildren(QLabel):
+            if label.wordWrap():
+                label.setMinimumHeight(label.heightForWidth(label.width()))
+        self.lay.activate()
+        self.resize(self.width(), max(self.height(), self.lay.totalMinimumSize().height()))
 
     def rebuild(self) -> None:
         while self.rows.count():
@@ -62,6 +72,8 @@ class SetupDialog(QDialog):
                             if done == total else "After installing, type //lua r vanadielnexus in game "
                                                   "(or restart the game) to load the addon.")
         self.main.refresh_setup_pill()
+        if self.isVisible():
+            self._fit_height()
 
     def _fix(self, fix: str) -> None:
         if fix == "choose_windower":

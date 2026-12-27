@@ -43,6 +43,14 @@ SHA_1230 = '0ae6c6bddc5c289306e1e942378001b2ec076aa1df991e03ab2a2f50e813a58d'
 SHA_1231 = 'caa89d5f78bb5e35b3c1259e92105007d610ccc5b649fd85b2e497de7ebc2c05'
 SHA_1232 = '38447edcb0143fd0100ed350b9f5cbeaeda253cea4bb34a205a24a57f58d9c58'
 SHA_1235 = 'f0b0c674630c037e92b7160e372b9ed25d26de57c95ba49e9c53f467048dba0a'
+SHA_141 = 'b0ad53285dc1124e6201b0b1e4ca1b6ba20665475448533090ee773caba7f0c2'
+SHA_142 = 'b66d7dd97c722025418d2f9d5c37e7e1cc50d5a1a093eb587496f8987d60c800'
+SHA_143 = '7c98bfd16a3c96457b7ae7219ee2202d97e5baa73aea1a74ea56ec51b8d8e50b'
+SHA_147 = '7ceca6849aba830cfb0972dec42a6bb561afc37b07ab12bf4232247b62db7808'
+SHA_133 = '7470401bfbd0d65c08960be8d71362b21305a6f556cddae9c551dce67950ecf7'
+SHA_132 = 'b2a1a823c9b99dbb482eb0a079999c42f4d690b34d3ba32ed77dcae3b01e44fd'
+SHA_131 = 'ae6d5c5e3878636defae7a38cf770ba139678d2881201eca3c31f71f13e96d07'
+SHA_130 = '8bd7822ed13b353fed99ca034db77af4a419534f30a9e9c8423f7df0a85a6048'
 SHA_1239 = '7530fabd59be3a4374812785f728dbd112b131a94e8595f79e0542a41e41f6f6'
 SHA_1240 = '5f229e7d3bf9a9dee1e51744415e3a57f0b5b9ad1f8d2dad95c3386cbccdb3bc'
 SHA_1238 = '6c08ad7193341394e445b895bb468a602376061469702b41335347aab21c7df8'
@@ -95,8 +103,16 @@ def tier2(tmp_path):
 # ---- the bundled payload is the trusted 1.2.0 ---------------------------------------------------------------
 
 def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
-    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_1240
-    assert framework_install.TRUSTED_MANIFESTS == {'1.2.40': SHA_1240}
+    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_147
+    assert framework_install.TRUSTED_MANIFESTS == {'1.4.7': SHA_147}
+    assert framework_install.PRIOR_MANIFESTS[SHA_143] == '1.4.3'
+    assert framework_install.PRIOR_MANIFESTS[SHA_142] == '1.4.2'
+    assert framework_install.PRIOR_MANIFESTS[SHA_141] == '1.4.1'
+    assert framework_install.PRIOR_MANIFESTS[SHA_133] == '1.3.3'
+    assert framework_install.PRIOR_MANIFESTS[SHA_132] == '1.3.2'
+    assert framework_install.PRIOR_MANIFESTS[SHA_1240] == '1.2.40'
+    assert framework_install.PRIOR_MANIFESTS[SHA_131] == '1.3.1'
+    assert framework_install.PRIOR_MANIFESTS[SHA_130] == '1.3.0'
     assert framework_install.PRIOR_MANIFESTS[SHA_1239] == '1.2.39'
     assert framework_install.PRIOR_MANIFESTS[SHA_1238] == '1.2.38'
     assert framework_install.PRIOR_MANIFESTS[SHA_1237] == '1.2.37'
@@ -127,13 +143,13 @@ def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
     assert framework_install.PRIOR_MANIFESTS[SHA_120] == '1.2.0'
     assert framework_install.PRIOR_MANIFESTS[SHA_110] == '1.1.0'
     manifest = framework_install.verify_payload()
-    assert manifest.framework_version == '1.2.40'
+    assert manifest.framework_version == '1.4.7'
     assert (PAYLOAD / 'core' / 'tier2.lua').is_file()
 
 
 def test_the_120_manifest_declares_44_features_with_the_job_gates():
     features = MANIFEST_FEATURES
-    assert len(features) == 48, sorted(features)
+    assert len(features) == 50, sorted(features)
     for job in ALL_JOBS:
         assert job.lower() in features, job                     # each job's own record is gated by its lowercase ID
     assert {'enchantment', 'dw_receiver', 'required_gear', 'aftermath', 'weakness', 'cp'} <= features
@@ -197,7 +213,7 @@ def test_the_real_reader_marks_effect_sets_sparse(examples_response):
 # ---- staged guide rows activate with 1.2.0 -------------------------------------------------------------------
 
 def test_the_staged_120_guide_rows_are_active_with_the_bundled_framework():
-    assert gd.bundled_framework_version() == '1.2.40'
+    assert gd.bundled_framework_version() == '1.4.7'
     assert gd.staged_active()
     routes = gd.load_routes()
     assert routes['RNG']['nexus:rng:preshot-gastraphetes-f1'].path == ('precast', 'RA', 'Gastraphetes', 'Flurry1')
@@ -257,6 +273,64 @@ def test_a_value_outside_the_real_schema_is_refused(tier2):
                                    features=features, reader=real_reader)
     assert isinstance(stale, se.Refusal), stale
     assert tier2.path.read_bytes() == before
+
+
+def test_custom_mode_round_trip_preserves_sets_and_unrelated_settings(tier2):
+    opts = dict(install_dir=str(tier2.app), windower_dir=str(tier2.windower), server=123,
+                features=MANIFEST_FEATURES, reader=real_reader)
+    profile = tier2.profile
+    before = tier2.path.read_bytes()
+    sets = tier2.path.parent / 'Sets' / 'COR.lua'
+    set_bytes = sets.read_bytes().replace(b'    definitions = {', b"""    definitions = {
+        odyssey = {path = {'idle','Odyssey'}, slots = {head = {ref = 'head'}}},""")
+    sets.write_bytes(set_bytes)
+
+    def commit(plan):
+        assert isinstance(plan, se.SettingsEditPlan), plan
+        se.commit_settings_edit(plan, tier2.journal, reader=real_reader)
+        assert tier2.path.read_bytes() == plan.candidate
+        assert sets.read_bytes() == set_bytes
+        job = real_reader(profile.profile_dir)['response']['jobs']['COR']
+        return job
+
+    added = se.plan_add_custom_mode(profile, 'COR', 'Idle', 'Odyssey', **opts)
+    assert isinstance(added, se.SettingsEditPlan), added
+    assert b"custom_modes = {Idle = {'Odyssey'}}" in added.candidate
+    assert b'SMN = {lockstyle = 999' in added.candidate
+    assert b"default_modes = {RollMode = 'Adaptive', DWTier = 'Auto'}" in added.candidate
+    assert b'dw_receiver = {source = \'HasteInfo\', timeout = 5}' in added.candidate
+    assert before != added.candidate
+    job = commit(added)
+    assert job['mode_order']['Idle'][-1] == 'Odyssey'
+    assert job['custom_mode_destinations'] == [
+        {'family': 'Idle', 'value': 'Odyssey', 'state': 'custom', 'path': ['idle', 'Odyssey'],
+         'definition_id': 'odyssey'}]
+    commit(se.plan_settings_edits(profile, [E('default_mode', ('Idle',), 'Odyssey', 'COR')], **opts))
+    job = commit(se.plan_remove_custom_mode(profile, 'COR', 'Idle', 'Odyssey', **opts))
+    assert 'Odyssey' not in job['mode_order']['Idle']
+    assert 'Idle' not in job['default_modes']
+    assert job['custom_mode_destinations'][0]['state'] == 'removed'
+    assert job['custom_mode_destinations'][0]['definition_id'] == 'odyssey'
+    assert isinstance(se.plan_add_custom_mode(profile, 'COR', 'Idle', 'odyssey', **opts), se.Refusal)
+    job = commit(se.plan_restore_custom_mode(profile, 'COR', 'Idle', 'Odyssey', **opts))
+    assert job['mode_order']['Idle'][-1] == 'Odyssey'
+    assert job['custom_mode_destinations'][0]['state'] == 'custom'
+
+
+def test_custom_mode_validation_and_old_framework_gate(tier2):
+    opts = dict(install_dir=str(tier2.app), windower_dir=str(tier2.windower), server=123,
+                features=MANIFEST_FEATURES, reader=real_reader)
+    original = tier2.path.read_bytes()
+    for family,name in [('Idle','normal'), ('Idle','1st'), ('Idle','Bad Name'), ('Idle','a'*17), ('Fake','A')]:
+        assert isinstance(se.plan_add_custom_mode(tier2.profile, 'COR', family, name, **opts), se.Refusal)
+    old = dict(opts, features=MANIFEST_FEATURES-{'custom_modes'})
+    assert isinstance(se.plan_add_custom_mode(tier2.profile, 'COR', 'Idle', 'Custom', **old), se.Refusal)
+    assert tier2.path.read_bytes() == original
+    full = original.replace(b'COR = {', b"COR = {custom_modes={Idle={'A','B','C','D','E','F','G','H'}},")
+    tier2.path.write_bytes(full)
+    denied = se.plan_add_custom_mode(tier2.profile, 'COR', 'Idle', 'Custom', **opts)
+    assert isinstance(denied, se.Refusal) and '8' in denied.reason
+    assert tier2.path.read_bytes() == full
 
 
 def test_saving_th_tag_ttl_on_a_pre_110_profile_without_features_block(tier2):

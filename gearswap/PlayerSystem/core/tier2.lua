@@ -629,7 +629,7 @@ function M.new(env,job,now,notify)
         return nil,owned,soonest
     end
 
-    -- Ctrl+W order (Jason, 2026-12-11): Warp Ring, then Warp Cudgel, then an Instant Warp scroll.
+    -- Ctrl+W order (owner, 2026-12-11): Warp Ring, then Warp Cudgel, then an Instant Warp scroll.
     -- A Dim. Ring on cooldown tries the other two, which all lead to Reisenjima.
     local teleport_kinds={['Warp Ring']='ring',['Dim. Ring (Holla)']='ring',['Dim. Ring (Dem)']='ring',
         ['Dim. Ring (Mea)']='ring',['Warp Cudgel']='main',['Instant Warp']='item'}
@@ -651,7 +651,7 @@ function M.new(env,job,now,notify)
         return {args}
     end
 
-    -- I33 (Jason, 2026-12-12): Ctrl+W casts the Warp spell first on BLM main or sub, and Warp II on a
+    -- I33 (owner, 2026-12-12): Ctrl+W casts the Warp spell first on BLM main or sub, and Warp II on a
     -- targeted party member. Facts from the game's own spell table (Windower res/spells.lua, matches
     -- BG-Wiki): Warp id 261, BLM 17, 100 MP, self only; Warp II id 262, BLM 40, 150 MP, self or party.
     -- Both have recast id = spell id. Silence, Mute and Omerta stop all casting.
@@ -725,7 +725,7 @@ function M.new(env,job,now,notify)
 
     -- Ctrl+W with a Warp spell: say so (party chat for Warp II), cast after WARP_DELAY; the same key
     -- again before then cancels. Returns true when this press cancelled a pending cast.
-    -- delay: features.warp_spells.delay (Jason, 2026-12-12: shared setting, default 3; 0 casts at once).
+    -- delay: features.warp_spells.delay (owner, 2026-12-12: shared setting, default 3; 0 casts at once).
     function state.start_warp(requested,command,message,member,delay)
         delay=math.floor(tonumber(delay) or 3)
         if delay<=0 then

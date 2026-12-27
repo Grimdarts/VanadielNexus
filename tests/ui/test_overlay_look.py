@@ -27,16 +27,20 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     assert not any(msg.startswith("OVERLAY_LOOK") for msg, _ in seen)
     ctx.bridge._handle_payload(update(session, 3, "Smalls", port, nonce, overlay_protocol=1))
     prefix = f"OVERLAY_LOOK|{session}|{nonce}|"
-    assert seen[-1] == (prefix + "0|1|nexus|global|100|0|0", port)
+    assert seen[-1] == (prefix + "0|1|nexus|global|80|0|0", port)
     ui.enabled.click()
     next(button for button in ui.theme_buttons.buttons() if button.text() == "Crimson").click()
     ui.override.setCurrentIndex(ui.override.findData("parchment"))
     ui.text_size.setValue(125)
+    assert ctx.settings.get("overlay_size_target") is None  # shared slider alone does not write
+    ui.apply_all_sizes_btn.click()
+    assert ctx.settings.get("overlay_size_target") == 125
+    assert ctx.settings.get("overlay_text_size") is None
     ui.see_through.setValue(30)
     ui.key.setCurrentIndex(ui.key.findText("F12"))
-    assert seen[-1] == (prefix + "1|1|crimson|parchment|125|30|88", port)
+    assert seen[-1] == (prefix + "1|1|crimson|parchment|88|30|88", port)
     saved = Settings(ctx.data_dir)
-    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|125|30|88|0|global|1|0|100|panel|1|0"
+    assert overlay_look.wire_values(saved) == "1|1|crimson|parchment|88|30|88|0|global|1|0|92|panel|1|0|100"
     seen.clear()
     ui.skillchain.click()
     ui.skillchain_override.setCurrentIndex(ui.skillchain_override.findData("frost"))
@@ -44,11 +48,11 @@ def test_overlay_settings_default_save_and_send(ctx, qtbot):
     modern = "overlay-game-v2"
     nonce2 = join(ctx.bridge, modern, "Tiny", port + 1)
     ctx.bridge._handle_payload(update(modern, 3, "Tiny", port + 1, nonce2, overlay_protocol=2))
-    assert seen[-1] == (f"OVERLAY_LOOK|{modern}|{nonce2}|1|1|crimson|parchment|125|30|88|1|frost", port + 1)
+    assert seen[-1] == (f"OVERLAY_LOOK|{modern}|{nonce2}|1|1|crimson|parchment|88|30|88|1|frost", port + 1)
     newest = "overlay-game-v3"
     nonce3 = join(ctx.bridge, newest, "Third", port + 2)
     ctx.bridge._handle_payload(update(newest, 3, "Third", port + 2, nonce3, overlay_protocol=3))
-    look = f"OVERLAY_LOOK|{newest}|{nonce3}|1|1|crimson|parchment|125|30|88|1|frost|"
+    look = f"OVERLAY_LOOK|{newest}|{nonce3}|1|1|crimson|parchment|88|30|88|1|frost|"
     assert seen[-1] == (look + "1|0", port + 2)
     ui.everyone.click()
     ui.hide_in_menus.click()
@@ -208,9 +212,9 @@ def test_enemy_bar_looks_box_and_always_red_ui_and_wire(ctx, qtbot):
     ctx.bridge._handle_payload(update("v5-box", 3, "Tiny", 50012, n5, overlay_protocol=5))
     v4_msg = next(m for m, p in seen if p == 50011 and m.startswith("OVERLAY_LOOK|"))
     v5_msg = next(m for m, p in seen if p == 50012 and m.startswith("OVERLAY_LOOK|"))
-    assert v4_msg.split("|")[3:] == ["0", "1", "nexus", "global", "100", "0", "0", "0", "global", "1", "0", "100"]
+    assert v4_msg.split("|")[3:] == ["0", "1", "nexus", "global", "80", "0", "0", "0", "global", "1", "0", "81"]
     assert v5_msg.split("|")[3:] == [
-        "0", "1", "nexus", "brass", "100", "0", "0", "0", "global", "1", "0", "100", "framed", "0", "1"
+        "0", "1", "nexus", "brass", "80", "0", "0", "0", "global", "1", "0", "81", "framed", "0", "1"
     ]
 
     # "Same as Player bar" resolves against player_bars_look.
@@ -219,3 +223,39 @@ def test_enemy_bar_looks_box_and_always_red_ui_and_wire(ctx, qtbot):
     assert overlay_look.resolve_enemy_look(ctx.settings) == "ffxi"
     assert ui.preview.enemy_look == "ffxi"
     assert not ui.override.isEnabled()
+
+
+def test_enemy_hp_bar_length_saves_previews_and_sends_to_v6_only(ctx, qtbot):
+    """S64: enemy HP bar length slider (60%-160%, default 100%) updates preview and wire v6."""
+    page = AddonsPage(ctx)
+    qtbot.addWidget(page)
+    ui = page.overlay_controls
+
+    assert ui.enemy_hp_bar_length.minimum() == 60
+    assert ui.enemy_hp_bar_length.maximum() == 160
+    assert ui.enemy_hp_bar_length.value() == 100
+    assert ui.preview.hp_length_pct == 100
+
+    seen = ctx.bridge.out = []
+    ctx.bridge._send_port = lambda msg, port: seen.append((msg, port))
+    n5 = join(ctx.bridge, "v5-box", "Smalls", 50021)
+    ctx.bridge._handle_payload(update("v5-box", 3, "Smalls", 50021, n5, overlay_protocol=5))
+    n6 = join(ctx.bridge, "v6-box", "Tiny", 50022)
+    ctx.bridge._handle_payload(update("v6-box", 3, "Tiny", 50022, n6, overlay_protocol=6))
+
+    seen.clear()
+    ui.enemy_hp_bar_length.setValue(160)
+    assert ctx.settings.get("enemy_hp_bar_length") == 160
+    assert ui.preview.hp_length_pct == 160
+    assert "HP 160%" in page._target_stage.meta_pill.text()
+    v6_msgs = [m for m, p in seen if p == 50022 and m.startswith("OVERLAY_LOOK|")]
+    v5_msgs = [m for m, p in seen if p == 50021 and m.startswith("OVERLAY_LOOK|")]
+    assert v6_msgs and v6_msgs[-1].split("|")[3:][-1] == "160"
+    assert len(v6_msgs[-1].split("|")[3:]) == 16
+    assert not v5_msgs  # v5 payload is unchanged (15 fields), so nothing resent
+
+    ui.enemy_hp_bar_length.setValue(60)
+    assert ctx.settings.get("enemy_hp_bar_length") == 60
+    assert ui.preview.hp_length_pct == 60
+    assert overlay_look.read({"enemy_hp_bar_length": 10})["enemy_hp_bar_length"] == 60
+    assert overlay_look.read({"enemy_hp_bar_length": 300})["enemy_hp_bar_length"] == 160

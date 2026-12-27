@@ -10,6 +10,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 pytest.importorskip('lupa')
 
 from PySide6.QtCore import QPoint  # noqa: E402
+from PySide6.QtWidgets import QMessageBox  # noqa: E402
 from tests.conftest import dispose_qobject, register_for_disposal  # noqa: E402
 from vanadiel_nexus import __version__  # noqa: E402
 from vanadiel_nexus.core import controls_edit, framework_install, framework_read, lgs_profile  # noqa: E402
@@ -31,11 +32,11 @@ def _seed_res(windower: Path) -> None:
     (res / 'spells.lua').write_text(
         '\n'.join([
             'return {',
-            '    [4] = {id=4,en="Cure IV",levels={[3]=41,[5]=48,[7]=55,[20]=55},prefix="/magic",targets=63,type="WhiteMagic"},',
+            '    [4] = {id=4,en="Cure IV",cast_time=2.5,mp_cost=88,recast=8,levels={[3]=41,[5]=48,[7]=55,[20]=55},prefix="/magic",targets=63,type="WhiteMagic"},',
             '    [106] = {id=106,en="Phalanx",levels={[5]=33,[7]=77,[22]=68},prefix="/magic",targets=1,type="WhiteMagic"},',
-            '    [112] = {id=112,en="Flash",levels={[3]=45,[7]=37,[22]=45},prefix="/magic",targets=32,type="WhiteMagic"},',
-            '    [338] = {id=338,en="Utsusemi: Ichi",levels={[13]=12},prefix="/ninjutsu",targets=1,type="Ninjutsu"},',
-            '    [840] = {id=840,en="Foil",levels={[22]=58},prefix="/magic",targets=1,type="WhiteMagic"},',
+            '    [112] = {id=112,en="Flash",cast_time=0.5,mp_cost=25,recast=45,levels={[3]=45,[7]=37,[22]=45},prefix="/magic",targets=32,type="WhiteMagic"},',
+            '    [338] = {id=338,en="Utsusemi: Ichi",cast_time=4,mp_cost=0,recast=30,levels={[13]=12},prefix="/ninjutsu",targets=1,type="Ninjutsu"},',
+            '    [840] = {id=840,en="Foil",cast_time=1,mp_cost=48,recast=45,levels={[22]=58},prefix="/magic",targets=1,type="WhiteMagic"},',
             '}',
         ]),
         encoding='utf-8',
@@ -52,8 +53,9 @@ def _seed_res(windower: Path) -> None:
     (res / 'weapon_skills.lua').write_text(
         '\n'.join([
             'return {',
-            '    [42] = {id=42,en="Savage Blade",prefix="/weaponskill",skill=3,targets=32},',
-            '    [58] = {id=58,en="Dimidiation",prefix="/weaponskill",skill=4,targets=32},',
+            '    [42] = {id=42,en="Savage Blade",prefix="/weaponskill",skill=3,skillchain_a="Fragmentation",skillchain_b="Scission",skillchain_c="",targets=32},',
+            '    [58] = {id=58,en="Dimidiation",prefix="/weaponskill",skill=4,skillchain_a="Light",skillchain_b="Fragmentation",skillchain_c="",targets=32},',
+            '    [22] = {id=22,en="Energy Drain",prefix="/weaponskill",skill=2,skillchain_a="",skillchain_b="",skillchain_c="",targets=32},',
             '}',
         ]),
         encoding='utf-8',
@@ -64,6 +66,7 @@ def _seed_res(windower: Path) -> None:
 
 @pytest.fixture
 def g13_env(qtbot, tmp_path, monkeypatch):
+    monkeypatch.setattr(QMessageBox, 'question', lambda *_args: QMessageBox.No)
     data_dir = tmp_path / 'app_data'
     data_dir.mkdir()
     (data_dir / 'settings.json').write_text('{"setup_dismissed": true}', encoding='utf-8')
@@ -236,8 +239,8 @@ def test_job_filtering_and_shared_scope(g13_env):
     assert page.block_btn.isEnabled() is False
 
 
-def test_manifest_declared_addons_plain_descriptions_and_save_refusal(g13_env):
-    page, _ctx, profile_dir, windower = g13_env
+def test_manifest_declared_addons_plain_descriptions_and_save_refusal(g13_env, monkeypatch):
+    page, ctx, profile_dir, windower = g13_env
 
     # Simulate a framework manifest declaring a 3-op subset of §11 ops
     manifest_path = windower / 'addons' / 'GearSwap' / 'data' / 'PlayerSystem' / 'manifest.lua'
@@ -266,7 +269,17 @@ def test_manifest_declared_addons_plain_descriptions_and_save_refusal(g13_env):
     page.select_key(20)
     cp_leaf = _find_leaf(page.action_tree, 'Check Gear Stats')
     assert cp_leaf is not None
+    assert cp_leaf.text(1) == 'Needs CheckParam'
+    prompts = []
+    monkeypatch.setattr(QMessageBox, 'question',
+                        lambda _parent, _title, message, *_args: prompts.append(message) or QMessageBox.No)
     page._on_tree_item_clicked(cp_leaf, 0)
+    assert not ctx.addon_chars.enabled('windower.checkparam', 'Testchar', False)
+    monkeypatch.setattr(QMessageBox, 'question',
+                        lambda _parent, _title, message, *_args: prompts.append(message) or QMessageBox.Yes)
+    page._on_tree_item_clicked(cp_leaf, 0)
+    assert prompts == ['Load CheckParam on Testchar too?'] * 2
+    assert ctx.addon_chars.enabled('windower.checkparam', 'Testchar', False)
     assert page.multibox_combo.isVisibleTo(page) is False
     assert page.multibox_hint.isVisibleTo(page) is False
     assert page.target_combo.isEnabled() is False
@@ -411,15 +424,21 @@ def test_layout_no_overlap_at_900x600_and_1280x800_and_elided_keycaps(qtbot, tmp
         page.select_key(19)
         qtbot.wait(30)
 
-        # Action details is strictly inside the scroll body, strictly below the action tree & Disable here button
+        # Right pane: Action details is strictly inside the scroll body below the bigger Assign Action tree
         assert page.action_detail_box.parentWidget() is page._inspector_body
-        block_top_in_body = page.block_btn.mapTo(page._inspector_body, QPoint(0, 0)).y()
-        block_bot_in_body = block_top_in_body + page.block_btn.height()
-        search_top_in_body = page.search_input.mapTo(page._inspector_body, QPoint(0, 0)).y()
-        tree_bot_in_body = page.action_tree.mapTo(page._inspector_body, QPoint(0, 0)).y() + page.action_tree.height()
+        search_bot_in_body = page.search_input.mapTo(page._inspector_body, QPoint(0, 0)).y() + page.search_input.height()
+        tree_top_in_body = page.action_tree.mapTo(page._inspector_body, QPoint(0, 0)).y()
+        tree_bot_in_body = tree_top_in_body + page.action_tree.height()
         detail_top_in_body = page.action_detail_box.mapTo(page._inspector_body, QPoint(0, 0)).y()
-        assert search_top_in_body >= block_bot_in_body
+        assert tree_top_in_body >= search_bot_in_body
         assert detail_top_in_body >= tree_bot_in_body
+
+        # Left pane: Picked-key details card sits below the thumb strip and hosts quick edit + Disable button
+        board_body = page.board_scroll.widget()
+        thumb_bot = page.thumb_strip.mapTo(board_body, QPoint(0, 0)).y() + page.thumb_strip.height()
+        card_top = page.key_details_card.mapTo(board_body, QPoint(0, 0)).y()
+        assert card_top >= thumb_bot
+        assert page.block_btn.isVisibleTo(page) is True
 
         # Keycap labels keep font >= 12px and show full label in Action details
         assert page.key_buttons[19].action_label.text() == 'Enlightenment'
@@ -763,8 +782,8 @@ def test_p23_g13_overlay_settings_and_live_preview_live_on_g13_controls(g13_env)
     """P23: G13 overlay settings (including size) and live unclipped preview live on G13 Controls."""
     page, ctx, _profile_dir, _windower = g13_env
 
-    # Tabbed right pane: Key Editor default, In-Game Overlay second; status pill jumps to overlay tab
-    assert [page.right_tabs.tabText(i) for i in range(page.right_tabs.count())] == ['Key Editor', 'In-Game Overlay']
+    # Tabbed right pane: Assign Action default, In-Game Overlay second; status pill jumps to overlay tab
+    assert [page.right_tabs.tabText(i) for i in range(page.right_tabs.count())] == ['Assign Action', 'In-Game Overlay']
     assert page.right_tabs.currentIndex() == 0
     assert page.overlay_status_pill.text() == 'Overlay Off'
 
@@ -778,10 +797,14 @@ def test_p23_g13_overlay_settings_and_live_preview_live_on_g13_controls(g13_env)
     assert page.overlay_status_pill.text() == 'Overlay ON'
 
     # Size, style, theme, font, stripes, recasts, and see-through all save and update live preview
+    from vanadiel_nexus.core import overlay_sizes
+    assert page.overlay_size_slider.minimum() == 60
+    assert page.overlay_size_slider.maximum() == 350
     page.overlay_size_slider.setValue(125)
-    assert ctx.settings.get('g13_overlay_size') == 125
+    assert ctx.settings.get('overlay_size_g13') == 125
+    assert ctx.settings.get('g13_overlay_size') is None
     assert page.overlay_size_readout.text() == '125%'
-    assert page.overlay_preview.size_pct == 125
+    assert page.overlay_preview.size_pct == overlay_sizes.drawn(ctx.settings, 'g13')
     assert '125%' in page.overlay_stage.meta_pill.text()
 
     page.overlay_look_combo.setCurrentIndex(page.overlay_look_combo.findData('flat'))
@@ -821,3 +844,408 @@ def test_p23_g13_overlay_settings_and_live_preview_live_on_g13_controls(g13_env)
     assert page.overlay_preview.key_entries[1] == ('Cure IV', 'spell')
     assert 'M1' in page.overlay_preview.bank_title
     assert 'RDM' in page.overlay_preview.character_title
+
+
+def test_s49_action_marker_box_switch_and_seven_action_categories(g13_env):
+    """S49: Action colour marker (top/left), Show box behind G13 overlay, and 7-category palette."""
+    from vanadiel_nexus.ui.pages.g13 import _ACTION_TYPE_COLORS, _action_kind
+
+    page, ctx, _profile_dir, _windower = g13_env
+    page.show_overlay_tab()
+
+    # Defaults: Top stripe, Show box ON, marker combo enabled while stripes ON
+    assert page.overlay_marker_combo.currentData() == 'top'
+    assert page.overlay_marker_combo.isEnabled() is True
+    assert page.overlay_box_cb.isChecked() is True
+    assert page.overlay_preview.marker == 'top'
+    assert page.overlay_preview.show_box is True
+
+    # Switching Action colour marker to Left stripe saves g13_overlay_marker and updates preview
+    page.overlay_marker_combo.setCurrentIndex(page.overlay_marker_combo.findData('left'))
+    assert ctx.settings.get('g13_overlay_marker') == 'left'
+    assert page.overlay_preview.marker == 'left'
+
+    # Turning off Color keys by action type disables marker selector without losing saved choice
+    page.overlay_stripes_cb.setChecked(False)
+    assert page.overlay_marker_combo.isEnabled() is False
+    page.overlay_stripes_cb.setChecked(True)
+    assert page.overlay_marker_combo.isEnabled() is True
+    assert ctx.settings.get('g13_overlay_marker') == 'left'
+
+    # Turning off Show box behind G13 overlay saves g13_overlay_box=False, updates preview,
+    # and greys out See-through with the S65 hint while keeping the saved value.
+    page.overlay_see_through_slider.setValue(35)
+    assert page.overlay_see_through_slider.isEnabled() is True
+    assert page.overlay_see_through_slider.toolTip() == ''
+    page.overlay_box_cb.setChecked(False)
+    assert ctx.settings.get('g13_overlay_box') is False
+    assert page.overlay_preview.show_box is False
+    assert page.overlay_see_through_slider.isEnabled() is False
+    assert page.overlay_see_through_slider.toolTip() == 'See-through fades the box. Turn Box on to use it.'
+    assert page.overlay_see_through_row.toolTip() == 'See-through fades the box. Turn Box on to use it.'
+    assert ctx.settings.get('g13_overlay_see_through') == 35
+
+    # Re-syncing from settings restores saved values and keeps See-through disabled while Box is off
+    page._sync_overlay_controls_from_settings()
+    assert page.overlay_marker_combo.currentData() == 'left'
+    assert page.overlay_box_cb.isChecked() is False
+    assert page.overlay_see_through_slider.isEnabled() is False
+    assert page.overlay_see_through_slider.value() == 35
+
+    # Turning Box back on re-enables See-through and clears the hint
+    page.overlay_box_cb.setChecked(True)
+    assert page.overlay_see_through_slider.isEnabled() is True
+    assert page.overlay_see_through_slider.toolTip() == ''
+    assert ctx.settings.get('g13_overlay_see_through') == 35
+
+    # 7 distinct action categories (nothing falls through to grey)
+    samples = {
+        'ws': {'command': 'ws', 'args': ['Savage Blade']},
+        'spell': {'command': 'ma', 'args': ['Cure IV']},
+        'ja': {'command': 'ja', 'args': ['Spirit Jump']},
+        'pet': {'command': 'pet', 'args': ['Steady Wing']},
+        'item': {'command': 'item', 'args': ['Panacea']},
+        'addon': {'command': 'addon', 'args': ['checkparam.self']},
+        'mode': {'command': 'ps.mode', 'args': ['Idle']},
+    }
+    for expected, entry in samples.items():
+        assert _action_kind(entry) == expected
+        assert expected in _ACTION_TYPE_COLORS
+    assert len(set(_ACTION_TYPE_COLORS.values())) == 7
+
+
+def test_s59_details_card_lines_turn_on_and_absent_when_unknown(g13_env):
+    """S59 option 1: each detail line appears only when known, and Turn on uses ctx.addon_chars."""
+    page, ctx, profile_dir, windower = g13_env
+
+    hp_dir = windower / 'addons' / 'Homepoints'
+    hp_dir.mkdir(parents=True, exist_ok=True)
+    (hp_dir / 'map.lua').write_text('return { ["Port Jeuno #1"] = {Option=2,Index=37} }\n', encoding='utf-8')
+    (profile_dir / 'Controls.lua').write_text(
+        "return {\n"
+        "    kind = 'controls', schema = 1,\n"
+        "    shared = {\n"
+        "        M3 = {\n"
+        "            [1] = { command = 'addon', args = {'homepoint.warp', 'Port Jeuno #1'}, label = 'HP: Port Jeuno' },\n"
+        "        },\n"
+        "    },\n"
+        "    jobs = {\n"
+        "        RUN = {\n"
+        "            all = {\n"
+        "                M1 = {\n"
+        "                    [1] = { command = 'ws', args = {'Dimidiation', '<t>'}, label = 'Dimidiation' },\n"
+        "                    [2] = { command = 'ws', args = {'Energy Drain', '<t>'}, label = 'Energy Drain' },\n"
+        "                    [3] = { command = 'ma', args = {'Foil', '<me>'}, label = 'Foil' },\n"
+        "                    [4] = { command = 'ma', args = {'Phalanx', '<me>'}, label = 'Phalanx' },\n"
+        "                    [5] = { command = 'ja', args = {'Ignis'}, label = 'Ignis' },\n"
+        "                },\n"
+        "            },\n"
+        "        },\n"
+        "    },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    page.refresh()
+    page.main_job_combo.setCurrentText('RUN')
+    page.sub_job_combo.setCurrentIndex(page.sub_job_combo.findData('WAR'))
+
+    # 1. Weapon skill with skillchain properties -> Skillchain + Closes shown; Addon & Cost/Recast absent
+    page.select_bank('M1')
+    page.select_key(1)
+    assert 'M1 · G1 — Dimidiation' in page.detail_key_title.text()
+    assert page.detail_cmd_label.isVisibleTo(page) is True
+    assert page.detail_cmd_label.text() == '/ws "Dimidiation" <t>'
+    assert page.detail_sc_row.isVisibleTo(page) is True
+    assert page.detail_sc_label.text() == 'Light / Fragmentation'
+    assert page.detail_sc_closes_row.isVisibleTo(page) is True
+    assert 'Fusion → Light' in page.detail_sc_closes_label.text()
+    assert 'Light → Double Light' in page.detail_sc_closes_label.text()
+    assert page.detail_addon_row.isVisibleTo(page) is False
+    assert page.detail_cost_row.isVisibleTo(page) is False
+    assert page.detail_also_on_row.isVisibleTo(page) is False
+
+    # 2. Weapon skill without skillchain properties -> Skillchain & Closes absent
+    page.select_key(2)
+    assert page.detail_sc_row.isVisibleTo(page) is False
+    assert page.detail_sc_closes_row.isVisibleTo(page) is False
+
+    # 3. Spell with known cost/recast -> Cost/Recast shown; Skillchain & Addon absent
+    page.select_key(3)
+    assert page.detail_cost_row.isVisibleTo(page) is True
+    assert page.detail_cost_label.text() == '48 MP · 1s cast · 45s recast'
+    assert page.detail_sc_row.isVisibleTo(page) is False
+    assert page.detail_addon_row.isVisibleTo(page) is False
+
+    # 4. Spell without cost/recast in Windower res -> Cost/Recast absent (never guessed)
+    page.select_key(4)
+    assert page.detail_cost_row.isVisibleTo(page) is False
+
+    # 5. Rune JA (mp_cost=1 is charge, not MP) -> Cost/Recast absent
+    page.select_key(5)
+    assert page.detail_cost_row.isVisibleTo(page) is False
+
+    # 6. Addon key with addon off -> shows "Needs Homepoints · off on Testchar" + Turn on button
+    page.select_bank('M3')
+    page.select_key(1)
+    assert page.detail_addon_row.isVisibleTo(page) is True
+    assert page.detail_addon_label.text() == 'Needs Homepoints · off on Testchar'
+    assert page.detail_addon_turn_on_btn.isVisibleTo(page) is True
+    assert ctx.addon_chars.enabled('windower.homepoints', 'Testchar', False) is False
+
+    # Clicking Turn on updates ctx.addon_chars and flips the card to "on for Testchar"
+    page.detail_addon_turn_on_btn.click()
+    assert ctx.addon_chars.enabled('windower.homepoints', 'Testchar', False) is True
+    assert page.detail_addon_label.text() == 'Needs Homepoints · on for Testchar'
+    assert page.detail_addon_turn_on_btn.isVisibleTo(page) is False
+
+    # 7. Unassigned key -> all detail rows hidden
+    page.select_key(22)
+    assert page.detail_addon_row.isVisibleTo(page) is False
+    assert page.detail_cost_row.isVisibleTo(page) is False
+    assert page.detail_sc_row.isVisibleTo(page) is False
+    assert page.detail_also_on_row.isVisibleTo(page) is False
+
+
+def test_s59_also_on_shows_other_banks_and_hotkeys_and_jumps_on_click(g13_env):
+    """S59 option 1: 'Also on' shows other M-banks' G-keys and same-job hotkeys, and clicking jumps."""
+    page, _ctx, profile_dir, _windower = g13_env
+
+    (profile_dir / 'Controls.lua').write_text(
+        "return {\n"
+        "    kind = 'controls', schema = 1,\n"
+        "    shared = {},\n"
+        "    jobs = {\n"
+        "        RUN = {\n"
+        "            all = {\n"
+        "                M1 = {\n"
+        "                    [1] = { command = 'ws', args = {'Dimidiation', '<t>'}, label = 'Dimidiation' },\n"
+        "                    [2] = { command = 'ma', args = {'Foil', '<me>'}, label = 'Foil' },\n"
+        "                },\n"
+        "                M2 = {\n"
+        "                    [5] = { command = 'ws', args = {'Dimidiation'}, label = 'Dimidiation' },\n"
+        "                },\n"
+        "            },\n"
+        "        },\n"
+        "    },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    (profile_dir / 'Hotkeys.lua').write_text(
+        "return {\n"
+        "    schema = 1, kind = 'hotkeys',\n"
+        "    shared = {\n"
+        "        ['^%f3'] = {command = 'ws', args = {'Dimidiation', '<t>'}},\n"
+        "    },\n"
+        "    jobs = {\n"
+        "        BLM = {\n"
+        "            ['^%f4'] = {command = 'ws', args = {'Dimidiation'}},\n"
+        "        },\n"
+        "    },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    page.refresh()
+    page.main_job_combo.setCurrentText('RUN')
+    page.select_bank('M1')
+    page.select_key(1)
+
+    assert page.detail_also_on_row.isVisibleTo(page) is True
+    labels = [btn.text() for btn in page._also_on_buttons]
+    assert labels == ['M2 G5', 'Ctrl+F3']
+
+    # Foil is bound nowhere else -> Also on row is absent
+    page.select_key(2)
+    assert page.detail_also_on_row.isVisibleTo(page) is False
+
+    # Back to M1 G1 -> clicking "M2 G5" jumps straight to bank M2 and key G5
+    page.select_key(1)
+    m2_btn = next(b for b in page._also_on_buttons if b.text() == 'M2 G5')
+    m2_btn.click()
+    assert page._bank == 'M2'
+    assert page._selected_key == 5
+    # From M2 G5, Also on now points back to M1 G1 and Ctrl+F3
+    assert [btn.text() for btn in page._also_on_buttons] == ['M1 G1', 'Ctrl+F3']
+
+
+def test_t5_also_on_keyboard_chip_jumps_to_exact_hotkey_and_highlights(g13_env, qtbot):
+    """T5: clicking a keyboard 'Also on' chip opens Hotkeys, selects modifier + key, selects row, and flashes it."""
+    from PySide6.QtWidgets import QStackedWidget, QVBoxLayout, QWidget
+    from vanadiel_nexus.ui.pages.hotkeys import HotkeysPage
+
+    page, ctx, profile_dir, _windower = g13_env
+    (profile_dir / 'Controls.lua').write_text(
+        "return {\n"
+        "    kind = 'controls', schema = 1,\n"
+        "    shared = {},\n"
+        "    jobs = {\n"
+        "        RUN = {\n"
+        "            all = {\n"
+        "                M1 = {\n"
+        "                    [1] = { command = 'ws', args = {'Dimidiation', '<t>'}, label = 'Dimidiation' },\n"
+        "                },\n"
+        "            },\n"
+        "        },\n"
+        "    },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    (profile_dir / 'Hotkeys.lua').write_text(
+        "return {\n"
+        "    schema = 1, kind = 'hotkeys',\n"
+        "    shared = {\n"
+        "        ['@%0'] = {command = 'ws', args = {'Dimidiation', '<t>'}},\n"
+        "    },\n"
+        "    jobs = {},\n"
+        "}\n",
+        encoding='utf-8',
+    )
+
+    hotkeys_page = HotkeysPage(ctx)
+    hotkeys_page.rescan = lambda: None  # keep offline test deterministic (no worker thread)
+
+    class _HostWindow(QWidget):
+        def __init__(self):
+            super().__init__()
+            self.pages = [page, hotkeys_page]
+            self.stack = QStackedWidget(self)
+            lay = QVBoxLayout(self)
+            lay.addWidget(self.stack)
+            self.stack.addWidget(page)
+            self.stack.addWidget(hotkeys_page)
+            self.shown_keys: list[str] = []
+
+        def show_page(self, key: str) -> None:
+            self.shown_keys.append(key)
+            for p in self.pages:
+                if p.key == key:
+                    self.stack.setCurrentWidget(p)
+                    p.on_shown()
+                    return
+
+    win = _HostWindow()
+    qtbot.addWidget(win)
+    win.resize(1100, 760)
+    win.show()
+    qtbot.wait(50)
+    try:
+        page.refresh()
+        page.main_job_combo.setCurrentText('RUN')
+        page.select_bank('M1')
+        page.select_key(1)
+
+        win0_btn = next(b for b in page._also_on_buttons if b.text() == 'Win+0')
+        win0_btn.click()
+
+        assert win.shown_keys[-1] == 'hotkeys'
+        assert win.stack.currentWidget() is hotkeys_page
+        assert hotkeys_page.layer() == frozenset({'win'})
+        assert hotkeys_page.layer_buttons['win'].isChecked() is True
+        assert hotkeys_page.layer_buttons['ctrl'].isChecked() is False
+        assert hotkeys_page.keyboard.layer() == frozenset({'win'})
+        assert hotkeys_page.keyboard._pressed_key == '0'
+        assert hotkeys_page.focus_key == '@%0'
+
+        target_row = next((r for r in hotkeys_page._rows if '@%0' in r.chords), None)
+        assert target_row is not None
+        assert target_row._highlight_state == 'flash'
+        assert 'border: 2px solid' in target_row.styleSheet()
+
+        # Background scan completing mid-flash rebuilds rows but preserves the highlight and key focus
+        hotkeys_page._scan_done([])
+        rebuilt_row = next((r for r in hotkeys_page._rows if '@%0' in r.chords), None)
+        assert rebuilt_row is not None and rebuilt_row._highlight_state == 'flash'
+        assert hotkeys_page.keyboard._pressed_key == '0'
+
+        # Flash -> soft -> cleared cleanly
+        hotkeys_page._advance_highlight()
+        assert rebuilt_row._highlight_state == 'soft'
+        hotkeys_page._advance_highlight()
+        assert rebuilt_row._highlight_state == ''
+        assert rebuilt_row.styleSheet() == ''
+        assert hotkeys_page.keyboard._pressed_key is None
+        qtbot.wait(50)
+    finally:
+        win.stack.removeWidget(page)
+        page.setParent(None)
+
+
+def test_s59_quick_edit_scope_pills_copy_paste_swap_clear_and_disable(g13_env, qtbot):
+    """S59 option 1: inline Quick Edit (label, target, scope pills, Copy/Paste, Swap, Clear, Disable)."""
+    from vanadiel_nexus.ui.pages.g13 import SwapKeyDialog
+
+    page, _ctx, profile_dir, _windower = g13_env
+    (profile_dir / 'Controls.lua').write_text(
+        "return {\n"
+        "    kind = 'controls', schema = 1,\n"
+        "    shared = {\n"
+        "        M1 = { [10] = { command = 'ps.cycle', args = {'idle'}, label = 'Idle' } },\n"
+        "    },\n"
+        "    jobs = {\n"
+        "        RUN = {\n"
+        "            all = {\n"
+        "                M1 = {\n"
+        "                    [1] = { command = 'ws', args = {'Dimidiation', '<t>'}, label = 'Dimidiation' },\n"
+        "                    [2] = { command = 'ma', args = {'Foil', '<me>'}, label = 'Foil' },\n"
+        "                },\n"
+        "            },\n"
+        "        },\n"
+        "    },\n"
+        "}\n",
+        encoding='utf-8',
+    )
+    page.refresh()
+    page.main_job_combo.setCurrentText('RUN')
+    page.sub_job_combo.setCurrentIndex(page.sub_job_combo.findData('WAR'))
+    page.select_bank('M1')
+    page.select_key(1)
+
+    # Scope pills reflect RUN and RUN/WAR and stay synced with scope_combo
+    assert page.scope_pills['shared'].text() == 'Shared'
+    assert page.scope_pills['all'].text() == 'RUN'
+    assert page.scope_pills['sub'].text() == 'RUN/WAR'
+    assert page.scope_pills['all'].isChecked() is True
+
+    page.scope_pills['sub'].click()
+    assert page._scope() == 'sub'
+    assert page.scope_pills['sub'].isChecked() is True
+    page.scope_pills['all'].click()
+    assert page._scope() == 'all'
+
+    # Quick Edit label & target + Update key
+    page.label_input.setText('Dimid')
+    page.target_combo.setCurrentIndex(page.target_combo.findData('<bt>'))
+    page.update_meta_btn.click()
+    assert page.key_buttons[1].action_label.text() == 'Dimid'
+    assert page.detail_cmd_label.text() == '/ws "Dimidiation" <bt>'
+
+    # Copy M1 G1 and Paste onto M1 G3
+    assert page.paste_key_btn.isVisibleTo(page) is False
+    page.copy_key_btn.click()
+    assert page.paste_key_btn.isVisibleTo(page) is True
+    page.select_key(3)
+    page.paste_key_btn.click()
+    assert page.key_buttons[3].action_label.text() == 'Dimid'
+
+    # Swap M1 G1 (Dimid) and M1 G2 (Foil)
+    page.select_key(1)
+    assert page.swap_selected_with('M1', 2) is True
+    assert page.key_buttons[1].action_label.text() == 'Foil'
+    assert page.key_buttons[2].action_label.text() == 'Dimid'
+
+    # SwapKeyDialog excludes source key and returns selected slot
+    dlg = SwapKeyDialog(page, 'M1', 1, {('M1', 1): 'Foil', ('M1', 2): 'Dimid'})
+    qtbot.addWidget(dlg)
+    assert dlg.key_combo.findData(1) == -1
+    dlg.key_combo.setCurrentIndex(dlg.key_combo.findData(2))
+    dlg._accept_swap()
+    assert dlg.target_slot == ('M1', 2)
+
+    # Disable inherited Shared key M1 G10 in RUN scope, then Clear restores inheritance
+    page.select_key(10)
+    assert page.key_buttons[10].action_label.text() == 'Idle'
+    page.block_btn.click()
+    assert page.key_buttons[10].action_label.text() == 'Disabled'
+    page.clear_key_btn.click()
+    assert page.key_buttons[10].action_label.text() == 'Idle'
+
+

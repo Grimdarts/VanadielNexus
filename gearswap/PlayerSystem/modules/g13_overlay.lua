@@ -29,22 +29,56 @@ local function configuration(path)
     local on,look,theme,stripes,scale,see=line:match(
         '|g13,([01]),(%a+),([%w_]+),([01]),(%d+),(%d+)%s*$')
     if on~='1' then return end
-    local font=line:match('|g13font,(%a[%w %-]*)|g13,')
+    local font=line:match('|g13font,(%a[%w %-]*)|')
     if not font or #font>32 then font='Segoe UI' end
+    local marker=line:match('|g13marker,(%a+)|')
+    local box_flag=line:match('|g13box,([01])|')
     return {look=look=='flat' and 'flat' or 'keycaps',theme=theme,stripes=stripes=='1',
-        scale=math.max(70,math.min(150,tonumber(scale)))/100,
-        see=math.max(0,math.min(60,tonumber(see))),font=font}
+        scale=math.max(30,math.min(350,tonumber(scale)))/100,
+        see=math.max(0,math.min(60,tonumber(see))),font=font,
+        recasts=line:find('|g13recasts,1|',1,true)~=nil,
+        marker=marker=='left' and 'left' or 'top',
+        box=box_flag~='0'}
+end
+
+local function recasts_changed(previous,current)
+    if previous then
+        for slot,seconds in pairs(previous) do
+            if not current or current[slot]~=seconds then return true end
+        end
+    end
+    if current then
+        for slot in pairs(current) do
+            if not previous or not previous[slot] then return true end
+        end
+    end
+    return false
 end
 
 function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggle,root,view)
     local overlay={}
-    local layer,activity_layer,probe,probe_font,themes
-    local x,y,size,mode,mode_path,layout_path,shared_path,settings_path
+    local layer,activity_layer,themes
+    local x,y,size,mode,mode_path,layout_path,shared_path,settings_path,dock_path
     local hidden,pinned,deadline,last_activity,alpha,frame,drag,modifiers,held,next_read,enabled,box
     local sub,idle,engaged,th,kiting,config,key,layout_key,clean_screen,layout_active
     local character_off,query_deadline,hide_pending
+    local recasts,next_recast
+    local dock, dock_module, dock_intent, dock_query, rail_wire
     local disposers={}
     local windower=env.windower
+
+    local function publish_rail(rail)
+        local wire=rail and ('%s %d %d'):format(rail.edge,rail.offset,rail.span) or 'off'
+        if wire~=rail_wire or dock_query then
+            windower.send_command('nexus_overlay g13_rail '..wire)
+            rail_wire,dock_query=wire,nil
+        end
+    end
+
+    local function conceal_dock()
+        if dock then dock:conceal() end
+        if rail_wire or dock_query then publish_rail() end
+    end
 
     local function save(path,bytes)
         if not path then notify('Could not save G13 overlay.'); return end
@@ -86,24 +120,29 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         end
         layer=pieces.new(root,images,env.texts)
         activity_layer=pieces.new(root,images,env.texts)
-        probe_font=config.font
-        probe=env.texts.new('',{text={font=probe_font},bg={visible=false}})
-        probe:bold(true)
+        local dock_ok, module=pcall(env.dofile or dofile,root..'dock.lua')
+        if dock_ok then dock_module=module end
         return true
     end
 
-    local function measure(text,pixels)
-        probe:size(math.floor(pixels+0.5))
-        probe:text(text)
-        return probe:extents() or 0
+    local function visible_position(px,py)
+        if not config or not windower.get_windower_settings then return px,py end
+        local s,_,_,w,h=view.metrics(config.look,size,config.scale)
+        local screen=windower.get_windower_settings()
+        return math.max(0,math.min(px,(screen.ui_x_res or 1920)-w*s)),
+            math.max(0,math.min(py,(screen.ui_y_res or 1080)-h*s))
     end
 
     local function settle_drag(finish)
         if not drag then return end
-        if drag.x and (x~=drag.x or y~=drag.y) then
-            x,y=math.floor(drag.x),math.floor(drag.y)
-            drag.moved=true
-            frame=nil
+        if drag.x then
+            local px,py=visible_position(drag.x,drag.y)
+            px,py=math.floor(px),math.floor(py)
+            if x~=px or y~=py then
+                x,y=px,py
+                drag.moved=true
+                frame=nil
+            end
         end
         if finish or drag.released then
             if drag.moved then
@@ -119,9 +158,12 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         local saved_mode=load_mode(mode_path)
         if saved_mode and saved_mode~=mode then set_mode(saved_mode) end
         local new=configuration(settings_path)
-        local new_key=new and table.concat({new.look,new.theme,tostring(new.stripes),new.scale,new.see,new.font},'|')
+        if new then new.dock_line=(read(dock_path) or ''):match('^([^\r\n]+)') end
+        local new_key=new and table.concat({new.look,new.theme,tostring(new.stripes),new.scale,new.see,new.font,
+            tostring(new.recasts),new.marker,tostring(new.box),new.dock_line or ''},'|')
         if new_key~=key then frame,key=nil,new_key end
         config=new
+        if not config or not config.recasts then recasts=nil end
         if config then
             local line=read(shared_path)
             if line~=layout_key then
@@ -151,6 +193,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
     -- The window thread records drag coordinates only. Windower drawing and writes run in tick.
     local function mouse(kind,mx,my,_,blocked)
         if character_off or not enabled or clean_screen or layout_active then return end
+        if dock then return dock:mouse(kind,mx,my,blocked) end
         if kind==2 and drag then
             drag.released=true
             return true
@@ -168,6 +211,10 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         if command~='nexus_overlay' then return end
         if topic=='clean_screen' then clean_screen=value=='on'
         elseif topic=='layout' then layout_active=value=='on'
+        elseif topic=='g13_dock' then
+            if value=='query' then dock_query=true
+            elseif value=='open' or value=='close' or value=='toggle' then dock_intent=value end
+            return true
         elseif topic=='g13_overlay' and (value=='on' or value=='off') then
             query_deadline=nil
             local off=value=='off'
@@ -184,6 +231,43 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         end
     end
 
+    local function configure_dock()
+        local cfg=dock_module and dock_module.decode(config.dock_line)
+        if cfg and cfg.enabled then
+            if not dock then
+                local dir=root..'../data/'
+                dock=dock_module.new({windower=windower,clock=now,label='G13',dir=dir,
+                    path=dir..'g13-dock-'..binding.character..'.txt',
+                    layer=getmetatable(layer).new(root,layer.libraries.image,env.texts)})
+                layer:hide()
+                activity_layer:hide()
+                frame,box,hidden=nil,nil,false
+            elseif dock.config.edge~=cfg.edge then
+                dock:conceal()
+                frame=nil
+            end
+            dock.config=cfg
+        elseif dock then
+            conceal_dock()
+            dock.layer:destroy()
+            dock,frame=nil,nil
+        end
+    end
+
+    local function position_dock()
+        local scale, _, _, width, height=view.metrics(config.look,size,config.scale)
+        dock.scale=math.min(3.5,scale)
+        local px,py=dock:geometry(math.floor(width*scale),math.floor(height*scale))
+        if box then
+            layer:translate(px-box.x,py-box.y)
+            activity_layer:translate(px-box.x,py-box.y)
+            box.x,box.y=px,py
+        end
+        dock:draw()
+        publish_rail(dock.rail)
+        return px,py
+    end
+
     function overlay.tick(identity)
         if not modifiers then return end
         if hide_pending then
@@ -191,9 +275,15 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
             settle_drag(true)
             if alpha and alpha>0 then layer:hide(); activity_layer:hide() end
             frame,alpha,last_activity,deadline=nil,nil,nil,nil
+            recasts,next_recast=nil,0
+            conceal_dock()
             hidden,pinned,held=false,false,false
         end
-        if character_off then return end
+        if character_off then
+            if dock_query then publish_rail() end
+            dock_intent=nil
+            return
+        end
         local time=now()
         if query_deadline then
             if time<query_deadline then return end
@@ -203,17 +293,29 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         if poll then poll_settings(time) end
         if not config then
             enabled,box=false,nil
+            conceal_dock()
+            if dock then dock.layer:destroy(); dock=nil end
             if layer then
                 settle_drag(true)
                 layer:destroy()
                 activity_layer:destroy()
-                probe:destroy()
-                layer,activity_layer,probe,frame,alpha=nil,nil,nil,nil,nil
+                layer,activity_layer,frame,alpha=nil,nil,nil,nil
             end
             return
         end
         if not layer and (not poll or not renderer()) then return end
-        local state=controls.overlay_state(poll)
+        if poll then configure_dock() end
+        local suppress=clean_screen or layout_active
+        if dock and not poll and not dock_intent and not dock_query and not dock.drag and not suppress then
+            if dock.animation and box then
+                dock:step()
+                position_dock()
+                if dock.animation or not dock.docked then return end
+            elseif dock.docked and not dock.animation and not box and dock.hit then return end
+        end
+        local click=dock and dock.drag and dock.drag.released and not dock.drag.moved
+        local compact=dock and dock.docked and not dock.animation and not dock_intent and not click
+        local state=controls.overlay_state(poll,compact)
         enabled=state.enabled
         settle_drag(not enabled or clean_screen or layout_active)
         if not enabled then deadline,pinned=nil,false end
@@ -221,37 +323,67 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
             if last_activity~=nil and enabled then deadline=time+popup_seconds end
             last_activity=state.activity
         end
+        local px,py=x,y
+        if dock and enabled and not suppress then
+            if poll or dock_intent or dock_query or dock.drag or dock.animation or not dock.hit then
+                local _,clicked=dock:input()
+                if dock_intent or clicked then dock:toggle(dock_intent) end
+                if dock.animation then dock:step() end
+                dock.theme,dock.font=themes[config.theme] or themes.nexus,config.font
+                dock.see,dock.box=config.see,config.box
+                if dock.docked and dock.config.tab=='live' and (not dock.readout_at or time-dock.readout_at>=1) then
+                    dock.readout,dock.readout_at=view.dock_readout(state,binding.job),time
+                end
+                px,py=position_dock()
+            elseif box then
+                px,py=box.x,box.y
+            end
+        elseif dock or dock_query then
+            conceal_dock()
+        elseif box then
+            px,py=box.x,box.y
+        end
+        dock_intent=nil
         local opacity=0
         if enabled and not hidden and not clean_screen and not layout_active then
-            if mode=='always' or pinned or drag then opacity=255
+            if dock then
+                if not dock.docked or dock.animation then opacity=255 end
+            elseif mode=='always' or pinned or drag then opacity=255
             elseif deadline then opacity=math.floor(8*math.max(0,math.min(1,(deadline-time)/fade_seconds)))*32
             end
         end
         local kite=routing.tier.kiting
         if opacity<=0 then
             if alpha and alpha>0 then layer:hide(); activity_layer:hide() end
-            box=nil
+            box,recasts,next_recast=nil,nil,0
         else
+            local changed
+            if config.recasts and not (dock and dock.animation and box)
+                and (time>=next_recast or (frame and frame.page~=state.page)) then
+                next_recast=time+1
+                local current=controls.overlay_recasts(state.labels)
+                changed=recasts_changed(recasts,current)
+                recasts=current
+            end
             local redraw=opacity~=alpha or not frame or sub~=identity.sub or idle~=routing.modes.Idle
                 or engaged~=routing.modes.Engaged or th~=routing.modes.TH or kiting~=kite
-            if redraw or frame~=state then
+            if redraw or changed or frame~=state then
                 local theme=themes[config.theme] or themes.nexus
                 local fade=math.min(opacity,255)/255
-                config.mode=mode
-                if redraw or not view.same_page(frame,state) then
-                    if probe_font~=config.font then
-                        probe:font(config.font)
-                        probe_font=config.font
-                    end
-                    local width,height=view.draw(layer,config,size,x,y,theme,fade,binding.job,identity.sub,
-                        routing.modes,state,kite,measure)
-                    box={x=x,y=y,w=width,h=height}
+                config.mode=dock and 'dock' or mode
+                if redraw or changed or not view.same_page(frame,state) then
+                    if not dock then px,py=visible_position(x,y) end
+                    local width,height=view.draw(layer,config,size,px,py,theme,fade,binding.job,identity.sub,
+                        routing.modes,state,kite,recasts,binding.character)
+                    box={x=px,y=py,w=width,h=height}
                 end
-                view.activity(activity_layer,config,size,x,y,theme,fade,state)
+                view.activity(activity_layer,config,size,px,py,theme,fade,state)
                 frame,sub=state,identity.sub
                 idle,engaged,th,kiting=routing.modes.Idle,routing.modes.Engaged,routing.modes.TH,kite
             end
-            if (poll or redraw) and box and layer.catch_clicks then layer:catch_clicks(box.x,box.y,box.w,box.h) end
+            if not dock and (poll or redraw) and box and layer.catch_clicks then
+                layer:catch_clicks(box.x,box.y,box.w,box.h)
+            end
         end
         alpha=opacity
     end
@@ -260,8 +392,10 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         for _,dispose in ipairs(disposers) do pcall(dispose) end
         disposers={}
         settle_drag(true)
-        if layer then layer:destroy(); activity_layer:destroy(); probe:destroy() end
-        layer,activity_layer,probe,drag,box,modifiers=nil,nil,nil,nil,nil,nil
+        conceal_dock()
+        if dock then dock.layer:destroy(); dock=nil end
+        if layer then layer:destroy(); activity_layer:destroy() end
+        layer,activity_layer,drag,box,modifiers=nil,nil,nil,nil,nil
     end
 
     function overlay.start(identity)
@@ -271,11 +405,13 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
         end
         if root then
             settings_path=root..'../data/small-addons.txt'
+            dock_path=root..'../data/g13-dock-settings.txt'
             shared_path=root..'../data/g13-position-'..binding.character..'.lua'
         end
         x,y,size=load_layout(layout_path)
         set_mode(load_mode(mode_path) or 'always')
         alpha,frame,modifiers,held,next_read,last_activity=nil,nil,{},false,0,nil
+        recasts,next_recast=nil,0
         disposers[#disposers+1]=observe('keyboard',keyboard)
         disposers[#disposers+1]=observe('mouse',mouse)
         character_off,query_deadline,hide_pending=false,nil,false
@@ -291,7 +427,8 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
 
     function overlay.toggle(identity)
         if character_off or not enabled then return end
-        if mode=='always' then hidden=not hidden
+        if dock then dock_intent='toggle'
+        elseif mode=='always' then hidden=not hidden
         else pinned=not pinned; deadline=nil end
         if identity then overlay.tick(identity) end
     end
@@ -304,6 +441,7 @@ function M.new(env,binding,controls,routing,observe,now,notify,folder,owns_toggl
             size=value
             save_layout()
             frame=nil
+            if dock then dock:conceal() end
         else
             notify('Use gs c nova overlay always|popup or gs c nova size 7-14.')
         end

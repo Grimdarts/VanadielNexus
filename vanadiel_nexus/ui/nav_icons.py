@@ -9,6 +9,8 @@ from PySide6.QtCore import QByteArray, QRectF, Qt
 from PySide6.QtGui import QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 
+from . import theme
+
 
 def _link(transform: str, clip: str = "") -> str:
     """One chain link: a 15x9.6 capsule with a 1.8-wide band, rotated about its centre."""
@@ -44,6 +46,8 @@ ICONS = {
                '<path d="M12 10c2-1.3 5-1.7 8-1.3V20c-3-.4-6 0-8 1.3z"/><path d="M12 7V2.5M9.5 5L12 2.5 14.5 5"/>'),
     # Skillchain Calculator: two-link chain (filled; needs the halo colour)
     "chain": _CHAIN,
+    # Combat Parser: three vertical bar-chart columns on a baseline
+    "chart": '<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="8" rx="0.8"/><rect x="10.5" y="5" width="3" height="15" rx="0.8"/><rect x="15.5" y="9" width="3" height="11" rx="0.8"/>',
     # World Map: folded map, dotted trail, X
     "map": ('<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/>'
             '<path d="M6 17c1-3 3-4 5-3s3 0 4-3" stroke-dasharray="1.6 1.8"/><path d="M15.5 6.5l3 3M18.5 6.5l-3 3"/>'),
@@ -77,9 +81,11 @@ def svg(name: str, color: str, halo: str, path: str = "") -> str:
             f'stroke-linejoin="round">{body}</g></svg>')
 
 
-def pixmap(name: str, color: str, size: int, ratio: float = 1.0, halo: str = "#000000",
+def pixmap(name: str, color: str, size: int, ratio: float = 1.0, halo: str | None = None,
            path: str = "") -> QPixmap:
     """Render one icon to a transparent size x size pixmap, sharp at the given device pixel ratio."""
+    if halo is None:
+        halo = theme.ICON_FALLBACK_HALO
     renderer = QSvgRenderer(QByteArray(svg(name, color, halo, path).encode()))
     pm = QPixmap(round(size * ratio), round(size * ratio))
     pm.fill(Qt.transparent)

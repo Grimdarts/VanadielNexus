@@ -30,7 +30,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from ...core import controls_edit, framework_read, g13_actions, hotkey_catalog as hc, hotkey_profile as hp
+from ...core import action_addons, controls_edit, framework_read, g13_actions, hotkey_catalog as hc, hotkey_profile as hp
 from ...core import hotkey_sources as hs, hotkeys
 from ...core import keyboard_layouts as kl
 from ...core.framework_edit import Refusal
@@ -45,7 +45,7 @@ def _legend_swatch(fill: str, edge: str):
     from PySide6.QtWidgets import QFrame
     swatch = QFrame()
     swatch.setFixedSize(14, 14)
-    swatch.setStyleSheet(f"background: {fill}; border: 1px solid {edge}; border-radius: 3px;")
+    theme.set_style(swatch, f"background: {fill}; border: 1px solid {edge}; border-radius: 3px;")
     return swatch
 
 ACTION_TABS = ('All',) + hp.CATEGORIES
@@ -218,12 +218,29 @@ class ActionRow(QFrame):
         row.addLayout(self.keys_box, 2)
         self.chords = []
         self.removable = False            # a kept My action: offer Remove while it has no key
+        self._highlight_state = ''
         self.set_btn = CaptureButton("Set a key")
         self.set_btn.setProperty("kind", "ghost")
         self.set_btn.clicked.connect(lambda: page.start_capture(self))
         self.set_btn.captured.connect(lambda mods, key: page.finish_capture(self, mods, key))
         self.set_btn.held.connect(lambda mods: page.keyboard.set_pressed(mods, None))
         self.set_btn.cancelled.connect(lambda: page.cancel_capture(self))
+
+    def set_highlighted(self, state: str = '') -> None:
+        """Visually highlight this row when jumped to from G13 Controls ('flash' -> 'soft' -> '')."""
+        if state == self._highlight_state:
+            return
+        self._highlight_state = state
+        if state == 'flash':
+            theme.set_style(self,
+                f"QFrame#Panel {{ background: @ACCENT:0.22@; border: 2px solid @ACCENT@; }}"
+            )
+        elif state == 'soft':
+            theme.set_style(self,
+                f"QFrame#Panel {{ background: @ACCENT:0.10@; border: 1px solid @ACCENT@; }}"
+            )
+        else:
+            self.setStyleSheet("")
 
     def search_text(self) -> str:
         return ' '.join([self.action.name, self.action.description, self.action.category,
@@ -321,13 +338,6 @@ _EXTRA_KIND_GROUPS = (
     ('extra:ninjutsu', 'Ninjutsu shortcut (NIN)', frozenset({'ps.ninjutsu'})),
 )
 
-_ADDON_KIND_GROUPS = (
-    ('extra:addon', 'Windower addon action', ''),
-    ('extra:azuresets', 'Load BLU spell set (AzureSets)', 'azuresets.load'),
-    ('extra:homepoint', 'Warp to Home Point (Homepoints)', 'homepoint.warp'),
-)
-
-
 class AddActionDialog(QDialog):
     """Add action…: pick what kind of action, its name or choice, and who it's used on."""
 
@@ -339,19 +349,26 @@ class AddActionDialog(QDialog):
         self.result_action = None
         self._character_name = character_name
         self._extra_by_kind: dict[str, list[hc.GameAction]] = {}
+        kind_labels = {}
+        grouped = set()
         for kind_key, _label, commands in _EXTRA_KIND_GROUPS:
             items = [a for a in (extra_actions or ()) if a.command in commands]
+            if kind_key == 'extra:mode':
+                items = [a for a in items if a.kind != 'Protections & Reactions']
             if kind_key == 'extra:rune':
                 # "Use selected rune" has its own entry (owner 2026-12-18, A16): don't list it twice.
                 items = [a for a in items if not (a.command == 'ps.rune' and tuple(a.args[:1]) == ('apply',))]
             if items:
                 self._extra_by_kind[kind_key] = items
-        addon_actions = [action for action in extra_actions or () if action.command == 'addon']
-        for kind_key, _label, op_id in _ADDON_KIND_GROUPS:
-            items = [action for action in addon_actions
-                     if (action.args[0] == op_id if op_id else len(action.args) == 1)]
-            if items:
-                self._extra_by_kind[kind_key] = items
+                kind_labels[kind_key] = _label
+                grouped.update(items)
+        for action in extra_actions or ():
+            if action in grouped or action.command in (*NO_ARG_SHORTCUTS, 'ps.unpack', 'follow', 'ps.rune'):
+                continue
+            kind_key = f'addon:{action.kind}' if action.command == 'addon' else f'gear:{action.kind}'
+            self._extra_by_kind.setdefault(kind_key, []).append(action)
+            kind_labels[kind_key] = action.kind
+        self._installed_addons = g13_actions.installed_addons(windower_dir) if windower_dir else set()
 
         self.kind = QComboBox()
         for command, word in hc.KINDS:
@@ -362,12 +379,8 @@ class AddActionDialog(QDialog):
         for command, (title, _tip, available) in NO_ARG_SHORTCUTS.items():
             if available(windower_dir, job, sub_job):
                 self.kind.addItem(title, command)
-        for kind_key, label, _commands in _EXTRA_KIND_GROUPS:
-            if kind_key in self._extra_by_kind:
-                self.kind.addItem(label, kind_key)
-        for kind_key, label, _op_id in _ADDON_KIND_GROUPS:
-            if kind_key in self._extra_by_kind:
-                self.kind.addItem(label, kind_key)
+        for kind_key, label in kind_labels.items():
+            self.kind.addItem(label, kind_key)
         self.kind.addItem("Follow character", "follow")
 
         self.name = QLineEdit()
@@ -405,6 +418,11 @@ class AddActionDialog(QDialog):
             intro += f" The list has every job's actions; {job} may not have them all."
         lay.addWidget(widgets.label(intro, "Caption", wrap=True))
         lay.addLayout(form)
+        lay.addWidget(widgets.label(
+            'Chat Prefixes (Typed Text) are unavailable on Hotkeys. FindAll Typed Text uses '
+            'Logitech Gaming Software on the G13.',
+            "Caption", wrap=True,
+        ))
         for tip in self.tips.values():
             lay.addWidget(tip)
         lay.addWidget(self.problem)
@@ -422,7 +440,12 @@ class AddActionDialog(QDialog):
         if is_extra:
             self.choice.clear()
             for action in self._extra_by_kind[command]:
-                self.choice.addItem(action.name, action)
+                label = action.name
+                if addon := action_addons.addon_needed(action):
+                    label += f' · Needs {addon}'
+                    if addon.casefold() not in self._installed_addons:
+                        label += ' (install in Windower)'
+                self.choice.addItem(label, action)
         names = (list(self.unpack_items) if unpack else
                  ([self._character_name] if follow and self._character_name else []) if follow else
                  [] if (no_args or is_extra) else hc.names_for(self.catalog, command))
@@ -509,6 +532,14 @@ class HotkeysPage(Page):
         self._game_timer.setSingleShot(True)
         self._game_timer.setInterval(150)
         self._game_timer.timeout.connect(self._fill_game_results)
+        self._highlight_chord = ''
+        self._highlight_stage = ''
+        self._highlight_timer = QTimer(self)
+        self._highlight_timer.setSingleShot(True)
+        self._highlight_timer.timeout.connect(self._advance_highlight)
+        self._scroll_timer = QTimer(self)
+        self._scroll_timer.setSingleShot(True)
+        self._scroll_timer.timeout.connect(lambda: self._scroll_to_chord(self._highlight_chord))
 
         # ---- header: profile, job, keyboard ----
         self.profile_combo = QComboBox()
@@ -622,9 +653,9 @@ class HotkeysPage(Page):
             head.addWidget(b)
         head.addStretch(1)
         # A plain key-colour legend, not pills: pills look clickable (owner, 2026-12-05 live test).
-        for text, fill, edge in (("Your hotkeys", "rgba(34, 211, 238, 40)", theme.ACCENT),
-                                 ("Used by game or Windower", theme.BG, theme.BORDER),
-                                 ("Conflict", "rgba(245, 158, 11, 45)", theme.WARNING)):
+        for text, fill, edge in (("Your hotkeys", "@ACCENT:40@", '@ACCENT@'),
+                                 ("Used by game or Windower", '@BG@', '@BORDER@'),
+                                 ("Conflict", "@WARNING:45@", '@WARNING@')):
             head.addSpacing(8)
             head.addWidget(_legend_swatch(fill, edge))
             head.addWidget(widgets.label(text, "Caption"))
@@ -956,6 +987,17 @@ class HotkeysPage(Page):
         self._search_changed(self.search.text())
         self._paint_keyboard()
         self._update_footer()
+        if self._highlight_chord and self._highlight_stage:
+            row = self._apply_highlight_to_rows()
+            if row is not None:
+                self.list_layout.activate()
+                self.list_scroll.ensureWidgetVisible(row, 24, 48)
+            if self._capturing is None:
+                try:
+                    parts = hp.chord_parts(self._highlight_chord)
+                    self.keyboard.set_pressed(parts.modifiers, parts.key)
+                except ValueError:
+                    pass
         if rearm is not None:
             row = next((r for r in self._rows if r.action.id == rearm and r.set_btn.isEnabled()), None)
             if row is None:
@@ -1109,6 +1151,16 @@ class HotkeysPage(Page):
             return
         action = hc.as_hotkey_action(game_action, target)
         listed = any(r.action.id == action.id for r in self._rows)
+        addon = action_addons.addon_needed(action)
+        character = self._profile.character if self._profile else ''
+        if addon and character and not action_addons.addon_ticked(
+                addon, character, store=self.ctx.addon_chars, windower_dir=self.ctx.windower_dir):
+            message = f'Load {addon} on {character} too?'
+            if addon.casefold() not in g13_actions.installed_addons(self.ctx.windower_dir):
+                message += f'\n\nInstall {addon} in Windower before using this hotkey.'
+            if QMessageBox.question(self, f'Needs {addon}', message,
+                                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No) == QMessageBox.Yes:
+                action_addons.tick_addon(addon, character, store=self.ctx.addon_chars)
         self.remember_action(action)
         if not listed:
             self._rebuild()
@@ -1174,7 +1226,7 @@ class HotkeysPage(Page):
         dialog = AddActionDialog(self, self.catalog(), job, sub_job=self._live_sub_job(job),
                                  unpack_items=unpack_items, windower_dir=windower,
                                  extra_actions=extra, character_name=char)
-        theme.dark_title_bar(dialog)
+        theme.title_bar(dialog)
         if dialog.exec() == QDialog.Accepted and dialog.result_action:
             found, target = dialog.result_action
             self.add_game_action(found, target)
@@ -1250,6 +1302,88 @@ class HotkeysPage(Page):
                                    f"({found[0]['action'].lower()}). Check your Key Assignment menu.")
             else:
                 self.action_status(f'{hp.chord_display(chord)} is free. Click "Set a key" on an action to use it.')
+
+    # ---- jump & highlight from G13 "Also on" chips (T5) ----------------------------------------------------------
+    def _apply_highlight_to_rows(self) -> ActionRow | None:
+        target = next((r for r in self._rows if self._highlight_chord and self._highlight_chord in r.chords), None)
+        for row in self._rows:
+            row.set_highlighted(self._highlight_stage if row is target else '')
+        return target
+
+    def _scroll_to_chord(self, chord: str) -> None:
+        row = next((r for r in self._rows if chord in r.chords), None)
+        if row is not None:
+            self.list_layout.activate()
+            self.list_scroll.ensureWidgetVisible(row, 24, 48)
+
+    def _advance_highlight(self) -> None:
+        if self._highlight_stage == 'flash':
+            self._highlight_stage = 'soft'
+            self._apply_highlight_to_rows()
+            self._highlight_timer.start(900)
+            return
+        self._highlight_chord = ''
+        self._highlight_stage = ''
+        self._apply_highlight_to_rows()
+        if self._capturing is None:
+            self.keyboard.set_pressed()
+
+    def focus_binding(self, chord: str, *, profile_id: str = '', job: str = '') -> bool:
+        """Jump to an exact Hotkeys.lua chord: select modifier layer, pick key, scroll to row, and flash it."""
+        norm = hp.normalize_chord(chord)
+        if norm is None:
+            return False
+        parts = hp.chord_parts(norm)
+        if self._capturing is not None:
+            self.cancel_capture(self._capturing)
+        if not self._scanned and self._profile is None:
+            self.refresh()
+        if profile_id and (self._profile is None or self._profile.profile_id != profile_id):
+            idx = self.profile_combo.findData(profile_id)
+            if idx >= 0 and not self.has_unsaved_changes():
+                self.profile_combo.setCurrentIndex(idx)
+
+        need_rebuild = not self._rows
+        if self.views.currentIndex() != 0 or self._active_tab() != 'All':
+            self.tab_buttons['All'].setChecked(True)
+            self.views.setCurrentIndex(0)
+            need_rebuild = True
+        if self.search.text():
+            self.search.clear()
+
+        target_job = (job or '').strip().upper()
+        if target_job:
+            j_idx = self.job_combo.findData(target_job)
+            if j_idx >= 0 and self.job_combo.currentIndex() != j_idx:
+                self.job_combo.setCurrentIndex(j_idx)
+                need_rebuild = False  # currentIndexChanged already rebuilt
+        if norm not in self.resolved() and norm in hp.resolve(self._doc, ''):
+            if self.job_combo.currentIndex() != 0:
+                self.job_combo.setCurrentIndex(0)
+                need_rebuild = False
+        if need_rebuild:
+            self._rebuild()
+
+        for mod, btn in self.layer_buttons.items():
+            btn.blockSignals(True)
+            btn.setChecked(mod in parts.modifiers)
+            btn.blockSignals(False)
+        self._layer_changed()
+        self.keyboard.set_pressed(parts.modifiers, parts.key)
+        self.focus_key = norm
+
+        self._highlight_chord = norm
+        self._highlight_stage = 'flash'
+        row = self._apply_highlight_to_rows()
+        self._highlight_timer.start(900)
+        if row is not None:
+            self.list_layout.activate()
+            self.list_scroll.ensureWidgetVisible(row, 24, 48)
+            self._scroll_timer.start(0)
+            self.status(f"{hp.chord_display(norm)}: {row.action.name}")
+            return True
+        self.status(hp.chord_display(norm))
+        return False
 
     # ---- capture -------------------------------------------------------------------------------------------------
     def start_capture(self, row: ActionRow) -> None:
@@ -1354,7 +1488,7 @@ class HotkeysPage(Page):
         cancel = box.addButton("Pick another", QMessageBox.RejectRole)
         box.setDefaultButton(cancel)
         box.show()
-        theme.dark_title_bar(box)
+        theme.title_bar(box)
         box.exec()
         return box.clickedButton() is use
 
@@ -1426,7 +1560,7 @@ class HotkeysPage(Page):
         keep = box.addButton("Keep editing", QMessageBox.RejectRole)
         box.setDefaultButton(keep)        # Enter or a stray click must never throw changes away
         box.show()
-        theme.dark_title_bar(box)
+        theme.title_bar(box)
         box.exec()
         if box.clickedButton() is not discard_btn:
             return False

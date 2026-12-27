@@ -13,8 +13,8 @@ from .base import Page
 
 
 TONES = {
-    "on": theme.SUCCESS, "off": theme.MUTED, "warn": theme.WARNING,
-    "alert": theme.DANGER, "dim": theme.FAINT, "normal": theme.TEXT,
+    "on": '@SUCCESS@', "off": '@MUTED@', "warn": '@WARNING@',
+    "alert": '@DANGER@', "dim": '@FAINT@', "normal": '@TEXT@',
 }
 
 
@@ -119,11 +119,11 @@ class _PanelRow(QWidget):
             self.label.setVisible(bool(row.value) or label == "Run")
             self.main_button.setText(label.replace("&", "&&"))
             self.main_button.setAccessibleName(f"{row.label} {label}".strip())
-        color = TONES[row.tone] if live else theme.FAINT
+        color = TONES[row.tone] if live else '@FAINT@'
         for label in (self.label, self.value, self.main_button):
             if label is not None and label.property("panelColor") != color:
                 label.setProperty("panelColor", color)
-                label.setStyleSheet(f"color: {color};" if label is not self.main_button else
+                theme.set_style(label, f"color: {color};" if label is not self.main_button else
                                     f"QPushButton:enabled {{ color: {color}; }}")
         for control in self.controls:
             control.setEnabled(enabled and (control is not self.switch or bool(row.click)))
@@ -137,15 +137,15 @@ class _CharacterCard(QFrame):
         super().__init__(page.grid.parentWidget())
         self.page = page
         self.setObjectName("AddonPanelCard")
-        self.setStyleSheet(f"#AddonPanelCard {{ background: {theme.SURFACE};"
-                           f" border: 1px solid {theme.BORDER}; border-radius: 10px; }}")
+        theme.set_style(self, f"#AddonPanelCard {{ background: @SURFACE@;"
+                           f" border: 1px solid @BORDER@; border-radius: 10px; }}")
         layout = QVBoxLayout(self)
         layout.setContentsMargins(16, 16, 16, 16)
         layout.setSpacing(10)
         self.name = _label("", "SectionTitle", wrap=True)
         self.status = widgets.pill("")
-        self.status.setStyleSheet(f'QLabel[pill="true"][tone="success"] {{ color: {theme.SUCCESS};'
-                                  f' border-color: {theme.SUCCESS}; }}')
+        theme.set_style(self.status, f'QLabel[pill="true"][tone="success"] {{ color: @SUCCESS@;'
+                                  f' border-color: @SUCCESS@; }}')
         self.detail = _label("", "Caption", wrap=True)
         heading = QHBoxLayout()
         heading.addWidget(self.name, 1)
@@ -237,7 +237,7 @@ class AddonPanelPage(Page):
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        scroll.setStyleSheet(f"QScrollArea, #AddonPanelCanvas {{ background: {theme.BG}; }}")
+        theme.set_style(scroll, f"QScrollArea, #AddonPanelCanvas {{ background: @BG@; }}")
         canvas = QWidget()
         canvas.setObjectName("AddonPanelCanvas")
         self.grid = QGridLayout(canvas)

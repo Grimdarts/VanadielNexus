@@ -30,6 +30,12 @@ ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+## EquipViewer (Windower addon)
+
+The item icon record layout in `item_icons.lua` was documented by EquipViewer's icon_extractor
+(Copyright © 2021, Rubenator, BSD 3-clause). The reader here is this project's own code. When EquipViewer
+is installed, its icon files are used from its own folder and are not copied.
+
 ## Debuffed (Windower addon)
 
 ```

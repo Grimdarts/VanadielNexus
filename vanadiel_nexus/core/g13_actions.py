@@ -758,9 +758,8 @@ def _one_shot_subgroups(active, features, pacts=()) -> list:
     return out
 
 
-def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset(), mode_order=None,
-                             enchant_items=(), pacts=(), unpack_items=(), *, siphon=False, rune_cycle=False,
-                             maneuver=False) -> ActionCategory:
+def gearswap_common_groups(features=frozenset()) -> tuple[ActionSubgroup, ...]:
+    """GearSwap action groups shared by G13 and keyboard hotkeys."""
     modes = ActionSubgroup(
         id='gs:modes',
         title='Modes',
@@ -812,7 +811,24 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
                   'Prints a summary of GearSwap framework commands in chat.', 'ps.help'),
         ),
     )
-    subgroups = [modes, locks, protections]
+    return modes, locks, protections
+
+
+def scholar_specs(job_label: str) -> tuple[ActionSpec, ...]:
+    return (
+        _spec('ps.scholar', ('light',), 'Light Arts', f'Switch to Light Arts ({job_label})',
+              'Switches to Light Arts for white magic and healing.', 'ps.scholar',
+              extra_search='sch subjob'),
+        _spec('ps.scholar', ('dark',), 'Dark Arts', f'Switch to Dark Arts ({job_label})',
+              'Switches to Dark Arts for black magic and enfeebling.', 'ps.scholar',
+              extra_search='sch subjob'),
+    )
+
+
+def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=frozenset(), mode_order=None,
+                             enchant_items=(), pacts=(), unpack_items=(), *, siphon=False, rune_cycle=False,
+                             maneuver=False) -> ActionCategory:
+    subgroups = list(gearswap_common_groups(features))
     job_modes = _job_mode_specs(mode_order)
     if job_modes:
         subgroups.append(ActionSubgroup(id='gs:job_modes', title='Job Modes', items=job_modes))
@@ -857,12 +873,7 @@ def _build_gearswap_controls(active: list[tuple[str, int, int, bool]], features=
             )),
         ])
     if 'SCH' in active_codes:
-        special_items.extend([
-            _spec('ps.scholar', ('light',), 'Light Arts', 'Switch to Light Arts (SCH)',
-                  'Switches to Light Arts for white magic and healing.', 'ps.scholar'),
-            _spec('ps.scholar', ('dark',), 'Dark Arts', 'Switch to Dark Arts (SCH)',
-                  'Switches to Dark Arts for black magic and enfeebling.', 'ps.scholar'),
-        ])
+        special_items.extend(scholar_specs('SCH'))
     if special_items:
         subgroups.append(ActionSubgroup(id='gs:specials', title='Job Specials', items=tuple(special_items)))
     return ActionCategory(id='cat:gs', title='GearSwap Controls', subgroups=tuple(subgroups))
@@ -923,14 +934,7 @@ def _build_subjob_category(
             id='sub:gs:scholar',
             title='Scholar Arts (/SCH)',
             badge=badge,
-            items=(
-                _spec('ps.scholar', ('light',), 'Light Arts', 'Switch to Light Arts (/SCH)',
-                      'Switches to Light Arts for white magic and healing.', 'ps.scholar',
-                      extra_search='sch subjob'),
-                _spec('ps.scholar', ('dark',), 'Dark Arts', 'Switch to Dark Arts (/SCH)',
-                      'Switches to Dark Arts for black magic and enfeebling.', 'ps.scholar',
-                      extra_search='sch subjob'),
-            ),
+            items=scholar_specs('/SCH'),
         ))
 
     # 2. Subjob-only Spells

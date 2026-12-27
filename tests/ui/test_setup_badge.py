@@ -57,3 +57,15 @@ def test_badge_refreshes_when_the_window_is_activated(window, monkeypatch):
     monkeypatch.setattr(win, 'isActiveWindow', lambda: True)
     win.changeEvent(QEvent(QEvent.ActivationChange))
     assert win.setup_pill.text() != before
+
+
+def test_setup_checklist_shows_every_wrapped_line(window, qapp):
+    """The second line of a step's text was cut off (agent check 2026-12-21)."""
+    from PySide6.QtWidgets import QLabel
+    from vanadiel_nexus.ui.setup_dialog import SetupDialog
+    dialog = SetupDialog(window[0])
+    dialog.show()
+    qapp.processEvents()
+    wrapped = [label for label in dialog.findChildren(QLabel) if label.wordWrap()]
+    assert wrapped and all(label.height() >= label.heightForWidth(label.width()) for label in wrapped)
+    dialog.close()

@@ -127,13 +127,10 @@ def test_splash_cannot_start_returns_none_and_main_app_still_starts(monkeypatch,
         def show(self):
             shown.append(True)
 
-        def showNormal(self):
+        def enable_tray(self):
             pass
 
-        def raise_(self):
-            pass
-
-        def activateWindow(self):
+        def bring_to_front(self):
             pass
 
     class DummySettings:

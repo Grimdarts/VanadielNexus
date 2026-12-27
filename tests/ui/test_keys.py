@@ -7,7 +7,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (QApplication, QComboBox, QDialog, QLineEdit, QPushButton, QScrollArea,
-                               QSpinBox, QToolButton, QVBoxLayout, QWidget)
+                               QSlider, QSpinBox, QTabBar, QToolButton, QVBoxLayout, QWidget)
 
 
 @pytest.fixture
@@ -102,7 +102,7 @@ def test_holding_enter_on_a_button_never_reaches_a_dialog_default(qtbot, host):
     assert hits == []
 
 
-@pytest.mark.parametrize('kind', [QComboBox, QSpinBox])
+@pytest.mark.parametrize('kind', [QComboBox, QSpinBox, QSlider, QTabBar])
 def test_wheel_over_unfocused_field_scrolls_nearest_area(qtbot, host, kind):
     from PySide6.QtCore import QPoint, QPointF
     from PySide6.QtGui import QWheelEvent
@@ -120,6 +120,10 @@ def test_wheel_over_unfocused_field_scrolls_nearest_area(qtbot, host, kind):
     field = kind(panel)
     if isinstance(field, QComboBox):
         field.addItems(['First', 'Second'])
+        value = field.currentIndex
+    elif isinstance(field, QTabBar):
+        field.addTab('First')
+        field.addTab('Second')
         value = field.currentIndex
     else:
         field.setRange(0, 10)
@@ -148,8 +152,23 @@ def test_wheel_over_unfocused_field_scrolls_nearest_area(qtbot, host, kind):
     qtbot.waitUntil(field.hasFocus, timeout=2000)
     scroll.setValue(0)
     QApplication.sendEvent(field, wheel())
-    assert value() != initial
+    if kind is QTabBar:             # the wheel never switches tabs
+        assert value() == initial
+        assert scroll.value() > 0
+        return
+    assert value() != initial       # selected: the wheel is for the field
     assert scroll.value() == 0
+    if kind is QSpinBox:
+        return
+
+    # Scrolling the page somewhere else lets go of it, so it can't change as it slides under the mouse.
+    changed, pos = value(), QPointF(200, 90)
+    viewport = inner.viewport()
+    QApplication.sendEvent(viewport, QWheelEvent(pos, QPointF(viewport.mapToGlobal(pos)), QPoint(), QPoint(0, 120),
+                                                 Qt.NoButton, Qt.NoModifier, Qt.ScrollUpdate, False))
+    assert not field.hasFocus()
+    QApplication.sendEvent(field, wheel())
+    assert value() == changed
 
 
 @pytest.mark.parametrize('key, modifier', [(Qt.Key_Return, Qt.NoModifier), (Qt.Key_Enter, Qt.KeypadModifier)])

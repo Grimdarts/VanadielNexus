@@ -61,6 +61,7 @@ env.windower={
     add_to_chat=function(colour,text)
         -- What the game gets, row by row; messages joins a split line's later rows ("  ...") back on.
         host.chat_rows[#host.chat_rows+1]={text=text,colour=colour}
+        text=text:gsub('[\\30\\31].','')   -- messages holds the words; chat_rows keeps the colour codes
         if text:sub(1,2)=='  ' and #host.messages>0 then
             host.messages[#host.messages]=host.messages[#host.messages]..text:sub(2)
             return
@@ -196,7 +197,14 @@ def test_mode_weapon_and_lock_changes_say_what_changed_in_chat(lua, create_host)
     # the owner, 2026-12-06: one weapon lock. Picking a set locks it on; Weapon Lock or Default unlocks.
     picked = [b'Weapon Set: Sword (Fableblade), locked on. Weapon Lock or the Default step unlocks it.']
     default = [b'Weapon Set: Default (your sets choose your weapons).']
+    rows_before = len(host[b'chat_rows'])
     assert said(b'ps weapon Sword') == picked
+    # S80: the picked name is green; codes take no room when a long line is split, and never run past a row.
+    rows = [row[b'text'] for key, row in host[b'chat_rows'].items() if key > rows_before]
+    assert len(rows) == 2 and b'Weapon Set: \x1e\x02Sword\x1e\x01 (' in rows[0]
+    for row in rows:
+        assert row.count(b'\x1e\x02') == row.count(b'\x1e\x01')
+        assert len(row.replace(b'\x1e\x02', b'').replace(b'\x1e\x01', b'')) <= 96
     assert said(b'ps lock weapon') == default                     # second press removes the lock
     assert said(b'ps lock weapon') == [b'Weapons locked: your sets will not change the weapons you are holding '
                                        b'until you press Weapon Lock again.']
@@ -1033,6 +1041,7 @@ env.gearswap = {
 }
 env.windower = {
     add_to_chat = function(colour, message)
+        message = message:gsub('[\\30\\31].','')
         if message:sub(1,2)=='  ' and #messages>0 then   -- a split line's later row: join it back on
             messages[#messages]=messages[#messages]..message:sub(2)
             return
@@ -3560,10 +3569,11 @@ def test_overlay_shows_compact_keypad_modes_and_last_dispatch(overlay_host):
             keys.setdefault(entry[b'y'], []).append(value)
     assert [len(keys[y]) for y in sorted(keys)] == [7, 7, 5, 3]
     assert [key for y in sorted(keys) for key in keys[y]] == [f'G{n}'.encode() for n in range(1, 23)]
-    assert b'Nexus RDM/NIN M1 M2 M3 Idle Normal   TP Normal' in body
+    assert b'Nexus' in body and b'Fictionalred' in body and b'RDM/NIN' in body
+    assert b'Idle Normal' in body and b'TP Normal' in body and b'M1 M2 M3' in body
     assert b'Elemental Siphon' in body and b'Distinctive Spectacular' in body
     assert b'READY' not in body and not re.search(rb'\b(?:\d+:\d\d|\d+s)\b', body)
-    assert text[b'shown'] and text[b'w'] == 568
+    assert text[b'shown'] and text[b'w'] == 624
     assert len(host[b'sent']) == 0
 
     command = host[b'env'][b'self_command']
@@ -3610,12 +3620,12 @@ def test_named_pages_use_the_same_title_in_overlay_chat_and_live_state(lua, over
     )
     request_apply(host, 1, runtime_revision(lua, host))
     advance_overlay(host, 0.2)
-    assert b'M2 Travel M3 Idle' in overlay_body(text).splitlines()[0]
+    assert b'M2 Travel M3' in overlay_body(text).splitlines()[0]
     assert latest_live(host)[b'controls'][b'page_name'] == b'Travel'
 
     command(b'ps page M3')
     advance_overlay(host, 0.3)
-    assert b'M3 Idle' in overlay_body(text).splitlines()[0]
+    assert b'M1 M2 M3' in overlay_body(text).splitlines()[0]
     assert latest_live(host)[b'controls'][b'page_name'] is None
     assert messages[len(messages)].endswith(b'Controls page M3.')
 
@@ -3671,7 +3681,7 @@ def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, 
     assert not cfg.exists() and not layout.exists()
     assert (text[b'x'], text[b'y']) == (20, 220)
     command(b'nova size 7')
-    assert text[b'w'] == 568 and layout.read_bytes() == b'20 220 7\n'
+    assert text[b'w'] == 624 and layout.read_bytes() == b'20 220 7\n'
     command(b'nova size 14')
     mouse = host[b'events'][b'mouse'][b'fn']
     fire(host, b'prerender')
@@ -3699,7 +3709,7 @@ def test_overlay_remembers_character_layout_and_reads_app_setting(overlay_host, 
     cfg.write_bytes(b'overlay=always\n')
     advance_overlay(host, 2)
     assert text[b'shown']
-    assert (text[b'x'], text[b'y'], text[b'w']) == (85, 280, 1136)
+    assert (text[b'x'], text[b'y'], text[b'w']) == (85, 280, 1248)
 
 
 def test_overlay_follows_its_character_and_recovers_the_gate_after_reload(overlay_host, tmp_path):
@@ -3774,7 +3784,7 @@ def test_overlay_follows_its_character_and_recovers_the_gate_after_reload(overla
     apply_signal(tiny, tiny_addon, 'on')
     advance_overlay(tiny, 2)
     assert tiny_text[b'shown']
-    assert (tiny_text[b'x'], tiny_text[b'y'], tiny_text[b'w']) == (100, 200, 1136)
+    assert (tiny_text[b'x'], tiny_text[b'y'], tiny_text[b'w']) == (100, 200, 1248)
     tiny[b'env'][b'self_command'](b'nova overlay popup')
     alt_f12(tiny)
     advance_overlay(tiny, 2.1)
@@ -3798,7 +3808,7 @@ def test_overlay_follows_its_character_and_recovers_the_gate_after_reload(overla
     alt_f12(tiny)
     advance_overlay(tiny, 4.1)
     assert tiny_text[b'shown'] and smalls_text[b'shown']
-    assert (tiny_text[b'x'], tiny_text[b'y'], tiny_text[b'w']) == (130, 250, 1136)
+    assert (tiny_text[b'x'], tiny_text[b'y'], tiny_text[b'w']) == (130, 250, 1248)
     assert prefs.read_bytes() == shared
     tiny[b'env'][b'file_unload']()
     smalls[b'env'][b'file_unload']()
@@ -5863,7 +5873,7 @@ def test_s1_unsupported_shared_hotkey_warns_once_per_session(lua, tmp_path):
             local p={name='Fictionalred',main_job_id=20,main_job_level=99,status=0,sub_job='RDM',sub_job_id=5}
             env.windower={
                 ffxi={get_player=function() return p end,get_info=function() return {server=123} end},
-                add_to_chat=function(c,t) on_msg(t) end,
+                add_to_chat=function(c,t) on_msg((t:gsub('[\\30\\31].',''))) end,
                 raw_register_event=function() return 1 end,
                 unregister_event=function() end,
                 send_command=function() end,
@@ -9518,4 +9528,37 @@ def test_s15_all_eight_runes_report_resists_ailments_in_normal_colour(lua):
 
 
 
+
+def test_new_and_custom_modes_are_reachable_and_empty_sets_fall_back(lua):
+    host = _wave1_host(lua, 'NIN', {
+        ('idle',): {'head': 'IdleHead'},
+        ('engaged',): {'head': 'EngagedHead'},
+        ('engaged', 'StoreTP'): {},
+        ('engaged', 'Campaign'): {'hands': 'CampaignHands'},
+        ('precast', 'WS'): {'head': 'WSHead'},
+        ('precast', 'WS', 'Blade: Hi'): {'body': 'NamedWSBody'},
+        ('precast', 'WS', 'PDL'): {'hands': 'PDLHands'},
+        ('midcast', 'Utsusemi'): {'head': 'UtsusemiHead'},
+        ('midcast', 'SIRD'): {'body': 'SIRDBody'},
+    }, settings_lua="""return {schema=1,kind='settings',shared={},jobs={
+        NIN={custom_modes={Engaged={'Campaign'}},removed_custom_modes={Engaged={'OldMode'}}}}}""")
+    env = host[b'env']
+    host[b'player'][b'status'] = b'Engaged'
+    env[b'self_command'](b'ps mode Engaged StoreTP')
+    assert _latest_gear(host)[b'head'] == b'EngagedHead'
+    env[b'self_command'](b'ps mode Engaged Campaign')
+    assert _latest_gear(host)[b'head'] == b'EngagedHead'
+    assert _latest_gear(host)[b'hands'] == b'CampaignHands'
+    env[b'self_command'](b'ps mode Engaged OldMode')
+    assert b'not one of the choices' in host[b'messages'][len(host[b'messages'])]
+    env[b'self_command'](b'ps mode WS PDL')
+    ws = _mk_spell(lua, 'Blade: Hi', action_type='WeaponSkill', prefix='/weaponskill')
+    env[b'precast'](ws)
+    assert _latest_gear(host)[b'body'] == b'NamedWSBody'
+    assert _latest_gear(host)[b'hands'] == b'PDLHands'
+    env[b'aftercast'](ws)
+    env[b'self_command'](b'ps mode Casting SIRD')
+    env[b'midcast'](_mk_spell(lua, 'Utsusemi: Ni', skill='Ninjutsu', type='Ninjutsu'))
+    assert _latest_gear(host)[b'head'] == b'UtsusemiHead'
+    assert _latest_gear(host)[b'body'] == b'SIRDBody'
 

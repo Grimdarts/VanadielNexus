@@ -1,5 +1,6 @@
 """In-game layout mode in the real addon (sandboxed Lua): frames from the app, drag, save back."""
 import json
+from pathlib import Path
 
 from tests.test_inventory_lua import addon, decode_sent  # noqa: F401  (pytest fixture)
 
@@ -109,3 +110,51 @@ def test_escape_cancels_and_clicking_a_frame_selects_it(addon):
     assert press(addon, 0x01) is True
     assert len(addon.globals().sent) == 0
     assert not any(o.alive for o in addon.globals().created.values())
+
+
+def test_status_panel_registers_a_layout_frame_and_saves_its_position(addon):
+    addon.execute(LIBS + """
+        commands={}
+        windower.send_command=function(line) commands[#commands+1]=line end
+        assert(events['unhandled command']('nexus_overlay','panel_bounds','12','200','228','282'))
+    """)
+    run_prerender(addon, "LAYOUT_BEGIN", "LAYOUT_SHOW")
+    frames = [o for o in addon.globals().created.values() if o.kind == "image"]
+    frame, = frames
+    assert (frame.x, frame.y, frame.w, frame.h) == (12, 200, 228, 282)
+    assert "nexus_overlay layout on" in list(addon.globals().commands.values())
+    frame.x, frame.y = 75, 250
+    addon.execute('events["addon command"]("layout", "save")')
+    assert list(addon.globals().commands.values())[-2:] == [
+        "nexus_overlay panel_position move 75 250", "nexus_overlay layout off"]
+    addon.execute("events['unhandled command']('nexus_overlay','panel_bounds','off'); created={}")
+    run_prerender(addon, "LAYOUT_BEGIN", "LAYOUT_SHOW")
+    assert not any(o.kind == "image" for o in addon.globals().created.values())
+
+
+def test_layout_request_without_an_answer_says_what_to_do(addon):
+    """Found 27: the app only answers for the character it shows."""
+    addon.execute(LIBS)
+    addon.execute("""
+        chat={}; wall=1000
+        windower.add_to_chat=function(_,line) chat[#chat+1]=line end
+        package.loaded.socket.gettime=function() return wall end
+        events["addon command"]("layout")
+    """)
+    run_prerender(addon)
+    assert addon.eval("#chat") == 1
+    addon.execute("wall=1004")
+    run_prerender(addon, None, None)
+    assert addon.eval("#chat") == 2 and "Alice" in addon.eval("chat[2]")
+    addon.execute('events["addon command"]("layout")')
+    run_prerender(addon, "LAYOUT_BEGIN", "LAYOUT_ITEM|xivbar|724|820|472|60|xivbar", "LAYOUT_SHOW")
+    addon.execute("wall=1010")
+    run_prerender(addon)
+    assert not any("No layout came back" in line for line in list(addon.globals().chat.values())[2:])
+
+
+def test_addon_only_listens_to_events_windower_has(addon):
+    # GearSwap's "buff change" is not a Windower event, and registering it fails (Found 18).
+    source = (Path(__file__).resolve().parents[1] / "vanadiel_nexus/resources/VanadielNexus.lua").read_text(encoding="utf-8")
+    assert "'buff change'" not in source
+    assert "'gain buff'" in source and "'lose buff'" in source

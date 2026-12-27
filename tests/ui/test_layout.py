@@ -227,9 +227,11 @@ def test_p22_layout_separates_nexus_overlays_and_is_position_only(ctx, win, qtbo
     page.on_shown()
 
     # Separate Nexus Overlays and Windower Addons sections with count badges
+    # Default Party Bars is snapped, so nexus.party is excluded from Layout until unsnapped.
     nexus_ids = [page.nexus_list.item(i).data(Qt.UserRole) for i in range(page.nexus_list.count())]
     windower_ids = [page.windower_list.item(i).data(Qt.UserRole) for i in range(page.windower_list.count())]
-    assert {"nexus.target", "nexus.skillchain", "nexus.info", "nexus.player", "nexus.party", "nexus.g13"} <= set(nexus_ids)
+    assert {"nexus.target", "nexus.skillchain", "nexus.info", "nexus.player", "nexus.g13"} <= set(nexus_ids)
+    assert "nexus.party" not in nexus_ids
     assert {"PetTP", "xivbar", "XIVPetBar"} <= set(windower_ids)
     assert set(nexus_ids).isdisjoint(set(windower_ids))
     assert page.nexus_count_badge.text() == str(len(nexus_ids))

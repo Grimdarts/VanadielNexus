@@ -1,4 +1,4 @@
--- Plain-English names for the chat lines players read (Jason, 2026-12-06: say what changed in words a player
+-- Plain-English names for the chat lines players read (owner, 2026-12-06: say what changed in words a player
 -- understands, not the names used inside the set files).
 local M={}
 
@@ -115,10 +115,14 @@ function M.value(value)
 end
 
 -- One line for a mode change: "Melee gear: Accuracy." / "Magic Burst gear turned on."
+-- The part of a status line to catch at a glance goes out in green, the rest in the line's own colour.
+M.POP,M.PLAIN='\30\2','\30\1'
+function M.pop(text) return M.POP..tostring(text)..M.PLAIN end
+
 function M.mode_change(family,value)
-    if value=='On' then return M.family(family)..' turned on.' end
-    if value=='Off' then return M.family(family)..' turned off.' end
-    return M.family(family)..': '..M.value(value)..'.'
+    if value=='On' then return M.family(family)..' turned '..M.pop('on')..'.' end
+    if value=='Off' then return M.family(family)..' turned '..M.pop('off')..'.' end
+    return M.family(family)..': '..M.pop(M.value(value))..'.'
 end
 
 -- {'idle','Defensive'} or 'idle Defensive' -> "idle defensive set"
@@ -192,6 +196,7 @@ function M.action(action)
     elseif command=='ps.maneuver' then return 'refresh shortest active Maneuver'
     elseif command=='run.rune.cycle' then return 'select next rune element'
     elseif command=='ps.overlay' then return 'show or hide the G13 overlay'
+    elseif command=='ps.panel' then return 'change the Job Status Panel'
     elseif command=='item' then return 'use '..first
     elseif command=='ma' then return 'cast '..first
     elseif command=='ja' or command=='pet' then return 'use '..first

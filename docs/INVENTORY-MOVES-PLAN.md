@@ -124,7 +124,7 @@ Drag and drop and the phone app come later and reuse M2's Planned moves list.
 |---|---|---|
 | 8 | Merge stacks | **Yes.** After a move or a leftover put-back, merge partial stacks of the same item in the target bag into as few stacks as possible, so the player ends with one partial stack, not several. Done by the addon as part of the same job (same pacing and arrival checks). Applies to field-item leftovers too. |
 | 9 | Pacing | Start at 0.5 s per step; tune during the owner's in-game live test (M1/M3 live checks). |
-| 10 | Characters | One character at a time. Multibox moves are out of scope until Blunt can test them. |
+| 10 | Characters | One character at a time. Multibox moves are out of scope until a multibox tester can try them. |
 | 11 | How players start moves | **From the app only.** No in-game typing. (owner, 2026-12-08) |
 | 12 | Field vs Mog House | Moves between bags you can open anywhere run in the field. Moves that need Safe, Storage or Locker go on their own list, and its button only works in the Mog House. (owner, 2026-12-08) |
 | 13 | When to live test | After all building is done, in one session from `docs/LIVE-TEST-RUNNING-LIST.md`. M1 isn't tested on its own. (owner, 2026-12-08) |

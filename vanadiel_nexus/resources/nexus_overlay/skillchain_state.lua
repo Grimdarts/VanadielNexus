@@ -331,7 +331,14 @@ function State:read(player, now, menu_open)
     local function fading(chain)
         return chain and chain.expires + self.timing.fade > now and chain
     end
-    local chain = current(selected) or current(battle) or fading(selected) or fading(battle)
+    -- A targeted enemy shows only its own chain (owner, 2026-12-20: chains on other mobs took over the
+    -- readout). The battle target is used only while no enemy is targeted.
+    local chain
+    if enemy(target, actors) then
+        chain = current(selected) or fading(selected)
+    else
+        chain = current(battle) or fading(battle)
+    end
     self.shown_target = chain and (chain == selected and target.id or battle_target.id)
     if not chain then return end
     local start, finish, phase

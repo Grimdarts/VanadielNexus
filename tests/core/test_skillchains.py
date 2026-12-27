@@ -1,6 +1,12 @@
+from itertools import islice
+import time
+
 import pytest
 
-from vanadiel_nexus.core.skillchains import PartyAction, WeaponSkill, skillchain_routes, weapon_skills
+from vanadiel_nexus.core.skillchains import (
+    ChainStep, PartyAction, WeaponSkill, consecutive_ws_members, route_chat_line, route_member_counts,
+    skillchain_outcomes, skillchain_routes, weapon_skills,
+)
 
 
 def test_weapon_skill_catalog_keeps_resource_ids_and_property_order(tmp_path):
@@ -273,3 +279,320 @@ def test_extra_catalog_filters_spell_levels_avatar_and_frame_and_shares_budgets(
         actions('Beastmaster', 9, (767,), charges=2)
     with pytest.raises(ValueError, match='unavailable'):
         actions('Summoner', 15, (550,), pet='Titan')
+
+
+def test_exact_length_and_longest_first_ordering():
+    actions = (
+        PartyAction('Warrior', 'Red Lotus Blade', ('Liquefaction', 'Detonation')),
+        PartyAction('Warrior', 'Flat Blade', ('Impaction',)),
+        PartyAction('Warrior', 'Savage Blade', ('Fragmentation', 'Scission')),
+        PartyAction('Warrior', 'Chant du Cygne', ('Light', 'Distortion')),
+        PartyAction('Corsair', 'Last Stand', ('Fusion', 'Reverberation')),
+        PartyAction('Samurai', 'Tachi: Shoha', ('Fragmentation', 'Compression')),
+        PartyAction('Samurai', 'Tachi: Fudo', ('Light', 'Distortion')),
+    )
+    for target in (None, 'Light', 'Double Light'):
+        all_routes = list(skillchain_routes(actions, max_steps=5, target=target))
+        longest = list(skillchain_routes(actions, max_steps=5, target=target, longest_first=True))
+        exact5 = list(skillchain_routes(actions, max_steps=5, min_steps=5, target=target))
+        assert set(longest) == set(all_routes)
+        assert list(map(len, longest)) == sorted(map(len, longest), reverse=True)
+        assert exact5
+        assert all(len(route) == 5 for route in exact5)
+        assert set(exact5) == {route for route in all_routes if len(route) == 5}
+
+    with pytest.raises(ValueError):
+        list(skillchain_routes(actions, max_steps=4, min_steps=1))
+    with pytest.raises(ValueError):
+        list(skillchain_routes(actions, max_steps=4, min_steps=5))
+    with pytest.raises(ValueError):
+        list(skillchain_routes(actions, max_steps=4, shortest_first=True, longest_first=True))
+
+
+def test_everyone_takes_part_requires_all_named_members():
+    actions = (
+        PartyAction('Vanguard', 'Red Lotus Blade', ('Liquefaction', 'Detonation')),
+        PartyAction('Vanguard', 'Savage Blade', ('Fragmentation', 'Scission')),
+        PartyAction('Vanguard', 'Chant du Cygne', ('Light', 'Distortion')),
+        PartyAction('Marksman', 'Last Stand', ('Fusion', 'Reverberation')),
+        PartyAction('Blade', 'Tachi: Shoha', ('Fragmentation', 'Compression')),
+        PartyAction('Blade', 'Tachi: Fudo', ('Light', 'Distortion')),
+    )
+    party = ('Vanguard', 'Marksman', 'Blade')
+    assert list(skillchain_routes(actions, max_steps=2, required_members=party)) == []
+    assert list(skillchain_routes(actions, max_steps=4, required_members=(*party, 'Missing'))) == []
+
+    all_4 = list(skillchain_routes(actions, max_steps=4, target='Light'))
+    expected = {r for r in all_4 if set(party).issubset({s.action.member for s in r})}
+    assert expected
+    for opts in (
+        dict(required_members=party),
+        dict(required_members=party, shortest_first=True),
+        dict(required_members=party, longest_first=True),
+    ):
+        found = list(skillchain_routes(actions, max_steps=4, target='Light', **opts))
+        assert set(found) == expected
+
+    exact5 = list(skillchain_routes(actions, max_steps=5, min_steps=5, required_members=party, target='Double Light'))
+    assert exact5
+    assert all(len(r) == 5 and set(party) == {s.action.member for s in r} for r in exact5)
+    # Confirm a route exists where Vanguard takes steps 1, 3, and 5
+    assert any(
+        [s.action.member for s in r][0] == 'Vanguard'
+        and [s.action.member for s in r][2] == 'Vanguard'
+        and [s.action.member for s in r][4] == 'Vanguard'
+        for r in exact5
+    )
+
+
+def test_per_member_step_limits_and_validation(tmp_path):
+    from vanadiel_nexus.core.skillchain_party import PartyCatalog, PartyMember
+
+    actions = (
+        PartyAction('Vanguard', 'Savage Blade', ('Fragmentation', 'Scission')),
+        PartyAction('Marksman', 'Last Stand', ('Fusion', 'Reverberation')),
+        PartyAction('Blade', 'Tachi: Fudo', ('Light', 'Distortion')),
+    )
+    all_4 = list(skillchain_routes(actions, max_steps=4, target='Light'))
+    capped = {r for r in all_4 if sum(1 for s in r if s.action.member == 'Vanguard') <= 1}
+    assert capped and len(capped) < len(all_4)
+    for opts in (
+        dict(member_limits={'Vanguard': 1}),
+        dict(member_limits={'Vanguard': 1}, shortest_first=True),
+        dict(member_limits={'Vanguard': 1}, longest_first=True),
+    ):
+        found = list(skillchain_routes(actions, max_steps=4, target='Light', **opts))
+        assert set(found) == capped
+
+    # Total capacity across all members less than min_steps yields nothing
+    assert list(skillchain_routes(
+        actions[:2], max_steps=3, min_steps=3, member_limits={'Vanguard': 1, 'Marksman': 1},
+    )) == []
+
+    for bad in (0, -1, True):
+        with pytest.raises(ValueError, match='step limit'):
+            list(skillchain_routes(actions, max_steps=3, member_limits={'Vanguard': bad}))
+
+    resources = tmp_path / 'res'
+    resources.mkdir()
+    (resources / 'weapon_skills.lua').write_text(
+        '[42] = {id=42,en="Savage Blade",prefix="/weaponskill",skill=3,skillchain_a="Fragmentation"},\n',
+        encoding='utf-8',
+    )
+    (resources / 'items.lua').write_text(
+        '[21621] = {id=21621,en="Naegling",category="Weapon",skill=3,jobs=2,level=99,slots=3},\n',
+        encoding='utf-8',
+    )
+    catalog = PartyCatalog(str(tmp_path))
+    assert catalog.actions(PartyMember('Vanguard', 1, 99, (21621,), (42,), max_steps=2))
+    with pytest.raises(ValueError, match='most steps'):
+        catalog.actions(PartyMember('Vanguard', 1, 99, (21621,), (42,), max_steps=0))
+
+
+def test_route_member_counts_and_consecutive_ws_helpers():
+    w1 = PartyAction('Vanguard', 'Savage Blade', ('Fragmentation', 'Scission'))
+    w2 = PartyAction('Marksman', 'Last Stand', ('Fusion', 'Reverberation'))
+    w3 = PartyAction('Blade', 'Tachi: Fudo', ('Light', 'Distortion'))
+    sp1 = PartyAction('Scholar', 'Fire', ('Liquefaction',), kind='Immanence', route_limit=3)
+    sp2 = PartyAction('Scholar', 'Thunder', ('Impaction',), kind='Immanence', route_limit=3)
+
+    # Non-consecutive repeat (steps 1, 3, 5) -> repeat badge, no consecutive WS warning
+    non_consec = (
+        ChainStep(w1), ChainStep(w2, 'Light'), ChainStep(w1, 'Fusion'),
+        ChainStep(w3, 'Light'), ChainStep(w1, 'Double Light'),
+    )
+    assert route_member_counts(non_consec) == (('Vanguard', 3),)
+    assert consecutive_ws_members(non_consec) == ()
+
+    # Consecutive weaponskills -> repeat badge AND consecutive WS warning
+    consec = (ChainStep(w1), ChainStep(w1, 'Fragmentation'), ChainStep(w2, 'Light'))
+    assert route_member_counts(consec) == (('Vanguard', 2),)
+    assert consecutive_ws_members(consec) == ('Vanguard',)
+
+    # Consecutive Immanence spells -> repeat badge, NO TP warning (not weaponskills)
+    spells = (ChainStep(sp1), ChainStep(sp2, 'Fusion'))
+    assert route_member_counts(spells) == (('Scholar', 2),)
+    assert consecutive_ws_members(spells) == ()
+
+    # All distinct -> empty
+    distinct = (ChainStep(w1), ChainStep(w2, 'Light'), ChainStep(w3, 'Double Light'))
+    assert route_member_counts(distinct) == ()
+    assert consecutive_ws_members(distinct) == ()
+
+
+def test_six_member_six_step_search_stays_fast():
+    skill_templates = (
+        ('Red Lotus Blade', ('Liquefaction', 'Detonation')),
+        ('Flat Blade', ('Impaction',)),
+        ('Fast Blade', ('Scission',)),
+        ('Frostbite', ('Induration',)),
+        ('Gust Slash', ('Detonation',)),
+        ('Shining Blade', ('Transfixion',)),
+        ('Shadow of Death', ('Compression',)),
+        ('Hydro Shot', ('Reverberation',)),
+        ('Savage Blade', ('Fragmentation', 'Scission')),
+        ('Last Stand', ('Fusion', 'Reverberation')),
+        ('Tachi: Fudo', ('Light', 'Distortion')),
+        ('Chant du Cygne', ('Light', 'Distortion')),
+    )
+    members = tuple(f'Member {i}' for i in range(1, 7))
+    actions = tuple(
+        PartyAction(member, name, props, aeonic_aftermath=3 if (member == 'Member 1' and name == 'Tachi: Fudo') else 0)
+        for member in members
+        for name, props in skill_templates
+    )
+    limits = {m: 2 for m in members}
+
+    start = time.perf_counter()
+    # Explore all 18 outcomes at exact 6 steps with Everyone takes part (like UI capped at 13)
+    total_found = 0
+    for outcome in skillchain_outcomes():
+        routes = list(islice(
+            skillchain_routes(
+                actions, max_steps=6, min_steps=6, target=outcome,
+                required_members=members, member_limits=limits,
+            ),
+            13,
+        ))
+        total_found += len(routes)
+        for route in routes:
+            assert len(route) == 6
+            assert set(members) == {s.action.member for s in route}
+
+    # Also test longest_first up to 6 steps with Everyone takes part and an unreachable outcome (Umbra)
+    umbra = list(skillchain_routes(
+        actions, max_steps=6, min_steps=6, target='Umbra',
+        required_members=members, member_limits=limits,
+    ))
+    longest_light = list(islice(
+        skillchain_routes(
+            actions, max_steps=6, target='Light', longest_first=True,
+            required_members=members, member_limits=limits,
+        ),
+        13,
+    ))
+    elapsed = time.perf_counter() - start
+
+    assert total_found > 0
+    assert umbra == []
+    assert longest_light and len(longest_light[0]) == 6
+    assert elapsed < 1.0, f'6-member 6-step search took {elapsed:.2f}s (expected < 1.0s)'
+
+
+_TURN_ACTIONS = (
+    PartyAction('Vanguard', 'Red Lotus Blade', ('Liquefaction', 'Detonation')),
+    PartyAction('Vanguard', 'Savage Blade', ('Fragmentation', 'Scission')),
+    PartyAction('Vanguard', 'Flat Blade', ('Impaction',)),
+    PartyAction('Marksman', 'Last Stand', ('Fusion', 'Reverberation')),
+    PartyAction('Marksman', 'Fire Shot', ('Liquefaction',), kind='Quick Draw', route_limit=2),
+    PartyAction('Blade', 'Tachi: Shoha', ('Fragmentation', 'Compression')),
+    PartyAction('Blade', 'Tachi: Fudo', ('Light', 'Distortion'), aeonic_aftermath=3),
+)
+
+
+def _takes_turns(route):
+    return all(a.action.member != b.action.member for a, b in zip(route, route[1:]))
+
+
+@pytest.mark.parametrize('order', [{}, {'shortest_first': True}, {'longest_first': True}, {'min_steps': 4}])
+@pytest.mark.parametrize('filters', [
+    {},
+    {'required_members': ('Vanguard', 'Marksman', 'Blade')},
+    {'member_limits': {'Vanguard': 1, 'Blade': 2}},
+    {'required_members': ('Vanguard', 'Blade'), 'member_limits': {'Blade': 1}},
+])
+def test_no_back_to_back_matches_filtering_the_full_list(order, filters):
+    options = dict(max_steps=4, **order, **filters)
+    kept_any = dropped_any = False
+    for target in (None, *skillchain_outcomes()):
+        every = list(skillchain_routes(_TURN_ACTIONS, target=target, **options))
+        assert list(skillchain_routes(_TURN_ACTIONS, target=target, rest_steps=0, **options)) == every
+        expected = [route for route in every if _takes_turns(route)]
+        # Same routes in the same order, so a capped result keeps the best ones.
+        assert list(skillchain_routes(_TURN_ACTIONS, target=target, rest_steps=1, **options)) == expected
+        kept_any |= bool(expected)
+        dropped_any |= len(expected) < len(every)
+    assert kept_any and dropped_any
+
+
+@pytest.mark.parametrize('order', [{}, {'shortest_first': True}])
+def test_no_back_to_back_covers_every_action_kind_and_needs_two_members(order):
+    burst = PartyAction('Scholar', 'Fire', ('Liquefaction',), kind='Immanence')
+    stone = PartyAction('Scholar', 'Stone', ('Scission',), kind='Weapon skill')
+    helper = PartyAction('Helper', 'Fast Blade', ('Scission',))
+    assert list(skillchain_routes((burst, stone), max_steps=3, **order))
+    assert list(skillchain_routes((burst, stone), max_steps=3, rest_steps=1, **order)) == []
+    found = list(skillchain_routes((burst, stone, helper), max_steps=3, rest_steps=1, **order))
+    assert found and all(_takes_turns(route) for route in found)
+
+
+def test_three_member_six_step_longest_search_stays_fast_without_back_to_back_turns():
+    props = (
+        ('Liquefaction', 'Detonation'), ('Impaction',), ('Scission',), ('Induration',), ('Detonation',),
+        ('Transfixion',), ('Compression',), ('Reverberation',), ('Fragmentation', 'Scission'),
+        ('Fusion', 'Reverberation'), ('Light', 'Distortion'), ('Darkness', 'Gravitation'),
+    )
+    actions = tuple(PartyAction(m, f'Skill {i}', p) for m in ('A', 'B', 'C') for i, p in enumerate(props))
+    for turns in (0, 1, 2):
+        start = time.perf_counter()
+        for outcome in skillchain_outcomes():
+            routes = list(islice(skillchain_routes(
+                actions, max_steps=6, target=outcome, longest_first=True, rest_steps=turns), 13))
+            assert not turns or all(_takes_turns(route) for route in routes)
+        elapsed = time.perf_counter() - start
+        assert elapsed < 1.0, f'search took {elapsed:.2f}s with rest_steps={turns}'
+
+
+@pytest.mark.parametrize('order', [{}, {'shortest_first': True}, {'longest_first': True}, {'min_steps': 4, 'max_steps': 4}])
+@pytest.mark.parametrize('options', [
+    {'rest_steps': 2},
+    {'opener': 'Marksman'},
+    {'closer': 'Blade'},
+    {'opener': 'Vanguard', 'closer': 'Vanguard', 'rest_steps': 1},
+    {'opener': 'Blade', 'closer': 'Marksman', 'member_limits': {'Blade': 1}},
+    {'closer': 'Vanguard', 'rest_steps': 2, 'required_members': ('Vanguard', 'Marksman', 'Blade')},
+])
+def test_rest_opener_and_closer_match_filtering_the_full_list(order, options):
+    options = {'max_steps': 5, **options, **order}
+    rest, opener, closer = (options.pop(k, None) for k in ('rest_steps', 'opener', 'closer'))
+
+    def keep(route):
+        names = [step.action.member for step in route]
+        return (opener in (None, names[0]) and closer in (None, names[-1])
+                and all(name not in names[max(0, i - (rest or 0)):i] for i, name in enumerate(names)))
+
+    found_any = False
+    for target in skillchain_outcomes():
+        every = skillchain_routes(_TURN_ACTIONS, target=target, **options)
+        expected = [route for route in every if keep(route)]
+        assert list(skillchain_routes(
+            _TURN_ACTIONS, target=target, rest_steps=rest or 0, opener=opener, closer=closer, **options)) == expected
+        found_any |= bool(expected)
+    assert found_any
+
+
+def test_unknown_opener_finds_nothing_and_bad_rest_raises():
+    assert list(skillchain_routes(_TURN_ACTIONS, max_steps=3, opener='Nobody')) == []
+    assert list(skillchain_routes(_TURN_ACTIONS, max_steps=3, closer='Nobody', shortest_first=True)) == []
+    with pytest.raises(ValueError):
+        list(skillchain_routes(_TURN_ACTIONS, max_steps=3, rest_steps=-1))
+
+
+def _route(*steps):
+    return tuple(ChainStep(PartyAction(who, skill, ('Light',)), result) for who, skill, result in steps)
+
+
+def test_chat_line_is_complete_when_short_and_always_fits():
+    route = _route(('Vanguard', 'Savage Blade', None), ('Marksman', 'Last Stand', 'Light'),
+                   ('Blade', 'Tachi: Fudo', 'Double Light'))
+    assert route_chat_line(route) == (
+        'Vanguard Savage Blade > Marksman Last Stand (Light) > Blade Fudo = Double Light, '
+        'MB Fire/Wind/Lightning/Light')
+
+    # Names that start alike are told apart by their ends.
+    names = ('Samplenamebig', 'Samplenametiny')
+    longest = _route(*((names[i % 2], 'Resolution of the Ages', 'Double Darkness' if i else None) for i in range(6)))
+    text = route_chat_line(longest)
+    assert len(text) <= 120 and '\n' not in text
+    assert text.endswith('= Double Darkness') and text.count(' > ') == 5
+    assert 'mebig' in text and 'etiny' in text

@@ -8,7 +8,7 @@ framework command supported by `Hotkeys.lua`); `hotkey_profile.validate_entry` s
 from dataclasses import dataclass
 import re
 
-from . import framework_read, g13_actions, hotkey_profile as hp, item_res
+from . import action_addons, controls_edit, framework_read, g13_actions, hotkey_profile as hp, item_res
 
 KINDS = (('ma', 'Spell'), ('ja', 'Job ability'), ('ws', 'Weapon skill'), ('pet', 'Pet command'), ('item', 'Item'))
 KIND_WORDS = dict(KINDS)
@@ -38,7 +38,7 @@ class GameAction:
         return self.kind_label or KIND_WORDS.get(self.command, 'Framework action')
 
     def entry(self, target: str = '') -> hp.HotkeyEntry:
-        if self.command in ('ps.siphon', 'ps.maneuver', 'run.rune.cycle', 'run.rune.apply'):
+        if self.command in ('ps.siphon', 'ps.maneuver', 'run.rune.cycle', 'run.rune.apply', 'ps.status', 'ps.help'):
             return hp.HotkeyEntry(self.command)
         if self.args:
             return hp.HotkeyEntry(self.command, tuple(self.args))
@@ -129,7 +129,10 @@ def framework_hotkey_actions(
     seen_ids: set[str] = set()
 
     def add(action: GameAction) -> None:
-        ident = hp.describe(action.entry()).id
+        entry = action.entry()
+        if hp.validate_entry(entry):
+            return
+        ident = hp.describe(entry).id
         if ident not in seen_ids:
             seen_ids.add(ident)
             out.append(action)
@@ -146,6 +149,14 @@ def framework_hotkey_actions(
                            f'RUN or /RUN · {elem} rune', (rune,), 'Rune shortcut'))
             add(GameAction('run.rune.select', f'Select {rune} rune', '', frozenset(),
                            f'RUN or /RUN · pick {elem} rune without casting', (rune,), 'Rune shortcut'))
+
+    for group in g13_actions.gearswap_common_groups(feats):
+        for spec in group.items:
+            add(GameAction(spec.command, spec.title, '', detail=spec.description, args=spec.args,
+                           kind_label=group.title))
+    for spec in g13_actions.scholar_specs('SCH or /SCH'):
+        add(GameAction(spec.command, spec.title, '', detail=spec.description, args=spec.args,
+                       kind_label='Scholar Arts'))
 
     # 2. Job modes from the profile's mode_order (`ps.mode <Mode>` / `ps.mode <Mode> <Value>`)
     for spec in g13_actions._job_mode_specs(mode_order):
@@ -219,9 +230,12 @@ def framework_hotkey_actions(
                        f'Makes this character follow {follow_target}', (follow_target,), 'Party'))
 
     if hp.addon_hotkeys_available(windower_dir):
+        supported_ops = controls_edit.installed_addon_ops_support(windower_dir)
         for addon in g13_actions.load_addon_catalog()['addons']:
             for op in addon['operations']:
                 op_id = op['op_id']
+                if op_id not in supported_ops:
+                    continue
                 if op.get('requires_value'):
                     values = g13_actions.list_picked_addon_values(op_id, windower_dir, character_name=character_name)
                     choices = [(f"{op['title']}: {value}", (op_id, value)) for value in values]
@@ -279,6 +293,8 @@ def as_hotkey_action(action: GameAction, target: str = '') -> hp.HotkeyAction:
 def plain_line(action: GameAction, job: str = '') -> str:
     """'Spell · WHM 1, RDM 3 · on your target' for a search row."""
     parts = [action.kind]
+    if addon := action_addons.addon_needed(action):
+        parts = [f'Needs {addon}']
     if action.detail:
         parts.append(action.detail)
     if action.target:

@@ -85,7 +85,7 @@ Public convenience must feel effortless without crossing the line into an autono
 
 ## 5. Decision 4 — 1-to-6 Character Multibox Architecture (Same-PC Support)
 
-Multibox players (e.g., Blunt's 4-box setup, up to **6 characters simultaneously on one PC**) expose two bottlenecks in the current single-session UDP design that must be resolved together:
+Multibox players (e.g., a 4-box setup, up to **6 characters simultaneously on one PC**) expose two bottlenecks in the current single-session UDP design that must be resolved together:
 
 ### 5.1 Fixing UDP Port `5018` Collisions (`VanadielNexus.lua` + `bridge/udp.py`)
 - **Current Limitation:**
