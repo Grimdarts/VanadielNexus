@@ -61,11 +61,14 @@ TRUSTED_MANIFESTS = {
     # 1.2.40 lets keyboard hotkeys run the registered Windower addon actions.
     # 1.3.2 adds edge docking for the G13 overlay.
     # 1.3.3 = 1.3.2 + 1.2.40 (the 2.11.0 hotkey addon actions merged into the 1.3.x line).
-    '1.4.7': '7ceca6849aba830cfb0972dec42a6bb561afc37b07ab12bf4232247b62db7808',
+    '1.4.9': '971ef5709da71ad477d3243d535b3ff9a521642d0b12909610c0a25a30425a59',
 }
 # Earlier bundled manifests (sha256 -> version), so an update can tell a known older framework from an unknown one.
 # Update-from only: nothing here is ever installed.
 PRIOR_MANIFESTS = {
+    '116bf3241bb6b5c9fdd49c48b115484e347d440ec28bc31d40f6a28dac9e2d89': '1.4.9',
+    '89cf2e841aec574d6f862faebe5ee46fc486358384db60d7a8c989f06169fec1': '1.4.8',
+    '7ceca6849aba830cfb0972dec42a6bb561afc37b07ab12bf4232247b62db7808': '1.4.7',
     '39815175b8494662aa154cd05d7ffc5cf945405bfb13f3199f644a8753605a57': '1.4.6',
     'b5e317bef9082f454aef72a47343c4c8f8f08f334c857315ed2ebcb74996d0e8': '1.4.5',
     '0927dd0314ff0035ae4303e7e47d86c070a3c4f7a5b84554a2836444f9f01033': '1.4.4',
@@ -436,11 +439,13 @@ def _rel(root, path):
     return os.path.relpath(path, root).replace(os.sep, '/')
 
 
-def _source_bytes(source_dir: str, name: str) -> bytes:
+def _source_bytes(source_dir: str, name: str, *, optional: bool = False) -> bytes | None:
     try:
         with open(os.path.join(source_dir, *name.split('/')), 'rb') as handle:
             return handle.read()
     except OSError as error:
+        if optional and isinstance(error, FileNotFoundError):
+            return None
         raise InstallError(f'The starter file {name} is missing.') from error
 
 
@@ -454,7 +459,8 @@ def install(windower_dir: str, app_data_dir: str, *, profile_id: str, character:
     """Install the framework and one new profile for `character` on `server`. Raises InstallError (nothing kept).
 
     `read_profile(profile_dir, expected)` defaults to `framework_read.read` (the spawned trusted reader); tests may
-    pass `framework_read.run`-based callables. `source_dir` supplies Equipment/Settings/Hotkeys and Sets/<JOB>.lua.
+    pass `framework_read.run`-based callables. `source_dir` supplies Equipment/Settings/Hotkeys, Sets/<JOB>.lua
+    and optional Controls.lua.
     """
     jobs = [job.upper() for job in jobs]
     if not _PROFILE_ID_RE.match(profile_id or ''):
@@ -510,6 +516,9 @@ def install(windower_dir: str, app_data_dir: str, *, profile_id: str, character:
                                                        manifest.framework_version))]
         player_files += [(name, _source_bytes(source_dir, name)) for name in DATA_FILES]
         player_files += [(f'Sets/{job}.lua', _source_bytes(source_dir, f'Sets/{job}.lua')) for job in jobs]
+        controls = _source_bytes(source_dir, 'Controls.lua', optional=True)
+        if controls is not None:
+            player_files.append(('Controls.lua', controls))
         for name, data in player_files:
             created.write(os.path.join(profile_dir, *name.split('/')), data)
 

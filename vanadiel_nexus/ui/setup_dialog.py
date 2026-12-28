@@ -1,10 +1,11 @@
 """The Setup checklist: one row per step, each with a single Fix button."""
-from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QVBoxLayout
+from PySide6.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QMessageBox, QVBoxLayout
 
 from ..core import setup_check, windower
 from . import theme, widgets
 
-FIX_LABELS = {"choose_windower": "Choose folder…", "install_addon": "Install", "enable_autoload": "Turn on"}
+FIX_LABELS = {"choose_windower": "Choose folder…", "install_addon": "Install", "enable_autoload": "Turn on",
+              "install_older_addon": "Use older…"}
 
 
 class SetupDialog(QDialog):
@@ -47,7 +48,7 @@ class SetupDialog(QDialog):
             item = self.rows.takeAt(0)
             if item.widget():
                 item.widget().deleteLater()
-        steps = setup_check.run_checks(self.ctx.windower_dir)
+        steps = self.main.setup_steps()
         blocked = False
         for step in steps:
             card = QFrame()
@@ -61,7 +62,7 @@ class SetupDialog(QDialog):
             text.addWidget(widgets.label(step["detail"], "Caption", wrap=True))
             row.addWidget(mark)
             row.addLayout(text, 1)
-            if not step["ok"]:
+            if step["fix"] and (not step["ok"] or step["fix"] == "install_older_addon"):
                 fix = widgets.button(FIX_LABELS[step["fix"]], on_click=lambda _c=False, s=step: self._fix(s["fix"]))
                 fix.setEnabled(not blocked)
                 row.addWidget(fix)
@@ -78,8 +79,26 @@ class SetupDialog(QDialog):
     def _fix(self, fix: str) -> None:
         if fix == "choose_windower":
             self.main.choose_windower()
-        elif fix == "install_addon":
-            setup_check.install_addon(self.ctx.windower_dir)
+        elif fix in ("install_addon", "install_older_addon"):
+            # Looked up again now: the files may have changed since this window drew its buttons.
+            newer = setup_check.newer_addon_installed(self.ctx.windower_dir)
+            if newer is None or self._confirm_older(*newer):
+                setup_check.install_addon(self.ctx.windower_dir, replace_newer=newer is not None)
         elif fix == "enable_autoload":
             windower.set_autoload(self.ctx.windower_dir, windower.ADDON_NAME, "addons", True)
         self.rebuild()
+
+    def _confirm_older(self, installed: str, bundled: str) -> bool:
+        box = QMessageBox(self)
+        box.setWindowTitle("Replace a newer addon?")
+        box.setText(f"The game folder has Nexus addon {installed}. This app would replace it with the older {bundled}, "
+                    "and anything new in the newer one would be gone until you update.")
+        box.setIcon(QMessageBox.NoIcon)
+        keep = box.addButton(f"Keep {installed}", QMessageBox.RejectRole)
+        older = box.addButton(f"Use older {bundled}", QMessageBox.AcceptRole)
+        box.setDefaultButton(keep)
+        box.setEscapeButton(keep)
+        box.show()
+        theme.title_bar(box)
+        box.exec()
+        return box.clickedButton() is older

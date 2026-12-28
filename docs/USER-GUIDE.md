@@ -734,6 +734,11 @@ Choose **Keycaps** or the flat tile grid, and its size, theme and font. The box 
 Controls on, and **Alt+F12** shows or hides it. It can also tuck into a screen edge: click its tab or type
 `//vn dock g13`.
 
+With GearSwap framework 1.4.9, you can give a pet its own G-keys in `Controls.lua`. Those
+keys take over while that pet is out, and the usual keys come back when it leaves. For
+Beastmaster, the overlay shows which Ready move a key will use. The G13 page tells you
+when a profile has pet pages. Edit those pages in `Controls.lua`.
+
 Changed keys show a gold dot until you save. **Save & Apply** backs up `Controls.lua` and updates your running
 game straight away, without a `//gs reload`, keeping your modes and locks. **Revert staged** throws the changes
 away. If the game is closed or you're on another job, the save waits on disk and the page tells you when it

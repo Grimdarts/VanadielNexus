@@ -215,13 +215,27 @@ function M.install(env,data_root,binding,services)
     end
 
     local tier=maintained('core/tier1.lua').new(env,job,now,notify)
-    local tier2=maintained('core/tier2.lua').new(env,binding.job,now,notify)
+    local tier2=maintained('core/tier2.lua').new(env,binding.job,now,notify,job.ready_family)
     routing=route_module.new(env,reader,job,notify,tier,tier2,binding.job,wording,inform)
     routing.tier=tier
-    local reactions=reaction_module.new(env,host.prepare_clock,notify)
-    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,inform)
-    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job,inform)
     local socket=env.gearswap.socket
+    local reaction_clock=services and services.now or (socket and socket.gettime) or now
+    local reactions=reaction_module.new(env,host.prepare_clock,notify,reaction_clock,
+        function(name) inform(wording.emergency_hp_ws:format(name)) end,binding.job)
+    local function busy(session)
+        return session.in_action or session.in_pet_action
+            or env.midaction and env.midaction() or env.pet_midaction and env.pet_midaction()
+    end
+    local function execute_ready(session,row)
+        reactions.manual_command()
+        if busy(session) then return false,'Wait until the current action finishes.' end
+        local command,reason=tier2.ready_input(row)
+        if not command then return false,reason end
+        windower.send_command(command)
+        return true
+    end
+    local controls=controls_module.new(env,routing,services,notify,reader.addon_operation,inform,tier2,execute_ready)
+    local hotkeys=hotkey_module.new(env,controls,reader.normalize_chord,notify,wording,binding.job,inform)
     local panel=maintained('modules/status_panel.lua').new(env,binding,job,routing,host.observe,
         services and services.now or (socket and socket.gettime) or now,notify,
         services and services.overlay_folder or (data_root..'/PlayerProfiles/'..binding.profile_id..'/.live'),
@@ -342,7 +356,8 @@ function M.install(env,data_root,binding,services)
         end
         refresh.tick(session,identity)
         hotkeys.sync(session.candidate,identity)
-        reactions.tick(session.in_action or session.in_pet_action)
+        reactions.tick(session.in_action or session.in_pet_action,
+            session.candidate.settings.features.emergency_hp_ws,identity.player)
         overlay.tick(identity)
     end
     local session=lifecycle.new(host,binding,job.id)
@@ -552,11 +567,6 @@ function M.install(env,data_root,binding,services)
                 end
             end
         end
-    end
-
-    local function busy(session)
-        return session.in_action or session.in_pet_action
-            or env.midaction and env.midaction() or env.pet_midaction and env.pet_midaction()
     end
 
     local tier_events={
@@ -788,6 +798,16 @@ function M.install(env,data_root,binding,services)
                     end
                     if entry then tier.request_macro(entry) end
                 end
+            elseif gain==false and binding.job=='SMN' then
+                local macros=candidate.settings.features.smn and candidate.settings.features.smn.avatar_macros
+                local hub=candidate.settings.macros
+                if type(macros)=='table' and next(macros)~=nil and hub and hub.book and hub.set then
+                    tier.request_macro(hub)
+                end
+            end
+            if controls.pet_change(session,identity,pet,gain) then
+                refresh.publish(session)
+                overlay.tick(identity)
             end
             if not session.in_action then restore(candidate,identity) end
         end)
@@ -1006,7 +1026,7 @@ function M.install(env,data_root,binding,services)
                 else
                     local next_action,reason
                     if verb=='ninjutsu' then next_action,reason=tier2.select_ninjutsu(arguments,identity,routing.modes)
-                    else next_action,reason=tier2.select_action(verb,arguments,identity,routing.modes,job.ready_family) end
+                    else next_action,reason=tier2.select_action(verb,arguments,identity,routing.modes) end
                     if next_action then windower.send_command(next_action) else notify(reason) end
                 end
             elseif verb=='toggle' and arguments:lower()=='reactions' then

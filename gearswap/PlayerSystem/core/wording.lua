@@ -1,6 +1,7 @@
 -- Plain-English names for the chat lines players read (owner, 2026-12-06: say what changed in words a player
 -- understands, not the names used inside the set files).
 local M={}
+M.emergency_hp_ws='Low HP: using %s.'
 
 local family_names={
     Idle='Idle gear', Engaged='Melee gear', Casting='Casting gear', WS='Weapon skill gear',

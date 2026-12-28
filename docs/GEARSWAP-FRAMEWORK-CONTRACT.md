@@ -306,6 +306,33 @@ Self-debuff item reactions are the one public feature that starts an action for 
 - Excluded from public `PlayerSystem`: buff upkeep timers, rune loops, auto-attack/auto-WS and any other
   loop that plays the character. Those stay in the private repository.
 
+### Emergency HP Recovery (v1.4.8)
+
+Opt-in, off by default, approved 2026-12-28. Nexus saves one switch and one HP threshold
+(1–100%, default 40%) per eligible main job in `Settings.lua` under
+`jobs.<JOB>.features.emergency_hp_ws`. Apply activates saved changes without a reload.
+The app offers the controls when the installed manifest declares `emergency_hp_ws`.
+
+- Sanguine Blade requires 300 Sword skill. WAR, RDM, PLD, DRK, BLU and RUN qualify as main or
+  support jobs. THF, BST, BRD, RNG, SAM, NIN, DRG, COR and DNC reach 300 Sword skill at level 99
+  and need one of those six support jobs. Windower must report weapon skill 47 for the equipped
+  sword and current job combination.
+  [Sanguine Blade](https://ffxi.gamerescape.com/wiki/Sanguine_Blade) · [Sword skill caps](https://ffxi.gamerescape.com/wiki/Sword_Skill#Job_Ratings)
+- On DRK, the same setting can use Catastrophe when Windower reports weapon skill 105. Apocalypse,
+  Bec de Faucon in Dynamis, and a charged Crisis Scythe grant the skill. Catastrophe restores HP
+  based on the damage it deals. Both skills can damage undead but recover no HP from them.
+  Windower's target data does not reliably identify undead, so the setting explains that limit.
+  [Catastrophe weapons](https://ffxi.gamerescape.com/wiki/Catastrophe) ·
+  [Catastrophe HP recovery](https://www.ffxiah.com/forum/topic/57318/prime-ws-information-testing-discussion/27/) ·
+  [Windower target fields](https://github.com/Windower/Lua/wiki/FFXI-Functions#windowerffxiget_mob_by_idid)
+- While enabled and engaged, check up to twice per second. Require positive HP at or below the
+  threshold, at least 1,000 TP, and a living monster in melee range, including its model size.
+  Blocking ailments and actions in progress suppress the check. Observable player actions and
+  queued item reactions take priority. After a send, wait at least three seconds and recheck all
+  conditions before trying again.
+- Both skills use normal precast and respect Weapon Lock. The reaction only uses the skill
+  available with the player's current weapon.
+
 ### Tier 1 Universal Core (v1.3)
 
 Framework **1.0.16** first fixes the six routing bugs Vesper found (D8). Framework **1.1.0** adds Tier 1.
@@ -1150,6 +1177,46 @@ return {
   | `ps.ninjutsu` | `selected`, `shadows`, or `Katon`/`Hyoton`/`Huton`/`Doton`/`Raiton`/`Suiton` | NIN (`nin`) |
 - **"All subjobs"** writes `all`. Its preview lists subjob overrides that will keep winning, with an optional
   explicit "also clear N overrides" (D6).
+
+### Pet pages and live Ready moves (framework 1.4.9)
+
+In `Controls.lua`, put optional pet scopes under `jobs.<MAIN>.pets`. Each scope can define
+`M1`, `M2` and `M3` with G-key numbers 1–22. Pet names match the active pet's name
+case-insensitively. Use 1–32 printable ASCII characters with no leading or trailing spaces.
+Names must be unique within the job after case folding.
+
+```lua
+return {
+  kind = "controls", schema = 1,
+  jobs = {
+    BST = {
+      all = { M1 = { [1] = { command = "ps.ready", args = {"Physical"} } } },
+      pets = {
+        ["Pet Name"] = { M1 = {
+          [1] = { command = "ps.ready", args = {"MultiHit"} },
+          [2] = { remove = true },
+        } },
+      },
+    },
+  },
+}
+```
+
+Lookup goes pet, subjob, main job, then shared, independently for each key. Missing keys
+inherit. A removal or unavailable action takes precedence over lower scopes. With no matching
+pet, lookup starts at subjob. Page titles still come from the main job or shared scope.
+The reader exposes each pet scope under `controls.jobs.<MAIN>.pets`. The app shows which jobs
+have pet pages and preserves their source when editing other keys or page names. Installing
+from a source folder copies its optional `Controls.lua` byte for byte.
+
+For BST, `ps.ready` selects from the current pet's menu. The argument can be a move name,
+a one-based menu position, a Windower resource ID, `default` for the first move, or one
+of the six Ready families in the table above. An ID match takes precedence over a menu position.
+A family picks its first matching move in menu order, using the same categories as BST gear
+routing. The overlay shows the resolved local move and its ability recast. The key uses that
+selection while it is still available. Send recipients resolve their selectors on their own
+clients. On SMN, configured `avatar_macros` switch books on summon and return to the configured
+main job book and set on release.
 
 ### Approved for 1.2.3 (LC-46, NOVA-20261129-01, approved 2026-11-29)
 

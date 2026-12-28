@@ -55,6 +55,10 @@ UI_MAX = 99999      # spin box cap where the schema has no upper bound (raised t
 # words. A key without an entry gets a readable version of its name.
 LABELS = {path: (text, '') for path, text, _gate in SWITCHES + NUMBERS}
 LABELS.update({
+    ('emergency_hp_ws', 'enabled'): ('Use Sanguine Blade at low HP',
+                                   'Uses your TP to recover HP when your current sword and job combination can use '
+                                   'Sanguine Blade. Undead take damage but give back no HP.'),
+    ('emergency_hp_ws', 'hpp'): ('Use at or below this HP (%)', ''),
     ('received', 'timeout'): ('Give up waiting for a party cast after (seconds)', ''),
     ('transport_lock', 'window'): ('Second press counts within (seconds)', ''),
     ('lockstyle', 'delay'): ('Wait before setting lockstyle (seconds)', ''),
@@ -205,6 +209,7 @@ PROTECTION_LABELS = {
     ('buff_cancel', 'monomi'): ('Also cancel Sneak before Monomi: Ichi', ''),
 }
 RECORD_TITLES = {
+    'emergency_hp_ws': 'Emergency HP Recovery',
     'town_idle': 'Town', 'kiting': 'Kiting', 'sleep_wakeup': 'Sleep wake-up', 'received': 'Received sets',
     'elemental_belt': 'Elemental belt', 'moonshade': 'Moonshade / Max TP', 'lugra': 'Lugra Earring',
     'th': 'Treasure Hunter', 'no_swap_gear': 'Items kept in place', 'transport_lock': 'Teleport safety',
@@ -705,7 +710,15 @@ class FrameworkSettingsDialog(QDialog):
                 current_record = path[0]
                 if current_record != job.lower():
                     self.job_form.addRow(widgets.label(record_title(current_record), 'Caption'))
-            _field_row(self.job_form, spec, widget)
+            if job == 'DRK' and path == ('emergency_hp_ws', 'enabled'):
+                widget.setToolTip(
+                    'Uses TP to recover a share of the damage dealt by Sanguine Blade with a sword '
+                    'or Catastrophe with an eligible scythe. Apocalypse, Bec de Faucon in Dynamis, '
+                    'and a charged Crisis Scythe can grant Catastrophe. Undead take damage but give back no HP.'
+                )
+                _field_row(self.job_form, spec, widget, 'Use Sanguine Blade or Catastrophe at low HP')
+            else:
+                _field_row(self.job_form, spec, widget)
             self.job_fields[path] = (spec, widget)
         self.job_box.setTitle(f'{job} settings')
         self.job_box.setVisible(bool(self.job_fields))

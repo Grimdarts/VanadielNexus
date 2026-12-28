@@ -53,7 +53,7 @@ local available_rings={['Warp Ring']=true,['Dim. Ring (Holla)']=true,['Dim. Ring
 local steps={Quickstep=true,['Box Step']=true,['Stutter Step']=true,['Feather Step']=true}
 local ninjutsu={Katon=true,Hyoton=true,Huton=true,Doton=true,Raiton=true,Suiton=true,Utsusemi=true}
 local ready_families={physical='Physical',multihit='MultiHit',magic='Magic',magical='Magic',
-    debuff='MagicAccuracy',physicaldebuff='PhysicalDebuff',support='Support',buff='Support'}
+    magicaccuracy='MagicAccuracy',debuff='MagicAccuracy',physicaldebuff='PhysicalDebuff',support='Support',buff='Support'}
 local shot_names={Fire=true,Ice=true,Wind=true,Earth=true,Thunder=true,Water=true,Light=true,Dark=true}
 local ring_slots={ring1='left_ring',ring2='right_ring'}
 -- Bags a teleport ring may be fetched from (windower.ffxi.get_item) and put back into afterwards.
@@ -72,7 +72,7 @@ local function lower(value)
     return type(value)=='string' and value:lower() or ''
 end
 
-function M.new(env,job,now,notify)
+function M.new(env,job,now,notify,ready_family)
     local state={}
     local ffxi=env.windower.ffxi
     local resources=env.gearswap.res
@@ -856,8 +856,57 @@ function M.new(env,job,now,notify)
         return nil,'No matching learned ninjutsu is ready.'
     end
 
-    function state.select_action(verb,args,identity,modes,ready_family)
-        local pet_command=verb=='ready' or verb=='pact'
+    function state.ready_menu()
+        local learned=ffxi.get_abilities and ffxi.get_abilities()
+        return learned and learned.pet_commands or {}
+    end
+
+    function state.resolve_ready(args,menu)
+        if job~='BST' then return nil end
+        local request=lower(args)
+        local number=tonumber(request)
+        local family=ready_families[request]
+        local ordinal,indexed=0,nil
+        for _,id in ipairs(menu) do
+            local row=resources.job_abilities and resources.job_abilities[id]
+            if row and row.type=='Monster' and type(row.en)=='string' then
+                ordinal=ordinal+1
+                if row.en:match("^[A-Za-z0-9 .()?'_-]+$") then
+                    if number==id or lower(row.en)==request or request=='default'
+                        or (family and ready_family(row.en)==family) then
+                        return row
+                    end
+                    if number==ordinal then indexed=row end
+                end
+            end
+        end
+        return indexed
+    end
+
+    local function selector_input(row,verb)
+        local recasts=ffxi.get_ability_recasts and ffxi.get_ability_recasts()
+        local recast=recasts and recasts[row.recast_id]
+        if not (type(recast)=='number' and recast<=0) then
+            return nil,row.en..' is on recast or its recast is unknown.'
+        end
+        local player=ffxi.get_player()
+        player=player and (player.vitals or player)
+        if player and row.mp_cost and verb=='pact' and player.mp and player.mp<row.mp_cost then
+            return nil,'Insufficient MP for '..row.en..'.'
+        end
+        if player and row.tp_cost and row.tp_cost>0 and (not player.tp or player.tp<row.tp_cost) then
+            return nil,'Insufficient TP for '..row.en..'.'
+        end
+        local target=(verb=='ready' or row.targets==1) and '<me>' or '<t>'
+        return ('input /%s "%s" %s'):format((verb=='ready' or verb=='pact') and 'pet' or 'ja',row.en,target)
+    end
+
+    function state.ready_input(row)
+        return selector_input(row,'ready')
+    end
+
+    function state.select_action(verb,args,identity,modes)
+        local pet_command=verb=='pact'
         if verb=='step' and (job=='DNC' or identity.sub=='DNC') then
             if lower(args)=='main' then args=modes.MainStep or 'Quickstep'
             elseif lower(args)=='alt' then args=modes.AltStep or 'Box Step' end
@@ -874,37 +923,22 @@ function M.new(env,job,now,notify)
             end
             if not selected then return nil,'Select Main, Alt, or a Quick Draw element.' end
             args=selected
-        elseif verb=='ready' and job=='BST' or verb=='pact' and job=='SMN' then
+        elseif verb=='ready' and job=='BST' then
+            if not (env.pet and env.pet.isvalid) then return nil,'An active pet is required.' end
+            local row=state.resolve_ready(args,state.ready_menu())
+            if row then return state.ready_input(row) end
+            return nil,'That action is unavailable in the current action menu.'
+        elseif verb=='pact' and job=='SMN' then
             if not (env.pet and env.pet.isvalid) then return nil,'An active pet is required.' end
         else return nil,'Selector unavailable for this job.' end
         local learned=ffxi.get_abilities and ffxi.get_abilities()
         local available=learned and learned[pet_command and 'pet_commands' or 'job_abilities']
-        local recasts=ffxi.get_ability_recasts and ffxi.get_ability_recasts()
-        local ordinal=0
-        local wanted_family=verb=='ready' and ready_families[lower(args)]
         for _,id in ipairs(available or {}) do
             local row=resources.job_abilities and resources.job_abilities[id]
-            if verb=='ready' and row and row.type=='Monster' then ordinal=ordinal+1 end
-            if row and (lower(row.en)==lower(args) or pet_command and tonumber(args)==id
-                or verb=='ready' and (tonumber(args)==ordinal or lower(args)=='default'
-                    or wanted_family and ready_family and ready_family(row.en)==wanted_family)) then
-                local valid=not pet_command or verb=='ready' and row.type=='Monster'
-                    or verb=='pact' and (row.type=='BloodPactRage' or row.type=='BloodPactWard')
+            if row and (lower(row.en)==lower(args) or pet_command and tonumber(args)==id) then
+                local valid=not pet_command or row.type=='BloodPactRage' or row.type=='BloodPactWard'
                 if valid and row.en:match("^[A-Za-z0-9 .()?'_-]+$") then
-                    local recast=recasts and recasts[row.recast_id]
-                    if not (type(recast)=='number' and recast<=0) then
-                        return nil,row.en..' is on recast or its recast is unknown.'
-                    end
-                    local player=ffxi.get_player()
-                    player=player and (player.vitals or player)
-                    if player and row.mp_cost and verb=='pact' and player.mp and player.mp<row.mp_cost then
-                        return nil,'Insufficient MP for '..row.en..'.'
-                    end
-                    if player and row.tp_cost and row.tp_cost>0 and (not player.tp or player.tp<row.tp_cost) then
-                        return nil,'Insufficient TP for '..row.en..'.'
-                    end
-                    local target=(verb=='ready' or row.targets==1) and '<me>' or '<t>'
-                    return ('input /%s "%s" %s'):format(pet_command and 'pet' or 'ja',row.en,target)
+                    return selector_input(row,verb)
                 end
             end
         end

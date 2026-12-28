@@ -624,6 +624,12 @@ class GameBridge(QObject):
                              active=session.session_id == self._active_id))
         return rows
 
+    def running_addons(self) -> list[tuple[str, str]]:
+        """(character, addon version) for each online character; "" from an addon older than 1.24.11."""
+        states = [session.state for session in self._sessions.values()]
+        return [(state["player_name"], str(state.get("addon_version") or "")) for state in states
+                if state.get("player_name")]
+
     def addon_session_info(self) -> list[dict]:
         """Online sessions with wall-clock connected_at and per-session Nexus-driven addon_state."""
         rows = []

@@ -1,5 +1,6 @@
 import json
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -117,3 +118,49 @@ def test_command_cannot_change_under_a_visible_control(tmp_path, caplog):
     write_panel(tmp_path, payload)
     assert addon_panels.send_action(Bridge(), panel, "controls", panel.sections[0].rows[0], "click")
     assert "identity changed" in caplog.text
+
+
+def test_layout_words_are_optional_and_unknown_ones_are_ignored(tmp_path):
+    plain = addon_panels.layout(addon_panels.read_panel(write_panel(tmp_path, sample())))
+    assert plain.main is None and plain.tabs == ("",) and [g.title for g in plain.groups] == ["Controls", "Display"]
+
+    payload = sample()
+    payload["sections"][0]["rows"][0].update(role="hologram", heading="yes")
+    payload["sections"][1]["tab"] = "Look"
+    read = addon_panels.layout(addon_panels.read_panel(write_panel(tmp_path, payload)))
+    assert read.main is None and read.tabs == ("Look",) and len(read.groups) == 2
+
+    for bad in ({"cell": ["one"]}, {"cell": "ab"}, {"cell": [1, 2]}):
+        payload = sample()
+        payload["sections"][0]["rows"][0].update(bad)
+        assert addon_panels.read_panel(write_panel(tmp_path, payload)) is None
+
+
+def test_drop_down_choices_are_checked_like_any_other_command(tmp_path):
+    sent = []
+    bridge = SimpleNamespace(sessions=lambda: [{"character": "Luma", "server": 1}],
+                             send_to=lambda name, server, message: sent.append(message) or True)
+
+    def panel(choices):
+        payload = sample()
+        payload["sections"][0]["rows"][0]["choices"] = choices
+        return addon_panels.read_panel(write_panel(tmp_path, payload))
+
+    good = panel([["Oak", "wood Oak"], ["Ash", "wood Ash; wait 2"]])
+    row = good.sections[0].rows[0]
+    assert addon_panels.send_action(bridge, good, "controls", row, "choice:Oak") is None
+    assert addon_panels.send_action(bridge, good, "controls", row, "choice:Ash")        # not a plain command
+    assert addon_panels.send_action(bridge, good, "controls", row, "choice:Elm")        # not on the list
+    panel([["Oak", "wood Birch"]])
+    assert "changed" in addon_panels.send_action(bridge, good, "controls", row, "choice:Oak")
+    assert sent == ["CMD|sample wood Oak"]
+    for bad in ("Oak", [["Oak"]], [["Oak", 3]], ["ab"], [["Oak", "wood"]] * 41):
+        assert panel(bad) is None
+
+
+def test_favorite_key_follows_the_command():
+    row = addon_panels.PanelRow
+    assert addon_panels.favorite_key(row("1", "switch", "Lamp", click="lamp show")) == \
+        addon_panels.favorite_key(row("2", "switch", "Lamp", click="lamp hide"))
+    assert addon_panels.favorite_key(row("1", "number", "Reach", minus="reach down", plus="reach up")) == "reach"
+    assert addon_panels.favorite_key(row("1", "line", "Status")) == ""

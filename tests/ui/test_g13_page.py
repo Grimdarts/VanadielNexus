@@ -688,6 +688,20 @@ def test_rename_page_stages_then_saves_page_names(g13_env, monkeypatch):
     assert page.bank_buttons['M2'].text() == 'M2 · Travel'
 
 
+def test_g13_notices_pet_pages_when_present(g13_env):
+    page, _, profile_dir, _ = g13_env
+    path = profile_dir / 'Controls.lua'
+    original = path.read_bytes()
+    assert page.pet_pages_notice.isHidden()
+    path.write_bytes(b"return {kind='controls',schema=1,jobs={BST={pets={['Sample Pet']={}}}}}")
+    page.refresh()
+    assert not page.pet_pages_notice.isHidden()
+    assert 'Pet pages configured for BST' in page.pet_pages_notice.text()
+    path.write_bytes(original)
+    page.refresh()
+    assert page.pet_pages_notice.isHidden()
+
+
 def test_rename_page_is_off_for_a_framework_without_page_names(g13_env, monkeypatch):
     page, *_ = g13_env
     monkeypatch.setattr(controls_edit, 'page_names_supported', lambda _w: False)

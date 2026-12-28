@@ -1,6 +1,6 @@
 _addon.name = 'VanadielNexus'
 _addon.author = 'Grimdarts'
-_addon.version = '1.24.10'
+_addon.version = '1.24.12'
 _addon.commands = {'vn', 'vanadielnexus', 'nexus'}
 
 local socket = require('socket')
@@ -538,7 +538,7 @@ local function build_and_send_state(include_bags, scan_token)
             .. (overlay and ',"overlay_fonts_protocol":2,"party_extras_protocol":1,"party_headpieces_protocol":1,"info_pills_protocol":1,"party_bars_protocol":1' or '')
             .. (overlay and ',"overlay_sizes_protocol":2' or '')
             .. (overlay and overlay.stats_host and ',"buff_casters_protocol":1,"loot_popups_protocol":1,"overlay_menus_protocol":1' or '')
-            .. string.format(',"field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"addon_state_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 6 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
+            .. string.format(',"addon_version":"' .. _addon.version .. '","field_items_protocol":1,"overlay_protocol":%d,"burst_look_protocol":%d,"small_addons_protocol":%d,"addon_characters_protocol":1,"addon_state_protocol":1,"move_protocol":1,"move_stack_selection":true,"move_last_job_id":%d}}', overlay and 6 or 0, overlay and 2 or 0, small_addons and 5 or 0, last_move_id)
     end
     update_sequence = update_sequence + 1
     payload = string.format('{"session_id":"%s","challenge":"%s","update_seq":%d%s,', json_escape(session_id), bridge_challenge, update_sequence, port_field()) .. payload:sub(2)

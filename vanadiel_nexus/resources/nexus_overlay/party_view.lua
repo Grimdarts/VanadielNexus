@@ -573,19 +573,26 @@ function View.panel_extras(view,data,x,y,geo,design,s,sw,settings,job_path,icon,
         end
         local both = member.targeted and member.subtargeted
         local aw = math.floor((both and 7 or 14)*s)
+        local framed = jobs or design.style=='nobox'
         if member.targeted then
             view:image(arrow+(both and 8 or 1)*s,top+3*s,aw,14*s,
                 white,255,view.art..'ptr_'..design.style..'.png')
-            if jobs or design.style=='nobox' then
+            if framed then
                 view:image(jx,jy,size,size,theme.edge,255,view.art..'party_target_frame.png')
             end
+        else
+            view:ready(view.art..'ptr_'..design.style..'.png')
+            if framed then view:ready(view.art..'party_target_frame.png') end
         end
         view:pad('image',first+2)
         if member.subtargeted then
             view:image(arrow+(both and 0 or 1)*s,top+3*s,aw,14*s,white,255,view.art..'ptr_sub.png')
-            if jobs or design.style=='nobox' then
+            if framed then
                 view:image(jx,jy,size,size,violet,255,view.art..'party_sub_frame.png')
             end
+        else
+            view:ready(view.art..'ptr_sub.png')
+            if framed then view:ready(view.art..'party_sub_frame.png') end
         end
         view:pad('image',first+mark_images)
     end

@@ -54,9 +54,9 @@ local FULL_NAMES = {safe='Mog Safe', safe2='Mog Safe 2', locker='Mog Locker', sa
     sack='Mog Sack', case='Mog Case'}
 
 local DEFAULT_BAG_ORDER = {
-    'inventory', 'safe', 'storage', 'temporary', 'locker', 'satchel', 'sack', 'case',
-    'wardrobe', 'safe2', 'wardrobe2', 'wardrobe3', 'wardrobe4', 'wardrobe5', 'wardrobe6',
-    'wardrobe7', 'wardrobe8', 'recycle',
+    'inventory', 'safe', 'safe2', 'storage', 'locker', 'satchel', 'sack', 'case',
+    'wardrobe', 'wardrobe2', 'wardrobe3', 'wardrobe4', 'wardrobe5', 'wardrobe6',
+    'wardrobe7', 'wardrobe8', 'temporary', 'recycle',
 }
 
 local MAX_BAGS_PER_ROW = 6

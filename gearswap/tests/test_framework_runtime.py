@@ -57,6 +57,16 @@ env.windower={
         get_player=function() return host.player end,
         get_info=function() return host.info end,
         get_items=function() return host.inventory end,
+        get_mob_by_target=function(target)
+            if target=='t' then
+                host.target_reads=(host.target_reads or 0)+1
+                return host.target
+            end
+        end,
+        get_abilities=function()
+            host.ability_reads=(host.ability_reads or 0)+1
+            return {weapon_skills=host.weapon_skills}
+        end,
     },
     add_to_chat=function(colour,text)
         -- What the game gets, row by row; messages joins a split line's later rows ("  ...") back on.
@@ -457,6 +467,182 @@ def test_reaction_pauses_after_one_failed_retry(lua, create_host):
     fire(host, b'prerender')
     assert list(host[b'sent'].values()) == [b'input /item "Remedy" <me>'] * 2
     assert b'Remedy reaction paused' in host[b'messages'][len(host[b'messages'])]
+
+
+SANGUINE_COMMAND = b'input /ws "Sanguine Blade" <t>'
+
+
+def emergency_ws_settings(job, enabled=True, hpp=40):
+    policy = f'enabled = {str(enabled).lower()}, hpp = {hpp}'
+    return ("return {schema = 1, kind = 'settings', shared = {}, "
+            f"jobs = {{{job} = {{features = {{emergency_hp_ws = {{{policy}}}}}}}}}}}").encode()
+
+
+def sanguine_host(lua, create_host, enabled=True):
+    host = create_host()
+    host[b'player'][b'status'] = 1
+    host[b'player'][b'vitals'] = lua.table_from({b'hp': 800, b'hpp': 40, b'tp': 1000})
+    host[b'target'] = lua.table_from({b'id': 1234, b'spawn_type': 16, b'hpp': 80,
+                                      b'distance': 16, b'model_size': 1})
+    host[b'weapon_skills'] = lua.table_from([45, 47])
+    if enabled:
+        host[b'sources'][b'Settings.lua'] = emergency_ws_settings('RDM')
+    return host
+
+
+@pytest.mark.parametrize(('condition', 'fires'), [
+    ('at threshold', True), ('below', True), ('above', False), ('off', False), ('999 TP', False),
+    ('idle', False), ('dead', False), ('zero HP', False), ('no skill', False),
+    ('no target', False), ('dead monster', False), ('friendly target', False), ('invalid target', False),
+    ('out of range', False), ('small model', False), ('amnesia', False), ('sleep', False),
+    ('stun', False), ('terror', False), ('petrification', False), ('charm', False), ('impairment', False),
+    ('midaction', False), ('precast in progress', False),
+])
+def test_emergency_sanguine_checks_live_requirements(lua, create_host, condition, fires):
+    host = sanguine_host(lua, create_host, condition != 'off')
+    player, target, env = host[b'player'], host[b'target'], host[b'env']
+    change = {
+        'below': (player[b'vitals'], b'hpp', 36), 'above': (player[b'vitals'], b'hpp', 41),
+        '999 TP': (player[b'vitals'], b'tp', 999), 'idle': (player, b'status', 0),
+        'dead': (player, b'status', 2), 'zero HP': (player[b'vitals'], b'hp', 0),
+        'no skill': (host, b'weapon_skills', lua.table_from([45])),
+        'no target': (host, b'target', None), 'dead monster': (target, b'hpp', 0),
+        'friendly target': (target, b'spawn_type', 2), 'invalid target': (target, b'valid_target', False),
+        'out of range': (target, b'distance', 25), 'small model': (target, b'model_size', 0),
+        'midaction': (host, b'busy', True),
+    }.get(condition)
+    if change:
+        table, key, value = change
+        table[key] = value
+    buff = {'amnesia': 16, 'sleep': 19, 'stun': 10, 'terror': 28,
+            'petrification': 7, 'charm': 14, 'impairment': 261}.get(condition)
+    if buff is not None:
+        env[b'buffactive'][buff] = True
+    env[b'get_sets']()
+    assert host[b'session'][b'state'] == b'ready'
+    if condition == 'precast in progress':
+        env[b'precast'](spell(lua))
+    fire(host, b'prerender')
+    assert list(host[b'sent'].values()) == ([SANGUINE_COMMAND] if fires else [])
+    if condition in ('off', 'idle', 'dead', 'above'):
+        assert host[b'ability_reads'] is None
+        assert host[b'target_reads'] is None
+
+
+def test_emergency_sanguine_throttles_and_retries_only_if_still_eligible(lua, create_host):
+    host = sanguine_host(lua, create_host)
+    host[b'player'][b'vitals'][b'hpp'] = 42
+    env = host[b'env']
+    env[b'get_sets']()
+    fire(host, b'prerender')
+    assert len(host[b'sent']) == 0
+    host[b'player'][b'vitals'][b'hpp'] = 40
+    host[b'time'] = 0.25
+    fire(host, b'prerender')
+    assert len(host[b'sent']) == 0
+    host[b'time'] = 0.5
+    fire(host, b'prerender')
+    for t in (0.51, 1, 3.49):
+        host[b'time'] = t
+        fire(host, b'prerender')
+    assert host[b'ability_reads'] == 1
+    assert list(host[b'sent'].values()) == [SANGUINE_COMMAND]
+    host[b'time'] = 3.5
+    fire(host, b'prerender')
+    assert list(host[b'sent'].values()) == [SANGUINE_COMMAND] * 2
+    host[b'player'][b'vitals'][b'tp'] = 3
+    host[b'time'] = 7
+    fire(host, b'prerender')
+    assert len(host[b'sent']) == 2
+    assert sum(b'Low HP: using Sanguine Blade.' in m for m in host[b'messages'].values()) == 2
+
+
+def test_emergency_sanguine_yields_and_uses_regular_precast_with_weapon_lock(lua, create_host):
+    host = sanguine_host(lua, create_host)
+    extend_sets(host, b"""
+        sanguine={path={'precast','WS','Sanguine Blade'},slots={head='Mendercloth Hood',main='Fableblade'}},
+        """)
+    env = host[b'env']
+    env[b'get_sets']()
+    env[b'self_command'](b'ps lock weapon')
+    host[b'player'][b'vitals'][b'hpp'] = 41
+    fire(host, b'prerender')
+    host[b'player'][b'vitals'][b'hpp'] = 40
+    host[b'time'] = 1
+    manual = spell(lua)
+    env[b'precast'](manual)
+    fire(host, b'prerender')
+    env[b'aftercast'](manual)
+    fire(host, b'prerender')
+    assert not list(host[b'sent'])
+    host[b'time'] = 1.5
+    fire(host, b'prerender')
+    assert list(host[b'sent'].values()) == [SANGUINE_COMMAND]
+    env[b'precast'](lua.table_from({b'action_type': b'WeaponSkill', b'id': 47,
+                                   b'english': b'Sanguine Blade', b'tp': 1000}))
+    gear = host[b'swaps'][len(host[b'swaps'])]
+    assert gear[b'head'] == b'Mendercloth Hood'
+    assert gear[b'main'] is None and gear[b'sub'] is None
+
+
+def test_emergency_sanguine_settings_apply_live_and_reload(lua, create_host):
+    host = sanguine_host(lua, create_host, enabled=False)
+    env, sources = host[b'env'], host[b'sources']
+    env[b'get_sets']()
+    fire(host, b'prerender')
+    assert not list(host[b'sent'])
+    sources[b'Settings.lua'] = emergency_ws_settings('RDM', hpp=35)
+    request_apply(host, 1, runtime_revision(lua, host))
+    assert latest_live(host)[b'request'][b'state'] == b'active'
+    fire(host, b'prerender')
+    assert not list(host[b'sent'])
+    sources[b'Settings.lua'] = emergency_ws_settings('RDM', hpp=42)
+    request_apply(host, 2, runtime_revision(lua, host))
+    host[b'time'] = 1
+    fire(host, b'prerender')
+    assert list(host[b'sent'].values()) == [SANGUINE_COMMAND]
+    env[b'file_unload']()
+    env[b'get_sets']()
+    host[b'time'] = 2
+    fire(host, b'prerender')
+    assert list(host[b'sent'].values()) == [SANGUINE_COMMAND] * 2
+    sources[b'Settings.lua'] = emergency_ws_settings('RDM', enabled=False, hpp=42)
+    request_apply(host, 1, runtime_revision(lua, host))
+    host[b'time'] = 8
+    fire(host, b'prerender')
+    assert len(host[b'sent']) == 2
+
+
+@pytest.mark.parametrize(('job', 'weapon_skills', 'expected'), [
+    ('DRK', [100, 105, 109], 'Catastrophe'),
+    ('DRK', [45, 47], 'Sanguine Blade'),
+    ('DRK', [100, 109], None),
+    ('WAR', [100, 105, 109], None),
+])
+def test_emergency_hp_ws_uses_current_weapon_and_limits_catastrophe_to_drk(lua, job, weapon_skills, expected):
+    host = _wave1_host(lua, job, {
+        ('precast', 'WS', 'Catastrophe'): {'head': 'Scythe Hood', 'main': 'Spare Scythe'},
+        ('precast', 'WS', 'Sanguine Blade'): {'head': 'Sword Hood', 'main': 'Spare Sword'},
+    }, settings_lua=emergency_ws_settings(job).decode(),
+        extra_res={b'learned_abilities': lua.table_from({b'weapon_skills': lua.table_from(weapon_skills)})})
+    env = host[b'env']
+    player = host[b'player']
+    player[b'status'] = 1
+    player[b'vitals'] = lua.table_from({b'hp': 800, b'hpp': 40, b'tp': 1000})
+    player[b'target'] = lua.table_from({b'id': 1234, b'spawn_type': 16, b'hpp': 80,
+                                        b'distance': 16, b'model_size': 1})
+    env[b'self_command'](b'ps lock weapon')
+    host[b'events'][b'prerender']()
+
+    if expected is None:
+        assert not list(host[b'sent'].values())
+        return
+
+    assert list(host[b'sent'].values()) == [f'input /ws "{expected}" <t>'.encode()]
+    assert sum(f'Low HP: using {expected}.'.encode() in m for m in host[b'messages'].values()) == 1
+    ws_id, head = (105, b'Scythe Hood') if expected == 'Catastrophe' else (47, b'Sword Hood')
+    env[b'precast'](_mk_spell(lua, expected, action_type='WeaponSkill', id=ws_id, tp=1000))
+    assert _latest_gear(host) == {b'head': head}
 
 
 def test_native_live_file_preserves_replacement_nonce_on_teardown(create_host, tmp_path):
@@ -980,6 +1166,7 @@ _WAVE1_HOST_SCRIPT = """
 local root, sources, job_name, job_id, sub_job, sub_job_id, items_res, character_name, extra_res, disk_root = ...
 local bitlib = bit or require('bit')
 local reader_mod = dofile(root .. '/PlayerSystem/core/managed_data.lua')
+local test_controls
 local env = {
     empty = { name = 'empty' },
     bit = bitlib,
@@ -987,7 +1174,15 @@ local env = {
         if disk_root and path:sub(1,#disk_root)==disk_root then path=root..path:sub(#disk_root+1) end
         local fn, err = loadfile(path)
         if not fn then error(err) end
-        return fn()
+        local module = fn()
+        if path:match('/modules/controls%.lua$') then
+            local new = module.new
+            module.new = function(...)
+                test_controls = new(...)
+                return test_controls
+            end
+        end
+        return module
     end,
 }
 local player = {
@@ -1058,7 +1253,10 @@ env.windower = {
     ffxi = {
         get_player = function() return player end,
         get_info = function() return info end,
-        get_mob_by_target = function() return player.target end,
+        get_mob_by_target = function(target)
+            if target == 'pet' then return pet.isvalid and pet or nil end
+            return player.target
+        end,
         get_mob_by_id = function(id) return player.target and player.target.id==id and player.target end,
         get_items = function() return (extra_res and extra_res.items_bag) or { inventory = {} } end,
         get_ability_recasts = function() return ability_recasts end,
@@ -1082,7 +1280,7 @@ return {
     env = env, player = player, info = info, world = world, buffactive = buffactive, pet = pet,
     ability_recasts = ability_recasts, sent = sent, messages = messages, colours = colours, equipped = equipped,
     events = events, session = session, sources = sources,
-    live = live_log, send_state = send_state, cancel_state = cancel_state,
+    live = live_log, send_state = send_state, cancel_state = cancel_state, controls = test_controls,
     revision = function() return reader_mod.revision(sources, job_name) end,
     set_time = function(t) now_time = t end,
 }
@@ -7673,6 +7871,166 @@ def test_smn_lag_retry_reapplies_pet_midcast_once_while_pending(lua):
     assert len([cmd for cmd in host[b'sent'].values() if b'route-pet-retry' in cmd]) == 1
 
 
+def test_pet_pages_follow_the_live_pet_during_an_action(lua):
+    host = _wave1_host(lua, 'BST', {
+        ('idle',): {'head': 'IdleHead'},
+        ('precast', 'FC'): {'head': 'CastHead'},
+    }, settings_lua="return {schema=1,kind='settings',shared={controls=true}}", controls_lua="""
+        return {schema=1,kind='controls',shared={M1={[4]={command='follow',args={'Shared'}}}},
+            jobs={BST={
+                all={M1={[1]={command='follow',args={'Job'}},[2]={command='follow',args={'Job'}}}},
+                subjobs={NIN={M1={[1]={command='follow',args={'Subjob'}}}}},
+                pets={['Sample Pet']={M1={
+                    [1]={command='follow',args={'Pet'}},[2]={remove=true}
+                }}}
+            }}
+        }
+    """, sub_job='NIN', sub_job_id=13)
+    env, pet, controls = host[b'env'], host[b'pet'], host[b'controls']
+    key = env[b'self_command']
+
+    def labels():
+        state = controls[b'overlay_state'](True, False)
+        return {k: v[b'label'] for k, v in state[b'labels'].items()}
+
+    assert labels() == {1: b'Follow Subjob', 2: b'Follow Job', 4: b'Follow Shared'}
+    pet[b'name'], pet[b'isvalid'] = b'sAMPLE pET', True
+    env[b'pet_change'](pet, True)
+    assert labels() == {1: b'Follow Pet', 4: b'Follow Shared'}
+    key(b'ps key M1 1')
+    assert host[b'sent'][1] == b'input /follow Pet'
+    key(b'ps key M1 2')
+    assert len(host[b'sent']) == 1
+
+    spell = _mk_spell(lua, 'Utsusemi: Ichi')
+    env[b'precast'](spell)
+    session = host[b'session']
+    assert session[b'in_action']
+    equipped = len(host[b'equipped'])
+    pet[b'name'] = b'Unlisted Pet'
+    env[b'pet_change'](pet, True)
+    assert session[b'in_action'] and len(host[b'equipped']) == equipped
+    assert labels()[1] == b'Follow Subjob'
+    env[b'aftercast'](spell)
+
+    # The throttled overlay poll also catches a changed target before any GearSwap pet event.
+    pet[b'name'] = b'Sample Pet'
+    assert labels()[1] == b'Follow Pet'
+    pet[b'isvalid'] = False
+    key(b'ps key M1 1')
+    assert host[b'sent'][2] == b'input /follow Subjob'
+    assert labels()[2] == b'Follow Job'
+    env[b'pet_change'](pet, False)
+    assert host[b'live'][len(host[b'live'])][b'controls'][b'labels'][b'1'] == b'Follow Subjob'
+
+
+def test_ready_labels_dispatch_the_same_live_move_and_use_its_recast(lua):
+    names = ('Bite', 'Pecking Flurry', 'Fireball', 'Corrosive Ooze', 'Sweeping Gouge', 'Wild Carrot')
+    rows = {710+i: lua.table_from({b'en': name.encode(), b'type': b'Monster', b'recast_id': 100+i})
+            for i, name in enumerate(names)}
+    rows[709] = lua.table_from({b'en': b'Fight', b'type': b'PetCommand', b'recast_id': 40})
+    menu = lua.table_from([709, *range(710, 716)])
+    args = ('pEcKiNg fLuRrY', '2', '711', 'Physical', 'MultiHit', 'Magic', 'MagicAccuracy',
+            'PhysicalDebuff', 'Support', 'Missing Move', 'default', 'Debuff')
+    bindings = ','.join(f"[{i}]={{command='ps.ready',args={{'{arg}'}}}}" for i, arg in enumerate(args, 1))
+    host = _wave1_host(lua, 'BST', {('idle',): {'head': 'IdleHead'}},
+                       settings_lua="return {schema=1,kind='settings',shared={controls=true}}",
+                       controls_lua="return {schema=1,kind='controls',shared={M1={" + bindings + "}}}",
+                       extra_res={b'job_abilities': lua.table_from(rows),
+                                  b'learned_abilities': lua.table_from({b'pet_commands': menu})})
+    env, pet, controls = host[b'env'], host[b'pet'], host[b'controls']
+    overlay = controls[b'overlay_state']
+    key = env[b'self_command']
+    assert not overlay(True, False)[b'labels'][1][b'available']
+    key(b'ps key M1 1')
+    assert b'active pet' in host[b'messages'][len(host[b'messages'])]
+    assert len(host[b'sent']) == 0
+
+    pet[b'isvalid'], pet[b'name'] = True, b'Sample Pet'
+    env[b'pet_change'](pet, True)
+    for i in range(len(names)):
+        host[b'ability_recasts'][100+i] = 0
+    snapshot = overlay(True, False)
+    labels = snapshot[b'labels']
+    ffxi = env[b'windower'][b'ffxi']
+    count = lua.table_from({b'calls': 0})
+    wrap = lua.eval("function(read, count) return function() count.calls=count.calls+1; return read() end end")
+    ffxi[b'get_abilities'] = wrap(ffxi[b'get_abilities'], count)
+    assert lua.eval('rawequal')(snapshot, overlay(True, False))
+    assert count[b'calls'] == 1
+    for i, name in enumerate((names[1], names[1], names[1], *names, None, names[0], names[3]), 1):
+        key(f'ps key M1 {i}'.encode())
+        if name is None:
+            assert not labels[i][b'available']
+            assert b'No matching Ready move' in host[b'messages'][len(host[b'messages'])]
+        else:
+            assert labels[i][b'label'] == name.encode()
+            assert host[b'sent'][len(host[b'sent'])] == f'input /pet "{name}" <me>'.encode()
+    assert len(host[b'sent']) == len(args)-1
+    key(b'ps ready MagicAccuracy')
+    assert host[b'sent'][len(host[b'sent'])] == b'input /pet "Corrosive Ooze" <me>'
+
+    host[b'ability_recasts'][101] = 3.25
+    recasts = controls[b'overlay_recasts'](lua.table_from({1: labels[1], 4: labels[4]}))
+    assert list(recasts.values()) == [4]
+    sent = len(host[b'sent'])
+    key(b'ps key M1 1')
+    assert len(host[b'sent']) == sent
+    assert b'on recast' in host[b'messages'][len(host[b'messages'])]
+    host[b'ability_recasts'][101] = 0
+    menu[2], menu[3] = menu[3], menu[2]
+    key(b'ps key M1 2')
+    assert host[b'sent'][sent+1] == b'input /pet "Pecking Flurry" <me>'
+    assert overlay(True, False)[b'labels'][2][b'label'] == b'Bite'
+    menu[2] = 709
+    key(b'ps key M1 1')
+    assert len(host[b'sent']) == sent+1
+    assert b'no longer in the Ready menu' in host[b'messages'][len(host[b'messages'])]
+    assert not overlay(True, False)[b'labels'][1][b'available']
+    menu[2] = 711
+    key(b'ps key M1 1')
+    assert host[b'sent'][sent+2] == b'input /pet "Pecking Flurry" <me>'
+
+
+def test_controls_without_pet_pages_or_ready_do_not_poll_pet_state(lua):
+    host = _wave1_host(lua, 'BST', {('idle',): {'head': 'IdleHead'}},
+                       settings_lua="return {schema=1,kind='settings',shared={controls=true}}",
+                       controls_lua="""return {schema=1,kind='controls',shared={
+                           M1={[1]={command='follow',args={'Sample'}}}
+                       }}""")
+    env, controls = host[b'env'], host[b'controls']
+    ffxi = env[b'windower'][b'ffxi']
+    ffxi[b'get_mob_by_target'] = lua.eval("function() error('unexpected pet poll') end")
+    ffxi[b'get_abilities'] = lua.eval("function() error('unexpected Ready poll') end")
+    assert controls[b'overlay_state'](True, False)[b'labels'][1][b'label'] == b'Follow Sample'
+    env[b'self_command'](b'ps key M1 1')
+    assert list(host[b'sent'].values()) == [b'input /follow Sample']
+
+
+@pytest.mark.parametrize('avatar_macros', ["{Ifrit={book=7,set=2}}", "{}", None])
+def test_smn_release_returns_to_the_main_book_when_avatar_macros_are_configured(lua, avatar_macros):
+    smn = f"avatar_macros={avatar_macros}" if avatar_macros is not None else ''
+    settings = ("return {schema=1,kind='settings',shared={features={macros={enabled=false}}},"
+                "jobs={SMN={macros={book=3,set=4},features={smn={" + smn + "}}}}}")
+    host = _wave1_host(lua, 'SMN', {('idle',): {'head': 'IdleHead'}}, settings_lua=settings)
+    env, pet = host[b'env'], host[b'pet']
+    pet[b'isvalid'], pet[b'name'] = True, b'Ifrit'
+    env[b'pet_change'](pet, True)
+    tick = host[b'events'][b'prerender']
+    tick()
+    host[b'set_time'](1)
+    tick()
+    before = len(host[b'sent'])
+    pet[b'isvalid'] = False
+    env[b'pet_change'](pet, False)
+    host[b'set_time'](3)
+    tick()
+    host[b'set_time'](4)
+    tick()
+    expected = [b'input /macro book 3', b'input /macro set 4'] if avatar_macros and avatar_macros != '{}' else []
+    assert list(host[b'sent'].values())[before:] == expected
+
+
 def test_smn_avatar_macros_and_manual_ps_siphon_command(lua):
     sets = {('idle',): {'head': 'SmnIdleHead'}}
     # Default: ps siphon refused when siphon_command is off.
@@ -7697,7 +8055,7 @@ def test_smn_avatar_macros_and_manual_ps_siphon_command(lua):
     tick()
     assert b'input /macro set 2' in list(host[b'sent'].values())
 
-    # Dismissing does not trigger a macro switch.
+    # There is no main book configured in this profile.
     before = len(list(host[b'sent'].values()))
     env[b'pet_change'](lua.table_from({b'name': b'Ifrit', b'isvalid': False}), False)
     host[b'set_time'](4)

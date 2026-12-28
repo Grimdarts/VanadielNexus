@@ -444,7 +444,12 @@ def test_a_target_change_moves_no_other_piece_onto_a_new_picture(lua):
         primitive=function(kind)
             local obj=plain(kind)
             local path, destroy=obj.path, obj.destroy
-            obj.path=function(self,...) if self.visible then swaps=swaps+1 end return path(self,...) end
+            obj.path=function(self,...)
+                -- Out of sight counts too: a target frame that loads as it appears covers the helmet under it.
+                local fill=(...):find('fill.png',1,true)
+                if self.visible or not fill then swaps=swaps+1 end
+                return path(self,...)
+            end
             obj.destroy=function(self) destroyed=destroyed+1; return destroy(self) end
             return obj
         end
@@ -475,6 +480,47 @@ def test_a_target_change_moves_no_other_piece_onto_a_new_picture(lua):
                         assert(swaps==0,layout..' '..style..' reloaded '..swaps)
                         assert(destroyed==0)
                     end
+                end
+            end
+        end
+    """)
+
+
+def test_a_target_change_leaves_helmets_alone_on_a_large_free_bar(lua):
+    """Bigger, unsnapped bars laid over the game's list, with headpiece icons."""
+    lua.execute("""
+        party={party1_count=6}
+        for i=0,5 do
+            party['p'..i]={name='Member'..i,zone=17,hpp=90,hp=1500,mpp=60,mp=700,tp=1200+i*300,
+                mob={id=10+i,main_job=i+1}}
+        end
+        player.buffs={2,13,33}
+        o.position=function() return 1500,800 end
+        for _,scale in ipairs{1,1.3,1.6,2.2} do
+            o.party_scale=scale
+            for _,tile in ipairs{'0','1'} do
+                for _,layout in ipairs{'stacked','wide'} do
+                    o:configure_party_bars(layout,'glass','0','1','1')
+                    o:configure_party_extras('1','1','32','auto','empyrean',tile,'party','C:/icons',
+                        'WAR:101,MNK:102,WHM:103,BLM:104,RDM:105,THF:106,')
+                    target,subtarget=nil,nil
+                    settle()
+                    local helmets, touched = 0, 0
+                    for _,obj in ipairs(objects) do
+                        if obj.visible and obj.last_path and obj.last_path[1]:find('C:/icons/',1,true) then
+                            helmets=helmets+1
+                            for _,method in ipairs{'path','pos','size','color','alpha','show','hide','destroy'} do
+                                local call=obj[method]
+                                obj[method]=function(...) touched=touched+1; return call(...) end
+                            end
+                        end
+                    end
+                    assert(helmets==6)
+                    for _,id in ipairs{11,14,10,15,12,11} do
+                        subtarget={id=id,hpp=80,name='x'}; settle()
+                        target,subtarget=subtarget,nil; settle()
+                    end
+                    assert(touched==0,layout..' '..scale..' touched '..touched)
                 end
             end
         end

@@ -40,3 +40,27 @@ def test_bags_use_owned_capacity_and_coalesce_changes():
         local third=bags:read({gil=false, hidden={}})
         assert(third.gil==nil)
     """)
+
+
+def test_every_bag_list_follows_the_view_house_menu():
+    from vanadiel_nexus.core import bag_overlay
+
+    order = (["inventory", "safe", "safe2", "storage", "locker", "satchel", "sack", "case", "wardrobe"]
+             + [f"wardrobe{n}" for n in range(2, 9)] + ["temporary", "recycle"])
+    assert list(bag_overlay.BAGS) == order   # app preview and switches
+
+    overlay = Path("vanadiel_nexus/resources/nexus_overlay")
+    lua = pytest.importorskip("lupa.lua51").LuaRuntime()
+    lua.globals().Bags = lua.execute((overlay / "bag_state.lua").read_text(encoding="utf-8"))
+    live = lua.execute("""
+        local ffxi = {get_bag_info=function(id) return {max=80, count=id} end}
+        return Bags.new(ffxi, function() return 0 end):read({hidden={}}).bags
+    """)
+    assert [bag.id for bag in live.values()] == order
+    ids = {bag.id: bag.used for bag in live.values()}   # each name still reads its own game bag
+    assert ids == {"inventory": 0, "safe": 1, "storage": 2, "temporary": 3, "locker": 4, "satchel": 5, "sack": 6,
+                   "case": 7, "wardrobe": 8, "safe2": 9, **{f"wardrobe{n}": n + 8 for n in range(2, 9)}, "recycle": 17}
+
+    view = (overlay / "bag_view.lua").read_text(encoding="utf-8")
+    block = view.split("local DEFAULT_BAG_ORDER = {", 1)[1].split("}", 1)[0]
+    assert [name.strip().strip("'") for name in block.split(",") if name.strip()] == order

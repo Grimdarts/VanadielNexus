@@ -141,13 +141,20 @@ function View.draw(view, data, host, player)
     local tile = math.floor(24 * s)
     local icon_step = math.floor(30 * s)
     local status_height = math.floor(36 * s)
+    local per_row = math.max(1, math.floor((width - 2 * pad - math.floor(62 * s) + math.floor(6 * s)) / icon_step))
+    -- A player's buffs go on as many lines as they need. An enemy's stay on one.
+    local wrap_step = math.floor(28 * s)
+    local function status_size(count)
+        if count == 0 then return 0 end
+        return status_height + (data.wrap and math.ceil(count / per_row) - 1 or 0) * wrap_step
+    end
     local hp_bar_h = classic and math.floor(12 * s) or math.floor(9 * s)
     local sub_bar_h = classic and math.floor(10 * s) or math.floor(6 * s)
     local bars_top = line + math.floor(13 * s)
     local row_top = bars_top + hp_bar_h + math.floor(8 * s)
     local height = row_top + math.floor(5 * s)
         + (data.victim and line or 0) + (data.cast and line or 0)
-        + (#buffs > 0 and status_height or 0) + (#debuffs > 0 and status_height or 0)
+        + status_size(#buffs) + status_size(#debuffs)
     local x, y = data.x, data.y
     if host then x, y = host:position('target', player, data.now, width, height, 110) end
     local left, right = x + pad, x + width - pad
@@ -247,9 +254,9 @@ function View.draw(view, data, host, player)
         if #entries == 0 then return end
         local start = left + math.floor(62 * s)
         view:text(left, row_y + math.floor(4 * s), label, 11, theme.muted, false, nil, false, nil, text_style)
-        for i = 1, math.min(#entries, math.floor((right - start + math.floor(6 * s)) / icon_step)) do
-            local entry, tile_x = entries[i], start + (i - 1) * icon_step
-            view:icon_tile(tile_x, row_y, tile, tint, entry.path)
+        for i = 1, data.wrap and #entries or math.min(#entries, per_row) do
+            local entry, tile_x = entries[i], start + (i - 1) % per_row * icon_step
+            view:icon_tile(tile_x, row_y + math.floor((i - 1) / per_row) * wrap_step, tile, tint, entry.path)
             if entry.timer then
                 -- The existing text pool forwards changes only. No timer strings are formatted here.
                 local inset = math.floor((tile - #entry.timer * 5 * s) / 2)
@@ -257,7 +264,7 @@ function View.draw(view, data, host, player)
                     theme.text, false, nil, false, nil, text_style)
             end
         end
-        row_y = row_y + status_height
+        row_y = row_y + status_size(#entries)
     end
     status_row('Buffs', buffs, shade(theme, green))
     status_row('Debuffs', debuffs, shade(theme, red))

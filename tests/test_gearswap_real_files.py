@@ -4,19 +4,22 @@ import gc
 import hashlib
 import os
 import shutil
+import subprocess
+import sys
 import time
 from pathlib import Path
 
 import pytest
 
 if os.environ.get('VN_LUA_RUNTIME'):
-    import sys
-
     sys.path.insert(0, os.environ['VN_LUA_RUNTIME'])
 
 pytest.importorskip('lupa.luajit21', reason='GearSwap sandbox requires lupa')
 
 from vanadiel_nexus.core import gearswap_reader as reader  # noqa: E402
+
+
+FRESH_APP = 'VN_TEST_FRESH_APP'
 
 
 @pytest.fixture
@@ -60,7 +63,18 @@ def test_legacy_job_read_is_complete_cached_and_read_only(windower):
     assert cold <= 5.0 and warm <= 0.2, (cold, warm)
 
 
-def test_sets_page_construction_is_fast(qtbot, windower, monkeypatch):
+def test_sets_page_construction_is_fast(tmp_path):
+    # Timed in its own process: UI tests that run first leave the app style, style sheet and key filter on the
+    # shared QApplication, and those make every new widget several times slower.
+    run = subprocess.run(
+        [sys.executable, '-m', 'pytest', '-q', '-p', 'no:faulthandler', '-p', 'no:cacheprovider', '--tb=short',
+         '--basetemp', str(tmp_path / 'fresh'), f'{Path(__file__)}::test_sets_page_construction_in_a_fresh_app'],
+        cwd=Path(__file__).parents[1], env={**os.environ, FRESH_APP: '1'}, capture_output=True, text=True, timeout=60)
+    assert run.returncode == 0 and '1 passed' in run.stdout, run.stdout + run.stderr
+
+
+@pytest.mark.skipif(FRESH_APP not in os.environ, reason='run by test_sets_page_construction_is_fast')
+def test_sets_page_construction_in_a_fresh_app(qtbot, windower, monkeypatch):
     monkeypatch.setenv('VN_DATA_DIR', str(windower.parent / 'data'))
     from tests.conftest import register_for_disposal
     from vanadiel_nexus import __version__

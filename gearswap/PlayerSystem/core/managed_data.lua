@@ -659,6 +659,9 @@ local job_feature_defaults={
 }
 local string_list={type='array',item={type='string'}}
 local id_list={type='array',item=int(1,65535)}
+-- The six qualifying main/support jobs plus other mains with a level 99 Sword cap of at least 300.
+local sanguine_jobs={WAR=true,RDM=true,PLD=true,DRK=true,BLU=true,RUN=true,
+    THF=true,BST=true,BRD=true,RNG=true,SAM=true,NIN=true,DRG=true,COR=true,DNC=true}
 local job_feature_fields={
     ignore_sird=string_list,always_swap_moves=string_list,proc_weapon_ids=id_list,
     avatar_macros={type='map',values=book_set},spellset_macros={type='map',values=book_set},
@@ -674,6 +677,10 @@ local ammo_options={ranged_id=0,accuracy_id=0,ws_id=0,magic_id=0,qd_id=0,melee_w
 
 local function job_features(job)
     local schema,defaults={},{}
+    if sanguine_jobs[job] then
+        schema.emergency_hp_ws=record({enabled=boolean,hpp=int(1,100)})
+        defaults.emergency_hp_ws={enabled=false,hpp=40}
+    end
     local key=job:lower()
     local values=job_feature_defaults[key]
     if not values then return schema,defaults end
@@ -819,7 +826,7 @@ local function describe(schema,defaults,prefix,job)
         end
         local kind=kinds[field.type]
         if field.type=='array' then kind=field.item.type=='string' and 'string_list' or 'id_list' end
-        local feature=job and (key=='aftermath' and 'aftermath' or job:lower())
+        local feature=job and ((key=='aftermath' or key=='emergency_hp_ws') and key or job:lower())
             or prefix=='features' and key or nil
         rows[#rows+1]={path=path,kind=kind,min=field.min or (field.positive and 0 or nil),max=field.max,
             values=field.enum,default=value,feature=feature}
@@ -1661,12 +1668,26 @@ function M.controls(doc)
     for job,node in pairs(body.jobs and map(body.jobs,'controls.jobs') or {}) do
         local context='controls.jobs.'..job
         if not job_names[job] then fail(node,context,'invalid main job') end
-        local group=fields(node,{all=true,subjobs=true},context)
+        local group=fields(node,{all=true,subjobs=true,pets=true},context)
         local result={all=control_pages(group.all,context..'.all',true),subjobs={},table=insertion(node),
             subjobs_table=insertion(group.subjobs)}
         for sub,subnode in pairs(group.subjobs and map(group.subjobs,context..'.subjobs') or {}) do
             if not job_names[sub] then fail(subnode,context,'invalid subjob '..sub) end
             result.subjobs[sub]=control_pages(subnode,context..'.subjobs.'..sub)
+        end
+        if group.pets then
+            result.pets={}
+            local seen={}
+            for pet,petnode in pairs(map(group.pets,context..'.pets')) do
+                if type(pet)~='string' or #pet==0 or #pet>32 or pet:find('[^ -~]')
+                    or pet:match('^ ') or pet:match(' $') then
+                    fail(petnode,context..'.pets','invalid pet name '..tostring(pet))
+                end
+                local name=pet:lower()
+                if seen[name] then fail(petnode,context..'.pets','duplicate pet name '..pet) end
+                seen[name]=true
+                result.pets[pet]=control_pages(petnode,context..'.pets.'..pet)
+            end
         end
         out.jobs[job]=result
     end

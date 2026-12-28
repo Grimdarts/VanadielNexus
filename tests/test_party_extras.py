@@ -367,3 +367,76 @@ def test_member_walking_into_your_zone_gets_the_job_and_buffs(lua):
         state:sync(party,17)
         assert(state:member_job(calla)==nil and #state:member_buffs(calla)==2)
     """)
+
+
+def test_target_bar_shows_a_party_members_own_buffs_and_nobody_elses(lua):
+    """2026-12-28: only what the game sent (yourself, and party members in your zone)."""
+    lua.execute("""
+        local function buff_packet(...)
+            local slots = {}
+            for _, entry in ipairs{...} do
+                local id, list, body, mask = entry[1], entry[2], {}, {0,0,0,0,0,0,0,0}
+                for i = 0, 31 do
+                    local status = list[i+1] or 255
+                    body[#body+1] = string.char(status % 256)
+                    local at = math.floor(i/4)+1
+                    mask[at] = mask[at] + math.floor(status/256) * 4^(i%4)
+                end
+                slots[#slots+1] = string.char(id,0,0,0,0,0,0,0,unpack(mask)) .. table.concat(body)
+            end
+            while #slots < 5 do slots[#slots+1] = string.rep('\\0',48) end
+            return string.char(0x76,0,0,0) .. table.concat(slots)
+        end
+        local here = 17
+        local player = {id=10, name='Dawn', main_job_id=7, buffs={40,255,2}}
+        local ally = {name='Fern', zone=here, mob={id=11}}
+        local party = {party1_count=2, party2_count=1, p0={name='Dawn',zone=here,mob={id=10}}, p1=ally,
+            a10={name='Far',zone=here,mob={id=12}}}
+        local drawn
+        local pieces = {new=function() return {count=1, hide=function(self) self.count=0 end} end}
+        local target
+        windower = {ffxi={get_player=function() return player end, get_party=function() return party end,
+            get_info=function() return {zone=here,logged_in=true} end,
+            get_mob_by_id=function() end, get_mob_by_index=function() end,
+            get_mob_by_target=function(key) if key=='t' then return target end end}}
+        package.preload.images=function() return {} end
+        package.preload.texts=function() return {} end
+        local o = setmetatable({root=root, ffxi=windower.ffxi, pieces=pieces, themes={nexus={}}, bar_materials={},
+            positions={}, boxes={}, clock=function() return 5 end, icon=function(_,id) return id end,
+            load_icons=function() end, track=function() end, res={},
+            view={draw=function(_,data) drawn=data; return 1,1,1,1 end},
+            settings={enabled=true,everyone=true,theme='nexus',override='global',enemy_look='panel',scale=1,
+                boxes={enemy=true}}}, Overlay)
+        local function look(id, more)
+            target = {id=id, name='x', hpp=100, index=id, spawn_type=13}
+            for k,v in pairs(more or {}) do target[k]=v end
+            o:frame_target(player, windower.ffxi.get_info(), 5)
+            return table.concat(drawn.buffs,','), table.concat(drawn.debuffs,',')
+        end
+        local function expect(id, good, bad, more)
+            local g, b = look(id, more)
+            assert(g==good and b==bad, id..': '..g..' / '..b)
+        end
+        expect(10, '40', '2')                          -- yourself, the game's own list
+        expect(11, '', '')                             -- nothing sent yet, so nothing claimed
+        o:incoming(0x076, buff_packet({11,{33,214,214,3,580}}))
+        expect(11, '33,214,214,580', '3')              -- two of the same song both show; party bars are off here
+        assert(drawn.wrap and not drawn.enemy)
+        local same = drawn.buffs
+        look(11); assert(drawn.buffs == same)          -- same list, so icons aren't looked up again
+        expect(12, '', '')                             -- alliance
+        expect(99, '', '')                             -- someone outside the party
+        expect(11, '', '', {hpp=0})
+        o:incoming(0x076, buff_packet({11,{}}))
+        expect(11, '', '')                             -- everything wore off
+        o:incoming(0x076, buff_packet({11,{33}}))
+        expect(11, '33', '')
+        ally.zone, ally.mob = 50, nil
+        expect(11, '', '')                             -- left the zone
+        ally.zone, ally.mob = here, {id=11,is_npc=true}
+        expect(11, '', '')                             -- trusts send no list
+        o.settings.everyone = false
+        o.next_frame, o.party_roster = 0, {}
+        o.incoming(o, 0x076, buff_packet({11,{33}}))
+        assert(not next(o.party_roster))               -- players switched off: the packet isn't even read
+    """)

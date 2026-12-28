@@ -201,6 +201,7 @@ class MainWindow(QMainWindow):
 
         ctx.bridge.state_received.connect(self._on_game_state)
         ctx.bridge.connection_changed.connect(self._on_connection)
+        ctx.bridge.sessions_changed.connect(self.refresh_setup_pill)  # another box may run an older addon
         ctx.bridge.notice.connect(self.show_status)
         ctx.windower_changed.connect(lambda _p: self.refresh_setup_pill())
         if not ctx.bridge.listening:
@@ -487,8 +488,11 @@ class MainWindow(QMainWindow):
         if event.type() == QEvent.ActivationChange and self.isActiveWindow():
             self.refresh_setup_pill()  # back from updating the addon or init.txt by hand
 
+    def setup_steps(self) -> list:
+        return setup_check.run_checks(self.ctx.windower_dir, self.ctx.bridge.running_addons())
+
     def setup_summary(self) -> tuple:
-        return setup_check.summary(setup_check.run_checks(self.ctx.windower_dir))
+        return setup_check.summary(self.setup_steps())
 
     def refresh_setup_pill(self) -> None:
         done, total = self.setup_summary()

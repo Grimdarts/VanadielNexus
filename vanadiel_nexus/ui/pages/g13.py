@@ -1025,6 +1025,10 @@ class G13Page(Page):
         top_row.addWidget(self.job_startup_box)
         top_row.addWidget(self.live_pill)
         self.layout_.addWidget(top_row)
+        self.pet_pages_notice = widgets.label('', 'Caption')
+        self.pet_pages_notice.setWordWrap(True)
+        self.pet_pages_notice.hide()
+        self.layout_.addWidget(self.pet_pages_notice)
 
         splitter = widgets.Splitter(Qt.Horizontal)
         splitter.setChildrenCollapsible(False)
@@ -2083,6 +2087,7 @@ class G13Page(Page):
         self._page_names_ok = False
         self._startup = None
         self.enable_controls_btn.hide()
+        self.pet_pages_notice.hide()
 
         prof = self._active_profile
         if prof is not None:
@@ -2098,6 +2103,15 @@ class G13Page(Page):
                     self._enchant_items = self._enchant_names(resp)
                 if resp.get('ok') and 'controls' in resp:
                     self._committed_controls = controls_edit.controls_from_response(resp)
+                    controls_doc = resp.get('controls') or {}
+                    pet_jobs = [job for job, node in (controls_doc.get('jobs') or {}).items()
+                                if node.get('pets')]
+                    if pet_jobs:
+                        self.pet_pages_notice.setText(
+                            'Pet pages configured for ' + ', '.join(sorted(pet_jobs))
+                            + '. Edit them in Controls.lua. They can override the keys shown here.'
+                        )
+                        self.pet_pages_notice.show()
                     self._committed_page_names = controls_edit.page_names_from_response(resp)
                     self._page_names_ok = (prof.has_controls_provenance
                                            and controls_edit.page_names_supported(self.ctx.windower_dir))

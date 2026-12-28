@@ -351,7 +351,7 @@ def test_manifest_matches_every_payload_byte(reader):
     manifest = PAYLOAD / 'manifest.lua'
     doc = reader[b'parse'](manifest.read_bytes(), b'manifest.lua')
     result = reader[b'manifest'](doc)
-    assert result[b'framework_version'] == b'1.4.7'
+    assert result[b'framework_version'] == b'1.4.9'
     assert list(result[b'reads_schema'].values()) == [1]
     hashes = {path.relative_to(PAYLOAD).as_posix().encode(): hashlib.sha256(path.read_bytes()).hexdigest().encode()
               for path in PAYLOAD.rglob('*.lua') if path != manifest}
@@ -830,6 +830,21 @@ def test_reader_rejects_invalid_page_names(lua, reader, options, sources, block,
     assert context in diagnostic[b'message']
 
 
+@pytest.mark.parametrize('pets', [
+    b"{[1]={}}", b"{['']={}}", b"{[' ']={}}", b"{['Name ']={}}",
+    b"{['" + b'a' * 33 + b"']={}}", br"{['Pet\nName']={}}",
+    b"{['Pet Name']={},['PET NAME']={}}",
+])
+def test_reader_rejects_invalid_pet_names(lua, reader, options, sources, pets):
+    sources[b'Controls.lua'] = b"return {kind='controls',schema=1,jobs={RDM={pets=" + pets + b"}}}"
+    result = read(lua, reader, options, sources)
+    assert not result[b'ok']
+    diagnostic = result[b'diagnostics'][1]
+    assert diagnostic[b'file'] == b'Controls.lua'
+    assert b'controls.jobs.RDM.pets' in diagnostic[b'message']
+    assert b'pet name' in diagnostic[b'message'] or b'expected named map' in diagnostic[b'message']
+
+
 def test_controls_key_range_diagnostic_uses_en_dash(lua, reader, options, sources):
     sources[b'Controls.lua'] = (
         b"return {schema=1, kind='controls', shared={M1={[23]={command='ps.help'}}}}"
@@ -1001,7 +1016,7 @@ def test_tier1_manifest_gates_new_features_and_accepts_legacy_manifest(reader):
         b'lugra', b'th', b'no_swap_gear', b'transport_lock', b'lockstyle', b'macros',
         b'aftermath', b'ammo_tp_guard', b'ammo_warning', b'cp', b'dw_receiver', b'enchantment',
         b'required_gear', b'skillchain_observer', b'utsu_guard', b'weakness', b'unpack', b'macro_maps',
-        b'warp_spells', b'hotkey_addon_ops', b'custom_modes', b'status_panel',
+        b'warp_spells', b'hotkey_addon_ops', b'custom_modes', b'status_panel', b'emergency_hp_ws',
     } | {p.stem.lower().encode() for p in (PAYLOAD / 'jobs').glob('*.lua')}
     legacy = payload[:payload.index(b'    features = {')] + payload[payload.index(b'    addon_operations = {'):]
     legacy = legacy.replace(b"'1.2.0'", b"'1.0.16'")
@@ -1156,6 +1171,8 @@ def test_tier2_settings_schema_only_projects_live_shared_and_job_fields(lua, rea
         code = key.decode()
         expected = {'features.aftermath.enabled', 'features.aftermath.weapon_ids'}
         expected |= {f'features.{code.lower()}.{field}' for field in job_fields.get(code, '').split()}
+        if code in 'WAR RDM PLD DRK BLU RUN THF BST BRD RNG SAM NIN DRG COR DNC'.split():
+            expected |= {'features.emergency_hp_ws.enabled', 'features.emergency_hp_ws.hpp'}
         if code in {'COR', 'NIN', 'RNG'}:
             fields = ammo_fields - {'accuracy_id'} if code == 'NIN' else ammo_fields
             expected |= {f'features.ammo.{field}' for field in fields}

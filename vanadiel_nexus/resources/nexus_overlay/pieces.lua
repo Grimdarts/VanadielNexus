@@ -84,6 +84,14 @@ function Pieces:pad(kind, slot)
     end
 end
 
+-- Give the next picture its file but keep it out of sight, so it is loaded before it is first needed. A frame
+-- that loads as it appears can cover what is under it for a moment.
+function Pieces:ready(path)
+    local node = self:node('image')
+    if node.path ~= path then node.object:path(path); node.path = path end
+    if node.shown ~= false then node.shown = false; node.object:hide() end
+end
+
 -- Only tell Windower about what changed.
 local function put(node, what, a, b, c)
     local old = node.set[what]

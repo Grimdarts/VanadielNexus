@@ -3,12 +3,13 @@ from . import overlay_look
 from .small_addons import choice, overlay_number
 from .stats_overlay import appearance
 
+# The game's View House order, after Inventory. Keep in step with bag_state.lua and bag_view.lua.
 BAGS = {
-    "inventory": "Inventory", "safe": "Mog Safe", "storage": "Storage",
-    "temporary": "Temporary", "locker": "Mog Locker", "satchel": "Mog Satchel",
+    "inventory": "Inventory", "safe": "Mog Safe", "safe2": "Mog Safe 2",
+    "storage": "Storage", "locker": "Mog Locker", "satchel": "Mog Satchel",
     "sack": "Mog Sack", "case": "Mog Case", "wardrobe": "Mog Wardrobe",
-    "safe2": "Mog Safe 2", **{f"wardrobe{n}": f"Mog Wardrobe {n}" for n in range(2, 9)},
-    "recycle": "Recycle",
+    **{f"wardrobe{n}": f"Mog Wardrobe {n}" for n in range(2, 9)},
+    "temporary": "Temporary", "recycle": "Recycle",
 }
 
 

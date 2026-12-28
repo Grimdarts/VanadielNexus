@@ -644,6 +644,11 @@ function Overlay:party_options()
     if party and party.enabled and options and (options.jobs or options.buffs) then return options end
 end
 
+-- The target bar shows party members' own buffs, so it needs the party's buff list even with party bars off.
+function Overlay:target_wants_buffs()
+    return self.settings.enabled and self.settings.everyone
+end
+
 function Overlay:party_reader()
     self.PartyState = self.PartyState or assert(loadfile(self.root .. 'party_state.lua'))()
     return self.PartyState
@@ -699,7 +704,8 @@ function Overlay:party_incoming(id, data)
     local options = self:party_options()
     local host = self.stats_host
     local estimate = host and host.casters and host.estimate
-    local display = options and (options.buffs or id ~= 0x076)
+    local on_target = id == 0x076 and self:target_wants_buffs()
+    local display = on_target or options and (options.buffs or id ~= 0x076)
     if not estimate and not display then return end
     local reader = self:party_reader()
     local update = reader.decode(id, data, id ~= 0x076 and require('packets').parse or nil)
@@ -710,7 +716,7 @@ function Overlay:party_incoming(id, data)
         if not info or not info.logged_in then return end
         self.party_roster = self.party_roster or self:new_party_roster()
         self.party_roster:sync(self.ffxi.get_party() or {}, info.zone)
-        self.party_roster:update(update, info.zone, options.buffs)
+        self.party_roster:update(update, info.zone, on_target or options and options.buffs)
     end
 end
 
@@ -726,7 +732,7 @@ function Overlay:frame(layout_active)
     local show_player = bars and bars.enabled
     local party = info_settings and info_settings.party
     local show_party = party and party.enabled
-    if not self:party_options() then self.party_roster = nil end
+    if not self:party_options() and not self:target_wants_buffs() then self.party_roster = nil end
     if not show_party or not self:party_design(party).casting then self.party_casts = nil end
     if not show_party and self.party_screen then
         self.party_screen:destroy()
@@ -1200,6 +1206,35 @@ function Overlay:frame_skillchain(player, now, menu_open)
         math.floor(height * size))
 end
 
+-- The game tells you the buffs of yourself and of party members in your zone, and of nobody else: not the rest
+-- of an alliance, other players, or trusts. For them, and until the game has sent a member's list, show nothing.
+local nothing = {}
+function Overlay:player_buffs(target, player, info)
+    if target.hpp == 0 then return nothing, nothing end
+    local party = self.ffxi.get_party() or {}
+    local own, member = target.id == player.id and player or nil, nil
+    for slot = 0, 5 do
+        local row = party['p' .. slot]
+        if row and row.mob and row.mob.id == target.id and row.zone == info.zone then member = row end
+    end
+    if not own and not member then return nothing, nothing end
+    self.party_roster = self.party_roster or self:new_party_roster()
+    self.party_roster:sync(party, info.zone)
+    local list = self.party_roster:member_buffs(member or player, own)
+    if not list then return nothing, nothing end
+    local rows = self.target_buffs
+    if not rows or rows.list ~= list then
+        rows = {list=list, good={}, bad={}}
+        local harmful = self:party_reader().harmful
+        for _, id in ipairs(list) do
+            local row = harmful(id) and rows.bad or rows.good
+            row[#row+1] = id
+        end
+        self.target_buffs = rows
+    end
+    return rows.good, rows.bad
+end
+
 function Overlay:frame_target(player, info, now)
     -- The sub-target comes first, then the target, then a battle target that is still alive.
     self:start_target()
@@ -1241,11 +1276,13 @@ function Overlay:frame_target(player, info, now)
     end
     self.last_hp = hp
     local fade = self.drop_at and math.max(0, 1 - (now - self.drop_at) / 0.85) or 0
-    local level, victim, cast, buffs, debuffs, labels = nil, nil, nil, {}, {}, nil
+    local level, victim, cast, buffs, debuffs, labels
     if enemy then
         local settings = self.small_addons and self.small_addons.settings
         level, victim, cast, buffs, debuffs, labels = self.state:read(target, pets,
             not settings or settings.enemy_bar_debuff_timers ~= false)
+    else
+        buffs, debuffs = self:player_buffs(target, player, info)
     end
     local look, player_theme = self:resolve_enemy_look(player, true)
     local override = player_theme or self.settings.override
@@ -1258,7 +1295,7 @@ function Overlay:frame_target(player, info, now)
         claim = self.State.claim(target, members), enemy = enemy, level = level, victim = victim,
         player_id = player.id, cast = cast, now = now,
         trail = self.drop_from and hp + (self.drop_from - hp) * fade or hp, fade = math.floor(fade * 165),
-        buffs = buffs, debuffs = debuffs, debuff_labels = labels, icon = function(id) return self:icon(id) end},
+        buffs = buffs, debuffs = debuffs, debuff_labels = labels, wrap = not enemy, icon = function(id) return self:icon(id) end},
         self, player)
     self:track('target', self.screen, x, y, width, height)
 end

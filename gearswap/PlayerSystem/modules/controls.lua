@@ -128,7 +128,7 @@ local function parse_act_args(text)
     return {command=command,args=tokens}
 end
 
-function M.new(env,routing,services,notify,addon_operation,inform)
+function M.new(env,routing,services,notify,addon_operation,inform,tier2,execute_ready)
     inform=inform or function(message) notify(message,207) end
     local state={
         page='M1',
@@ -137,10 +137,22 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         table_data=nil,
         candidate=nil,
         identity=nil,
+        pet_name=nil,
         activity=0,
     }
     local windower=env.windower
     local overlay_snapshot
+
+    local function named_pet(pet)
+        if pet and pet.isvalid~=false and type(pet.name)=='string' and pet.name~='' then return pet.name end
+    end
+
+    local function active_pet_name()
+        local ffxi=windower and windower.ffxi
+        -- GearSwap's globals reflect its last event. The live target also works between events.
+        if ffxi and ffxi.get_mob_by_target then return named_pet(ffxi.get_mob_by_target('pet')) end
+        return named_pet(env.pet)
+    end
 
     local function overlay_label(action)
         local command,args=action.command,action.args
@@ -154,6 +166,12 @@ function M.new(env,routing,services,notify,addon_operation,inform)
             label=action.label or default_label(action)
         end
         return label..(action.target_character and (' -> '..action.target_character) or '')
+    end
+
+    local function slot_label(slot)
+        if not slot.resolved_label then return overlay_label(slot.action) end
+        local target=slot.action.target_character
+        return slot.resolved_label..(target and (' -> '..target) or '')
     end
 
     local function activity()
@@ -320,9 +338,11 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         return 'input /'..cmd..' "'..args[1]..'" '..target
     end
 
-    local function lookup_entry(controls_doc,main_job,sub_job,page,key)
+    local function lookup_entry(controls_doc,job_block,sub_job,pet_scope,page,key)
         if not controls_doc then return nil end
-        local job_block=controls_doc.jobs and controls_doc.jobs[main_job]
+        local pet_page=pet_scope and pet_scope.pages[page]
+        local pet_key=pet_page and pet_page.keys[key]
+        if pet_key then return pet_key end
         local sub_pages=job_block and job_block.subjobs and sub_job
             and job_block.subjobs[sub_job] and job_block.subjobs[sub_job].pages
         local sub_key=sub_pages and sub_pages[page] and sub_pages[page].keys and sub_pages[page].keys[key]
@@ -334,17 +354,32 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         return shared_pages and shared_pages[page] and shared_pages[page].keys and shared_pages[page].keys[key]
     end
 
-    local function rebuild_table(candidate,identity)
+    local function rebuild_table(candidate,identity,observed,pet_name,menu)
         state.candidate=candidate
         state.identity=identity
         local player=(windower and windower.ffxi and windower.ffxi.get_player and windower.ffxi.get_player())
             or env.player or {}
         local main_job=(identity and identity.main) or player.main_job
         local sub_job=(identity and identity.sub) or player.sub_job
+        local doc=candidate and candidate.controls
+        local job_block=doc and doc.jobs and doc.jobs[main_job]
+        local pets=job_block and job_block.pets
+        local has_pets=pets and next(pets)~=nil
+        local has_ready=false
+        local pet_scope
+        if has_pets then
+            if not observed then pet_name=active_pet_name(); observed=true end
+            if pet_name then
+                local lower_name=pet_name:lower()
+                for name,scope in pairs(pets) do
+                    if name:lower()==lower_name then pet_scope=scope; break end
+                end
+            end
+        end
         local resolved={M1={},M2={},M3={}}
         for _,page in ipairs(pages) do
             for key=1,22 do
-                local entry=lookup_entry(candidate and candidate.controls,main_job,sub_job,page,key)
+                local entry=lookup_entry(doc,job_block,sub_job,pet_scope,page,key)
                 if entry and entry.action and not entry.action.remove then
                     local action=entry.action
                     local base=action.label or (action.command~='addon' and default_label(action))
@@ -357,18 +392,35 @@ function M.new(env,routing,services,notify,addon_operation,inform)
                         }
                     else
                         local ok,detail=check_eligibility(candidate,action)
+                        local live_label,live_row
+                        local local_ready=action.command=='ps.ready'
+                        if ok and local_ready then
+                            has_ready=true
+                            if not observed then pet_name=active_pet_name(); observed=true end
+                            if pet_name then
+                                menu=menu or tier2.ready_menu()
+                                live_row=tier2.resolve_ready(action.args[1],menu)
+                                live_label=live_row and live_row.en
+                            end
+                            if not live_row then
+                                ok=false
+                                detail=pet_name and ('No matching Ready move for '..pet_name..'.') or 'An active pet is required.'
+                            end
+                        end
                         if target=='@all' then
                             resolved[page][key]={
                                 action=action,available=true,local_available=ok,
                                 local_reason=(not ok) and detail or nil,
-                                label=base..' → @all',
-                                row=ok and type(detail)=='table' and detail or nil,
+                                label=(live_label or base)..' → @all',resolved_label=live_label,local_ready=local_ready,
+                                row=live_row or (ok and type(detail)=='table' and detail or nil),
                             }
                         else
+                            local display=live_label or base
                             resolved[page][key]={
                                 action=action,available=ok,reason=(not ok) and detail or nil,
-                                label=ok and base or (base..' (unavailable)'),
-                                row=ok and type(detail)=='table' and detail or nil,
+                                label=ok and display or (display..' (unavailable)'),
+                                resolved_label=live_label,local_ready=local_ready,
+                                row=live_row or (ok and type(detail)=='table' and detail or nil),
                             }
                         end
                     end
@@ -376,6 +428,32 @@ function M.new(env,routing,services,notify,addon_operation,inform)
             end
         end
         state.table_data=resolved
+        state.watch_pet,state.watch_menu=has_pets or has_ready,has_ready
+        state.pet_name=pet_name
+        state.menu=nil
+        if menu then
+            state.menu={}
+            for index,id in ipairs(menu) do state.menu[index]=id end
+        end
+        overlay_snapshot=nil
+    end
+
+    local function refresh_pet(keep_menu)
+        if not state.active or not state.watch_pet then return end
+        local pet_name=active_pet_name()
+        if pet_name~=state.pet_name then
+            rebuild_table(state.candidate,state.identity,true,pet_name)
+            return
+        end
+        if keep_menu or not (pet_name and state.watch_menu) then return end
+        local menu=tier2.ready_menu()
+        local changed=not state.menu or #state.menu~=#menu
+        if not changed then
+            for index,id in ipairs(menu) do
+                if state.menu[index]~=id then changed=true; break end
+            end
+        end
+        if changed then rebuild_table(state.candidate,state.identity,true,pet_name,menu) end
     end
 
     local function should_enable(candidate)
@@ -432,6 +510,14 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         controller.sync(session,identity)
     end
 
+    function controller.pet_change(session,identity,pet,gain)
+        if not state.active or not state.watch_pet then return false end
+        local name
+        if gain~=false then name=named_pet(pet) or active_pet_name() end
+        rebuild_table(session.candidate,identity,true,name)
+        return true
+    end
+
     function controller.set_page(arguments)
         local target=(arguments or ''):match('^(%S+)$')
         target=target and target:upper()
@@ -478,11 +564,19 @@ function M.new(env,routing,services,notify,addon_operation,inform)
             return true
         end
         local target=action.target_character
-        if not target then
+        local function run_local()
             local ok,detail=check_eligibility(session.candidate,action)
             if not ok then return false,tostring(detail) end
+            if slot.local_ready then
+                if not slot.row then return false,slot.reason or slot.local_reason end
+                -- Keep the displayed selection if the menu has reordered since the last poll.
+                local row=tier2.resolve_ready(slot.row.en,tier2.ready_menu())
+                if not row then return false,slot.row.en..' is no longer in the Ready menu.' end
+                return execute_ready(session,row)
+            end
             return execute_local(action,type(detail)=='table' and detail or slot.row)
         end
+        if not target then return run_local() end
 
         local remote_target=target=='@all' and '@others' or target
         if not send_available() then
@@ -490,10 +584,8 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         end
         local local_problem
         if target=='@all' then
-            local ok,detail=check_eligibility(session.candidate,action)
-            if ok then
-                execute_local(action,type(detail)=='table' and detail or slot.row)
-            else
+            local ok,detail=run_local()
+            if not ok then
                 local_problem='local action unavailable'
                 notify(tostring(detail))
             end
@@ -541,14 +633,20 @@ function M.new(env,routing,services,notify,addon_operation,inform)
             return false
         end
         if not state.table_data then rebuild_table(session.candidate,identity) end
-        local slot=state.table_data[page] and state.table_data[page][key]
+        refresh_pet(true)
+        local slot=state.table_data[page][key]
+        if slot and slot.local_ready and not slot.row then
+            -- The menu can populate after the pet-change event, including with the overlay hidden.
+            refresh_pet()
+            slot=state.table_data[page][key]
+        end
         if not slot then
             record('Unassigned')
             notify('No action assigned to '..page..' G'..key..'.')
             return false
         end
         local ok,detail=dispatch(session,slot)
-        record(overlay_label(slot.action),detail)
+        record(slot_label(slot),detail)
         if not ok then notify(detail) end
         return ok
     end
@@ -582,7 +680,7 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         if command=='ws' then return 'ws' end
         if command=='ma' then return 'spell' end
         if command=='ja' then return 'ja' end
-        if command=='pet' then return 'pet' end
+        if command=='pet' or command=='ps.ready' or command=='ps.pact' then return 'pet' end
         if command=='item' then return 'item' end
         if command=='addon' or command=='follow' then return 'addon' end
         if type(command)=='string' and command:find('.',1,true) then return 'mode' end
@@ -591,6 +689,7 @@ function M.new(env,routing,services,notify,addon_operation,inform)
 
     function controller.overlay_state(poll, compact)
         if compact then return {enabled=state.active,page=state.page,activity=state.activity} end
+        if poll then refresh_pet() end
         if overlay_snapshot and not poll then return overlay_snapshot end
         local entries=state.table_data and state.table_data[state.page] or {}
         if overlay_snapshot then
@@ -609,7 +708,7 @@ function M.new(env,routing,services,notify,addon_operation,inform)
         for key,slot in pairs(entries) do
             local available=slot.available
             if slot.action.command=='addon' then available=resolve_addon(slot.action)~=nil end
-            snapshot.labels[key]={label=overlay_label(slot.action),available=available,
+            snapshot.labels[key]={label=slot_label(slot),available=available,
                 category=overlay_category(slot),entry=slot}
         end
         overlay_snapshot=snapshot
@@ -644,7 +743,7 @@ function M.new(env,routing,services,notify,addon_operation,inform)
                     local value=spells[row.recast_id or row.id]
                     -- Windower reports spell recasts in sixtieths of a second.
                     if type(value)=='number' then remaining=value/60 end
-                elseif row and (command=='ja' or command=='pet') and row.recast_id then
+                elseif row and (command=='ja' or command=='pet' or command=='ps.ready') and row.recast_id then
                     if not abilities then abilities=ffxi.get_ability_recasts and ffxi.get_ability_recasts() or {} end
                     remaining=abilities[row.recast_id]
                 end

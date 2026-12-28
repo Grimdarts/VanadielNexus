@@ -284,3 +284,10 @@ def test_addon_and_bridge_complete_the_handshake_on_the_reported_port(addon, bri
     for packet in _sent(addon):
         bridge._handle_payload(packet)
     assert bridge.sessions()[0]['character'] == 'Alice' and bridge.sessions()[0]['server'] == 3
+
+
+def test_running_addons_names_each_character_and_blank_for_an_older_addon(bridge):
+    join(bridge, 'a', 'Alice', 50001)
+    command = join(bridge, 'b', 'Bob', 50002)
+    bridge._handle_payload(update('b', 3, 'Bob', 50002, command, addon_version='1.24.11'))
+    assert bridge.running_addons() == [('Alice', ''), ('Bob', '1.24.11')]

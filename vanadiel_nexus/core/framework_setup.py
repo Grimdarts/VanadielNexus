@@ -128,6 +128,8 @@ def describe_status(status) -> StatusView:
     if state == 'current':
         return StatusView(f'Installed, up to date ({installed})', 'success', 'install')
     if state == 'update':
+        if installed == bundled:
+            return StatusView(f'Update available for {bundled}', 'warning', 'update')
         return StatusView(f'Update available: {installed} to {bundled}', 'warning', 'update')
     if state == 'newer':
         return StatusView(f'The installed framework ({installed}) is newer than this Nexus ({bundled}). '

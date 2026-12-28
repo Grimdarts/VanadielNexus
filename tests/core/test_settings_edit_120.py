@@ -47,6 +47,7 @@ SHA_141 = 'b0ad53285dc1124e6201b0b1e4ca1b6ba20665475448533090ee773caba7f0c2'
 SHA_142 = 'b66d7dd97c722025418d2f9d5c37e7e1cc50d5a1a093eb587496f8987d60c800'
 SHA_143 = '7c98bfd16a3c96457b7ae7219ee2202d97e5baa73aea1a74ea56ec51b8d8e50b'
 SHA_147 = '7ceca6849aba830cfb0972dec42a6bb561afc37b07ab12bf4232247b62db7808'
+SHA_149 = '971ef5709da71ad477d3243d535b3ff9a521642d0b12909610c0a25a30425a59'
 SHA_133 = '7470401bfbd0d65c08960be8d71362b21305a6f556cddae9c551dce67950ecf7'
 SHA_132 = 'b2a1a823c9b99dbb482eb0a079999c42f4d690b34d3ba32ed77dcae3b01e44fd'
 SHA_131 = 'ae6d5c5e3878636defae7a38cf770ba139678d2881201eca3c31f71f13e96d07'
@@ -103,8 +104,9 @@ def tier2(tmp_path):
 # ---- the bundled payload is the trusted 1.2.0 ---------------------------------------------------------------
 
 def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
-    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_147
-    assert framework_install.TRUSTED_MANIFESTS == {'1.4.7': SHA_147}
+    assert hashlib.sha256((PAYLOAD / 'manifest.lua').read_bytes()).hexdigest() == SHA_149
+    assert framework_install.TRUSTED_MANIFESTS == {'1.4.9': SHA_149}
+    assert framework_install.PRIOR_MANIFESTS[SHA_147] == '1.4.7'
     assert framework_install.PRIOR_MANIFESTS[SHA_143] == '1.4.3'
     assert framework_install.PRIOR_MANIFESTS[SHA_142] == '1.4.2'
     assert framework_install.PRIOR_MANIFESTS[SHA_141] == '1.4.1'
@@ -143,13 +145,13 @@ def test_the_bundled_manifest_is_the_trusted_120_and_110_is_a_known_prior():
     assert framework_install.PRIOR_MANIFESTS[SHA_120] == '1.2.0'
     assert framework_install.PRIOR_MANIFESTS[SHA_110] == '1.1.0'
     manifest = framework_install.verify_payload()
-    assert manifest.framework_version == '1.4.7'
+    assert manifest.framework_version == '1.4.9'
     assert (PAYLOAD / 'core' / 'tier2.lua').is_file()
 
 
 def test_the_120_manifest_declares_44_features_with_the_job_gates():
     features = MANIFEST_FEATURES
-    assert len(features) == 50, sorted(features)
+    assert len(features) == 51, sorted(features)
     for job in ALL_JOBS:
         assert job.lower() in features, job                     # each job's own record is gated by its lowercase ID
     assert {'enchantment', 'dw_receiver', 'required_gear', 'aftermath', 'weakness', 'cp'} <= features
@@ -161,7 +163,7 @@ def test_the_real_reader_projects_44_shared_and_102_job_rows(examples_response):
     response = examples_response
     assert response['response_version'] == 2
     assert len(response['settings_schema']) == 46
-    assert sum(len(response['jobs'][job].get('settings_schema', ())) for job in ALL_JOBS) == 158
+    assert sum(len(response['jobs'][job].get('settings_schema', ())) for job in ALL_JOBS) == 188
     for job in ALL_JOBS:
         paths = {tuple(row['path']) for row in response['jobs'][job]['settings_schema']}
         assert {('features', 'aftermath', 'enabled'), ('features', 'aftermath', 'weapon_ids')} <= paths, job
@@ -182,7 +184,8 @@ def test_the_app_reads_the_real_schema_as_a_v14_view(examples_response):
                                             ('rdm', 'buff_weapon_tp_ceiling'), ('rdm', 'enfeeble_timers'),
                                             ('rdm', 'enspell_tp_ceiling'), ('rdm', 'instant_precise_gear'),
                                             ('rdm', 'latent_refresh_mpp'), ('rdm', 'quick_magic'),
-                                            ('rdm', 'self_phalanx_upgrade')}
+                                            ('rdm', 'self_phalanx_upgrade'), ('emergency_hp_ws', 'enabled'),
+                                            ('emergency_hp_ws', 'hpp')}
     assert ('cor', 'roll_tp_ceiling') in view.job_schemas['COR']
     assert ('run', 'embolden_hold') in view.job_schemas['RUN']
     assert ('nin', 'day_movement') in view.job_schemas['NIN']
@@ -213,7 +216,7 @@ def test_the_real_reader_marks_effect_sets_sparse(examples_response):
 # ---- staged guide rows activate with 1.2.0 -------------------------------------------------------------------
 
 def test_the_staged_120_guide_rows_are_active_with_the_bundled_framework():
-    assert gd.bundled_framework_version() == '1.4.7'
+    assert gd.bundled_framework_version() == '1.4.9'
     assert gd.staged_active()
     routes = gd.load_routes()
     assert routes['RNG']['nexus:rng:preshot-gastraphetes-f1'].path == ('precast', 'RA', 'Gastraphetes', 'Flurry1')
@@ -273,6 +276,33 @@ def test_a_value_outside_the_real_schema_is_refused(tier2):
                                    features=features, reader=real_reader)
     assert isinstance(stale, se.Refusal), stale
     assert tier2.path.read_bytes() == before
+
+
+def test_emergency_hp_ws_saves_per_job_with_the_real_reader(tier2):
+    options = dict(install_dir=str(tier2.app), windower_dir=str(tier2.windower), server=123, reader=real_reader)
+    enabled, hpp = ('emergency_hp_ws', 'enabled'), ('emergency_hp_ws', 'hpp')
+    edits = [E('job_feature', enabled, True, 'RDM'), E('job_feature', hpp, 42, 'RDM'),
+             E('job_feature', hpp, 60, 'COR')]
+    old = se.plan_settings_edits(tier2.profile, edits, features=MANIFEST_FEATURES - {'emergency_hp_ws'}, **options)
+    assert isinstance(old, se.Refusal) and 'Update' in old.reason
+    invalid = se.plan_settings_edits(tier2.profile, [E('job_feature', hpp, 0, 'RDM')],
+                                    features=MANIFEST_FEATURES, **options)
+    assert isinstance(invalid, se.Refusal)
+    plan = se.plan_settings_edits(tier2.profile, edits, features=MANIFEST_FEATURES, **options)
+    assert isinstance(plan, se.SettingsEditPlan), plan
+    assert plan.candidate.startswith(b'return {')
+    assert b'emergency_hp_ws = {enabled = true, hpp = 42}' in plan.candidate
+    assert b'emergency_hp_ws = {hpp = 60}' in plan.candidate
+    se.commit_settings_edit(plan, tier2.journal, reader=real_reader)
+
+    replacement = se.plan_settings_edits(tier2.profile, [E('job_feature', hpp, 45, 'RDM')],
+                                         features=MANIFEST_FEATURES, **options)
+    assert isinstance(replacement, se.SettingsEditPlan), replacement
+    assert replacement.candidate == plan.candidate.replace(b'enabled = true, hpp = 42', b'enabled = true, hpp = 45')
+    se.commit_settings_edit(replacement, tier2.journal, reader=real_reader)
+    jobs = real_reader(tier2.profile.profile_dir)['response']['jobs']
+    assert jobs['RDM']['features']['emergency_hp_ws'] == {'enabled': True, 'hpp': 45}
+    assert jobs['COR']['features']['emergency_hp_ws'] == {'enabled': False, 'hpp': 60}
 
 
 def test_custom_mode_round_trip_preserves_sets_and_unrelated_settings(tier2):

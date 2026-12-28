@@ -52,6 +52,34 @@ def test_enable_controls_file_creates_and_registers_provenance(installed_profile
     assert after[0].has_controls is True and after[0].has_controls_provenance is True
 
 
+def test_key_copy_and_page_rename_keep_pet_scopes_byte_for_byte(installed_profile, tmp_path):
+    windower, app, profile_dir = installed_profile
+    ce.enable_controls_file(str(windower), str(app), str(profile_dir), reader=reader)
+    profile = ce.discover_profiles(str(app), str(windower))[0]
+    path = profile_dir / 'Controls.lua'
+    pets = b"""pets = {
+          ['Sample Pet'] = { M2 = { [4] = { remove = true } } }, -- keep comment and spacing
+          args = { M1 = { [2] = { command = 'ps.help' } } },
+        }"""
+    path.write_bytes(b"""return {schema=1,kind='controls',jobs={RDM={
+        all={M1={[1]={command='ps.help'}}},""" + pets + b"}}}")
+    before = reader(str(profile_dir))['response']
+    controls = ce.controls_from_response(before)
+    copied = controls['jobs']['RDM']['all']['M1'][1]
+    key_edit = ce.KeyEdit('sub', 'RDM', 'NIN', 'M3', 5, copied)
+    rename = ce.PageNameEdit('all', 'RDM', 'M2', 'Travel')
+    plan = ce.plan_controls_edits(profile, [key_edit], install_dir=str(app), windower_dir=str(windower),
+                                  server=28, reader=reader, page_names=[rename])
+    assert isinstance(plan, ce.ControlsEditPlan), plan
+    ce.commit_controls_edit(plan, str(tmp_path / 'journal'), reader=reader)
+    assert pets in path.read_bytes()
+    after = reader(str(profile_dir))['response']
+    assert ce.page_names_from_response(after)['jobs']['RDM']['M2'] == 'Travel'
+    assert ce.controls_from_response(after)['jobs']['RDM']['subjobs']['NIN']['M3'][5] == copied
+    assert set(after['controls']['jobs']['RDM']['pets']) == {'Sample Pet', 'args'}
+    assert after['controls']['jobs']['RDM']['pets']['args']['pages']['M1']['keys']['2']['action']['command'] == 'ps.help'
+
+
 def test_unpack_round_trips_through_hotkeys_and_controls(installed_profile, tmp_path):
     windower, app, profile_dir = installed_profile
     ce.enable_controls_file(str(windower), str(app), str(profile_dir), reader=reader)

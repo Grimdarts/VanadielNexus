@@ -22,8 +22,12 @@ def _same_file(source: Path, destination: Path) -> bool:
     return destination.is_file() and source.read_bytes() == destination.read_bytes()
 
 
-def run_checks(windower_dir: str) -> list:
-    """Each step: {id, label, detail, ok, fix}. 'fix' names the action the UI offers."""
+def run_checks(windower_dir: str, running=()) -> list:
+    """Each step: {id, label, detail, ok, fix}. 'fix' names the action the UI offers, or None.
+    A newer addon than this app carries is fine as it is: ok, with going back to the older one as its 'fix'.
+
+    `running` holds (character, addon version) for the characters in game: installing the addon changes the
+    files, but each game window keeps the one it loaded until it is reloaded there."""
     found = windower.is_windower_dir(windower_dir)
     steps = [{
         "id": "windower",
@@ -55,8 +59,19 @@ def run_checks(windower_dir: str) -> list:
         "ok": current,
         "fix": "install_addon",
     })
+    if installed and is_newer(have, want):
+        steps[-1].update(ok=True, fix="install_older_addon", label="Nexus addon is newer than this app", detail=(
+            f"Version {have} is installed, and this app only has the older {want}. You can leave it. "
+            "Updating the app is the best way to match them."))
 
     autoload = found and windower.ADDON_NAME.lower() in windower.autoloads(windower_dir)["addons"]
+    old = [name for name, version in running if version != want] if current else []
+    if old:
+        other = "a different" if any(is_newer(version, want) for _name, version in running) else "an older"
+        steps[-1].update(ok=False, fix=None, label="Reload the Nexus addon in game", detail=(
+            f"Version {want} is installed, but {_names(old)} still {'run' if len(old) > 1 else 'runs'} {other} "
+            "one. Type //lua reload vanadielnexus in " + ("each of those game windows." if len(old) > 1
+                                                          else "that game window.")))
     steps.append({
         "id": "autoload",
         "label": "Addon starts with the game",
@@ -68,13 +83,39 @@ def run_checks(windower_dir: str) -> list:
     return steps
 
 
+def _names(names: list) -> str:
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
+
+
 def _addon_version(lua_text: str) -> str:
     """The `_addon.version` an addon file declares, or ""."""
     match = re.search(r"_addon\.version\s*=\s*['\"]([^'\"]+)['\"]", lua_text or "")
     return match.group(1) if match else ""
 
 
-def install_addon(windower_dir: str) -> bool:
+def is_newer(version: str, than: str) -> bool:
+    """Compared as numbers, so 1.24.10 is newer than 1.24.9. False when either can't be read as one."""
+    if not all(re.fullmatch(r"[0-9]+(\.[0-9]+)*", text or "") for text in (version, than)):
+        return False
+    a, b = ([int(part) for part in text.split(".")] for text in (version, than))
+    size = max(len(a), len(b))
+    return a + [0] * (size - len(a)) > b + [0] * (size - len(b))
+
+
+def newer_addon_installed(windower_dir: str) -> tuple | None:
+    """(installed version, this app's version) when installing would put an older addon over a newer one."""
+    try:
+        text = Path(windower.addon_lua_path(windower_dir)).read_text(encoding="utf-8", errors="ignore")
+    except OSError:
+        return None
+    have, want = _addon_version(text), _addon_version(bundled_addon_lua())
+    return (have, want) if is_newer(have, want) else None
+
+
+def install_addon(windower_dir: str, *, replace_newer: bool = False) -> bool:
+    """True when files changed. A newer addon is left alone unless the player said to replace it."""
+    if not replace_newer and newer_addon_installed(windower_dir):
+        return False
     main = Path(windower.addon_lua_path(windower_dir))
     changed = False
     for source, name in _overlay_files():

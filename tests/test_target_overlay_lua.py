@@ -271,6 +271,7 @@ def test_bridge_configures_addon_and_clean_key_survives_reload(tmp_path):
     """)
     _, state = decode_sent(lua)
     assert state["overlay_protocol"] == 6
+    assert state["addon_version"] == "1.24.12"   # so Setup can tell a game window that kept its old addon
     assert state["g13_overlay_recasts"] is True
     assert state["enemy_bar_debuff_timers"] is True
     assert state["overlay_fonts_protocol"] == 2
@@ -576,6 +577,25 @@ def test_target_view_all_five_looks_box_toggle_always_red_and_icons():
             assert any(o.set.color[2] == 210 for o in bar_on)  # green HP bar at 72%
             assert not any(o.set.color[2] == 210 for o in bar_red)
             assert any(o.set.color[1] == 249 and o.set.color[2] == 108 for o in bar_red)  # red HP bar when always_red=True
+
+    # A player's long buff list goes on more lines and the box grows; an enemy's stays on one line.
+    def run_rows(count, wrap):
+        return lua.globals().render(lua.table_from({
+            "x": 20, "y": 40, "scale": 1.5, "see_through": 0, "look": "panel", "theme": lua.globals().themes_raw.nexus,
+            "target": {"name": "Fern", "hpp": 100, "index": 1}, "claim": "open", "enemy": False, "now": 100,
+            "trail": 100, "fade": 0, "buffs": list(range(1, count + 1)), "debuffs": [2], "wrap": wrap,
+            "icon": lambda i: f"icons/{i}.png"}, recursive=True))
+
+    heights = {}
+    for count, wrap, shown, lines in ((10, True, 10, 1), (11, True, 11, 2), (32, True, 32, 4), (32, False, 10, 1)):
+        width, height, imgs, _ = run_rows(count, wrap)
+        wells = [o for o in imgs.values() if o.file and o.file.endswith("icon_well.png")]
+        assert len(wells) == shown + 1
+        assert len({o.set.pos[2] for o in wells}) == lines + 1
+        assert max(o.set.pos[1] + o.set.size[1] for o in wells) <= 20 + width
+        assert max(o.set.pos[2] + o.set.size[2] for o in wells) <= 40 + height
+        heights[count, wrap] = height
+    assert heights[10, True] == heights[32, False] < heights[11, True] < heights[32, True]
 
     # Framed with Box OFF keeps the thin accent line and material corner marks.
     for mat, expected_art in (("crystal", "material_crystal.png"), ("runestone", "material_rune.png")):

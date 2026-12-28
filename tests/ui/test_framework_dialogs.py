@@ -48,6 +48,47 @@ def test_framework_setting_names_have_dialog_labels(tmp_path, qtbot):
     assert shown <= LABELS.keys(), sorted(shown - LABELS.keys())
 
 
+def test_emergency_hp_ws_fields_follow_job_and_installed_manifest(tmp_path, qtbot):
+    gearswap = Path(__file__).resolve().parents[2] / 'gearswap'
+    profile = tmp_path / 'profile'
+    shutil.copytree(gearswap / 'examples', profile)
+    jobs = se.JOB_CODES
+    (profile / 'Profile.lua').write_text(
+        "return {kind='profile',schema=1,profile_id='fictional',character='Testchar',server=28,"
+        f"created_by='nexus',framework_version='1.4.7',jobs={{{','.join(repr(job) for job in jobs)}}}}}",
+        encoding='utf-8',
+    )
+    response = framework_read.run({'profile_dir': str(profile)})['response']
+    assert response['ok'], response['diagnostics']
+    gate = framework_read.manifest_features((gearswap / 'PlayerSystem/manifest.lua').read_bytes())
+    view = se.settings_view(response)
+    enabled, hpp = ('emergency_hp_ws', 'enabled'), ('emergency_hp_ws', 'hpp')
+    dialog = FrameworkSettingsDialog('Testchar', response['features'], gate, jobs, {}, current_job='RDM', view=view)
+    qtbot.addWidget(dialog)
+    eligible = set('WAR RDM PLD DRK BLU RUN THF BST BRD RNG SAM NIN DRG COR DNC'.split())
+    for job in jobs:
+        dialog.job_combo.setCurrentText(job)
+        assert (enabled in dialog.job_fields) == (job in eligible), job
+        assert (hpp in dialog.job_fields) == (job in eligible), job
+    dialog.job_combo.setCurrentText('DRK')
+    drk_switch = dialog.job_fields[enabled][1]
+    assert not drk_switch.isChecked()
+    assert 'Sanguine Blade or Catastrophe' in drk_switch.text()
+    assert all(term in drk_switch.toolTip() for term in ('Apocalypse', 'Bec de Faucon', 'Crisis Scythe', 'Undead'))
+    dialog.job_combo.setCurrentText('RDM')
+    check, spin = dialog.job_fields[enabled][1], dialog.job_fields[hpp][1]
+    assert 'Catastrophe' not in check.toolTip()
+    assert not check.isChecked() and (spin.minimum(), spin.value(), spin.maximum()) == (1, 40, 100)
+    check.setChecked(True)
+    spin.setValue(42)
+    assert se.SettingsEdit('job_feature', enabled, True, 'RDM') in dialog.edits()
+    assert se.SettingsEdit('job_feature', hpp, 42, 'RDM') in dialog.edits()
+    old = FrameworkSettingsDialog('Testchar', response['features'], gate - {'emergency_hp_ws'},
+                                  jobs, {}, current_job='RDM', view=view)
+    qtbot.addWidget(old)
+    assert enabled not in old.job_fields and hpp not in old.job_fields
+
+
 def test_settings_dialog_shows_only_installed_features_and_reports_changes(qtbot):
     dialog = FrameworkSettingsDialog('Fictional', FEATURES, {'kiting', 'sleep_wakeup', 'lockstyle', 'macros'},
                                      ['THF', 'RDM'], {'THF': {'lockstyle': 12, 'macros': {'book': 3, 'set': 1}}},

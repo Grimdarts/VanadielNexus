@@ -104,7 +104,7 @@ M.options={
 -- Default category is Physical. Category maps cover the staged starter moves and common Ready effects.
 local category={}
 local moves={
-    MultiHit={'Pentapeck','Tegmina Buffet','Triple Peck','Double Claw'},
+    MultiHit={'Pentapeck','Tegmina Buffet','Pecking Flurry','Double Claw','Claw Cyclone'},
     Magic={'Charged Whisker','Foul Waters','Gloom Spray','Molting Plumage','Fireball','Bubble Shower',
         'Dust Cloud','Venom','Dark Spore','Silence Gas','Cursed Sphere','Snow Cloud','Nepenthic Plunge',
         'Acid Spray','Stink Bomb','Venom Spray'},
@@ -191,7 +191,7 @@ function M.action_paths(phase,spell,day,weather,ctx)
         if name=='Stoneskin' then return {{'midcast','Stoneskin'}} end
     end
     if phase=='pet_midcast' then
-        local family=category[name] or 'Physical'
+        local family=M.ready_family(name)
         return {{'pet_midcast','Ready',family}},'PetMode'
     end
 end

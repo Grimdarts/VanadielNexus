@@ -2,15 +2,17 @@
 local Bags = {}
 Bags.__index = Bags
 
+-- Shown in the order of the game's View House menu, after Inventory. The menu leaves out the last two.
+-- Keep in step with bag_view.lua and core/bag_overlay.py.
 local definitions = {
-    {0, 'inventory', 'Inventory'}, {1, 'safe', 'Mog Safe'}, {2, 'storage', 'Storage'},
-    {3, 'temporary', 'Temporary'}, {4, 'locker', 'Mog Locker'}, {5, 'satchel', 'Mog Satchel'},
+    {0, 'inventory', 'Inventory'}, {1, 'safe', 'Mog Safe'}, {9, 'safe2', 'Mog Safe 2'},
+    {2, 'storage', 'Storage'}, {4, 'locker', 'Mog Locker'}, {5, 'satchel', 'Mog Satchel'},
     {6, 'sack', 'Mog Sack'}, {7, 'case', 'Mog Case'}, {8, 'wardrobe', 'Mog Wardrobe'},
-    {9, 'safe2', 'Mog Safe 2'},
 }
 for n = 2, 8 do
     definitions[#definitions + 1] = {n + 8, 'wardrobe' .. n, 'Mog Wardrobe ' .. n}
 end
+definitions[#definitions + 1] = {3, 'temporary', 'Temporary'}
 definitions[#definitions + 1] = {17, 'recycle', 'Recycle'}
 
 local function whole(value)
